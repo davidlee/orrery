@@ -145,6 +145,15 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
 - PHASE-08: `t/fixtures/subscribers.lisp` is loaded last of the fixtures (`orrery.asd`), as it uses the running WM. (decided)
 - PHASE-08: two bounds of 0.2 s, where EX-6 says tens of milliseconds: within them a subscriber's thread has to write and end, on a busy machine too (RV-196 F-2). (decided)
 - PHASE-08: the lock around the stop's last shutdown is held by reading, with no test (RV-196 F-7). (decided)
+- PHASE-09: the sub-orchestrator wrote the headless test: only the host runs it, and a brief would have been as long. pi drafted the documentation; the
+  sub-orchestrator rewrote it. (decided)
+- PHASE-09: `main`'s order at startup (RV-181 F-1) is tested here, in about 0.6 s: `the-first-snapshot-has-the-init-files-load`. No backlog item. (decided)
+- PHASE-09: ISS-041's effect, a `context` that is null or another beside a window, half-closed clients, input after a subscribe and a dropped reader are in
+  the documentation too, as the charter asks; EX-2 and EX-5 do not name them. (decided)
+- PHASE-09: ISS-043, filed and not fixed: a repair would change `main`'s shutdown. The new test's check of `stopping` at river's end, written in this phase, was taken out again. (deferred)
+- PHASE-09: `launch-session` moved to `t/headless.lisp` (STD-003, RV-197 F-1). (decided)
+- PHASE-09: `session-script-starts-orrery-then-loads-the-init-file` now waits for orrery to end before its directories go. It failed the first full perturb run, and the
+  race is older than the slice (PHASE-09 record). Nothing it checks changed. (decided)
 
 ### PHASE-01
 
@@ -462,16 +471,98 @@ Tests only: no defect was found in the source, and no file of `src/` changed.
 - **Review**: RV-196, 8 findings: 3 fixed, 5 tolerated. The oracle found nothing unmet and three clauses partly: the next request after a stop (there is no server then), the put that does not wait (the control above shows it), the order of the stop's joins (RV-196 F-8).
 - **pi**: 5 runs, $0.48. All three writers were right about the behaviour and twice too long; the sub-orchestrator wrote the tests again by hand on shared helpers, and all the faults above came in there or in the spec. No Claude spawn.
 
+### PHASE-09
+
+- **Commits**: `0be7e367` and `25e19d30` (the headless tests, and the repair of an old one), `cb143f94` and `b8293233` (`docs/control-socket.md`, README). No file of `src/` changed.
+- **Results on `b8293233`**, each in a fresh `nix develop`: `just gate` 17480/17480, lint 0 warnings, unit suite 8.8 s. `just integration` 1199/1199, 92.1 s; its output shows `Running test THE-STREAM-MATCHES-THE-COMMANDS`.
+  `just perturb`, all defaults at once: `all: pass`, 17480 and 1199 checks, 107 s.
+- **The test**, `t/events-headless.lisp`: thirteen steps over the socket, each with the events it must cause, in order and no other. It ends with what the lines alone give: the current context's name at each
+  point, and the events and time per context. `beta` is visited once, and its time is bounded by the test's own clock. A step that gets no event fails within 10 s and names itself.
+- **At startup**: `the-first-snapshot-has-the-init-files-load` holds the init file while a client subscribes. The first line has the load's time, no `config_loaded` follows.
+- **Loops**: 12 and 8 runs clean, 1.1 s each; on the final code 3, and 15 with two busy loops for each core, clean (one took 14 s: ISS-043 left the socket file).
+- **What the loop under load found**: the startup test first asked for `stopping` when river ends, and 4 of 10 runs got none, though both gates and a full perturb run were green. A SIGTERM during `main`'s cleanup cuts the
+  stop short, and river sends one as it ends. Filed as ISS-043, with what was seen and what is inferred. The test no longer asks for it; the documentation says it can be missing.
+- **Controls**, compiled into a running image, with the number of failed checks: no `layout_changed`, 1; no `contexts_reordered`, 1; `window_closed` twice, 3; a change's events reversed, 10; one `ts` for every line, 1; a wrong
+  position, 10. Nothing changed, 0, before and after. In the file, restored byte-identical by `cmp`: `main` releasing the hold before it loads the init file, 1.
+- **The first full perturb run failed**, in `session-script-starts-orrery-then-loads-the-init-file`, which the slice had not touched: its fixture deleted the test's directories while the session's orrery, which outlives river for a moment, was
+  removing its own files. At the baseline `78469e22` the same test failed once in 148 runs, with another file, and the socket was still there at 5 of 12 deletions. It now waits until the socket file is gone, which
+  `main` removes last: 0 of 12, and 145 runs clean.
+- **Existing tests rewritten**: that one, as above, through `end-launched-session` (`t/headless.lisp`). No expectation changed.
+- **Documentation**, checked: each event and field against `*event-table*`, with none missing on either side; each sentence against the code, twice; a newcomer's reading, which wrote a logger and a bar segment from the document alone. Its two
+  commands were run on a headless river.
+- **EX-3**: no `::` into orrery's packages from `src`, `bin` or `scripts`, but the driver of the perturbation run, which names variables. Each new export is used outside its package or by the tests, but `make-subscription`, which
+  only `parse-request` calls.
+- **Review**: RV-197, 7 findings: 5 fixed, 2 tolerated. The oracle's partial clause, time per context, is RV-197 F-2; asked again after the repairs, every other clause is met. The last edits of the test and one table row came after it.
+- **pi**: 6 runs, $0.30. The documentation's writer reached the context ceiling with its work landed. The reviewer claimed a bound that is often zero, and withdrew it. No Claude spawn.
+- **VH-1 is open**: the user's. Instructions below.
+
+## For the user: VH-1, the live check
+
+After your own promotion and a restart of orrery. In a terminal in the live session, one command (tried on a headless river). It keeps the whole lines in
+`/tmp/orrery-stream.jsonl` and prints time, event, context, window, and `layer` or `locked`:
+
+```sh
+printf '{"cmd":"subscribe"}\n' | socat -t 999999 - UNIX-CONNECT:"$ORRERY_SOCKET" | tee /tmp/orrery-stream.jsonl |
+  jq --unbuffered -r '[.ts[11:23], .event, .context.name // "-", .window.title // "-", if .layer then "layer" else "" end, if .locked then "locked" else "" end] | @tsv'
+```
+
+| do this | expect |
+|---|---|
+| nothing yet | `snapshot`, at once. In the file, `config_loaded` is a time, and `restored` is true if orrery took up a saved state |
+| switch to another context and back | each time `context_switched`, then `focus` if the keyboard's window or context changed. Entering the blank context at the end and leaving it opens and closes nothing |
+| open a window in the blank context at the end, then close it and leave | `context_opened` and `window_opened`, `layout_changed`, `focus`; then `layout_changed`, `window_closed`, `focus`; on leaving, `context_closed`, `context_switched`, `focus` |
+| open the launcher, close it | `focus` with `layer` and no window; then `focus` with the window. `layer` may stay for one line more |
+| a spinner: in another terminal, `bash -c 'for i in 1 2 3 4 5 6; do printf "\033]0;spin %s\007" $i; sleep 0.3; done'` | one `window_title` for each change, and nothing else. Your shell may add one when it sets its own title |
+| lock | `focus` with `locked` and no window. It can come late, once the lock screen is drawn |
+| **unlock, and type without clicking** | `focus` without `locked`, naming the focused window. **Does that window get the keys?** By ISS-039 it should not, until you change the focus or click |
+| restart orrery, last | `stopping`, and the command ends. Run it again: a new `snapshot`, `restored` true, with the same context and window ids |
+
+For ISS-039, please say: whether the keys arrived after the unlock without a click; if not, what brought them back; and what the `focus` line at the unlock named. Anything else that differs from the table is a question for
+`/consult`, not a quiet fix.
+
+## For audit
+
+- **Done**: all nine phases are `completed`. In PHASE-09, EX-4 and VH-1 are **open**: doctrine let the phase complete without them, and nobody has done the live check. They are the user's.
+- **To land**: the tip is the last `doctrine(SL-033…)` commit; the last source commit is `b8293233`. Promotion is the user's.
+- **Checkpoint ledgers**, both concluded: RV-186 and RV-195. Phase reviews: RV-180, RV-181, RV-182, RV-184, RV-185, RV-192, RV-193, RV-196, RV-197.
+- **Against the locked design**:
+  - *The keyboard* (design sec-2), above all. The design takes the window from `keyboard-focus`. The code takes the window river last gave the primary seat's keyboard, settled at the end of every sequence: "Checkpoint 1 repairs, third pass", and
+    its state table in the second. After a forgotten sent focus and an empty focus, the fact names the window river still gives the keys to, where the design's table says none (ISS-041). New slots: `keyboard-window`, `requested-focus`,
+    `river-locked-p`.
+  - `context` can be null, or another context, beside a window. The design has null only without a seat.
+  - `focus` is late at a lock (RV-186 F-2), a limit the design does not list. So is the second layer surface (EX-5).
+  - A container promoted to root sends no `layout_changed` (IMP-165).
+  - A stop that was interrupted can be run again, and two stops at once both run to the end (RV-193 F-6, RV-195 F-1).
+  - `stopping` can be missing when river itself ends (ISS-043). The design says that an unwinding `main` still sends it.
+  - Files the design's code table does not name: `src/model/tree.lisp` (`tree-windows` no longer recurses; `tree-containers`), `src/session/session.lisp`, `docs/architecture.md`. Functions placed by decision: `wanted-event-p`, `deadline-after`, `seconds-until`.
+  - Design sec-3 and sec-4 say README has the account of the stream. It is in `docs/control-socket.md` (plan.md § Notes).
+  - Design sec-7 "For reconcile" stands as written.
+- **`verify-vt 33`**: 27 of 27 PASS.
+- **Conformance warnings**, left for audit: none undelivered. Six undeclared: IMP-160's two files and RFC-006, which are another session's commits inside PHASE-01's and PHASE-02's ranges; `docs/architecture.md`, `src/model/tree.lisp` and
+  `src/session/session.lisp`, which are this slice's (autonomy log, PHASE-02 to PHASE-07).
+- **Existing tests rewritten**, by phase (details in each record):
+
+  | phase | tests |
+  |---|---|
+  | 01 | `t/restart-state.lisp`: six `snapshots-differing-in-…` became three |
+  | 02 to 06 | none. 02 added one assertion to `a-restore-that-does-not-return-is-not-retried-or-published` |
+  | checkpoint 1 | `t/restore.lisp`: `a-lock-behind-an-unwound-item-is-in-the-next-snapshot` expects no window; `a-deep-tree-does-not-exhaust-the-snapshot` sends and settles the focus first; `the-keyboard-is-the-primary-seats` has a non-exclusive surface; `a-closed-focused-window-…` was edited, then put back |
+  | 07 | `a-command-run-while-held-succeeds-and-is-replaced-by-the-restore` uses `with-running-wm`; five calls of `answer` in `t/control-headless.lisp` pass a parsed request; a helper in `t/init-file.lisp` |
+  | 08 | `a-thread-that-cannot-start-…`, `subscribers-past-the-bound-are-shut-down`, `lines-of-a-stop`: shared helpers |
+  | 09 | `session-script-starts-orrery-then-loads-the-init-file` waits for orrery's end |
+
+- **Suite times**, before (`78469e22`) and after: unit 6.2 s and 8.8 s, budget 5 s (CHR-027); integration 90.3 s and 92.1 s, budget 75 s (CHR-028). Checks: 15854 and 17480; 1162 and 1199.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · PHASE-08 · ee39a245
+fresh-as-of: 2026-12-16 · PHASE-09 · b8293233
 
 ### Produced
 
 - RV-177 — second design review pass
 - DEC-305 — focus while the session is locked
 - RV-178, RV-179 — plan reviews
-- RV-180, RV-181, RV-182, RV-184, RV-185, RV-192, RV-193, RV-196 — PHASE-01 to PHASE-08 code reviews
+- RV-180, RV-181, RV-182, RV-184, RV-185, RV-192, RV-193, RV-196, RV-197 — PHASE-01 to PHASE-09 code reviews
 - RV-186, RV-195 — checkpoint reviews 1 and 2
 
 ### Learned
@@ -483,4 +574,5 @@ fresh-as-of: 2026-12-16 · PHASE-08 · ee39a245
 
 - ISS-039 — focus is not sent again after an unlock; the check by hand covers it
 - ISS-041 — no `clear_focus` when the sent focus was forgotten and the focus is then empty
+- ISS-043 — a SIGTERM during `main`'s cleanup cuts the stop short
 - IMP-156, IMP-159, IMP-164, IMP-165 — follow-ups outside the slice

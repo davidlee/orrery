@@ -1,0 +1,185 @@
+id    = 197
+slug  = "sl-033-phase-09-the-stream-against-a-real-river-and-its-documentation"
+title = "SL-033 PHASE-09: the stream against a real river, and its documentation"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Both pi judgement reviews ran, and ran again on the repairs; every finding is fixed or tolerated with a reason."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-033"
+phase = "PHASE-09"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "launch-session is used by two test files and lives in one of them"
+detail = "t/events-headless.lisp used t/session-script.lisp's helper through an asd dependency (STD-003)."
+disposition = "fix-now"
+response = "Moved unchanged to t/headless.lisp; the dependency is gone."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Moved unchanged to t/headless.lisp; the dependency is gone."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Time per context is checked for beta alone"
+detail = "The milliseconds of alpha and of the blank context are never asserted (EX-1). The reviewer first claimed that beta's lower bound is often 0."
+disposition = "tolerated"
+response = "Beta's bounds check the calculation, which is the same for each context: five steps, two of which start a terminal, lie inside them. One ts for every line fails the test. The reviewer withdrew the claim about the bound."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Beta's bounds check the calculation, which is the same for each context: five steps, two of which start a terminal, lie inside them. One ts for every line fails the test. The reviewer withdrew the claim about the bound."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "The startup test checks less than it says"
+detail = "It asserted only that config_loaded is a string: any time would pass, and a config_loaded event after the snapshot was not looked for."
+disposition = "fix-now"
+response = "The time must lie between the moment the test let the load finish and the snapshot's ts. river is then ended and the rest of the stream read: no config_loaded, and stopping last."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The time must lie between the moment the test let the load finish and the snapshot's ts. river is then ended and the rest of the stream read: no config_loaded, and stopping last."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "An id that no event names passes for an unnamed context"
+detail = "context-name-in answered NIL for both."
+disposition = "fix-now"
+response = "It signals for an unknown id."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "It signals for an unknown id."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "major"
+title = "The documentation is wrong or says too little about focus"
+detail = "context was said to be where the keyboard is, though it is also set under a lock or a layer surface; the second layer surface's limit lacked its conditions; an exclusive surface's limit contradicted the paragraph above it."
+disposition = "fix-now"
+response = "Reworded; the comparison was run again."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Reworded; the comparison was run again."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "A newcomer cannot tell some things from the documentation"
+detail = "Whether ids survive a restart, whether events may name snapshot and stopping, what window is while layer is true, that the bar example misses renames, where contexts and layouts are explained."
+disposition = "fix-now"
+response = "Each is now said, with links to contexts.md and layout.md."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Each is now said, with links to contexts.md and layout.md."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "Two sentences about focus contested after the repair"
+detail = "The comparison holds that window is also null for a window the snapshot leaves out, and that context is null only without a seat."
+disposition = "tolerated"
+response = "The first needs a window that has closed or that river gave no id: no window a client was told of has the keyboard then. The second is a misreading: state-keyboard (src/wm/restore.lisp) answers NIL when no context holds the window, and t/restore.lisp tests it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The first needs a window that has closed or that river gave no id: no window a client was told of has the keyboard then. The second is a misreading: state-keyboard (src/wm/restore.lisp) answers NIL when no context holds the window, and t/restore.lisp tests it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

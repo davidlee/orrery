@@ -446,3 +446,5 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
   no Claude spawn.
 - PHASE-08 (`31608419`, `4bf06968`, `d607f6aa`, `ee39a245`): tests only, no defect in the source; gate 17480/17480, lint 0, unit suite 8.8 s; integration 1162/1162, 90.8 s; 100 runs and 20 under load clean; every control fails its test; oracle: nothing unmet, three
   clauses partly, judged; review RV-196: 8 findings, 3 fixed, 5 tolerated; 5 pi runs, $0.48; no Claude spawn.
+- PHASE-09 (`0be7e367`, `cb143f94`, `25e19d30`, `b8293233`): tests and documentation only; gate 17480/17480, lint 0; integration 1199/1199, 92.1 s; full perturb `all: pass`, after one failure in a test race older than the
+  slice, now repaired; `verify-vt` 27 of 27; oracle: one clause partly (time per context, judged); review RV-197: 7 findings, 5 fixed, 2 tolerated; ISS-043 filed; 6 pi runs, $0.30; no Claude spawn. EX-4 and VH-1 open.

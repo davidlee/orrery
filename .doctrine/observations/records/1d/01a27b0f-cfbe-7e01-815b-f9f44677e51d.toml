@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a27b0f-cfbe-7e01-815b-f9f44677e51d"
+recorded_at = "2026-12-15T18:56:03.518770077Z"
+kind = "friction"
+summary = "A green gate and a green full perturb hid a test that failed 4 runs in 10 under load"
+detail = "SL-033 PHASE-09: the new integration test asked for the stream's last line when river ends. Only a loop with two busy loops per core showed that the line can be missing (ISS-043). Loop a new threaded or session test under load before its gate."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
