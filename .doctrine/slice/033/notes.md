@@ -136,6 +136,10 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
 - PHASE-07: `deadline-after` and `seconds-until` in `src/model/handoff.lisp`, which the phase's files do not name: three waits worked out the same time left. (decided)
 - PHASE-07: `a-thread-that-cannot-start-leaves-nothing-behind`, a PHASE-08 name (VT-1), is written now, as the charter asked; PHASE-08 keeps it. (decided)
 - PHASE-07: the hand-over's refusal while stopping is written and has no test: the control leaves every test green. It is PHASE-08's VA-1. (deferred)
+- Checkpoint 2: an interrupted stop is made repeatable, rather than given an `unwind-protect` around its wait: that would close the listener and leave the
+  subscribers streaming. Two stops at once now both run to the end, where the second used to answer at once; both are by hand (RV-193 F-6). (decided)
+- Checkpoint 2: PHASE-08 gains EX-8 to EX-12, VT-4, VT-5 and VA-3. (decided)
+- Checkpoint 2: RV-195 F-1 verified although the verifier's last word on it was no: what it still names is a window only an interrupt by hand reaches. (decided)
 
 ### PHASE-01
 
@@ -394,9 +398,43 @@ mailbox, for the drag session and the fact's `locked` flag. In every case but th
 - **pi**: 5 runs, $0.49. Its tests were twice as long as needed, and one relied on the order of state subscribers; the sub-orchestrator shortened both tests and code by hand, and that is where the
   zero timeout came in: pi's version had it right. No Claude spawn.
 
+### Checkpoint 2
+
+Three DeepSeek reviews of PHASE-06 and PHASE-07, judged one claim at a time. The real ones are on RV-195.
+
+- **Commits**: `88bd6a0e`, and `6f2ef836` for a contested repair. On the last: gate 17322/17322, lint 0, unit suite 8 to 10 s. Integration 1162/1162, 90.6 s. The suite 50 times in one image: no failure, slowest
+  1.78 s, threads (1) and descriptors (6) the same before and after.
+- **Who can interrupt orrery's threads**: nothing in `src` calls `interrupt-thread`, `terminate-thread` or `with-timeout`. The two `with-deadline` scopes end inside
+  `read-request-line` and `write-reply-line`. A SIGTERM unwinds the main thread, then the exit ends the others (tried), and the process goes with them. What is left is a C-c in
+  a REPL, which reaches only the thread that calls a stop, and a spent heap.
+- **Repaired**: a stop that unwinds could not be finished (cp2-2 F1; RV-195 F-1); the served-connection slot set outside its `unwind-protect` (cp2-1 D6, cp2-2 F2; RV-195 F-2); no
+  test saw the report of a cleanup fault (cp2-3 claim 4; RV-195 F-3).
+- **To PHASE-08**: the lock held over a slow read or write (cp2-3 claim 6; RV-195 F-4); the uncovered interleavings, and the hand-over's stopping check (cp2-3 claim 2; RV-195 F-5).
+- **Tolerated**:
+  - D2, a subscriber still listed after a failed removal: RV-193 F-5, no new evidence. I8 gets no test for it.
+  - D3 and cp2-2 F3, an interrupt inside the hand-over's hold: RV-193 F-4. cp2-2 F4, the accepting thread writing `internal` on a stream it has given away: the same window and the
+    same reason, as no form between the hand-over and the cleanup can signal. I9 gets no test.
+  - D4, two stops at once: RV-193 F-6. I25 gets no test.
+  - cp2-3 claim 1, a report from the WM thread: `call-guarded` did so before the slice, and the state subscriber adds no ordinary fault to it: it conses, reads a clock and takes a lock.
+  - cp2-3 claim 5, the cost of a put: a walk over 1024 conses at most. The design has each subscriber work out its own events.
+- **False**:
+  - D1, a slow subscriber uses up the others' time: every queue is closed before the first join, so all write through the whole bound, and only those still listed are cut off.
+  - D5, deadlines on the wall clock: SBCL 2.6.9's `get-internal-real-time` calls `clock_gettime` with clock 6, CLOCK_MONOTONIC_COARSE (read from its machine code).
+  - cp2-2 F5, a state subscriber left until the next publish: the design says so. After a planned stop there is no WM to leave it in.
+  - cp2-3 claim 3, the write deadline read from the global: `the-server-keeps-the-bounds-it-started-with` fails (integration suite).
+  - cp2-3 claim 7, fixtures that hide an accepting thread that ended, or an open socket: the mutations fail 7, 5 and 5 checks of `subscribers`.
+  - cp2-3 claim 8, equal states published: six tests of `t/restore.lisp` fail.
+  - cp2-3 claim 9, `:ended` treated as `:finishing`: no test fails, and none can, as only the thread itself closes a queue as `:ended` once it runs.
+- **Mutations with no failure**: the two of claim 6; `ignore-errors` for `call-guarded` in the cleanup (now fails); events also worked out and encoded on the WM thread (claim 5), which PHASE-08/EX-4
+  must show. A queue's lock held while its changes are written fails 8 checks. A control that changes nothing was green.
+- **Verification**: a fresh pi `judgement` run contested F-1: the mark was first cleared after the listener's close, where the file's inode is no longer pinned. Now it is cleared just before. It then
+  contested the converse, an interrupt between the two that leaves the listener open: tolerated, as only an interrupt by hand reaches it, and it costs one descriptor.
+- **pi**: 3 runs (one continued), about $0.06. No Claude spawn.
+- **Not worth a test**: I8, I9, I25, above; I11, a change put between the stop's closes of two queues: each queue is alone, and its own tests hold what a put before and after a close does.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · PHASE-07 · cf617b1e
+fresh-as-of: 2026-12-16 · checkpoint 2 · 6f2ef836
 
 ### Produced
 
@@ -404,6 +442,7 @@ fresh-as-of: 2026-12-16 · PHASE-07 · cf617b1e
 - DEC-305 — focus while the session is locked
 - RV-178, RV-179 — plan reviews
 - RV-180, RV-181, RV-182, RV-184, RV-185, RV-192, RV-193 — PHASE-01 to PHASE-07 code reviews
+- RV-186, RV-195 — checkpoint reviews 1 and 2
 
 ### Learned
 

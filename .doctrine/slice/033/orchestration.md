@@ -305,6 +305,39 @@ From PHASE-07, for this charter:
 - **Loop the suite before the review**: a green gate hid a defect that 46 of 50 runs had.
 - `notes.md` § PHASE-07 lists the interleavings that no test holds.
 
+From checkpoint 2 (RV-195): EX-8 to EX-12, VT-4, VT-5 and VA-3 are new. I-numbers are those of
+`.doctrine/state/slice/033/cp2-1.md`, which is not committed.
+
+| interleaving | criterion |
+|---|---|
+| I2, I3: a stop with a subscribe in flight, within and past the bound | EX-2 |
+| I4: a hand-over just before admission ends | EX-9 (a) |
+| I6: no WM, no answer, a failing add | EX-1 |
+| the WM ends during a subscribe's call | EX-8 |
+| I7: a subscriber ends between the stop's copy of the list and its close | EX-9 (b) |
+| a subscriber leaves after the bound, before the last hold | EX-9 (c) |
+| I10: a slow and a prompt subscriber at a stop | EX-10, a second subscriber in EX-3's test |
+| I12: a publish after the queues closed | EX-3 |
+| I14: a client that leaves, under a live WM | EX-5: count the state subscribers after the next publish too |
+| I15: a client that sends more, or closes its sending side | EX-11 |
+| I17, the stop's variant | EX-3 |
+| I18: a stalled reader | EX-4 |
+| I23: a freed place | EX-5 |
+| I24, with the restore at `:applying` | EX-7; `t/restore.lisp`, about line 2107, interrupts one |
+| the lock held over a slow request | EX-12 |
+| I8, I9, I11, I25 | no test: `notes.md` § Checkpoint 2 |
+
+- EX-4: that the WM thread only puts must show that it works out no event and encodes none. Checkpoint 2 added both to the state
+  subscriber and no test failed. Record the thread on which `change-events` and `event-line` run.
+- EX-9: a wrapper must not wait for what its own caller holds. In (a), `stop-admission` tells that it was entered before it calls the real one, which needs the lock
+  that the hand-over holds. In (b), the subscriber's own cleanup calls `change-queue-close` too, with `:ended`: let that through. Make the subscriber end by itself with a
+  client that has gone and one more change put.
+- EX-8: key the wrapped `await` by thread; a test's own call waits there too.
+- EX-11: on Linux, closing a local socket that holds unread octets gives its peer ECONNRESET after the lines already sent, not an end of file.
+  `read-lines-to-end` takes both.
+- EX-12: with long deadlines the stop waits for the accepting thread as long as they are. Close the slow client before the server stops.
+- An interrupted stop can be made again: the server is marked as stopped (`control-server-device` NIL) only at the end of its waits, just before its listener is closed.
+
 VA-2 (100 runs, then 20 with every core busy) is the host's and the
 sub-orchestrator's. The machine has 32 cores and is the user's desktop. For load,
 start one plain shell loop per core, record their pids, and kill those pids only. A
@@ -401,3 +434,5 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
   3 pi runs, $0.16, two lost to an empty DeepSeek balance; one Opus (attack on the state table), one Sonnet (tests).
 - PHASE-07 (`a3d7bd2d`, `340b64ab`, `cf617b1e`): gate 17307/17307, lint 0; integration 1162/1162, 90.8 s; both new settings perturbed green; oracle: nothing unmet, two clauses left to PHASE-08's tests; review RV-193: 9 findings,
   4 fixed, 5 tolerated; 50 runs clean, 20 more under load; 5 pi runs, about $0.49; no Claude spawn.
+- Checkpoint 2 (`88bd6a0e`, `6f2ef836`): RV-195, 5 findings: 3 fixed, 2 to PHASE-08 (EX-8 to EX-12); gate 17322/17322, lint 0; integration 1162/1162, 90.6 s; 50 runs clean; 3 pi runs, about $0.06;
+  no Claude spawn.

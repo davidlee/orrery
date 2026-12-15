@@ -8,9 +8,148 @@ title = "SL-033 checkpoint 2 (PHASE-06, PHASE-07) — DeepSeek, three threads"
 facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "deepseek"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The claims of three reviews (D1 to D6, F1 to F5, nine test claims) judged against the code, with each test claim's mutation run; then the repairs 88bd6a0e and 6f2ef836. The rejected and tolerated claims are in SL-033's notes, under Checkpoint 2."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-033"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "An interrupted stop cannot be finished"
+detail = "cp2-2 F1. stop-control-socket cleared the device slot, its mark for a stopped server, before it waited. No ordinary error leaves the steps between (file-identity and both shutdowns contain theirs; join-thread takes the least positive timeout, 1 us, as tried), but they wait up to about 4 s, and a C-c in a REPL unwinds them. The listener then stayed open, the subscribers kept streaming, and the next stop answered true at once. Shown by a test with a stop that unwinds at join-accepting-thread."
+disposition = "fix-now"
+response = "The slot is now cleared after the waits and before the listener is closed, so a server with a recorded file always has an open listener, which is what unlink-if-ours needs. A stop that unwinds between the two leaves the listener open and nothing else, since the subscribers have ended by then."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The device slot is cleared after the listener is closed. Every step can be made twice, so the next stop does all of them. Test: a-stop-broken-off-is-finished-by-the-next, red before. An unwind-protect around the wait would close the listener and still leave the subscribers streaming."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Between the close of the listener and the clearing of the slot the mark is stale: the old inode is no longer pinned, so a stop that unwinds there, made again after a new server has bound the path, could unlink the new server's file."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The slot is now cleared after the waits and before the listener is closed, so a server with a recorded file always has an open listener, which is what unlink-if-ours needs. A stop that unwinds between the two leaves the listener open and nothing else, since the subscribers have ended by then."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The contested window is closed. The verifier named the converse one: an interrupt between the clearing and the close leaves the listener open. Tolerated: only an interrupt made by hand reaches those few instructions, no ordinary error does, and it costs one descriptor, with the subscribers already ended."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "nit"
+title = "The served-connection slot is set outside the unwind-protect"
+detail = "cp2-1 D6, cp2-2 F2. serve-connection set the slot before the unwind-protect that clears it. Nothing in orrery interrupts the accepting thread there: no deadline is open, and no source calls interrupt-thread, terminate-thread or with-timeout. A SIGTERM or the exit of the process could, and both end it. Moving the form inside removes one."
+disposition = "fix-now"
+response = "The slot is set inside the unwind-protect, as the first pair of the setf that was there."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The slot is set inside the unwind-protect, as the first pair of the setf that was there."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted by a fresh pi judgement run over the repairs, checked by the sub-orchestrator."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "No test sees the report of a fault in a cleanup step"
+detail = "cp2-3 claim 4. With call-guarded replaced by ignore-errors in release-subscriber, the subscribers suite stayed green (231 checks)."
+disposition = "fix-now"
+response = "a-fault-in-one-cleanup-step-skips-no-other checks for one report line with a failing step and none without."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "a-fault-in-one-cleanup-step-skips-no-other checks for one report line with a failing step and none without."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted by a fresh pi judgement run over the repairs, checked by the sub-orchestrator."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "No test sees the server's lock held while the accepting thread reads or writes"
+detail = "cp2-3 claim 6. With the lock held around read-request-line, or around the write of the reply, in serve-request, subscribers and control-headless stayed green (231 and 295 checks). A silent client would then hold up a stop and every subscriber that ends, for a deadline each. Holding it around the whole of serve-request is caught."
+disposition = "follow-up"
+response = "PHASE-08/EX-12, VT-5, with both mutations as controls in VA-3."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "PHASE-08/EX-12, VT-5, with both mutations as controls in VA-3."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted by a fresh pi judgement run over the repairs, checked by the sub-orchestrator."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Interleavings that no test and no PHASE-08 criterion names"
+detail = "The WM ends during a subscribe's call; a hand-over just before admission ends (I4); a subscriber that ends between the stop's copy of the list and its close (I7), or between the bound and the last hold; a prompt subscriber beside a slow one at a stop (I10, from D1); a client that sends more or stops sending (I15). By reading, the code is right in each. The hand-over's stopping check (cp2-3 claim 2) has no test either: PHASE-08/EX-2 and VA-1 name it."
+disposition = "follow-up"
+response = "PHASE-08/EX-8 to EX-11, VT-4, VT-5, VA-3. The map from interleaving to criterion is in orchestration.md, under PHASE-08."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "PHASE-08/EX-8 to EX-11, VT-4, VT-5, VA-3. The map from interleaving to criterion is in orchestration.md, under PHASE-08."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted on the second look: EX-9's wrappers are keyed in the advice, and VA-3 has the control for EX-10."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
