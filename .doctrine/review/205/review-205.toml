@@ -1,0 +1,231 @@
+id    = 205
+slug  = "sl-034-phase-06-documentation-of-column-widths-and-presets"
+title = "SL-034 PHASE-06: documentation of column widths and presets"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The documentation diff by one pi judgement run, claim by claim against the code; each finding settled by hand"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-034"
+phase = "PHASE-06"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "The floor of a resize reads as exact"
+detail = """"They stop at 1/20 of that width, and at twice it" does not say what stops, and a column already narrower, by a preset or the root's :width, stays so."""
+disposition = "fix-now"
+response = "docs/layout.md now says that a press never makes a column narrower than 1/20 of the screen area or wider than twice it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "docs/layout.md now says that a press never makes a column narrower than 1/20 of the screen area or wider than twice it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "The page does not say that a sized column cannot be given back to :width"
+detail = "No command clears a width. A user who changes :width later sees sized columns stay."
+disposition = "fix-now"
+response = "The page says so, and gives the way there is: float the column's only window and tile it again (it enters with no width, as the design's table has it). No command is added: the design gives none."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The page says so, and gives the way there is: float the column's only window and tile it again (it enters with no width, as the design's table has it). No command is added: the design gives none."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "A file of format 4 is refused until the next save, not once"
+detail = "A file of another format is reported, not set aside, and refused again at each start until a save replaces it. The text said that it happens once."
+disposition = "fix-now"
+response = "docs/session.md says that the file is reported and refused, that orrery starts fresh, and that its next save writes its own format."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "docs/session.md says that the file is reported and refused, that orrery starts fresh, and that its next save writes its own format."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "The package docstring says that the resize commands set one column's width"
+detail = "A left edge also changes the column before it."
+disposition = "fix-now"
+response = "It now says that they change a column's width."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "It now says that they change a column's width."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = '"Resizes at its outer edges" does not say which column changes'
+detail = "It is the last column at the right edge, the first at the left."
+disposition = "fix-now"
+response = "Said so."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Said so."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "Unclear or double sentences"
+detail = '"two screens", the rule for a list after the sentence on nil, "rules of its own", and nil "where" in the docstring.'
+disposition = "fix-now"
+response = "Each is reworded."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Each is reworded."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "The floor of a resize does not bind a preset"
+detail = "A preset of 1/100 is valid, and narrower than any press can make."
+disposition = "tolerated"
+response = "As designed: a preset is a positive rational of at most 2 (PHASE-05 EX-2). The list is the user's."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "As designed: a preset is a positive rational of at most 2 (PHASE-05 EX-2). The list is the user's."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "Two notes on a fresh Lisp image follow each other in the docstring"
+detail = "Those of SL-029 and SL-034 say the same thing of two structs."
+disposition = "tolerated"
+response = "One note per slice is the list's form, and a reader looks for the last one they know."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "One note per slice is the list's form, and a reader looks for the last one they know."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "layout_changed names widths, yet its payload gives only a container's id and rule"
+detail = "A client cannot see the new width in the event."
+disposition = "tolerated"
+response = "As SL-033 designed it for weights as well: the line says what makes a container count as changed, and the tree query gives the rest."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "As SL-033 designed it for weights as well: the line says what makes a container count as changed, and the tree query gives the rest."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

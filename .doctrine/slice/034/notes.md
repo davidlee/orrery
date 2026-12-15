@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · plan (revised, reviews done; ready for PHASE-01) · 578d8ba0
+fresh-as-of: 2026-12-16 · PHASE-06 (all phases completed; VH-1 open) · 0e278633
 
 ### Produced
 - SL-034 — design relocked at revision 70 in `578d8ba0`; plan and commitment
@@ -16,14 +16,17 @@ fresh-as-of: 2026-12-16 · plan (revised, reviews done; ready for PHASE-01) · 5
 - RV-183, RV-187 — design reviews, done. RV-191 — the pass for DEC-314's
   amendment, waived with the user's permission; it stays empty.
 - RV-189, RV-190 — plan reviews; all 16 findings fixed and verified.
-- ISS-042 — the `tree` query misprints weights ending in zero.
+- ISS-042 — the `tree` query misprints weights ending in zero; resolved in PHASE-07.
+- RV-194, RV-198, RV-200, RV-201, RV-203, RV-204, RV-205 — the phases' code reviews; RV-202 — the checkpoint's.
+- ISS-044 — raised at the checkpoint.
 
 ### Learned
 - DEC-306–313 — width ownership, edit routing, config and overflow policy.
 - `config/` is a gitignored symlink to `~/.config/orrery` (RV-190 F-2).
 
 ### Open
-- RSK-014 — verify aggregate overflow containment during implementation.
+- RSK-014 — aggregate overflow: tested in PHASE-03 (EX-5); for audit to settle.
+- PHASE-06 EX-4 and VH-1 — the live check, the user's. Instructions below.
 
 ## Plan review, first reading of the findings (2026-12-16)
 
@@ -376,6 +379,80 @@ Controls, each restored, compared with `cmp` and touched. Those of `orchestratio
 For landing: in `src/commands/commands.lisp` this phase inserts lines 21-26 (the special) and 716-731 (the command, after `shrink`). Neither touches a hunk of the user's
 uncommitted edits, whose nearest are at 564 and 726 of their copy.
 
+### PHASE-06 (charter E, 2026-12-16)
+
+Commit `0e278633`. RV-205: nine findings, six fixed, three tolerated. **EX-4 and VH-1 are open**: they are the user's, and nobody has done the live check. Every other criterion is met.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| the documentation | sub-orchestrator, by hand | | `docs/layout.md` "Scrolling strips"; `docs/session.md` on formats; `docs/keys.md`; `layout_changed` in `docs/control-socket.md`; the package docstring |
+| claims against the code, criteria, wording | pi `judgement` | $0.05 | 47 claims, four imprecise; found that a sized column cannot be given back to `:width` by any command |
+
+The three closing runs, one after another on `0e278633`, each in a fresh `nix develop`:
+
+| run | result |
+|---|---|
+| `just gate` | 18236/18236, lint 0 |
+| `just integration` | 1203/1203 |
+| `just perturb` (POL-002) | `all: pass`, every default changed at once: 18236 and 1203 checks, none failed |
+
+- The README's index lists pages, not commands, and needs nothing.
+- The first `just lint` after an edit of `src/packages.lisp` shows 2 warnings from `src/wm/context.lisp`, and the next shows 0. That is ISS-040, older than this slice. `just gate` hides it, as its tests compile first.
+- A bare `sbcl` in `nix develop` loads orrery from the main copy here. Set `CL_SOURCE_REGISTRY` as the justfile does.
+
+## For the user: VH-1, the live check
+
+Needs this slice in the orrery you run, so after landing and your own promotion and a restart of orrery. Two things to know first:
+
+- **The first start is a fresh one.** The saved state is format 4 and the new orrery refuses it: its log says `has format 4, not 5; starting fresh`. The windows are there, the arrangement is not.
+  Going back to the old orrery does the same the other way round.
+- `Super+Shift+w` in your config is still `strip-width-cycle`, which steps the root's `:width`. Columns that have a width of their own will no longer follow it. To try the new
+  command without touching the config, at the REPL: `(orrery:bind "Super+Alt+w" 'orrery:cycle-column-width)`. The check needs a chord you do not use; take another if you use this one.
+
+| do this | expect |
+|---|---|
+| open three windows, then `Super+Shift+s` (your `strip`) | three columns, each a third of the screen |
+| focus the middle one; the new command, three times | it goes to 1/2, 2/3, then 1/5. The other two keep their width, and the third column moves along. The strip scrolls so that the focused window stays in view |
+| `Super+r`, then Right a few times | the middle column's right edge moves out, 1/20 of the screen a press. The first column does not change |
+| in the same mode, Left; then Shift+Left | the middle column grows into the first one, then gives it back. Together the two stay as wide as they were |
+| focus the first column; in the mode, Left | nothing |
+| Right until it stops | the column stops at twice the screen. Shift+Right until it stops: 1/20 |
+| select two columns as a run (`Super+/`, then an arrow, space); in the mode, Right, then Left | the last column's right edge moves; then the first one's left edge, traded with the column before the run |
+| split a sized column (`Super+s`, Down, open a window) | the column keeps its width and holds two windows. The new command on either window steps the whole column |
+| `Super+MouseRight` on a column with one window, and drag | nothing |
+| the same on one of the two windows in the split column, from its inner edge | the split moves. The column's width does not |
+| cycle the root's rule away from the strip and back: at the REPL `(orrery:call-in-wm (lambda () (orrery:set-rule 'orrery:share-h :root)))`, then `Super+Shift+s` | side by side by weight; then the strip again, each sized column with its width |
+| your key for `strip-width-cycle` | only the columns you have not sized change |
+| restart orrery (`Super+Ctrl+Shift+r`) | the same strip, with the same widths |
+| at the REPL, `(orrery:call-in-wm (lambda () (orrery:edit-tree (orrery:presented-cell) (lambda (tree) (orrery:tree-set-param tree :root :widths nil)))))`, then the new command | nothing: presets are off in this strip. With `'(1/4 1/2)` for `nil` it steps through those two |
+
+**Offered, not made**: two edits that would replace `strip-width-cycle` in your config. Nothing in the slice depends on them.
+
+1. `~/.config/orrery/init.lisp`, line 416: `(bind "Super+Shift+w" 'strip-width-cycle)` becomes `(bind "Super+Shift+w" 'cycle-column-width)`.
+2. `~/.config/orrery/commands.lisp`, lines 27 to 52: remove `*strip-widths*`, `next-width` and `strip-width-cycle`, with their comments. Your list is the same as the built-in one, so no setting is needed. Keep `strip`:
+   it sets the width of the columns that have none of their own.
+
+Keep the old command if you want to step all the columns together: the new one steps one.
+
+## For audit
+
+- **To land**: the workspace's tip. Last source commits: `abddcd44` (the command), `0e278633` (docs and a docstring). Then record the deltas again: their commit ids change (`mem_01a2533bf50f7300890b7da79fb610ec`).
+- **Open**: PHASE-06 EX-4 and VH-1, the user's.
+- **Look first at**: RV-202 F-2, a width lost when a share root of two columns is wrapped, kept by the user's ruling; and RSK-014, a strip too long to send, which PHASE-03 EX-5 tests.
+- **For reconcile**: design.md's last paragraph lists the specs and decisions that describe child shape, camera extent, resize, the `tree` query and format 5. REQ-013 criterion 3 has its evidence in PHASE-05.
+- **No way back to an implicit width** but floating a column's only window and tiling it again (RV-205 F-2). The design gives no command for it; if it is missed, it is a new backlog item.
+- **Ledgers**, all concluded: RV-194, RV-198, RV-200, RV-201, RV-203, RV-204, RV-205, and the checkpoint's RV-202.
+- **Tests that existed before the slice and expect something else now**:
+
+  | phase | test or fixture |
+  |---|---|
+  | 01 | none; `gen-tree-literal`, `child-of` and `child-form` carry a width |
+  | 02 | every saved tree child in `t/restart-state.lisp` and `t/restore.lisp` has four parts. `the-restart-state-format-is-four` is `the-restart-state-format-is-five`; `a-file-of-the-previous-format-is-not-the-current-one` now has 4 as the previous one |
+  | 07 | `each-part-of-a-container-counts` has cases of width; none of its older cases changed |
+  | 03 | `the-camera-shows-the-recent-tile-and-keeps-still-when-it-is-in-view` sums the columns' own widths, not count times `:width` |
+  | 04 | `growing-or-shrinking-a-column-of-a-run-h-changes-nothing` is replaced, as the plan says. The headless stream's counts: 13 for the context beta, not 11, as two steps were added. `a-run-across-columns-of-a-master-stack-has-only-its-outer-edges` has one more row |
+  | 05, 06 | none |
+
 ## Autonomy log
 
 One line per decision: phase, what, why, tier (decided / deferred / escalated).
@@ -419,3 +496,7 @@ One line per decision: phase, what, why, tier (decided / deferred / escalated).
 - PHASE-05: the refusal names `:widths` and `*column-width-presets*` and does not print the list, which may be circular. Decided.
 - PHASE-05: `positive-rational-p` moved from `restart-state.lisp` to `tree.lisp`. Decided.
 - PHASE-05: RV-204 is this phase's ledger. Decided.
+- PHASE-06: the state file's formats are told in `docs/session.md`, the page on what survives a restart. Decided.
+- PHASE-06: the package docstring gets a line on a fresh Lisp image, as each slice that changed a struct did: `child` has a new slot. Decided.
+- PHASE-06: PHASE-06 is flipped to completed with EX-4 and VH-1 open, as SL-033's PHASE-09 was. Decided.
+- PHASE-06: RV-205 is this phase's ledger. Decided.

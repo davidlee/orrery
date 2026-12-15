@@ -322,3 +322,5 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
   fixed, four tolerated, one of those refuted); the review named three mutations that no test would see, and each has a test now; 21 controls; pi $0.46 in five runs, no Claude worker.
 - PHASE-05: `abddcd44`; gate 18236, integration 1203, its own perturbation green; oracle all clauses met; RV-204 ten findings (seven fixed, three tolerated, one of those refuted); two
   controls or mutations bit nothing at first, and each has a test now; 17 controls; pi $0.23 in three runs, no Claude worker.
+- PHASE-06: `0e278633`; gate 18236, integration 1203, full perturb `all: pass`; claims and criteria checked in one run; RV-205 nine findings (six fixed, three tolerated); pi $0.05 in one run,
+  no Claude worker. EX-4 and VH-1 are open, the user's.
