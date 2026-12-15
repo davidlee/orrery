@@ -1,0 +1,259 @@
+id    = 199
+slug  = "sl-033-audit-conformance-against-design-event-stream"
+title = "SL-033 audit: conformance against design (event stream)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Conformance of SL-033 (source 78469e22..b8293233) against design.md, commitment by commitment (214), plus docs/control-socket.md against the code; every changed source file read; path conformance; gate, integration and the full default-perturbation run on a clean workspace at e9d11fa3; the run's declared departures and its two verdicts over a verifier's objection; the governance records the design names for reconcile.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-033"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Design takes focus's window from keyboard-focus; code names the window river last gave the keyboard, and context can be null beside it"
+detail = """
+Expected (design.md § The keyboard): the focused window, from `keyboard-focus`, when it is in the snapshot; no window for an empty focus; "in every case the context is the one whose cell `keyboard-focus` answers, by its id, or NIL when there is no seat".
+
+Observed: `state-keyboard` (src/wm/restore.lisp) reads the seat slot `keyboard-window`, which `settle-keyboards` (src/wm/seat.lisp) updates at the end of every manage sequence by the pure `keyboard-window-after`, a copy of river's `manageFinish`. Two more slots exist for it: `requested-focus` on the seat and `river-locked-p` on the WM. Consequences on the wire that the design excludes:
+- after an empty focus the event can name a window (it still has the keyboard, ISS-041);
+- `context` is then another context that holds the window, or null, with a seat present.
+
+Why it changed: RV-186 F-1, F-7, F-8 and F-9. The design's rule could name a window that never got the keyboard. DEC-300 ("focus reports where the keyboard is") is kept better by the code than by the design's table. What orrery sends river did not change.
+
+This is observable behaviour that differs from a locked design, decided inside the run's autonomy envelope. The user has been told of it and has not ruled on it. docs/control-socket.md § Known limits describes it."""
+disposition = "design-wrong"
+response = "The code serves DEC-300 better than the design's table does, and river's source supports it. Reconcile rewrites design § The keyboard and adds the `intent` variances. It needs the user's assent first, since the observable behaviour differs from the design they accepted. If they prefer the design's rule, this becomes a code change. Brief: per-slice, F-1."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "The code serves DEC-300 better than the design's table does, and river's source supports it. Reconcile rewrites design § The keyboard and adds the `intent` variances. It needs the user's assent first, since the observable behaviour differs from the design they accepted. If they prefer the design's rule, this becomes a code change. Brief: per-slice, F-1."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written (per-slice, F-1). The rewrite waits for the user's assent."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Design says stopping is still the last line when main unwinds; it can be missing when river ends (ISS-043)"
+detail = """
+Expected (design.md § Stopping, C-143): "When `main` unwinds (a SIGTERM, say) ... the WM can still be running. A change published after step 2 is then not sent, and `stopping` is still the last line."
+
+Observed: in PHASE-09, 4 of 10 loaded runs that ended river got no `stopping`. ISS-043: a second SIGTERM during `main`'s cleanup cuts `stop-control-socket` short. That river's end is the same case is inferred, not shown. The client sees the connection close, which the design's table already tells it to treat as "reconnect". docs/control-socket.md says the line can be missing when river itself ends."""
+disposition = "design-wrong"
+response = "The design promises more than one unwinding `main` can give when a second SIGTERM arrives. Reconcile states the limit in § Stopping, citing ISS-043, which owns a repair: it would change `main`'s shutdown for the saver as well as the stream. The client's action is the same as for any ended stream. Brief: per-slice, F-2."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "The design promises more than one unwinding `main` can give when a second SIGTERM arrives. Reconcile states the limit in § Stopping, citing ISS-043, which owns a repair: it would change `main`'s shutdown for the saver as well as the stream. The client's action is the same as for any ended stream. Brief: per-slice, F-2."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written (per-slice, F-2). ISS-043 owns a repair."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Design's list of limits omits three that the code has and the documentation states"
+detail = """
+Expected: design.md § The keyboard (Known limits) and § Changed containers name every case where the stream is late or silent.
+
+Observed, not in the design:
+1. `focus` is late at a lock: river takes the keyboard at once and sends `session_locked` only when every output shows the lock screen or a blank (RV-186 F-2; river's LockManager.zig).
+2. When a second non-exclusive layer surface opens and closes between two sequences while a first has the keyboard, river sends `focus_none`; the event says no window and no layer.
+3. A container promoted to a context's root sends no `layout_changed` (RV-186 F-6, IMP-165). No shipped command does it; config code can.
+
+1 and 2 are in docs/control-socket.md § Known limits. 3 is in the backlog only."""
+disposition = "design-wrong"
+response = "All three are true of the code. The first two come from what river reports and when. The third is IMP-165. Reconcile adds them to the design's limits. Brief: per-slice, F-3."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "All three are true of the code. The first two come from what river reports and when. The third is IMP-165. Reconcile adds them to the design's limits. Brief: per-slice, F-3."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written (per-slice, F-3)."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Selector registry and the design's code table miss three files the slice changed"
+detail = """
+`doctrine slice conformance 33` on the recorded deltas: undelivered 0, conformant 44, undeclared 6.
+
+This slice's, undeclared: `src/model/tree.lisp` (`tree-windows` no longer recurses, since the publish point now reaches it in `manage`'s cleanup; `tree-containers` is new), `src/session/session.lisp` (`post-to-manage` out of `release-restore-hold`; `await` shares `deadline-after` and `seconds-until`), `docs/architecture.md` (the file table). `docs/control-socket.md` is a selector but not in the design's table. Each has an entry in notes.md § Autonomy log. No scope creep found.
+
+Not this slice's: `.doctrine/rfc/006/rfc-006.md` and IMP-160's two files come from commits 990e045f and 8ed1c65b of another session, which lie inside PHASE-01's and PHASE-02's recorded ranges."""
+disposition = "design-wrong"
+response = "Three selectors to add, mirrored in the design's code table. The other session's three paths need no selector: conformance will go on naming them, for the reason given here. Brief: per-slice, F-4."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Three selectors to add, mirrored in the design's code table. The other session's three paths need no selector: conformance will go on naming them, for the reason given here. Brief: per-slice, F-4."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written (per-slice, F-4): the selector verb first, the design's table as its mirror."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Commitment ledger has only the three planning variances; none from execution"
+detail = """
+Expected (lib:reference/commitment-ledger.md § Variances): `/execute` records a change to how or whether a commitment is met.
+
+Observed: `commitment-ledger.toml` holds three `[[variance]]` rows, all `phase = "plan"` (README to docs/control-socket.md). Nothing records the changes of F-1 (C-022, C-025, C-026, C-027), F-2 (C-143) or the added limits of F-3 (C-033, C-034). Those of F-1 and F-2 change what must be true, so they are `intent` variances and need the user's act or a design revision as their basis."""
+disposition = "design-wrong"
+response = "The rows are written at reconcile, with the design's revision and the user's assent as their basis. Writing them now would cite an act that has not happened. Brief: per-slice, F-5."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "The rows are written at reconcile, with the design's revision and the user's assent as their basis. Writing them now would cite an act that has not happened. Brief: per-slice, F-5."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written (per-slice, F-5), naming the rows."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "The governance records the design names for reconcile still describe orrery without the stream"
+detail = """
+Design § For reconcile (C-208 to C-214), checked against each record:
+
+- SPEC-001 § Control interface: "One thread serves one connection at a time", the wire has no `subscribe`, the error names lack `unknown-event` and `too-many-subscribers`; § Shutdown and § Manage sequence do not mention subscribers or `settle-keyboards`; § Concerns lists the shared objects.
+- ADR-002: the list of state shared between threads ends "Nothing else is shared". REQ-027, third criterion, has the same list.
+- SPEC-004 § Saving: the snapshot and `snapshot-equal` as before the slice; "puts each new snapshot in the handoff"; § Concerns calls the second subscriber (IMP-008) a future one.
+- SPEC-006: nothing on the seat's layer state or keyboard window.
+- PRD-001: OQ-8 open. REQ-026 is `pending`.
+- DEC-121 and DEC-109: no note that subscriptions live beside request-reply.
+
+Beyond the design's list: SPEC-001's source/verification tables do not name `subscribers.lisp` or `events.lisp`."""
+disposition = "design-wrong"
+response = "Planned at design for reconcile. Each record is in the brief with the change it needs: a REV for specs, requirements and the ADR, a dated note for the two decisions."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Planned at design for reconcile. Each record is in the brief with the change it needs: a REV for specs, requirements and the ADR, a dated note for the two decisions."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entries written for each record, by REV or dated note."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "The user's live check (PHASE-09 EX-4, VH-1) is open, though the phase is marked completed"
+detail = """
+Expected: the user has watched the stream with `socat` in the live session through a context switch, a launcher, a spinner, a lock and unlock, and a restart, and the unlock's result is on ISS-039.
+
+Observed: not done. At 09:09 on 2026-12-16 the live session answered `{"err":"unknown-command","message":"no such command: subscribe"}`: the `stable` bookmark is at e9d11fa3, but the checkout the session loads (`.worktrees/stable`) is at 05b6d2d6. Two things only this check can show: whether the focused window gets the keyboard after an unlock (ISS-039), and that the stream agrees with what the user sees. REQ-026's bar criterion (a bar shows the context's name from the feed) has no consumer yet either."""
+disposition = "aligned"
+response = "The check is the user's by plan, and cannot run until they deploy. Nothing in the code waits for it. As with RV-147 F-13 and RV-172 F-7 it stays open into reconcile and close: the notes hold the instructions, the result goes to ISS-039, and any difference from the table there comes back as a finding. REQ-026 should not move to a met status on the tests alone while this is open."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "The check is the user's by plan, and cannot run until they deploy. Nothing in the code waits for it. As with RV-147 F-13 and RV-172 F-7 it stays open into reconcile and close: the notes hold the instructions, the result goes to ISS-039, and any difference from the table there comes back as a finding. REQ-026 should not move to a met status on the tests alone while this is open."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted as open, on the precedent of RV-147 F-13 and RV-172 F-7. The brief holds REQ-026's status until it is done."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "A cold build prints a style warning that lint does not report, so POL-001's evidence is incomplete"
+detail = """Seen again in this audit's clean workspace, where nothing was compiled before: `just gate` prints "Previously compiled call to ORRERY.WM:CONTEXT-CELL could not be inlined" (audit-gate.log line 346), then "lint: 0 warnings". The call and the file order are the same at the baseline `78469e22` (src/wm/wm.lisp:733 there; `wm` before `context` in orrery.asd), so the slice did not cause it. Filed as ISS-040 during the run. No other orrery warning was found in the cold build's log."""
+disposition = "follow-up"
+response = "ISS-040 owns both halves: the order of the struct and its caller, and a lint that loads orrery before it compiles it. Neither is in this slice's scope, and the slice added no warning. The log's other caught warnings are in vendored bindings and in a form a test compiles on purpose (TEST-DEFKEYMAP-EXIT-FORM)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "ISS-040 owns both halves: the order of the struct and its caller, and a lint that loads orrery before it compiles it. Neither is in this slice's scope, and the slice added no warning. The log's other caught warnings are in vendored bindings and in a form a test compiles on purpose (TEST-DEFKEYMAP-EXIT-FORM)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "ISS-040 exists and covers both halves."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
