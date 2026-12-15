@@ -203,7 +203,7 @@ Reloading a protocol system by itself replaces orrery's event methods
 | Manage or render event handler | `unwind-protect` attempts the finishing request when control leaves the sequence body (REQ-029). |
 | Mailbox dispatch via `run-contained` | A message that signals an `error` produces a warning. Later messages still run (REQ-030). |
 | Cell evaluation | An `error` produces a warning and an empty plan. The manage sequence can proceed to send focus (REQ-030). |
-| Wayland event dispatch | `skip-event` is available as a restart. Choosing it returns to dispatch. |
+| Wayland event dispatch | `skip-event` is available as a restart. Choosing it returns to dispatch. Under `main`, the session debugger hook chooses it. |
 | Off-thread `call-in-wm` | A function's `error` is delivered to its caller. |
 | Chrome operation | The chrome applier contains errors per operation. Some render and cleanup steps sit outside that boundary (IMP-040, RSK-006). |
 
@@ -213,10 +213,14 @@ Replanning clears it before evaluation, so an exit that escapes the
 evaluation leaves an empty plan. A failure in an ordinary manage step may
 skip later steps. The finishing request still runs when the stack unwinds.
 
-An unhandled failure can leave the WM thread in the debugger until a
-developer chooses a restart. Without the debugger, orrery currently has no
-production handler that chooses `skip-event`. A process started with the
-SBCL debugger disabled is expected to exit on such an error (RSK-004).
+Under `main` (`*skip-wm-errors*`), the WM thread binds a session debugger
+hook (`src/session/skipping.lisp`, IMP-005), because a WM thread waiting in
+the debugger stalls river and every client. An error with `skip-event` in
+reach is recorded in `*error-log*` (read with `recent-errors`), reported,
+and the event is skipped. Any other error ends the WM thread, and with it
+`main`, so river's init can start a fresh orrery; the restart state brings
+the arrangement back (SPEC-004). Other threads, and a WM started at the
+REPL, get the debugger, where a developer chooses a restart.
 Stack exhaustion in an unbounded rule can escape the evaluation handler
 (RSK-003). Warnings go to the WM thread's error output. The on-screen
 notice in PRD-001 REQ-021 is planned.
@@ -372,8 +376,10 @@ change the order if it preserves the requirements.
   `call-unwound` (SL-011).
 - **Sequence completion (REQ-029).** Cleanup attempts the finishing request
   when control unwinds. Progress after a failure also depends on resuming
-  dispatch and retaining a working connection. PRD-001 REQ-021 still needs
-  a production recovery path for unhandled errors (RSK-004).
+  dispatch and retaining a working connection. Under `main`, the session
+  debugger hook skips the failing event, or ends the WM thread when there
+  is none to skip (IMP-005). The on-screen notice REQ-021 asks for is
+  planned.
 - **Shutdown (REQ-032).** Its acceptance criteria still describe the older
   one-sequence stop. DEC-062 requires two. Both answer with
   `manage_finish`. The scope of the no-send rule must distinguish ordinary

@@ -357,11 +357,6 @@ tests use a private runtime directory (ISS-022).
   for `stop`'s WM-thread join.
 - **Suite time (CHR-027).** The saver tests use real delays and keep the
   unit suite near its budget.
-- **Record drift.** DEC-203 says `main` starts the saver after the WM; the
-  code and the SL-017 design start it before, so a failed restore can mark
-  the file. DEC-196 says focus histories compare by `eq`; the code compares
-  the list entry by entry, since every snapshot makes a new one. The WM's `pending-restore` slot says only `settle-restore`
-  writes it; `start` also sets it.
 
 ## Open questions
 

@@ -19,3 +19,5 @@ behaviour; no test shows it yet.
 Options: a production debugger hook that invokes `skip-event` when no
 developer is attached; or a handler in the `:around` method. Weigh with
 QUE-001 (session WM, crash survival) and RSK-003 (serious conditions).
+
+Mitigated 2026-12-15 (found stale while fixing drift after CHR-038): IMP-005 (2026-12-06, `src/session/skipping.lisp`) gave the session a debugger hook. Under `main`, an error with `skip-event` in reach is recorded and the event skipped; any other ends the WM thread, and with it `main`, so river's init starts a fresh orrery and the restart state (SPEC-004) brings the arrangement back. A WM started at the REPL still gets the debugger, by design. SPEC-001 § Failure containment now says so.

@@ -7,7 +7,7 @@ title = "Pad commands and define-pad live in src (orrery.commands), unbound; the
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-14"
-updated = "2026-12-14"
+updated = "2026-12-15"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

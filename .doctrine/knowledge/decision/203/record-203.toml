@@ -7,7 +7,7 @@ title = "main owns the restart state: it reads the file, hands the decoded state
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-07"
-updated = "2026-12-07"
+updated = "2026-12-15"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

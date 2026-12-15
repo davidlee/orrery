@@ -72,6 +72,11 @@ module = "orrery.session"
 
 [[source]]
 language = "lisp"
+identifier = "src/session/skipping.lisp"
+module = "orrery.session"
+
+[[source]]
+language = "lisp"
 identifier = "src/model/control.lisp"
 module = "orrery.model"
 
