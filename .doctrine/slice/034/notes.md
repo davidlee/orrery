@@ -233,6 +233,51 @@ For the phases that follow:
   (line 199), and that line still names the children's weights only. Between PHASE-07 and PHASE-06 it is incomplete, not wrong in what it says.
 - **PHASE-03:** `tree-with-width` sets a width on a container child too: pass the container as the item.
 
+### PHASE-03 (charter C, 2026-12-16)
+
+Commit `e1f3ee9c`. Gate 17748, lint 0; integration 1199. RV-201: eight findings, five fixed, three tolerated (two of them refuted);
+the only repair to `src/` was two docstrings. `t/camera.lisp` is not edited and `run-column-width` is gone.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| red | pi `implement` | $0.13 | numbers right; the cell test and the property's counters repeated themselves and were folded by hand |
+| green | pi `implement` | $0.03 | right first time |
+| oracle per clause | pi `judgement` | $0.05 | all met; found that nothing fixed when the range is checked, nor the 1/2 of an unset `:width` |
+| review of the diff | pi `judgement` | $0.08 | found `run-extent`'s unread height, and no narrow column among the rule's tests. Two findings were wrong: one refuted by a control, one by hand |
+
+Controls, each restored and compared with `cmp`. "Property" is `the-camera-shows-the-recent-tile-and-keeps-still-when-it-is-in-view`:
+
+| broken | caught by |
+|---|---|
+| **the cap removed** | `run-h-shows-a-width-above-two-as-two`, `a-mixed-strip-is-shown-by-the-viewport-...`, `show-camera-stops-at-both-ends-of-a-mixed-strip`, `show-camera-follows-the-focus-along-a-mixed-strip`, `a-runs-extent-...`, property |
+| **`run-extent` as count times the default** | `show-camera-stops-at-both-ends-...`, `show-camera-keeps-a-mixed-strip-that-fits-still`, `show-camera-follows-the-focus-...`, `a-runs-extent-...`, property |
+| the extent without the cap | `show-camera-stops-at-both-ends-...`, property |
+| the cap on a column's own width only | `run-h-shows-a-width-above-two-as-two` |
+| a cap of 1 | seven tests, the overflow test among them |
+| placed widths rounded | `run-h-columns-do-not-drift` |
+| the running x stepped by the default | eight tests |
+| the weight scales the column | `run-h-ignores-weights`, `run-h-places-each-column-at-its-own-width`, two camera tests, property |
+| a share rule reads the width | `share-rules-ignore-a-childs-width` |
+| the capped width written to the plan's tree | `a-mixed-strip-is-shown-by-the-viewport-...` |
+| no sendability check; the check made only after the camera | `a-strip-too-long-to-send-warns-and-keeps-its-widths`, `evaluation-rejects-a-width-that-cannot-be-sent` |
+| the larger of a column's width and the root's | `run-h-places-each-column-at-its-own-width`, `show-camera-keeps-a-mixed-strip-that-fits-still`, `a-column-without-a-width-...`, property |
+| an unset root `:width` of 1/3 | `a-column-without-a-width-or-a-root-width-is-half-the-rect`, property |
+| the extent without its height | `a-runs-extent-is-the-rect-its-columns-fill` |
+
+**Trap:** a control's source restored with its old modification time leaves the broken fasl in use: the next two controls also showed the one before.
+They were run again after a `touch`. `mem.fact.orrery.asdf-mtime-negative-controls` now says so.
+
+For the phases that follow:
+
+- **PHASE-04:** `effective-run-width (child params)` is in `src/model/builtin-rules.lisp`, internal to `orrery.model`, and is the one place with the cap of 2.
+  `run-extent` now takes `(children params rect)`. `run-move-edge` and its docstring still say that all columns have one width.
+  In `src/model/drag.lisp`, `owner-extent` reads the container's content rect, which for a strip is the viewport and not the strip.
+- **PHASE-04 and PHASE-05:** `*mixed-strip*` (`t/fixtures/plans.lisp`) has a narrow, an implicit, a wide, a tabbed and a capped column; `column-widths` in
+  `t/properties.lisp` reads a literal's widths.
+- **PHASE-06:** `docs/layout.md` line 18 says "fixed-width columns"; the package docstring says "equal-width".
+- **For the checkpoint:** a window floated from a column wider than the viewport gets a box wider than the viewport (RV-201 F-8). A root `:width` of 2
+  already did this. Also, following a column wider than the viewport lands its left edge, so focus does not reach its right part: DEC-218's rule, unchanged.
+
 ## Autonomy log
 
 One line per decision: phase, what, why, tier (decided / deferred / escalated).
@@ -254,3 +299,10 @@ One line per decision: phase, what, why, tier (decided / deferred / escalated).
 - PHASE-07: `tree-weight-text` is now `tree-size-text`, since it prints both numbers. Decided.
 - PHASE-07: review id 199 was taken in the main copy; this phase's ledger is RV-200. Decided.
 - PHASE-07: a width edit through the real publisher has no test until a command can make one; left to PHASE-04 or PHASE-05. Deferred.
+- PHASE-03: `run-extent` takes `(children params rect)`, the order of a rule, rather than keeping params first. Its one caller is `show-camera`. Decided.
+- PHASE-03: `child-width` and `effective-run-width` stay out of the config-facing package: the design calls the resolver internal, and is silent on
+  `child-width`. PHASE-05 may revisit it. Decided.
+- PHASE-03: tests beyond the VT list: the unset default, the extent's rect, drift, and share rules with widths. Decided.
+- PHASE-03: the property keeps 1/2 for a root without `:width`: the rule's contract (EX-1), not shipped config. Decided.
+- PHASE-03: RV-201 is this phase's ledger. Decided.
+- PHASE-03: the wide box of a window floated from a wide column (RV-201 F-8) is older than this slice; left to the checkpoint review. Deferred.

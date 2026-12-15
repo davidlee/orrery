@@ -316,3 +316,5 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
   findings (five fixed, three tolerated); no repair to `src/`; pi $0.45 in six runs, no Claude worker.
 - PHASE-07: `7da85253` (ISS-042), `ebbdaf2d`; gate 17696, integration 1199; oracle all clauses met; RV-200 seven findings (four
   fixed, two tolerated, one follow-up); one control failed to bite and its test was repaired; pi $0.19 in three runs, no Claude worker.
+- PHASE-03: `e1f3ee9c`; gate 17748, integration 1199; oracle all clauses met, two test gaps closed; RV-201 eight findings (five
+  fixed, three tolerated, two of those refuted); in `src/` only docstrings repaired; fifteen controls; pi $0.29 in four runs, no Claude worker.

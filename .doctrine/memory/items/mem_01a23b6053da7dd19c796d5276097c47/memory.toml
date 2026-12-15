@@ -6,7 +6,7 @@ status = "active"
 title = "ASDF skips recompiling a source edited in the same second as its fasl"
 summary = "Negative-control runs must wait more than 1 s between edit and just test, or ASDF reuses the stale fasl"
 created = "2026-12-03"
-updated = "2026-12-03"
+updated = "2026-12-15"
 
 [scope]
 paths = ["src", "t"]

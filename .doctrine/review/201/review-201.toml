@@ -1,0 +1,216 @@
+id    = 201
+slug  = "sl-034-phase-03-columns-of-different-widths-and-the-camera"
+title = "SL-034 PHASE-03: columns of different widths, and the camera"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "One pi judgement pass per clause and one over the diff, read and judged by the sub-orchestrator; fifteen controls; gate 17748. F-1 says only the property could see the larger-of-two-widths mistake: the control showed that show-camera-keeps-a-mixed-strip-that-fits-still, a fixed test, saw it too."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-034"
+phase = "PHASE-03"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "No fixed test gives a column a width below the root's"
+detail = "Taking the larger of the two widths passes every example; only the property could see it. Raised by the pi review."
+disposition = "fix-now"
+response = "One column of run-h-places-each-column-at-its-own-width is now 1/6 under a root :width of 1/4."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "One column of run-h-places-each-column-at-its-own-width is now 1/6 under a root :width of 1/4."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Control run: the larger of the two fails in four tests."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "The test for overflow cannot tell when the range is checked"
+detail = "A check made after the camera has moved the strip would pass, since the history named no column. EX-5 says before. Raised by the oracle."
+disposition = "fix-now"
+response = "The history names the column that lies out of range, which the camera would bring back."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The history names the column that lies out of range, which the camera would bring back."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Control run: checked only after the camera, a-strip-too-long-to-send-warns-and-keeps-its-widths fails."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "The height and y of run-extent are read by nothing"
+detail = "Its one caller uses x and width; a wrong height would pass. Raised by the pi review."
+disposition = "fix-now"
+response = "a-runs-extent-is-the-rect-its-columns-fill states the whole rect."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "a-runs-extent-is-the-rect-its-columns-fill states the whole rect."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Control run: a height of 0 fails."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "No test says that an unset root :width is 1/2"
+detail = "EX-1 states the default; only the property's literal 1/2 pinned it. Raised by the oracle; the review asked for the reverse, that the property state a width every time (STD-001)."
+disposition = "fix-now"
+response = "a-column-without-a-width-or-a-root-width-is-half-the-rect. The property keeps its 1/2: it is the rule's contract in EX-1 and the design, not shipped config, and EX-6 asks for an explicit test default."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "a-column-without-a-width-or-a-root-width-is-half-the-rect. The property keeps its 1/2: it is the rule's contract in EX-1 and the design, not shipped config, and EX-6 asks for an explicit test default."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Control run: a default of 1/3 fails."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Two docstrings read as if widths were pixels"
+detail = "run-extent said 'the sum of their widths', and run-h's 'at most 2' could be read as 2 pixels."
+disposition = "fix-now"
+response = "Both name EFFECTIVE-RUN-WIDTH as a fraction of RECT's width."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Both name EFFECTIVE-RUN-WIDTH as a fraction of RECT's width."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "The eq checks on plan-tree are said to be unable to fail"
+detail = "The review held that evaluate and show-camera keep the tree in every case."
+disposition = "tolerated"
+response = "Refuted: a show-camera that writes the capped widths to the plan's tree fails there."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Refuted: a show-camera that writes the capped widths to the plan's tree fails there."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Control run with a fresh build: a-mixed-strip-is-shown-by-the-viewport-it-is-evaluated-in fails."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "A comment's -9 is said to be -631"
+detail = "The review took camera-following's third branch for a window off the left."
+disposition = "tolerated"
+response = "Refuted: from 3680 the window at 27 is left of the viewport, so the second branch answers 27 - 20 - 16 = -9."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Refuted: from 3680 the window at 27 is left of the viewport, so the second branch answers 27 - 20 - 16 = -9."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Traced by hand in camera.lisp."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "A window floated from a column wider than the viewport gets a box wider than the viewport"
+detail = "lifted-box writes the tile as a fraction of the padded area, and clamped-tile moves but does not resize. Not new: a root :width of 2 did the same. The design says nothing on it."
+disposition = "tolerated"
+response = "Behaviour from before this slice, outside PHASE-03. Reported to the seat for the checkpoint review."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Behaviour from before this slice, outside PHASE-03. Reported to the seat for the checkpoint review."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Traced by the review, not run."
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
