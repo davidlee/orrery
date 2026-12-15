@@ -179,16 +179,22 @@ if the WM has stopped dispatching."
   (unless (send wm (lambda () (river-window-manager-v1-manage-dirty (wm-manager wm))))
     (error 'not-running)))
 
-(defun release-restore-hold (wm)
-  "Release WM's restore hold: post one item that releases it, and request the
-manage sequence that runs it, so windows are adopted and the saved state is
-applied. Posted rather than sent through CALL-IN-WM, whose caller may abandon
-the call: the release must never be dropped. When WM has stopped, post and
-send nothing, and signal nothing. Answers NIL."
+(defun post-to-manage (wm item)
+  "Post ITEM to WM's mailbox and request the manage sequence that runs it.
+Posted rather than sent through CALL-IN-WM, whose caller may abandon the call:
+the item must never be dropped. When WM has stopped, post and send nothing,
+and signal nothing. Answers NIL."
   (when (gate-open-p (wm-gate wm))
-    (post (wm-mailbox wm) (lambda () (release-restore wm)))
+    (post (wm-mailbox wm) item)
     (send wm (lambda () (send-manage-dirty wm))))
   nil)
+
+(defun release-restore-hold (wm)
+  "Release WM's restore hold: post one item that releases it and request the
+manage sequence that runs it, so windows are adopted and the saved state is
+applied. When WM has stopped, post and send nothing, and signal nothing.
+Answers NIL."
+  (post-to-manage wm (lambda () (release-restore wm))))
 
 (defun refresh ()
   "Ask for one more manage sequence: every tree is evaluated into a plan and

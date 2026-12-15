@@ -253,11 +253,16 @@ nil."
 ;;; Queries
 
 (defun tree-windows (tree)
-  "The windows of TREE, depth first, in order."
-  (mapcan (lambda (child)
-            (let ((item (child-item child)))
-              (if (container-p item) (tree-windows item) (list item))))
-          (container-children tree)))
+  "The windows of TREE, depth first, in order. The children still to visit are
+an explicit list, and nothing here recurses: it runs in PUBLISH-STATE, in
+MANAGE's cleanup, where a second deep recursion after the stack was exhausted
+would be fatal."
+  (loop with pending = (container-children tree)
+        for child = (pop pending)
+        while child
+        if (container-p (child-item child))
+          do (setf pending (append (container-children (child-item child)) pending))
+        else collect (child-item child)))
 
 (defun item-windows (item)
   "The windows ITEM stands for: itself when it is a window, its tree's when it

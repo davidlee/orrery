@@ -136,6 +136,21 @@
              (tree-windows (tree-of '(outer () a (inner () b (deep () c)) d e)))))
   (is (null (tree-windows (tree-of '(outer ()))))))
 
+(test tree-windows-answers-a-deeply-nested-tree-without-recursing
+  ;; Built in a loop and never given to IS: printing the tree would recurse.
+  (let ((deep 'deep)
+        (beside 'beside))
+    (loop repeat 100000
+          do (setf deep (container 'outer :children (list (child deep)))))
+    (let ((tree (container 'outer :children (list (child beside) (child deep))))
+          (windows nil))
+      (let ((escape (escaped (lambda () (setf windows (tree-windows tree))))))
+        (is (null escape)
+            "a ~S escaped where a deep tree's windows were due" (type-of escape))
+        (when (null escape)
+          (is (equal (list beside 'deep) windows)
+              "the windows of a deep tree came back wrong: ~S" windows))))))
+
 (test tree-container-of-finds-the-holding-container
   (let* ((tree (tree-of '(outer () a (inner () b c) d)))
          (inner (child-item (second (container-children tree))))

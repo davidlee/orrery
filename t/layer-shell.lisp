@@ -14,10 +14,6 @@
   "The river requests the layer-shell steps and a reap send, by the keyword
 REQUESTS-SENT records them under.")
 
-(defun fresh-layer-seat ()
-  "A river-layer-shell-seat-v1 object that is connected to nothing."
-  (make-instance 'layer-shell:river-layer-shell-seat-v1))
-
 (defun layer-seats-sent (wm)
   "The requests one RECONCILE-LAYER-SEATS of WM sends, oldest first."
   (requests-sent *layer-requests* (lambda () (reconcile-layer-seats wm))))

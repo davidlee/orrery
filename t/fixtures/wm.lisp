@@ -2,6 +2,10 @@
 
 (in-package #:orrery/tests)
 
+(defun fresh-layer-seat ()
+  "A river-layer-shell-seat-v1 object that is connected to nothing."
+  (make-instance 'layer-shell:river-layer-shell-seat-v1))
+
 (defun sized-output (width height &key (x 0) (y 0))
   "An output with no proxy that river has sized WIDTH by HEIGHT at (X Y)."
   (let ((output (make-output nil)))
