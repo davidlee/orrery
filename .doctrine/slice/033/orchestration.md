@@ -40,7 +40,8 @@ seat (Opus, /super-orchestrator)          hand-backs only; escalations; morning 
 | charter | phases | weight | why grouped |
 |---|---|---|---|
 | A | PHASE-01 | medium | fixtures, two equalities, the saver's skip; every later test rests on the fixtures |
-| B | PHASE-02, PHASE-03 | heavy + small | who has the keyboard (62 ledger references, the second most of any phase); then the queue, which depends on nothing in it. Hand back after PHASE-02 if context is past ~150k |
+| B1 | PHASE-02 | heavy | who has the keyboard (62 ledger references, the second most of any phase). Charter B was split here during the run |
+| B2 | PHASE-03 | small | the queue; a fresh sub-orchestrator |
 | C | PHASE-04 | heavy | the vocabulary and `change-events`; the largest matrix (78 references) |
 | D | PHASE-05 | medium | lines, times, the request |
 | — | **checkpoint 1** (Codex) | | what is said: snapshot, events, wire, queue |
@@ -81,6 +82,9 @@ The seat re-probes at preflight. "Confirmed" means run on 2026-12-15.
   fallout. A run stopped at the ceiling has usually landed its work: check the
   tree, then continue the session. Read profiles cannot write files; take the
   answer from the reply.
+- **pi's context ceiling is 280k**, and a session that reached it cannot be continued: start a fresh run.
+  Give a writer line ranges for `t/restore.lisp` (2500 lines), `t/fixtures/wm.lisp` and `t/fixtures/restart-state.lisp`,
+  and split its tests by file (seen in PHASE-02).
 - **`pi_agent_wait`**: always name your run ids, or it answers other sessions' runs.
 - **river's source** is outside pi's view. For PHASE-02, copy the files cited in
   design sec-2 (`Seat.zig`, `LayerShellSeat.zig`, `LockManager.zig`) from
@@ -173,6 +177,10 @@ in past reviews.
 | the startup load sends `config_loaded` | EX-5: posted before the hold is released, so it is in the first publish |
 | helpers copied instead of moved | EX-7: one definition each |
 
+Nothing in `manage`'s cleanup may recurse over data (`../017/design.md`, the publish point): `keyboard-focus` runs
+there now, and `tree-windows` is iterative for it. Anything else added to `state-snapshot` or to a state subscriber
+obeys the same rule.
+
 ### B2 · PHASE-03: the queue
 
 Two commits. The `waitable` split is first, gate green, with **no test file in its
@@ -257,7 +265,8 @@ single failure in the 120 runs is a defect to diagnose, never a retry. An Opus
 ### H · PHASE-09: real river, docs, perturb
 
 - The headless test derives its expectations from the script, and the time per
-  context from the lines alone. Opening and closing the trailing blank context sends
+  context from the lines alone. No test pins that `main` loads the init file before it releases the hold
+  (RV-181 F-1): if the test starts orrery through `main`, check `config_loaded` in the first snapshot. Opening and closing the trailing blank context sends
   events too: expect them.
 - Docs: a pi run compares `docs/control-socket.md` with the event table, name by name.
 - Full `just perturb` on the host (POL-002).
@@ -321,3 +330,5 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
 - PHASE-01 (`cb7c02a1`): gate 16155/16155, lint 0; integration 1162/1162, 91.0 s; oracle: two gaps (a
   focus entry's context id, VT-1 keywords), both fixed; review RV-180: 8 findings, 6 fixed, 2 nits tolerated;
   5 pi runs, about $0.30; no Claude spawn.
+- PHASE-02 (`5bd72527`, `52ee93c3`): gate 16295/16295, lint 0; integration 1162/1162, 90.9 s; oracle: no gap; review
+  RV-181: 8 findings, 5 fixed, 2 tolerated, 1 left to PHASE-09; 7 pi runs, $0.71; no Claude spawn.

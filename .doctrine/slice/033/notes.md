@@ -63,6 +63,14 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
 - PHASE-01: six old comparison tests merged into one over `saved-changes` (list below). (decided)
 - PHASE-01: `record-delta --force`, because another session's commit (`990e045f`) sat under the
   phase's only commit. (decided)
+- PHASE-02: an instant (`started`, `config-loaded`) is an integer, milliseconds since the Unix epoch, read by
+  `clock-instant` in `src/wm/wm.lisp`. The design gives only the printed form, which has milliseconds. (decided)
+- PHASE-02: `tree-windows` (`src/model/tree.lisp`) no longer recurses, though the design's code table does not name the
+  file. The design has the publish point call `keyboard-focus`, which reaches it, and SL-017's design forbids recursion
+  over data there. Same answers, same order. (decided)
+- PHASE-02: `post-to-manage` taken out of `release-restore-hold`; the init-file load uses it too. (decided)
+- PHASE-02: no test pins `main`'s order, load then release (RV-181 F-1, by reading). Left to PHASE-09's headless
+  river test. (deferred)
 
 ### PHASE-01
 
@@ -80,16 +88,35 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
 - **pi**: 5 runs, about $0.30. Missed by the writer, caught by the reviewer: a test that read back only the field
   it had set; list changes that all dropped the first element. First draft repeated cases across tests.
 
+### PHASE-02
+
+- **Commits**: `5bd72527` (shared helpers, `tree-windows`, `post-to-manage`; no behaviour change), `52ee93c3` (the
+  facts). `8ed1c65b` between them is another session's, doctrine only. Gate 16295/16295, lint 0, unit suite 6.3 s.
+  Integration 1162/1162, 90.9 s, on the final source.
+- **Controls** (host, each restored byte-identical by `cmp`): `keyboard-fact` with layer before locked, 5 failures;
+  `send-focus` clearing the slot, 6. Also: context from the current context, 3; the clock read when the item runs, 6;
+  the first seat in place of the primary, 1; restored set before the install returns, 2. The old `tree-windows`
+  exhausts the stack in its new test.
+- **Existing tests rewritten**: none. `a-restore-that-does-not-return-is-not-retried-or-published` gained one
+  assertion; `run-literal` holds milliseconds; `deliver-window-event` calls the new `send-river-event`.
+- **VA-2, read by hand**: the diff of `t/layer-shell.lisp` removes only `fresh-layer-seat`, moved to
+  `t/fixtures/wm.lisp`, and adds tests. `focused-window` and the body of `send-focus` are not in the diff.
+- **Moved to `t/fixtures/publish.lisp`**: `escaped`, `manage-recorded`, `post-all`, `snapshot-window`, `saved-wm`,
+  `with-saved-wm`, `call-count`, `last-published`.
+- **Review**: RV-181, 8 findings: 5 fixed, 2 tolerated, 1 left to PHASE-09. No correctness defect. The oracle found no gap.
+- **pi**: 7 runs, $0.71. One writer reached the 280k context ceiling by reading large files whole, with half the
+  tests written; a fresh run with line ranges finished. No Claude spawn.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-15 · PHASE-01 completed · cb7c02a1
+fresh-as-of: 2026-12-15 · PHASE-02 completed · 52ee93c3
 
 ### Produced
 
 - RV-177 — second design review pass
 - DEC-305 — focus while the session is locked
 - RV-178, RV-179 — plan reviews
-- RV-180 — PHASE-01 code review
+- RV-180, RV-181 — PHASE-01 and PHASE-02 code reviews
 
 ### Learned
 

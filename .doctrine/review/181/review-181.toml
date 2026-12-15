@@ -1,0 +1,208 @@
+id    = 181
+slug  = "sl-033-phase-02-code-review-who-has-the-keyboard-and-the-run"
+title = "SL-033 PHASE-02 code review: who has the keyboard, and the run"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "pi-review"
+responder = "sub-orchestrator"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "One pi judgement review of the PHASE-02 diff against design sec-2 and one pi oracle over every criterion (no gap); each finding checked by the sub-orchestrator, test gaps by mutation runs on the host."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-033"
+phase = "PHASE-02"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "No test pins main's order: load-init-file, then release-restore-hold"
+detail = "Swapping the two calls in main leaves every test green, and the first publish could then lack the config load time. the-first-publish-has-the-startup-load performs the order itself."
+disposition = "follow-up"
+response = "main is unchanged by this phase and its order is older than it. A unit test of main needs river. Named in orchestration.md charter H: PHASE-09's headless river test can read config_loaded in the first snapshot of a WM that main started."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "main is unchanged by this phase and its order is older than it. A unit test of main needs river. Named in orchestration.md charter H: PHASE-09's headless river test can read config_loaded in the first snapshot of a WM that main started."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "A WM marked restored at the start of the install would pass"
+detail = "a-failed-restore-leaves-the-run-unrestored replaced install-restore whole, so a flag set before the install returned was not seen."
+disposition = "fix-now"
+response = "a-restore-that-does-not-return-is-not-retried-or-published now checks wm-restored-p for each interruption; the mutation run on the host gives 2 failures."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "a-restore-that-does-not-return-is-not-retried-or-published now checks wm-restored-p for each interruption; the mutation run on the host gives 2 failures."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "A clock in whole seconds would pass"
+detail = "clock-instant-is-unix-milliseconds allowed 5 s."
+disposition = "fix-now"
+response = "The instant is now bracketed by two reads of the system clock in milliseconds."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The instant is now bracketed by two reads of the system clock in milliseconds."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Reading the first seat instead of the primary seat would pass"
+detail = "Every keyboard test had one live seat or none."
+disposition = "fix-now"
+response = "the-keyboard-is-the-primary-seats: two seats, then the first removed, in the sequence that stops, since any other drops the removed seat before the publish. The mutation run on the host gives 1 failure."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "the-keyboard-is-the-primary-seats: two seats, then the first removed, in the sequence that stops, since any other drops the removed seat before the publish. The mutation run on the host gives 1 failure."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Repetition in the new tests and fixtures"
+detail = "send-river-event repeated deliver-window-event; the layer event table ran a pair twice; a-complete-load-sets-its-time stated its case twice; the deep-tree test checked the window twice."
+disposition = "fix-now"
+response = "deliver-window-event calls send-river-event; one sequence of events; a loop and is-posted-by-load; the repeated check removed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "deliver-window-event calls send-river-event; one sequence of events; a loop and is-posted-by-load; the repeated check removed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "post-to-manage says it posts nothing once the WM has stopped, but checks without the lock"
+detail = "The gate can close between the check and the post, so an item can be left in the mailbox of a stopped WM."
+disposition = "tolerated"
+response = "Inherited from release-restore-hold. Nothing reads that mailbox again, nothing is sent and nothing is signalled."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Inherited from release-restore-hold. Nothing reads that mailbox again, nothing is sent and nothing is signalled."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "Imprecise docstrings"
+detail = "state-snapshot still claimed one pass over the history; record-init-file-load read awkwardly."
+disposition = "fix-now"
+response = "Both reworded."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Both reworded."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "Other mutations that survive"
+detail = "Post and send swapped in post-to-manage; layer-focus cleared in take-focus; a layer event resolved only against the primary seat."
+disposition = "tolerated"
+response = "The first is the order release-restore-hold already had and its integration tests run it. The river section's comment says that only the three events write the slot. The third contradicts layer-seat-of, which the phase did not change."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The first is the order release-restore-hold already had and its integration tests run it. The river section's comment says that only the three events write the slot. The third contradicts layer-seat-of, which the phase did not change."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
