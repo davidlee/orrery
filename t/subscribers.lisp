@@ -159,7 +159,8 @@
      function)))
 
 (defun cleanup-steps (failing)
-  "The cleanup steps when the queue overflowed before start, FAILING signaling if non-NIL."
+  "The cleanup steps when the queue overflowed before start, FAILING signaling if non-NIL,
+and what was reported, as two values."
   (let* ((server (make-control-server :write-deadline 1))
          (queue (make-change-queue 1))
          (steps '())
@@ -171,19 +172,22 @@
          (socket (make-instance 'cleanup-recording-socket :record record))
          (subscriber (make-subscriber :server server :socket socket :stream stream :queue queue)))
     (change-queue-put queue :change)
-    (let ((*error-output* (make-string-output-stream)))
-      (call-with-cleanup-records record
-        (lambda ()
-          (sb-thread:with-mutex ((control-server-lock server)) (start-subscriber subscriber))
-          (result-of (subscriber-thread subscriber))
-          (reverse steps))))))
+    (call-capturing-report
+     (lambda ()
+       (call-with-cleanup-records record
+         (lambda ()
+           (sb-thread:with-mutex ((control-server-lock server)) (start-subscriber subscriber))
+           (result-of (subscriber-thread subscriber))
+           (reverse steps)))))))
 
 (test a-fault-in-one-cleanup-step-skips-no-other
-  "The cleanup is queue, list, stream with :abort true and socket, each guarded."
+  "The cleanup is queue, list, stream with :abort true and socket, each guarded, a fault reported."
   (dolist (failing '(nil :queue :list :stream :socket))
-    (let ((steps (cleanup-steps failing)))
+    (multiple-value-bind (steps report) (cleanup-steps failing)
       (is (equal '((:queue :ended) (:list) (:stream t) (:socket)) steps)
-          "with ~S failing the cleanup steps were ~S" failing steps))))
+          "with ~S failing the cleanup steps were ~S" failing steps)
+      (is (= (if failing 1 0) (length (report-lines report)))
+          "with ~S failing the report was ~S" failing report))))
 
 (test an-ending-subscriber-alone-leaves-the-list
   "Only the subscriber named leaves the list, and only under the server's lock."
@@ -520,6 +524,23 @@ has ended. Before a first publish stopping is the only line."
         (with-control-socket (server)
           (with-event-stream (stream server)
             (is (equal '("stopping") (lines-of-a-stop server stream)))))))))
+
+(test a-stop-broken-off-is-finished-by-the-next
+  "A stop that unwinds while it waits for the accepting thread (a C-c in a REPL) can
+be made again, and the second ends what the first left."
+  (with-saved-wm (wm a b calls)
+    (with-running-wm (wm)
+      (with-control-socket (server)
+        (with-event-stream (stream server)
+          (is-true (await-subscribers server 1))
+          (call-with-definitions
+           (list (cons 'orrery.session::join-accepting-thread
+                       (lambda (server)
+                         (declare (ignore server))
+                         (error "the stop was interrupted"))))
+           (lambda ()
+             (signals error (stop-control-socket server))))
+          (is (equal '("snapshot" "stopping") (lines-of-a-stop server stream))))))))
 
 (test subscribers-past-the-bound-are-shut-down
   "A stop waits one bound for all subscribers, then shuts down the connections of

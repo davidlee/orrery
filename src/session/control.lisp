@@ -156,7 +156,7 @@ when it is missing, else DIRECTORY-PROBLEM's text."
 
 (defstruct control-server
   "A control socket server, and what its thread shares with its starter: the
-path it bound and that file's identity (NIL once stop has recorded it gone), the
+path it bound and that file's identity (NIL once a stop is done), the
 listener and the accepting thread, the bounds it reads once, the one connection it
 serves, and its subscribers. LOCK guards STOPPING, CONNECTION and SUBSCRIBERS."
   (path nil)
@@ -364,10 +364,10 @@ command's: it is answered internal where the connection still takes a reply,
 and the connection is closed either way. One that a subscriber's thread has been
 given is left alone."
   (let ((stream nil))
-    (setf (served-connection server) socket)
     (unwind-protect
          (handler-case
-             (progn (setf (sb-bsd-sockets:non-blocking-mode socket) t
+             (progn (setf (served-connection server) socket
+                          (sb-bsd-sockets:non-blocking-mode socket) t
                           stream (connection-stream socket))
                     (serve-request server socket stream))
            ;; The write deadline passed: the client is not reading, so it
@@ -476,13 +476,13 @@ the server settled, and true for a second stop of a stopped server, which
 touches nothing; NIL after a report, saying that a request was still in flight and
 may still run, or that a subscriber was still being written to."
   ;; No recorded file marks a stopped server: a second stop stops here, and
-  ;; touches nothing, its listener being closed.
+  ;; touches nothing, its listener being closed. A stop that unwinds half way
+  ;; leaves the server marked as not stopped, and the next stop does it all
+  ;; again; every step allows that.
   (unless (control-server-device server)
     (return-from stop-control-socket t))
   (stop-admission server)
   (unlink-if-ours server)
-  (setf (control-server-device server) nil
-        (control-server-inode server) nil)
   (wake-accepting-thread server)
   (let ((answered (join-accepting-thread server)))
     (unless answered
@@ -490,6 +490,8 @@ may still run, or that a subscriber was still being written to."
     ;; Only now: no subscriber is added once admission has ended.
     (let ((finished (finish-subscribers server)))
       (close-listener server)
+      (setf (control-server-device server) nil
+            (control-server-inode server) nil)
       (unless answered
         (report-control-socket "~A: a request was still in flight and may still run"
                                (control-server-path server)))
