@@ -1154,3 +1154,38 @@ ranges over 0..960. Read the plan inputs under STRIP-STYLE: bind *STYLE* to it."
           "f, in view at 649, was not shown from the camera the cell kept")
       (is (equal '(338 17 306 566) (window-form again 'f)))
       (is (equalp (camera-at 649) (cell-camera cell))))))
+
+;; Widths of 1 and 2 in a viewport 1000000000 wide, without padding, gap or ring.
+;; Each column's own size fits a signed 32-bit integer, 2147483647 at most; only
+;; the far edge of the third column of width 1, 3000000000, passes it. The
+;; history names that column: the camera that follows it would bring it back in
+;; range, and is not asked.
+(test a-strip-too-long-to-send-warns-and-keeps-its-widths
+  (flet ((replanned (form)
+           "The warnings and the plan of a cell holding FORM, which
+keeps its tree."
+           (let* ((tree (tree-of form))
+                  (cell (make-cell :tree tree :minter (counting-minter)))
+                  (before (cell-tree cell)))
+             (multiple-value-bind (warnings plan)
+                 (warnings-from
+                  (lambda ()
+                    (replan cell (rect 0 0 1000000000 600) '(c) (test-style)
+                            (origin-camera))))
+               (is (eq before (cell-tree cell)) "~S: the tree was replaced" form)
+               (is-tree form (cell-tree cell))
+               (values warnings (windows-literal plan))))))
+    (multiple-value-bind (warnings windows)
+        (replanned '(run-h (:width 1/3) (a 1 1) (b 1 1) (c 1 1)))
+      (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
+      (is (search "evaluating the layout failed" (first warnings)))
+      (is (null windows)))
+    ;; the same columns one fewer, and one column as wide as those two, are shown
+    (loop for (form expected)
+            in '(((run-h (:width 1/3) (a 1 1) (b 1 1))
+                  ((a 0 0 1000000000 600) (b 1000000000 0 1000000000 600)))
+                 ((run-h (:width 1/3) (a 1 2))
+                  ((a 0 0 2000000000 600))))
+          do (multiple-value-bind (warnings windows) (replanned form)
+               (is (null warnings) "~S: ~S" form warnings)
+               (is (equal expected windows))))))

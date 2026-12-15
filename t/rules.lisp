@@ -1486,8 +1486,9 @@ divider ratio is RATIO."
   (is (equal '(share-h () ((share-v () b (share-h () c d)) 6/5) (e 4/5))
              (move-edge-form '(share-h () (share-v () b (share-h () c d)) e) 'd :right 1/10))))
 
-;;;; The run-h rule: a strip of equal-width columns. See design § The run-h rule.
-;;;; Every test passes the :width it relies on, never the shipped default.
+;;;; The run-h rule: a strip of columns, each its own width or the root's. See
+;;;; design § The run-h rule. Every test passes the :width it relies on, never
+;;;; the shipped default.
 
 (def-suite* run-h-rule :in :unit)
 
@@ -1537,6 +1538,67 @@ wide and as high as it is, left to right from its left edge."
     (is (equal `(run-h ,*strip-params* a (share-v () (b 6/5) (c 4/5)) d)
                (move-edge-form `(run-h ,*strip-params* a (share-v () b c) d)
                                'b :bottom 1/10)))))
+
+(test run-h-places-each-column-at-its-own-width
+  ;; of 900: a is 300; b, by the root's :width of 1/4, 225; c, narrower than
+  ;; that, 150; d 600 and e 1125, left to right from x 100
+  (is (equal '((100 50 300 300) (400 50 225 300) (625 50 150 300)
+               (775 50 600 300) (1375 50 1125 300))
+             (rule-placements 'run-h
+                              '((a 1 1/3) (b 2) (c 1 1/6) (d 3 2/3) (e 1 5/4))
+                              :params '(:width 1/4) :rect *strip-rect*))))
+
+(test run-h-shows-a-width-above-two-as-two
+  ;; 900 wide: explicit 2, 3 and 21/10 are each capped at 2, so columns of
+  ;; 1800 from x 100; a root :width of 3 is capped too, but run-width reads 3
+  (is (equal '((100 50 1800 300) (1900 50 1800 300) (3700 50 1800 300))
+             (rule-placements 'run-h '((a 1 2) (b 1 3) (c 1 21/10))
+                              :params *strip-params* :rect *strip-rect*)))
+  (is (equal '((100 50 1800 300) (1900 50 1800 300))
+             (rule-placements 'run-h '(a b) :params '(:width 3)
+                              :rect *strip-rect*)))
+  (is (= 3 (run-width '(:width 3)))))
+
+(test a-column-without-a-width-or-a-root-width-is-half-the-rect
+  (is (equal '((100 50 450 300) (550 50 300 300))
+             (rule-placements 'run-h '(a (b 1 1/3)) :rect *strip-rect*))))
+
+(test a-runs-extent-is-the-rect-its-columns-fill
+  ;; 1/3, the root's 1/4, and 3 shown as 2, of 900: 300 + 225 + 1800
+  (is (equal '(100 50 2325 300)
+             (rect-form
+              (run-extent (container-children (tree-of '(run-h () (a 1 1/3) (b 2) (c 1 3))))
+                          '(:width 1/4) *strip-rect*)))))
+
+(test run-h-columns-do-not-drift
+  ;; seven explicit thirds of 100 wide from x 1/2 start at 1/2 + k*100/3:
+  ;; 1/2, 203/6, 403/6, 201/2, 803/6, 1003/6 and 401/2; the root :width 1/4 is
+  ;; ignored
+  (is (equal '((1/2 0 100/3 300) (203/6 0 100/3 300) (403/6 0 100/3 300)
+               (201/2 0 100/3 300) (803/6 0 100/3 300) (1003/6 0 100/3 300)
+               (401/2 0 100/3 300))
+             (rule-placements
+              'run-h
+              '((a 1 1/3) (b 1 1/3) (c 1 1/3) (d 1 1/3) (e 1 1/3)
+                (f 1 1/3) (g 1 1/3))
+              :params '(:width 1/4) :rect (rect 1/2 0 100 300))))
+  ;; in (0 0 100 300) the tile edges round to round(100k/3): 0, 33, 67, 100,
+  ;; 133, 167, 200 and 233, so adjacent tiles share an edge
+  (is-plan '((a 0 0 33 300) (b 33 0 34 300) (c 67 0 33 300)
+             (d 100 0 33 300) (e 133 0 34 300) (f 167 0 33 300)
+             (g 200 0 33 300))
+           (evaluated-plan
+            '(run-h (:width 1/4)
+              (a 1 1/3) (b 1 1/3) (c 1 1/3) (d 1 1/3) (e 1 1/3)
+              (f 1 1/3) (g 1 1/3))
+            :area (rect 0 0 100 300))))
+
+(test share-rules-ignore-a-childs-width
+  ;; the same weighted children, with widths on two of them, get the same rects
+  (loop for (rule) in *share-axes*
+        do (is (equal (rule-placements rule '(a (b 2) (c 3)))
+                      (rule-placements rule '(a (b 2 1/3) (c 3 2))))
+               "~S" rule)))
 
 (in-suite built-in-rules)
 

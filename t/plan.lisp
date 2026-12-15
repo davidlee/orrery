@@ -3658,6 +3658,75 @@ as forms."
     (is (equalp (camera-at 0) (plan-camera shown)))
     (is (equal '(27 17 466 566) (window-form shown 'a)))))
 
+(test show-camera-follows-the-focus-along-a-mixed-strip
+  ;; every window of *mixed-strip* unshown: a b e f g are 7 inside their tiles;
+  ;; c and d share the tab group's content, 1787..2413, 626 wide
+  (let ((unshown (strip-plan *mixed-strip* '(c))))
+    (is (equal '((a 27 17 306 566)
+                 (b 347 17 226 566)
+                 (e 587 17 1186 566)
+                 (c 1787 37 626 546)
+                 (d 1787 37 626 546 :hidden)
+                 (f 2427 17 1906 566)
+                 (g 4347 17 306 566))
+               (windows-literal unshown))))
+  ;; c's window 1787..2413 lands 16 inside the viewport's 980: camera 1449
+  (let ((shown (show-camera (strip-plan *mixed-strip* '(c)) (camera-at 0))))
+    (is (equalp (camera-at 1449) (plan-camera shown)))
+    (is (equal '(338 37 626 546) (window-form shown 'c))))
+  ;; e's window 587..1773 is wider than the viewport, so its left edge lands at
+  ;; 20 and the camera is 567
+  (let ((shown (show-camera (strip-plan *mixed-strip* '(e)) (camera-at 0))))
+    (is (equalp (camera-at 567) (plan-camera shown)))
+    (is (equal '(20 17 1186 566) (window-form shown 'e)))))
+
+(test show-camera-stops-at-both-ends-of-a-mixed-strip
+  ;; g's window 4347..4653 from camera 0: following alone would give
+  ;; 4653 - 964 = 3689, but the strip ends at 4660, so the camera stops at 3680
+  (let ((shown (show-camera (strip-plan *mixed-strip* '(g)) (camera-at 0))))
+    (is (equalp (camera-at 3680) (plan-camera shown)))
+    (is (equal '(667 17 306 566) (window-form shown 'g))))
+  ;; a's window 27..333 from 3680: following alone would give -9, but the strip
+  ;; starts at 20, so the camera stops at 0
+  (let ((shown (show-camera (strip-plan *mixed-strip* '(a)) (camera-at 3680))))
+    (is (equalp (camera-at 0) (plan-camera shown)))
+    (is (equal '(27 17 306 566) (window-form shown 'a)))))
+
+(test show-camera-keeps-a-mixed-strip-that-fits-still
+  ;; 1/4 + 1/2 of the 960 viewport is 720 from x 20, ending at 740: the strip
+  ;; fits, though two columns at the root's 2/3 would be 1280 wide. Then
+  ;; 1/3 + 2/3 fills the viewport exactly, 20..980.
+  (dolist (form '((run-h (:width 2/3 :margin 32) (a 1 1/4) (b 1 1/2))
+                  (run-h (:width 2/3 :margin 32) (a 1 1/3) (b 1 2/3))))
+    (dolist (previous '(-25 0 25))
+      (dolist (history '((a) (b)))
+        (is (equalp (camera-at 0)
+                    (plan-camera (show-camera (strip-plan form history)
+                                             (camera-at previous))))
+            "~S from ~D, history ~S" form previous history)))))
+
+(test a-mixed-strip-is-shown-by-the-viewport-it-is-evaluated-in
+  (let* ((form '(run-h (:width 1/4) (a 1 1/3) (b 1 2/3) (c 1 3) d))
+         (tree (stamped form))
+         (style (strip-style)))
+    (flet ((shown (area)
+             (show-camera (evaluate tree area '(a) style) (camera-at 0))))
+      ;; viewport 1200 wide (padded from 1240): tiles 400, 800, 2400 and 300,
+      ;; windows inset 7, c's 3 capped at 2
+      (let ((wide (shown (rect 0 0 1240 600))))
+        (is (equal '((a 27 17 386 566) (b 427 17 786 566)
+                     (c 1227 17 2386 566) (d 3627 17 286 566))
+                   (windows-literal wide)))
+        (is (eq tree (plan-tree wide))))
+      ;; viewport 600 wide (padded from 640 at 300 40): tiles 200, 400, 1200
+      ;; and 150, windows inset 7 from padded x 320, y 50
+      (let ((narrow (shown (rect 300 40 640 500))))
+        (is (equal '((a 327 57 186 466) (b 527 57 386 466)
+                     (c 927 57 1186 466) (d 2127 57 136 466))
+                   (windows-literal narrow)))
+        (is (eq tree (plan-tree narrow)))))
+    (is (equal form (tree-form tree)))))
+
 (test bar-camera-translation-moves-both-bar-rects-with-the-tiles
   ;; *STRIP*'s tab group publishes a shared bar at (987 17 306 20); the camera
   ;; moves that bar and its reserve by the same offset as the tiles, and the

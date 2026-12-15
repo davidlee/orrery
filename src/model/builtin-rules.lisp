@@ -137,8 +137,8 @@ the master first, then the side columns in child order."
 ;;; run-h
 
 (defun run-width (params)
-  "The width of a run's column as a fraction of the viewport, :width in
-PARAMS; 1/2 when unset."
+  "The width of a run's column without a width of its own, as a fraction of the
+viewport, :width in PARAMS; 1/2 when unset."
   (getf params :width 1/2))
 
 (defun run-margin (params)
@@ -147,28 +147,34 @@ tile it moves, :margin in PARAMS; 32 when unset. Read by the camera step, not
 by the rule."
   (getf params :margin 32))
 
-(defun run-column-width (params rect)
-  "The width of each column of a run in RECT under PARAMS."
-  (* (rect-width rect) (run-width params)))
+(defun effective-run-width (child params)
+  "The width of CHILD's column in a run under PARAMS, as a fraction of the
+viewport, at most 2: CHILD's own width, else RUN-WIDTH."
+  (min 2 (or (child-width child) (run-width params))))
 
-(defun run-extent (params rect count)
-  "The canvas rect COUNT columns of a run in RECT take under PARAMS: from RECT's
-left edge, RECT's full height."
+(defun run-extent (children params rect)
+  "The canvas rect CHILDREN, the columns of a run under PARAMS, take in RECT:
+from RECT's left edge, RECT's full height, RECT's width times the sum of their
+EFFECTIVE-RUN-WIDTHs wide."
   (rect (rect-x rect) (rect-y rect)
-        (* count (run-column-width params rect)) (rect-height rect)))
+        (* (rect-width rect)
+           (loop for child in children
+                 sum (effective-run-width child params)))
+        (rect-height rect)))
 
 (defun run-h (children params rect active)
-  "Place CHILDREN left to right from RECT's left edge, each RUN-WIDTH of RECT's
-width wide and RECT's full height; weights are ignored. The strip may run past
-RECT's right edge; the camera (SHOW-CAMERA) shows the part around the focus.
-Allowed only at a cell's root (root-only-p). New windows join its end when the
-context's new-window policy is :last."
+  "Place CHILDREN left to right from RECT's left edge, each its
+EFFECTIVE-RUN-WIDTH of RECT's width wide and RECT's full height; weights are
+ignored. The strip may run past RECT's right edge; the camera (SHOW-CAMERA)
+shows the part around the focus. Allowed only at a cell's root (root-only-p).
+New windows join its end when the context's new-window policy is :last."
   (declare (ignore active))
-  (let ((width (run-column-width params rect)))
+  (let ((span (rect-width rect))
+        (x (rect-x rect)))
     (loop for child in children
-          for i from 0
-          collect (placement (rect (+ (rect-x rect) (* i width)) (rect-y rect)
-                                   width (rect-height rect))))))
+          for width = (* span (effective-run-width child params))
+          collect (placement (rect x (rect-y rect) width (rect-height rect)))
+          do (incf x width))))
 
 ;;; overlay
 

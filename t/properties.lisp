@@ -3595,10 +3595,28 @@ a gap and a ring inside the viewport's edge, else a slide of -5000 to 5000."
   "True when RECT lies wholly within START and END, whole pixels on the x axis."
   (and (<= start (rect-x rect)) (<= (+ (rect-x rect) (rect-width rect)) end)))
 
+(defun column-widths (form)
+  "The width each column of FORM, a run-h literal, states, before any cap: its
+own, else the root's :width, else 1/2. The second value lists its own widths, nil
+for a column without one."
+  (let ((own (loop for child in (cddr form)
+                   collect (and (weighted-form-p child) (third child)))))
+    (values (substitute (getf (second form) :width 1/2) nil own) own)))
+
+(defun strip-end (form viewport)
+  "The right edge of the strip FORM, a run-h literal, in VIEWPORT: the viewport's
+left edge, then each column's width, 2 at most, times the viewport's width."
+  (+ (rect-x viewport)
+     (* (rect-width viewport)
+        (loop for width in (column-widths form) sum (min 2 width)))))
+
 (test the-camera-shows-the-recent-tile-and-keeps-still-when-it-is-in-view
   ;; MOVED counts the trials whose camera changed, STILL those whose recent tile
-  ;; was in view already; each is asserted positive, or its clause is vacuous
-  (let ((moved 0) (still 0))
+  ;; was in view already, CAPPED those with a column stating more than 2, MIXED
+  ;; those with columns both with and without a width of their own, and AT-HIGH
+  ;; those that stop at the far end of a strip that does not fit; each is
+  ;; asserted positive, or its clause is vacuous
+  (let ((moved 0) (still 0) (capped 0) (mixed 0) (at-high 0))
     (with-fixed-random-state
       (for-all ((form (gen-tree-literal :root-rule 'run-h :allow-empty nil))
                 (area (gen-strip-area))
@@ -3612,18 +3630,20 @@ a gap and a ring inside the viewport's edge, else a slide of -5000 to 5000."
                (viewport (padded-area area style))
                (start (ceiling (rect-x viewport)))
                (end (floor (+ (rect-x viewport) (rect-width viewport))))
-               ;; the strip: as many columns as the root has children, each
-               ;; :width of the viewport, from the viewport's left edge
-               (strip-end (+ (rect-x viewport)
-                             (* (length (container-children tree))
-                                (rect-width viewport)
-                                (getf (second form) :width 1/2))))
+               (strip-end (strip-end form viewport))
                ;; bounds rounded outward (CAMERA-WITHIN)
                (low (floor (- (rect-x viewport) start)))
                (high (max low (ceiling (- strip-end end))))
                (shown (show-camera canvas previous))
                (camera (plan-camera shown))
                (seen (placement-rect (plan-placement shown leader))))
+          (multiple-value-bind (widths own) (column-widths form)
+            (when (some (lambda (width) (> width 2)) widths)
+              (incf capped))
+            (when (and (member nil own) (some #'identity own))
+              (incf mixed)))
+          (when (and (> high low) (= high (camera-slide camera)))
+            (incf at-high))
           (unless (equalp previous camera)
             (incf moved))
           ;; the tile is moved by the camera the plan records
@@ -3651,7 +3671,10 @@ a gap and a ring inside the viewport's edge, else a slide of -5000 to 5000."
               "~S in ~S, history ~S: following again moved the camera"
               form area history))))
     (is (plusp moved) "~D trials moved the camera" moved)
-    (is (plusp still) "~D trials began with the tile in view" still)))
+    (is (plusp still) "~D trials began with the tile in view" still)
+    (is (plusp capped) "~D trials had a column stating more than 2" capped)
+    (is (plusp mixed) "~D trials mixed columns with and without a width" mixed)
+    (is (plusp at-high) "~D trials stopped at the far end" at-high)))
 
 ;;; A camera keeps the tab group one tile (SL-024, EX-5): the switch inside it
 ;;; moves neither the camera nor a size, and a zoom of it publishes no bar. Both

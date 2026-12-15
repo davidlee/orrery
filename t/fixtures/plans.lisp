@@ -353,6 +353,15 @@ The windows a b e f are at x 27, 347, 667 and 1307; c and d are at x 980, y 30,
 320 by 560.
 The strip ends at 1620, so the camera ranges over 0..640.")
 
+(defparameter *mixed-strip*
+  '(run-h (:width 1/4 :margin 16)
+          (a 1 1/3) (b 2) (e 1 5/4)
+          ((tabbed (:bar-height 20) c d) 1 2/3) (f 1 3) (g 1 1/3))
+  "The tiles: a 20..340; b, by the root's :width, 340..580; e, wider than
+the viewport, 580..1780; the tab group 1780..2420; f, 3 shown as 2,
+2420..4340; g 4340..4660; the strip ends at 4660, so the camera ranges over
+0..3680.")
+
 (defun strip-plan (&optional (form *strip*) history (style (strip-style)))
   "The rule plan of FORM in *STRIP-AREA* under STYLE, STRIP-STYLE by default."
   (evaluated-plan form :history history :area *strip-area* :style style))
