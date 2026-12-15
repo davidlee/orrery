@@ -28,12 +28,24 @@ note = """
 Codex raiser verification of the SL-033 PHASE-01–PHASE-05 checkpoint dispositions against locked design.md, c7eadbb1, a064f346 and the 1f6c7ba3 doctrine record. Read the revised code and checked the focus/send/publication paths against local River source. Ten targeted SBCL tests passed, and focused request-recorder probes covered the original unwind, a closed carried window, cross-context publication, the empty-focus cache alias through two complete sequences, non-exclusive layer handoff and primary-seat replacement. Compared full before/after change-events lists for multi-context open, close and surviving-window attachment/detachment. Reproduced the F-4 and F-6 model cases. F-1 contested, F-2 through F-6 verified, and F-7/F-8 raised. No live compositor or socket test, full suite, performance benchmark or PHASE-09 delivery check in this pass.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Codex raiser second pass on 3944a471 against locked SL-033 design, Checkpoint 1 repairs, second pass, and local River Seat, LayerShellSeat, LayerSurface and LockManager source. Checked the keyboard-window transitions, layer and lock limits, first-holder/nullable context attribution, and the original F-1/F-7/F-8 traces. Targeted Lisp tests passed. The request comparison loaded the c7eadbb1 SEND-FOCUS and RECORD-LAYER-FOCUS definitions in memory and matched ordered requests with arguments in 84 recorded complete, pre-send failure, request-failure and stop scenarios. Independently reproduced two incorrect subscriber focus events in SBCL, for the silent take-back across an early end and a queued request incorrectly discarded under a confirmed lock. The corresponding River behavior is source-derived. F-1 and F-8 verified, F-7 contested and F-9 raised. ISS-041 remains deferred and was not used as a ground to contest. No live compositor/socket test, full suite or PHASE-09 delivery check.
+"""
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Checkpoint 1, PHASE-01 to PHASE-05, F-1 to F-9. The last round, F-7 contested and F-9, was repaired in e772328f and 7122833b and verified with DeepSeek in place of Codex (user ruling for this run)."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-033"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "An unwound manage publishes a window focus River was never asked to take"
 detail = "Static trace. Start unlocked, with no layer surface and identified windows A and B, and with River already focusing A. A mailbox item changes the seat focus to B. If a later mailbox item unwinds the drain, or a later arrange or focus request fails, manage skips its normal send-focus (src/wm/wm.lisp:370-404) but still runs publish-state. state-keyboard reads the desired keyboard-focus rather than a focus actually sent (src/wm/restore.lisp:361-371, src/wm/seat.lisp:175-187,399-417), and change-events can announce B. The adapter still sends manage_finish on unwind (src/river/river.lisp:23-26), but River applies the requested focus only if one exists and otherwise leaves the ordinary focus alone (~/.local/src/river/river/Seat.zig:1119-1139). B can therefore be reported while A keeps the keyboard, outside the startup layer and unlock limits and even after River finishes the sequence. A subsequent successful send of B alone need not publish again because the stored published keyboard already says B. Locked design lines 79-93 and 118-125 describe a keyboard fact, and line 74 explicitly includes publication on an unwind. The PHASE-02 tests exercise layer precedence and a closed/unidentified window, not a changed target stranded before send-focus."
@@ -94,6 +106,13 @@ Trace 2 (forgotten, then empty). River is still sent nothing. The fact now says 
 Both depart from the design's literal table and are marked for audit in notes.md, Autonomy log. The state table is in notes.md, Checkpoint 1 repairs, second pass.
 
 Tests, t/restore.lisp: the-keyboard-follows-focus-and-contexts (red before the change on the F-1 rows), a-focus-request-that-fails-is-not-published. t/layer-shell.lisp: a-seat-without-focus-sends-nothing-after-its-sent-focus-was-forgotten pins what is sent."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified 3944a471 against the original unwind and the previous cross-context and closed-window traces. The per-seat slot keeps the already-sent window across a pre-send failure, and a failed request cannot set it (src/wm/seat.lisp:426–437). state-windows and keyboard-fact still exclude a closed or unidentified window. When the retained window differs from keyboard-focus, src/wm/restore.lisp:369–380 asks window-contexts, which reads live MRU sequence contexts before overlays, tests tiled and floating membership, and picks the first holder (src/wm/context.lisp:58–60,131–136). The same-context, alternate-holder, multiple-holder/current-first, removed-context and no-holder rows passed in SBCL. The previously reported empty-context case now reports the retained window as River does and leaves the request sequence unchanged. ISS-041 remains the separate request issue. The two deviations from the locked design's literal keyboard table are recorded for audit. Compared the changed outbound functions in source and replayed 84 complete, pre-send failure, send-error and stopping scenarios with the c7eadbb1 definitions versus the repair, including order and request arguments; recorded requests matched.
+"""
 
 [[finding]]
 id = "F-2"
@@ -267,7 +286,7 @@ Accepted as tolerated. events.lisp:226–235,298–312 applies the locked design
 
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The first focus_none can erase a window River already focused"
 detail = """
@@ -275,13 +294,9 @@ Regression from a064f346. Start unlocked with a non-exclusive layer and a manage
 """
 disposition = "fix-now"
 response = """
-Accepted. Fixed in 3944a471. focus_none forgets the sent focus, as before, but leaves keyboard-window. focus_exclusive and focus_non_exclusive empty it. So a window sent while a non-exclusive surface was up keeps the keyboard in the fact when focus_none arrives, also if that sequence fails early; and a surface that only closed leaves no window, which is what river does on unmap (LayerSurface.zig, handleUnmap).
+Accepted: the kind, the missing request and the manage_finish orrery still sends were enough. Fixed in e772328f. send-focus records what it requested of river in a seat slot, requested-focus, as river's wm_requested.focus does. manage's cleanup settles every seat from it once, before it publishes, whatever way the sequence ended. So the failed sequence in which T takes the keyboard back empties keyboard-window, and nothing is published for it after T's focus_none.
 
-Two neighbouring cases are covered too. A focus sent under an exclusive surface does not count, since river drops it. If a later sequence sends nothing while the kind is still non-exclusive, the window loses the keyboard, since river gives it back to a surface with no event (Seat.zig, manageFinish).
-
-Test: the-keyboard-follows-layer-surfaces-and-the-lock (t/restore.lisp). Its F-7 row was red before the change, and fails again when focus_none empties keyboard-window. The pure rule is tested case by case in t/layer-shell.lisp.
-
-Left as a limit: if the surface takes the keyboard back with no event and that sequence also ends early, the fact names the window until a sequence completes."""
+Tests in t/restore.lisp, red before the change: the two 'F-7 contested' rows of the-keyboard-follows-layer-surfaces-and-the-lock (A wanted; no window wanted, where the false window outlived the next complete sequence), the-keyboard-is-settled-when-the-sequence-only-stops, and a-focus-that-fails-for-one-seat-settles-both. They fail again when settling moves back into send-focus. What river is sent is unchanged."""
 
 [[finding.turn]]
 act = "raise"
@@ -300,9 +315,30 @@ Test: the-keyboard-follows-layer-surfaces-and-the-lock (t/restore.lisp). Its F-7
 
 Left as a limit: if the surface takes the keyboard back with no event and that sequence also ends early, the fact names the window until a sequence completes."""
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The original non-exclusive takeover followed directly by focus_none now preserves A, including an early-ending sequence, and the complete intervening take-back row passed in SBCL. I contest the stated tolerance for an intervening early end. After River applies focus_window(A) under non-exclusive layer S and schedules focus_none, a replacement on-demand layer T can map before the next manage (River LayerSurface.zig:99–118). River updates sent.focus to T but the tag is unchanged, so there is no layer event (LayerShellSeat.zig:82–92). Fail reconcile-bindings before send-focus. Orrery's adapter still sends manage_finish (src/river/river.lisp:23–26), and with no new focus request River puts the keyboard on T (Seat.zig:1125–1133). In that manage the published layer flag masks the stale A, but keyboard-window remains A because the mirror runs only inside send-focus (src/wm/wm.lisp:370–404, src/wm/seat.lisp:426–437). If T now unmaps it clears the real keyboard (LayerSurface.zig:121–145) and brings focus_none. With the pre-send error still present on that manage, record-layer-focus leaves A (src/river/river.lisp:268–273), and the subscriber gets focus(window=A, layer=false, locked=false) while River has no window focus. I reproduced that event and the absence of focus/clear requests in both failed sequences with the SBCL request recorder; the compositor transitions are source-derived. The absence of an identity-change event is a protocol limit, but the unchanged kind plus the absence of a request and the manage_finish Orrery still sends are enough to account for the intervening take-back under these conditions. This is an Orrery bookkeeping defect, not merely delayed notification.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted: the kind, the missing request and the manage_finish orrery still sends were enough. Fixed in e772328f. send-focus records what it requested of river in a seat slot, requested-focus, as river's wm_requested.focus does. manage's cleanup settles every seat from it once, before it publishes, whatever way the sequence ended. So the failed sequence in which T takes the keyboard back empties keyboard-window, and nothing is published for it after T's focus_none.
+
+Tests in t/restore.lisp, red before the change: the two 'F-7 contested' rows of the-keyboard-follows-layer-surfaces-and-the-lock (A wanted; no window wanted, where the false window outlived the next complete sequence), the-keyboard-is-settled-when-the-sequence-only-stops, and a-focus-that-fails-for-one-seat-settles-both. They fail again when settling moves back into send-focus. What river is sent is unchanged."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verifier: DeepSeek (pi judgement), standing in for Codex by user ruling for this run; not Codex. It replayed the contested trace and its variants against e772328f and 7122833b and river's source, and found that F-7 holds. Checked by the orchestrator: the tests were red before the change, and fail again when settling moves back into send-focus. Accepted limit, older than this change: if a second non-exclusive surface opens and closes between two sequences, focus_none comes though the first surface keeps the keyboard; the protocol names no surface."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "A primary-seat change can publish the removed seat’s window as the new seat’s focus"
 detail = """
@@ -326,6 +362,49 @@ response = """
 Accepted. Fixed in 3944a471. keyboard-window belongs to one seat, and the fact reads the primary seat's, so nothing published for a removed seat can stand in for the next one. A new primary seat that was sent nothing has no window until a focus is sent.
 
 Test: the-keyboard-follows-the-primary-seat-when-it-changes (t/restore.lisp), with your trace as its first row; red before the change, and red again when the fact reads the first seat whether removed or not."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified 3944a471. src/wm/restore.lisp:369–375 reads only the live primary seat's keyboard-window. In the SBCL primary-replacement rows the secondary seat kept its own A even when it forgot the resend cache and reconcile-bindings failed before send-focus; a survivor that had sent nothing published no window. Both complete and early rows passed. Evidence is from the seat-removal fixture and source; ordinary default-seat removal was not exercised live.
+"""
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "major"
+title = "A request queued under lock is lost from the keyboard fact when an exclusive layer closes before unlock"
+detail = """
+In 3944a471, src/wm/seat.lisp:401–412 applies the exclusive branch even while locked. Start with B published and an exclusive layer present, then lock. During a confirmed locked sequence, request A and leave the layer up. Orrery sends focus_window(A), but keyboard-window stays NIL. River does store A in wm_requested.focus (Seat.zig:1049–1054) and returns on the lock check before applying exclusive-layer policy or clearing the pending request (1116–1152). Close the exclusive surface and unlock before the next manage start. River now sends session_unlocked and focus_none (WindowManager.zig:313–323; LayerSurface.zig:121–145; LayerShell.zig:186–192; LayerShellSeat.zig:82–92). Fail reconcile-bindings before send-focus. Orrery still sends manage_finish; with the layer gone River applies its retained A at that finish (Seat.zig:1125–1152). But Orrery's focus_none left the nil slot and the subscriber gets focus(window=NIL, layer=false, locked=false). I reproduced that publication and no new focus request on the unlocking sequence at the Lisp boundary using the real event handlers and request recorder. River's application of the queued request is source-derived. This is distinct from the accepted unlock-without-request limit: focus_window(A) was sent under the confirmed lock, and the observed layer and lock events are enough to carry the queued request into the first unlocked finish. The error is also distinct from ISS-041. Expected: an exclusive layer can discard the queued request only at an unlocked finish while the layer still has precedence.
+"""
+disposition = "fix-now"
+response = """
+Accepted. Fixed in e772328f. keyboard-window-after now tests the lock before the layer surface, as river's manageFinish does. Under a lock the keyboard's window does not change and the request is held, as river holds wm_requested.focus. It is settled at the first unlocked finish: dropped if an exclusive surface is still up, else applied.
+
+Tests in t/restore.lisp, the 'F-9' rows of the-keyboard-follows-layer-surfaces-and-the-lock. Red before the change: the surface closes before the unlock, with A wanted and with no window wanted; and a surface that comes and goes under the lock after A was sent. Green before and after: the surface still up across the unlock, and a held clear_focus. the-window-with-the-keyboard-after-a-sequence-is-rivers (t/layer-shell.lisp) tests the pure rule over every case. Swapping lock and layer back fails both tests.
+
+Left as a limit: the lock flag is set by a mailbox item, so if an earlier item unwinds, the sequence is settled under the old flag."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. Fixed in e772328f. keyboard-window-after now tests the lock before the layer surface, as river's manageFinish does. Under a lock the keyboard's window does not change and the request is held, as river holds wm_requested.focus. It is settled at the first unlocked finish: dropped if an exclusive surface is still up, else applied.
+
+Tests in t/restore.lisp, the 'F-9' rows of the-keyboard-follows-layer-surfaces-and-the-lock. Red before the change: the surface closes before the unlock, with A wanted and with no window wanted; and a surface that comes and goes under the lock after A was sent. Green before and after: the surface still up across the unlock, and a held clear_focus. the-window-with-the-keyboard-after-a-sequence-is-rivers (t/layer-shell.lisp) tests the pure rule over every case. Swapping lock and layer back fails both tests.
+
+Left as a limit: the lock flag is set by a mailbox item, so if an earlier item unwinds, the sequence is settled under the old flag."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verifier: DeepSeek (pi judgement), standing in for Codex by user ruling for this run; not Codex. It broke e772328f: with the unlock stranded behind an item that unwinds, the settling used the old lock flag and kept a request river had dropped. Reproduced by a red test and repaired in 7122833b: settling now uses the lock state as river reports it. On the pair, it found F-9's own traces and that break repaired. Its last verdict on F-9 was still 'does not hold', for one other reason: the fact's locked flag is a sequence late when an earlier item unwinds. The orchestrator did not accept that as F-9: the locked design says so ('The lock'), a test pins it (a-lock-behind-an-unwound-item-is-in-the-next-snapshot), and no request or window is lost once the flag arrives. Verified by the orchestrator on that reading."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

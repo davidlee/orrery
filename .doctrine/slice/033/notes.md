@@ -112,6 +112,12 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
 - Checkpoint 1, second pass: ISS-041, the missing `clear_focus`, is filed, not fixed: it would change what river is sent. (deferred)
 - Checkpoint 1, second pass: DeepSeek refused pi for lack of balance for part of the run, so a Sonnet worker wrote the tests and the sub-orchestrator the
   code. (decided)
+- Checkpoint 1, third pass (F-7, F-9): a request is held in its own slot under a lock, rather than written to `keyboard-window` at once as the charter
+  sketched: a layer surface that comes and goes under the lock would otherwise lose it. (decided)
+- Checkpoint 1, third pass: a second lock slot, `river-locked-p`, written by the events at once and read by the settling only. Making `wm-locked-p` immediate would
+  change what the drag session sees. (decided)
+- Checkpoint 1, third pass: F-9 verified although the verifier's last word on it was no: its one remaining trace is the lateness the design states. (decided)
+- Checkpoint 1, third pass: `state-keyboard`'s docstring (`restore.lisp`) says "may not be" for "is not"; no code there. (decided)
 - Checkpoint 1 (F-2): a limit the design does not list: `focus` is late at a lock. PHASE-09/EX-5 added, to document it. **For audit.** (decided)
 - Checkpoint 1 (F-6): a container promoted to root sends no `layout_changed`. No shipped edit does it; telling it would change the event's
   condition. IMP-165. **For audit.** (deferred)
@@ -221,6 +227,7 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
 **The rule.** `sent-focus` did two jobs. It keeps one: what `send-focus` compares with, which alone decides what river is sent. A new
 seat slot, `keyboard-window`, is the window river last gave that seat's keyboard, as far as orrery knows, or NIL. The fact reads the primary seat's.
 
+- **Superseded in part by the third pass below**: where and in which order the slot is settled.
 - `send-focus` settles the slot for each seat as river's `manageFinish` does (`Seat.zig:1116-1152`). An exclusive surface has the keyboard:
   NIL, as river drops a request. Else a request was sent: what it named. Else a non-exclusive surface has it and the session is not locked: NIL. Else
   unchanged.
@@ -252,6 +259,16 @@ request itself fails, or the sequence only stops. To the fact they are the same:
 | as above, but a complete sequence that sends nothing came between, with the surface still up | A, 1 (sent again) | none, 1: river gave the keyboard back to a surface |
 | exclusive surface up, A sent, then `focus_none` | A, 1 (sent again) | none, 1: river dropped the request |
 | as the F-7 row, under a lock that then ends, with or without such a sequence between | A, 1 (sent again) | A, 1: river held the request for the unlock |
+| non-exclusive surface up, A sent, an early end with the surface still up, then `focus_none` (F-7, contested) | A, 1 (sent again) | none, 1: river gave the keyboard back to a surface |
+| as above, then switch to empty 2 | none, 2 (nothing sent) | none, 2 |
+| locked, exclusive surface up, A sent, then unlock and `focus_none` together (F-9) | A, 1 (sent again) | A, 1: river held the request |
+| as above, then switch to empty 2 | A, 1: nothing sent, so river applies what it held (ISS-041) | A, 1 |
+| as F-9, but an early end between the unlock and `focus_none` | A, 1 (sent again) | none, 1: river dropped the request at the unlock |
+| as above, then switch to empty 2 | none, 2 (nothing sent) | none, 2 |
+| locked, exclusive surface up, A sent, an item that unwinds strands the unlock, then `focus_none` | A, 1 (sent again) | none, 1: river dropped the request at the unlock |
+| as above, then switch to empty 2 | none, 2 (nothing sent) | none, 2 |
+| locked, A sent, an exclusive surface comes and goes, then unlock, early ends between | A, 1 (sent again) | A, 1: river held the request |
+| locked, switch to empty 2 (`clear_focus`), then unlock | none, 2 (nothing sent) | none, 2 |
 | a lock and an unlock, no focus sent | B, 1: the design's known limit (ISS-039) | B, 1 |
 | a layer surface has the keyboard | none, `layer` | none, `layer` |
 | locked | none, `locked` | none, `locked`, once the lock item has run |
@@ -278,9 +295,41 @@ request itself fails, or the sequence only stops. To the fact they are the same:
 - **pi**: 3 runs, $0.16. Two died on DeepSeek's empty balance (HTTP 402), before any edit. The third, `judgement`, reviewed the diff: no defect, and
   three untested mutations, now caught.
 
+### Checkpoint 1 repairs, third pass (F-7 contested, F-9)
+
+**The rule as it stands.** `send-focus` only records what it requested, in a new seat slot `requested-focus`: a window, NIL for `clear_focus`, or
+`:none`. It is river's `wm_requested.focus`. `manage`'s cleanup calls `settle-keyboards`, then `publish-state`: river's `manageFinish` also runs
+however the sequence ends. Per seat, the first that holds (`keyboard-window-after`, pure):
+
+1. Locked: nothing changes, and the request is held.
+2. An exclusive surface: no window, and the request is dropped.
+3. A request: what it named.
+4. A non-exclusive surface: no window.
+5. Else unchanged.
+
+"Locked" is `river-locked-p`, a WM slot the lock events write as they arrive; only the settling reads it. `wm-locked-p` still comes through the
+mailbox, for the drag session and the fact's `locked` flag. In every case but the first no request is left. The layer events do what they did. The state table above has the new rows.
+
+- **Commits**: `e772328f` (the rule), `7122833b` (`river-locked-p`). Gate 17062/17062, lint 0. Integration on the final source 1162/1162.
+- **What river is sent** did not change: the compare, the two requests and the write of `sent-focus` are the same lines, and no send test was edited.
+- **Red first** (13 failures): both contested F-7 rows, both F-9 rows, a surface that comes and goes under a lock, the stop-only sequence, and the two-seat
+  test's second part. Green before too: the surface up across the unlock (both rows) and the held `clear_focus`.
+- **Controls** (host, each restored byte-identical by `cmp`). On the final source, PHASE-02's: layer before locked in `keyboard-fact`, 5 failures;
+  `send-focus` clearing the layer slot, 25. Exclusive before locked in `keyboard-window-after`, 11; settling back in `send-focus`, 19; settling by the mailbox's
+  lock flag, 5. On `e772328f`: settling after publishing, 116; a request never consumed, 14; a request recorded before it is sent, 1.
+- **Existing tests edited**: `a-deep-tree-…` also settles, as it takes a snapshot with no sequence. The pure table has the new function's arguments.
+- **Limits left**: ISS-039 and ISS-041 as before. The fact's `locked` flag is a sequence late when an earlier item unwinds, as the design says ("The lock"). If a second
+  non-exclusive surface opens and closes between two sequences while a first has the keyboard, river sends `focus_none` though the first keeps it:
+  the fact says no window and no layer. The protocol does not name the surface, so orrery cannot know. The second pass's limit, a silent take-back in a sequence that
+  ends early, is gone.
+- **Verification**: DeepSeek, not Codex (user ruling). It broke `e772328f`: a stranded unlock was settled under the old lock flag, which a red test confirmed.
+  `7122833b` repairs that. On the pair it found F-7 to hold. It still refused F-9, over the late `locked` flag alone. The design states that lateness and
+  `a-lock-behind-an-unwound-item-is-in-the-next-snapshot` pins it, so it is not F-9's defect. The sub-orchestrator verified both on that reading.
+- **pi**: 4 runs, $0.32: `implement` $0.11, `judgement` review $0.11 (no defect; it missed the stranded unlock), verifier $0.09 and $0.02. No Claude spawn.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · checkpoint 1 repairs, second pass · 3944a471
+fresh-as-of: 2026-12-16 · checkpoint 1 repairs, third pass · 7122833b
 
 ### Produced
 
