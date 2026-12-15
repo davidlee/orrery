@@ -312,3 +312,5 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
 
 - PHASE-01: `5e920619`, `3c3e8801`; gate 17337; oracle all clauses met, three test gaps closed; RV-194 seven
   findings (six fixed, one tolerated); no repair to `src/` beyond docstrings; pi $0.44 in six runs, one Sonnet.
+- PHASE-02: `bee2311c`, `930b83df`; gate 17677, integration 1199; oracle all clauses met, four test gaps closed; RV-198 eight
+  findings (five fixed, three tolerated); no repair to `src/`; pi $0.45 in six runs, no Claude worker.

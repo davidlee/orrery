@@ -1,0 +1,216 @@
+id    = 198
+slug  = "sl-034-phase-02-the-restart-file-carries-widths"
+title = "SL-034 PHASE-02: the restart file carries widths"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Two pi judgement passes over PHASE-02's diff (an oracle per criterion clause, and a review that ran each malformed case to read its problem), read and judged by the sub-orchestrator; ten controls; gate 17677 and integration 1199 green."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-034"
+phase = "PHASE-02"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "A floating entry of four parts could be accepted, width and all, with every test passing"
+detail = 't/restart-state.lisp: the only floating length case had two parts. A reader that took (1 () 1/3 "id") and gave the float a width of 1/3 would pass. EX-1 and EX-2 say floats stay three parts and each shape checks its own length. Found by the oracle and the diff review.'
+disposition = "fix-now"
+response = "Case added to each-membership-check-is-made: a floating entry of four parts, as a tree child has."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Case added to each-membership-check-is-made: a floating entry of four parts, as a tree child has."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The case is valid but for its length; suite green at 17677."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "No nested identifier is checked for membership"
+detail = "EX-4: a duplicate identifier and one without facts were tried at the root of the tree only, so tree-identifiers could stop recursing."
+disposition = "fix-now"
+response = "Two nested cases added to each-membership-check-is-made."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Two nested cases added to each-membership-check-is-made."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read; green."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "No malformed width on a child of a nested container"
+detail = "a-malformed-child-width-is-a-problem tried the root's children only."
+disposition = "fix-now"
+response = "Nested case added."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Nested case added."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read; green."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "The :widths entry was not followed into a restored tree"
+detail = "a-widths-entry-round-trips stops at the decoded params."
+disposition = "fix-now"
+response = "a-restore-keeps-nested-widths now has a :widths entry on its run-h root and expects it back."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "a-restore-keeps-nested-widths now has a :widths entry on its run-h root and expects it back."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read; green."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "A failure message and a docstring are stale"
+detail = "t/restart-state.lisp: the message 'ids, rules, params, weights or marks differ' omits widths; detailed-tree-form's docstring said it keeps everything tree-equal-p ignores, and tree-equal-p compares widths."
+disposition = "fix-now"
+response = "Both reworded."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Both reworded."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "floating-list-form hides a float's weight and width from cell-forms"
+detail = "t/fixtures/wm.lisp: it keeps the window and its marks, so t/restore.lisp cannot see a float that gained a width."
+disposition = "tolerated"
+response = "The restored float's weight, marks and width are compared in t/restart-state.lisp (a-snapshot-rebuilds-..., a-child-width-round-trips), where floating-from-saved is tested as a pure function. The helper serves many other tests."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The restored float's weight, marks and width are compared in t/restart-state.lisp (a-snapshot-rebuilds-..., a-child-width-round-trips), where floating-from-saved is tested as a pure function. The helper serves many other tests."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Agreed: covered one layer down."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "The width of a child written as :gone is not tested"
+detail = "encode-tree-item could drop the width of a child whose window has no facts."
+disposition = "tolerated"
+response = "A :gone child is dropped at every restore, so its width has no effect anyone can observe."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "A :gone child is dropped at every restore, so its width has no effect anyone can observe."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Agreed."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "Floating entries are still written by hand in fixtures and read by position in src"
+detail = "entries-named, floating-entry-problem and membership-problem use the three-part shape directly."
+disposition = "tolerated"
+response = "As before this slice. The design asks for one constructor and one reader of the tree child only."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "As before this slice. The design asks for one constructor and one reader of the tree child only."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Agreed."
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

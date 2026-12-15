@@ -166,6 +166,39 @@ integration 1199. Commit ids quoted above for PHASE-01 are from before the rebas
 they are now `54429c88` and `a35ee8ed`, and its delta is recorded again.
 SL-033's event stream is now documented, which PHASE-06/EX-2 depends on.
 
+### PHASE-02 (charter B, 2026-12-16)
+
+Commits `bee2311c` (fixtures, format 4 still), `930b83df` (format 5). Gate 17677, lint 0; integration 1199.
+RV-198: eight findings, five fixed, three tolerated; no repair to `src/`.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| fixtures split, suite green on format 4 | pi `implement` | $0.07 | right; counts true. A shared name helper let a floating entry hold a container, removed by hand |
+| red, codec | pi `implement` | $0.08 | right; the refusals were written out one by one and are now a loop |
+| red, restore | pi `implement` | $0.06 | right but long; rewritten by hand once `children-named` took a width |
+| green | pi `implement` | $0.04 | right first time |
+| oracle per clause | pi `judgement` | $0.05 | all met; four test gaps, closed |
+| review of the diff | pi `judgement` | $0.15 | ran every malformed case and read its problem; found the four-part floating entry |
+
+**Trap avoided:** every malformed child in `t/restart-state.lisp` was a three-part literal. Under format 5 each would
+have been refused for its length, and passed without reaching its own check. Inputs now go through
+`saved-child-literal`; only the length cases and the expected file forms are literal. The next format change edits one helper.
+
+Controls, each restored and compared with `cmp`:
+
+| broken | caught by |
+|---|---|
+| the decoder drops a container child's width | `a-child-width-round-trips`, `a-restore-keeps-nested-widths`, `a-window-that-closed-in-the-gap-leaves-the-column-its-width`, `a-snapshot-rebuilds-...` |
+| the decoder drops a window child's width | `a-child-width-round-trips`, `a-restore-keeps-nested-widths`, `a-snapshot-rebuilds-...` |
+| a format 4 header accepted | `a-format-4-file-is-reported-and-starts-fresh` |
+| the encoder writes nil | `a-child-width-round-trips`, `a-snapshot-rebuilds-...` |
+| no check of the width; a cap of 2 on it | `a-malformed-child-width-is-a-problem` (the cap also `a-child-width-round-trips`) |
+| `saved-tree-ids` reads the wrong field | `a-restore-keeps-nested-widths`, `the-minter-never-issues-a-saved-id`, `the-ids-of-a-saved-state-...` |
+| `tree-identifiers` reads the wrong field | `each-membership-check-is-made` and four more |
+| no weight, marks or item check on a child | `each-tree-check-is-made` (all eight weight and marks cases, so each reaches its own check) |
+
+For later phases: `container-literal` and `children-named` (`t/fixtures/restore.lisp`) take `("a" :width 1/3)` for a saved child with a width.
+
 ## Autonomy log
 
 One line per decision: phase, what, why, tier (decided / deferred / escalated).
@@ -178,3 +211,8 @@ One line per decision: phase, what, why, tier (decided / deferred / escalated).
 - PHASE-01: VT-2's test is in `t/tree.lisp`, beside the literal's other test; its keyword is in
   `t/tree-literal.lisp` as the plan says. Plan left as it is. Decided.
 - PHASE-01: review id 193 was taken in the main copy; this phase's ledger is RV-194. Decided.
+- PHASE-02: `detailed-child-form` still shows restored floats too. It is a view of a child, not a saved form, and shows that
+  a float came back with no width (EX-1). The builders of saved forms are split, as EX-5 says. Decided.
+- PHASE-02: the fixtures are a commit of their own, green on format 4. Decided.
+- PHASE-02: one test in `t/saver.lisp`, which no VT names: the session's reader refuses a format 4 file. Decided.
+- PHASE-02: RV-198 is this phase's ledger. Decided.
