@@ -7,10 +7,10 @@ that role in src/wm/chrome.lisp.
   bars. Each float's rings sit immediately below that float in plan order.
   See DEC-242, RV-113 and ISS-032.
 - Bars and interaction outlines use screen surfaces. A chrome item's press
-  regions are its surface's input region: a folded strip has one, a shared tab
-  bar one per tab that holds a window. River names the hit surface, the WM looks
+  regions are its surface's input region: a title or folded strip has one, a
+  shared tab bar one per tab that holds a window. River names the hit surface, the WM looks
   up that live item, and the seat's pointer position picks among several
-  regions (PRESSED-REGION). Titles and outlines have empty input regions. See
+  regions (PRESSED-REGION). Outlines have empty input regions. See
   DEC-234 and CHR-036.
 - Float shadows use window-below decorations. They move with the window.
   River clips decorations with a window clip. A content clip applies to the

@@ -27,7 +27,8 @@ None wants a drag that starts on chrome, so there is no drag verdict.
 
 - A chrome item carries a list of press regions, each a box in item coordinates
   with what a press there focuses. A folded strip has one over its whole box, a
-  shared tab bar one per tab that holds a window, everything else none.
+  shared tab bar one per tab that holds a window, everything else none. (Titles
+  gained one in IMP-157.)
 - The surface's input region is those boxes.
 - A pure lookup maps item and pointer position to a region. An item with one
   region ignores the position: river's hit test has settled it, and a touch
