@@ -349,7 +349,7 @@ autonomy log; VH-1's instructions; the tip for the user to land.
   `gpt-6.2-sol` checkpoints, after charters D and F; on an escalation, notify, park the
   phase, continue only what is independent. Halt before audit.
 
-- **Reviews after checkpoint 1 (user, 2026-12-16)**: no more Codex once the RV-186
+- **Reviews after checkpoint 1 (user, 2026-12-16; this run only, not a standing rule)**: no more Codex once the RV-186
   verification in progress on that date ends. DeepSeek, through pi `judgement` runs,
   takes its place: checkpoint 2, and any further round on RV-186. Checkpoint 2 is two
   pi threads with different briefs. This replaces every later mention of Codex here.
