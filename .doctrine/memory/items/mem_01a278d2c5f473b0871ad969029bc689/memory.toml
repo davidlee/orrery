@@ -1,0 +1,42 @@
+memory_uid = "mem_01a278d2c5f473b0871ad969029bc689"
+memory_key = "mem.fact.river.layer-focus-kind-only"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "River reports layer-shell focus only on a change of kind, so a slot for it must hold river's last word"
+summary = "focus_exclusive / focus_non_exclusive / focus_none are sent only when the kind differs from the last one sent; that record outlives a window manager"
+created = "2026-12-15"
+updated = "2026-12-15"
+
+[scope]
+paths = ["src/river/river.lisp", "src/wm/seat.lisp"]
+globs = []
+commands = []
+tags = ["river"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "f0a8d14a399573f2d34878bc568a56fe25837f4c"
+ref_name = ""
+checkout_state_id = "e346a6b0c3f55c2046fbd5cd4ed1049ab2f9133253c8005fda8c17d24bfa38fd"
+base_commit = "91e189ebe9534ba7fc01b8aff5adbf1b7105ca4d"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+

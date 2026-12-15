@@ -152,3 +152,10 @@ Kept per `quotient help leash`. Tune later briefs from these.
   mutation the suite would miss" gave two surviving mutants, both confirmed by
   running them. Its one behaviour defect was unreachable, which only river's source
   showed: pi cannot see sibling repos, so check such a claim yourself.
+- 2026-12-15, SL-033 design review via five `judgement` runs in new sessions (9 to
+  30 requests, $0.39 in all): two to attack, two on the repaired text, one on the last
+  fixes. Copying river's sources into `.doctrine/state/` let pi check them, and two
+  real limits came of it. One run called river's kind-only event rule harmless and was
+  wrong; one claim was true only for exclusive surfaces. "A clean result is a valid
+  result" worked: the last run found nothing and said so. `pi_agent_wait` without
+  `runs` answers other sessions' old runs: always name the ids.

@@ -8,7 +8,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 Two passes, both concluded: RV-176, and RV-177, which the user asked for because
 nobody independent had read RV-176's repairs. RV-177's last reader found nothing in
-the final text. The user has not yet accepted the design or disposed the review.
+the final text. The user accepted the design on 2026-12-15, and it is locked.
 
 Reading cannot settle two things, which stay with the delivery phase:
 
@@ -17,14 +17,18 @@ Reading cannot settle two things, which stay with the delivery phase:
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-15 · design review, after the second pass (RV-177) · 05b6d2d6
+fresh-as-of: 2026-12-15 · design locked, plan next · 91e189eb
 
 ### Produced
 
-DEC-305, ISS-039
+- RV-177 — second design review pass
+- DEC-305 — focus while the session is locked
 
 ### Learned
 
+- mem.fact.river.layer-focus-kind-only — why the layer slot is never cleared by orrery
+
 ### Open
 
-ISS-039
+- ISS-039 — focus is not sent again after an unlock; the check by hand covers it
+- IMP-156, IMP-159 — follow-ups outside the slice
