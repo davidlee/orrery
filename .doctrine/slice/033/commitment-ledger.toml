@@ -1,0 +1,2774 @@
+schema = "commitment-ledger/1"
+
+# Extracted from the locked design (design run, SL-033), 2026-12-15; satisfaction sites filled against plan.toml.
+# Quotes are verbatim; change is recorded as a variance, never as an edit.
+
+[[extracted]]
+section = "sec-1"
+fingerprint = "8e72eefcfc7b"
+
+[[extracted]]
+section = "sec-2"
+fingerprint = "1056b80d7ff1"
+
+[[extracted]]
+section = "sec-3"
+fingerprint = "6821182c17d0"
+
+[[extracted]]
+section = "sec-4"
+fingerprint = "5da34ec75a24"
+
+[[extracted]]
+section = "sec-5"
+fingerprint = "0937ee99486a"
+
+[[extracted]]
+section = "sec-6"
+fingerprint = "9f924a6c6765"
+
+[[extracted]]
+section = "sec-7"
+fingerprint = "7720a809642e"
+
+[[commitment]]
+id = "C-001"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+A program connects to orrery's control socket, sends `{"cmd":"subscribe"}`, and
+reads one JSON line for each thing that happens: first a `snapshot` of the
+current state, then events. Today the socket answers one request and closes, and'''
+satisfied_by = ["PHASE-07/EX-3", "PHASE-07/EX-5", "PHASE-09/EX-1"]
+how = "hand-over gives snapshot first; title to line; scripted run on real river"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-002"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+| L1 | snapshot facts and the two equalities | `src/model/restart-state.lisp` |'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-3"]
+how = "snapshot slots and the two equalities in restart-state.lisp"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-003"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+| L1 | the queue between two threads | `src/model/handoff.lisp` |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-2"]
+how = "waitable out of handoff; change-queue on it (handoff.lisp)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-004"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+| L1 | old and new snapshot to events; events to JSON | `src/model/events.lisp` (new) |'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-8", "PHASE-05/EX-1"]
+how = "events table and change-events; encoder reused for lines; asd registration"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-005"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+| L1 | the `subscribe` request | `src/model/control.lisp` |'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-05/EX-5"]
+how = "parse-request subscription; reserved name"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-006"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+| L2 | gathering the new facts | `src/wm/restore.lisp`, `seat.lisp`, `wm.lisp` |'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4"]
+how = "state-snapshot gathers facts; seat slot; WM run slots"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-007"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+| L3 | river's layer-focus events | `src/river/river.lisp` |'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "river's three layer events set layer-focus"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-008"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+| L4 | subscriber threads, start and stop; the init-file load | `src/session/subscribers.lisp` (new), `control.lisp`, `main.lisp`, `saver.lisp` |'''
+satisfied_by = ["PHASE-06/EX-7", "PHASE-07/EX-3", "PHASE-02/EX-5", "PHASE-01/EX-5"]
+how = "subscribers.lisp, session control steps, init-file load, saver skip"
+verdict = "proportionate"
+note = "main.lisp and saver.lisp are not named by the criteria; the load-init-file and saver-subscriber criteria stand in for them"
+
+[[commitment]]
+id = "C-009"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+Out of scope: a subscribe mode for the `orrery` command (IMP-156), panopticon's
+adapter (its own repository), and events for fullscreen, maximise, and pads and
+pins shown or hidden (IMP-159).'''
+satisfied_by = []
+how = "nothing builds the out-of-scope items"
+verdict = "deferred"
+note = "out of scope; checked at audit that no subscribe mode, adapter or IMP-159 events were added"
+
+[[commitment]]
+id = "C-010"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+  end
+  publish --> saver["saver<br/>skips a change to<br/>nothing it saves"]
+  publish --> q1["change queue"]
+  publish --> q2["change queue"]
+  subgraph t1[subscriber thread]
+    q1 --> e1["change-events"] --> w1["encode, write"]
+  end
+  subgraph t2[subscriber thread]
+    q2 --> e2["change-events"] --> w2["encode, write"]
+  end'''
+satisfied_by = ["PHASE-07/EX-4", "PHASE-06/EX-2", "PHASE-01/EX-5"]
+how = "state subscriber queues for each subscriber; thread turns queue into lines; saver skips unsaved change"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-011"
+kind = "explicit"
+source = { section = "sec-2", heading = "The snapshot" }
+quote = '''
+`publish-state` runs at the end of every manage sequence, builds a snapshot of
+the WM's state, and calls each state subscriber with the old and the new one
+when they differ (DEC-196). Today the snapshot holds what a restart needs. It
+gains what the stream needs (DEC-297).'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-4"]
+how = "snapshot-equal decides; a sequence that changes nothing publishes nothing"
+verdict = "proportionate"
+note = "publish-state itself is unchanged and unclaimed; relied on"
+
+[[commitment]]
+id = "C-012"
+kind = "explicit"
+source = { section = "sec-2", heading = "New facts" }
+quote = '''
+| a window's title and app id | `live-window-facts`, which includes `window-facts` | the window's slots |'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-4"]
+how = "live-window-facts with title and app id, gathered by state-snapshot"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-013"
+kind = "explicit"
+source = { section = "sec-2", heading = "New facts" }
+quote = '''
+| the keyboard: window, context id, `layer` and `locked` flags | snapshot slot `keyboard` | `keyboard-focus` of the primary seat, the seat's layer state, and `wm-locked-p` |'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-3"]
+how = "keyboard-fact fills slot keyboard in state-snapshot"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-014"
+kind = "explicit"
+source = { section = "sec-2", heading = "New facts" }
+quote = '''
+| start time, restored or not, config load time | snapshot slot `run` | new WM slots |'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5"]
+how = "run slot holds started, restored, config-loaded"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-015"
+kind = "explicit"
+source = { section = "sec-2", heading = "New facts" }
+quote = '''
+`live-window-facts` follows the precedent of `live-context`, which includes
+`context-facts`: the plain struct is what the file and the WM share, the live one
+adds what only the running WM has. The decoder still makes `window-facts`. The'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "live-window-facts includes window-facts"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-016"
+kind = "implicit"
+source = { section = "sec-2", heading = "New facts" }
+quote = '''
+adds what only the running WM has. The decoder still makes `window-facts`. The
+file format and its version do not change.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "decoder still makes window-facts; format and +restart-state-format+ unchanged"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-017"
+kind = "explicit"
+source = { section = "sec-2", heading = "Two equalities" }
+quote = '''
+- `snapshot-equal` compares everything, and decides whether to publish.'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-4"]
+how = "snapshot-equal is the full comparison; a changed title publishes"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-018"
+kind = "explicit"
+source = { section = "sec-2", heading = "Two equalities" }
+quote = '''
+- `same-saved-state-p` is today's `snapshot-equal`: it compares what the file
+  holds. `snapshot-equal` is that and the new facts.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "same-saved-state-p is the old snapshot-equal; snapshot-equal adds the new facts"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-019"
+kind = "explicit"
+source = { section = "sec-2", heading = "Two equalities" }
+quote = '''
+`saver-subscriber` puts the new snapshot into the handoff only when `old` is NIL
+or `same-saved-state-p` is false. A title change is then published and not
+written. Skipping is safe: the saver already has, or has written, a snapshot with'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "saver puts only when OLD is NIL or same-saved-state-p is false"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-020"
+kind = "implicit"
+source = { section = "sec-2", heading = "Two equalities" }
+quote = '''
+written. Skipping is safe: the saver already has, or has written, a snapshot with
+the same saved facts.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "a write still follows each saved fact"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-021"
+kind = "explicit"
+source = { section = "sec-2", heading = "Two equalities" }
+quote = '''
+Each comparison walks lists, never trees: trees compare with `eq`, as now. The
+publish point can run after the stack was exhausted, so nothing here recurses
+over data.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "walk lists only, EQ on trees"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-022"
+kind = "explicit"
+source = { section = "sec-2", heading = "The keyboard" }
+quote = '''
+The fact says who has the primary seat's keyboard (DEC-300, DEC-305). A pure function,
+`keyboard-fact`, takes the first case that holds. `state-snapshot` calls it with the
+windows it has gathered. In every case the context is the one whose cell `keyboard-focus`
+answers, by its id, or NIL when there is no seat.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "keyboard-fact pure, first case that holds; context id from keyboard-focus, NIL no seat"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-023"
+kind = "explicit"
+source = { section = "sec-2", heading = "The keyboard" }
+quote = '''
+| the session is locked | none | false | true |'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "locked case: no window, locked, layer false"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-024"
+kind = "explicit"
+source = { section = "sec-2", heading = "The keyboard" }
+quote = '''
+| a layer surface has the keyboard | none | true | false |'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "layer case: no window, layer"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-025"
+kind = "explicit"
+source = { section = "sec-2", heading = "The keyboard" }
+quote = '''
+| the focused window is among the snapshot's windows | that window | false | false |'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "focused window in the snapshot"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-026"
+kind = "explicit"
+source = { section = "sec-2", heading = "The keyboard" }
+quote = '''
+| otherwise | none | false | false |'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "otherwise: no window, both flags false"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-027"
+kind = "explicit"
+source = { section = "sec-2", heading = "The keyboard" }
+quote = '''
+The last case covers an empty focus and a focused window the snapshot leaves out: one
+river has closed and orrery has not yet dropped, as in the sequence that only stops,
+or one without an identifier (river's window management before version 4).'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-3"]
+how = "otherwise case; closed-not-dropped and unidentified windows tested"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-028"
+kind = "explicit"
+source = { section = "sec-2", heading = "The keyboard" }
+quote = '''
+**The lock.** River sends `session_locked` or `session_unlocked` before the
+`manage_start` of a sequence. Each posts an item that sets `wm-locked-p`, and the
+sequence runs its mailbox first, so the flag is current when the snapshot is gathered
+at the end. If an earlier item unwinds the mailbox, the flag is set in the next
+sequence, which orrery then asks for.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "lock and unlock through a manage sequence"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-029"
+kind = "explicit"
+source = { section = "sec-2", heading = "The keyboard" }
+quote = '''
+**The layer surface.** A seat gains a `layer-focus` slot, which holds what river last
+said: `:exclusive`, `:non-exclusive`, or NIL after `focus_none`. While the session is
+unlocked, a surface has the keyboard when the slot is not NIL.'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-3"]
+how = "layer-focus slot with its three values; each layer event through a sequence"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-030"
+kind = "explicit"
+source = { section = "sec-2", heading = "The keyboard" }
+quote = '''
+In one case the fact is late by one sequence. When orrery sends a focus while a
+non-exclusive surface has the keyboard, or asks for it, river gives the keyboard to the
+window, and sends `focus_none` in the next sequence, which it starts itself (`Seat.zig`,
+`manageFinish`). Until then `layer` is true. The same holds at the unlock for a focus sent
+to take the keyboard from such a surface under the lock.'''
+satisfied_by = ["PHASE-09/EX-2"]
+how = "documented as a known limit: layer true one sequence more"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-031"
+kind = "explicit"
+source = { section = "sec-2", heading = "The keyboard" }
+quote = '''
+`send-focus` must not clear the slot to avoid this. River reports only a change of kind
+(`LayerShellSeat.zig`), so if a second non-exclusive surface took the keyboard before that
+next sequence, nothing would set the slot again.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "send-focus neither reads nor clears the slot; a test sends a focus while it is set"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-032"
+kind = "implicit"
+source = { section = "sec-2", heading = "The keyboard" }
+quote = '''
+Nothing else about focus changes: `send-focus` sends what it sends today, and
+`focused-window` answers what it answers today.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "requests sent are unchanged; t/layer-shell.lisp passes unedited"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-033"
+kind = "explicit"
+source = { section = "sec-2", heading = "The keyboard" }
+quote = '''
+**Known limits.** River does not announce a surface that already has the keyboard when
+orrery starts. The first focus that orrery sends takes it from a non-exclusive surface. An
+exclusive one keeps it, and `focus` names orrery's focused window until that surface closes.
+'''
+satisfied_by = ["PHASE-09/EX-2"]
+how = "documents a layer surface open before orrery starts"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-034"
+kind = "explicit"
+source = { section = "sec-2", heading = "The keyboard" }
+quote = '''
+At an unlock river clears the keyboard focus (`LockManager.zig`), and gives it to a
+window only on a request from orrery. An unlock alone makes orrery send none (ISS-039).
+So unless one was sent under the lock, `focus` names orrery's focused window, which does
+not have the keyboard, until orrery next sends a focus.'''
+satisfied_by = ["PHASE-09/EX-2", "PHASE-09/EX-4"]
+how = "documents focus after an unlock; ISS-039 records the live result"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-035"
+kind = "explicit"
+source = { section = "sec-2", heading = "The run" }
+quote = '''
+- `started`: set when the WM is made.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "started set when the WM is made"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-036"
+kind = "explicit"
+source = { section = "sec-2", heading = "The run" }
+quote = '''
+- `restored`: true once a saved state has been installed.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "restored false until installed; a failed restore leaves it false"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-037"
+kind = "explicit"
+source = { section = "sec-2", heading = "The run" }
+quote = '''
+- `config-loaded`: the time the init file last loaded completely, or NIL.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "config-loaded NIL until a load completes"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-038"
+kind = "explicit"
+source = { section = "sec-2", heading = "The run" }
+quote = '''
+`load-init-file` runs on the main thread at startup, or on a REPL thread. After a
+complete load, when a WM is running, it posts an item that sets the slot and asks
+for a manage sequence, as `release-restore-hold` does. The load at startup is
+posted before the hold is released, so the first publish already has it and no'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "load-init-file posts an item that sets the time and asks for a sequence"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-039"
+kind = "explicit"
+source = { section = "sec-2", heading = "The run" }
+quote = '''
+posted before the hold is released, so the first publish already has it and no
+event is sent for it. A load that fails part way sets nothing: it is reported on'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "startup load posted before the hold is released, in the first publish"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-040"
+kind = "explicit"
+source = { section = "sec-2", heading = "The run" }
+quote = '''
+event is sent for it. A load that fails part way sets nothing: it is reported on
+standard error, as now.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "a failed load sets nothing and is reported on standard error"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-041"
+kind = "explicit"
+source = { section = "sec-3", heading = "From two snapshots to events" }
+quote = '''
+`change-events` is a pure function in `src/model/events.lisp`: old and new
+snapshot in, a list of events out. With a NIL `old` the answer is one `snapshot`
+event. An event is its name and a plist of facts.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "change-events pure; NIL old answers one snapshot event; event is name and plist"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-042"
+kind = "explicit"
+source = { section = "sec-3", heading = "What is compared" }
+quote = '''
+| `config_loaded` | the config load time differs |'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+how = "table of events and a one-fact pair test for each condition (config_loaded)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-043"
+kind = "explicit"
+source = { section = "sec-3", heading = "What is compared" }
+quote = '''
+| `context_opened`, `context_closed` | a context id is only in new, or only in old |'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+how = "table of events and a one-fact pair test for each condition (context_opened/closed)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-044"
+kind = "explicit"
+source = { section = "sec-3", heading = "What is compared" }
+quote = '''
+| `context_renamed` | same id, different name |'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+how = "table of events and a one-fact pair test for each condition (context_renamed)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-045"
+kind = "explicit"
+source = { section = "sec-3", heading = "What is compared" }
+quote = '''
+| `contexts_reordered` | the sequence contexts in both snapshots are in a different order |'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-3"]
+how = "one-fact pair test; sequence order defined"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-046"
+kind = "explicit"
+source = { section = "sec-3", heading = "What is compared" }
+quote = '''
+| `window_opened`, `window_closed` | a window is only in new, or only in old |'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+how = "table of events and a one-fact pair test for each condition (window_opened/closed)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-047"
+kind = "explicit"
+source = { section = "sec-3", heading = "What is compared" }
+quote = '''
+| `window_title` | the title differs |'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+how = "table of events and a one-fact pair test for each condition (window_title)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-048"
+kind = "explicit"
+source = { section = "sec-3", heading = "What is compared" }
+quote = '''
+| `window_changed` | the app id or the attributes differ |'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+how = "table of events and a one-fact pair test for each condition (window_changed (app id, attributes))"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-049"
+kind = "explicit"
+source = { section = "sec-3", heading = "What is compared" }
+quote = '''
+| `window_attached`, `window_detached` | a window in both gained or lost a context |'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-3"]
+how = "pair test; attach and detach by context membership"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-050"
+kind = "explicit"
+source = { section = "sec-3", heading = "What is compared" }
+quote = '''
+| `layout_changed` | a context in both has changed containers (below) |'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-4"]
+how = "pair test; changed containers defined"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-051"
+kind = "explicit"
+source = { section = "sec-3", heading = "What is compared" }
+quote = '''
+| `context_switched` | the current context differs |'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+how = "table of events and a one-fact pair test for each condition (context_switched)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-052"
+kind = "explicit"
+source = { section = "sec-3", heading = "What is compared" }
+quote = '''
+| `focus` | the keyboard's window, context, `layer` flag or `locked` flag differs |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "focus has a case each for window, context, layer, locked"
+needs = ["C-022"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-053"
+kind = "explicit"
+source = { section = "sec-3", heading = "What is compared" }
+quote = '''
+- **Sequence order** is the `:sequence` contexts sorted by ordinal. Opening or
+  closing a context moves others' positions, and that is not a reorder.
+  `contexts_reordered` lists every sequence context of the new snapshot.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "sequence order; opening or closing is no reorder; reordered lists every sequence context"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-054"
+kind = "explicit"
+source = { section = "sec-3", heading = "What is compared" }
+quote = '''
+- **The current context** is the first `:sequence` context: the snapshot lists
+  them most recently used first.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "current context is the first sequence context"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-055"
+kind = "explicit"
+source = { section = "sec-3", heading = "What is compared" }
+quote = '''
+- **A window's contexts** are those whose tree or floating list holds it.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "a window's contexts by tree or floating list"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-056"
+kind = "explicit"
+source = { section = "sec-3", heading = "What is compared" }
+quote = '''
+- **A window that river has not identified** is in no snapshot, so it has no
+  event.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "a window river has not identified is in no snapshot and has no event"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-057"
+kind = "explicit"
+source = { section = "sec-3", heading = "Changed containers" }
+quote = '''
+Two trees that are `eq` have no changes. Otherwise both trees' containers are
+indexed by id, and a container of the new tree is listed when it is not in the
+old one, or when its rule, its params, its children or their weights differ. A'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "eq trees have none; containers listed when new or when rule, params, children or weights differ"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-058"
+kind = "explicit"
+source = { section = "sec-3", heading = "Changed containers" }
+quote = '''
+old one, or when its rule, its params, its children or their weights differ. A
+child container counts by its id and a child window by identity, so a container is
+not listed because something deeper changed (DEC-301). Marks are not compared:'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "child container by id, child window by identity; a deep change lists one container"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-059"
+kind = "explicit"
+source = { section = "sec-3", heading = "Changed containers" }
+quote = '''
+not listed because something deeper changed (DEC-301). Marks are not compared:
+what they say belongs to IMP-159.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "marks are not compared"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-060"
+kind = "explicit"
+source = { section = "sec-3", heading = "Changed containers" }
+quote = '''
+A tree that changed only in its marks has an empty list, and then there is no
+event. A window that opens in the tree of a context in both snapshots changes the'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "a marks-only change gives an empty list and no event"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-061"
+kind = "explicit"
+source = { section = "sec-3", heading = "Changed containers" }
+quote = '''
+event. A window that opens in the tree of a context in both snapshots changes the
+container it lands in, so `layout_changed` accompanies its `window_opened`. A context'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "layout_changed accompanies window_opened in a known context"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-062"
+kind = "explicit"
+source = { section = "sec-3", heading = "Changed containers" }
+quote = '''
+container it lands in, so `layout_changed` accompanies its `window_opened`. A context
+that is itself new sends no `layout_changed`. Its containers, like those of the
+contexts in the opening `snapshot` line, are available from the `tree` query.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "a new context sends no layout_changed"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-063"
+kind = "implicit"
+source = { section = "sec-3", heading = "Changed containers" }
+quote = '''
+that is itself new sends no `layout_changed`. Its containers, like those of the
+contexts in the opening `snapshot` line, are available from the `tree` query.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "query replies unchanged by the shared encoder"
+verdict = "proportionate"
+note = "no criterion mentions the tree query by name"
+
+[[commitment]]
+id = "C-064"
+kind = "explicit"
+source = { section = "sec-3", heading = "Changes that send no event" }
+quote = '''
+- marks, a window's fullscreen and maximise requests, and the current pad or its being
+  shown (IMP-159);'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "silent: marks, fullscreen and maximise, pad and its being shown"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-065"
+kind = "explicit"
+source = { section = "sec-3", heading = "Changes that send no event" }
+quote = '''
+- a context's new-window policy, and that it has been visited;'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "silent: new-window policy, visited"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-066"
+kind = "explicit"
+source = { section = "sec-3", heading = "Changes that send no event" }
+quote = '''
+- a floating window moved, resized or restacked (DEC-304);'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "silent: float moved, resized, restacked"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-067"
+kind = "explicit"
+source = { section = "sec-3", heading = "Changes that send no event" }
+quote = '''
+- the remembered order of focus and of contexts, when neither the keyboard nor the
+  current context moves.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "silent: remembered orders of focus and contexts"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-068"
+kind = "explicit"
+source = { section = "sec-3", heading = "Changes that send no event" }
+quote = '''
+Two more changes are told only in part. A container that leaves a tree is not named: the
+one it left is listed, because its children changed. The new positions of other contexts'''
+satisfied_by = ["PHASE-04/EX-5", "PHASE-09/EX-2"]
+how = "a container that left is shown only by its old parent; documented"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-069"
+kind = "explicit"
+source = { section = "sec-3", heading = "Changes that send no event" }
+quote = '''
+one it left is listed, because its children changed. The new positions of other contexts
+after one opens or closes are not sent, so a client that shows positions counts again.'''
+satisfied_by = ["PHASE-04/EX-5", "PHASE-09/EX-2"]
+how = "other contexts' new positions not sent; documented"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-070"
+kind = "explicit"
+source = { section = "sec-3", heading = "Changes that send no event" }
+quote = '''
+README's account of the stream has the list and these two.'''
+satisfied_by = ["PHASE-09/EX-2"]
+how = "docs/control-socket.md carries the list and the two; README links to it"
+verdict = "proportionate"
+note = "see variance: the design says README"
+
+[[commitment]]
+id = "C-071"
+kind = "explicit"
+source = { section = "sec-3", heading = "Order" }
+quote = '''
+Within one change: `config_loaded`; contexts opened, then windows opened; then
+renamed, reordered, title, changed, attached, detached, layout; then windows
+closed, then contexts closed; then `context_switched`; then `focus`. Whatever'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "the order of one change; one test makes every kind at once"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-072"
+kind = "explicit"
+source = { section = "sec-3", heading = "Order" }
+quote = '''
+closed, then contexts closed; then `context_switched`; then `focus`. Whatever
+`focus` names has been described by the time it arrives. A closed window's or
+context's facts come from the old snapshot, all others from the new one.'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "closed facts from old snapshot, others from new; focus last"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-073"
+kind = "explicit"
+source = { section = "sec-3", heading = "Order" }
+quote = '''
+orrery keeps one blank context at the end of the sequence. Using it opens the next
+one, and leaving contexts blank closes them, so these events are more frequent
+than named contexts suggest. They are reported as they happen.'''
+satisfied_by = ["PHASE-09/EX-2"]
+how = "documented: the blank context's opening and closing is reported like any other"
+verdict = "proportionate"
+note = "documented only; no test makes a blank context open or close"
+
+[[commitment]]
+id = "C-074"
+kind = "explicit"
+source = { section = "sec-4", heading = "The request" }
+quote = '''
+{"cmd":"subscribe"}                                    every event
+{"cmd":"subscribe","events":["focus","context_opened"]}  these events'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "subscription carries the wanted events, or every event when absent"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-075"
+kind = "explicit"
+source = { section = "sec-4", heading = "The request" }
+quote = '''
+`subscribe` is a reserved name (DEC-109): adding a command or query whose wire
+name is `subscribe` to the table is an error. `parse-request` answers a'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "adding a command or query named subscribe is an error"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-076"
+kind = "explicit"
+source = { section = "sec-4", heading = "The request" }
+quote = '''
+name is `subscribe` to the table is an error. `parse-request` answers a
+`subscription` for it, beside today's `request` and `request-error`.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "parse-request answers subscription"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-077"
+kind = "explicit"
+source = { section = "sec-4", heading = "The request" }
+quote = '''
+| a key other than `cmd` and `events`; `events` not a non-empty array of strings | `malformed` |'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "malformed: a key other than cmd and events; events not a non-empty array of strings"
+verdict = "proportionate"
+note = "a malformed subscribe over the socket is tested by PHASE-07 VT-1; no exit claims it"
+
+[[commitment]]
+id = "C-078"
+kind = "explicit"
+source = { section = "sec-4", heading = "The request" }
+quote = '''
+| `events` on any other command | `malformed` |'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "malformed: events on any other command"
+verdict = "proportionate"
+note = "as C-077"
+
+[[commitment]]
+id = "C-079"
+kind = "explicit"
+source = { section = "sec-4", heading = "The request" }
+quote = '''
+| a name that is no event | `unknown-event`, naming it |'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-07/EX-3"]
+how = "unknown name found by a pure check; reply unknown-event naming it"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-080"
+kind = "explicit"
+source = { section = "sec-4", heading = "The request" }
+quote = '''
+| 16 subscribers already | `too-many-subscribers` |'''
+satisfied_by = ["PHASE-07/EX-3", "PHASE-07/EX-7"]
+how = "too-many-subscribers at the limit; limit 16"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-081"
+kind = "explicit"
+source = { section = "sec-4", heading = "The request" }
+quote = '''
+| no WM running, or the server is stopping | `not-running` |'''
+satisfied_by = ["PHASE-08/EX-1", "PHASE-08/EX-2"]
+how = "not-running with no WM, and when the stop is still waiting"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-082"
+kind = "explicit"
+source = { section = "sec-4", heading = "The request" }
+quote = '''
+| no answer from the WM, or a fault | `no-answer`, `failed` or `internal`, as today |'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "no-answer, internal on a thread that cannot start"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-083"
+kind = "explicit"
+source = { section = "sec-4", heading = "The request" }
+quote = '''
+A subscription that is accepted has no reply of its own: the first line is the
+snapshot. During startup nothing is published until the restore has settled, so'''
+satisfied_by = ["PHASE-07/EX-3", "PHASE-07/EX-5"]
+how = "no reply of its own; the first line is the snapshot; an early subscriber gets it at the first publish"
+needs = ["C-013", "C-014"]
+gated_by = ["PHASE-07/EN-3"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-084"
+kind = "explicit"
+source = { section = "sec-4", heading = "The request" }
+quote = '''
+snapshot. During startup nothing is published until the restore has settled, so
+the first line waits for that. Three cases have no snapshot:'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "a subscriber from before the first publish gets its snapshot at that publish"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-085"
+kind = "explicit"
+source = { section = "sec-4", heading = "The request" }
+quote = '''
+- orrery stops before the first publish: `stopping` is the first and only line;'''
+satisfied_by = ["PHASE-06/EX-3", "PHASE-07/EX-6"]
+how = "stopping alone from a finishing close before any change; the only line before a first publish"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-086"
+kind = "explicit"
+source = { section = "sec-4", heading = "The request" }
+quote = '''
+- the restore was interrupted: orrery then publishes nothing for the rest of the
+  process, and saves nothing either, so the client gets no line until `stopping`;'''
+satisfied_by = ["PHASE-08/EX-7", "PHASE-09/EX-2"]
+how = "after an interrupted restore a subscriber gets no line until stopping alone; documented among the three cases"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-087"
+kind = "explicit"
+source = { section = "sec-4", heading = "The request" }
+quote = '''
+- the queue overflows before the subscriber's thread first takes from it: the
+  connection closes without a line.'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "an overflow before the first take closes with no line"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-088"
+kind = "explicit"
+source = { section = "sec-4", heading = "The request" }
+quote = '''
+`snapshot` and `stopping` are always sent, whatever `events` says. They may be
+named in it, which changes nothing.'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-05/EX-4"]
+how = "snapshot and stopping written whatever events names; known names in the check"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-089"
+kind = "explicit"
+source = { section = "sec-4", heading = "The lines" }
+quote = '''
+Every line is one object with `event` and `ts`, then the event's facts. Keys are
+snake case and ids are bare strings, as in the queries (DEC-117).'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "one object with event, ts, then fields in the table's order; snake case; bare-string ids"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-090"
+kind = "explicit"
+source = { section = "sec-4", heading = "The lines" }
+quote = '''
+{"event":"snapshot","ts":"2026-12-15T16:41:07.312+11:00",
+ "started":"…","restored":true,"config_loaded":"…",
+ "contexts":[CONTEXT…],"windows":[WINDOW…],
+ "current":CONTEXT,
+ "focus":{"window":WINDOW,"context":CONTEXT,"layer":false,"locked":false}}
+{"event":"focus","ts":"…","window":WINDOW,"context":CONTEXT,"layer":false,"locked":false}
+{"event":"focus","ts":"…","window":null,"context":CONTEXT,"layer":false,"locked":true}
+{"event":"window_attached","ts":"…","window":WINDOW,"context":CONTEXT}
+{"event":"layout_changed","ts":"…","context":CONTEXT,
+ "containers":[{"id":"p9Lm4z","rule":"tabbed"}]}
+{"event":"contexts_reordered","ts":"…","contexts":["c7Kq2x","c1Bn8r"]}'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-05/EX-1"]
+how = "snapshot fields; layout_changed containers as id and rule; contexts_reordered ids alone"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-091"
+kind = "explicit"
+source = { section = "sec-4", heading = "The lines" }
+quote = '''
+- `focus` is the snapshot's `keyboard` slot, not its `focus` slot, which is the saved
+  history. Its `context` is null when there is no seat.'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-02/EX-3"]
+how = "focus is the keyboard slot, not the saved history; no seat gives a null context"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-092"
+kind = "explicit"
+source = { section = "sec-4", heading = "The lines" }
+quote = '''
+- CONTEXT: `id`, `name` (null when it has none), `position` (its place in sequence
+  order, from 1, as in the `contexts` query, and not its ordinal; null for an overlay),
+  `role` (`sequence`, `pinned` or `pad`).'''
+satisfied_by = ["PHASE-04/EX-7", "PHASE-05/EX-2"]
+how = "CONTEXT: id, name, position from 1, null for an overlay; position checked against the contexts query"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-093"
+kind = "explicit"
+source = { section = "sec-4", heading = "The lines" }
+quote = '''
+- WINDOW: `id`, `app_id`, `title`, `contexts` (ids, in the `windows` query's
+  order), `attributes`. A test holds these to the names the `windows` query uses.'''
+satisfied_by = ["PHASE-04/EX-7", "PHASE-05/EX-2"]
+how = "WINDOW fields; names checked against the windows query"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-094"
+kind = "explicit"
+source = { section = "sec-4", heading = "The lines" }
+quote = '''
+One table in `events.lisp` gives each event's name, its fields and their types. It
+is what the encoder reads, what `events` is checked against, and what the tests
+iterate over. `encode-field` gains the nested types it needs, so the stream and the'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-05/EX-4"]
+how = "one table gives name, fields, types; tests iterate it; events checked against it"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-095"
+kind = "explicit"
+source = { section = "sec-4", heading = "The lines" }
+quote = '''
+iterate over. `encode-field` gains the nested types it needs, so the stream and the
+queries share one encoder.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "encode-field gains nested types; one encoder"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-096"
+kind = "explicit"
+source = { section = "sec-4", heading = "The time" }
+quote = '''
+`ts` is the local time with its offset, to the millisecond (DEC-302). The WM
+thread reads the clock once for each subscriber as it queues a change, so all
+events of one change share a `ts`. Two subscribers' values for one change can'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-07/EX-4", "PHASE-06/EX-2"]
+how = "time format; clock read on the WM thread at each put, one ts per change"
+verdict = "proportionate"
+note = "that two subscribers' values for one change may differ is accepted, not tested"
+
+[[commitment]]
+id = "C-097"
+kind = "explicit"
+source = { section = "sec-4", heading = "The time" }
+quote = '''
+differ by the time between two function calls. A new subscriber's `snapshot` has
+the time it subscribed, not the time of the last change; one that subscribed before
+the first publish gets the time of that publish. `stopping` has the time it is written.'''
+satisfied_by = ["PHASE-07/EX-5", "PHASE-06/EX-2"]
+how = "a later subscriber's snapshot has a later ts; stopping has the time it is written"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-098"
+kind = "explicit"
+source = { section = "sec-4", heading = "The time" }
+quote = '''
+`started` and `config_loaded` have the same form. `config_loaded` is null until the
+init file has loaded completely.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-1"]
+how = "started and config_loaded use the time format; null when never set"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-099"
+kind = "explicit"
+source = { section = "sec-4", heading = "Stability" }
+quote = '''
+The vocabulary is provisional until panopticon has used it for a while (DEC-304).
+Events and fields may be added at any time, and a client ignores what it does not
+know. README documents the stream and says so.'''
+satisfied_by = ["PHASE-09/EX-2"]
+how = "documents that the vocabulary is provisional and unknown events and fields are ignored"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-5", heading = "Subscribing" }
+quote = '''
+  C->>A: {"cmd":"subscribe"}
+  A->>A: check the request and the limit
+  A->>W: call-in-wm: add-state-subscriber
+  W->>Q: put (nil, current state)
+  W-->>A: added
+  A->>S: hand-over: start, with the socket and the queue
+  A->>A: accept the next connection
+  S->>Q: take
+  S->>C: snapshot
+  W->>Q: put (old, new)
+  S->>Q: take
+  S->>C: events'''
+satisfied_by = ["PHASE-07/EX-3", "PHASE-07/EX-4"]
+how = "state subscriber puts (NIL, current state) at once; the accepting thread takes the next connection"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-101"
+kind = "explicit"
+source = { section = "sec-5", heading = "Subscribing" }
+quote = '''
+A `subscriber` struct holds the socket, its stream, the queue, the wanted events, the
+thread, and its server. The control server holds the list of subscribers under its'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "subscriber struct fields; list held under the existing lock"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-102"
+kind = "explicit"
+source = { section = "sec-5", heading = "Subscribing" }
+quote = '''
+thread, and its server. The control server holds the list of subscribers under its
+existing lock. Only the accepting thread adds to it, so a place found free at the check is
+still free at the hand-over.'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-07/EX-3"]
+how = "list under the lock; the hand-over adds to it"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-103"
+kind = "explicit"
+source = { section = "sec-5", heading = "Subscribing" }
+quote = '''
+`serve-request` parses the line. A subscription takes the steps below, and any other
+request goes to `answer`, which still makes exactly one reply line.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "serve-request parses; answer takes the parsed request with no behaviour change"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-5", heading = "Subscribing" }
+quote = '''
+1. **Check** the event names and the limit.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "check names and limit"
+needs = ["C-076"]
+gated_by = ["PHASE-07/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-105"
+kind = "explicit"
+source = { section = "sec-5", heading = "Subscribing" }
+quote = '''
+2. **Add the state subscriber** through `call-in-wm`, with the server's call timeout.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "state subscriber added through call-in-wm with the call timeout"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-106"
+kind = "explicit"
+source = { section = "sec-5", heading = "Subscribing" }
+quote = '''
+   From here the queue holds every change. The state subscriber puts each change into
+   the queue, and removes itself from the WM when it finds the queue closed.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "state subscriber puts each change and removes itself when the queue is closed"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-107"
+kind = "explicit"
+source = { section = "sec-5", heading = "Subscribing" }
+quote = '''
+3. **Hand over**, in one hold of the server's lock: refuse if the server is stopping;
+   start the subscriber's thread; add the subscriber to the list; clear the server's
+   served-connection slot.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "hand-over in one hold of the lock: refuse if stopping, start thread, add, clear slot"
+needs = ["C-132"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-108"
+kind = "explicit"
+source = { section = "sec-5", heading = "Subscribing" }
+quote = '''
+The thread starts only once the state subscriber is added, so the accepting thread owns
+the socket on every failure. It closes the queue, writes the error and closes the
+connection, as for any request. Closing the queue is all there is to undo, here and on'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "a failed subscribe gets its error and the connection closes; nothing left"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-109"
+kind = "explicit"
+source = { section = "sec-5", heading = "Subscribing" }
+quote = '''
+connection, as for any request. Closing the queue is all there is to undo, here and on
+every later way out: if a state subscriber was added, the next change published removes
+it. A thread that cannot be started leaves the list and the slot as they were.'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "after the next change published no state subscriber remains"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-110"
+kind = "explicit"
+source = { section = "sec-5", heading = "Subscribing" }
+quote = '''
+it. A thread that cannot be started leaves the list and the slot as they were.'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "a thread that cannot start leaves the list and the slot as they were"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-111"
+kind = "explicit"
+source = { section = "sec-5", heading = "Subscribing" }
+quote = '''
+After the hand-over only the subscriber's thread closes the stream and the socket.'''
+satisfied_by = ["PHASE-06/EX-5", "PHASE-07/EX-3"]
+how = "only the thread closes stream and socket; the hand-over leaves them alone"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-112"
+kind = "explicit"
+source = { section = "sec-5", heading = "Subscribing" }
+quote = '''
+The cleared slot is what tells `serve-connection`'s cleanup to leave both alone.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "serve-connection's cleanup leaves stream and socket alone"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-113"
+kind = "explicit"
+source = { section = "sec-5", heading = "Subscribing" }
+quote = '''
+A stop waits about 2 s for the accepting thread, and a `call-in-wm` may take 5 s. Stop
+then shuts the connection down and goes on, as it does for any request in flight. When'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "stop with a subscribe in flight, within and past the bound; stop goes on"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-114"
+kind = "explicit"
+source = { section = "sec-5", heading = "Subscribing" }
+quote = '''
+then shuts the connection down and goes on, as it does for any request in flight. When
+the call returns, the hand-over is refused as above. The client sees the
+connection close without a line, or `not-running` when the stop was still waiting.'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "client gets not-running or a closed connection"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-115"
+kind = "explicit"
+source = { section = "sec-5", heading = "The queue" }
+quote = '''
+saver. A new struct, `waitable`, takes over `handoff`'s lock, its waitqueue and the loop of
+`await-handoff`, and both include it. A change queue adds two slots: its changes, oldest'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-2"]
+how = "waitable holds lock, waitqueue and loop; both include it"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-116"
+kind = "implicit"
+source = { section = "sec-5", heading = "The queue" }
+quote = '''
+saver. A new struct, `waitable`, takes over `handoff`'s lock, its waitqueue and the loop of
+`await-handoff`, and both include it. A change queue adds two slots: its changes, oldest'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "handoff and saver tests pass unedited, in their own commit"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-117"
+kind = "explicit"
+source = { section = "sec-5", heading = "The queue" }
+quote = '''
+`await-handoff`, and both include it. A change queue adds two slots: its changes, oldest
+first, and why it closed, which is NIL while it is open and then `:overflowed`,
+`:finishing` or `:ended`. The first close stands.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "change-queue adds changes and the close reason NIL, :overflowed, :finishing, :ended"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-118"
+kind = "explicit"
+source = { section = "sec-5", heading = "The queue" }
+quote = '''
+`:finishing` or `:ended`. The first close stands.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "the first close stands"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-119"
+kind = "explicit"
+source = { section = "sec-5", heading = "The queue" }
+quote = '''
+- **Put** adds a change and answers true. The put that brings the queue to 1024 changes
+  closes it as `:overflowed`, discards all of them and answers NIL. After a close a put'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-07/EX-7"]
+how = "put adds and answers true; overflow at the limit closes, discards, answers NIL; 1024 is the server setting"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-120"
+kind = "explicit"
+source = { section = "sec-5", heading = "The queue" }
+quote = '''
+  closes it as `:overflowed`, discards all of them and answers NIL. After a close a put
+  does nothing and answers NIL. It never waits beyond the lock, which is only ever held'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "put after a close does nothing and answers NIL; waits for nothing but the lock"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-121"
+kind = "explicit"
+source = { section = "sec-5", heading = "The queue" }
+quote = '''
+  does nothing and answers NIL. It never waits beyond the lock, which is only ever held
+  to read or write the slots.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "the lock is held only to read or write the slots"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-122"
+kind = "explicit"
+source = { section = "sec-5", heading = "The queue" }
+quote = '''
+- **Take** waits for a change or a close, empties the queue in one step, and answers
+  the changes and the reason, NIL while the queue is open. The reader works through a'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "take waits, empties in one step, answers the changes and the reason"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-123"
+kind = "explicit"
+source = { section = "sec-5", heading = "The queue" }
+quote = '''
+  the changes and the reason, NIL while the queue is open. The reader works through a
+  batch without holding the lock.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "the thread holds no lock while it works through the batch"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-124"
+kind = "explicit"
+source = { section = "sec-5", heading = "The subscriber thread" }
+quote = '''
+It takes a batch, and for each change works out the events, keeps the wanted ones, and
+writes them. Each line has the server's write deadline (1 s) to itself, as a reply'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "a batch; wanted events; each line gets the write deadline"
+needs = ["C-122", "C-071", "C-089"]
+gated_by = ["PHASE-06/EN-1", "PHASE-06/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-125"
+kind = "explicit"
+source = { section = "sec-5", heading = "The subscriber thread" }
+quote = '''
+writes them. Each line has the server's write deadline (1 s) to itself, as a reply
+does. A client therefore misses nothing between the lines it has read. The thread ends'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-4"]
+how = "each line has the deadline to itself; a steady slow client gets a whole batch"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-126"
+kind = "explicit"
+source = { section = "sec-5", heading = "The subscriber thread" }
+quote = '''
+| the server stops | `stopping`, if the client takes all that is queued within the stop's bound; else none | reconnects when orrery is back |'''
+satisfied_by = ["PHASE-06/EX-3", "PHASE-08/EX-3"]
+how = "finishing close writes what is left then stopping; a client at the stop's bound is shut down"
+needs = ["C-119"]
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-127"
+kind = "explicit"
+source = { section = "sec-5", heading = "The subscriber thread" }
+quote = '''
+| a line passes its 1 s deadline | none | reconnects, gets a new snapshot |'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "a line past its deadline ends the stream with no further line"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-128"
+kind = "explicit"
+source = { section = "sec-5", heading = "The subscriber thread" }
+quote = '''
+| the queue overflowed | none | the same |'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "an overflowed queue ends the stream with no further line"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-129"
+kind = "explicit"
+source = { section = "sec-5", heading = "The subscriber thread" }
+quote = '''
+| the client has gone (broken pipe) | none | |'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "a client that has gone ends the stream with no further line"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-130"
+kind = "explicit"
+source = { section = "sec-5", heading = "The subscriber thread" }
+quote = '''
+| a fault in working out or encoding events | none; reported on standard error | the same as a drop |'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "a fault in events or encoding ends the stream and is reported on standard error"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-131"
+kind = "explicit"
+source = { section = "sec-5", heading = "The subscriber thread" }
+quote = '''
+"None" means that the stream ends after some event, perhaps in the middle of its line.
+A client that reads slowly but steadily misses no deadline: its queue overflows, or a
+stop ends it without `stopping`.'''
+satisfied_by = ["PHASE-06/EX-3", "PHASE-06/EX-4", "PHASE-08/EX-3"]
+how = "stream ends with no further line; steady slow client; a stop shuts the connection down"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-132"
+kind = "explicit"
+source = { section = "sec-5", heading = "The subscriber thread" }
+quote = '''
+On every way out the thread closes the queue as `:ended`, leaves the server's list, and
+closes the stream and then the socket. A fault in one step does not skip the next. It'''
+satisfied_by = ["PHASE-06/EX-5", "PHASE-08/EX-5"]
+how = "queue closed :ended, list left under the lock, stream then socket; the place is free again"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-133"
+kind = "explicit"
+source = { section = "sec-5", heading = "The subscriber thread" }
+quote = '''
+closes the stream and then the socket. A fault in one step does not skip the next. It'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "a fault in one step does not skip the next"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-134"
+kind = "explicit"
+source = { section = "sec-5", heading = "The subscriber thread" }
+quote = '''
+closes the stream and then the socket. A fault in one step does not skip the next. It
+leaves the list first, under the lock: stop may shut down the socket of any subscriber
+still listed, and a closed descriptor's number can already belong to something else. It'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "leaves the list first, under the lock, before closing stream and socket"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-135"
+kind = "explicit"
+source = { section = "sec-5", heading = "The subscriber thread" }
+quote = '''
+still listed, and a closed descriptor's number can already belong to something else. It
+closes the stream with `:abort`, so as not to wait on a client that is not reading.'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "closes the stream with :abort"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-136"
+kind = "explicit"
+source = { section = "sec-5", heading = "The subscriber thread" }
+quote = '''
+**Known limit.** A client that left is noticed at the next write. One that asked
+only for rare events can keep its place among the 16 until one of those happens.
+Reading the socket for its end would notice sooner, but would also drop a client
+that closes only its sending side, as `socat` does when its input ends.'''
+satisfied_by = ["PHASE-09/EX-2"]
+how = "documents that a departed client is noticed at the next write"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-137"
+kind = "explicit"
+source = { section = "sec-5", heading = "Stopping" }
+quote = '''
+1. ends admission, removes the socket file and joins the accepting thread, as today,
+   shutting down the connection it still serves if the join runs out of time; no
+   subscriber is added after admission ends;'''
+satisfied_by = ["PHASE-07/EX-6"]
+how = "step 1: admission ended, accepting thread joined; no subscriber after admission"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-138"
+kind = "explicit"
+source = { section = "sec-5", heading = "Stopping" }
+quote = '''
+2. closes the queue of every subscriber listed, as `:finishing`: each thread writes
+   what is left, then `stopping`, then closes;'''
+satisfied_by = ["PHASE-07/EX-6"]
+how = "step 2: each listed queue closed as :finishing"
+needs = ["C-126"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-139"
+kind = "explicit"
+source = { section = "sec-5", heading = "Stopping" }
+quote = '''
+3. joins their threads within one shared `join-floor` (2 s);'''
+satisfied_by = ["PHASE-07/EX-6"]
+how = "step 3: joins within one shared join-floor"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-140"
+kind = "explicit"
+source = { section = "sec-5", heading = "Stopping" }
+quote = '''
+4. under the lock, shuts down the connection of any still listed; it then reports this
+   and answers NIL, as for a request in flight;'''
+satisfied_by = ["PHASE-07/EX-6", "PHASE-08/EX-3"]
+how = "step 4: still listed shut down under the lock, reported, NIL answered"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-141"
+kind = "explicit"
+source = { section = "sec-5", heading = "Stopping" }
+quote = '''
+5. closes the listener.'''
+satisfied_by = ["PHASE-07/EX-6"]
+how = "step 5: listener closed"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-142"
+kind = "explicit"
+source = { section = "sec-5", heading = "Stopping" }
+quote = '''
+On a planned stop `main` does this after the WM thread has ended, so every publish is
+already queued. When `main` unwinds (a SIGTERM, say), or the stop comes from the REPL'''
+satisfied_by = ["PHASE-07/EX-6", "PHASE-08/EX-3"]
+how = "main's order unchanged; stopping last; a change after the queues closed is not sent"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-143"
+kind = "explicit"
+source = { section = "sec-5", heading = "Stopping" }
+quote = '''
+already queued. When `main` unwinds (a SIGTERM, say), or the stop comes from the REPL
+or a test, the WM can still be running. A change published after step 2 is then not
+sent, and `stopping` is still the last line.'''
+satisfied_by = ["PHASE-08/EX-3", "PHASE-07/EX-6"]
+how = "a change after step 2 is not sent and stopping is still last"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-144"
+kind = "explicit"
+source = { section = "sec-5", heading = "Stopping" }
+quote = '''
+A subscriber does not move to a new WM. If one is started from the REPL under the same
+server, the old subscriber gets nothing more until the server stops.'''
+satisfied_by = ["PHASE-09/EX-2"]
+how = "documented: a subscriber stays with the WM it subscribed to"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-145"
+kind = "explicit"
+source = { section = "sec-5", heading = "Stopping" }
+quote = '''
+Two server settings are new: `*subscriber-limit*` (16) and `*queue-limit*` (1024).
+Like the others they are read once, at the start of the server.'''
+satisfied_by = ["PHASE-07/EX-7", "PHASE-03/EX-2"]
+how = "*subscriber-limit* 16 and *queue-limit* 1024 read once at server start; perturbed"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-146"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+Each event in the table, from a pair of snapshots that differ in that one fact.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "each event has a one-fact pair test; a test iterates the table"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-147"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+The `snapshot` event's facts, `started` and `restored` included.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "snapshot event holds started and restored"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-148"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+No event for each of the changes listed as sending none.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "a test for each silent change gives an empty list"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-149"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+`layout_changed` for a window opened in a known context, and not in a new one.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "layout_changed for a window in a known context, none for a new one"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-150"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+The keyboard fact in each of its cases.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-3"]
+how = "keyboard-fact tested in each case"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-151"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+The order within one change.'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "one test makes every kind at once and checks the whole order"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-152"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+An opened or closed window sends no attach or detach.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "an opened or closed window sends neither attach nor detach"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-153"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+A window moved between contexts.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "a window moved is detached from one and attached to the other"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-154"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+A change deep in a tree lists one container.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "a change deep in a tree lists one container"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-155"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+Encoding: null, false and empty list; the window field names against the `windows` query's; a context's position when the ordinals have a gap.'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-04/EX-7"]
+how = "null, false, empty array; field names against the windows query; position across an ordinal gap"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-156"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+Parsing: each refusal.'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-07/EX-3"]
+how = "malformed and unknown-name checks; too-many-subscribers"
+verdict = "proportionate"
+note = "not-running and the other refusals are PHASE-08"
+
+[[commitment]]
+id = "C-157"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+The time format at positive, negative and half-hour offsets.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "the time at a positive, a negative and a half-hour offset"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-158"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+Order kept.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "take answers the changes oldest first"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-159"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+Overflow closes and discards.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "overflow at the limit closes and discards"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-160"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+Taking after a `:finishing` close gives what was left, and the reason.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "take after :finishing gives what was left, with the reason"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-161"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+A put after a close does nothing and answers NIL, and a second close keeps the first reason.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-2"]
+how = "a put after a close does nothing and answers NIL; the first close stands"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-162"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+A title change publishes once.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "a title change publishes once"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-163"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+The saver writes nothing for it, and still writes for each saved fact.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "nothing written for unsaved facts; a write for each saved fact"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-164"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+The keyboard fact after each of river's three layer events'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "each of the three layer events, through a sequence"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-165"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+a focus that orrery sends does not change the layer state'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "a test sends a focus while the slot is set"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-166"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+a lock and an unlock, each with and without a layer surface'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "lock and unlock with and without a layer surface"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-167"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+a focused window that is closed but not yet dropped, in the sequence that stops; one without an identifier'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "closed-not-dropped window in the stopping sequence; window without an identifier"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-168"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+An init-file load sets its time, and a failing one does not.'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-4"]
+how = "a complete load sets its time, a failing one does not"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-169"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+A subscriber and request-reply clients at once.'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "subscribers and request-reply clients at once"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-170"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+Each way out in the delivery table.'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "each row of the delivery table is a test"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-171"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+The 17th subscriber.'''
+satisfied_by = ["PHASE-07/EX-3", "PHASE-08/EX-5"]
+how = "the 17th subscriber is refused; a freed place is reusable"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-172"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+`snapshot` and `stopping` arrive whatever `events` names.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "snapshot and stopping written whatever events names"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-173"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+`stopping` is the last line, and the only one before a first publish.'''
+satisfied_by = ["PHASE-07/EX-6"]
+how = "stopping is the last line, and the only one before a first publish"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-174"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+A subscribe that fails (no WM, no answer in time, a thread that cannot start) gets its error, and leaves no thread, open socket or listed subscriber, nor, after the next change published, a state subscriber.'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "each failing subscribe leaves no thread, socket, listed subscriber or, after a change, state subscriber"
+needs = ["C-107"]
+gated_by = ["PHASE-08/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-175"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+The same, once the call has returned, after a stop with a subscribe in flight, within the stop's bound and past it.'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "stop with a subscribe in flight, within and past the bound, leaves what EX-1 states"
+needs = ["C-137", "C-107"]
+gated_by = ["PHASE-08/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-176"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+A stop under a live WM: after the next change published, no state subscriber is left.'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "a stop under a live WM leaves no state subscriber after the next change"
+needs = ["C-138"]
+gated_by = ["PHASE-08/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-177"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+A client that reads slowly but steadily: a batch that takes longer than the deadline still arrives whole, and a stop shuts the connection down.'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-08/EX-3"]
+how = "a steady slow client's batch arrives whole; at the stop's bound the connection is shut down"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-178"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+The events of one change share a `ts`, and a later subscriber's `snapshot` has a later one.'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-07/EX-5"]
+how = "one ts for the events of one change; a later subscriber's snapshot has a later ts"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-179"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+A stalled subscriber delays neither the WM thread, another subscriber, nor a stop beyond its bound.'''
+satisfied_by = ["PHASE-08/EX-4"]
+how = "a stalled reader delays neither the WM thread, another subscriber, a request, nor a stop"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-180"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+| headless river | One test: a subscriber records the stream while a script of commands runs, and the events match the commands (PRD-001's verification basis for REQ-026). |'''
+satisfied_by = ["PHASE-09/EX-1"]
+how = "one headless test: scripted commands, recorded events match, in order"
+needs = ["C-083"]
+gated_by = ["PHASE-09/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-181"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+- **The test that would fail today:** set a window's title, run a manage sequence,
+  and expect a `window_title` line.'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "set a title, run a sequence, read a window_title line"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-182"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+- **The stall test** lets a client stop reading while titles change, and measures
+  the WM thread's time in `publish-state` by what it does (no write, no wait), not
+  by a clock.'''
+satisfied_by = ["PHASE-08/EX-4"]
+how = "the WM thread's part shown by what publish-state does, not by a clock"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-183"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+- Shared support goes in `t/fixtures/`: a snapshot pair differing in one fact,
+  built on `snapshot-with`, and a line-reading subscriber client beside'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "one helper in t/fixtures/ built on snapshot-with makes the one-fact pairs"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-184"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+  built on `snapshot-with`, and a line-reading subscriber client beside
+  `with-socket-client` (STD-003).'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "a line-reading subscriber client beside with-socket-client"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-185"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+  drop the new facts without a failure. `snapshot-of` and `snapshot-with` gain
+  `keyboard` and `run`; `window-facts-of` and `facts-with` make `live-window-facts`,
+  with title and app id. A test changes each new fact through them and expects unequal'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "helpers keyboard, run, live-window-facts with title and app id"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-186"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+  with title and app id. A test changes each new fact through them and expects unequal
+  snapshots.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "each new fact changed through the helpers gives unequal snapshots"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-187"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+- The two new settings each add a row to `scripts/perturb-defaults.lisp` (STD-001).'''
+satisfied_by = ["PHASE-07/EX-7"]
+how = "each setting has a row in scripts/perturb-defaults.lisp"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-188"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+- Done when the gate and the default-perturbation run are green (POL-001, POL-002).'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-02/EX-6", "PHASE-03/EX-5", "PHASE-04/EX-8", "PHASE-05/EX-6", "PHASE-06/EX-7", "PHASE-07/EX-8", "PHASE-08/EX-6", "PHASE-09/EX-3"]
+how = "every phase ends gate green with zero warnings; the full perturb run is PHASE-09/EX-3"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-189"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+- **By hand:** connect with `socat` in the live session, and watch a context switch,
+  a launcher, a spinner, a lock and unlock, and an orrery restart.'''
+satisfied_by = ["PHASE-09/EX-4"]
+how = "the user watches the stream with socat through the listed events"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-190"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code" }
+quote = '''
+| `src/model/restart-state.lisp` | `live-window-facts`; snapshot slots `keyboard` and `run`; `keyboard-fact`; `same-saved-state-p` |'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-02/EX-1"]
+how = "live-window-facts, slots, same-saved-state-p, keyboard-fact"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-191"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code" }
+quote = '''
+| `src/model/handoff.lisp` | `waitable`, out of `handoff`; `change-queue`, with its own put, take and close |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-2"]
+how = "waitable and change-queue"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-192"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code" }
+quote = '''
+| `src/model/control.lisp` | the `subscription` request, the reserved name, nested field types |'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-05/EX-5", "PHASE-05/EX-1"]
+how = "subscription request, reserved name, nested field types"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-193"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code" }
+quote = '''
+| `src/wm/seat.lisp` | the `layer-focus` slot |'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "layer-focus slot on the seat"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-194"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code" }
+quote = '''
+| `src/river/river.lisp` | methods for `focus_exclusive` and `focus_non_exclusive`; all three set `layer-focus` |'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "river's three layer events set layer-focus"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-195"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code" }
+quote = '''
+| `src/session/control.lisp` | `serve-request` parses the line, and `answer` takes the parsed request; the steps of subscribing; `serve-connection`'s cleanup leaves a handed-over socket alone; the list of subscribers; the stop |'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-3", "PHASE-07/EX-6"]
+how = "serve-request/answer split; subscribing steps; cleanup; stop"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-196"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code" }
+quote = '''
+| `src/session/main.lisp` | record a complete init-file load |'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "a complete init-file load is recorded"
+verdict = "proportionate"
+note = "main.lisp is not named by EX-5"
+
+[[commitment]]
+id = "C-197"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code" }
+quote = '''
+| `t/fixtures/restart-state.lisp` | the helpers carry the new facts |'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "fixture helpers carry the new facts"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-198"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code" }
+quote = '''
+| `t/control-headless.lisp` | its tests call `answer` with a line, and will pass a parsed request |'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "t/control-headless.lisp passes a parsed request"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-199"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code" }
+quote = '''
+| `src/packages.lisp`, `orrery.asd`, `scripts/perturb-defaults.lisp`, `README.md` | exports, files, settings, documentation |'''
+satisfied_by = ["PHASE-04/EX-8", "PHASE-06/EX-7", "PHASE-07/EX-7", "PHASE-09/EX-2", "PHASE-09/EX-3"]
+how = "asd registration, perturb rows, documentation, exports"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-200"
+kind = "explicit"
+source = { section = "sec-7", heading = "Binding rules" }
+quote = '''
+- **ADR-002, REQ-027:** the subscriber threads read only immutable snapshots. A
+  window object in one is an identity, and none of its slots is read off the WM
+  thread. The change queue is a new object shared between threads.'''
+satisfied_by = ["PHASE-06/EX-6"]
+how = "the subscriber code reads only snapshots (ADR-002)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-201"
+kind = "explicit"
+source = { section = "sec-7", heading = "Binding rules" }
+quote = '''
+- **ADR-003:** every decision is in L1. The session layer moves lines.'''
+satisfied_by = ["PHASE-06/EX-6"]
+how = "the session layer takes, writes and closes; decisions are calls into L1"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-202"
+kind = "explicit"
+source = { section = "sec-7", heading = "Binding rules" }
+quote = '''
+- **DEC-196, QUE-010:** the state subscriber adds to a queue, or removes itself, and
+  returns. It does no I/O and no nonlocal exit.
+'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "the state subscriber does no I/O, waits for nothing but the queue lock, no nonlocal exit"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-203"
+kind = "explicit"
+source = { section = "sec-7", heading = "Refinements of the decisions" }
+quote = '''
+- DEC-302 says `ts` is taken once per publish. It is taken once per subscriber per
+  publish, so that a new subscriber's snapshot has the time it subscribed.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "clock read per subscriber at the put"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-204"
+kind = "explicit"
+source = { section = "sec-7", heading = "Refinements of the decisions" }
+quote = '''
+- DEC-298's `config_loaded` is sent only for a load that completes.'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-4"]
+how = "config_loaded set only by a complete load"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-205"
+kind = "explicit"
+source = { section = "sec-7", heading = "Refinements of the decisions" }
+quote = '''
+- DEC-300's `focus` also names no window when the snapshot leaves the focused one out.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-3"]
+how = "no window when the snapshot leaves the focused one out"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-206"
+kind = "explicit"
+source = { section = "sec-7", heading = "Refinements of the decisions" }
+quote = '''
+- DEC-305's `locked` comes before `layer`: while the session is locked `layer` is false,
+  whatever layer surfaces are open.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "locked wins over layer; layer false while locked"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-207"
+kind = "explicit"
+source = { section = "sec-7", heading = "Refinements of the decisions" }
+quote = '''
+- DEC-301 gives `layout_changed` the context's id and name. It carries the whole CONTEXT
+  (id, name, position, role), as every event that names a context does (DEC-304).'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-7"]
+how = "every event that names a context carries the whole CONTEXT, layout_changed included"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-208"
+kind = "explicit"
+source = { section = "sec-7", heading = "For reconcile" }
+quote = '''
+- SPEC-001: the control interface (subscriptions, threads), the shutdown order, the
+  objects shared between threads.'''
+satisfied_by = []
+how = "reconcile stage updates SPEC-001"
+verdict = "deferred"
+note = "done by /reconcile; no plan criterion"
+
+[[commitment]]
+id = "C-209"
+kind = "explicit"
+source = { section = "sec-7", heading = "For reconcile" }
+quote = '''
+- SPEC-004: the snapshot holds more than is saved; the saver's test for a change.'''
+satisfied_by = []
+how = "reconcile stage updates SPEC-004"
+verdict = "deferred"
+note = "done by /reconcile; no plan criterion"
+
+[[commitment]]
+id = "C-210"
+kind = "explicit"
+source = { section = "sec-7", heading = "For reconcile" }
+quote = '''
+- REQ-027's list of shared state, and ADR-002's "Nothing else is shared".'''
+satisfied_by = []
+how = "reconcile stage updates REQ-027 and ADR-002"
+verdict = "deferred"
+note = "done by /reconcile; no plan criterion"
+
+[[commitment]]
+id = "C-211"
+kind = "explicit"
+source = { section = "sec-7", heading = "For reconcile" }
+quote = '''
+- DEC-121: one connection at a time holds for request-reply only.'''
+satisfied_by = []
+how = "reconcile stage updates DEC-121"
+verdict = "deferred"
+note = "done by /reconcile; no plan criterion"
+
+[[commitment]]
+id = "C-212"
+kind = "explicit"
+source = { section = "sec-7", heading = "For reconcile" }
+quote = '''
+- DEC-109: the stream's lines, and the errors `unknown-event` and
+  `too-many-subscribers`.'''
+satisfied_by = []
+how = "reconcile stage updates DEC-109"
+verdict = "deferred"
+note = "done by /reconcile; no plan criterion"
+
+[[commitment]]
+id = "C-213"
+kind = "explicit"
+source = { section = "sec-7", heading = "For reconcile" }
+quote = '''
+- PRD-001: OQ-8 is settled. REQ-026's status and evidence.'''
+satisfied_by = []
+how = "reconcile stage updates PRD-001"
+verdict = "deferred"
+note = "done by /reconcile; no plan criterion"
+
+[[commitment]]
+id = "C-214"
+kind = "explicit"
+source = { section = "sec-7", heading = "For reconcile" }
+quote = '''
+- SPEC-006: the seat's layer state.'''
+satisfied_by = []
+how = "reconcile stage updates SPEC-006"
+verdict = "deferred"
+note = "done by /reconcile; no plan criterion"
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-1"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VT-4"
+proves = ["PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-2"]
+
+[[proof]]
+criterion = "PHASE-02/VT-3"
+proves = ["PHASE-02/EX-3", "PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VT-4"
+proves = ["PHASE-02/EX-4", "PHASE-02/EX-5"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-2"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-1"]
+
+[[proof]]
+criterion = "PHASE-03/VA-2"
+proves = ["PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-5", "PHASE-04/EX-6"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-3", "PHASE-04/EX-7"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-04/VA-2"
+proves = ["PHASE-04/EX-8"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-3"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-4", "PHASE-05/EX-5"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-1"]
+
+[[proof]]
+criterion = "PHASE-05/VA-2"
+proves = ["PHASE-05/EX-6"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-3", "PHASE-06/EX-5"]
+
+[[proof]]
+criterion = "PHASE-06/VT-2"
+proves = ["PHASE-06/EX-2", "PHASE-06/EX-4"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-6"]
+
+[[proof]]
+criterion = "PHASE-06/VA-2"
+proves = ["PHASE-06/EX-7"]
+
+[[proof]]
+criterion = "PHASE-07/VT-1"
+proves = ["PHASE-07/EX-3", "PHASE-07/EX-4", "PHASE-07/EX-5", "PHASE-07/EX-6"]
+
+[[proof]]
+criterion = "PHASE-07/VT-2"
+proves = ["PHASE-07/EX-1"]
+
+[[proof]]
+criterion = "PHASE-07/VT-3"
+proves = ["PHASE-07/EX-7"]
+
+[[proof]]
+criterion = "PHASE-07/VA-1"
+proves = ["PHASE-07/EX-2", "PHASE-07/EX-3", "PHASE-07/EX-4", "PHASE-07/EX-6"]
+
+[[proof]]
+criterion = "PHASE-07/VA-2"
+proves = ["PHASE-07/EX-7", "PHASE-07/EX-8"]
+
+[[proof]]
+criterion = "PHASE-08/VT-1"
+proves = ["PHASE-08/EX-1"]
+
+[[proof]]
+criterion = "PHASE-08/VT-2"
+proves = ["PHASE-08/EX-2", "PHASE-08/EX-3"]
+
+[[proof]]
+criterion = "PHASE-08/VT-3"
+proves = ["PHASE-08/EX-4", "PHASE-08/EX-5", "PHASE-08/EX-7"]
+
+[[proof]]
+criterion = "PHASE-08/VA-1"
+proves = ["PHASE-08/EX-1", "PHASE-08/EX-2"]
+
+[[proof]]
+criterion = "PHASE-08/VA-2"
+proves = ["PHASE-08/EX-6"]
+
+[[proof]]
+criterion = "PHASE-09/VT-1"
+proves = ["PHASE-09/EX-1"]
+
+[[proof]]
+criterion = "PHASE-09/VT-2"
+proves = ["PHASE-09/EX-2"]
+
+[[proof]]
+criterion = "PHASE-09/VA-1"
+proves = ["PHASE-09/EX-2", "PHASE-09/EX-3"]
+
+[[proof]]
+criterion = "PHASE-09/VA-2"
+proves = ["PHASE-09/EX-3"]
+
+[[proof]]
+criterion = "PHASE-09/VH-1"
+proves = ["PHASE-09/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VA-2"
+proves = ["PHASE-02/EX-2"]
+
+[[variance]]
+commitment = "C-070"
+class = "realisation"
+change = "the stream's account goes in docs/control-socket.md, where the socket's protocol is documented, and README.md links to it"
+basis = "plan.md Notes: the protocol had already moved out of README"
+phase = "plan"
+retires = false
+successor = ""

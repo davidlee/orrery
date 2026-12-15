@@ -86,6 +86,10 @@ intent = "design-target"
 selector = "README.md"
 intent = "design-target"
 
+[[selector]]
+selector = "docs/control-socket.md"
+intent = "design-target"
+
 [[relation]]
 label = "governed_by"
 target = "ADR-002"

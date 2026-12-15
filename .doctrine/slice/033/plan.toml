@@ -1,0 +1,251 @@
+# Implementation plan for SL-033 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-033"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# One
+
+[[phase]]
+id        = "PHASE-01"
+name      = "Title and app id in the snapshot; the saver skips what it does not save"
+objective = "The snapshot can hold everything the stream needs, and a title change is published without a write of the state file. The test helpers carry the new facts before any test uses one. `keyboard` and `run` exist as slots that both fixtures and equality know; PHASE-02 fills them."
+entrance_criteria = [
+  { id = "EN-1", text = "SL-033's design is locked, and RV-176 and RV-177 are concluded." },
+  { id = "EN-2", text = "`just gate` is green on the phase's start revision." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "First, before any other test of a new fact: in `t/fixtures/restart-state.lisp`, `snapshot-of` and `snapshot-with` take `:keyboard` and `:run`, `window-facts-of` and `facts-with` make `live-window-facts` with `:title` and `:app-id`, and every other helper that rebuilds a snapshot or its facts slot by slot keeps all four. A test changes each new fact through these helpers and expects `snapshot-equal` to be false both ways; another rebuilds a snapshot through them unchanged and expects it to be true." },
+  { id = "EX-2", text = "`live-window-facts` includes `window-facts` and adds title and app id, and the snapshot has slots `keyboard` and `run`. The decoder still makes `window-facts`. The file format and `+restart-state-format+` are unchanged: a snapshot's saved text is the same whatever its new facts hold." },
+  { id = "EX-3", text = "`same-saved-state-p` compares what `snapshot-equal` compares today; `snapshot-equal` is that and the new facts. Both walk lists, recurse over no data, and compare trees and floating lists with EQ, as now." },
+  { id = "EX-4", text = "`state-snapshot` gathers each window's title and app id, so a title change publishes once and a sequence that changes nothing still publishes nothing." },
+  { id = "EX-5", text = "`saver-subscriber` puts the new snapshot into the handoff only when OLD is NIL or `same-saved-state-p` is false. Tests: nothing is written for a title, app id, keyboard or run change; a write still follows a change to each saved fact, one case for each fact `same-saved-state-p` compares." },
+  { id = "EX-6", text = "`just gate` is green with zero warnings." },
+]
+verification = [
+  { id = "VT-1", expects = "each new fact, changed through the helpers, makes snapshots unequal; the two equalities differ only in the new facts; the saved text ignores them", test_file = "t/restart-state.lisp", keywords = ["same-saved-state-p", "snapshot-equal", ":keyboard", ":run", ":title", ":app-id"], waived = false },
+  { id = "VT-2", expects = "the helpers carry the new facts", test_file = "t/fixtures/restart-state.lisp", keywords = ["make-live-window-facts", "snapshot-keyboard", "snapshot-run"], waived = false },
+  { id = "VT-3", expects = "a title change publishes once, through state-snapshot", test_file = "t/restore.lisp", keywords = ["a-title-change-publishes-once"], waived = false },
+  { id = "VT-4", expects = "the saver skips each unsaved fact and writes for each saved one", test_file = "t/saver.lisp", keywords = ["saver-subscriber", "a-change-to-nothing-saved-is-not-written", "a-change-to-each-saved-fact-is-written"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green with zero warnings; `just integration`, in a fresh `nix develop`, is green (the saver and restore run live in it)." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-02"
+name      = "Who has the keyboard, and the run"
+objective = "The snapshot says who has the primary seat's keyboard (DEC-300, DEC-305), when orrery started, whether it restored a state, and when the init file last loaded completely. What orrery sends to river does not change."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01/EX-1, EX-3 and EX-5 hold: the helpers and `snapshot-equal` know `keyboard` and `run`, and the saver does not write for them." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`keyboard-fact`, pure, in `src/model/restart-state.lisp`, takes the first case that holds: locked (no window, `locked`); a layer surface has the keyboard (no window, `layer`); the focused window is among the snapshot's windows (that window, both flags false); otherwise no window and both flags false. Locked wins over layer, so `layer` is false while locked. In every case the context is the id of the cell `keyboard-focus` answers, NIL when there is no seat." },
+  { id = "EX-2", text = "A seat has a `layer-focus` slot: `:exclusive`, `:non-exclusive`, or NIL after `focus_none`. River's three layer-focus events set it, and `focus_none` still forgets the sent focus. A proxy no seat holds changes nothing. `send-focus` neither reads nor clears the slot (a test sends a focus while it is set), and the requests it sends are unchanged, as is what `focused-window` answers: the existing tests in `t/layer-shell.lisp` pass without edits to their expectations. The comment in `river.lisp` that says only `focus_none` is handled is corrected." },
+  { id = "EX-3", text = "`state-snapshot` fills `keyboard`. Tests through a manage sequence: each of the three layer events; a lock and an unlock, each with and without a layer surface; a focused window river has closed and orrery has not dropped, in the sequence that stops (no window); a focused window without an identifier (no window); no seat (no context). A lock posted behind an item that unwinds the mailbox is in the snapshot of the next sequence, which orrery asks for itself." },
+  { id = "EX-4", text = "`run` holds `started`, set when the WM is made; `restored`, false until a saved state has been installed and true after (a restore that fails leaves it false); and `config-loaded`, NIL until a load completes." },
+  { id = "EX-5", text = "After a complete load, with a WM running, `load-init-file` posts an item that sets the load time and asks for a manage sequence, as `release-restore-hold` does. Posted at startup before the hold is released, it is in the first publish. A load that fails part way sets nothing and is reported on standard error as now; with no WM, or no file, nothing is posted and nothing signalled." },
+  { id = "EX-6", text = "`just gate` is green with zero warnings." },
+]
+verification = [
+  { id = "VT-1", expects = "each case of the keyboard fact, locked before layer included", test_file = "t/restart-state.lisp", keywords = ["keyboard-fact", ":locked", ":layer"], waived = false },
+  { id = "VT-2", expects = "the three layer events set the slot; a focus orrery sends leaves it", test_file = "t/layer-shell.lisp", keywords = ["seat-layer-focus", "focus-exclusive", "focus-non-exclusive", "a-sent-focus-does-not-change-the-layer-state"], waived = false },
+  { id = "VT-3", expects = "lock and unlock with and without a layer surface, closed and unidentified windows, no seat, started and restored, all through the published snapshot", test_file = "t/restore.lisp", keywords = ["snapshot-keyboard", "session-locked", "session-unlocked", "snapshot-run"], waived = false },
+  { id = "VT-4", expects = "a complete load sets its time, a failing one does not, no WM or no file posts nothing, and the first publish already has the startup load", test_file = "t/init-file.lisp", keywords = ["a-complete-load-sets-its-time", "a-failing-load-sets-no-time", "no-wm-or-no-file-posts-nothing", "the-first-publish-has-the-startup-load"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green with zero warnings; `just integration`, in a fresh `nix develop`, is green." },
+  { id = "VA-2", expects = "The diff of `t/layer-shell.lisp` adds tests and changes no expectation, the tests of `focus_none` forgetting the sent focus and of a proxy no seat holds included; `focused-window` is not in the phase's diff; the comment in `river.lisp` is corrected." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-03"
+name      = "The change queue, on what the handoff already does"
+objective = "`waitable` takes over `handoff`'s lock, waitqueue and waiting loop with no change to what the running saver sees; then `change-queue` is built on it. Two commits, in that order."
+entrance_criteria = [
+  { id = "EN-1", text = "`just gate` is green, `t/handoff.lisp` and `t/saver.lisp` included, before `handoff.lisp` is touched." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`waitable` holds the lock, the waitqueue and the loop of `await-handoff`; `handoff` includes it. Every test in `t/handoff.lisp` and `t/saver.lisp` passes unedited, and this is its own commit, gate green, before any `change-queue` code." },
+  { id = "EX-2", text = "`change-queue` includes `waitable` and adds its changes and why it closed: NIL while open, then `:overflowed`, `:finishing` or `:ended`. The first close stands. Its limit is an argument; the 1024 default is the server's setting (PHASE-07)." },
+  { id = "EX-3", text = "Put adds a change and answers true. The put that brings the queue to its limit closes it as `:overflowed`, discards every change and answers NIL. After a close a put does nothing and answers NIL. It waits for nothing but the lock, which is held only to read or write the slots." },
+  { id = "EX-4", text = "Take waits for a change or a close, empties the queue in one step, and answers the changes, oldest first, and the reason, NIL while open. After a `:finishing` close it gives what was left, with the reason. A close wakes a waiting take." },
+  { id = "EX-5", text = "`just gate` is green with zero warnings." },
+]
+verification = [
+  { id = "VT-1", expects = "order, overflow at the limit, take after :finishing, put after a close, first reason kept, a close wakes a take in another thread", test_file = "t/handoff.lisp", keywords = ["make-change-queue", ":overflowed", ":finishing", ":ended"], waived = false },
+  { id = "VT-2", expects = "both structs rest on the one waiting loop", test_file = "src/model/handoff.lisp", keywords = ["(defstruct (waitable", "(:include waitable)", "change-queue"], waived = false },
+  { id = "VA-1", expects = "The diff of the `waitable` commit touches no test; the phase notes name the commit. `handoff.lisp` has one waiting loop." },
+  { id = "VA-2", expects = "`just gate` is green with zero warnings; `just integration`, in a fresh `nix develop`, is green (the live saver runs on the changed handoff)." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-04"
+name      = "From two snapshots to events"
+objective = "`src/model/events.lisp`: one table of the vocabulary (DEC-304) and the pure `change-events`, from an old and a new snapshot to a list of events. No JSON yet."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01/EX-1 and EX-2 and PHASE-02/EX-1 hold: the snapshot's facts and the helpers that vary them are settled." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "One table gives each event's name, fields and their types: `snapshot`, the 14 events of the design's table of conditions (sec-3, What is compared) and `stopping`, 16 in all. An event is its name and a plist of facts. `change-events` with a NIL old answers one `snapshot` event holding started, restored, config_loaded, contexts, windows, current and focus. Every event that names a context carries the whole CONTEXT and every event that names a window the whole WINDOW (EX-7), `layout_changed` included; beside it, `layout_changed` has its containers as id and rule, and `contexts_reordered` has context ids alone." },
+  { id = "EX-2", text = "Each of the 14 conditions has a test from a pair of snapshots that differ in that one fact, made by one helper in `t/fixtures/` built on `snapshot-with` (STD-003); a test iterates the table, so an event without a pair fails. `focus` has a case each for window, context, `layer` and `locked`; `window_changed` one each for app id and attributes." },
+  { id = "EX-3", text = "Sequence order is the `:sequence` contexts by ordinal: opening or closing a context is no reorder, and `contexts_reordered` lists every sequence context of the new snapshot. The current context is the first `:sequence` context. A window's contexts are those whose tree or floating list holds it; a window moved between contexts is detached from one and attached to the other; an opened or closed window sends neither." },
+  { id = "EX-4", text = "`layout_changed` lists a new tree's containers that are not in the old tree or whose rule, params, children or weights differ, a child container counting by id and a child window by identity. `eq` trees have none; a change deep in a tree lists one container; marks are not compared, and an empty list is no event. A window opened in a known context sends `layout_changed` with `window_opened`; a new context sends none." },
+  { id = "EX-5", text = "A test for each change in the design's list of changes that send no event gives an empty list: marks, fullscreen and maximise requests, the pad and its being shown, the new-window policy, visited, a float moved, resized or restacked, and the remembered orders of focus and contexts. A window river has not identified is in no snapshot and has no event. Two changes told in part are tested as stated: a container that left is shown only by its old parent; other contexts' new positions are not sent." },
+  { id = "EX-6", text = "Within one change the order is: `config_loaded`; contexts opened, windows opened; renamed, reordered, title, changed, attached, detached, layout; windows closed, contexts closed; `context_switched`; `focus`. One test makes every kind at once and checks the whole order. A closed window's or context's facts come from the old snapshot, all others from the new." },
+  { id = "EX-7", text = "CONTEXT is id, name, position (its place in sequence order from 1, with no gap when ordinals have one; NIL for an overlay) and role (`sequence`, `pinned` or `pad`); WINDOW is id, app_id, title, contexts (ids, in the `windows` query's order) and attributes." },
+  { id = "EX-8", text = "`events.lisp` and `t/events.lisp` are registered in `orrery.asd`, and `just gate` is green with zero warnings." },
+]
+verification = [
+  { id = "VT-1", expects = "the snapshot event; every event in the table from a one-fact pair; the silent changes; the order within a change", test_file = "t/events.lisp", keywords = ["change-events", "every-event-in-the-table-has-a-pair", "changes-that-send-no-event", "the-order-within-one-change"], waived = false },
+  { id = "VT-2", expects = "changed containers and layout_changed's cases", test_file = "t/events.lisp", keywords = ["a-change-deep-in-a-tree-lists-one-container", "a-window-opened-in-a-known-context", "a-new-context-sends-no-layout"], waived = false },
+  { id = "VT-3", expects = "attach and detach, sequence order, position across an ordinal gap; every field of CONTEXT and WINDOW, each role included", test_file = "t/events.lisp", keywords = ["a-window-moved-between-contexts", "opening-a-context-is-no-reorder", "a-position-has-no-gap", "the-facts-of-a-context", "the-facts-of-a-window"], waived = false },
+  { id = "VA-1", expects = "Negative control: with containers compared by whole-subtree equality, the deep-change test fails; the phase notes record the run." },
+  { id = "VA-2", expects = "`just gate` is green with zero warnings." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-05"
+name      = "The wire: lines, times and the subscribe request"
+objective = "An event as one line of JSON through the encoder the queries use, the time format, and `parse-request`'s `subscription`. Still pure. A `subscribe` on a live socket is answered `internal` until PHASE-07 serves it."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-04/EX-1 and EX-7 hold: the table gives every event's fields and types." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "Every line is one object: `event`, `ts`, then the event's fields in the table's order, keys in snake case, ids bare strings (DEC-117). `encode-field` gains the nested types, so the stream and the queries share one encoder, and query replies are unchanged. `focus`, a missing name, an overlay's position and a `config_loaded` never set encode as null where the design says null, flags as true or false, and no elements as an empty array." },
+  { id = "EX-2", text = "A test compares WINDOW's field names with the `windows` query's fields, and a context's `position` with the `contexts` query's. `focus` in the `snapshot` line is the snapshot's `keyboard` slot, not its saved history." },
+  { id = "EX-3", text = "A time is local time with its offset, to the millisecond, as in `2026-12-15T16:41:07.312+11:00`: a pure function of an instant and an offset, tested at a positive, a negative and a half-hour offset. `ts`, `started` and `config_loaded` use it." },
+  { id = "EX-4", text = "`parse-request` answers a `subscription` with the wanted events, or every event when `events` is absent. `malformed`: a key other than `cmd` and `events`; `events` not a non-empty array of strings; `events` on any other command. Checking names against the table is a pure function that answers the first unknown name; `snapshot` and `stopping` are known names." },
+  { id = "EX-5", text = "Adding a command or query whose wire name is `subscribe` to a command table is an error." },
+  { id = "EX-6", text = "`just gate` is green with zero warnings." },
+]
+verification = [
+  { id = "VT-1", expects = "lines for every event in the table; null, false and empty array; the field names against the windows query, the position against the contexts query, focus from the keyboard slot; the time at three offsets", test_file = "t/events.lisp", keywords = ["event-line", "the-window-fields-are-the-windows-querys", "a-position-is-the-contexts-querys", "focus-is-the-keyboard-not-the-history", "+05:30", "-03:00"], waived = false },
+  { id = "VT-2", expects = "the subscription, each malformed shape, the unknown name and the reserved name", test_file = "t/control.lisp", keywords = ["subscription", "events-on-another-command-is-malformed", "subscribe-is-a-reserved-name"], waived = false },
+  { id = "VA-1", expects = "`events.lisp` builds no JSON of its own: it calls `control.lisp`'s encoder. The existing encoding tests in `t/control.lisp` pass unedited." },
+  { id = "VA-2", expects = "`just gate` is green with zero warnings." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-06"
+name      = "The subscriber thread"
+objective = "`src/session/subscribers.lisp`: a thread that takes changes from a queue and writes lines to a socket, and ends cleanly in every way the design's delivery table lists. Driven by a test that fills the queue and holds the other end of the socket: no WM, no accepting thread."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03/EX-2 to EX-4 hold: the queue's put, take and close reasons." },
+  { id = "EN-2", text = "PHASE-04/EX-6 and PHASE-05/EX-1 hold: a change becomes ordered lines." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "A `subscriber` holds the socket, its stream, the queue, the wanted events, the thread and its server; the server holds the list of subscribers under its existing lock, and only the accepting thread adds to it." },
+  { id = "EX-2", text = "The thread takes a batch and, for each change, writes the wanted events in order, each line with the server's write deadline to itself, holding no lock while it works through the batch. `snapshot` and `stopping` are written whatever `events` names. All events of one change carry the `ts` queued with it; `stopping` has the time it is written." },
+  { id = "EX-3", text = "Each row of the delivery table is a test: a `:finishing` close writes what is left, then `stopping`; a line past its deadline, an overflowed queue and a client that has gone end the stream with no further line and no report; a fault in working out or encoding events does the same and is reported on standard error. An overflow before the first take closes with no line, and a `:finishing` close before any change gives `stopping` alone." },
+  { id = "EX-4", text = "A client that reads slowly but steadily: a batch that takes longer in all than the deadline arrives whole." },
+  { id = "EX-5", text = "On every way out the thread closes the queue as `:ended`, leaves the server's list under the lock, then closes the stream with `:abort`, then the socket, in that order; a fault in one step does not skip the next. Tests after each way out: the thread has ended, the list is empty, the queue is closed, the peer sees the end." },
+  { id = "EX-6", text = "The thread reads snapshots only: no window or WM slot is read in `subscribers.lisp` or `events.lisp` (ADR-002). The session layer takes, writes and closes; which events there are, in what order and as what text are calls into L1 (ADR-003)." },
+  { id = "EX-7", text = "`subscribers.lisp` and `t/subscribers.lisp` are registered in `orrery.asd`, and `just gate` is green with zero warnings." },
+]
+verification = [
+  { id = "VT-1", expects = "each way out of the delivery table, and what it leaves behind", test_file = "t/subscribers.lisp", keywords = ["a-finishing-queue-ends-with-stopping", "a-line-past-its-deadline", "an-overflowed-queue", "a-client-that-has-gone", "a-fault-in-encoding-is-reported"], waived = false },
+  { id = "VT-2", expects = "wanted events, the two that are always sent, one ts per change, a slow steady client", test_file = "t/subscribers.lisp", keywords = ["snapshot-and-stopping-arrive-whatever-events-names", "the-events-of-one-change-share-a-ts", "a-slow-steady-client-gets-the-whole-batch"], waived = false },
+  { id = "VA-1", expects = "`grep -nE '\\(window-|\\(seat-|\\(wm-|\\*wm\\*' src/model/events.lisp src/session/subscribers.lisp` finds only snapshot-fact accessors (`window-facts-`, `live-window-facts-`). `subscribers.lisp` is read for EX-1's struct and list, for a lock held across a write, and for a decision that belongs in L1." },
+  { id = "VA-2", expects = "`t/subscribers.lisp` is run 50 times in a row with no failure, and its time is in the phase notes. `just gate` is green with zero warnings." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-07"
+name      = "Subscribing, and an orderly stop"
+objective = "`{\"cmd\":\"subscribe\"}` works over the control socket: the check, the state subscriber, the hand-over of the socket to the subscriber's thread, and the stop that ends subscribers with `stopping`. PHASE-08 drives what goes wrong along the way."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-06/EX-3 and EX-5 hold: a subscriber thread ends cleanly however its queue closes." },
+  { id = "EN-2", text = "PHASE-05/EX-4 holds: a subscription is parsed and its names can be checked." },
+  { id = "EN-3", text = "PHASE-02/EX-3 and EX-4 hold: the published snapshot has `keyboard` and `run`." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "First, with no behaviour change and in its own commit: `serve-request` parses the line and `answer` takes the parsed request. The tests in `t/control-headless.lisp` that call `answer` with a line pass a parsed request; no expectation in them changes." },
+  { id = "EX-2", text = "Fixtures in `t/fixtures/` (STD-003): a WM that runs without river, its thread draining the mailbox and publishing on each request for a sequence, since every server test that needs a WM uses a headless river today; and a subscriber client that reads lines, beside `with-socket-client`, unable to hang the run." },
+  { id = "EX-3", text = "The steps are the design's. Check: `unknown-event`, naming it; `too-many-subscribers` at the limit. Add the state subscriber through `call-in-wm` with the server's call timeout. Hand over in one hold of the server's lock: refuse if stopping, start the thread, add to the list, clear the served-connection slot. The accepting thread then takes the next connection. `serve-connection`'s cleanup then leaves the stream and the socket alone. An accepted subscription gets no reply of its own: the first line is the `snapshot`." },
+  { id = "EX-4", text = "The state subscriber puts (old, new, ts) into the queue, (NIL, the current state) at once when a state has been published, with the clock read on the WM thread at the put, and removes itself when the put finds the queue closed. It does no I/O, waits for nothing but the queue's lock, and makes no nonlocal exit (DEC-196, QUE-010)." },
+  { id = "EX-5", text = "The test that fails today: set a window's title, run a manage sequence, and read a `window_title` line. Also: several subscribers and request-reply clients at once; a subscriber from before the first publish gets its `snapshot` at that publish; a later subscriber's `snapshot` has a later `ts`." },
+  { id = "EX-6", text = "`stop-control-socket` follows the design's five steps in order: admission ended and the accepting thread joined; each listed queue closed as `:finishing`; their threads joined within one shared `join-floor`; any still listed shut down under the lock, reported, and NIL answered; the listener closed. `main` is unchanged in order: the saver, then the socket, after the WM thread has ended on a planned stop and while it may still run when `main` unwinds. `stopping` is the last line after a stop, and the only one before a first publish. The existing stop tests pass, and a second stop still touches nothing." },
+  { id = "EX-7", text = "`*subscriber-limit*` (16) and `*queue-limit*` (1024) are read once, at the start of the server, and each has a row in `scripts/perturb-defaults.lisp`. Tests give their own values (STD-001)." },
+  { id = "EX-8", text = "`just gate` is green with zero warnings." },
+]
+verification = [
+  { id = "VT-1", expects = "title to line, several clients at once, the snapshot before and after a first publish, both refusals, a malformed subscribe over the socket, a state subscriber that removes itself, the stop's last line", test_file = "t/subscribers.lisp", keywords = ["a-title-change-reaches-a-subscriber", "subscribers-and-requests-are-served-at-once", "one-subscriber-too-many", "an-unknown-event-is-named", "a-malformed-subscribe-is-answered", "a-closed-queue-removes-its-state-subscriber", "stopping-is-the-last-line"], waived = false },
+  { id = "VT-2", expects = "answer takes a parsed request", test_file = "t/control-headless.lisp", keywords = ["(answer (parse-request"], waived = false },
+  { id = "VT-3", expects = "the two settings are perturbed", test_file = "scripts/perturb-defaults.lisp", keywords = ["*subscriber-limit*", "*queue-limit*"], waived = false },
+  { id = "VA-1", expects = "`control.lisp` read against design sec-5. Subscribing: one hold of the lock, the thread started inside it, no close of the socket by the accepting thread after the slot is cleared. The state subscriber: no I/O, no wait but the lock, no nonlocal exit. Stopping: the five steps in order, and `main`'s order unchanged. The phase's fixtures are in `t/fixtures/` and no test file defines its own copy." },
+  { id = "VA-2", expects = "`just perturb subscriber-limit` and `just perturb queue-limit` are green; `just gate` is green with zero warnings; `just integration`, in a fresh `nix develop`, is green." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-08"
+name      = "Failures, races and a stalled reader"
+objective = "The thread timing that reading the design could not settle: every subscribe that fails, every stop that meets one, and a client that stops reading. Each leaves nothing behind and delays no one. Test-led: a test that passes at once is given a negative control."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-07/EX-2, EX-3 and EX-6 hold: the WM fixture, the hand-over and the stop." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "A subscribe that fails gets its error and the connection closes: `not-running` with no WM, `no-answer` when the WM does not answer in time, `failed` when adding the state subscriber signals, `internal` when a thread cannot be started. Each leaves no thread, no open socket and no listed subscriber, and after the next change published no state subscriber; the served-connection slot and the next request are unaffected." },
+  { id = "EX-2", text = "A stop with a subscribe in flight, in two tests: the call returns while the stop still waits (the client gets `not-running`), and after the stop has gone on (the connection closes with no line). Once the call has returned, each leaves what EX-1 states. The interleavings are forced by holding the WM thread, not by sleeping." },
+  { id = "EX-3", text = "A stop under a live WM: after the next change published no state subscriber is left, and a change published after the queues closed is not sent. A slow steady client still reading at the bound has its connection shut down, and the stop reports it and answers NIL." },
+  { id = "EX-4", text = "A client stops reading while titles change. It is dropped, and until then it delays neither the WM thread, another subscriber, a request, nor a stop beyond its bound. The WM thread's part is shown by what `publish-state` does (it puts, and neither writes nor waits), not by a clock." },
+  { id = "EX-5", text = "After a subscriber has gone, for whatever reason, its place is free: at the limit, one leaves and the next subscribes." },
+  { id = "EX-7", text = "After an interrupted restore nothing is published: a subscriber gets no line until the server stops, and then `stopping` alone." },
+  { id = "EX-6", text = "`just gate` is green with zero warnings. The unit suite's time before and after the slice is in the notes and on CHR-027; these tests' deadlines are tens of milliseconds, set by the test." },
+]
+verification = [
+  { id = "VT-1", expects = "each failing subscribe and what it leaves", test_file = "t/subscribers.lisp", keywords = ["no-wm-leaves-nothing-behind", "no-answer-leaves-nothing-behind", "a-thread-that-cannot-start-leaves-nothing-behind", "a-failing-add-leaves-nothing-behind"], waived = false },
+  { id = "VT-2", expects = "a stop within and past its bound with a subscribe in flight; a stop under a live WM", test_file = "t/subscribers.lisp", keywords = ["a-stop-waits-for-a-subscribe-in-flight", "a-stop-passes-a-subscribe-in-flight", "a-stop-under-a-live-wm"], waived = false },
+  { id = "VT-3", expects = "the stalled reader, a freed place, and an interrupted restore", test_file = "t/subscribers.lisp", keywords = ["a-stalled-subscriber-delays-no-one", "a-place-is-free-again", "an-interrupted-restore-gives-only-stopping"], waived = false },
+  { id = "VA-1", expects = "Negative controls, each recorded in the notes: without the stopping check in the hand-over, the stop-passes test fails; without closing the queue on failure, a state subscriber is left and the failure tests fail." },
+  { id = "VA-2", expects = "`t/subscribers.lisp` is run 100 times in a row, and 20 times with every core busy, with no failure. CHR-027 has the unit suite's times. `just gate` is green with zero warnings; `just integration`, in a fresh `nix develop`, is green." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-09"
+name      = "The stream against a real river; documentation; the live check"
+objective = "REQ-026's evidence: a subscriber records the stream of a scripted run on a headless river, and the events match the commands. Then the documentation, the default-perturbation run, and the user's check in a live session."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-08 is complete: the stream holds up when clients and stops misbehave." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "One headless test: a subscriber connects over the socket, a script opens and closes windows, switches, names and reorders contexts, changes a layout and moves the focus, and the recorded events match the script, in order. From the recorded lines alone the test also derives the current context's name at each point, and the events and time per context, which are REQ-026's criteria for a bar and for a metrics script." },
+  { id = "EX-2", text = "`docs/control-socket.md`, where the socket's protocol is documented, describes the stream, and `README.md` names it and links there: the request and its errors, every event and its fields, the changes that send none and the two told in part, the three cases with no snapshot, what a client does at each ending, the known limits (focus after an unlock; a layer surface open before orrery starts; `layer` true for one sequence more after orrery takes the keyboard back; a departed client noticed at the next write; a subscriber that stays with the WM it subscribed to), the blank context whose opening and closing is reported like any other, and that the vocabulary is provisional and unknown events and fields are to be ignored." },
+  { id = "EX-3", text = "`just gate`, `just integration` and the full `just perturb` are green (POL-001, POL-002). `src/packages.lisp` exports what the layers above use, and nothing the slice adds is reached with `::` outside the tests." },
+  { id = "EX-4", text = "The user has watched the stream with `socat` in the live session through a context switch, a launcher, a spinner, a lock and unlock, and an orrery restart. What the keyboard does after the unlock, and what `focus` then says, is recorded on ISS-039. A difference from the design's known limits goes to `/consult`, not into a quiet fix." },
+]
+verification = [
+  { id = "VT-1", expects = "the recorded stream matches the script; the context name, counts and times come from the lines alone", test_file = "t/events-headless.lisp", keywords = ["with-session", "the-stream-matches-the-commands", "context_switched", "layout_changed"], waived = false },
+  { id = "VT-2", expects = "the stream is documented", test_file = "docs/control-socket.md", keywords = ["subscribe", "window_title", "contexts_reordered", "too-many-subscribers", "unknown-event", "stopping", "provisional"], waived = false },
+  { id = "VA-1", expects = "The document's events and fields are compared with the table in `events.lisp`: the same names, none missing. Each item EX-2 lists is found in it, and README links to it. The slice's diff adds nothing the design puts out of scope, and `src/packages.lisp` exports what the layers above use." },
+  { id = "VA-2", expects = "`just gate`, `just integration` and the full `just perturb`, each in a fresh `nix develop`, are green, with their result lines in the notes." },
+  { id = "VH-1", expects = "The live check of EX-4, by the user: `printf '{\"cmd\":\"subscribe\"}\\n' | socat -t 999999 - UNIX-CONNECT:<socket>`, an orrery restart last. The user says what they saw; the notes record it, and the unlock's result goes on ISS-039." },
+]
+specs        = []
+requirements = []
