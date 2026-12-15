@@ -29,23 +29,13 @@ Agreed with the user, 2026-12-15:
 
 1. `{"cmd":"subscribe"}` on the control socket opens a long-lived connection:
    one `snapshot` line, then one line per event.
-2. The event vocabulary, which settles PRD-001's OQ-8. Names are a sketch:
-
-   | event | says |
-   |---|---|
-   | `snapshot` | contexts, windows and focus as they are now |
-   | `focus` | the focused window (or null) and its context, together |
-   | `window_opened`, `window_closed` | a window's facts |
-   | `window_changed` | title, app id or attributes changed |
-   | `window_attached`, `window_detached` | which context gained or lost it |
-   | `context_opened`, `context_closed`, `context_renamed` | a context's facts |
-   | `contexts_reordered` | the new sequence |
-   | `layout_changed` | which context's tree changed |
-   | `config_loaded`, `stopping` | WM lifecycle; a start is read from `snapshot` (OQ-1) |
-
-   Each event carries the facts of what it names, so a consumer need not keep
-   state to read it.
-3. Events are a pure function of the old and the new state. They describe
+2. The event vocabulary of DEC-304, which settles PRD-001's OQ-8: a `snapshot`
+   line first; then events for windows, contexts, layout, focus, an init-file
+   load, and stopping. Each event carries the facts of what it names, so a
+   consumer need not keep state to read it, and each line carries a time
+   (DEC-302). A subscriber may name the events it wants (DEC-299).
+3. Events are a pure function of the old and the new state, except `stopping`,
+   which the socket server writes (DEC-298). They describe
    settled state: a change undone within one manage sequence is not reported.
 4. Title and app id changes reach the stream. Today they do not: the snapshot
    omits both (`window-facts-equal-p`, `src/model/restart-state.lisp`).
@@ -59,6 +49,8 @@ Agreed with the user, 2026-12-15:
 - A subscribe mode for `bin/orrery`, or its replacement (IMP-156).
 - Panopticon's orrery adapter, which is a slice in that repository.
 - A Noctalia widget over the stream (IDE-026, IDE-032).
+- Fullscreen, maximise and restore, and pads and pins shown or hidden: part of
+  the vocabulary, delivered later (IMP-159).
 - Events for input: key presses, pointer motion, commands run.
 - Replaying events missed while disconnected. Reconnecting gives a snapshot.
 - Compatibility with umbriel's protocol (QUE-002).
@@ -88,11 +80,10 @@ Agreed with the user, 2026-12-15:
   keyboard focus join the snapshot `publish-state` compares, and the saver
   skips a change that touches nothing it saves. The file format is unchanged.
   DEC-196 expected this: a fact the feed needs "must be part of the snapshot".
-- **OQ-3: frequent titles.** A terminal spinner changes its title several times
-  a second. Send every change, coalesce, or let a subscriber choose events?
-- **OQ-4: focus on a layer surface.** What `focus` says while a launcher has the
-  keyboard. Panopticon records this as a known over-count under umbriel
-  (its `docs/schema.md`).
+- **OQ-3: frequent titles. Resolved (DEC-299):** every change is sent, as its
+  own event; a subscriber may leave it out.
+- **OQ-4: focus on a layer surface. Resolved (DEC-300):** no window, with a flag
+  that says a layer surface has the keyboard.
 - **Risk: the publish point runs in manage's cleanup,** possibly after stack
   exhaustion. A subscriber there returns at once, does no I/O and does not exit
   nonlocally (QUE-010). Working out events must respect that, or run on another
@@ -116,4 +107,5 @@ Done when:
 ## Follow-Ups
 
 - IMP-156: a subscribe mode for the CLI.
+- IMP-159: events for window states and for overlays shown or hidden.
 - Panopticon: an orrery adapter.

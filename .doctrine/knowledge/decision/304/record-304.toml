@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 304
+slug = "event-vocabulary"
+title = "The event vocabulary: provisional names, each carrying the facts of what it names, focus last in a change"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "PRD-001 OQ-8 asks which events, with which fields, in what form. REQ-026 requires window open, close and focus, the current context changing, and a container's layout changing. focus alone does not always show a context switch: with the keyboard in a pad or the pinned layer, a switch underneath can leave focus as it was."
+choice = "snapshot (start time, whether state was restored, config load time, all contexts and windows, the current context, focus); config_loaded (the load time); context_opened, context_closed, context_renamed (the context); contexts_reordered (context ids in the new order); window_opened, window_closed, window_title (the window); window_changed (the window, after an app id or attribute change); window_attached, window_detached (the window and the context); layout_changed (DEC-301); context_switched (the context now current); focus (DEC-300); stopping. A window is id, app_id, title, contexts and attributes, as in the windows query. A context is id, name, position and role (sequence, pinned or pad; no position for the last two). An opened or closed window lists its contexts and sends no attach or detach. Within one change: config load, things opened, changed, closed, then context_switched, then focus. The vocabulary is provisional until panopticon has used it for a while: events and fields may be added at any time, and a client ignores what it does not know."
+alternatives = ["One focus event for context switches too: misses a switch under a focused pad or pin", "Attach and detach events beside every open and close: the same fact twice"]
+rationale = "A consumer can read a line without keeping state, and whatever focus names has already been described when it arrives."
+consequences = ["Settles PRD-001 OQ-8", "Fullscreen, maximise and restore, and pads and pins shown or hidden, belong in the vocabulary and follow in their own backlog item (user)", "Floating windows moved or resized are not reported"]
+decided_by = "user"
+decided_on = "2026-12-15"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-033"
