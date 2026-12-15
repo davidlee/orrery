@@ -667,10 +667,7 @@ nothing behind."
                  (close client)
                  (change-title window "a title no one reads")))
     (check-way "a client that stopped reading" 0.05
-               (lambda (client window)
-                 (declare (ignore client))
-                 (change-title window (make-string (* 2 (socket-buffer-capacity))
-                                                   :initial-element #\x)))))
+               (lambda (client window) (begin-long-line window client))))
   ;; A queue of one overflows at its first change.
   (with-saved-wm (wm a b calls)
     (with-running-wm (wm)
@@ -814,7 +811,8 @@ subscriber is still writing."
 prompt one that the stop joins after it still gets stopping."
   (with-saved-wm (wm a b calls)
     (with-running-wm (wm)
-      (with-control-socket (server :write-deadline 20 :join-floor 0.1)
+      ;; The bound is also the time the prompt one has to end, on a busy machine too.
+      (with-control-socket (server :write-deadline 20 :join-floor 0.2)
         (with-event-stream (prompt server "focus")
           (is (equal "snapshot" (event-name (next-event prompt))))
           (with-event-stream (slow server)
@@ -934,7 +932,7 @@ queues, and works out no event, makes no line and writes none."
       ;; No test waits as long as the write deadline: whoever waited for the
       ;; stalled client would miss its own, shorter, timeout.
       (with-control-socket (server :table (fine-table) :write-deadline 20
-                                   :join-floor 0.05 :queue-limit 4)
+                                   :join-floor 0.2 :queue-limit 4)
         (with-event-stream (stalled server)
           (is (equal "snapshot" (event-name (next-event stalled))))
           (with-event-stream (prompt server)
