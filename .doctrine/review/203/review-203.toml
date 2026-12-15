@@ -1,0 +1,231 @@
+id    = 203
+slug  = "sl-034-phase-04-a-key-resizes-a-column-a-pointer-does-not"
+title = "SL-034 PHASE-04: a key resizes a column, a pointer does not"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The diff 8c0876e8..304e0a04 by two pi judgement runs (clauses; diff), each finding settled by hand, 21 controls run by the sub-orchestrator"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-034"
+phase = "PHASE-04"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "No test sees a run's vertical edge handed to its first item"
+detail = "outer-item answering the first item at :top and :bottom passed every test: a strip hides it, since run-move-edge answers nil there. Only a master-stack run over the left column and the master shows it: b's weight would trade with c's."
+disposition = "fix-now"
+response = "A row in a-run-across-columns-of-a-master-stack-has-only-its-outer-edges: (master-stack (:left-max 2) a b c d), run a to b, :top and :bottom. The control now fails that test. The branch is older than this slice."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A row in a-run-across-columns-of-a-master-stack-has-only-its-outer-edges: (master-stack (:left-max 2) a b c d), run a to b, :top and :bottom. The control now fails that test. The branch is older than this slice."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "The viewport-fraction test could not tell the viewport from the strip's length"
+detail = "a-columns-edge-moves-by-a-fraction-of-the-viewport used widths 1/3 and 2/3, whose sum is 1."
+disposition = "fix-now"
+response = "The columns are now 1/3 and 1/4. The control that multiplies delta by the strip's length fails this test and five more."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The columns are now 1/3 and 1/4. The control that multiplies delta by the strip's length fails this test and five more."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "Docstrings called DELTA a fraction of the container's extent"
+detail = "For a strip it is a fraction of the viewport: tree-move-edge and *resize-step*. Also resize-selection and move-edge."
+disposition = "fix-now"
+response = "tree-move-edge and *resize-step* now say so; the other two refer to the same extent and are left, to keep the diff to commands.lisp small."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "tree-move-edge and *resize-step* now say so; the other two refer to the same extent and are left, to keep the diff to commands.lisp small."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "No test saw that the strip's handler is asked before it is passed over"
+detail = "EX-1 says that the predicate skips a container before its handler is called. A handler asked and ignored passed every test, as handlers are pure."
+disposition = "fix-now"
+response = "a-drag-never-asks-a-strips-handler puts a handler in place that signals. The control fails it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "a-drag-never-asks-a-strips-handler puts a handler in place that signals. The control fails it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "transfer's early return is pinned only by a trade-weight test"
+detail = "The review says that without it an edit of no effect is still the same container, since the children are the same objects."
+disposition = "tolerated"
+response = "Refuted by control 5: a zero amount makes an implicit width explicit, and a-resize-of-no-effect-keeps-an-implicit-width fails."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Refuted by control 5: a zero amount makes an implicit width explicit, and a-resize-of-no-effect-keeps-an-implicit-width fails."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "pointer-resizable-p lets a drag climb through a strip below the root"
+detail = "(share-h () (run-h () a b) c): a drag of a's right edge would trade the strip's weight with c's, where before nothing moved."
+disposition = "tolerated"
+response = "The design says to skip a container whose rule is run-h. A strip is root-only (DEC-222): no command makes such a tree. No column would change its width even so."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The design says to skip a container whose rule is run-h. A strip is root-only (DEC-222): no command makes such a tree. No column would change its width even so."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "clamp-widening's docstring, its (or giver 0), and a shadowed name in run-move-edge"
+detail = "The docstring described only a positive delta. 0 stands in for a giver that clamp-transfer never reads when delta is not positive."
+disposition = "fix-now"
+response = "Docstring and name repaired. (or giver 0) stays, so that clamp-transfer is always handed two shares."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Docstring and name repaired. (or giver 0) stays, so that clamp-transfer is always handed two shares."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "Literals in the tests: the table guard's 2 and 1/3, and the 600 and 60 of *wide-area*"
+detail = "The guard checks the table, not the code; the pixel numbers are written down."
+disposition = "tolerated"
+response = "The expectation must not come from the code under test, and t/drag.lisp already writes the area's numbers. The guard catches a wrong row."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The expectation must not come from the code under test, and t/drag.lisp already writes the area's numbers. The guard catches a wrong row."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "No test for EX-1's 'whatever button the drag is bound to'"
+detail = "Raised by the oracle."
+disposition = "tolerated"
+response = "No button reaches resize-edges or resize-tree, so there is nothing to vary."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "No button reaches resize-edges or resize-tree, so there is nothing to vary."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

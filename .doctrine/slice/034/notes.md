@@ -294,6 +294,55 @@ one found only the float copy that RV-194 already tolerates.
 - For resize: share one filtered lineage search between the pointer's three searches; keep the
   original lineage tail for the replant. For the presets: never modify the `:widths` list.
 
+### PHASE-04 (charter D, 2026-12-16)
+
+Commits `8c0876e8` (tests for RV-202 F-4 and F-2), `6fa6e76f` (the pointer passes over a strip), `304e0a04` (the keys). Gate 17972, lint 0;
+integration 1203. RV-203: nine findings, five fixed, four tolerated (one of them refuted). `growing-or-shrinking-a-column-of-a-run-h-changes-nothing` is replaced.
+In `t/drag.lisp` nothing existing is edited. `t/events-headless.lisp` has two more steps, so its count for the context beta is 13, not 11 (this closes RV-200 F-6).
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| RV-202 rows; both greens | sub-orchestrator, by hand | | the greens were about 12 and 45 lines; another hand than the one that wrote the tests |
+| red, pointer | pi `implement` | $0.12 | right, long; compacted by hand |
+| red, one edge | pi `implement` | $0.11 | right numbers in 200 lines, every trade with weights of 1; rewritten as three tables |
+| red, selected run | pi `implement` | $0.08 | right; compacted |
+| oracle per clause | pi `judgement` | $0.05 | all met; every row of the trade table traced |
+| review of the diff | pi `judgement` | $0.09 | the best yet: three real gaps (below). One claim refuted by a control |
+
+Controls, each restored, compared with `cmp` and touched. Those of `orchestration.md` row 04 are in bold:
+
+| broken | caught by |
+|---|---|
+| **the requested edge without the gate** | `a-strip-tile-has-no-pointer-edge`, `a-nested-corner-in-a-strip-...`, `a-row-in-a-column-of-a-strip-...`, `a-resize-drag-does-not-start-on-a-column-...` |
+| **the opposite edge without the gate** | the same but for `a-row-in-a-column-...` |
+| **the replay without the gate** | `a-replayed-edge-never-moves-a-column` |
+| the filtered search answers its owner as the root | 21 tests, `a-nested-corner-in-a-strip-...` among them |
+| the strip's handler asked, its answer dropped | by the review's trace, nothing at first; now `a-drag-never-asks-a-strips-handler` |
+| **no ceiling on the target** | `a-right-edge-resizes-its-column-alone`, `a-left-edge-trades-...`, `a-resize-of-no-effect-...`, `a-run-of-columns-that-cannot-move-...` |
+| **no ceiling on the previous column** | `a-left-edge-trades-...`, `a-resize-of-no-effect-...` |
+| **a no-op stores the effective width** | `a-resize-of-no-effect-...`, `a-run-of-columns-that-cannot-move-...`, `a-strip-answers-nil-for-top-and-bottom` |
+| stored widths, not those shown | `a-right-edge-...`, `a-left-edge-trades-...`, `a-resize-of-no-effect-...` |
+| no floor, on either edge | the same, and `a-run-of-columns-that-cannot-move-...` |
+| the previous column keeps its width | `a-left-edge-trades-...` and three more |
+| the first column's left edge: grows it; passes up | `a-resize-of-no-effect-...` and two more; `a-strip-answers-nil-...` |
+| top and bottom held, not passed | `a-strip-answers-nil-for-top-and-bottom` |
+| no `:run-edge`; left and right exchanged | `a-run-of-columns-resizes-at-its-outer-edges`, `a-run-of-the-whole-strip-...`, `a-run-of-columns-that-cannot-move-...` |
+| a run's vertical edge is its first item's | by the review's trace, nothing at first; now `a-run-across-columns-of-a-master-stack-has-only-its-outer-edges` |
+| the keyboard filtered like the pointer | eight tests, the command's among them |
+| a move resets the weight; drops the marks | `a-right-edge-...`, `a-left-edge-trades-...` |
+| delta a fraction of the strip's length | six tests, `a-columns-edge-moves-by-a-fraction-of-the-viewport` among them, once its columns no longer added up to 1 |
+
+**Trap:** a test of a unit must use numbers for which the wrong unit differs: widths of 1/3 and 2/3 add up to the viewport.
+
+For the phases that follow:
+
+- **PHASE-05:** the cap is now the constant `+widest-column+` (`src/model/builtin-rules.lisp`, internal): use it to check a preset's range.
+  `replant-child` sets a width on the root's column; `strip-pair` (`t/rules.lisp`) writes a strip of two columns and a bare c. The user's uncommitted edits to
+  `src/commands/commands.lisp` in the main copy run from line 261 to about 1230; this phase changed one line at 19, in `*resize-step*`'s docstring.
+- **PHASE-06:** `docs/layout.md` must say that a press moves a column by a share of the viewport, that a left edge trades and a right edge does not, and that a drag
+  passes over a strip. `src/packages.lisp` about line 626 still says "equal-width columns".
+- **VH-1:** things to try: grow-right past the screen, grow-left against a narrow column, a run of columns at both edges, a corner drag in a split column.
+
 ## Autonomy log
 
 One line per decision: phase, what, why, tier (decided / deferred / escalated).
@@ -324,3 +373,11 @@ One line per decision: phase, what, why, tier (decided / deferred / escalated).
 - PHASE-03: the wide box of a window floated from a wide column (RV-201 F-8) is older than this slice; left to the checkpoint review. Deferred.
 - Checkpoint: F-2's result is kept as it is and stated by a test, the user to rule; not a blocker for PHASE-04. Escalated.
 - Checkpoint: no rebase before charters C and D, as the main copy had gained doctrine commits only. Decided.
+- PHASE-04: RV-202 F-4 and F-2 are two rows of the edit table, not tests of their own. Decided.
+- PHASE-04: both greens written by hand: smaller than a brief, and the tests came from another worker. Decided.
+- PHASE-04: the filtered search is `climb-answer-if`, with `climb-answer` as its unfiltered case; `tree-move-edge` takes `:eligible-p`. Decided.
+- PHASE-04: no drag meets an edge of a strip at the replay, since the grab hands out none, so the replay's test gives its edges by hand. Decided.
+- PHASE-04: `trade-weight` and the strip share `transfer`; master-stack's run-edge and the strip's share `outer-item`. Decided.
+- PHASE-04: one docstring line in `src/commands/commands.lisp` (`*resize-step*`), though that file was to stay small for landing. Decided.
+- PHASE-04: a drag climbs through a strip that is not the root (RV-203 F-6). No command makes such a tree (DEC-222). Decided.
+- PHASE-04: RV-203 is this phase's ledger. Decided.
