@@ -6,23 +6,47 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · plan, after the relock
+fresh-as-of: 2026-12-16 · plan (drafted, reviews not yet answered) · c2fd893c
 
 ### Produced
-- SL-034 — locked design, code-impact map and planning entry in `9a83021d`.
-- RV-183 — verification of the eight design findings.
-- RV-187, DEC-313 — review of the amendments, and the group-width decision.
-- RSK-014 — residual canvas-range risk with capped columns.
+- SL-034 — design relocked in `257b5eac`; plan and commitment ledger in `c2fd893c`.
+- DEC-313 — a group takes the width of the column it replaces (refines DEC-307).
+- RV-183, RV-187 — design reviews, done. RV-189, RV-190 — plan reviews,
+  concluded, every finding still open.
 
 ### Learned
-- DEC-306–312 — width ownership, edit routing, config and overflow policy for
-  the implementation plan.
+- DEC-306–313 — width ownership, edit routing, config and overflow policy.
+- `config/` is a gitignored symlink to `~/.config/orrery` (RV-190 F-2).
 
 ### Open
+- RV-190 F-2 — where the prototype is retired. Needs the user's ruling, then a
+  design amendment.
+- RV-189 F-1 to F-10, and the rest of RV-190 — to answer in the plan.
 - RSK-014 — verify aggregate overflow containment during implementation.
 
-The harvest notes and Quotient run notes remain in the working copy. The
-planning research baseline and managed design run are local Doctrine state.
+## Plan review, first reading of the findings (2026-12-16)
+
+Opinions of the session that wrote the plan; nothing is disposed yet.
+
+- **RV-189:** all ten look right, and each is a wording change to one criterion.
+  F-1, F-3 and F-4 are abbreviations rather than errors, so nearer minor.
+- **RV-190 F-1:** right. The sum needs the fallback and the cap.
+- **RV-190 F-2:** confirmed. The slice cannot deliver edits to a file outside the
+  repository. Suggested: take `config/` out of the design, scope, selectors and
+  PHASE-05, and retire the prototype in the user's config as a step they agree to
+  at PHASE-06's live check. The built-in command and REQ-013 do not depend on it.
+- **RV-190 F-3:** partly right. SL-033's phases 1 to 5 are committed, the codec
+  changes among them, so the entry criterion should say that no file the phase
+  edits has another session's uncommitted changes. SL-033's "format unchanged"
+  was about its own phase and does not conflict.
+- **RV-190 F-4:** keep the name `run-move-edge`; then only the no-op test changes.
+- **RV-190 F-6:** worth doing. Phase ids never renumber, so the new phase is
+  PHASE-07, placed after PHASE-02 in the array. The entry criteria of PHASE-04
+  and PHASE-05 that mean events then move to it.
+
+After a plan revision, re-point `satisfied_by`, `gated_by` and `[[proof]]` in the
+commitment ledger. Ids and quotes stay. A design amendment also needs the
+ledger's refresh for the sections it changes.
 
 ## Further design review
 

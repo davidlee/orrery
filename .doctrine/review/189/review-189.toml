@@ -1,0 +1,134 @@
+id    = 189
+slug  = "sl-034-plan-review-commitments"
+title = "SL-034 plan review: commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "One pi judgement run over design.md, plan.toml, plan.md and the commitment ledger: coverage, wording against quotes, verdicts."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-034"
+
+[[finding]]
+id = "F-1"
+status = "open"
+severity = "major"
+title = "PHASE-03/EX-3 abbreviates run-extent's contract"
+detail = "Design sec-3: run-extent takes the root children and the same params and padded rectangle; its width is the viewport width times the sum of the resolved fractions; show-camera uses it for clamping. EX-3 names only the children and the sum of widths."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "open"
+severity = "major"
+title = "A :widths entry surviving a restart is unclaimed"
+detail = "Design sec-6: tree params already encode the rule's preset list. No criterion tests it. Proposed for PHASE-02/EX-4: a :widths rule-param entry round-trips in format 5."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "open"
+severity = "major"
+title = "PHASE-01/EX-7 does not say the group's weight is unchanged"
+detail = "Design sec-2: weight from the sum of the siblings as before. EX-7 states the width only."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "open"
+severity = "major"
+title = "PHASE-03/EX-5 omits the sendability check's order and bounds"
+detail = "Design sec-3: rounded placements go through the existing check before camera translation, with the signed 32-bit bounds on size, position and far edges."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "open"
+severity = "minor"
+title = "Independence of the domain check is unclaimed"
+detail = "Design sec-3: the check on a preset or saved width is independent of the viewport and the other columns. PHASE-02/EX-3 and PHASE-05/EX-2 do not say so."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "open"
+severity = "minor"
+title = "PHASE-01/EX-4 omits rebuild"
+detail = "Design sec-2's first table row begins with Rebuild."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "open"
+severity = "minor"
+title = "PHASE-02/EX-7 omits two places and the case without a weight mark"
+detail = "Design sec-2 says the two-place decimal form; sec-7 asks for a width with and without a weight mark."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "open"
+severity = "minor"
+title = "PHASE-06/VT-2 passes on the export, not the docstring"
+detail = "src/packages.lisp will hold cycle-column-width from PHASE-05's export. Use a keyword unique to the revised docstring, and have VA-1 check that the equal-width sentence is gone."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "open"
+severity = "minor"
+title = "PHASE-03/EX-1 does not name run-width's default of 1/2"
+detail = "Design sec-3 keeps it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "open"
+severity = "minor"
+title = "PHASE-04/EX-4 does not say which side receives for which sign"
+detail = "Design sec-4: a positive delta gives the target width, a negative one the previous sibling."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
