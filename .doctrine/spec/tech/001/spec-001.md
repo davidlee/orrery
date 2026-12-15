@@ -12,8 +12,9 @@ draw chrome such as rings, shared tab bars, window titles and folded strips. Eac
 ends with a reply to river.
 
 This spec covers the process and those protocol boundaries. SPEC-002 describes
-how the arrangement engine derives a plan from a layout tree. Seats and key
-bindings are the subject of a planned input spec (IMP-034). The product goals
+how the arrangement engine derives a plan from a layout tree. SPEC-003 describes
+contexts, the display stack and the focus rules that depend on it. Seats
+and key bindings are the subject of a planned input spec (IMP-034). The product goals
 are in PRD-001, and PRD-002 defines the project terms.
 
 ## The WM thread and the mailbox
@@ -69,7 +70,9 @@ stop path.
    restore. An adoption right after a restore is quiet: it places the windows
    that opened while no orrery ran without taking the focus. Clear their chrome, every cell's
    stale plan and their tree entries before destroying the window and node proxies.
-   Drop the closed windows from each seat's focus history. Insert new
+   Drop the closed windows from each seat's focus history. Admit each new
+   window a pending window claim accepts into the claim's context as a
+   float (SPEC-003 § Window claims). Insert the other new
    windows into the current context's tree and give each the primary seat's focus as it
    arrives. Mark each tiled and ask it to omit client decorations.
 3. Reconcile key bindings, xkb seats and layer-shell seats, then reap removed
@@ -117,31 +120,14 @@ to see earlier edits in the same mailbox batch. That evaluation leaves the
 stored plan and river untouched (DEC-032). ADR-005 defines the future
 one-cell-per-context-and-output model (IMP-003, IMP-004).
 
-### Shown cells, tiers and the active cell
+### Shown cells and tiers
 
-More than one cell can be on display. The pinned context is stored outside
-the context sequence (DEC-252) and can never become current (DEC-265).
-`shown-cells` answers the cells on display, bottom to top: the current
-context's, then the pinned context's, then the shown pad's. A pad is a
-context outside the sequence too (`:pad` role, SL-030); a hidden pad is not
-shown (DEC-281). Each shown cell is replanned every
-pass, an empty one too.
-
-The display is a list of **tiers**, bottom to top. A tier is a cell and one of
-its plan layers, its tiles or its floats (DEC-270): the current context's
-tiles, its floats, then the pinned context's floats, then the shown pad's
-floats. A tier's plan is its
-cell's plan restricted to its layer. The topmost tier that holds a window owns
-it, and lower tiers' plans omit it (DEC-267). A maximised window hides only its
-own tier; fullscreen covers every tier (DEC-271). Composition, chrome, the
-raise order and hit-testing walk the tiers. `showing-cell` asks which shown
-cell holds a window, top down, and reads no plan.
-
-Ownership, focus and history stay per cell. A seat's keyboard is in its
-**active cell**, the shown cell it last took the focus in (DEC-270).
-`keyboard-focus` answers the focused window and the cell it is in; a command
-that acts on the focus or the selection takes that cell (`focused-cell`), and
-one that acts on the current context's layout takes `presented-cell`.
+More than one cell can be on display: the current context's, the pinned
+context's and the shown pad's. Each shown cell is replanned every pass, an
+empty one too. The display is a list of **tiers**, bottom to top, and the
+topmost tier that holds a window owns it. Composition, chrome, the raise
+order and hit-testing walk the tiers. SPEC-003 states the stack, tiers,
+ownership, the cell each command acts in, and the active cell.
 
 ## Render sequence
 

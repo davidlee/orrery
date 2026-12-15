@@ -1,0 +1,10 @@
+[[edge]]
+target = "SPEC-002"
+type = "uses"
+notes = "Tiers restrict each cell's stored plan by layer (layer-plan); composition and zoom read plans the engine evaluated."
+# Interactions — outbound spec -> spec edges (tech specs only).
+# Seeded empty; authored via `doctrine spec interactions add`:
+#   [[edge]]
+#   target = "SPEC-002"       # canonical FK into .doctrine/spec/tech/NNN
+#   type = "uses"             # free-text edge kind (calls / extends / uses / …)
+#   notes = "…"               # optional

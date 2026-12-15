@@ -291,3 +291,14 @@ Open decision carried into the next context: whether the maintenance cost of
 one alias per requirement is worth it, given that a test rename silently
 breaks the alias (CHR-013 renamed a test file, and the last session renamed
 a function).
+
+## Focus split with the contexts spec (user, 2026-12-15)
+
+CHR-037's "Contexts and the display" spec owns the focus rules that depend
+on the display: the active cell, `keyboard-focus`, focus resolved to the
+drawn occurrence (DEC-261), departures (DEC-263, DEC-284), summon focus
+(DEC-283) and the covered-window filter on a seat's history. It cites
+`src/wm/seat.lisp` and does not anchor it. Item 3's input spec keeps the
+seat, the occurrence history mechanism (DEC-095), the switcher (DEC-058),
+gestures and key bindings, anchors `seat.lisp`, and cites the contexts spec
+for the cross-tier rules.

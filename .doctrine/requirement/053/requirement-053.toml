@@ -1,0 +1,21 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 53
+slug = "context-invariants"
+title = "The context rules hold after every context operation"
+status = "pending"
+kind = "quality"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "After every context operation the sequence's last context is blank, no other blank context exists unless current, exactly one sequence context is current, names and ids are unique across all contexts, no overlay is in the sequence or current, and every attachable window is in a context or is an orphan that attach-orphans reaches (DEC-099, DEC-104, DEC-252, DEC-265)."
+tags = []
+acceptance_criteria = [
+  "Generated sequences of context and window operations keep every rule after each step (t/properties.lisp).",
+  "Sequence operations (enter, switch, swap, remove) refuse an overlay.",
+  "Naming a context with a name another context holds is refused; a pad cannot be unnamed.",
+  "Closing a context closes no client; windows held only there become orphans; closing the last sequence context is refused.",
+]

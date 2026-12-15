@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 52
+slug = "window-claim-once"
+title = "A window claim admits the first matching new window once, into its context as a float"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "A window claim sends the first new window its predicate accepts to its context as a float at its box, with no seat focus, and runs its callback once after adoption. A claim binds to its window, expires unmatched after its lifetime, is dropped when its context goes, and treats a signalling predicate as no match (DEC-287)."
+tags = []
+acceptance_criteria = [
+  "A matching new window enters the claim's cell as a float at the claim's box; the tree is not edited and no seat focuses it.",
+  "A retried adoption neither inserts the window twice nor lets another window take the bound claim.",
+  "The callback runs once, after the claim is removed; a signalling callback does not stop adoption.",
+  "An expired unmatched claim, a claim whose context is gone, and one whose bound window closed while new are dropped at the next adoption.",
+  "A predicate that signals counts as no match and the claim stays pending; a malformed box is refused when the claim is made.",
+]

@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 49
+slug = "move-outcome"
+title = "Moving a window between contexts reports its outcome and never leaves the window in no context"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "move-to-context returns :unchanged when source and destination are one context, :detached when the destination already held the window, :moved otherwise, and NIL only for a refusal. No move, of a window or of items, leaves a moved window in no context at any intermediate state (DEC-255, DEC-269, DEC-216)."
+tags = []
+acceptance_criteria = [
+  "Each of the four outcomes is returned in its case, :unchanged before any other check; every non-refusal outcome is true.",
+  "A refusal (unattachable window, source not holding it, tile into a context that draws no tiles) changes nothing.",
+  "A :detached move leaves the destination occurrence and its marks unchanged and removes the source occurrence.",
+  "A :moved window carries its marks and whether it floats.",
+  "move-items-to-context stores the destination before the source's occurrences go; the root never moves; windows the destination already holds stay where they are.",
+]

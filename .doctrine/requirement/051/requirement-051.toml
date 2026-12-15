@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 51
+slug = "summon-focus"
+title = "Summoning a pad focuses, for the issuing seat only, its most recent live pad window, else the pad's front float"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "Summoning a pad focuses, for the issuing seat only, the most recent live window of the pad in that seat's committed history, else the pad's front float as show-floating orders the floating list. An empty pad makes no focus request, and summoning the shown pad requests focus again (DEC-283)."
+tags = []
+acceptance_criteria = [
+  "A seat that has focused a pad window gets that window on summon; a seat that has not gets the front float.",
+  "Other seats' focus is unchanged by the summon.",
+  "Summoning an empty pad shows it and sends no focus request.",
+  "Summoning the shown pad requests focus again.",
+  "A window arriving later by the pad's claim is focused only if the pad is still shown and the summoning seat's keyboard is still on the summon's window and cell.",
+]

@@ -1,0 +1,532 @@
+# SPEC-003: Contexts and the display
+
+<!-- Reference forms: `lib:reference/glossary.md` § reference forms. -->
+
+A **context** is a named set of windows with its own arrangement. The WM
+holds a sequence of contexts, one of them current. It also holds contexts
+outside the sequence: the pinned context and pads. The **display** is what
+those contexts put on screen: the current context's cell, with the pinned
+context's cell above it and the shown pad's cell above that. This spec
+states how contexts are held and changed, how windows move between them,
+how the display is stacked, and which focus rules follow from what the
+display draws.
+
+It is a component of the WM process (SPEC-001), which owns the cell, the
+manage sequence and adoption. The arrangement engine (SPEC-002) turns a
+cell's tree into a plan. The seat and its focus history belong to the
+planned input spec (IMP-034 item 3). This spec states only the focus rules
+that depend on the display, and cites `src/wm/seat.lisp`. PRD-001 gives the
+product intent: REQ-006 (named contexts), REQ-007 (a window in several
+contexts), REQ-017 (scratchpads) and the reachability invariant. PRD-002
+defines `context`, `cell`, `tier` and `active cell`. ADR-005 sets one
+layout tree per cell, and ADR-002 keeps all of this state on the WM thread.
+
+```
+WM ── wm-contexts ──▶ the sequence, MRU first (first = current)
+   └─ wm-overlays ──▶ the pinned context, pads
+each context ──▶ one cell ──▶ tree + floating list + stored plan   (SPEC-001)
+
+display, bottom to top:
+  presented cell (current context): tiles, then its floats
+  pinned cell:                       floats
+  shown pad's cell, if shown:        floats   (+ the dim below its windows)
+```
+
+## Contexts
+
+A context is an L2 struct (DEC-091). It holds a read-only id from the WM's
+minter, an optional name, a new-window policy, a `visited-p` flag, one
+cell, and a **role**: `:sequence`, `:pinned` or `:pad` (DEC-258). A sequence context also has an ordinal, set at creation and exchanged
+only by `swap-contexts` (DEC-099).
+`context-policy` answers the context's own policy, else
+`*new-window-policy*`.
+
+### The sequence
+
+`wm-contexts` is the sequence in most-recently-used order. Its first
+element is the current context and its second the previous one (DEC-091).
+`context-sequence` answers it in ordinal order. These rules hold after
+every context write (DEC-099, DEC-104, DEC-108):
+
+- The last context in ordinal order is blank: no name and no window. When
+  it gains a window or a name, a new blank context is appended.
+- A blank context that is neither last nor current is removed.
+- Exactly one context is current.
+
+These rules, and the overlay rules below, are NF-001 (REQ-053).
+
+A pure function in L1, `tidy-sequence`, decides what the rules require.
+`tidy-contexts` applies the result. Every context operation ends by
+calling it, except `enter-context`, which only its callers use:
+`switch-to-context` and `remove-context` tidy after it.
+
+Names are unique across all contexts, in or out of the sequence. A clash
+is refused (DEC-099, DEC-279). `name-context` with NIL removes a name
+(DEC-108), except from a pad, whose name is its identity. A context is
+found by object, name or 1-based position (`find-context`; a position
+never names an overlay), and by id (`context-by-id`).
+
+Only `enter-context` makes a context current. It raises the context in
+the sequence, marks it visited, ends each seat's gesture, and settles each
+seat on its remembered focus in the incoming cell (DEC-095). A seat whose
+active cell is an overlay's is not settled: its keyboard stays on the
+overlay (DEC-253). `switch-to-context` is `enter-context` followed by
+tidying. A switch sends no window request: the next render shows and
+hides windows by the plan (DEC-094). `last-context` goes only to a
+visited context (DEC-105). Closing a context (`remove-context`) never
+closes a client. Windows held only there become orphans, and the WM logs
+their count. Closing the last sequence context is refused (DEC-098).
+
+### Contexts outside the sequence
+
+The pinned context and pads are contexts in every structural respect:
+id, name, cell, floating list, membership and saved state. They are
+stored in `wm-overlays`, not `wm-contexts` (DEC-252). `all-contexts` is
+the two lists joined.
+
+- **Membership readers** read all contexts: `context-by-id`,
+  `cell-context`, `window-contexts`, `orphans`, `context-cells` and
+  `check-context-member`.
+- **Sequence operations** read the sequence only, and refuse an overlay
+  through `check-sequence-member`: entering, switching, swapping and
+  removing a context (DEC-265). An overlay can never become current.
+
+There is one pinned context, and it always exists. It has no name and no
+ordinal. There can be any number of pads (§ Pads). Tidying reads only the
+sequence, so an empty overlay persists.
+
+An overlay draws floats only (DEC-257). `context-layers` is the single
+place that says which layers a context draws: `(:tiled :floating)` for a
+sequence context, `(:floating)` for an overlay. No operation places a tile in an
+overlay: one that would refuses instead, through `check-tiles-drawn`.
+Restore can install a saved overlay tree that holds tiles. It warns,
+naming the entry, and composition still draws only the overlay's floats.
+
+### Workspaces
+
+`src/wm/workspaces.lisp` publishes the sequence to bars over
+`river-workspace-v1` (IMP-062). Each sequence context is one workspace,
+in ordinal order. Its label is the context's name, else its 1-based
+position, and it is active when current. A pure step,
+`desired-workspaces`, derives the specs. `publish-workspaces` sends only
+what changed. A bar's activate request switches to the context. Overlays
+are not published.
+
+## Membership
+
+A window is a member of a context when the context's cell holds it,
+either as a leaf of the tree or as an entry of the floating list (DEC-096,
+DEC-187). Membership is derived from cells, never stored apart. Each
+membership is an **occurrence**, and per-occurrence state lives on its
+record: the child for a tile, the floating entry for a float (DEC-100).
+A window's floating box is per window, behind a cell-taking accessor
+(DEC-180).
+
+- `window-contexts` answers the contexts that hold a window.
+  `cell-holds-window-p` asks a single cell.
+- A window is **attachable** when it is adopted, not new and not closed
+  (`attachable-p`). Only attachable windows can be inserted.
+- An **orphan** is an attachable window in no context (`orphans`). It is
+  hidden, and `attach-orphans` attaches every orphan to the current
+  context. The control interface lists orphans (DEC-117).
+- A window that is in a hidden pad and nowhere else is the one reachable
+  window that is not drawn. It is not an orphan: showing the pad reaches
+  it (DEC-252, PRD-001 reachability invariant).
+
+### Attach, detach and move
+
+There are three operations on one window (DEC-096):
+
+- **Attach** (`attach-to-context`) adds an occurrence. It refuses, and
+  changes nothing, when the destination draws no tiles or a window is not
+  attachable. It places through `place-in-context`, which uses the one
+  placement decision for adoption, attach and unfloat: the destination's
+  policy, anchored on the cell's most recently focused tile, consuming the
+  cell's one-shot hint (`entry-position`; DEC-097, DEC-183, DEC-190). An
+  attach to the current context focuses the window. An attach elsewhere
+  appends it to the seat's history. An attached occurrence starts
+  unmarked (DEC-144).
+- **Detach** (`detach-from-context`) removes an occurrence, drops every
+  seat's occurrences in that cell, and warns once with the count of
+  windows it orphaned.
+- **Move** (`move-to-context`) carries the whole occurrence: its marks and
+  whether it floats (DEC-187, DEC-153). It returns its outcome (DEC-269):
+  - `:unchanged` when source and destination are the same context. This
+    is tested first, before any other check.
+  - `:detached` when the destination already holds the window. The
+    destination's occurrence stays as it was, and the source's goes
+    (DEC-255).
+  - `:moved` otherwise.
+  - NIL for a refusal: the window is not attachable, the source does not
+    hold it, or a tile needs a destination that draws tiles.
+
+  A move adds the new occurrence before it removes the old one, so the
+  window is never in no context (REQ-049).
+
+`move-items-to-context` moves sibling items, windows or containers, with
+every window in them (DEC-210, DEC-211). The root never moves. Windows
+the destination already holds stay where they are there. The rest enter
+the destination together at `entry-position`, as one run at weight 1,
+keeping their inner structure, weights and marks. Only the commanding
+seat's history gains the arrivals, first in its source recency order
+(DEC-216). Every seat loses its occurrences of the moved windows in the
+source. Each intermediate state is valid, and nothing is rolled back: the
+destination is stored and the arrivals remembered before the source's
+occurrences go.
+
+A command that moves a window takes the context that **shows** it as the
+source (DEC-266). On the pinned context or a pad, `move` and `carry`
+therefore move the window out of the overlay. `attach` adds the window
+elsewhere and leaves it in the overlay, and `detach` removes it from the
+overlay. `toggle-floating` on an overlay's window moves it into the
+current context as a focused tile (DEC-268, DEC-278). It refuses a window
+that another overlay also holds.
+
+## The display
+
+### Shown cells
+
+`display-cells` states the stack, bottom to top: the presented cell, the
+pinned context's cell, then the shown pad's cell when a pad is shown
+(DEC-281). Its keyword arguments let a reader ask about a stack other
+than the live one. `shown-cells` is the stack as it stands.
+`presented-cell` is the current context's cell: the cell the coming pass
+presents (DEC-244). A hidden pad is not in the stack. Its windows are
+hidden by the render rule (DEC-094), and its stored plan is stale until
+it is shown again.
+
+Every shown cell is replanned on every pass, even an empty one
+(SPEC-001 § The cell and its plans). `wm-rendered-cells` records what the
+last render drew. A pointer path refuses to act when it differs from
+`shown-cells` (DEC-246).
+
+### Tiers
+
+A **tier** is one layer of one cell: its tiles or its floats (DEC-270).
+`cell-tiers` derives a cell's tiers from `context-layers`, so the display
+is, bottom to top:
+
+1. the current context's tiles;
+2. the current context's floats;
+3. the pinned context's floats;
+4. the shown pad's floats.
+
+A tier's plan is its cell's stored plan restricted to its layer
+(`layer-plan`). Composition, chrome, the raise order and hit-testing walk
+the tiers (DEC-256, DEC-260). The tiers are composed when read
+(`wm-tiers`) and never stored.
+
+### Ownership
+
+The topmost tier that **holds** a window owns it, however it looks there
+(DEC-267; REQ-048). Ownership reads membership, never plans. A higher tier whose
+plan is empty still owns the windows it holds. `compose-display` gives
+each tier its plan less the windows every higher tier holds. A lower
+cell's stored plan keeps its entry for the window (REQ-038), and the
+window is drawn once, in the tier that owns it. A tier shows zoom only for
+a window it owns. A covered occurrence keeps its marks, which apply again
+once it is uncovered.
+
+`owned-windows` answers what a cell owns. For a cell that is not shown, it
+reckons the cell where the cell would sit: a pad's cell in the pad
+position, replacing any shown pad, and any other cell in the presented
+position. Zoom (`show-zoom`) and the focus filter both read it.
+
+Zoom is resolved inside each tier before composition (DEC-259; refined by
+DEC-271 to DEC-273). A maximised window hides only the other windows of
+its own tier. Fullscreen covers every tier, and `drawn-tiers` stops at the
+first tier whose plan is fullscreen, so no tier above it draws chrome.
+
+### Which cell a command acts in
+
+Three resolvers name the cell, and each command site uses exactly one
+(DEC-244, DEC-245, DEC-261):
+
+| Subject | Resolver | Answer |
+|---|---|---|
+| A given window | `showing-cell` | The topmost shown cell that holds the window, by membership. NIL when no shown cell holds it, and the caller then does nothing. |
+| The focus or the selection | `focused-cell` | The cell of the seat's `keyboard-focus` (§ Focus across tiers). |
+| The current context's layout | `presented-cell` | The current context's cell. |
+
+`showing-cell` never searches every cell and never reads a plan.
+`window-cells` lists every cell that holds a window. It is not a
+resolver.
+
+### The dim
+
+While a pad is shown and its tier places a visible window, everything
+below the pad's windows is dimmed (DEC-288). The dim is chrome of the pad
+tier, not a tier. It is one full-output item, keyed `(:pad-dim)`, raised
+first in the pad tier's stack: above the pinned and current tiers, below
+the pad's windows and rings, and below the interaction outlines. It takes
+no input, so presses pass through it. Its colour is the style key
+`:pad-dim`. The dim follows the fullscreen rule: a tier below that shows a
+fullscreen window suppresses it. How the item is drawn belongs to the
+chrome spec (CHR-039).
+
+## Focus across tiers
+
+Each seat keeps one most-recently-used history of occurrences, `(cell .
+window)` (DEC-095). The history and the switcher are the input spec's
+subject. This section states the rules that depend on the display.
+
+- **Covered windows.** `seat-focus-history` for a cell leaves out the
+  windows the cell does not own (`owned-windows`). Stale entries stay in
+  the stored history. Focus and the layout's active child read the same
+  filtered list, so a covered window is neither the focus nor what the
+  layout opens.
+- **The active cell.** A seat carries a pointer to the shown cell its
+  keyboard is in (DEC-261, DEC-270). `active-cell` answers, in order:
+  1. the cell a pending switch's candidate is shown in (DEC-264);
+  2. the cell the seat last took the focus in;
+  3. the presented cell, when that recorded cell is no longer shown.
+- **Keyboard focus.** `keyboard-focus` answers `(values window cell)`: the
+  seat's focus in its active cell. When that cell is an overlay's and has
+  no focus of its own, it answers the focus in the presented cell. A pin
+  or pad the seat focused keeps the keyboard. An overlay the seat did not
+  focus leaves it in the base. `focused-window` is the first value.
+  `focused-cell` is the second, or the presented cell when there is no
+  seat.
+- **Focusing a window.** `take-focus` and `user-focus` resolve the window
+  to the occurrence that is drawn, through `showing-cell`. They raise it
+  in that cell's history and point the seat at that cell (DEC-261).
+  Crossing cells ends a pending gesture. `send-focus` and the focus ring
+  read the drawn occurrence. `focus-window` focuses a window in place when
+  a shown cell holds it. Otherwise it switches to the most recently used
+  context that holds it (DEC-179, DEC-265). It refuses an orphan, and a
+  window held only by a hidden pad. It never summons a pad.
+- **Switching contexts.** A seat settles on its remembered focus in the
+  incoming cell (DEC-095). A seat whose active cell is an overlay's keeps
+  its window and its keyboard on the overlay across the switch (DEC-253).
+- **Departures.** When the focused window stops being drawn for a seat
+  (close, move, pin, unpin, or a pad hidden or replaced), the seat falls
+  back by what is drawn (DEC-263; REQ-050):
+  1. the next window it remembers drawn in its active tier;
+  2. else its pointer returns to the base, and it takes the first window
+     it remembers drawn there;
+  3. else focus is cleared.
+
+  The keyboard follows a window into the base when the base presents it,
+  and never into another overlay. The drawn guarantee holds for the
+  primary seat.
+- **Pad departures.** Every completed pad operation (summon, hide,
+  replace, send, claimed arrival) runs two rules for every live seat
+  against the resulting stack (DEC-284). The macro `with-pad-departures`
+  wraps the state change of each setter, and `pad-arrival`.
+  `move-to-context` captures and settles by hand, and only after a
+  `:moved` or `:detached` outcome. `summon-pad` settles before it focuses.
+  - **Pointer rule.** Reset the seat's active-cell pointer when its cell
+    left the shown cells, or when it is an overlay that owns no live
+    window in the seat's committed history. This reads membership, not
+    plans.
+  - **Preview rule.** Discard a pending switch when it ended, or when its
+    candidate occurrence or that candidate's resolved cell changed or went.
+    A surviving preview is kept.
+
+  History is kept in both cases.
+- **Summon.** Summoning a pad focuses, for the issuing seat only, the
+  most recent live pad window in that seat's committed history (DEC-283;
+  REQ-051).
+  With none, it focuses the pad's **front float**: the top of the order
+  `show-floating` computes from the floating list. An empty pad makes no
+  focus request. Focus goes through `user-focus`, which ends the gesture.
+  Summoning the shown pad again requests focus again.
+
+## Pads
+
+A **pad** is a `:pad` overlay context whose name is its identity
+(DEC-279). It holds its windows as floats. `ensure-pad` finds the pad of
+a name, or creates one (`add-overlay`, then `name-context`).
+`check-pad-name` refuses a name that a non-pad context holds, before
+anything is written. Pads share the context-name namespace with the
+sequence.
+
+### The slot and the flag
+
+Which pad is shown is display state, not a context field (DEC-258). The
+WM holds `wm-current-pad` (the slot), `wm-pad-shown-p` (the flag) and
+`wm-pad-summoner`: the seat, window and cell of the last summon. A pad is
+shown when it is current and the flag is set, even when it is empty or
+covered. Only `context.lisp` writes these fields, except that restore
+resets them (CHR-038).
+
+### Primitives
+
+The primitives are setters and a query (DEC-282):
+
+- `summon-pad` makes a pad current, shows it, and focuses it by the
+  summon rule.
+- `(setf pad-shown-p)` shows or hides the current pad. It makes no focus
+  request. Hiding keeps the slot and clears the summoner. Showing with no
+  current pad is refused.
+- `pad-shown-p` and `shown-pad` are the query.
+
+The setters run the pad departure rules. The queries change nothing.
+
+### Definitions and commands
+
+`src/commands/pads.lisp` holds the pad's config surface and its commands
+in `orrery.commands` (DEC-289):
+
+- **Definitions.** `define-pad` records a `pad-definition` (name, match
+  predicate, float box, spawn function) in `*pads*`, replacing any
+  definition of the same name. A definition needs both a match (`:match`,
+  or `:app-id` for the common case) and a spawn (`:spawn`, or `:command`).
+  It signals, and changes nothing, when either is missing. `*default-pad-box*` is the box when a
+  definition gives none: `(1/5 1/5 3/5 3/5)` of the padded area. The user's
+  config holds `define-pad` calls and key bindings, and orrery binds none
+  (PRD-003).
+- **Commands.** Four unbound commands. All but `hide-pad` take a pad
+  name:
+  - `send-to-pad` moves the focused window into the pad, creating the pad
+    if needed. A tile is floated first, and a window with no box is
+    refused. It reports `:moved` or `:detached` and never shows or hides a
+    pad.
+  - `show-pad` summons the pad. When the pad is empty and has a
+    definition, it also launches the definition's spawn under a claim.
+  - `hide-pad` takes no argument and hides the shown pad. It closes
+    nothing.
+  - `toggle-show-pad` hides the pad when it is the one shown, and
+    otherwise shows it. A shown pad that is empty and defined, with no
+    claim pending, is shown again, which relaunches it (DEC-287).
+
+A move with a pad at either end is a pad operation. `move-to-context`
+runs the pad departure rules itself, after a `:moved` or `:detached`
+outcome.
+
+## Window claims
+
+A **window claim** is a one-shot promise: the first new window that a
+predicate accepts goes to a named context as a float, at a given box, and
+a callback runs once it is adopted (DEC-287; REQ-052). Claims are generic: pads use
+them, and window rules may later reuse them. `wm-window-claims` holds them
+oldest first, at most one per key.
+
+- **Making a claim.** `add-window-claim` takes a key, predicate, context,
+  box, optional callback and lifetime (10 seconds by default). It replaces
+  any claim under the same key. A missing or malformed box signals and
+  stores nothing. `remove-window-claim` drops a claim by key.
+  `window-claim-pending-p` is true while a claim waits, or is bound to a
+  window still being adopted.
+- **Adoption.** `adopt-new-windows` (SPEC-001 § Manage sequence) sweeps
+  the claims first. It drops a claim that has expired unmatched, whose
+  context is gone, or whose bound window closed while still new. Then, for
+  each new window in no cell:
+  1. It takes the claim already bound to the window, else the oldest
+     unmatched claim whose predicate accepts it, and binds the two. A
+     predicate that signals counts as no match, and the claim stays
+     pending.
+  2. A claimed window is added to the claim's cell as a float at the
+     claim's box. No seat focuses it, and the tree is not edited.
+  3. An unclaimed window is placed in the current context
+     (`place-in-context`).
+
+  When adoption completes, the settled claims are removed first, and each
+  callback then runs once, guarded. Binding makes a retried adoption
+  neither insert the window twice nor let another window take the claim.
+- **Matching.** A claim matches at adoption only. A window whose app-id is
+  null never matches the empty string (ASM-006). Re-matching when an
+  app-id arrives later is a recorded fallback, not built.
+- **A pad's claim** is keyed by the pad. Its match and box come from the
+  pad's definition, and its callback is `pad-arrival`. The callback
+  focuses the arrival for the summoning seat only when all of these hold:
+  the pad is still shown, the seat is live, its keyboard is still on the
+  summon's window and cell, the window is attachable, and the pad's cell
+  holds it. If the
+  spawn fails synchronously, the claim is removed and the error is
+  signalled again. Hiding or replacing the pad leaves the claim pending.
+
+## Source boundaries and verification
+
+The context entity, membership, the display's L2 readers, the pad
+primitives and the pad departure rules live in `src/wm/context.lisp`
+(`orrery.wm`, L2). The cross-tier focus readers (`active-cell`,
+`keyboard-focus`, `seat-focus-history`, `take-focus`) are in
+`src/wm/seat.lisp`, which this spec cites. The pure display functions live in `src/model/display.lisp` (L1):
+the `tier` value, `layer-plan`, `compose-display`, `owned-tiers`,
+`drawn-tiers` and the tier focus choices. Claims are in
+`src/wm/claims.lisp`, the only writer of `wm-window-claims` apart from
+restore. Workspaces are in `src/wm/workspaces.lisp`. The pad definitions
+and commands are in `src/commands/pads.lisp` (L5).
+
+This spec cites other files without governing them. `src/wm/cell.lisp`,
+the WM struct and `adopt-new-windows` in `src/wm/wm.lisp` are SPEC-001's.
+`src/wm/seat.lisp` is the input spec's (IMP-034 item 3). In
+`src/commands/commands.lisp`, `with-overlay-focus` and
+`keyboard-on-overlay-p` keep the keyboard on an overlay across attach,
+detach and move. The dim's item is in `src/model/chrome.lisp` and
+`src/wm/wm.lisp` (`tier-chrome`). Restore of roles and pads is in
+`src/model/restart-state.lisp` and `src/wm/restore.lisp` (CHR-038).
+
+| What to check | Evidence |
+|---|---|
+| Sequence rules, names, switching, close, membership and orphans | `t/context.lisp`, `t/context-headless.lisp`; generated operation sequences in `t/properties.lisp` |
+| Tiers, composition, ownership and drawn tiers | `t/display.lisp`, `t/tiers.lisp` |
+| Active cell, keyboard focus and the covered-window filter | `t/seat.lisp`, `t/tiers.lisp`, `t/pads.lisp` |
+| Pads: primitives, departures, summon, commands and claims | `t/pads.lisp`, `t/pads-headless.lisp` |
+| The dim | `t/chrome.lisp`, `t/chrome-applier.lisp` |
+| Workspaces | `t/workspaces.lisp`, `t/workspaces-headless.lisp` |
+
+The context property test runs generated sequences of context and window
+operations on a test WM. After every step it checks the sequence rules,
+unique names and ids, one current context, history validity and orphan
+reachability (DEC-102, DEC-104). Tests supply every shipped default they
+read (STD-001).
+
+## Decisions
+
+The decisions this spec draws on. The ones not cited inline above are
+listed with their subject.
+
+- Contexts and the sequence: DEC-091, DEC-098, DEC-099, DEC-103, DEC-104,
+  DEC-105, DEC-106, DEC-108.
+- Membership and moves: DEC-096, DEC-097, DEC-100, DEC-144, DEC-153,
+  DEC-180, DEC-183, DEC-187, DEC-190, DEC-210 to DEC-216, DEC-255, DEC-266,
+  DEC-268, DEC-269.
+- The display: DEC-094, DEC-244 to DEC-246, DEC-252, DEC-254, DEC-256 to
+  DEC-260, DEC-267, DEC-270 to DEC-273, DEC-281.
+- Focus across tiers: DEC-095, DEC-179, DEC-253, DEC-261, DEC-263 to
+  DEC-265, DEC-283, DEC-284.
+- Pads and claims: DEC-278, DEC-279, DEC-282, DEC-287 to DEC-289 (DEC-286
+  is superseded by DEC-289). DEC-285 defers saving the slot and flag to
+  SL-032.
+
+## Concerns
+
+- **Two places keep the keyboard on an overlay.** `enter-context` skips a
+  seat whose active cell is an overlay's. `with-overlay-focus` in
+  `src/commands/commands.lisp` restores overlay focus around attach,
+  detach and move. A change to one rule must check the other.
+- **Restore writes this spec's state directly.** `install-restore` sets
+  `wm-contexts` and `wm-overlays` without `add-overlay`. It resets the pad
+  slot, flag and summoner, and drops every claim
+  (`src/wm/restore.lisp:215-220`). Each slot's single-writer claim
+  therefore has restore as its one exception. CHR-038's spec owns the
+  other side of this seam.
+- **A claimed window bypasses placement.** `admit-claimed-window` adds to
+  the floating list directly. No `window-arrived`, hint or seat runs. That
+  is the point of a claim, but any new placement rule (DEC-190) must
+  decide whether claims follow it.
+- **The departure rule spans three files.** `pad-departed-cell-p` reads
+  the seat's stored history (`seat.lisp`), `owned-windows` and
+  `shown-cells` (`context.lisp`). `settle-pad-departures` ends gestures
+  through `leave-mode` (`mode.lisp`).
+- **One output.** Every cell answers one output area (DEC-093). The stack
+  is one per WM, not per output (§ Open questions).
+
+## Open questions
+
+- **Multi-output pads and display (IMP-004, RFC-003 § 2.8).** One display
+  stack per output or one per WM. Where the pad slot lives. How the dim
+  covers several outputs.
+- **Telling float groups apart (QUE-016).** DEC-254 settles that a pad's
+  floats and the context's own are shown together. The dim tells them
+  apart in practice, but QUE-016's record has not been checked against
+  DEC-288.
+- **Pin commands (IMP-155).** `pin` and `unpin` live in the user's config.
+  When they are promoted, their command file is anchored here, as
+  `pads.lisp` is.
+- **Shown pad across a restart (SL-032, DEC-285).** Pads survive a
+  restart. Which pad is shown does not, yet.
+- **Scratchpad scope (PRD-001 OQ-4, OQ-10; CHR-040).** SL-030 answered
+  them with one global pad slot. PRD-001 still lists them as open.

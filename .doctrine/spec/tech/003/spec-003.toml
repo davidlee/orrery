@@ -1,0 +1,56 @@
+schema = "doctrine.spec.tech"
+version = 1
+
+id = 3
+slug = "contexts-and-display"
+title = "Contexts and the display"
+status = "draft"
+kind = "tech"
+category = "contexts"
+c4_level = "component"
+parent = "SPEC-001"
+descends_from = "PRD-001"
+tags = ["contexts", "display", "tiers", "pads", "focus"]
+responsibilities = [
+  "Hold the contexts: the sequence, the pinned context and pads, each a context with one cell; keep the sequence rules after every context write.",
+  "Derive membership from cells: attach, detach and move windows and containers between contexts, and answer orphans.",
+  "State the display: the shown cells, their tiers bottom to top, and which tier owns a window.",
+  "Resolve which cell a command or a seat's keyboard acts in, and apply the focus rules that depend on what is drawn: active cell, departures and summon.",
+  "Provide pads: named overlay contexts, the pad slot and flag, their primitives, define-pad and the four pad commands.",
+  "Admit a new window by a one-shot window claim at adoption.",
+  "Publish the context sequence to bars as workspaces.",
+]
+
+# Code this spec governs. SPEC-001 owns the cell, the manage sequence and
+# adoption (src/wm/cell.lisp, src/wm/wm.lisp); this spec cites them. The
+# seat and its occurrence history (src/wm/seat.lisp) belong to the planned
+# input spec (IMP-034 item 3); this spec states the cross-tier focus rules
+# and cites seat.lisp (user, 2026-12-15). src/commands/commands.lisp is cited,
+# not anchored; a command file that belongs to one component is anchored by
+# that component's spec, hence src/commands/pads.lisp (user, 2026-12-15).
+# Restart state is CHR-038's spec; chrome mechanism is CHR-039's.
+
+[[source]]
+language = "lisp"
+identifier = "src/wm/context.lisp"
+module = "orrery.wm"
+
+[[source]]
+language = "lisp"
+identifier = "src/model/display.lisp"
+module = "orrery.model"
+
+[[source]]
+language = "lisp"
+identifier = "src/wm/claims.lisp"
+module = "orrery.wm"
+
+[[source]]
+language = "lisp"
+identifier = "src/wm/workspaces.lisp"
+module = "orrery.wm"
+
+[[source]]
+language = "lisp"
+identifier = "src/commands/pads.lisp"
+module = "orrery.commands"

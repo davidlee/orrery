@@ -25,3 +25,21 @@ is cited, a component's own command file is anchored), perhaps
 Open questions to carry: IMP-004 (multi-output pads), QUE-016, IMP-155 (pin
 commands once promoted). Drafting sources: SL-030, SL-029, SL-025 designs.
 Authored in session with the user; no slice.
+
+## Progress (2026-12-15)
+
+Drafted as **SPEC-003** "Contexts and the display" (component, parent
+SPEC-001, descends_from PRD-001, uses SPEC-002). Requirements REQ-048 to
+REQ-053 (FR-001..FR-005, NF-001), pending. Anchors: context.lisp,
+display.lisp, claims.lisp, workspaces.lisp, commands/pads.lisp. SPEC-001
+§ Shown cells reduced to a pointer; adoption step names claims; overview
+names SPEC-003. Focus split recorded on IMP-034 (user, 2026-12-15).
+
+Drafted from three pi digests (decisions, designs SL-010/018/025/029/030,
+code), kept under `.doctrine/state/chr037/`. A pi fidelity check raised 13
+defects (wrong/imprecise code claims); all verified on the code and fixed.
+
+Drift found, not fixed: DEC-289 says the four pad commands take a typed
+NAME; `hide-pad` takes none (`src/commands/pads.lisp:193`).
+
+Open: user review of SPEC-003; then resolve this item.
