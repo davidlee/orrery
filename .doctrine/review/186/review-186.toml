@@ -1,0 +1,16 @@
+id    = 186
+slug  = "sl-033-checkpoint-1-phase-01-to-phase-05-codex-sol-pi-threads"
+title = "SL-033 checkpoint 1 (PHASE-01 to PHASE-05) — Codex Sol + pi threads"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "codex"
+responder = "responder"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-033"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
