@@ -286,7 +286,7 @@ last line can be cut short.
 
 | what happened | the last line |
 |---|---|
-| orrery is stopping | `stopping`, if you read everything before it within about 2 s; else none |
+| orrery is stopping | `stopping`, if you read everything before it within about 2 s; else none. It can also be missing when river itself ends |
 | you took more than 1 s to accept a line | none |
 | you fell 1024 changes behind | none |
 | orrery failed to work out an event or its line; river's log says so | none |
