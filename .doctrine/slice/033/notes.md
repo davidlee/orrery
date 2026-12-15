@@ -140,6 +140,11 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
   subscribers streaming. Two stops at once now both run to the end, where the second used to answer at once; both are by hand (RV-193 F-6). (decided)
 - Checkpoint 2: PHASE-08 gains EX-8 to EX-12, VT-4, VT-5 and VA-3. (decided)
 - Checkpoint 2: RV-195 F-1 verified although the verifier's last word on it was no: what it still names is a window only an interrupt by hand reaches. (decided)
+- PHASE-08: VA-3's control, the hand-over without the lock, was expected not to fail in every run. EX-9 (a) now asks whether the accepting thread holds the lock, so it fails each time. (decided)
+- PHASE-08: `with-steps-before` (`t/fixtures/waiting.lisp`): a form run before each call of a named function. The race tests are written with it. (decided)
+- PHASE-08: `t/fixtures/subscribers.lisp` is loaded last of the fixtures (`orrery.asd`), as it uses the running WM. (decided)
+- PHASE-08: two bounds of 0.2 s, where EX-6 says tens of milliseconds: within them a subscriber's thread has to write and end, on a busy machine too (RV-196 F-2). (decided)
+- PHASE-08: the lock around the stop's last shutdown is held by reading, with no test (RV-196 F-7). (decided)
 
 ### PHASE-01
 
@@ -432,16 +437,41 @@ Three DeepSeek reviews of PHASE-06 and PHASE-07, judged one claim at a time. The
 - **pi**: 3 runs (one continued), about $0.06. No Claude spawn.
 - **Not worth a test**: I8, I9, I25, above; I11, a change put between the stop's closes of two queues: each queue is alone, and its own tests hold what a put before and after a close does.
 
+### PHASE-08
+
+Tests only: no defect was found in the source, and no file of `src/` changed.
+
+- **Commits**: `31608419` (failing subscribes, places: EX-1, EX-5, EX-7, EX-8, EX-11), `4bf06968` (the stop's races: EX-2, EX-3, EX-9, EX-10), `d607f6aa` (the stalled reader, the lock: EX-4, EX-12), `ee39a245` (two bounds).
+  On the last: gate 17480/17480, lint 0. Integration 1162/1162, 90.8 s.
+- **Suite time** (EX-6): the unit suite 6.2 s before the slice (`78469e22`), 8.1 s after PHASE-07, 8.8 s now (over its 5 s budget, advisory). The new tests take about 1 s. The slowest test of the suite `subscribers` is still PHASE-06's
+  `a-slow-steady-client-gets-the-whole-batch`, 0.7 s.
+- **VA-2**, on the final code, one image: 100 runs, no failure, mean 2.52 s, slowest 2.59 s; 20 runs with 32 busy loops, no failure, slowest 3.31 s. Threads (1) and open descriptors (6) the same before and after, both times. The loops were killed by
+  pid and none was left. 100 runs before the last edit were clean too.
+- **How an order is shown**. `with-steps-before` runs a form before a call of a named function, on the calling thread: it tells the test that the point was reached, and can hold the thread there. `call-with-subscribe-in-flight` holds the WM until the accepting
+  thread waits for its call. `leaving-nothing` compares threads, descriptors, the list and the served slot before and after.
+- **Controls**, each the mutated function compiled into a running image, no source file touched (checksums the same), with the number of failed checks in the new tests, on their final form. A run with nothing changed is green.
+  - VA-1. The hand-over without its stopping check (0 before this phase): `a-stop-passes-...` 6, `a-stop-waits-...` 2. The queue not closed on failure: 1 each in both, in `a-thread-that-cannot-start-...` and in `a-failing-add-...`.
+  - VA-3. The last hold reads the stop's copy of the list: `a-stop-meets-...` 4, and five in four others. Each queue closed only as its thread is joined: `a-slow-client-...` 4, `a-change-after-the-stop-...` 3. The lock held for the read: `a-slow-request-...` 2; for the reply's
+    write: 2. The hand-over without the lock: `a-stop-meets-...` 1, each time.
+  - EX-4. Events worked out on the WM thread: 1. A line made there: 1 (checkpoint 2 found both uncaught). The put waits until the subscriber has taken it: 1, and others. No overflow: 2.
+  - Others: the server's call timeout ignored, 1; the failed subscribe's socket left open, 7 tests; the subscriber's socket left open, 8 tests; not taken off the list, 8 tests; the state subscriber left in place, 8 tests; published while a restore is interrupted, 1; a put after the close
+    kept, 8 tests; listed connections not shut down, 2 tests; the served one not shut down, 2. A control that leaks a thread gives `a-stop-passes-...` one more failure in the controls after it, in the same image.
+- **Loops**: in the first one, 1 run of 15 failed: a test's fault. The next subscriber's snapshot held the long title of the case before, within a deadline of 50 ms (RV-196 F-1). A green gate had hidden it.
+- **Existing tests rewritten**: `a-thread-that-cannot-start-leaves-nothing-behind`, on the shared helper, which also counts threads and descriptors. `subscribers-past-the-bound-are-shut-down` and `lines-of-a-stop` use the new helpers. `with-held-wm` and `big-reply-table` moved to
+  `t/fixtures/` unchanged. No expectation changed.
+- **Review**: RV-196, 8 findings: 3 fixed, 5 tolerated. The oracle found nothing unmet and three clauses partly: the next request after a stop (there is no server then), the put that does not wait (the control above shows it), the order of the stop's joins (RV-196 F-8).
+- **pi**: 5 runs, $0.48. All three writers were right about the behaviour and twice too long; the sub-orchestrator wrote the tests again by hand on shared helpers, and all the faults above came in there or in the spec. No Claude spawn.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · checkpoint 2 · 6f2ef836
+fresh-as-of: 2026-12-16 · PHASE-08 · ee39a245
 
 ### Produced
 
 - RV-177 — second design review pass
 - DEC-305 — focus while the session is locked
 - RV-178, RV-179 — plan reviews
-- RV-180, RV-181, RV-182, RV-184, RV-185, RV-192, RV-193 — PHASE-01 to PHASE-07 code reviews
+- RV-180, RV-181, RV-182, RV-184, RV-185, RV-192, RV-193, RV-196 — PHASE-01 to PHASE-08 code reviews
 - RV-186, RV-195 — checkpoint reviews 1 and 2
 
 ### Learned

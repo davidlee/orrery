@@ -13,3 +13,5 @@ Options: shorten saver delays further (tens of ms already); move the slowest tim
 - ISS-035 (2026-12-11): 5.9 s.
 
 - SL-031 (2026-12-14, RV-155 F-6): 6.2 s on the landed tip `2fb3e366` (5.8 s before SL-031 PHASE-05; its selection-contract property adds about 0.3 s).
+
+- SL-033 (2026-12-16): 6.2 s before the slice (`78469e22`), 8.8 s after its PHASE-08 (`ee39a245`). The suite `subscribers` takes 2.5 s of it: threads, sockets, and waits for deadlines. Its slowest test is `a-slow-steady-client-gets-the-whole-batch`, 0.7 s.

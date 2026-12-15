@@ -351,6 +351,14 @@ single failure in the 120 runs is a defect to diagnose, never a retry. An Opus
   (RV-181 F-1): if the test starts orrery through `main`, check `config_loaded` in the first snapshot. Opening and closing the trailing blank context sends
   events too: expect them.
 - Docs: a pi run compares `docs/control-socket.md` with the event table, name by name.
+- From PHASE-08: a `snapshot` line holds every title, so a very long title makes every later subscriber's first line long. Give a headless test short titles, and the server its default deadlines.
+- From PHASE-08: a change to the value that is there already publishes nothing. A step of the script that repeats a name or a title gives no event, and a test that waits for one hangs to its timeout.
+- From PHASE-08, for the docs: a client may close its sending side (`socat` does) or send more after its subscribe: it gets every event, and no answer to the rest. If it sent more, the connection ends in a reset after the last line, not in an
+  end of file (Linux). A client that stops reading is dropped after the write deadline, or once its queue overflows.
+- Reuse `next-event`, `read-event-names`, `with-event-stream`, `stop-and-report` (`t/fixtures/subscribers.lisp`) and `with-steps-before` (`t/fixtures/waiting.lisp`). `.doctrine/state/slice/033/loop.lisp` and `controls.lisp`, run by
+  `lisp.sh` there, loop a suite and run a control without touching a file (scratch, not committed).
+- pi writes tests twice as long as needed, even with a length given. Plan to shorten them by hand, then loop them: both PHASE-07 and PHASE-08 had a fault that a green gate hid.
+- `just perturb` in full runs both suites: start it in the background, as a host command over 180 s moves there anyway.
 - Full `just perturb` on the host (POL-002).
 - **EX-4 and VH-1 are the user's.** They need the new build in the user's session, so
   the user's promotion too. Finish everything else, leave VH-1 open, and put the
@@ -436,3 +444,5 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
   4 fixed, 5 tolerated; 50 runs clean, 20 more under load; 5 pi runs, about $0.49; no Claude spawn.
 - Checkpoint 2 (`88bd6a0e`, `6f2ef836`): RV-195, 5 findings: 3 fixed, 2 to PHASE-08 (EX-8 to EX-12); gate 17322/17322, lint 0; integration 1162/1162, 90.6 s; 50 runs clean; 3 pi runs, about $0.06;
   no Claude spawn.
+- PHASE-08 (`31608419`, `4bf06968`, `d607f6aa`, `ee39a245`): tests only, no defect in the source; gate 17480/17480, lint 0, unit suite 8.8 s; integration 1162/1162, 90.8 s; 100 runs and 20 under load clean; every control fails its test; oracle: nothing unmet, three
+  clauses partly, judged; review RV-196: 8 findings, 3 fixed, 5 tolerated; 5 pi runs, $0.48; no Claude spawn.
