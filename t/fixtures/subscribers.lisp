@@ -187,7 +187,8 @@ which has asked for every event."
 not happen in time."
   (wait-for (lambda ()
               (let ((subscribers (listed-subscribers server)))
-                (and (= count (length subscribers)) subscribers)))))
+                (and (= count (length subscribers)) subscribers)))
+            :interval 0.005))
 
 (defun queued-changes (queue)
   "What QUEUE holds, oldest first, left in place."

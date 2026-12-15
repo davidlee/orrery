@@ -133,3 +133,13 @@ ENTRIES."
 (defun fine-table ()
   "A table of one command that does nothing."
   (table-of (command-entry 'fine (constantly nil))))
+
+(defun big-reply-table (characters)
+  "A table whose query SOCKET-BIG-REPLY replies one item of CHARACTERS characters,
+and whose command FINE does nothing."
+  (table-add-entry
+   (fine-table)
+   (make-entry :name 'socket-big-reply :kind :query
+               :function (lambda () (list (list :text (make-string characters
+                                                                   :initial-element #\x))))
+               :fields '((text :string)) :line '(text))))

@@ -515,16 +515,6 @@ report."
       (is (equal "internal" (err-of (socket-call server "fine"))))
       (is (equal "unknown-command" (err-of (socket-call server "no-such")))))))
 
-(defun big-reply-table (characters)
-  "A table whose query SOCKET-BIG-REPLY replies one item of CHARACTERS characters,
-and whose command FINE does nothing."
-  (table-add-entry
-   (fine-table)
-   (make-entry :name 'socket-big-reply :kind :query
-               :function (lambda () (list (list :text (make-string characters
-                                                                   :initial-element #\x))))
-               :fields '((text :string)) :line '(text))))
-
 (test a-reply-the-client-never-reads-is-abandoned-at-the-write-deadline
   (let* ((capacity (socket-buffer-capacity))
          (table (big-reply-table (* 2 capacity))))

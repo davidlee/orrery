@@ -924,3 +924,98 @@ reports nothing, and no subscriber is left on the list."
                      (is-true late "the subscriber ended within the bound")
                      (is-true ended "the subscriber did not end before the last hold")
                      (values outcome (cons first names))))))))))
+
+(test a-stalled-subscriber-delays-no-one
+  "A client that stops reading is dropped, and delays neither the WM thread, another
+subscriber, a request, nor a stop past its bound: the WM thread only puts changes in
+queues, and works out no event, makes no line and writes none."
+  (with-saved-wm (wm a b calls)
+    (with-running-wm (wm)
+      ;; No test waits as long as the write deadline: whoever waited for the
+      ;; stalled client would miss its own, shorter, timeout.
+      (with-control-socket (server :table (fine-table) :write-deadline 20
+                                   :join-floor 0.05 :queue-limit 4)
+        (with-event-stream (stalled server)
+          (is (equal "snapshot" (event-name (next-event stalled))))
+          (with-event-stream (prompt server)
+            (is (equal "snapshot" (event-name (next-event prompt))))
+            (let* ((subscribers (await-subscribers server 2))
+                   (threads (mapcar #'subscriber-thread subscribers))
+                   (dropped (second subscribers))
+                   (noted (list nil)))
+              (flet ((note (name)
+                       (sb-ext:atomic-push (cons name sb-thread:*current-thread*)
+                                           (car noted)))
+                     (inside-write-p ()
+                       (sb-thread:thread-alive-p (subscriber-thread dropped))))
+                (with-steps-before
+                    ((change-events (&rest arguments)
+                       (declare (ignore arguments))
+                       (note :events))
+                     (event-line (&rest arguments)
+                       (declare (ignore arguments))
+                       (note :line))
+                     (orrery.session::write-reply-line (&rest arguments)
+                       (declare (ignore arguments))
+                       (note :write)))
+                  (begin-long-line a stalled)
+                  (is (equal "window_title" (event-name (next-event prompt))))
+                  (dolist (title '("one" "two" "three" "four"))
+                    (change-title a title)
+                    (is (equal "window_title" (event-name (next-event prompt))))))
+                (is-true (succeeded-p (exchange server (request-line "fine"))))
+                (dolist (name '(:events :line :write))
+                  (let ((on (loop for (step . thread) in (car noted)
+                                  when (eq step name) collect thread)))
+                    (is (not (member (wm-thread wm) on)) "~A on the WM thread" name)
+                    (is (subsetp threads on) "~A was not seen on a subscriber's thread" name)))
+                (is (eq :overflowed
+                        (orrery.model::change-queue-closed (subscriber-queue dropped))))
+                (is (= 2 (wm-state-subscriber-count wm)) "the WM still has the stalled one")
+                (is-true (inside-write-p) "the stalled client was waited for")
+                (with-steps-before ((orrery.session::shut-down-listed-subscribers (server)
+                                      (declare (ignore server))
+                                      (note (if (inside-write-p) :in-time :late))))
+                  (destructuring-bind (settled report) (stop-and-report server)
+                    (is (null settled) "the stop settled")
+                    (is (= 1 (length (report-lines report))) "the report was ~S" report)))
+                (is (assoc :in-time (car noted)) "the stop waited for the stalled client")
+                (is (null (read-lines-to-end stalled)) "the stalled client got a whole line")
+                (is (equal '("stopping") (read-event-names prompt)))
+                (is (every #'thread-ended-p threads))))))))))
+
+(test a-slow-request-holds-no-subscriber
+  "A subscriber ends and leaves the list while the accepting thread waits for a client
+that sends no line, or does not take its reply."
+  (with-saved-wm (wm a b calls)
+    (with-running-wm (wm)
+      ;; Deadlines longer than any wait here: waiting one out fails the test.
+      (with-control-socket (server :read-deadline 20 :write-deadline 20
+                                   :table (big-reply-table (* 2 (socket-buffer-capacity))))
+        (flet ((check (description occupy)
+                 (with-event-stream (stream server)
+                   (is (equal "snapshot" (event-name (next-event stream))))
+                   (let ((thread (subscriber-thread (first (await-subscribers server 1))))
+                         (reading (sb-thread:make-semaphore)))
+                     (with-steps-before ((orrery.session::read-request-line (&rest arguments)
+                                           (declare (ignore arguments))
+                                           (sb-thread:signal-semaphore reading)))
+                       ;; Closed before the server stops, which would wait for it.
+                       (with-socket-client (slow (control-server-path server))
+                         (is-true (sb-thread:wait-on-semaphore reading :timeout 10)
+                                  "~A: the read was not reached" description)
+                         (funcall occupy slow)
+                         (close stream)
+                         (change-title a description)
+                         (is-true (thread-ended-p thread 5)
+                                  "~A: the subscriber waited for it" description)
+                         (is (null (listed-subscribers server))
+                             "~A: the subscriber is still listed" description)
+                         (is-true (orrery.session::served-connection server)
+                                  "~A: the accepting thread was not busy" description)))))))
+          (check "a client that sends no line" #'identity)
+          (check "a client that does not take its reply"
+                 (lambda (slow)
+                   (write-line (request-line "socket-big-reply") slow)
+                   (finish-output slow)
+                   (is-true (await-readable-byte slow) "the write was not reached"))))))))
