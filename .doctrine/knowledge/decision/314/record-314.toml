@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 314
+slug = "scrolling-widths-change-nothing-in-the-users-config"
+title = "Scrolling widths change nothing in the user's config"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-310 says to rebind the shipped example's Super+Shift+w to cycle-column-width and retire its prototype helpers. There is no shipped example: config/ is a gitignored link to the user's live ~/.config/orrery. SL-034 can neither commit nor verify a change there (RV-190 F-2)."
+choice = "config/ is outside SL-034. The slice ships the command, its preset default and their tests, with no default binding. Changing the user's config to use the command is offered at the live check and made only with their agreement."
+alternatives = ["Ship a tracked example config that binds the command: another file to maintain that the slice does not need", "Edit the user's config as slice work: the edits cannot be committed or checked by conformance"]
+rationale = "The command and REQ-013 criterion 3 do not depend on any config."
+consequences = ["Refines DEC-310: its rebinding and retirement clause is withdrawn; the rest stands.", "The prototype strip-width-cycle keeps working until the user replaces it, since it sets the root's :width, still the default for implicit widths."]
+decided_by = "user"
+decided_on = "2026-12-16"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-034"

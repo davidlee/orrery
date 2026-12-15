@@ -80,11 +80,10 @@ against umbriel:
    window outside the tree alone. An empty list disables cycling for that
    strip. Presets must be distinct positive rationals at most `2`. Malformed
    presets are reported without changing the tree (DEC-310).
-5. **Config.** Retire `strip-width-cycle`, `*strip-widths*` and `next-width`
-   from the shipped `config/commands.lisp`; keep `strip`. Point the existing
-   binding at `cycle-column-width` in the shipped example. Note the user's
-   live `~/.config/orrery` copy separately. No style values (DEC-221). The new
-   `*column-width-presets*` default gets a perturbation row (STD-001).
+5. **Config.** The command has no default binding, and no style values change
+   (DEC-221). `config/` is a link to the user's live `~/.config/orrery`, so it
+   is outside the slice (DEC-314). The new `*column-width-presets*` default gets
+   a perturbation row (STD-001).
 6. **Other readers of a child.** A width edit sends `layout_changed` on the
    event stream, as a weight edit does. The `tree` query shows explicit
    widths.
@@ -114,7 +113,6 @@ against umbriel:
 - `src/model/events.lisp`, `src/commands/queries.lisp` — child width in change
   events and in the `tree` query.
 - `scripts/perturb-defaults.lisp` — a row for `*column-width-presets*`.
-- `config/commands.lisp`, `config/init.lisp` — retire prototype, bind command.
 - `t/**` — tree, rule, plan/camera, resize, restart-state, commands, property
   and fixture tests; `t/tree-literal.lisp` width form.
 - `src/packages.lisp`, `docs/layout.md` — exports and scrolling documentation.
@@ -174,6 +172,6 @@ against umbriel:
 ## Follow-Ups
 
 - A pointer interaction for changing strip column widths (IMP-160 follow-up).
-- Retire the corresponding prototype from the user's live
-  `~/.config/orrery` config after promotion lands.
+- Replace the prototype in the user's live `~/.config/orrery` with the new
+  command. Offered at the live check, done only with their agreement (DEC-314).
 - RFC-006's remaining cards: IMP-161, IMP-162, IMP-163, IDE-035.

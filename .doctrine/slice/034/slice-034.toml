@@ -40,14 +40,6 @@ selector = "src/packages.lisp"
 intent = "design-target"
 
 [[selector]]
-selector = "config/commands.lisp"
-intent = "design-target"
-
-[[selector]]
-selector = "config/init.lisp"
-intent = "design-target"
-
-[[selector]]
 selector = "t/**"
 intent = "scope-relevant"
 

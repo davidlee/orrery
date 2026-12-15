@@ -20,7 +20,7 @@ flowchart LR
 
 Commands use the existing WM-thread edit path (ADR-002). Tree edits, rule placement, camera calculations, the restart codec and change events are model operations (ADR-003). A width edit is a layout change to a subscriber of the event stream, as a weight edit is, and the `tree` query prints explicit widths. The padded viewport supplies the unit for run widths and horizontal run resize. For a viewport 1200 pixels wide, widths of `1/3` and `2/3` give columns 400 and 800 pixels wide. Growing the right edge of the first column by `1/20` adds 60 pixels to that column. Growing the left edge of the second by `1/20` transfers 60 pixels from the first. A selected run delegates an edit to its outer column (DEC-308, DEC-309).
 
-The command `cycle-column-width` uses the focused tile's root column. Config can set the exported special `*column-width-presets*` to change the fallback. To override it for a context's strip, config sets `:widths` on that cell's active `run-h` root with `tree-set-param`. The setter writes the active rule's params entry. A later rule cycle preserves that entry. The shipped example keeps its preset shortcut and binds it to the promoted command (DEC-310).
+The command `cycle-column-width` uses the focused tile's root column. Config can set the exported special `*column-width-presets*` to change the fallback. To override it for a context's strip, config sets `:widths` on that cell's active `run-h` root with `tree-set-param`. The setter writes the active rule's params entry. A later rule cycle preserves that entry. The command has no default binding (DEC-314).
 
 Pointer resize continues to use eligible split edges and skips `run-h` as an owner (DEC-311). When the evaluated canvas exceeds the signed geometry range, the cell warns and uses an empty plan. The stored tree still holds its widths (DEC-312, RSK-014). A dedicated strip pointer interaction, directional occupant swap, and migration of the user's live config belong to separate work. Format 4 restart files follow the existing format-mismatch path.
 
@@ -80,7 +80,7 @@ Config can use `(setf *column-width-presets* '(1/3 1/2 2/3))` for a default, or 
 
 `*column-width-presets*` is a shipped default, so it gains a row in `scripts/perturb-defaults.lisp` in the change that defines it (STD-001). The row sets another legal list. Every row shares one run, so it adds no suite run. DEC-221 rules out rows for the root's params, which the special is not.
 
-Replace the shipped example's `strip-width-cycle` binding with `cycle-column-width` on `Super+Shift+w`. Remove the prototype command, `*strip-widths*` and `next-width` from its shipped commands. Keep `strip` as the command that selects `run-h` and sets the default for implicit column widths. The built-in keymap still uses the chord for `cycle-root-rule`.
+The slice changes no config and no binding (DEC-314). `config/` in the repository is an untracked link to the user's own `~/.config/orrery`, so no example config ships. The built-in keymap still uses `Super+Shift+w` for `cycle-root-rule`. The prototype in the user's config, `strip-width-cycle`, sets the root's `:width`, which remains the default for implicit column widths, so it keeps working beside the new command. Replacing it is a change to the user's config, made only with their agreement, and no criterion of the slice depends on it.
 
 <!-- doctrine:section sec-6 -->
 ## Restart state
@@ -102,7 +102,6 @@ Use one saved-tree-child constructor for both branches of `encode-tree-item` and
 | `src/model/events.lisp` | Compare child widths in `container-changed-p`. |
 | `src/commands/queries.lisp` | Show explicit widths in the `tree` query. |
 | `scripts/perturb-defaults.lisp` | A row for `*column-width-presets*`. |
-| `config/commands.lisp`, `config/init.lisp` | Retire the prototype and bind the promoted command in the example. |
 | `docs/layout.md` | Explain independent widths, the cap, keyboard resize and preset configuration. |
 | `t/tree-literal.lisp`, `t/tree.lisp`, `t/rules.lisp`, `t/cell.lisp`, `t/commands.lisp`, `t/drag.lisp`, `t/properties.lisp` | Width-aware literal and property helpers, model and command behavior, and pointer cases. |
 | `t/events.lisp`, `t/fixtures/events.lisp` | A width change sends one `layout_changed`. The helper that copies a tree child by child keeps widths. |
