@@ -541,9 +541,12 @@ mailbox and gate locks."))
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
    #:rule-traits-beside #:rule-traits-entry #:rule-traits-mirror
    #:rule-traits-reserve #:rule-traits-style-params
+   #:rule-traits-root-only-p #:rule-traits-child-insets
    #:rule-axis #:axis-step
    #:entry-predecessor
-   ;; styles
+   ;; the default direction handlers, for a handler that falls back (DEC-292)
+   #:default-move-edge #:default-step #:default-beside #:default-entry
+   ;; styles: a reader for every slot SET-STYLE can set (DEC-293)
    #:*style* #:*cursor-theme* #:make-style #:make-ring #:ring-width
    #:ring-focused #:ring-unfocused
    #:ring-reserved-p #:style-inner-gap #:style-padding #:style-rings
@@ -551,7 +554,10 @@ mailbox and gate locks."))
    #:style-tab-active #:style-tab-inactive #:style-bar-focused
    #:style-bar-active #:style-bar-inactive #:style-bar-border
    #:style-font-family #:style-font-size
-   #:style-selection-width #:style-selection-colour
+   #:style-selection-width #:style-selection-colour #:style-pad-dim
+   #:style-float-offset #:style-float-margin #:style-float-shadow
+   #:style-inner-border #:style-outer-border #:style-container-border
+   #:style-nested-gap #:style-with
    ;; reading a rule's children and a plan, and moving edges
    #:child-item #:child-weight #:container-rule #:container-children
    #:container-params #:placement-rect #:placement-visible-p #:plan-placement

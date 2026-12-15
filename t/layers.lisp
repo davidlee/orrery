@@ -205,8 +205,9 @@ reference in a higher layer's file, and files directly under src/, are not."
     split-weighted rule-traits make-rule-traits rule-traits-axis
     rule-traits-transparent-p rule-traits-move-edge rule-traits-step
     rule-traits-beside rule-traits-entry rule-traits-mirror
-    rule-traits-reserve rule-traits-style-params rule-axis axis-step
-    entry-predecessor child-item child-weight container-rule
+    rule-traits-reserve rule-traits-style-params rule-traits-root-only-p
+    rule-traits-child-insets rule-axis axis-step entry-predecessor
+    default-move-edge default-step default-beside default-entry child-item child-weight container-rule
     container-children container-params placement-rect placement-visible-p
     plan-placement clamp-transfer trade-weight presented-cell showing-cell
     cell-tree cell-plan edit-tree *rules* *new-window-policy* container child
@@ -216,7 +217,9 @@ reference in a higher layer's file, and files directly under src/, are not."
     style-rings style-bar-height style-title-bars style-tab-focused
     style-tab-active style-tab-inactive style-bar-focused style-bar-active
     style-bar-inactive style-bar-border style-font-family style-font-size
-    style-selection-width style-selection-colour)
+    style-selection-width style-selection-colour style-pad-dim
+    style-float-offset style-float-margin style-float-shadow style-inner-border
+    style-outer-border style-container-border style-nested-gap style-with)
   "The facade's names from below the commands: every one is curated.")
 
 (defun external-symbol-names (package)
@@ -238,6 +241,23 @@ layer exports."
     (is (null (set-difference actual expected :test #'string=))
         "unexpected ORRERY exports: ~S"
         (set-difference actual expected :test #'string=))))
+
+;;; DEC-293: every slot SET-STYLE can set has a reader in the facade.
+
+(test every-settable-style-slot-has-a-facade-reader
+  "Each style slot is settable by its keyword, and ORRERY exports its reader."
+  (let ((style (orrery:make-style)))
+    (dolist (slot (sb-mop:class-slots (class-of style)))
+      (let* ((name (symbol-name (sb-mop:slot-definition-name slot)))
+             (reader (find-symbol (concatenate 'string "STYLE-" name) "ORRERY")))
+        (finishes (orrery.model:style-with style (intern name "KEYWORD")
+                                     (slot-value style
+                                                 (sb-mop:slot-definition-name slot))))
+        (is (and reader
+                 (eq :external (nth-value 1 (find-symbol (symbol-name reader)
+                                                         "ORRERY")))
+                 (fboundp reader))
+            "no ORRERY reader for the style slot ~A" name)))))
 
 (test every-command-is-in-the-facade
   "A command on the socket has its name in ORRERY, so a config can bind it."
