@@ -21,14 +21,19 @@ An override of a key DEFAULTS lacks is an error: a typo must not pass silently."
   (loop for (key value) on defaults by #'cddr
         append (list key (getf overrides key value))))
 
+(defun saved-child-literal (item &key (weight 1) marks)
+  "The saved form of a tree child holding ITEM, an identifier, :GONE or a saved
+container: by default at weight 1 without marks."
+  (list weight marks item))
+
 (defun context-literal (&rest overrides)
   "A valid context of the file's body: one master-stack container holding one
 window, no floating entries, of role :SEQUENCE."
   (literal-with
-   '(:id "k3m9q2x" :role :sequence :ordinal 1 :name nil :policy nil :visited t
-     :tree (:container "p7w4n8d" ("ORRERY.MODEL" "MASTER-STACK") ()
-            ((1 () "a1b2c3d4e5f6")))
-     :floating ())
+   (list :id "k3m9q2x" :role :sequence :ordinal 1 :name nil :policy nil :visited t
+         :tree (list :container "p7w4n8d" '("ORRERY.MODEL" "MASTER-STACK") ()
+                     (list (saved-child-literal "a1b2c3d4e5f6")))
+         :floating ())
    overrides))
 
 (defun window-literal (&rest overrides)
@@ -63,7 +68,8 @@ no current pad."
   (list :contexts contexts :windows windows :focus focus :pad pad))
 
 (defun saved-tree-literal (&key (id "p7w4n8d") (rule '("ORRERY.MODEL" "MASTER-STACK"))
-                             params (children '((1 () "a1b2c3d4e5f6"))))
+                             params
+                             (children (list (saved-child-literal "a1b2c3d4e5f6"))))
   "A saved tree: one container, by default the default context's."
   (list :container id rule params children))
 
@@ -73,10 +79,11 @@ holding the default window. The root is depth 1."
   (let ((mint (alphabet-minter)))
     (labels ((build (remaining)
                (let ((id (funcall mint)))
-                 `(:container ,id ("ORRERY.MODEL" "SHARE-H") ()
-                              ((1 () ,(if (= remaining 1)
-                                          "a1b2c3d4e5f6"
-                                          (build (1- remaining)))))))))
+                 (list :container id '("ORRERY.MODEL" "SHARE-H") ()
+                       (list (saved-child-literal
+                              (if (= remaining 1)
+                                  "a1b2c3d4e5f6"
+                                  (build (1- remaining)))))))))
       (build depth))))
 
 ;;; The body as text
@@ -318,13 +325,15 @@ either rebuild dropped or replaced something."
         (values tree floating (or tree-changed-p floating-changed-p) notes)))))
 
 (defun detailed-child-form (child)
-  "CHILD as (weight marks item-form)."
-  (list (child-weight child) (child-marks child)
+  "CHILD as (weight marks width item-form), also for a restored floating child,
+whose width is NIL."
+  (list (child-weight child) (child-marks child) (child-width child)
         (detailed-tree-form (child-item child))))
 
 (defun detailed-tree-form (item)
   "ITEM as data that keeps everything TREE-EQUAL-P ignores: a container is
-\(id rule params child-forms), a window is itself."
+\(id rule params child-forms), a window is itself, and a child form is what
+DETAILED-CHILD-FORM gives."
   (if (container-p item)
       (list (container-id item) (container-rule item) (container-params item)
             (mapcar #'detailed-child-form (container-children item)))

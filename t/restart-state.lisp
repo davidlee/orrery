@@ -584,33 +584,52 @@ decode fails the calling test."
      (in-context :tree (saved-tree-literal
                         :children '((1 () "a1b2c3d4e5f6" :extra)))))
     ("an item that is a number"
-     (in-context :tree (saved-tree-literal :children '((1 () 5)))))
+     (in-context :tree (saved-tree-literal
+                        :children (list (saved-child-literal 5)))))
     ("an item that is a keyword other than :gone"
-     (in-context :tree (saved-tree-literal :children '((1 () :here)))))
+     (in-context :tree (saved-tree-literal
+                        :children (list (saved-child-literal :here)))))
     ("an item that is a malformed container"
      (in-context :tree (saved-tree-literal
-                        :children `((1 () ,(empty-tree-literal 7))))))
+                        :children (list (saved-child-literal
+                                         (empty-tree-literal 7))))))
     ("a weight of zero"
-     (in-context :tree (saved-tree-literal :children '((0 () "a1b2c3d4e5f6")))))
+     (in-context :tree (saved-tree-literal
+                        :children (list (saved-child-literal
+                                         "a1b2c3d4e5f6" :weight 0)))))
     ("a negative weight"
-     (in-context :tree (saved-tree-literal :children '((-1/2 () "a1b2c3d4e5f6")))))
+     (in-context :tree (saved-tree-literal
+                        :children (list (saved-child-literal
+                                         "a1b2c3d4e5f6" :weight -1/2)))))
     ("a weight that is a float"
-     (in-context :tree (saved-tree-literal :children '((1.5d0 () "a1b2c3d4e5f6")))))
+     (in-context :tree (saved-tree-literal
+                        :children (list (saved-child-literal
+                                         "a1b2c3d4e5f6" :weight 1.5d0)))))
     ("a weight that is a string"
-     (in-context :tree (saved-tree-literal :children '(("1" () "a1b2c3d4e5f6")))))
+     (in-context :tree (saved-tree-literal
+                        :children (list (saved-child-literal
+                                         "a1b2c3d4e5f6" :weight "1")))))
     ("marks of an unknown zoom"
      (in-context :tree (saved-tree-literal
-                        :children '((1 (:zoomed :on) "a1b2c3d4e5f6")))))
+                        :children (list (saved-child-literal
+                                         "a1b2c3d4e5f6"
+                                         :marks '(:zoomed :on))))))
     ("marks with an unknown state"
      (in-context :tree (saved-tree-literal
-                        :children '((1 (:maximized :maybe) "a1b2c3d4e5f6")))))
+                        :children (list (saved-child-literal
+                                         "a1b2c3d4e5f6"
+                                         :marks '(:maximized :maybe))))))
     ("marks that name a zoom twice"
      (in-context :tree (saved-tree-literal
-                        :children '((1 (:maximized :on :maximized :off)
-                                     "a1b2c3d4e5f6")))))
+                        :children (list (saved-child-literal
+                                         "a1b2c3d4e5f6"
+                                         :marks '(:maximized :on
+                                                  :maximized :off))))))
     ("marks of odd length"
      (in-context :tree (saved-tree-literal
-                        :children '((1 (:maximized) "a1b2c3d4e5f6")))))))
+                        :children (list (saved-child-literal
+                                         "a1b2c3d4e5f6"
+                                         :marks '(:maximized))))))))
 
 (test a-tree-at-the-depth-bound-decodes-and-one-level-deeper-is-a-problem
   ;; rejects: no bound (the 65-deep tree decodes), a bound one off either way
@@ -627,12 +646,14 @@ decode fails the calling test."
   (are-problems
     ("an identifier twice in one tree"
      (in-context :tree (saved-tree-literal
-                        :children '((1 () "a1b2c3d4e5f6") (1 () "a1b2c3d4e5f6")))))
+                        :children (list (saved-child-literal "a1b2c3d4e5f6")
+                                        (saved-child-literal "a1b2c3d4e5f6")))))
     ("an identifier in the tree and in the floating list"
      (body-literal
       :contexts (list (context-literal
                        :tree (saved-tree-literal
-                              :children '((1 () "a1b2c3d4e5f6") (1 () "deadbeef0001")))
+                              :children (list (saved-child-literal "a1b2c3d4e5f6")
+                                              (saved-child-literal "deadbeef0001")))
                        :floating '((1 () "deadbeef0001"))))
       :windows (list (window-literal) (floating-window-literal))))
     ("an identifier twice in the floating list"
@@ -641,7 +662,8 @@ decode fails the calling test."
                        :floating '((1 () "deadbeef0001") (2 () "deadbeef0001"))))
       :windows (list (window-literal) (floating-window-literal))))
     ("a tree identifier with no facts"
-     (in-context :tree (saved-tree-literal :children '((1 () "ffffffffffff")))))
+     (in-context :tree (saved-tree-literal
+                        :children (list (saved-child-literal "ffffffffffff")))))
     ("a floating identifier with no facts"
      (in-context :floating '((1 () "ffffffffffff"))))
     ("a floating identifier whose facts have no box"
@@ -701,7 +723,8 @@ decode fails the calling test."
     ("a container id that is empty" (in-context :tree (saved-tree-literal :id "")))
     ("a nested container id outside the alphabet"
      (in-context :tree (saved-tree-literal
-                        :children `((1 () ,(empty-tree-literal "p7w4 8d"))))))
+                        :children (list (saved-child-literal
+                                         (empty-tree-literal "p7w4 8d"))))))
     ("a window id outside the alphabet" (plus-window :id "t4v8c2o"))
     ("a window id that is empty" (plus-window :id ""))
     ("a container id shared with a context"
@@ -711,8 +734,9 @@ decode fails the calling test."
     ("a window id shared with a context" (plus-window :id "k3m9q2x"))
     ("two containers with one id"
      (in-context :tree (saved-tree-literal
-                        :children `((1 () "a1b2c3d4e5f6")
-                                    (1 () ,(empty-tree-literal "p7w4n8d"))))))
+                        :children (list (saved-child-literal "a1b2c3d4e5f6")
+                                        (saved-child-literal
+                                         (empty-tree-literal "p7w4n8d"))))))
     ("two containers with one id in two contexts"
      (body-literal :contexts (list (context-literal)
                                    (other-context
@@ -818,8 +842,10 @@ text names ran, even with *READ-EVAL* true outside the codec."
   (let* ((state (saved-state-of
                  :contexts (list (context-literal
                                   :tree (saved-tree-literal
-                                         :children `((1 () "a1b2c3d4e5f6")
-                                                     (1 () ,(empty-tree-literal "h5t2v6c")))))
+                                         :children (list
+                                                    (saved-child-literal "a1b2c3d4e5f6")
+                                                    (saved-child-literal
+                                                     (empty-tree-literal "h5t2v6c")))))
                                  (other-context))
                  :windows (list (window-literal)
                                 (floating-window-literal))))
@@ -897,8 +923,10 @@ text names ran, even with *READ-EVAL* true outside the codec."
   (let ((*rules* '(overlay))
         (windows '(("a" . a) ("b" . b))))
     (flet ((rebuilt (rule)
-             (tree-from-saved (saved-tree-literal :id "p7w4n8d" :rule rule
-                                                  :children '((1 () "a") (1 () "b")))
+             (tree-from-saved (saved-tree-literal
+                               :id "p7w4n8d" :rule rule
+                               :children (list (saved-child-literal "a")
+                                               (saved-child-literal "b")))
                               #'resolve-saved-rule (window-resolver windows))))
       (loop for (description rule) in '(("a missing package" ("NO-SUCH-PACKAGE" "SHARE-H"))
                                         ("a missing symbol" ("ORRERY.MODEL" "NO-SUCH-RULE")))
@@ -921,7 +949,7 @@ text names ran, even with *READ-EVAL* true outside the codec."
   ;; the control for the fallback: the default is not what a resolved rule gets
   (let ((*rules* '(overlay)))
     (multiple-value-bind (tree notes changed-p)
-        (tree-from-saved (saved-tree-form '(1 () "a"))
+        (tree-from-saved (saved-tree-form (saved-child-literal "a"))
                          #'resolve-saved-rule (window-resolver '(("a" . a))))
       (is (eq 'master-stack (container-rule tree)))
       (is (null notes))
@@ -930,7 +958,9 @@ text names ran, even with *READ-EVAL* true outside the codec."
 (test a-leaf-that-resolves-to-no-window-is-dropped-and-the-rest-stands
   (let ((windows '(("a" . a) ("b" . b))))
     (multiple-value-bind (tree notes changed-p)
-        (tree-from-saved (saved-tree-form '(1 () "a") '(1 () "unknown") '(1 () "b"))
+        (tree-from-saved (saved-tree-form (saved-child-literal "a")
+                                          (saved-child-literal "unknown")
+                                          (saved-child-literal "b"))
                          #'resolve-saved-rule (window-resolver windows))
       (is-tree '(master-stack () a b) tree)
       (is-true changed-p)
@@ -938,10 +968,15 @@ text names ran, even with *READ-EVAL* true outside the codec."
 
 (test a-gone-leaf-is-dropped-and-the-rest-stands
   (multiple-value-bind (tree notes changed-p)
-      (tree-from-saved (saved-tree-form '(1 () "a") '(1 () :gone)
-                                        `(2 () ,(saved-tree-literal
-                                                 :id "h5t2v6c"
-                                                 :children '((1 () :gone) (1 () "b")))))
+      (tree-from-saved (saved-tree-form
+                        (saved-child-literal "a")
+                        (saved-child-literal :gone)
+                        (saved-child-literal
+                         (saved-tree-literal
+                          :id "h5t2v6c"
+                          :children (list (saved-child-literal :gone)
+                                          (saved-child-literal "b")))
+                         :weight 2))
                        #'resolve-saved-rule (window-resolver '(("a" . a) ("b" . b))))
     (is-tree '(master-stack () a ((master-stack () b) 2)) tree)
     (is-true changed-p)
@@ -949,7 +984,10 @@ text names ran, even with *READ-EVAL* true outside the codec."
 
 (test a-tree-whose-leaves-all-resolve-reports-no-change
   (multiple-value-bind (tree notes changed-p)
-      (tree-from-saved (saved-tree-form '(1 () "a") '(2 (:maximized :on) "b"))
+      (tree-from-saved (saved-tree-form
+                        (saved-child-literal "a")
+                        (saved-child-literal "b" :weight 2
+                                             :marks '(:maximized :on)))
                        #'resolve-saved-rule (window-resolver '(("a" . a) ("b" . b))))
     (is (equal '(master-stack () a (b 2)) (tree-form tree)))
     (is (equal '(:maximized :on) (child-marks (second (container-children tree)))))
@@ -976,10 +1014,12 @@ text names ran, even with *READ-EVAL* true outside the codec."
   ;; only when the rebuild reports a change
   (multiple-value-bind (tree notes changed-p)
       (tree-from-saved
-       (saved-tree-form '(1 () "a")
-                        `(1 () ,(saved-tree-literal
-                                 :id "h5t2v6c" :rule '("ORRERY.MODEL" "SHARE-H")
-                                 :children '((1 () "b")))))
+       (saved-tree-form
+        (saved-child-literal "a")
+        (saved-child-literal
+         (saved-tree-literal
+          :id "h5t2v6c" :rule '("ORRERY.MODEL" "SHARE-H")
+          :children (list (saved-child-literal "b")))))
        #'resolve-saved-rule (window-resolver '(("a" . a) ("b" . b))))
     (is-tree '(master-stack () a (share-h () b)) tree)
     (is (null notes))

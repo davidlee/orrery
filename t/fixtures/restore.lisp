@@ -22,18 +22,22 @@ applied."
                           :id (saved-id-named name)
                           overrides))
 
-(defun entries-named (&rest items)
-  "Saved children or floating entries, one per item at weight 1 without marks:
-an item is a window's name or a saved container."
+(defun children-named (&rest items)
+  "Saved tree children, one per item at weight 1 without marks: an item is a
+window's name or a saved container."
   (mapcar (lambda (item)
-            (list 1 '() (if (stringp item) (identifier-named item) item)))
+            (saved-child-literal (if (stringp item) (identifier-named item) item)))
           items))
+
+(defun entries-named (&rest names)
+  "Saved floating entries, one per window name at weight 1 without marks."
+  (mapcar (lambda (name) (list 1 '() (identifier-named name))) names))
 
 (defun container-literal (id items &key (rule '("ORRERY.MODEL" "SHARE-H")) params)
   "A saved container ID of RULE, a saved rule, holding ITEMS (see
-ENTRIES-NAMED)."
+CHILDREN-NAMED)."
   (saved-tree-literal :id id :rule rule :params params
-                      :children (apply #'entries-named items)))
+                      :children (apply #'children-named items)))
 
 (defun focus-literal (&rest pairs)
   "A saved focus: each of PAIRS, (context-id . window name), as the file holds
