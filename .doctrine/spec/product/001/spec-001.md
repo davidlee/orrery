@@ -33,7 +33,7 @@ In scope (this spec's requirements):
 - Arrangement as a tree of containers per context and output, built by
   layouts or by hand. Container layouts: master-stack (side or centre),
   monocle, columns, grid 2x2, scrolling. Floating windows; fullscreen;
-  scratchpads.
+  scratchpads; pinned windows, shown in every context.
 - Key bindings, pointer move/resize of floating windows, spawning programs.
 - Binding modes: a key can enter a keymap as a mode, which ends by its exit
   rule (one-shot, sticky, or on release of held modifiers) or by a cancel
@@ -58,7 +58,6 @@ Later (not required for v1; candidates for revision of this spec):
 - Animations, an overview.
 - Stacked containers: one window shown, with a title bar per window in a
   list. Needs WM-drawn title bars (§8 OQ-9).
-- Pinned windows: a window shown in every context. See §8 OQ-10.
 - Empty containers that persist without a window.
 
 Out of scope:
@@ -189,9 +188,10 @@ remains reachable (invariant) and is reported to the user.
 were only in it become orphans: hidden, still running, and brought back by
 `attach-orphans`. orrery logs how many it orphaned (DEC-098).
 
-**Scratchpad toggle.** If the named scratchpad's window is visible, it hides;
-if hidden, it shows over the current context; if absent, its command is
-spawned and the window is shown when it appears.
+**Scratchpad toggle.** If the named scratchpad is shown, it hides; if hidden,
+its windows show over the current context, in place of any other shown
+scratchpad; if it has no window, its command is spawned and the window is
+shown when it appears.
 
 **Pointer.** A click focuses the window under the pointer. Super plus
 right-drag moves the grabbed window's nearest edges, and the layout follows the
@@ -276,6 +276,11 @@ waited for.
 - **OQ-4: Scratchpad scope.** Is a scratchpad global (one window across
   contexts) or per context? umbriel's are global; affects the scratchpad
   requirement's acceptance.
+  **Resolved 2026-12-15 (SL-030; DEC-279, DEC-282), REV-036:** global. A
+  scratchpad (a *pad* in the code) is a named context outside the sequence
+  and may hold several windows. One slot shows at most one pad, over whichever
+  context is current; showing another pad replaces it. Per-context pads were
+  not built. More than one output: IMP-004.
 - **OQ-5: Grid with more than four windows.** Extra windows overflow how:
   a fifth row, a stack, or hidden behind a reachable indicator?
 - **OQ-6: External control form.** QUE-002 (eval socket vs command protocol
@@ -298,5 +303,5 @@ waited for.
   context; so does a global scratchpad (OQ-4). One mechanism or two?
   **Resolved 2026-12-11 (user, DEC-252; delivered by SL-029):** one. A pinned
   window is a window of the pinned context, a context stored outside the
-  sequence and drawn above the current one. A scratchpad will be the same kind
-  of context (IMP-114). OQ-4's global-or-per-context question stays open.
+  sequence and drawn above the current one. A scratchpad is the same kind of
+  context (DEC-252; delivered by SL-030). OQ-4 is resolved.
