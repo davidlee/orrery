@@ -1,7 +1,7 @@
 id = 32
 slug = "persist-shown-pad"
 title = "Persist the shown pad: the pad slot and its flag survive a restart"
-status = "started"
+status = "reconcile"
 created = "2026-12-14"
 updated = "2026-12-15"
 tags = []

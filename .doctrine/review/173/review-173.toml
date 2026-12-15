@@ -232,7 +232,7 @@ note = "Verified aligned; my original decodable-file premise was incorrect. save
 
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Reconcile list omits the requirements that still specify base-only keyboard restore"
 detail = """
@@ -270,6 +270,11 @@ route = "review"
 response = """
 Correct. The REQ-054 entry now states both conditions (the keyboard was in the pad, and a window the pad owns came back with a saved focus entry) and the fallback to the current context's cell in every other case. That matches DEC-296 and the keyboard table.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the SL-032 auditor, not the original raiser: design.md's REQ-054 entry states both conditions and the fallback to the current context's cell, and matches DEC-296 and the keyboard table."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

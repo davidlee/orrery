@@ -66,14 +66,21 @@ failures, lint 0 warnings; `just integration` 1144 checks, 0 failures; `just per
 all pass. Integration took 88.7 s against its 75 s budget; it took 87.9 s before this
 slice (CHR-028, already open). No code review of the phase was run.
 
+## Audit (2026-12-15)
+
+RV-174: no defect in behaviour. Promoted to `main` and `stable` at `8dabf908` before the
+audit; the user restarted onto it with a converted file and all 21 contexts came back
+(CHR-041). One test-message fix followed, `ef02efa4`. What reconcile owes is
+in RV-174 § Reconciliation Brief.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-15 · PHASE-01 completed, before audit · 38b74ddb
+fresh-as-of: 2026-12-15 · audit concluded, before reconcile · ef02efa4
 
 ### Produced
 
-DEC-290, DEC-291, DEC-295, DEC-296; RV-173; CHR-041 (filed at inq-1); code `b4da4229`,
-`e3ec812a`, `38b74ddb`
+DEC-290, DEC-291, DEC-295, DEC-296; RV-173, RV-174; CHR-041 (resolved); code `b4da4229`,
+`e3ec812a`, `38b74ddb`, `ef02efa4`
 
 ### Learned
 
@@ -82,4 +89,4 @@ its focus while no orrery runs)
 
 ### Open
 
-RV-173 F-8 (answered, awaiting the raiser); CHR-041 (before the user reloads)
+RV-174 § Reconciliation Brief (for `/reconcile`)

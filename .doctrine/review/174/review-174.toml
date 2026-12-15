@@ -1,0 +1,143 @@
+id    = 174
+slug  = "audit-of-sl-032-the-shown-pad-survives-a-restart"
+title = "audit of SL-032: the shown pad survives a restart"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Read ccb073b7..38b74ddb in full, source and tests, against design.md, plan EX-1 to EX-12, DEC-290/291/295/296 and the specs owed changes. Reran the gate and just perturb; integration passed in the promotion at 8dabf908. Negative controls taken from the implementer's record, not rerun."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-032"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Governance owed: the specs and requirements still describe format 3 and a restore that clears the pad"
+detail = """
+Expected: accepted specs describe what the code does. Observed at 8dabf908:
+- SPEC-004 says the pad slot and flag are not saved, the format is 3, install step 2 clears the pad, and its SPEC-003 interaction note says the same. Its malformed and repaired lists have no :pad case, and its open question "The shown pad" is settled.
+- REQ-054's third criterion says the keyboard always starts in the current context's cell.
+- REQ-055 has no criterion for a :pad id that names no restored pad.
+- SPEC-003 says restore resets the pad fields.
+- SPEC-006's reader and writer tables lack seat-stored-cell and its setf.
+- DEC-285 and DEC-261 lack the note that SL-032 changed what they state.
+Design § Governance owed at reconcile lists all of these, so this is planned work, not drift.
+"""
+disposition = "design-wrong"
+response = """
+Canon is behind the code, as the design planned. Every item is in the Reconciliation Brief of RV-174, under Governance/spec.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Canon is behind the code, as the design planned. Every item is in the Reconciliation Brief of RV-174, under Governance/spec.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "design.md § Code impact and § Fixtures do not name everything the phase changed"
+detail = """
+Expected: the design lists the files and fixtures changed. Observed: t/pads.lisp and t/fixtures/wm.lisp also changed, because the test helper stored-active-cell read the slot the new seat-stored-cell reads and was retired (agreed with the user before the phase; selectors added, conformance clean). A third hand-written body, the "no focus" row of the-body-must-hold-each-key-once, also needed :pad nil; § Fixtures names two. Read in the diff: the t/pads.lisp change is a pure rename, with no assertion weakened.
+"""
+disposition = "design-wrong"
+response = """
+The code is right and the design's lists are short. The Reconciliation Brief of RV-174 has the design.md edit under Per-slice.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The code is right and the design's lists are short. The Reconciliation Brief of RV-174 has the design.md edit under Per-slice.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "nit"
+title = "decode-body-form checks the focus and the pad before the windows and contexts"
+detail = """
+Expected: the focus problem is reported after window and context problems, as before the slice. Observed: src/model/restart-state.lisp checks fields, focus and pad first. A file with several faults may name a different one first. Every fault still refuses the whole file, and no spec or requirement states an order.
+"""
+disposition = "aligned"
+response = """
+Checking the two flat values first removes a level of nesting. DEC-262 and REQ-055 ask that one problem refuse the whole file, and neither states which problem is named when there are several.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+Checking the two flat values first removes a level of nesting. DEC-262 and REQ-055 ask that one problem refuse the whole file, and neither states which problem is named when there are several.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "Four failure messages in t/restore.lisp still read as if no pad is ever current after a restore (EX-10)"
+detail = """
+Expected (EX-10): no test message says that a restore always leaves no pad current or shown. Observed: install-restore-keeps-every-named-pad-with-its-pin-and-windows still says "a pad is current after a restore", "a pad is shown after a restore" and "shown-pad answered a pad after a restore". They are right only because that test's file has :pad nil. The test's leading comment was corrected; the messages were not.
+"""
+disposition = "fix-now"
+response = "Fixed in ef02efa4: the three messages now say the file has no pad. The finding's title says four; there are three. Gate green after the edit (15799 checks, lint 0 warnings)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in ef02efa4: the three messages now say the file has no pad. The finding's title says four; there are three. Gate green after the edit (15799 checks, lint 0 warnings)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

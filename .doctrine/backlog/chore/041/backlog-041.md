@@ -20,3 +20,10 @@ Before the user reloads, rewrite the live file in place, best effort:
 
 One-off, by hand or a throwaway script. No migration code in src (SPEC-004:
 no migration exists).
+
+## Done (2026-12-15)
+
+A one-shot job waited for the old orrery to exit, then rewrote the file as above
+before the new build read it. The user restarted at 15:54:54. All 21 contexts came
+back, and orrery reported one saved window that did not. The build then saved in
+format 4.
