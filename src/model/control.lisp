@@ -38,16 +38,22 @@
 (defvar *serving-table* nil
   "The table the current call is served from.")
 
+(defparameter +subscribe-name+ "subscribe"
+  "The wire name reserved for a subscription.")
+
 (defun wire-name (symbol)
   "SYMBOL's name in lower case, as it appears on the wire."
   (string-downcase (symbol-name symbol)))
 
 (defun table-add-entry (table entry)
-  "TABLE with ENTRY added. Signal an error when its wire name is taken by a
-different symbol or kind."
+  "TABLE with ENTRY added. Signal an error when its wire name is reserved or
+taken by a different symbol or kind."
   (let* ((name (entry-name entry))
          (wire (wire-name name))
          (old (find-entry table wire)))
+    (when (equal wire +subscribe-name+)
+      (error "Cannot add ~A ~A: ~S is a reserved wire name."
+             (entry-kind entry) name +subscribe-name+))
     (when (and old
                (or (not (eq (entry-name old) name))
                    (not (eq (entry-kind old) (entry-kind entry)))))
@@ -137,6 +143,11 @@ its last tab-separated field."
   "A request read from the wire: command, arguments and whether it wants lines."
   command arguments lines-p)
 
+(defstruct subscription
+  "A request for the event stream: the wanted EVENTS, their names as the client
+sent them, or NIL for every event."
+  events)
+
 (defstruct request-error
   "A request that cannot be served: NAME and a human-readable MESSAGE."
   name message)
@@ -149,10 +160,10 @@ its last tab-separated field."
   "True when VALUE is a JSON array."
   (and (vectorp value) (not (stringp value))))
 
-(defun request-keys-p (object)
-  "True when every key of OBJECT is a request key."
+(defun request-keys-p (object keys)
+  "True when every key of OBJECT is one of KEYS."
   (loop for key being the hash-keys of object
-        always (member key '("cmd" "args" "lines") :test #'equal)))
+        always (member key keys :test #'equal)))
 
 (defun valid-arguments-p (arguments)
   "True when ARGUMENTS is a JSON array of strings and integers."
@@ -161,30 +172,54 @@ its last tab-separated field."
                 (or (stringp argument) (integerp argument)))
               arguments)))
 
+(defun parse-subscription-object (object)
+  "OBJECT, whose command is subscribe, as a subscription, or a :MALFORMED
+request error."
+  (unless (request-keys-p object '("cmd" "events"))
+    (return-from parse-subscription-object
+      (malformed-request "not a request object")))
+  (multiple-value-bind (events present) (gethash "events" object)
+    (when (and present
+               (not (and (json-array-p events)
+                         (plusp (length events))
+                         (every #'stringp events))))
+      (return-from parse-subscription-object
+        (malformed-request "events are not a non-empty array of strings")))
+    (make-subscription :events (and present (coerce events 'list)))))
+
+(defun parse-command-object (object command)
+  "OBJECT, whose command string is COMMAND, as a request, or a :MALFORMED
+request error."
+  (unless (request-keys-p object '("cmd" "args" "lines"))
+    (return-from parse-command-object
+      (malformed-request "not a request object")))
+  (multiple-value-bind (arguments arguments-p) (gethash "args" object)
+    (when (and arguments-p (not (valid-arguments-p arguments)))
+      (return-from parse-command-object
+        (malformed-request "arguments are not strings and integers")))
+    (multiple-value-bind (lines lines-p) (gethash "lines" object)
+      (when (and lines-p (not (or (eq lines t) (null lines))))
+        (return-from parse-command-object
+          (malformed-request "lines is not true or false")))
+      (make-request :command command
+                    :arguments (if arguments-p
+                                   (coerce arguments 'list)
+                                   '())
+                    :lines-p (eq lines t)))))
+
 (defun parse-request-object (object)
-  "OBJECT as a request, or a :MALFORMED request error."
-  (when (or (not (hash-table-p object))
-            (not (request-keys-p object)))
+  "OBJECT as a request, a subscription, or a :MALFORMED request error."
+  (unless (hash-table-p object)
     (return-from parse-request-object (malformed-request "not a request object")))
   (let ((command (gethash "cmd" object)))
     (unless (stringp command)
       (return-from parse-request-object (malformed-request "no command string")))
-    (multiple-value-bind (arguments arguments-p) (gethash "args" object)
-      (when (and arguments-p (not (valid-arguments-p arguments)))
-        (return-from parse-request-object
-          (malformed-request "arguments are not strings and integers")))
-      (multiple-value-bind (lines lines-p) (gethash "lines" object)
-        (when (and lines-p (not (or (eq lines t) (null lines))))
-          (return-from parse-request-object
-            (malformed-request "lines is not true or false")))
-        (make-request :command command
-                      :arguments (if arguments-p
-                                     (coerce arguments 'list)
-                                     '())
-                      :lines-p (eq lines t))))))
+    (if (equal command +subscribe-name+)
+        (parse-subscription-object object)
+        (parse-command-object object command))))
 
 (defun parse-request (line)
-  "LINE as a request, or a :MALFORMED request error."
+  "LINE as a request, a subscription, or a :MALFORMED request error."
   (handler-case
       (parse-request-object (com.inuoe.jzon:parse line))
     (com.inuoe.jzon:json-error () (malformed-request "malformed JSON"))))
@@ -346,21 +381,33 @@ caught."
          (loop for (key value) on plist by #'cddr
                append (list (snake-case key) (encode-plain-value value)))))
 
-(defun encode-field (type value)
-  "VALUE encoded as field TYPE."
-  (ecase type
-    ((:id :string :integer) (or value 'null))
-    (:boolean (not (null value)))
-    ((:ids :strings) (coerce (or value '()) 'vector))
-    (:objects (coerce (mapcar #'encode-object (or value '())) 'vector))
-    (:attributes (encode-attributes value))))
+(defun encode-field (type value &optional time-text)
+  "VALUE encoded as field TYPE. TIME-TEXT is a function from an instant to its
+text, which only a :TIME field needs. (:ITEM . FIELDS) is one item, or null, and
+(:ITEMS . FIELDS) an array of them."
+  (if (consp type)
+      (destructuring-bind (shape . fields) type
+        (flet ((encode (item) (encode-item fields item time-text)))
+          (ecase shape
+            (:item (if value (encode value) 'null))
+            (:items (map 'vector #'encode value)))))
+      (ecase type
+        ((:id :string :integer) (or value 'null))
+        (:time (if value (funcall time-text value) 'null))
+        (:symbol (wire-name value))
+        (:boolean (not (null value)))
+        ((:ids :strings) (coerce (or value '()) 'vector))
+        (:objects (coerce (mapcar #'encode-object (or value '())) 'vector))
+        (:attributes (encode-attributes value)))))
 
-(defun encode-item (fields item)
-  "ITEM encoded as an object of FIELDS in field order."
+(defun encode-item (fields item &optional time-text)
+  "ITEM encoded as an object of FIELDS in field order. TIME-TEXT is as in
+ENCODE-FIELD."
   (apply #'json-object
          (loop for (name type) in fields
                append (list (snake-case name)
-                            (encode-field type (field-value item name))))))
+                            (encode-field type (field-value item name)
+                                          time-text)))))
 
 (defun control-character-p (character)
   "True when CHARACTER is a control character: below 32 or 127."

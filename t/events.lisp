@@ -566,3 +566,430 @@
          (actual (change-events base new)))
     (is (equal expected actual)
         "expected ~S, got ~S" expected actual)))
+
+;;; The wire
+
+(defun field-json (name text)
+  "The JSON text of field NAME holding the already-written JSON TEXT."
+  (format nil "\"~A\":~A" name text))
+
+(defun json-object-of (&rest fields)
+  "The JSON text of an object with the already-written FIELD texts."
+  (format nil "{~{~A~^,~}}" fields))
+
+(defun json-array-of (&rest items)
+  "The JSON text of an array with the already-written ITEM texts."
+  (format nil "[~{~A~^,~}]" items))
+
+(defun json-line (name ts &rest fields)
+  "The JSON text of an event line named NAME, time text TS and FIELDS."
+  (format nil "{\"event\":\"~A\",\"ts\":\"~A\"~{,~A~}}"
+          name ts fields))
+
+(defun event-json (name &rest fields)
+  "The JSON text of event NAME with FIELDS at the shared test instant."
+  (apply #'json-line name "2026-12-15T16:41:07.312+11:00" fields))
+
+(defun context-json (id name position role)
+  "The JSON text of a context whose literal parts are NAME, POSITION and ROLE."
+  (format nil "{\"id\":\"~A\",\"name\":~A,\"position\":~A,\"role\":\"~A\"}"
+          id name position role))
+
+(defun window-json (id app-id title contexts attributes)
+  "The JSON text of a window whose literal parts are APP-ID, TITLE, CONTEXTS
+and ATTRIBUTES."
+  (format nil "{\"id\":\"~A\",\"app_id\":~A,\"title\":~A,\"contexts\":~A,\"attributes\":~A}"
+          id app-id title contexts attributes))
+
+(defun snapshot-line (snapshot &key (instant 1796629000000)
+                                 (offset-at (constantly 0)))
+  "The snapshot event line of SNAPSHOT at INSTANT with OFFSET-AT."
+  (event-line (first (change-events nil snapshot)) instant offset-at))
+
+(defun decoded-line (line)
+  "LINE decoded to a jzon value."
+  (com.inuoe.jzon:parse line))
+
+(test event-line-for-each-event
+  "Every change and stopping gives its exact line, keyed by description."
+  (let* ((base (event-snapshot))
+         (changes (event-changes base))
+         (cases (append
+                 (mapcar (lambda (change)
+                           (list (first change)
+                                 (first (change-events base (second change)))))
+                         changes)
+                 (list (list "stopping" '(:stopping)))))
+         (a-json (window-json "wa" "\"a app\"" "\"a title\"" "[\"ctxa\"]"
+                              "{\"role\":\"scratch\"}"))
+         (ctxa-json (context-json "ctxa" "\"mail\"" "2" "sequence"))
+         (ctxb-json (context-json "ctxb" "null" "1" "sequence"))
+         (expected
+           (list
+            (cons "config-loaded"
+                  (event-json "config_loaded"
+                              (field-json "config_loaded"
+                                          "\"2026-12-07T18:40:00.000+11:00\"")))
+            (cons "context-opened"
+                  (event-json "context_opened"
+                              (field-json "context"
+                                          (context-json "ctxz" "null" "4" "sequence"))))
+            (cons "context-closed"
+                  (event-json "context_closed"
+                              (field-json "context"
+                                          (context-json "ctxc" "\"web\"" "3" "sequence"))))
+            (cons "context-renamed: a name"
+                  (event-json "context_renamed"
+                              (field-json "context"
+                                          (context-json "ctxb" "\"chat\"" "1" "sequence"))))
+            (cons "context-renamed: no name"
+                  (event-json "context_renamed"
+                              (field-json "context"
+                                          (context-json "ctxa" "null" "2" "sequence"))))
+            (cons "context-renamed: case"
+                  (event-json "context_renamed"
+                              (field-json "context"
+                                          (context-json "ctxa" "\"Mail\"" "2" "sequence"))))
+            (cons "contexts-reordered"
+                  (event-json "contexts_reordered"
+                              (field-json "contexts" "[\"ctxa\",\"ctxb\",\"ctxc\"]")))
+            (cons "window-opened"
+                  (event-json "window_opened"
+                              (field-json "window"
+                                          (window-json "wq" "\"q app\"" "\"q title\""
+                                                       "[]" "{}"))))
+            (cons "window-closed"
+                  (event-json "window_closed"
+                              (field-json "window"
+                                          (window-json "wo" "\"o app\"" "\"o title\""
+                                                       "[]" "{}"))))
+            (cons "window-title"
+                  (event-json "window_title"
+                              (field-json "window"
+                                          (window-json "wa" "\"a app\"" "\"a new title\""
+                                                       "[\"ctxa\"]" "{\"role\":\"scratch\"}"))))
+            (cons "window-changed: app id"
+                  (event-json "window_changed"
+                              (field-json "window"
+                                          (window-json "wa" "\"a new app\"" "\"a title\""
+                                                       "[\"ctxa\"]" "{\"role\":\"scratch\"}"))))
+            (cons "window-changed: attributes"
+                  (event-json "window_changed"
+                              (field-json "window"
+                                          (window-json "wa" "\"a app\"" "\"a title\""
+                                                       "[\"ctxa\"]" "{\"role\":\"notes\"}"))))
+            (cons "window-attached"
+                  (event-json "window_attached"
+                              (field-json "window"
+                                          (window-json "wg" "\"g app\"" "\"g title\""
+                                                       "[\"ctxa\",\"ctxc\"]" "{}"))
+                              (field-json "context"
+                                          (context-json "ctxc" "\"web\"" "3" "sequence"))))
+            (cons "window-detached"
+                  (event-json "window_detached"
+                              (field-json "window"
+                                          (window-json "wf" "\"f app\"" "\"f title\""
+                                                       "[\"ctxa\",\"ctxd\"]" "{}"))
+                              (field-json "context" ctxb-json)))
+            (cons "layout-changed"
+                  (event-json "layout_changed"
+                              (field-json "context" ctxb-json)
+                              (field-json "containers"
+                                          "[{\"id\":\"225\",\"rule\":\"share-h\"}]")))
+            (cons "context-switched"
+                  (event-json "context_switched" (field-json "context" ctxb-json)))
+            (cons "focus: window"
+                  (event-json "focus"
+                              (field-json "window"
+                                          (window-json "wb" "\"b app\"" "\"b title\""
+                                                       "[\"ctxa\"]" "{}"))
+                              (field-json "context" ctxa-json)
+                              (field-json "layer" "false")
+                              (field-json "locked" "false")))
+            (cons "focus: no window"
+                  (event-json "focus"
+                              (field-json "window" "null")
+                              (field-json "context" ctxa-json)
+                              (field-json "layer" "false")
+                              (field-json "locked" "false")))
+            (cons "focus: context"
+                  (event-json "focus"
+                              (field-json "window" a-json)
+                              (field-json "context" ctxb-json)
+                              (field-json "layer" "false")
+                              (field-json "locked" "false")))
+            (cons "focus: no context"
+                  (event-json "focus"
+                              (field-json "window" a-json)
+                              (field-json "context" "null")
+                              (field-json "layer" "false")
+                              (field-json "locked" "false")))
+            (cons "focus: layer"
+                  (event-json "focus"
+                              (field-json "window" a-json)
+                              (field-json "context" ctxa-json)
+                              (field-json "layer" "true")
+                              (field-json "locked" "false")))
+            (cons "focus: locked"
+                  (event-json "focus"
+                              (field-json "window" a-json)
+                              (field-json "context" ctxa-json)
+                              (field-json "layer" "false")
+                              (field-json "locked" "true")))
+            (cons "stopping" (event-json "stopping")))))
+    (is (= (length cases) (length expected))
+        "~D cases but ~D expected lines" (length cases) (length expected))
+    (dolist (case cases)
+      (destructuring-bind (description event) case
+        (let ((line (cdr (assoc description expected :test #'equal))))
+          (is (not (null line)) "no expected line for ~S" description)
+          (when line
+            (let ((actual (event-line event 1797313267312 (constantly 660))))
+              (is (string= line actual)
+                  "~A: expected ~S, got ~S" description line actual))))))
+    (dolist (row *event-table*)
+      (let ((name (first row)))
+        ;; SNAPSHOT has its expected lines in the next test.
+        (is (or (eq name :snapshot)
+                (find name cases :key (lambda (case) (first (second case)))))
+            "no expected line for ~S" name)))))
+
+(test event-line-of-a-snapshot
+  "A snapshot line is exact text, with an overlay, both attribute shapes and
+a window with no title or app id; a snapshot of nothing is exact too."
+  (let* ((base (event-snapshot))
+         (windows (snapshot-windows base))
+         (snapshot
+           (snapshot-with
+            base
+            :contexts (list (event-context base "ctxa")
+                            (event-context base "ctxb")
+                            (event-context base "ctxd"))
+            :windows
+            (list (cons 'a (facts-with
+                            (cdr (assoc 'a windows))
+                            :attributes '(("role" . "scratch") ("tags" "x" "y"))))
+                  (cons 'b (facts-with (cdr (assoc 'b windows))
+                                       :title nil :app-id nil)))))
+         (a-json (window-json "wa" "\"a app\"" "\"a title\"" "[\"ctxa\"]"
+                              "{\"role\":\"scratch\",\"tags\":[\"x\",\"y\"]}"))
+         (ctxa-json (context-json "ctxa" "\"mail\"" "2" "sequence"))
+         (line (snapshot-line snapshot))
+         (expected
+           (json-line
+            "snapshot" "2026-12-07T07:36:40.000+00:00"
+            (field-json "started" "\"2026-12-07T07:36:40.000+00:00\"")
+            (field-json "restored" "true")
+            (field-json "config_loaded" "\"2026-12-07T07:38:20.000+00:00\"")
+            (field-json "contexts"
+                        (json-array-of
+                         (context-json "ctxb" "null" "1" "sequence")
+                         ctxa-json
+                         (context-json "ctxd" "null" "null" "pinned")))
+            (field-json "windows"
+                        (json-array-of
+                         a-json
+                         (window-json "wb" "null" "null" "[\"ctxa\"]" "{}")))
+            (field-json "current" ctxa-json)
+            (field-json "focus"
+                        (json-object-of
+                         (field-json "window" a-json)
+                         (field-json "context" ctxa-json)
+                         (field-json "layer" "false")
+                         (field-json "locked" "false"))))))
+    (is (string= expected line)
+        "the cut-down snapshot: expected ~S, got ~S" expected line))
+  (let* ((snapshot (snapshot-of :contexts nil :windows nil :focus nil
+                                :keyboard nil
+                                :run (run-literal :restored nil
+                                                  :config-loaded nil)))
+         (line (snapshot-line snapshot))
+         (expected
+           (json-line
+            "snapshot" "2026-12-07T07:36:40.000+00:00"
+            (field-json "started" "\"2026-12-07T07:36:40.000+00:00\"")
+            (field-json "restored" "false")
+            (field-json "config_loaded" "null")
+            (field-json "contexts" "[]")
+            (field-json "windows" "[]")
+            (field-json "current" "null")
+            (field-json "focus"
+                        (json-object-of
+                         (field-json "window" "null")
+                         (field-json "context" "null")
+                         (field-json "layer" "false")
+                         (field-json "locked" "false"))))))
+    (is (string= expected line)
+        "the snapshot of nothing: expected ~S, got ~S" expected line)))
+
+(test a-title-with-special-characters-is-one-line
+  "A title with a quote, a tab, a newline and a non-ASCII letter round-trips."
+  (let* ((title (format nil "a~Cq~C~C~C" #\" #\Tab #\Newline #\é))
+         (line (snapshot-line (with-event-window (event-snapshot) 'a :title title)))
+         (decoded (decoded-line line)))
+    (is (not (find #\Newline line)))
+    (is (not (find #\Tab line)))
+    (is (equal title
+               (field-of (array-list (gethash "windows" decoded))
+                         "wa" "title")))))
+
+(test the-window-fields-are-the-windows-querys
+  "WINDOW's fields are the windows query's, less focused, and values agree."
+  (let* ((row (assoc :window-opened *event-table*))
+         (window-fields (rest (second (assoc :window (rest row)))))
+         (query-fields (remove "focused"
+                               (entry-fields (shipped-entry "windows"))
+                               :key (lambda (field) (snake-case (first field)))
+                               :test #'string=))
+         (signature (lambda (fields)
+                      (mapcar (lambda (field)
+                                (list (snake-case (first field))
+                                      (snake-case (second field))))
+                              fields))))
+    (is (equal (funcall signature window-fields)
+               (funcall signature query-fields))
+        "the table's window fields ~S are not the query's ~S"
+        window-fields query-fields)
+    (let ((wm (query-world)))
+      (dolist (window (wm-windows wm))
+        (setf (window-identifier window)
+              (format nil "river-~A" (window-id window))))
+      (let ((window (find "a" (wm-windows wm)
+                          :key #'window-id :test #'string=)))
+        (setf (orrery.wm::window-title window) nil
+              (orrery.wm::window-attributes window) '(("role" . "notes"))))
+      (let* ((line (snapshot-line (state-snapshot wm)))
+             (decoded (decoded-line line)))
+        (let ((snapshot-windows (array-list (gethash "windows" decoded)))
+              (query-windows (served-items wm "windows"))
+              (fields (mapcar (lambda (field) (snake-case (first field)))
+                              window-fields)))
+          (is (= (length snapshot-windows) (length query-windows))
+              "snapshot has ~D windows, the query ~D"
+              (length snapshot-windows) (length query-windows))
+          (dolist (window snapshot-windows)
+            (let* ((id (item-field window "id"))
+                   (item (find id query-windows
+                               :key (lambda (item) (item-field item "id"))
+                               :test #'string=)))
+              (is (not (null item)) "no windows query item for ~S" id)
+              (when item
+                (dolist (field fields)
+                  (is (string= (encode-reply (item-field window field))
+                               (encode-reply (item-field item field)))
+                      "window ~S field ~S differs: ~S vs ~S"
+                      id field (item-field window field)
+                      (item-field item field)))))))))))
+
+(test a-position-is-the-contexts-querys
+  "A gap in the ordinals does not change a context's sequence position."
+  (let* ((wm (query-world))
+         (work (find-context wm "work")))
+    (setf (orrery.wm::context-ordinal work) 7)
+    (let ((sequence-ordinals
+            (mapcar #'orrery.wm::context-ordinal (context-sequence wm)))
+          (list-ordinals
+            (mapcar #'orrery.wm::context-ordinal (orrery.wm::wm-contexts wm))))
+      (is (some (lambda (a b) (> b (1+ a)))
+                sequence-ordinals (rest sequence-ordinals))
+          "the sequence ordinals ~S have no gap" sequence-ordinals)
+      (is (not (equal list-ordinals sequence-ordinals))
+          "the list ordinals ~S are in sequence order" list-ordinals))
+    (let* ((line (snapshot-line (state-snapshot wm)))
+           (decoded (decoded-line line))
+           (contexts (array-list (gethash "contexts" decoded)))
+           (places (lambda (items)
+                     (mapcar (lambda (item)
+                               (list (item-field item "id")
+                                     (item-field item "position")))
+                             items))))
+      (is (equal (funcall places (served-items wm "contexts"))
+                 (funcall places
+                          (remove "sequence" contexts
+                                  :key (lambda (item) (item-field item "role"))
+                                  :test-not #'string=)))))))
+
+(test focus-is-the-keyboard-not-the-history
+  "The snapshot's focus is the keyboard, not the saved history's head."
+  (let* ((snapshot (snapshot-with (event-snapshot)
+                                  :focus '(("ctxb" . e))
+                                  :keyboard (keyboard-literal :window 'a
+                                                              :context "ctxa")))
+         (keyboard (snapshot-keyboard snapshot))
+         (history-head (first (snapshot-focus snapshot))))
+    (is (eq 'a (getf keyboard :window)))
+    (is (not (eq (getf keyboard :window) (cdr history-head)))
+        "the history head ~S is the keyboard window" history-head)
+    (is (not (equal (getf keyboard :context) (car history-head)))
+        "the history head ~S is in the keyboard context" history-head)
+    (let* ((decoded (decoded-line (snapshot-line snapshot)))
+           (focus (gethash "focus" decoded)))
+      (is (equal "wa" (item-field (item-field focus "window") "id")))
+      (is (equal "ctxa" (item-field (item-field focus "context") "id"))))))
+
+(test a-time-is-local-with-its-offset
+  "Time text is local wall time with its offset, to the millisecond."
+  (dolist (case '((1797313267312 660 "2026-12-15T16:41:07.312+11:00")
+                  (1797313267312 330 "2026-12-15T11:11:07.312+05:30")
+                  (1797313267312 -180 "2026-12-15T02:41:07.312-03:00")
+                  (1797313267312 -210 "2026-12-15T02:11:07.312-03:30")
+                  (1797313267312 0 "2026-12-15T05:41:07.312+00:00")
+                  (1797313267007 0 "2026-12-15T05:41:07.007+00:00")
+                  (1797313267999 0 "2026-12-15T05:41:07.999+00:00")
+                  (1 -180 "1969-12-31T21:00:00.001-03:00")
+                  (1798759800000 120 "2027-01-01T01:30:00.000+02:00")
+                  (1798763400000 -120 "2026-12-31T22:30:00.000-02:00")
+                  (1835438400000 0 "2028-02-29T12:00:00.000+00:00")))
+    (destructuring-bind (instant offset expected) case
+      (let ((actual (time-text instant offset)))
+        (is (string= expected actual)
+            "~D at ~D: expected ~S, got ~S"
+            instant offset expected actual)))))
+
+(test each-time-in-a-line-has-its-own-offset
+  "The ts, started and config_loaded times each use the offset of their instant."
+  (let* ((snapshot (snapshot-of :contexts nil :windows nil :focus nil
+                                :keyboard nil :run (run-literal)))
+         (offset-at (lambda (instant)
+                      (cond ((= instant 1797313267312) 660)
+                            ((= instant 1796629000000) -180)
+                            ((= instant 1796629100000) 330)
+                            (t (error "unexpected instant ~S" instant)))))
+         (line (snapshot-line snapshot
+                              :instant 1797313267312
+                              :offset-at offset-at))
+         (expected
+           (json-line
+            "snapshot" "2026-12-15T16:41:07.312+11:00"
+            (field-json "started" "\"2026-12-07T04:36:40.000-03:00\"")
+            (field-json "restored" "true")
+            (field-json "config_loaded" "\"2026-12-07T13:08:20.000+05:30\"")
+            (field-json "contexts" "[]")
+            (field-json "windows" "[]")
+            (field-json "current" "null")
+            (field-json "focus"
+                        (json-object-of
+                         (field-json "window" "null")
+                         (field-json "context" "null")
+                         (field-json "layer" "false")
+                         (field-json "locked" "false"))))))
+    (is (string= expected line)
+        "expected ~S, got ~S" expected line)))
+
+(test the-first-unknown-event-name
+  "Unknown names are checked against the table's wire names."
+  (let ((names '("snapshot" "config_loaded" "context_opened"
+                 "context_closed" "context_renamed" "contexts_reordered"
+                 "window_opened" "window_closed" "window_title"
+                 "window_changed" "window_attached" "window_detached"
+                 "layout_changed" "context_switched" "focus" "stopping")))
+    (is (= (length *event-table*) (length names)))
+    (is (null (unknown-event nil)))
+    (dolist (name names)
+      (is (null (unknown-event (list name))) "~S is reported unknown" name))
+    (is (equal "window-title" (unknown-event (list "window-title")))
+        "a hyphenated name is not known")
+    (is (equal "Focus" (unknown-event (list "Focus")))
+        "a capitalised name is not known")
+    (is (equal "first-miss" (unknown-event '("focus" "first-miss" "second-miss")))
+        "the first unknown name was not answered")))

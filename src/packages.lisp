@@ -218,6 +218,7 @@ caller-owned memory, shared memory, and statx."))
    #:parse-context-designator #:parse-window-designator #:parse-string-argument
    #:request #:make-request #:request-p #:request-command #:request-arguments
    #:request-lines-p
+   #:subscription #:make-subscription #:subscription-p #:subscription-events
    #:request-error #:make-request-error #:request-error-p #:request-error-name
    #:request-error-message
    #:call #:make-call #:call-p #:call-entry #:call-arguments #:call-lines-p
@@ -267,7 +268,7 @@ caller-owned memory, shared memory, and statx."))
    #:tree-from-saved #:floating-from-saved #:snapshot-equal
    #:same-saved-state-p
    ;; events
-   #:*event-table* #:change-events)
+   #:*event-table* #:change-events #:event-line #:time-text #:unknown-event)
   (:documentation "L1: pure data and functions. No protocol, no threads but the
 mailbox and gate locks."))
 

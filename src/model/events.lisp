@@ -1,6 +1,7 @@
-;;;; Events: the vocabulary and the change events of two snapshots. Pure:
-;;;; CHANGE-EVENTS runs on a subscriber's thread and reads only the two
-;;;; immutable snapshots. See design § From two snapshots to events.
+;;;; Events: the vocabulary, the change events of two snapshots, and the lines
+;;;; of the event stream. Pure: CHANGE-EVENTS runs on a subscriber's thread and
+;;;; reads only the two immutable snapshots. See design § From two snapshots to
+;;;; events, § The wire.
 
 (in-package #:orrery.model)
 
@@ -340,3 +341,41 @@ name and a plist of facts; with NIL OLD, one snapshot event."
        (context-events :context-closed old (contexts-only-in old new))
        (context-switched-events old new)
        (focus-events old new))))
+
+;;; The wire
+
+(defparameter +unix-epoch+ (encode-universal-time 0 0 0 1 1 1970 0)
+  "The Unix epoch as a universal time.")
+
+(defun time-text (instant offset)
+  "INSTANT, milliseconds since the Unix epoch, as the local time at OFFSET, whole
+minutes east of UTC, with that offset: 2026-12-15T16:41:07.312+11:00."
+  (multiple-value-bind (seconds milliseconds)
+      (floor (+ instant (* offset 60 1000)) 1000)
+    (multiple-value-bind (second minute hour day month year)
+        (decode-universal-time (+ seconds +unix-epoch+) 0)
+      (multiple-value-bind (offset-hours offset-minutes) (floor (abs offset) 60)
+        (format nil "~4,'0D-~2,'0D-~2,'0DT~2,'0D:~2,'0D:~2,'0D.~3,'0D~C~2,'0D:~2,'0D"
+                year month day hour minute second milliseconds
+                (if (minusp offset) #\- #\+) offset-hours offset-minutes)))))
+
+(defun event-line (event instant offset-at)
+  "EVENT, as CHANGE-EVENTS gives it, as one line of JSON without a newline: its
+name, INSTANT as its ts, then the fields of its row in the table. OFFSET-AT is a
+function from an instant to its offset (see TIME-TEXT): each time in the line has
+its own, since a clock change can lie between two of them."
+  (destructuring-bind (name . facts) event
+    (encode-reply
+     (encode-item (list* '(:event :string) '(:ts :time)
+                         (rest (assoc name *event-table*)))
+                  (list* :event (snake-case name) :ts instant facts)
+                  (lambda (time)
+                    (time-text time (funcall offset-at time)))))))
+
+(defun event-names ()
+  "The name of each event of the table, as it is on the wire."
+  (mapcar (lambda (row) (snake-case (first row))) *event-table*))
+
+(defun unknown-event (names)
+  "The first of NAMES, strings, that is no event's name on the wire, or NIL."
+  (first (only-in names (event-names))))

@@ -116,6 +116,21 @@
     (is (eq new (find-entry second "ctl-redo")))
     (is (eq old (find-entry first "ctl-redo")))))
 
+(test subscribe-is-a-reserved-name
+  "No entry, command or query, of any symbol package, may take subscribe."
+  (dolist (kind '(:command :query))
+    (dolist (name (list 'subscribe :subscribe (make-symbol "subscribe")))
+      (let ((entry (make-entry :name name :kind kind :function #'identity)))
+        (signals error (table-add-entry (make-table) entry))
+        (signals error (table-add-entry (control-table) entry)))))
+  (is (eq 'subscribed
+          (entry-name (find-entry
+                       (table-add-entry
+                        (make-table)
+                        (make-entry :name 'subscribed :kind :command
+                                    :function #'identity))
+                       "subscribed")))))
+
 (test adding-a-type-gives-a-new-table-and-replaces-a-type-of-the-same-name
   (let* ((old-type (make-parameter-type 'ctl-type #'identity))
          (new-type (make-parameter-type 'ctl-type #'list))
@@ -215,6 +230,56 @@
       (is (request-error-named-p :malformed result) "~S gave ~S" line result)
       (when (request-error-p result)
         (is (stringp (request-error-message result)))))))
+
+(test a-subscription-names-the-events-it-wants
+  "A subscription keeps the event names in the order sent, or NIL for all."
+  (let ((wanted (parse-request
+                 "{\"cmd\":\"subscribe\",\"events\":[\"focus\",\"context_opened\"]}")))
+    (is (subscription-p wanted) "~S is not a subscription" wanted)
+    (when (subscription-p wanted)
+      (is (not (request-p wanted)))
+      (is (equal '("focus" "context_opened")
+                 (subscription-events wanted)))))
+  ;; one name, and a string that names no event: both are subscriptions
+  (dolist (name '("focus" ""))
+    (is (equal (list name)
+               (subscription-events
+                (parse-request
+                 (format nil "{\"cmd\":\"subscribe\",\"events\":[\"~A\"]}" name))))))
+  (is (request-p (parse-request "{\"cmd\":\"Subscribe\"}")))
+  (let ((all (parse-request "{\"cmd\":\"subscribe\"}")))
+    (is (subscription-p all) "~S is not a subscription" all)
+    (when (subscription-p all)
+      (is (null (subscription-events all))))))
+
+(test each-malformed-subscription-is-malformed
+  "Events must be a non-empty array of strings, and no other key is allowed."
+  (dolist (line '("{\"cmd\":\"subscribe\",\"events\":\"focus\"}"
+                  "{\"cmd\":\"subscribe\",\"events\":null}"
+                  "{\"cmd\":\"subscribe\",\"events\":1}"
+                  "{\"cmd\":\"subscribe\",\"events\":true}"
+                  "{\"cmd\":\"subscribe\",\"events\":false}"
+                  "{\"cmd\":\"subscribe\",\"events\":{}}"
+                  "{\"cmd\":\"subscribe\",\"events\":[]}"
+                  "{\"cmd\":\"subscribe\",\"events\":[1]}"
+                  "{\"cmd\":\"subscribe\",\"events\":[\"focus\",1]}"
+                  "{\"cmd\":\"subscribe\",\"events\":[\"focus\",null]}"
+                  "{\"cmd\":\"subscribe\",\"events\":[\"focus\",false]}"
+                  "{\"cmd\":\"subscribe\",\"EVENTS\":[\"focus\"]}"
+                  "{\"cmd\":\"subscribe\",\"args\":[]}"
+                  "{\"cmd\":\"subscribe\",\"lines\":false}"
+                  "{\"cmd\":\"subscribe\",\"bogus\":1}"))
+    (let ((result (parse-request line)))
+      (is (request-error-named-p :malformed result) "~S gave ~S" line result)
+      (when (request-error-p result)
+        (is (stringp (request-error-message result)))))))
+
+(test events-on-another-command-is-malformed
+  "An events key is malformed on any command but subscribe."
+  (dolist (line '("{\"cmd\":\"ctl-probe\",\"events\":[\"focus\"]}"
+                  "{\"cmd\":\"no-such-command\",\"events\":[]}"))
+    (let ((result (parse-request line)))
+      (is (request-error-named-p :malformed result) "~S gave ~S" line result))))
 
 ;;; validate-request
 
@@ -402,6 +467,21 @@
 (test encode-item-writes-the-bare-id
   (let ((json (encode-reply (encode-item '((id :id)) '(:id "w1")))))
     (is (string= "{\"id\":\"w1\"}" json))))
+
+(test encode-item-encodes-items-within-items
+  "A nested item, a list of them and the times in both use one function of time."
+  (let ((fields '((one (:item (at :time))) (none (:item (at :time)))
+                  (many (:items (at :time) (rule :symbol)))))
+        (item '(:one (:at 1) :none nil
+                :many ((:at 0 :rule share-h) (:at nil :rule :pad)))))
+    (is (string= (concatenate
+                  'string
+                  "{\"one\":{\"at\":\"t1\"},\"none\":null,"
+                  "\"many\":[{\"at\":\"t0\",\"rule\":\"share-h\"},"
+                  "{\"at\":null,\"rule\":\"pad\"}]}")
+                 (encode-reply
+                  (encode-item fields item
+                               (lambda (instant) (format nil "t~D" instant))))))))
 
 (test lines-reply-gives-the-line-fields-joined-by-tabs
   (is (string= "{\"ok\":[\"@w1\\tfoot\\t3\",\"@w2\\t\\t\"]}"
