@@ -73,7 +73,7 @@ caller-owned memory, shared memory, and statx."))
    ;; tree
    #:container #:container-id #:container-rule #:container-params
    #:container-children
-   #:child #:child-item #:child-weight #:child-marks #:tree-child
+   #:child #:child-item #:child-weight #:child-width #:child-marks #:tree-child
    #:zoom #:zoom-mark #:marks #:with-mark #:tree-set-marks #:toggled-marks
    #:tree-windows #:strip-focus-window #:inside-p #:tree-container-of
    #:find-container #:same-item-p #:item-in-tree #:stamp-ids

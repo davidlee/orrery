@@ -89,25 +89,30 @@ once. '() is no marks."
 (deftype marks () '(satisfies marks-p))
 
 (defstruct (child (:copier nil)
-                  (:constructor child (item &optional (weight 1) marks)))
-  "A membership: ITEM (a container or a window) with a positive rational WEIGHT
-and MARKS, what the user asked of this occurrence of ITEM (see MARKS-P); a
-child holding a container has none. The weight belongs to the place in the
-parent, not to the item; the marks belong to the occurrence."
+                  (:constructor child (item &optional (weight 1) marks width)))
+  "A membership: ITEM (a container or a window) with a positive rational WEIGHT,
+MARKS, what the user asked of this occurrence of ITEM (see MARKS-P), and WIDTH,
+nil or a positive rational fraction of the padded viewport, the child's explicit
+width as a column of a run-h root; nil follows the root's default. A child
+holding a container has no marks. The weight and width belong to the place in
+the parent, not to the item; the marks belong to the occurrence."
   (item nil :read-only t)
   (weight 1 :read-only t)
-  (marks '() :type marks :read-only t))
+  (marks '() :type marks :read-only t)
+  (width nil :type (or null (rational (0))) :read-only t))
 
 (defun child-with (child &key (item (child-item child))
                             (weight (child-weight child))
-                            (marks (child-marks child)))
+                            (marks (child-marks child))
+                            (width (child-width child)))
   "CHILD with the given slots replaced; CHILD itself when nothing changes.
 The one place, with CHILD, that names the child's slots."
   (if (and (eq item (child-item child))
            (eql weight (child-weight child))
-           (equal marks (child-marks child)))
+           (equal marks (child-marks child))
+           (eql width (child-width child)))
       child
-      (child item weight marks)))
+      (child item weight marks width)))
 
 (defun with-mark (marks zoom mark)
   "MARKS with ZOOM's mark set to MARK, a zoom-mark, or removed for nil; MARKS
@@ -334,9 +339,9 @@ has ID."
 (defun tree-equal-p (left right)
   "True when LEFT and RIGHT are equal tree values: the same rule, EQUAL params,
 and the same number of children in the same order, each with the same weight
-and an equal item. Containers compare recursively; any other item, a window,
-compares with EQ. Ids are not part of the value. Unlike EQ this sees that two
-edits, or two evaluations, made the same tree."
+and width and an equal item. Containers compare recursively; any other item, a
+window, compares with EQ. Ids are not part of the value. Unlike EQ this sees
+that two edits, or two evaluations, made the same tree."
   (labels ((items-equal-p (left right)
              (if (and (container-p left) (container-p right))
                  (tree-equal-p left right)
@@ -345,6 +350,7 @@ edits, or two evaluations, made the same tree."
              (and (= (length left) (length right))
                   (every (lambda (left right)
                            (and (eql (child-weight left) (child-weight right))
+                                (eql (child-width left) (child-width right))
                                 (items-equal-p (child-item left)
                                                (child-item right))))
                          left right))))

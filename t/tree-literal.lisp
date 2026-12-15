@@ -2,14 +2,17 @@
 ;;;; glance. Test infrastructure only.
 ;;;;
 ;;;;   (rule params child-form ...)       a container
-;;;;   window                             a bare child, weight 1
-;;;;   (item-form weight)                 a child with a number weight
+;;;;   window                             a bare child, weight 1, no width
+;;;;   (item-form weight)                 a child with a number weight, no width
+;;;;   (item-form weight width)           a child with a number weight and width
 ;;;;
 ;;;; A list whose second element is a number is a weighted child; any other
 ;;;; list is a container form, whose second element is the current rule's own
 ;;;; params plist. The reader stores that plist under the rule's key, the one
-;;;; place a flat plist is wrapped; an empty one stores no entry.
-;;;; Example: (master-stack (:ratio 3/5) a (b 2) ((share-v () c d) 1/2))
+;;;; place a flat plist is wrapped; an empty one stores no entry. A child with
+;;;; an explicit width prints all three elements, weight 1 included.
+;;;; Example: (master-stack (:ratio 3/5) a (b 2) ((share-v () c d) 1/2)
+;;;;                          (e 1 1/3))
 
 (in-package #:orrery/tests)
 
@@ -28,7 +31,8 @@
 
 (defun child-of (form)
   (if (weighted-form-p form)
-      (child (item-of (first form)) (second form))
+      (destructuring-bind (item weight &optional width) form
+        (child (item-of item) weight nil width))
       (child (item-of form))))
 
 (defun tree-of (form)
@@ -42,10 +46,18 @@
              (mapcar #'child-form (container-children item)))
       item))
 
+(defun child-literal (item-form weight width)
+  "The literal for a child holding ITEM-FORM with WEIGHT and WIDTH: ITEM-FORM
+bare at weight 1 without a width, (ITEM-FORM WEIGHT) without a width, else
+(ITEM-FORM WEIGHT WIDTH), weight 1 included when a width is given."
+  (cond (width (list item-form weight width))
+        ((= weight 1) item-form)
+        (t (list item-form weight))))
+
 (defun child-form (child)
-  (let ((form (item-form (child-item child)))
-        (weight (child-weight child)))
-    (if (= weight 1) form (list form weight))))
+  (child-literal (item-form (child-item child))
+                 (child-weight child)
+                 (child-width child)))
 
 (defun tree-form (tree)
   "The literal for TREE: the inverse of TREE-OF."

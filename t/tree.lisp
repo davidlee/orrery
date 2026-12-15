@@ -21,6 +21,19 @@
       (is (equal '(1 2 1/2) (mapcar #'child-weight (container-children tree))))
       (is (container-p (child-item (third (container-children tree))))))))
 
+(test the-tree-literal-reads-and-prints-a-child-width
+  (dolist (form '((outer () (a 1 1/2))
+                  (outer () ((inner () b) 2 3/4))
+                  (outer () ((inner () c) 1 5/2))))
+    (is (equal form (tree-form (tree-of form))) "~S did not round trip" form))
+  (let ((children (container-children
+                   (tree-of '(outer () a (b 2) (c 1 1/2) ((inner () d) 1 3/4))))))
+    (is (null (child-width (first children))) "a bare child has no width")
+    (is (null (child-width (second children))) "a two-element child has no width")
+    (is (eql 1/2 (child-width (third children))))
+    (is (eql 3/4 (child-width (fourth children)))
+        "a container child's width")))
+
 ;;; rule-owned params (SL-019): stored per rule, keyed by the rule's name
 
 (test rule-params-key-is-the-rules-name-as-a-keyword
@@ -104,6 +117,20 @@
     (is (eq 'a (child-item c)))
     (is (eql 1 (child-weight c))))
   (is (eql 3 (child-weight (child 'a 3)))))
+
+(test tree-equal-p-compares-child-widths
+  (is-true (tree-equal-p (tree-of '(outer () (a 1 1/2) (b 2 3/4)))
+                         (tree-of '(outer () (a 1 1/2) (b 2 3/4)))))
+  (is-false (tree-equal-p (tree-of '(outer () (a 1 1/2)))
+                          (tree-of '(outer () (a 1 3/4)))))
+  (is-false (tree-equal-p (tree-of '(outer () (a 1)))
+                          (tree-of '(outer () (a 1 1/2)))))
+  (is-false (tree-equal-p (tree-of '(outer () (a 1 1/2)))
+                          (tree-of '(outer () (a 1)))))
+  (is-true (tree-equal-p (tree-of '(outer () ((inner () a) 1 1/2)))
+                         (tree-of '(outer () ((inner () a) 1 1/2)))))
+  (is-false (tree-equal-p (tree-of '(outer () ((inner () a) 1 1/2)))
+                          (tree-of '(outer () ((inner () a) 1 3/4))))))
 
 (test a-leaf-is-any-item-that-is-not-a-container
   (is-false (container-p 'a))
@@ -1897,6 +1924,18 @@ does, whatever the key order."
     (is (eq child (child-with child)))
     (is (eq child (child-with child :item 'a :weight 2
                                     :marks (child-marks child))))))
+
+(test child-with-keeps-sets-and-clears-the-width
+  (is (null (child-width (child 'a))))
+  (is (null (child-width (child 'a 3 '(:fullscreen :on)))))
+  (let ((child (child 'a 2 nil 1/2)))
+    (is (eql 1/2 (child-width (child-with child :item 'b))))
+    (is (eql 3/4 (child-width (child-with child :width 3/4))))
+    (is (null (child-width (child-with child :width nil))))
+    (is (eq child (child-with child :width 1/2))))
+  (dolist (width '(0 -1/2 0.5))
+    ;; call indirectly so the compiler does not reject the deliberate values
+    (signals type-error (funcall (symbol-function 'child) 'a 1 nil width))))
 
 (test child-with-replaces-the-slots-it-is-given-and-keeps-the-rest
   (let* ((marks '(:maximized :on))

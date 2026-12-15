@@ -68,6 +68,11 @@ vacuous over the layout the :left-max param makes."
   "A positive rational weight, from 1/3 to 5."
   (/ (random-between 1 5) (random-between 1 3)))
 
+(defun random-width ()
+  "A random child width: nil half the time, else a positive rational from 1/5
+to 12."
+  (if (chance-p 2) nil (/ (random-between 1 12) (random-between 1 5))))
+
 (defun random-delta ()
   "An edge-move delta in [-1, 1], in steps of 1/100 or 1/10."
   (* (random-between -10 10) (alexandria:random-elt '(1/100 1/10))))
@@ -100,14 +105,14 @@ and a :margin of 0 to 64."
 
 (defun gen-tree-literal (&key (rules (rules-without-reserve)) root-rule
                           (max-depth 3) (max-children 4) (allow-empty t)
-                          (weight #'random-weight))
+                          (weight #'random-weight) (width #'random-width))
   "A generator of tree literals (see t/tree-literal.lisp): containers of RULES
 nested to MAX-DEPTH, up to MAX-CHILDREN children each, positive weights from
-the thunk WEIGHT, windows the distinct integers 0, 1, ... in order. With
-ROOT-RULE, the root container's rule is ROOT-RULE, whatever RULES say; without
-it the root draws from RULES like every container. With ALLOW-EMPTY, containers
-may have no children, so normalise has work; without it every container has at
-least one."
+the thunk WEIGHT and widths from the thunk WIDTH, windows the distinct integers
+0, 1, ... in order. With ROOT-RULE, the root container's rule is ROOT-RULE,
+whatever RULES say; without it the root draws from RULES like every container.
+With ALLOW-EMPTY, containers may have no children, so normalise has work;
+without it every container has at least one."
   (lambda ()
     (let ((next-window 0))
       (labels ((container-form (depth &optional forced-rule)
@@ -120,8 +125,9 @@ least one."
                  (let ((item (if (and (plusp depth) (chance-p 2))
                                  (container-form (1- depth))
                                  (prog1 next-window (incf next-window))))
-                       (weight (funcall weight)))
-                   (if (= weight 1) item (list item weight)))))
+                       (weight (funcall weight))
+                       (width (funcall width)))
+                   (child-literal item weight width))))
         (container-form max-depth root-rule)))))
 
 (defun random-coordinate (low high)
@@ -283,7 +289,7 @@ when it holds no window at INDEX."
                (if (consp form) (container form) (leaf form)))
              (child (form)
                (if (weighted-form-p form)
-                   (list (item (first form)) (second form))
+                   (cons (item (first form)) (rest form))
                    (item form)))
              (container (form)
                (list* (first form) (second form) (mapcar #'child (cddr form)))))
@@ -631,6 +637,37 @@ reach a centred layout (see WITH-CENTRED-REACH)."
                (once (normalise tree)))
           (is-tree (tree-form once) (normalise once))
           (is (equal (tree-windows tree) (tree-windows once))))))))
+
+(test tree-form-of-tree-of-a-random-literal-is-the-literal
+  (with-fixed-random-state
+    (for-all ((form (gen-tree-literal)))
+      (is (equal form (tree-form (tree-of form)))
+          "~S did not round trip" form))))
+
+(defun child-widths (container)
+  "The width of each child of CONTAINER, in order."
+  (mapcar #'child-width (container-children container)))
+
+(test rule-changes-and-reorders-keep-every-child-width
+  (let ((explicit 0) (above-two 0))
+    (with-fixed-random-state
+      (for-all ((form (gen-tree-literal :allow-empty nil)))
+        (let* ((start (normalise (tree-of form)))
+               (rule (container-rule start))
+               (away (if (eq rule 'share-h) 'share-v 'share-h))
+               (back (tree-set-rule (tree-set-rule start :root away) :root rule))
+               (widths (child-widths start)))
+          (when (some #'identity widths) (incf explicit))
+          (when (some (lambda (width) (and width (> width 2))) widths)
+            (incf above-two))
+          (is (tree-equal-p start back)
+              "~S cycled away and back reads ~S" (tree-form start) (tree-form back))
+          (is (equal widths (child-widths back)))
+          (is (equal (reverse widths) (child-widths (container-mirrored start))))
+          (is (equal (append (last widths) (butlast widths))
+                     (child-widths (container-rotated start :next)))))))
+    (is (plusp explicit) "no trial had an explicit root width")
+    (is (plusp above-two) "no trial had a root width above 2")))
 
 (test canonical-form-p-follows-the-definition
   (with-rules ((op) (tr :transparent-p t))
