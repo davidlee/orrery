@@ -24,7 +24,7 @@ ENTRIES."
 
 (defun ask (line provider)
   "ANSWER's reply to LINE under PROVIDER, parsed."
-  (com.inuoe.jzon:parse (answer line provider)))
+  (com.inuoe.jzon:parse (answer (parse-request line) provider)))
 
 (defun ask-table (line table)
   "ASK of LINE over a provider that always gives TABLE."
@@ -184,7 +184,7 @@ ENTRIES."
   (with-session ()
     (let ((table (table-of (make-entry :name 'not-a-list :kind :query
                                        :function (constantly 42)))))
-      (signals type-error (answer "{\"cmd\":\"not-a-list\"}" (lambda () table))))))
+      (signals type-error (answer (parse-request "{\"cmd\":\"not-a-list\"}") (lambda () table))))))
 
 (test no-wm-replies-not-running
   (let ((table (table-of (command-entry 'fine (constantly nil)))))
@@ -197,7 +197,7 @@ ENTRIES."
     (let* ((ran nil)
            (table (table-of (command-entry 'ran (lambda () (setf ran t))))))
       (is (equal "{\"ok\":null}"
-                 (answer "{\"cmd\":\"ran\",\"lines\":true}" (lambda () table))))
+                 (answer (parse-request "{\"cmd\":\"ran\",\"lines\":true}") (lambda () table))))
       (is-true ran))))
 
 (test warning-rides-an-ok-reply
@@ -582,7 +582,7 @@ and whose command FINE does nothing."
   (let* ((capacity (socket-buffer-capacity))
          (table (big-reply-table (* 2 capacity))))
     (with-session ()
-      (is (> (length (answer (request-line "socket-big-reply") (lambda () table)))
+      (is (> (length (answer (parse-request (request-line "socket-big-reply")) (lambda () table)))
              capacity)
           "the reply fits the buffers, so the test shows nothing")
       (with-control-socket (server :table table :write-deadline 0.5)
@@ -864,7 +864,7 @@ whether the command ran once the hold was released."
     (let* ((capacity (socket-buffer-capacity))
            (table (big-reply-table (* 2 capacity))))
       (with-session ()
-        (is (> (length (answer (request-line "socket-big-reply") (lambda () table)))
+        (is (> (length (answer (parse-request (request-line "socket-big-reply")) (lambda () table)))
                capacity)
             "the reply fits the buffers, so the test shows nothing")
         (with-control-socket (server :table table :write-deadline 0.5)

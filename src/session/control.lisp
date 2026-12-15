@@ -1,4 +1,4 @@
-;;;; Control: one request line in, one reply line out. ANSWER is the one place a
+;;;; Control: one request in, one reply line out. ANSWER is the one place a
 ;;;; condition from the WM thread becomes an error name, and *command-table*'s
 ;;;; provider is how a server reads the table now published. See SL-011 design
 ;;;; § The socket server → Serving.
@@ -29,16 +29,16 @@ the request is answered no-answer and the call never runs.")
   "The command table now published: *command-table*, read when called."
   *command-table*)
 
-(defun answer (line provider &key (call-timeout *call-timeout*))
-  "The reply line to LINE, one request, against the table PROVIDER returns.
-Provider is called once, and that table serves lookup, validation and the call.
+(defun answer (request provider &key (call-timeout *call-timeout*))
+  "The reply line to REQUEST, what PARSE-REQUEST answers for a request line other
+than a subscription's, against the table PROVIDER returns. Provider is called
+once, and that table serves lookup, validation and the call.
 A request that is malformed, names no command or has bad arguments is answered
 here, posting nothing to the WM thread; the rest is called on the WM thread.
 Conditions from that call each become one error name: not-running and
 no-answer, or failed for a call that signalled an error or left without
 returning. The WM thread has CALL-TIMEOUT seconds to start the call."
   (let* ((table (funcall provider))
-         (request (parse-request line))
          (call (if (request-error-p request)
                    request
                    (validate-request request table))))
@@ -263,7 +263,7 @@ octets are not UTF-8 malformed."
     (cond ((eq problem :closed))
           ((null problem)
            (write-reply-line server stream
-                             (answer line (control-server-table server)
+                             (answer (parse-request line) (control-server-table server)
                                      :call-timeout (control-server-call-timeout server))))
           (t (write-reply-line
               server stream
