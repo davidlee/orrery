@@ -115,6 +115,26 @@ intent = "design-target"
 selector = "t/fixtures/plans.lisp"
 intent = "design-target"
 
+[[selector]]
+selector = "src/model/events.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/queries.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "scripts/perturb-defaults.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/events.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/events.lisp"
+intent = "design-target"
+
 [[relation]]
 label = "governed_by"
 target = "ADR-004"

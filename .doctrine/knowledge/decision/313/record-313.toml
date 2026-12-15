@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 313
+slug = "a-group-takes-the-width-of-the-column-it-replaces"
+title = "A group takes the width of the column it replaces"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-307 keeps retained children's widths inside a new group and lets the outer child's width win when a transparent one-child container collapses. It gave the group's own child no width. Splitting a column at 2/3 then showed it at the root default, and closing the new window collapsed the group with that nil width, so the 2/3 was lost."
+choice = "The child of a newly formed group takes the width of the incumbent child it replaces, nil included, as it takes the incumbent's place. Widths of other siblings that join stay latent on their children inside the group. Wrapping a root still gives both new children nil width, and a child entering from elsewhere still starts with nil width."
+alternatives = ["Nil width for the group child, as DEC-307 was first designed: splitting or grouping a resized column resets it, and the collapse loses the width", "Sum the widths of the siblings that join, as weights are summed: a group of two columns would be as wide as both, where one column is what the user asked for"]
+rationale = "The group is the same column to the user. A split followed by a close leaves the column at the width it had."
+consequences = ["Refines DEC-307 for the group child only; collapse, exchange, reorder and entry rules stand.", "A width set on the group survives its collapse, through DEC-307's outer-width rule.", "group-children reads the incumbent child's width; the temporary container of a selection edit carries it too, and drops it when dissolved."]
+decided_by = "user"
+decided_on = "2026-12-16"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-034"

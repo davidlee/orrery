@@ -1,0 +1,74 @@
+id    = 187
+slug  = "design-review-of-sl-034"
+title = "design review of SL-034"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Two pi judgement threads over the 2026-12-16 amendments: group width through split, close, group and selection edits; layout_changed; every src and t site that reads or rebuilds a child; the tree query mark; STD-001 against DEC-221; leftover text. Two findings, both repaired and verified."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-034"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Width of a selection container that settle-run keeps is not stated"
+detail = "Raised by a pi judgement run (2026-12-16). Section 2 says the temporary container's width is dropped when it is dissolved. settle-run (src/model/direction.lisp:331) can keep that container under the run's own rule. The run entered its new parent through fresh-child, so the width is nil, not the anchor width tree-gather gave it. The design does not say so."
+disposition = "fix-now"
+route = "review"
+response = "Section 2 now says when settle-run keeps the container (a parent of another rule, and a rule that may sit below the root) and that a kept one has nil width. Section 7 adds a test of the kept case from a share container, and of a run of run-h columns, which is always dissolved."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Section 2 now says when settle-run keeps the container (a parent of another rule, and a rule that may sit below the root) and that a kept one has nil width. Section 7 adds a test of the kept case from a share container, and of a run of run-h columns, which is always dissolved."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi contested the first wording (a collapse after the move could give the kept container another width), then verified the reworded sentence against direction.lisp, builtin-rules.lisp and normalise-child."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "The tree query's width mark has no exact text"
+detail = "Raised by a pi judgement run (2026-12-16). Section 2 describes the mark 'as width and the stored fraction', which does not fix the word, the spacing or the order beside the weight mark (src/commands/queries.lisp:82)."
+disposition = "fix-now"
+response = "Section 2 gives the exact mark, two spaces, 'width', a space and the two-place decimal, after the weight mark, with an example, and says the root has none."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Section 2 gives the exact mark, two spaces, 'width', a space and the two-place decimal, after the weight mark, with an example, and says the root has none."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verified the exact text and the example against tree-weight-mark and tree-weight-text."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -40,7 +40,8 @@ against umbriel:
 ## Scope & Objectives
 
 1. **Tree model.** `child.width` (nil or a positive rational), preserved by
-   structural edits that keep the child, reset on a fresh child; equality,
+   structural edits that keep the child, reset on a fresh child; a new group
+   takes the width of the column it replaces (DEC-313); equality,
    copy/with helpers, and the width edit. The test tree literal gains a width
    form. Restart state encodes width in the child form and bumps
    `+restart-state-format+` from 4 to 5 (old files dropped, no migration).
@@ -82,8 +83,11 @@ against umbriel:
 5. **Config.** Retire `strip-width-cycle`, `*strip-widths*` and `next-width`
    from the shipped `config/commands.lisp`; keep `strip`. Point the existing
    binding at `cycle-column-width` in the shipped example. Note the user's
-   live `~/.config/orrery` copy separately. No style values or perturbation
-   rows (DEC-221).
+   live `~/.config/orrery` copy separately. No style values (DEC-221). The new
+   `*column-width-presets*` default gets a perturbation row (STD-001).
+6. **Other readers of a child.** A width edit sends `layout_changed` on the
+   event stream, as a weight edit does. The `tree` query shows explicit
+   widths.
 
 ## Non-Goals
 
@@ -107,6 +111,9 @@ against umbriel:
 - `src/model/restart-state.lisp` — format 5 child codec and all tree-child
   readers, including membership and id walks.
 - `src/commands/commands.lisp` — preset cycle command / edit helpers.
+- `src/model/events.lisp`, `src/commands/queries.lisp` — child width in change
+  events and in the `tree` query.
+- `scripts/perturb-defaults.lisp` — a row for `*column-width-presets*`.
 - `config/commands.lisp`, `config/init.lisp` — retire prototype, bind command.
 - `t/**` — tree, rule, plan/camera, resize, restart-state, commands, property
   and fixture tests; `t/tree-literal.lisp` width form.
@@ -159,6 +166,7 @@ against umbriel:
   root children.
 - SPEC-002: tree child shape, structural edits, scrolling layout, and
   keyboard and pointer resize behavior.
+- SPEC-001: the `tree` query's width mark.
 - SPEC-004: format 5, tree width validation and restore, and existing
   three-part floating entries.
 - REQ-013: record evidence that the preset command meets criterion 3.
