@@ -65,6 +65,14 @@ Kept per `quotient help leash`. Tune later briefs from these.
   negative space auditable. A `read` harvest check of 14 phase sheets against
   notes.md: 6 requests, $0.015.
 
+- **Spec coverage census, two lanes (pads, 2026-12-15).** Parallel `research`
+  runs, `requests: 45`: a governance digest (batch `doctrine show` in one
+  bash loop) and a code map (definitions, pad share per file, test counts,
+  seams). 10 requests each, about 40 s, $0.02 each. Seven spot-checked
+  citations were accurate. Asking for "pad share of each file" and "what no
+  record governs" surfaced the wider dark region. Anchor liveness and the
+  boundary call stayed with me.
+
 ## Traps
 
 - **pi's sandbox has the project's dev tools on PATH** (sbcl from the
