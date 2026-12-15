@@ -89,3 +89,31 @@ was written. All from reading the code; nothing was run.
 
 Smaller, for the same pass: the `tree` query (`src/commands/queries.lisp`)
 prints weights and would not show widths.
+
+## Implementation run
+
+Seat: `/super-orchestrator`, started 2026-12-16. Operating sketch:
+`orchestration.md`. Workspace `/home/david/dev/orrery/.worktrees/sl-034` (jj
+workspace `sl-034`), branched from `3b8c6553` (end of SL-033's PHASE-06). Every
+doctrine verb takes `-p .`.
+
+- **Host gate** (authoritative): `nix develop -c just gate`, 27 s. Baseline: unit
+  17198/17198, lint 0 warnings. `nix develop -c just integration`: 1162/1162, 97 s.
+  "Over its budget" lines are advisory. `just perturb` was not run at preflight.
+- **pi forms** (probed with `cwd` = the workspace): `implement` writes the tree and has
+  sbcl, just, shellcheck, river, foot, rg. `just test` gives 17198/17198 and
+  `just lint` 0 warnings there, so no sandbox-only failures. `judgement` is
+  read-only. Neither has nix. `jj` is on the path but cannot read this workspace.
+- **Long pi calls** move to the background and end with a notification.
+- **Env**: background tasks enabled; `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` unset;
+  session in auto mode.
+- **Other writers**: SL-033's seat in the main copy. The user has uncommitted edits
+  there to `QUOTIENT-META.md`, `flake.nix` and `src/commands/commands.lisp`.
+- **Operator inputs**: none needed.
+- **User rulings** (2026-12-16): the five charters and the one Codex checkpoint are
+  approved. Consider bringing in SL-033's finished phases between every two charters;
+  the seat does this, by rebase.
+
+## Autonomy log
+
+One line per decision: phase, what, why, tier (decided / deferred / escalated).
