@@ -1217,7 +1217,7 @@ but no more than TILE less one client row."
 
 (defun maximised-title-bar (window title tile style)
   "The title bar WINDOW shows when maximised in TILE under STYLE: as high as
-TITLE is, at the top of TILE's inset box, passive, and for the window itself
+TITLE is, at the top of TILE's inset box, and for the window itself
 rather than for the group whose title gave the height. Its bounds are the inset
 box the bar and client share. NIL when no bar would paint."
   (let* ((box (inset-tile tile style))
@@ -1266,7 +1266,7 @@ PLAN-ZOOMS after the zooms already there. OUTPUT-RECT is the whole output.
 
 A zoom hides by layer. A maximised tile hides the other tiles, every container
 entry, and every bar but the one title carved from the padded maximised tile,
-for the window and passive; every float keeps the placement the rule plan gave
+for the window; every float keeps the placement the rule plan gave
 it. A maximised float hides the other floats and keeps every tile entry,
 container entry and bar, publishing none of its own: a float draws no bar. A
 fullscreen window, of either layer, hides every other entry, every container

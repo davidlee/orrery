@@ -265,9 +265,10 @@ is a container."
   (if (container-p item) (tree-windows item) (list item)))
 
 (defun strip-focus-window (window subject owned)
-  "The window a strip's press focuses: WINDOW when OWNED holds it; else the first
-window under SUBJECT, in tree order, that OWNED holds; else WINDOW itself, the
-pin, when a higher tier covers every window under the strip."
+  "The window a press on a folded strip, a tab or a title standing for SUBJECT
+focuses: WINDOW when OWNED holds it; else the first window under SUBJECT, in
+tree order, that OWNED holds; else WINDOW itself, the pin, when a higher tier
+covers every window under SUBJECT."
   (or (and (member window owned :test #'eq) window)
       (find-if (lambda (other) (member other owned :test #'eq))
                (item-windows subject))

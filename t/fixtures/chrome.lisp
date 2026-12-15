@@ -53,13 +53,16 @@ are some."
 ;;; Strips a test presses (SL-024): river names the shell surface it hit, so a
 ;;; test makes the surface live in the WM's table and records the press.
 
+(defun a-region (&key (box '(0 0 4 4)) (window 'w) (subject window) (cell :cell))
+  "A press region over BOX on WINDOW inside SUBJECT, drawn from CELL."
+  (make-press-region :box box :window window :subject subject :cell cell))
+
 (defun a-strip-item (window subject cell &key (key (list :bar :child window)))
   "A folded strip item of WINDOW inside SUBJECT, drawn from CELL."
   (make-chrome-item :key key :origin (list :screen 0 0) :width 10 :height 10
                     :picture '()
-                    :press-regions (list (make-press-region
-                                          :box '(0 0 10 10) :window window
-                                          :subject subject :cell cell))))
+                    :press-regions (list (a-region :box '(0 0 10 10) :window window
+                                                  :subject subject :cell cell))))
 
 (defun a-live-surface (wm key role item)
   "WM's live chrome table holding a surface of ROLE showing ITEM under KEY."

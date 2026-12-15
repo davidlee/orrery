@@ -1233,8 +1233,8 @@ emit is a null attach."
 ;;; child it folds, and its press names a window inside it. The tree is an
 ;;; accordion: the focused window open with a title, a nested container folded.
 
-(defun live-strip-of-subject (subject)
-  "The live chrome-surface of the folded strip standing for SUBJECT, a window or
+(defun live-bar-of-subject (subject)
+  "The live chrome-surface of the bar that takes a press for SUBJECT, a window or
 a container, or nil."
   (in-wm (loop for chrome being the hash-values of (wm-chrome *wm*)
                for item = (chrome-surface-item chrome)
@@ -1316,7 +1316,7 @@ container's window with the container open, every bar of it fully painted."
               (is-true group "fixture: b is in a nested container")
               (is (eq :strip (bar-kind (placed-bar-bar (settled-bar-of group))))
                   "fixture: the nested container is folded")
-              (let* ((chrome (live-strip-of-subject group))
+              (let* ((chrome (live-bar-of-subject group))
                      (item (chrome-surface-item chrome))
                      (child (press-region-window
                              (first (chrome-item-press-regions item))))

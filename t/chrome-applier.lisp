@@ -443,10 +443,6 @@ record-chrome fails, a failure after the commit."
                     :width width :height height :picture '()
                     :press-regions press-regions))
 
-(defun a-region (&key (box '(0 0 4 4)) (window 'w) (subject window) (cell :cell))
-  "A press region over BOX on WINDOW inside SUBJECT, drawn from CELL."
-  (make-press-region :box box :window window :subject subject :cell cell))
-
 (defun selection-item (&key (edge :top))
   "A selection outline strip item on EDGE with an empty picture."
   (make-chrome-item :key (list :selection 0 edge) :origin (list :screen 10 20)

@@ -341,8 +341,8 @@ ordinary steps run, after LEAVE-FOR-STOP when a mailbox message has marked WM
 :REQUESTED, so no failing step can hold up the cancel. No window is adopted
 while the WM is held (see RELEASE-RESTORE). A message that unwinds
 the drain asks for one more sequence for those it left queued, unless the stop
-had already happened. PRESS-STRIPS runs right before ARRANGE, so a press
-on a strip focuses what it stands for in this sequence and the arrangement that
+had already happened. ACT-ON-PRESSES runs right before ARRANGE, so a press
+on a bar focuses what it stands for in this sequence and the arrangement that
 follows its own. SETTLE-DRAGS runs right after ARRANGE, so a drag whose
 premises an earlier step broke ends in this sequence. A request to end the
 session goes after them all, so nothing orrery sends follows it (see

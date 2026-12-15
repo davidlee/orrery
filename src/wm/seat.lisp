@@ -256,7 +256,7 @@ of its subject or moved out of the cell leaves the region stale."
 (defun press-chrome (wm seat role)
   "Act on a press river reported on ROLE for SEAT: focus, by CLICK-FOCUS, the
 window STRIP-FOCUS-WINDOW answers for the window and subject of the region
-pressed (PRESSED-REGION) among its cell's windows (OWNED-WINDOWS), so a strip
+pressed (PRESSED-REGION) among its cell's windows (OWNED-WINDOWS), so a bar
 over windows a higher tier covers opens the cell on the first of them not
 covered, and keeps its own window when every one is. A press in no region, one
 whose cell is not one of SHOWN-CELLS and one that no longer holds its window

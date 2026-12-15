@@ -1086,19 +1086,20 @@ CONTAINERS."
   ;; a plan no cell owns names no cell a press could still be current for
   (is (null (folded-strip-regions 'a :cell nil))))
 
-(defun tab-bar-item (tree &key history)
-  "The chrome item of the shared tab bar at the root of TREE, drawn from :CELL."
-  (first (bars-of (barred-plan tree :history history) :cell :cell)))
+(defun tab-bar-item (tree &rest options)
+  "The chrome item of the shared tab bar at the root of TREE, its plan made with
+OPTIONS, BARRED-PLAN's, and drawn from :CELL."
+  (first (bars-of (apply #'barred-plan tree options) :cell :cell)))
 
 (test a-tab-bar-takes-a-press-on-each-tab
-  (let* ((item (tab-bar-item '(tabbed () a (share-v () b c) d) :history '(d c)))
+  ;; a bar 1001 x 20: the tabs' edges are at 0, 333, 667 and 1001
+  (let* ((item (tab-bar-item '(tabbed () a (share-v () b c) d) :history '(d c)
+                             :area (rect 0 0 1001 600) :style (flat-parted-style)))
          (regions (chrome-item-press-regions item)))
     (is (equal '(a c d) (mapcar #'press-region-window regions))
         "a container's tab names the window its label does")
     (is (container-p (press-region-subject (second regions))))
-    (is (equal (loop for (start . end) in (orrery.model::tab-spans
-                                           (chrome-item-width item) 3)
-                     collect (list start 0 (- end start) (chrome-item-height item)))
+    (is (equal '((0 0 333 20) (333 0 334 20) (667 0 334 20))
                (mapcar #'press-region-box regions))
         "the regions are the tabs as drawn")))
 
@@ -1106,6 +1107,13 @@ CONTAINERS."
   (is (equal '(a) (mapcar #'press-region-window
                           (chrome-item-press-regions
                            (tab-bar-item '(tabbed () a (share-v ()))))))))
+
+(test a-tab-with-no-column-takes-no-press
+  ;; two tabs on a bar one column wide: the first tab spans none
+  (is (equal '(b) (mapcar #'press-region-window
+                          (chrome-item-press-regions
+                           (tab-bar-item '(tabbed () a b) :area (rect 0 0 1 600)
+                                         :style (flat-parted-style)))))))
 
 (test a-title-takes-a-press-on-the-window-it-captions
   ;; a window's title, then a container's, over its whole box
@@ -2014,34 +2022,38 @@ press in PRESS-REGIONS."
                                     ((:fill 0 0 10 4 #xff0000ff)))))
                           (chrome-operations (list live) (list desired)))))
 
-(defun strip-region (cell)
-  "A press region over a sample item's box on the window a, drawn from CELL."
-  (make-press-region :box '(0 0 10 4) :window 'a :subject 'a :cell cell))
-
 (test a-changed-press-is-content-the-surface-must-draw
   ;; the same picture, the same place, a different cell: the region the old
   ;; surface carries no longer answers the press, so the surface draws
   (let* ((live (sample-item '(:bar :child a)
-                            :press-regions (list (strip-region :before))))
+                            :press-regions (list (a-region :cell :before))))
          (desired (sample-item '(:bar :child a)
-                               :press-regions (list (strip-region :now)))))
+                               :press-regions (list (a-region :cell :now)))))
     (is-chrome-operations `((:draw ,(chrome-item-form desired)))
                           (chrome-operations (list live) (list desired)))))
 
 (test a-gained-or-lost-press-region-is-content-the-surface-must-draw
-  (let ((one (sample-item '(:bar 0) :press-regions (list (strip-region :now))))
-        (two (sample-item '(:bar 0) :press-regions (list (strip-region :now)
-                                                         (strip-region :now)))))
+  (let ((one (sample-item '(:bar 0) :press-regions (list (a-region :cell :now))))
+        (two (sample-item '(:bar 0) :press-regions (list (a-region :cell :now)
+                                                         (a-region :cell :now)))))
     (loop for (live desired) in (list (list one two) (list two one))
           do (is-chrome-operations `((:draw ,(chrome-item-form desired)))
                                    (chrome-operations (list live) (list desired))))))
 
+(test a-press-region-that-moves-within-its-item-is-content-the-surface-must-draw
+  (let ((live (sample-item '(:bar 0)
+                           :press-regions (list (a-region :box '(0 0 4 4)))))
+        (desired (sample-item '(:bar 0)
+                              :press-regions (list (a-region :box '(4 0 4 4))))))
+    (is-chrome-operations `((:draw ,(chrome-item-form desired)))
+                          (chrome-operations (list live) (list desired)))))
+
 (test an-unchanged-press-on-a-moved-surface-is-still-a-move
   ;; equal regions, built apart, at another place: a move, and the region stays
   (let* ((live (sample-item '(:bar :child a) :origin (list :screen 0 0)
-                            :press-regions (list (strip-region :now))))
+                            :press-regions (list (a-region :cell :now))))
          (desired (sample-item '(:bar :child a) :origin (list :screen 7 9)
-                               :press-regions (list (strip-region :now)))))
+                               :press-regions (list (a-region :cell :now)))))
     (is-chrome-operations `((:move ,(chrome-item-form desired)))
                           (chrome-operations (list live) (list desired)))))
 

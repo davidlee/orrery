@@ -295,9 +295,8 @@ get_decoration_above or get_decoration_below. The role goes into its slot."
 (a shadow strip) a decoration below its window; a :screen item (a ring strip, a
 tab bar, a folded strip, a selection outline strip) a shell surface with a node,
 and, for the pad dim when both viewport protocols are bound, a wp_viewport. The
-last two get the input region their item asks for, set before the surface's
-first commit: empty but for a folded strip, which takes a press. Each object
-goes into its slot as it is made."
+last two get the input region their item asks for (APPLY-INPUT-REGION), set
+before the surface's first commit. Each object goes into its slot as it is made."
   (let ((surface (chrome-surface-surface chrome-surface)))
     (ecase (first origin)
       (:window-below
