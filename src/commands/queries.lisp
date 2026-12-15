@@ -83,10 +83,9 @@ with ARGUMENTS."
   (format nil "~v@t~?" (* 2 depth) control arguments))
 
 (defun tree-weight-text (weight)
-  "WEIGHT as a decimal to two places, without trailing zeros: 1/2 reads
-\"0.5\", 1/3 \"0.33\", 3/2 \"1.5\", 2 \"2\"."
-  (let ((text (string-right-trim ".0" (format nil "~,2f" weight))))
-    (if (plusp (length text)) text "0")))
+  "WEIGHT as a decimal to two places, without trailing zeros after the point:
+1/2 reads \"0.5\", 1/3 \"0.33\", 3/2 \"1.5\", 2 \"2\", 10 \"10\"."
+  (string-right-trim "." (string-right-trim "0" (format nil "~,2f" weight))))
 
 (defun tree-weight-mark (weight)
   "The weight marker a tree line carries: empty at WEIGHT 1, the default."

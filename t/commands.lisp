@@ -2530,6 +2530,15 @@ context's otherwise."
                  "     editor  \"c\"  @c")
                (rest lines)))))
 
+(test a-tree-line-prints-a-weight-to-two-places-without-trailing-zeros
+  ;; ISS-042: a whole number keeps its own zeros
+  (loop for (weight text) in '((10 "×10") (20 "×20") (100 "×100") (1/2 "×0.5")
+                               (5/2 "×2.5") (1/3 "×0.33") (1/1000 "×0"))
+        for line = (third (tree-query-lines
+                           (named-tree-wm `(share-v () (a ,weight)) 'b)))
+        do (is (equal (format nil "   editor  \"a\"  @a  ~A" text) line)
+               "weight ~A: ~S" weight line)))
+
 (test the-tree-query-lists-the-tree-of-the-context-its-designator-names
   (let ((wm (named-tree-wm '(share-v () c) 'c
                            :contexts (list (list :name "web"
