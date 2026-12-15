@@ -1037,118 +1037,108 @@ the snapshot's tree."
 
 ;;; Comparing snapshots (PHASE-02)
 
-(defun comparison-snapshot ()
-  "A snapshot with two contexts, a floating window and attributes: every part
-snapshot-equal compares has something to compare."
-  (snapshot-of
-   :contexts '((:name "mail" :policy :last :tree (share-h () a b) :floating (f))
-               (:tree (tabbed () a)))
-   :windows '((a :attributes (("role" . "scratch")))
-              (f :box (1/4 1/4 1/2 1/2)))
-   :focus '((0 . a) (1 . a))))
-
 (defun is-snapshots-unequal (base description changed)
-  "Check that CHANGED, an edit of BASE, is not equal to BASE, either way round.
-CHANGED must be made from BASE itself: a second snapshot-of would hold new
-trees, unequal for that reason alone."
+  "Check that CHANGED, an edit of BASE, is not equal to BASE, either way round,
+under SNAPSHOT-EQUAL and SAME-SAVED-STATE-P. CHANGED must be made from BASE
+itself: a second snapshot-of would hold new trees, unequal for that reason alone."
   (is-false (snapshot-equal base changed) "~A: equal" description)
-  (is-false (snapshot-equal changed base) "~A: equal the other way" description))
+  (is-false (snapshot-equal changed base) "~A: equal the other way" description)
+  (is-false (same-saved-state-p base changed) "~A: same saved state" description)
+  (is-false (same-saved-state-p changed base)
+            "~A: same saved state the other way" description))
 
 (test snapshots-that-differ-only-in-identity-are-equal
   ;; rejects: comparing strings or facts with EQ, or rebuilding a list making
   ;; two snapshots unequal
-  (let ((base (comparison-snapshot)))
+  (let* ((base (comparison-snapshot))
+         (copy (fresh-copy base)))
     (is-true (snapshot-equal base base))
-    (is-true (snapshot-equal base (fresh-copy base)))
-    (is-true (snapshot-equal (fresh-copy base) base))))
+    (is-true (snapshot-equal base copy))
+    (is-true (snapshot-equal copy base))
+    (is-true (same-saved-state-p base copy))
+    (is-true (same-saved-state-p copy base))))
 
-(test snapshots-differing-in-a-context-scalar-are-unequal
+(test snapshots-differing-in-the-case-of-an-id-are-unequal
   (let ((base (comparison-snapshot)))
-    (is-snapshots-unequal base "id" (with-first-context base :id "other"))
-    (is-snapshots-unequal base "id case" (with-first-context base :id "CTXA"))
-    (is-snapshots-unequal base "ordinal" (with-first-context base :ordinal 7))
-    (is-snapshots-unequal base "name" (with-first-context base :name "chat"))
-    (is-snapshots-unequal base "name case" (with-first-context base :name "Mail"))
-    (is-snapshots-unequal base "no name" (with-first-context base :name nil))
-    (is-snapshots-unequal base "policy" (with-first-context base :policy :after-focused))
-    (is-snapshots-unequal base "visited-p" (with-first-context base :visited-p nil))))
+    (is-snapshots-unequal base "first context id"
+                          (with-first-context base :id "CTXA"))
+    (is-snapshots-unequal base "first window identifier"
+                          (with-first-window-facts base :identifier "A"))))
 
-(test snapshots-differing-in-a-tree-or-floating-list-by-identity-are-unequal
+(test copies-of-a-tree-and-a-floating-list-are-equal-in-value
   ;; trees and floating lists compare with EQ: value equality is not enough,
   ;; since sharing is how the saver knows nothing changed
   (let* ((base (comparison-snapshot))
          (context (first (snapshot-contexts base)))
-         (tree (live-context-tree context)))
-    (let ((copy (container (container-rule tree) :id (container-id tree)
-                           :params (container-params tree)
-                           :children (container-children tree))))
-      (is (tree-equal-p tree copy) "the copy is not the same value")
-      (is-snapshots-unequal base "a tree equal in value" (with-first-context base :tree copy)))
-    (is-snapshots-unequal base "a floating list equal in value"
-                          (with-first-context
-                              base :floating (copy-list (live-context-floating context))))))
+         (tree (live-context-tree context))
+         (floating (live-context-floating context))
+         (changes (tree-and-floating-changes base))
+         (tree-change (second (first changes)))
+         (floating-change (second (second changes)))
+         (copied (live-context-tree (first (snapshot-contexts tree-change))))
+         (copied-floating
+           (live-context-floating (first (snapshot-contexts floating-change)))))
+    (is (not (eq tree copied)) "the tree copy is the same object")
+    (is (tree-equal-p tree copied) "the copied tree is not the same value")
+    (is (and (not (eq floating copied-floating))
+             (= (length floating) (length copied-floating))
+             (every #'eq floating copied-floating))
+        "the floating list's entries are not pairwise EQ")))
 
-(test snapshots-differing-in-a-window-fact-are-unequal
+(test snapshots-differing-in-an-unsaved-fact-are-unequal-but-encode-the-same
+  (let* ((base (comparison-snapshot))
+         (text (encode-snapshot base)))
+    (loop for (description changed) in (unsaved-changes base)
+          do (is-false (snapshot-equal base changed) "~A: equal" description)
+             (is-false (snapshot-equal changed base) "~A: equal the other way" description)
+             (is-true (same-saved-state-p base changed)
+                      "~A: the saved state differs" description)
+             (is-true (same-saved-state-p changed base)
+                      "~A: the saved state differs the other way" description)
+             (is (equal text (encode-snapshot changed))
+                 "~A: the encoded text differs" description))))
+
+(test snapshots-differing-in-a-saved-fact-are-unequal-under-both-equalities
   (let ((base (comparison-snapshot)))
-    (is-snapshots-unequal base "identifier" (with-first-window-facts base :identifier "x"))
-    (is-snapshots-unequal base "identifier case"
-                          (with-first-window-facts base :identifier "A"))
-    (is-snapshots-unequal base "id" (with-first-window-facts base :id "x"))
-    (is-snapshots-unequal base "box" (with-first-window-facts base :box (rect 0 0 1 1)))
-    (is-snapshots-unequal base "attributes"
-                          (with-first-window-facts base :attributes '(("role" . "other"))))
-    (is-snapshots-unequal base "attribute value case"
-                          (with-first-window-facts base :attributes '(("role" . "Scratch"))))
-    (is-snapshots-unequal base "fullscreen request"
-                          (with-first-window-facts base :fullscreen-requested-p t))
-    (is-snapshots-unequal base "maximize request"
-                          (with-first-window-facts base :maximize-requested-p t))))
+    (loop for (description changed) in (saved-changes base)
+          do (multiple-value-bind (saved notes problem) (round-trip changed)
+               (declare (ignore notes))
+               (is-true saved "~A: the changed snapshot does not decode: ~A"
+                        description problem))
+             (is-snapshots-unequal base description changed))))
 
-(test snapshots-differing-in-the-windows-they-hold-are-unequal
+(test snapshots-rebuilt-unchanged-keep-their-new-facts
   (let* ((base (comparison-snapshot))
-         (windows (snapshot-windows base)))
-    (is-snapshots-unequal base "a window fewer" (snapshot-with base :windows (rest windows)))
-    (is-snapshots-unequal base "a window more"
-                          (snapshot-with base :windows
-                                         (cons (cons 'extra (cdr (first windows)))
-                                               windows)))
-    (is-snapshots-unequal base "another window with the same facts"
-                          (snapshot-with base :windows
-                                         (cons (cons 'other (cdr (first windows)))
-                                               (rest windows))))
-    (is-snapshots-unequal base "the windows in another order"
-                          (snapshot-with base :windows (reverse windows)))))
+         (base-facts (cdr (first (snapshot-windows base)))))
+    (loop for (description rebuilt)
+            in (list (list "snapshot-with" (snapshot-with base))
+                     (list "with-first-context" (with-first-context base))
+                     (list "with-first-window-facts" (with-first-window-facts base))
+                     (list "fresh-copy" (fresh-copy base)))
+          do (is-true (snapshot-equal base rebuilt) "~A: not equal" description)
+             (is-true (snapshot-equal rebuilt base)
+                      "~A: not equal the other way" description)
+             (let ((facts (cdr (first (snapshot-windows rebuilt)))))
+               (is (equal (live-window-facts-title base-facts)
+                          (live-window-facts-title facts))
+                   "~A: the title is not the base's" description)
+               (is (equal (live-window-facts-app-id base-facts)
+                          (live-window-facts-app-id facts))
+                   "~A: the app id is not the base's" description))
+             (is (equal (snapshot-keyboard base) (snapshot-keyboard rebuilt))
+                 "~A: the keyboard is not the base's" description)
+             (is (equal (snapshot-run base) (snapshot-run rebuilt))
+                 "~A: the run is not the base's" description))))
 
-(test snapshots-differing-in-contexts-or-focus-are-unequal
-  (let* ((base (comparison-snapshot))
-         (focus (snapshot-focus base)))
-    (is-snapshots-unequal base "a context fewer"
-                          (snapshot-with base :contexts (rest (snapshot-contexts base))))
-    (is-snapshots-unequal base "the contexts in another order"
-                          (snapshot-with base :contexts
-                                         (reverse (snapshot-contexts base))))
-    (is-snapshots-unequal base "the focus in another order"
-                          (snapshot-with base :focus (reverse focus)))
-    (is-snapshots-unequal base "a different window in focus"
-                          (snapshot-with base :focus (cons (cons (car (first focus)) 'b)
-                                                           (rest focus))))
-    (is-snapshots-unequal base "a different context in focus"
-                          (snapshot-with base :focus (cons (cons "other" (cdr (first focus)))
-                                                           (rest focus))))
-    (is-snapshots-unequal base "a focus entry fewer"
-                          (snapshot-with base :focus (rest focus)))))
-
-(test snapshots-differing-only-in-the-current-pad-are-unequal
-  ;; hiding a pad can change nothing else, and only a difference is published
-  (let ((base (snapshot-with (comparison-snapshot) :pad (pad-literal))))
-    (is-true (snapshot-equal base (snapshot-with base :pad (copy-tree (pad-literal)))))
-    (is-snapshots-unequal base "no pad" (snapshot-with base :pad nil))
-    (is-snapshots-unequal base "another pad"
-                          (snapshot-with base :pad (pad-literal :id "b8r5y3z")))
-    (is-snapshots-unequal base "the shown flag"
-                          (snapshot-with base :pad (pad-literal :shown nil)))
-    (is-snapshots-unequal base "the keyboard flag"
-                          (snapshot-with base :pad (pad-literal :keyboard nil)))))
+(test decoded-windows-are-plain-window-facts
+  (multiple-value-bind (saved notes problem) (round-trip (comparison-snapshot))
+    (declare (ignore notes))
+    (is-true saved "the snapshot does not decode: ~A" problem)
+    (dolist (facts (and saved (saved-state-windows saved)))
+      (is (not (live-window-facts-p facts))
+          "a decoded window is live-window-facts: ~S" facts)
+      (is (window-facts-p facts)
+          "a decoded window is not window-facts: ~S" facts))))
 
 ;;; The context's role (SL-029 PHASE-08): every saved context carries one, the
 ;;; sequence first and the overlays after it. A context without one reads as

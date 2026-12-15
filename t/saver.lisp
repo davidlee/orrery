@@ -275,6 +275,44 @@ listener is closed and the files removed afterwards."
       (is-true (stop-saver saver))
       (is (null (directory-entry-names path))))))
 
+(test a-change-to-nothing-saved-is-not-written
+  (let ((base (comparison-snapshot)))
+    (loop for (description changed) in (unsaved-changes base)
+          do (with-state-path (path)
+               (with-saver (saver path :delay 30)
+                 (multiple-value-bind (state exists)
+                     (file-after-publish saver path changed base)
+                   (declare (ignore state))
+                   (is (null exists)
+                       "~A: the saver wrote a file for a change the file does not hold"
+                       description)))))))
+
+(test a-change-to-each-saved-fact-is-written
+  (let ((base (comparison-snapshot)))
+    (loop for (description changed) in (saved-changes base)
+          do (with-state-path (path)
+               (with-saver (saver path :delay 30)
+                 (multiple-value-bind (state exists)
+                     (file-after-publish saver path changed base)
+                   (is-true exists
+                            "~A: the saver wrote no file for a saved change"
+                            description)
+                   (is (equal (snapshot-state-form changed) state)
+                       "~A: the file does not hold the changed state"
+                       description)))))))
+
+(test a-saved-change-then-an-unsaved-one-writes-the-saved-change
+  (with-state-path (path)
+    (with-saver (saver path :delay 30)
+      (let* ((base (comparison-snapshot))
+             (saved (second (first (saved-changes base))))
+             (unsaved (second (first (unsaved-changes saved)))))
+        (publish saver saved base)
+        (publish saver unsaved saved)
+        (is-true (stop-saver saver) "the saver did not end")
+        (is (equal (snapshot-state-form saved) (file-state-form path))
+            "the file does not hold the saved change")))))
+
 (test the-codecs-notes-are-reported-when-their-set-changes
   ;; four writes: two with a left-out param, then two without
   (with-state-path (path)

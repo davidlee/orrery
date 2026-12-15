@@ -50,20 +50,32 @@ and MAXIMIZE-REQUESTED-P."
   (maximize-requested-p nil :read-only t))
 
 (defstruct (snapshot (:copier nil))
-  "The restart state as the WM thread holds it: CONTEXTS, live-contexts most
-recently used first; WINDOWS, ((window . window-facts) ...) keyed by EQ;
-FOCUS, ((context-id . window) ...) most recent first; and PAD, the current pad
+  "The state of a running WM, as its thread holds it: what a state file keeps,
+and facts only a running WM has. CONTEXTS, live-contexts most recently used
+first; WINDOWS, ((window . live-window-facts) ...) keyed by EQ;
+FOCUS, ((context-id . window) ...) most recent first; PAD, the current pad
 as the file holds it, (:id ID :shown BOOLEAN :keyboard BOOLEAN), :KEYBOARD true
-when the primary seat's keyboard was in it, or NIL when no pad is current."
+when the primary seat's keyboard was in it, or NIL when no pad is current;
+KEYBOARD, NIL or the primary seat's keyboard plist (:window WINDOW-or-NIL
+:context ID-or-NIL :layer BOOLEAN :locked BOOLEAN); and RUN, NIL or
+\(:started TIME :restored BOOLEAN :config-loaded TIME-or-NIL)."
   (contexts nil :read-only t)
   (windows nil :read-only t)
   (focus nil :read-only t)
-  (pad nil :read-only t))
+  (pad nil :read-only t)
+  (keyboard nil :read-only t)
+  (run nil :read-only t))
 
 (defstruct (live-context (:include context-facts) (:copier nil))
   "A context in a snapshot: its facts, the cell's TREE and its FLOATING list."
   (tree nil :read-only t)
   (floating nil :read-only t))
+
+(defstruct (live-window-facts (:include window-facts) (:copier nil))
+  "A window in a snapshot: its saved facts, and the TITLE and APP-ID river
+last sent, strings or NIL when river sent none."
+  (title nil :read-only t)
+  (app-id nil :read-only t))
 
 (defstruct (saved-state (:copier nil))
   "The restart state as a file decodes to it: CONTEXTS, saved-contexts most
@@ -949,9 +961,10 @@ marks, in saved order."
               (setf changed-p t)))))
     (values (nreverse children) changed-p)))
 
-;;; Comparing snapshots: the publish point's check for a sequence that changed
-;;; nothing saved. Trees, floating lists and windows compare with EQ, since
-;;; sharing is how the saver knows nothing changed; facts compare by value.
+;;; Comparing snapshots: SAME-SAVED-STATE-P is what the saver checks, and
+;;; SNAPSHOT-EQUAL adds the live facts the publish point also checks. Trees,
+;;; floating lists and windows compare with EQ, since sharing is how the saver
+;;; knows nothing changed; facts compare by value.
 
 (defun pairwise-equal-p (test left right)
   "True when lists LEFT and RIGHT have the same length and TEST holds for each
@@ -1013,12 +1026,12 @@ every snapshot, so it is compared entry by entry, never with EQ."
   (and (equal (car one) (car other))
        (eq (cdr one) (cdr other))))
 
-(defun snapshot-equal (left right)
-  "True when snapshots LEFT and RIGHT hold the same state: the same contexts in
-the same order, each with its facts by value and its tree and floating list by
-EQ; the same windows in the same order, each by EQ with facts by value; the
-same focus entries in the same order; the same current pad, shown and holding
-the keyboard alike. Strings compare case-sensitively."
+(defun same-saved-state-p (left right)
+  "True when snapshots LEFT and RIGHT agree on everything a state file holds: the same
+contexts in the same order, each with its facts by value and its tree and
+floating list by EQ; the same windows in the same order, each by EQ with facts
+by value; the same focus entries in the same order; the same current pad,
+shown and holding the keyboard alike. Strings compare case-sensitively."
   (and (pairwise-equal-p #'live-context-equal-p
                         (snapshot-contexts left) (snapshot-contexts right))
        (pairwise-equal-p #'window-entry-equal-p
@@ -1026,3 +1039,23 @@ the keyboard alike. Strings compare case-sensitively."
        (pairwise-equal-p #'focus-entry-equal-p
                         (snapshot-focus left) (snapshot-focus right))
        (equal (snapshot-pad left) (snapshot-pad right))))
+
+(defun window-entry-live-equal-p (one other)
+  "True when window entries ONE and OTHER, (window . live-window-facts), hold
+the same title and app id, strings compared case-sensitively."
+  (let ((left (cdr one))
+        (right (cdr other)))
+    (and (equal (live-window-facts-title left) (live-window-facts-title right))
+         (equal (live-window-facts-app-id left)
+                (live-window-facts-app-id right)))))
+
+(defun snapshot-equal (left right)
+  "True when snapshots LEFT and RIGHT are the same saved state and hold the
+same live facts: the same title and app id for each window, in the same order,
+and the same keyboard and run, plists compared with EQUAL. Strings compare
+case-sensitively."
+  (and (same-saved-state-p left right)
+       (pairwise-equal-p #'window-entry-live-equal-p
+                        (snapshot-windows left) (snapshot-windows right))
+       (equal (snapshot-keyboard left) (snapshot-keyboard right))
+       (equal (snapshot-run left) (snapshot-run right))))

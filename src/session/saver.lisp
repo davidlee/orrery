@@ -1,6 +1,6 @@
-;;;; The saver: one thread that writes the newest published snapshot to the
-;;;; session's state file, coalescing a burst into one write, retrying a failed
-;;;; one, and writing what is left when it is stopped. It shares two things with
+;;;; The saver: one thread that writes the newest published snapshot with a
+;;;; change to what the state file holds, coalescing a burst into one write,
+;;;; retrying a failed one, and writing what is left when it is stopped. It shares two things with
 ;;;; the threads above it: the handoff and the set-aside mark. See SL-017 design
 ;;;; § The saver and its state diagram, § Writing the file and § Invariants.
 
@@ -19,12 +19,14 @@ next write reads and clears."
   (mark nil))
 
 (defun saver-subscriber (saver)
-  "A state subscriber that puts the state it is given into SAVER's handoff: the
-one put a publish makes, on the WM thread, and no I/O."
+  "A state subscriber that puts NEW into SAVER's handoff when OLD is NIL or NEW
+holds different saved facts, on the WM thread and with no I/O. A change only to
+a title, an app id, the keyboard or the run is skipped, which loses nothing:
+SAVER already has, or has written, a snapshot with the same saved facts."
   (let ((handoff (saver-handoff saver)))
     (lambda (old new)
-      (declare (ignore old))
-      (handoff-put handoff new))))
+      (when (or (null old) (not (same-saved-state-p old new)))
+        (handoff-put handoff new)))))
 
 (defun saver-set-aside (saver)
   "Mark SAVER's next write to keep the present file as PATH.bad, for the WM

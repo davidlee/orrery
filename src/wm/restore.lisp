@@ -333,15 +333,16 @@ FUNCTION. A function WM does not have changes nothing. Runs on the WM thread."
   function)
 
 (defun state-snapshot (wm)
-  "The restart state WM holds now, as a snapshot: one live context per context
-in WM's order, the sequence then the overlays, each with its role and ordinal
-(0 for an overlay) and the cell's tree and floating list by reference; the
-facts of each window river has identified and not closed, a window
-still marked new being saved only when a cell holds it; the primary seat's
-stored history, each occurrence's cell replaced by its context's id; and the
-current pad, shown or not, with whether that seat's keyboard is in it. One pass
-over the contexts, the windows and the history, and no recursion over data: it
-runs in PUBLISH-STATE (design § The publish point)."
+  "The state WM holds now, as a snapshot: one live context per context in WM's
+order, the sequence then the overlays, each with its role and ordinal (0 for an
+overlay) and the cell's tree and floating list by reference; the saved facts of
+each window river has identified and not closed, with its title and app id, a
+window still marked new being saved only when a cell holds it; the primary
+seat's stored history, each occurrence's cell replaced by its context's id;
+and the current pad, shown or not, with whether that seat's keyboard is in it.
+Keyboard and run are left NIL. One pass over the contexts, the windows and the
+history, and no recursion over data: it runs in PUBLISH-STATE (design § The
+publish point)."
   (make-snapshot
    :contexts (loop for context in (all-contexts wm)
                    for cell = (context-cell context)
@@ -362,7 +363,7 @@ runs in PUBLISH-STATE (design § The publish point)."
                                 ;; for the lookup
                                 (window-contexts wm window)))
                     collect (cons window
-                                  (make-window-facts
+                                  (make-live-window-facts
                                    :identifier (window-identifier window)
                                    :id (window-id window)
                                    :box (window-floating-box window)
@@ -370,7 +371,9 @@ runs in PUBLISH-STATE (design § The publish point)."
                                    :fullscreen-requested-p
                                    (window-fullscreen-requested-p window)
                                    :maximize-requested-p
-                                   (window-maximize-requested-p window))))
+                                   (window-maximize-requested-p window)
+                                   :title (window-title window)
+                                   :app-id (window-app-id window))))
    :focus (loop for occurrence in (seat-stored-history (primary-seat wm))
                 for context = (cell-context wm (occurrence-cell occurrence))
                 when context

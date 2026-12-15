@@ -177,9 +177,18 @@ stop it earlier."
          (let ((*error-output* *saver-reports*))
            (stop-saver ,saver))))))
 
-(defun publish (saver snapshot)
-  "Give SNAPSHOT to SAVER as the WM thread does, through its subscriber."
-  (funcall (saver-subscriber saver) nil snapshot))
+(defun publish (saver snapshot &optional old)
+  "Give SNAPSHOT to SAVER as the WM thread does, with OLD the snapshot before
+it, through its subscriber."
+  (funcall (saver-subscriber saver) old snapshot))
+
+(defun file-after-publish (saver path snapshot &optional old)
+  "Give SAVER SNAPSHOT with OLD before it, stop SAVER so it writes at once what
+its handoff holds, and answer (values state exists): the file at PATH decoded as
+FILE-STATE-FORM gives it, and whether there is a file."
+  (publish saver snapshot old)
+  (stop-saver saver)
+  (values (file-state-form path) (and (probe-file path) t)))
 
 (defun publish-and-await (saver path snapshot)
   "Publish SNAPSHOT, then check that the file at PATH comes to hold it."

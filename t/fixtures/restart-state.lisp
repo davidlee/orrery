@@ -43,6 +43,17 @@ window, no floating entries, of role :SEQUENCE."
 keyboard."
   (literal-with '(:id "k3m9q2x" :shown t :keyboard t) overrides))
 
+(defun keyboard-literal (&rest overrides)
+  "A keyboard fact as a snapshot holds it: by default the window A, in context
+ctxa, with no layer surface and unlocked."
+  (literal-with '(:window a :context "ctxa" :layer nil :locked nil) overrides))
+
+(defun run-literal (&rest overrides)
+  "A run fact as a snapshot holds it: by default started at a time, restored,
+with a later config load time."
+  (literal-with '(:started 1796629000 :restored t :config-loaded 1796629100)
+                overrides))
+
 (defun body-literal (&key (contexts (list (context-literal)))
                        (windows (list (window-literal)))
                        (focus '(("k3m9q2x" . "a1b2c3d4e5f6")))
@@ -170,19 +181,23 @@ windows come sorted by identifier, since the design fixes no order for them."
 ;;; Snapshots
 
 (defun window-facts-of (window options)
-  "The window-facts a snapshot literal gives WINDOW, a symbol: OPTIONS (:id
-:identifier :box :attributes :fullscreen-requested-p :maximize-requested-p)
-over defaults made from the symbol's name. A box is (x y width height)."
+  "The live-window-facts a snapshot literal gives WINDOW, a symbol: OPTIONS
+\(:id :identifier :title :app-id :box :attributes :fullscreen-requested-p
+:maximize-requested-p) over defaults made from the symbol's name. A box is
+\(x y width height)."
   (destructuring-bind (&key (identifier (string-downcase window))
                          (id (format nil "w~(~A~)" window))
+                         (title (format nil "~(~A~) title" window))
+                         (app-id (format nil "~(~A~) app" window))
                          box attributes fullscreen-requested-p
                          maximize-requested-p)
       options
-    (make-window-facts :identifier identifier :id id
-                       :box (and box (apply #'rect box))
-                       :attributes attributes
-                       :fullscreen-requested-p fullscreen-requested-p
-                       :maximize-requested-p maximize-requested-p)))
+    (make-live-window-facts :identifier identifier :id id
+                            :title title :app-id app-id
+                            :box (and box (apply #'rect box))
+                            :attributes attributes
+                            :fullscreen-requested-p fullscreen-requested-p
+                            :maximize-requested-p maximize-requested-p)))
 
 (defun live-context-of (literal position mint)
   "The live-context of the context LITERAL, a plist (:tree :floating :name
@@ -205,7 +220,8 @@ minted id, which c1 would not be."
                                  (alexandria:ensure-list entry)
                                (child window weight marks))))))
 
-(defun snapshot-of (&key (contexts (list ())) windows without-facts focus pad)
+(defun snapshot-of (&key (contexts (list ())) windows without-facts focus pad
+                       keyboard run)
   "A snapshot from literals; windows are symbols.
 CONTEXTS: context literals, most recent first (see LIVE-CONTEXT-OF), each
 role :SEQUENCE unless it says otherwise; the default is one empty context. Containers are stamped with an ALPHABET-MINTER
@@ -216,7 +232,9 @@ names has default facts, and so does a window listed here that no cell holds.
 WITHOUT-FACTS: windows that have none, as when river gave them no identifier,
 or they closed and were not yet reaped.
 FOCUS: (context-index . window), most recent first, the index 0-based.
-PAD: the current pad as a file holds it (PAD-LITERAL), or NIL."
+PAD: the current pad as a file holds it (PAD-LITERAL), or NIL.
+KEYBOARD and RUN: the snapshot's keyboard and run plists (KEYBOARD-LITERAL,
+RUN-LITERAL), or NIL."
   (let* ((mint (alphabet-minter))
          (live (loop for literal in contexts
                      for ordinal from 1
@@ -237,7 +255,7 @@ PAD: the current pad as a file holds it (PAD-LITERAL), or NIL."
                                    window (rest (assoc window windows)))))
      :focus (loop for (index . window) in focus
                   collect (cons (live-context-id (nth index live)) window))
-     :pad pad)))
+     :pad pad :keyboard keyboard :run run)))
 
 ;;; Round trips
 
@@ -368,10 +386,12 @@ of each kind, and focus in more than one context."
                        :floating floating)))
 
 (defun facts-with (facts &rest overrides)
-  "New window-facts like FACTS with OVERRIDES (:identifier :id :box
-:attributes :fullscreen-requested-p :maximize-requested-p)."
+  "New live-window-facts like FACTS with OVERRIDES (:identifier :id :title
+:app-id :box :attributes :fullscreen-requested-p :maximize-requested-p)."
   (destructuring-bind (&key (identifier (window-facts-identifier facts))
                          (id (window-facts-id facts))
+                         (title (live-window-facts-title facts))
+                         (app-id (live-window-facts-app-id facts))
                          (box (window-facts-box facts))
                          (attributes (window-facts-attributes facts))
                          (fullscreen-requested-p
@@ -379,17 +399,21 @@ of each kind, and focus in more than one context."
                          (maximize-requested-p
                           (window-facts-maximize-requested-p facts)))
       overrides
-    (make-window-facts :identifier identifier :id id :box box
-                       :attributes attributes
-                       :fullscreen-requested-p fullscreen-requested-p
-                       :maximize-requested-p maximize-requested-p)))
+    (make-live-window-facts :identifier identifier :id id
+                            :title title :app-id app-id :box box
+                            :attributes attributes
+                            :fullscreen-requested-p fullscreen-requested-p
+                            :maximize-requested-p maximize-requested-p)))
 
 (defun snapshot-with (snapshot &key (contexts (snapshot-contexts snapshot))
                                  (windows (snapshot-windows snapshot))
                                  (focus (snapshot-focus snapshot))
-                                 (pad (snapshot-pad snapshot)))
+                                 (pad (snapshot-pad snapshot))
+                                 (keyboard (snapshot-keyboard snapshot))
+                                 (run (snapshot-run snapshot)))
   "A new snapshot like SNAPSHOT with the given parts replaced."
-  (make-snapshot :contexts contexts :windows windows :focus focus :pad pad))
+  (make-snapshot :contexts contexts :windows windows :focus focus :pad pad
+                 :keyboard keyboard :run run))
 
 (defun with-first-context (snapshot &rest overrides)
   "SNAPSHOT with its first context changed by OVERRIDES (see CONTEXT-WITH)."
@@ -409,8 +433,9 @@ FACTS-WITH)."
 
 (defun fresh-copy (snapshot)
   "A snapshot equal to SNAPSHOT in everything but identity: new lists, new
-strings, new rects and new attribute records; the same trees, floating lists
-and windows."
+strings, new rects, new attribute records, new plists and a copy of the pad;
+the same trees, floating lists and windows, including the window inside the
+keyboard."
   (snapshot-with
    snapshot
    :contexts (loop for context in (snapshot-contexts snapshot)
@@ -422,8 +447,176 @@ and windows."
                                  facts
                                  :identifier (copy-seq (window-facts-identifier facts))
                                  :id (copy-seq (window-facts-id facts))
+                                 :title (copy-seq (live-window-facts-title facts))
+                                 :app-id (copy-seq (live-window-facts-app-id facts))
                                  :box (let ((box (window-facts-box facts)))
                                         (and box (apply #'rect (rect-form box))))
                                  :attributes (copy-tree (window-facts-attributes facts)))))
    :focus (loop for (context-id . window) in (snapshot-focus snapshot)
-                collect (cons (copy-seq context-id) window))))
+                collect (cons (copy-seq context-id) window))
+   :pad (copy-tree (snapshot-pad snapshot))
+   :keyboard (let ((keyboard (snapshot-keyboard snapshot)))
+               (and keyboard
+                    (list :window (getf keyboard :window)
+                          :context (let ((context (getf keyboard :context)))
+                                     (and context (copy-seq context)))
+                          :layer (getf keyboard :layer)
+                          :locked (getf keyboard :locked))))
+   :run (copy-list (snapshot-run snapshot))))
+
+;;; Comparing snapshots
+
+(defun comparison-snapshot ()
+  "A snapshot with two sequence contexts, a pad context and current pad, a
+floating window, attributes, a keyboard and a run: every part SNAPSHOT-EQUAL
+and SAME-SAVED-STATE-P compare has something to compare. The first context is
+unfocused, so changing or dropping it alters one fact."
+  (snapshot-of
+   :contexts '((:name "mail" :policy :last :tree (share-h () a b) :floating (f))
+               (:tree (tabbed () a b c))
+               (:name "term" :role :pad :id "k3m9q2x"))
+   :windows '((a :attributes (("role" . "scratch")))
+              (f :box (1/4 1/4 1/2 1/2)))
+   :focus '((1 . a) (1 . b))
+   :pad (pad-literal)
+   :keyboard (keyboard-literal :context "ctxb")
+   :run (run-literal)))
+
+(defun copied-tree (tree)
+  "A new container like TREE with the same id, rule, params and children, but
+not EQ to it."
+  (container (container-rule tree) :id (container-id tree)
+             :params (container-params tree)
+             :children (container-children tree)))
+
+(defun context-scalar-changes (base)
+  "Each change to BASE that alters one context scalar fact, as
+\(description snapshot)."
+  (list
+   (list "context id" (with-first-context base :id "ctxz"))
+   (list "context role" (with-first-context base :role :pinned))
+   (list "context ordinal" (with-first-context base :ordinal 7))
+   (list "context name" (with-first-context base :name "chat"))
+   (list "context name case" (with-first-context base :name "Mail"))
+   (list "no context name" (with-first-context base :name nil))
+   (list "context policy" (with-first-context base :policy :after-focused))
+   (list "context visited-p" (with-first-context base :visited-p nil))))
+
+(defun tree-and-floating-changes (base)
+  "Each change to BASE that gives a context a new tree or floating list of the
+same value, as (description snapshot)."
+  (let ((context (first (snapshot-contexts base))))
+    (list
+     (list "a tree equal in value"
+           (with-first-context base :tree (copied-tree (live-context-tree context))))
+     (list "a floating list equal in value"
+           (with-first-context base :floating
+                               (copy-list (live-context-floating context)))))))
+
+(defun window-fact-changes (base)
+  "Each change to BASE that alters one window fact, as (description snapshot)."
+  (list
+   (list "identifier" (with-first-window-facts base :identifier "x"))
+   (list "id" (with-first-window-facts base :id "x"))
+   (list "box" (with-first-window-facts base :box (rect 0 0 1 1)))
+   (list "attributes"
+         (with-first-window-facts base :attributes '(("role" . "other"))))
+   (list "attribute value case"
+         (with-first-window-facts base :attributes '(("role" . "Scratch"))))
+   (list "fullscreen request"
+         (with-first-window-facts base :fullscreen-requested-p t))
+   (list "maximize request"
+         (with-first-window-facts base :maximize-requested-p t))))
+
+(defun window-set-changes (base)
+  "Each change to BASE that alters the windows it holds or their order, as
+\(description snapshot)."
+  (let* ((windows (snapshot-windows base))
+         (first-facts (cdr (first windows)))
+         (extra (facts-with first-facts :identifier "extra" :id "wextra")))
+    (list
+     (list "a window fewer" (snapshot-with base :windows (butlast windows)))
+     (list "a window more"
+           (snapshot-with base :windows (cons (cons 'extra extra) windows)))
+     (list "another window with the same facts"
+           (snapshot-with base :windows
+                          (cons (cons 'other first-facts) (rest windows))))
+     (list "the windows in another order"
+           (snapshot-with base :windows (reverse windows))))))
+
+(defun context-set-changes (base)
+  "Each change to BASE that alters the contexts it holds, their order or the
+focus, as (description snapshot)."
+  (let* ((contexts (snapshot-contexts base))
+         (focus (snapshot-focus base)))
+    (list
+     (list "a context fewer"
+           (snapshot-with base :contexts (rest contexts)))
+     (list "the contexts in another order"
+           (snapshot-with base :contexts (reverse contexts)))
+     (list "the focus in another order"
+           (snapshot-with base :focus (reverse focus)))
+     (list "a different window in focus"
+           (snapshot-with base :focus (cons (cons (car (first focus)) 'c)
+                                            (rest focus))))
+     (list "a focus entry fewer"
+           (snapshot-with base :focus (butlast focus)))
+     (list "a different context in focus"
+           (snapshot-with base :focus (cons (cons "ctxa" (cdr (first focus)))
+                                            (rest focus)))))))
+
+(defun pad-changes (base)
+  "Each change to BASE that alters the current pad, as (description snapshot)."
+  (list
+   (list "no pad" (snapshot-with base :pad nil))
+   (list "another pad" (snapshot-with base :pad (pad-literal :id "b8r5y3z")))
+   (list "the shown flag" (snapshot-with base :pad (pad-literal :shown nil)))
+   (list "the keyboard flag"
+         (snapshot-with base :pad (pad-literal :keyboard nil)))))
+
+(defun saved-changes (base)
+  "A list of (description snapshot) for each fact BASE holds that the file
+keeps, changed one at a time."
+  (append (context-scalar-changes base)
+          (tree-and-floating-changes base)
+          (window-fact-changes base)
+          (window-set-changes base)
+          (context-set-changes base)
+          (pad-changes base)))
+
+(defun unsaved-changes (base)
+  "A list of (description snapshot) for each fact BASE holds that the file does
+not keep, changed one at a time."
+  (let* ((facts (cdr (first (snapshot-windows base))))
+         (title (live-window-facts-title facts))
+         (app-id (live-window-facts-app-id facts)))
+    (list
+     (list "title to another string"
+           (with-first-window-facts base :title "another title"))
+     (list "title differing in case"
+           (with-first-window-facts base :title (string-upcase title)))
+     (list "no title" (with-first-window-facts base :title nil))
+     (list "app id to another string"
+           (with-first-window-facts base :app-id "another app"))
+     (list "app id differing in case"
+           (with-first-window-facts base :app-id (string-upcase app-id)))
+     (list "no app id" (with-first-window-facts base :app-id nil))
+     (list "keyboard window"
+           (snapshot-with base :keyboard
+                               (keyboard-literal :context "ctxb" :window 'b)))
+     (list "keyboard context"
+           (snapshot-with base :keyboard (keyboard-literal :context "ctxa")))
+     (list "keyboard layer"
+           (snapshot-with base :keyboard
+                               (keyboard-literal :context "ctxb" :layer t)))
+     (list "keyboard locked"
+           (snapshot-with base :keyboard
+                               (keyboard-literal :context "ctxb" :locked t)))
+     (list "no keyboard" (snapshot-with base :keyboard nil))
+     (list "run started"
+           (snapshot-with base :run (run-literal :started 1796629001)))
+     (list "run restored"
+           (snapshot-with base :run (run-literal :restored nil)))
+     (list "run config-loaded"
+           (snapshot-with base :run (run-literal :config-loaded nil)))
+     (list "no run" (snapshot-with base :run nil)))))

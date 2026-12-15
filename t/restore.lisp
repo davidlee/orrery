@@ -529,6 +529,31 @@ pad's P, then A in the base, then the pad's Q, which closes."
       (is-true (snapshot-equal old (snapshot-with new :pad (snapshot-pad old)))
                "the hide changed more than the pad: the test proves nothing"))))
 
+(test a-title-change-publishes-once
+  ;; rejects: a title that stands in for a missing app id, or the other way
+  (flet ((title-and-app-id (snapshot window)
+           (let ((facts (cdr (assoc window (snapshot-windows snapshot)))))
+             (list (live-window-facts-title facts) (live-window-facts-app-id facts)))))
+    (loop for (title app-id) in '(("a title" nil) (nil "an app id"))
+          do (with-saved-wm (wm a b calls)
+               (manage-recorded wm)
+               (is (= 1 (call-count calls)) "fixture: the first sequence did not publish")
+               (let ((old (last-published calls)))
+                 (setf (window-title a) title
+                       (window-app-id a) app-id)
+                 (manage-recorded wm)
+                 (is (= 2 (call-count calls))
+                     "title ~S, app id ~S: not published once" title app-id)
+                 (let ((new (last-published calls)))
+                   (is (equal (list title app-id) (title-and-app-id new a)))
+                   (is (equal (list nil nil) (title-and-app-id new b))
+                       "the window that did not change has the new fact")
+                   (is-true (same-saved-state-p old new)
+                            "title ~S, app id ~S: the saved state changed" title app-id))
+                 (manage-recorded wm)
+                 (is (= 2 (call-count calls))
+                     "a sequence that changed nothing published"))))))
+
 ;;; Subscribing
 
 (test a-late-subscriber-gets-the-last-snapshot
