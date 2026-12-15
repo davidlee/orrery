@@ -485,8 +485,7 @@ nothing and leaves no subscriber, and that a second stop touches nothing. Answer
 the names of the events STREAM then gives."
   (let ((subscribers (await-subscribers server 1)))
     (is-true subscribers "the subscriber was not listed")
-    (is (equal '(t "") (multiple-value-list
-                        (call-capturing-report (lambda () (stop-control-socket server))))))
+    (is (equal '(t "") (stop-and-report server)))
     (is (null (listed-subscribers server)) "the server still lists a subscriber")
     (is (not (sb-bsd-sockets:socket-open-p (control-server-listener server)))
         "the listener is still open")
@@ -495,10 +494,11 @@ the names of the events STREAM then gives."
   (let* ((path (control-server-path server))
          (replacement (make-bound-socket path :listen t)))
     (unwind-protect
-         (progn (is-true (stop-control-socket server) "the second stop did not settle")
+         (progn (is (equal '(t "") (stop-and-report server))
+                    "the second stop did not settle")
                 (is-true (connectable-p path) "the second stop touched the replacement"))
       (sb-bsd-sockets:socket-close replacement)))
-  (mapcar #'event-name (read-events-to-end stream)))
+  (read-event-names stream))
 
 (test stopping-is-the-last-line
   "A stop gives what is queued, then stopping: under a WM that runs, and after one
@@ -553,16 +553,12 @@ those still writing, reports it and answers NIL."
          (lambda (streams)
            (dolist (stream streams)
              (is (equal "snapshot" (event-name (next-event stream)))))
-           (change-title a (make-string (* 2 (socket-buffer-capacity)) :initial-element #\x))
            (dolist (stream streams)
-             (is-true (await-readable-byte stream) "a subscriber did not begin its long line"))
+             (begin-long-line a stream))
            (let ((subscribers (listed-subscribers server)))
              (is (= 8 (length subscribers)))
              (multiple-value-bind (outcome seconds)
-                 (call-timed (lambda ()
-                               (multiple-value-list
-                                (call-capturing-report
-                                 (lambda () (stop-control-socket server))))))
+                 (call-timed (lambda () (stop-and-report server)))
                (destructuring-bind (settled report) outcome
                  (is (null settled) "the stop settled")
                  (is (= 1 (length (report-lines report))) "the report was ~S" report)
@@ -658,6 +654,8 @@ nothing behind."
                    (funcall go-away first a)
                    (is-eventually (null (listed-subscribers server))
                                   "~A is still listed" description)
+                   ;; The next snapshot has the title, so it must be a short one.
+                   (change-title a "a short title")
                    (with-event-stream (next server)
                      (is (equal "snapshot" (event-name (next-event next)))
                          "no place after ~A" description)
@@ -698,7 +696,7 @@ nothing behind."
           (is-true (await-subscribers server 1) "the subscriber was not listed")
           (change-title a "a new title")
           (is-true (stop-control-socket server) "the stop did not settle")
-          (is (equal '("stopping") (mapcar #'event-name (read-events-to-end stream)))))))))
+          (is (equal '("stopping") (read-event-names stream))))))))
 
 (test a-subscriber-that-sends-more-or-stops-sending
   "A client that sends more after its subscribe, or closes its sending side as socat
@@ -722,4 +720,207 @@ does, gets every event, and no answer to what it sent."
              (write-line (request-line "fine") stream)
              (finish-output stream)))
       (check #'send-more #'send-more))
-    (check #'end-sending #'identity)))
+    (check (lambda (stream) (end-direction stream :output)) #'identity)))
+
+(test a-stop-waits-for-a-subscribe-in-flight
+  "A subscribe whose call returns while a stop waits for it is refused: the client
+gets not-running, the stop settles, and nothing is left behind."
+  (with-saved-wm (wm a b calls)
+    (with-running-wm (wm)
+      (with-control-socket (server)
+        (leaving-nothing (server)
+          (with-socket-client (stream (control-server-path server))
+            (let ((joining (sb-thread:make-semaphore))
+                  (stop nil))
+              (with-steps-before ((orrery.session::join-accepting-thread (server)
+                                    (declare (ignore server))
+                                    (sb-thread:signal-semaphore joining)))
+                (call-with-subscribe-in-flight
+                 server stream
+                 (lambda ()
+                   (setf stop (stopping-thread server))
+                   (is-true (sb-thread:wait-on-semaphore joining :timeout 10)
+                            "the stop did not wait for the accepting thread"))))
+              (let ((replies (read-events-to-end stream)))
+                (is (equal '("not-running") (mapcar #'err-of replies)))
+                ;; The hand-over's refusal, not the WM's.
+                (is (search "stopping" (gethash "message" (first replies)))))
+              (is (equal '(t "") (result-of stop)))
+              (is (= 2 (wm-state-subscriber-count wm)) "the call added nothing"))))
+        (check-no-state-subscriber wm a)))))
+
+(test a-stop-passes-a-subscribe-in-flight
+  "A subscribe whose call returns after a stop has gone on is refused: the client gets
+no line, the stop reports it, and nothing is left behind."
+  ;; Under the restore hold calls run and nothing is published. A thread wrongly
+  ;; started would clean up at its first write, and the test could not see it.
+  (with-saved-wm (wm a b calls :held-p t)
+    (with-running-wm (wm)
+      (with-control-socket (server :read-deadline 0.2 :write-deadline 0.05 :join-floor 0.05)
+        (leaving-nothing (server)
+          (with-socket-client (stream (control-server-path server))
+            (call-with-subscribe-in-flight
+             server stream
+             (lambda ()
+               (destructuring-bind (settled report) (stop-and-report server)
+                 (is (null settled) "the stop settled")
+                 (is (= 1 (length (report-lines report))) "the report was ~S" report)
+                 (is (search "in flight" report) "the report was ~S" report))))
+            (is (null (read-lines-to-end stream)) "the client got a line"))
+          (is-true (thread-ended-p (control-server-thread server)))
+          (is (not (find "orrery subscriber" (sb-thread:list-all-threads)
+                         :key #'sb-thread:thread-name :test #'equal))
+              "a subscriber's thread was started")
+          (is (null (listed-subscribers server)) "the server lists a subscriber")
+          (is (= 2 (wm-state-subscriber-count wm)) "the call added nothing"))
+        (release-restore-hold wm)
+        (check-no-state-subscriber wm a)))))
+
+(test a-stop-under-a-live-wm
+  "After a stop under a WM that goes on, the next change published leaves no state
+subscriber."
+  (with-saved-wm (wm a b calls)
+    (with-running-wm (wm)
+      (with-control-socket (server)
+        (with-event-stream (stream server)
+          (is (equal "snapshot" (event-name (next-event stream))))
+          (is (equal '(t "") (stop-and-report server)))
+          (is (equal '("stopping") (read-event-names stream)))))
+      (is (= 2 (wm-state-subscriber-count wm)) "the subscriber had added nothing")
+      (check-no-state-subscriber wm a))))
+
+(test a-change-after-the-stop-is-not-sent
+  "A change published once a stop has closed the queues is not sent, though the
+subscriber is still writing."
+  (with-saved-wm (wm a b calls)
+    (with-running-wm (wm)
+      (with-control-socket (server)
+        (with-event-stream (stream server)
+          (is (equal "snapshot" (event-name (next-event stream))))
+          (begin-long-line a stream)
+          (let ((joining (sb-thread:make-semaphore)))
+            (with-steps-before ((orrery.session::join-subscribers (&rest arguments)
+                                  (declare (ignore arguments))
+                                  (sb-thread:signal-semaphore joining)))
+              (let ((stop (stopping-thread server)))
+                (is-true (sb-thread:wait-on-semaphore joining :timeout 10)
+                         "the stop did not close the queues")
+                (change-title a "a title after the stop")
+                (is (equal '("window_title" "stopping") (read-event-names stream)))
+                (is (equal '(t "") (result-of stop)))))))))))
+
+(test a-slow-client-at-the-bound-is-shut-down
+  "A slow steady client still reading at a stop's bound is cut off and reported; a
+prompt one that the stop joins after it still gets stopping."
+  (with-saved-wm (wm a b calls)
+    (with-running-wm (wm)
+      (with-control-socket (server :write-deadline 20 :join-floor 0.1)
+        (with-event-stream (prompt server "focus")
+          (is (equal "snapshot" (event-name (next-event prompt))))
+          (with-event-stream (slow server)
+            (is (equal "snapshot" (event-name (next-event slow))))
+            (let ((subscribers (await-subscribers server 2))
+                  (begun (sb-thread:make-semaphore))
+                  (stopped nil))
+              (is (equal '(nil ("focus")) (mapcar #'orrery.session::subscriber-events subscribers))
+                  "the slow subscriber is not the first listed")
+              (begin-long-line a slow)
+              (let ((reader
+                      (sb-thread:make-thread
+                       (lambda ()
+                         (with-output-to-string (text)
+                           (loop with part = (make-string 1000)
+                                 for count = (read-sequence part slow)
+                                 do (write-string part text :end count)
+                                    (sb-thread:signal-semaphore begun)
+                                 while (= count (length part))
+                                 do (unless stopped (sleep 0.01)))))
+                       :name "slow client")))
+                (is-true (sb-thread:wait-on-semaphore begun :timeout 10)
+                         "the slow client read nothing")
+                (destructuring-bind (settled report) (stop-and-report server)
+                  (is-true (sb-thread:thread-alive-p reader) "the slow client had read it all")
+                  (setf stopped t)
+                  (is (null settled) "the stop settled")
+                  (is (= 1 (length (report-lines report))) "the report was ~S" report)
+                  (is (search "subscriber" report) "the report was ~S" report))
+                (let ((text (result-of reader)))
+                  (is (and (stringp text) (not (find #\Newline text)))
+                      "the slow client got a whole line")))
+              (is (equal '("stopping") (read-event-names prompt)))
+              (is (every #'thread-ended-p (mapcar #'subscriber-thread subscribers)))
+              (is (null (listed-subscribers server)) "the server lists a subscriber"))))
+        (check-no-state-subscriber wm a)))))
+
+(test a-stop-meets-a-subscriber-at-each-edge
+  "A stop that meets a subscriber on its way in, or on its way out, settles and
+reports nothing, and no subscriber is left on the list."
+  (flet ((check (edge lines join-floor function)
+           ;; FUNCTION answers the stop's outcome and the names of the lines.
+           (with-saved-wm (wm a b calls)
+             (with-running-wm (wm)
+               (with-control-socket (server :write-deadline 20 :join-floor join-floor)
+                 (multiple-value-bind (outcome names) (funcall function server a)
+                   (is (equal '(t "") outcome) "~A: the stop answered ~S" edge outcome)
+                   (is (equal lines names) "~A: the client got ~S" edge names))
+                 (is (null (listed-subscribers server)) "~A: one is still listed" edge))))))
+    (check "a hand-over that has the lock when the stop ends admission"
+           '("snapshot" "stopping") 2
+           (lambda (server window)
+             (declare (ignore window))
+             (let ((handing-over (sb-thread:make-semaphore))
+                   (stopping (sb-thread:make-semaphore))
+                   (locked nil) (met nil))
+               (with-steps-before
+                   ((start-subscriber (subscriber)
+                      (declare (ignore subscriber))
+                      (setf locked (sb-thread:holding-mutex-p (control-server-lock server)))
+                      (sb-thread:signal-semaphore handing-over)
+                      (setf met (sb-thread:wait-on-semaphore stopping :timeout 10)))
+                    ;; Before the real one, which waits for the hand-over's lock.
+                    (orrery.session::stop-admission (server)
+                      (declare (ignore server))
+                      (sb-thread:signal-semaphore stopping)))
+                 (with-event-stream (stream server)
+                   (is-true (sb-thread:wait-on-semaphore handing-over :timeout 10)
+                            "there was no hand-over")
+                   (let ((outcome (result-of (stopping-thread server))))
+                     (is-true locked "the hand-over did not hold the server's lock")
+                     (is-true met "the stop did not come during the hand-over")
+                     (values outcome (read-event-names stream))))))))
+    (check "a subscriber that ends between the stop's copy of the list and its close"
+           '("snapshot") 2
+           (lambda (server window)
+             (with-event-stream (stream server)
+               (let ((first (event-name (next-event stream)))
+                     (thread (subscriber-thread (first (await-subscribers server 1))))
+                     (ended nil))
+                 (with-steps-before
+                     ((change-queue-close (queue reason)
+                        (declare (ignore queue))
+                        ;; The subscriber's own close is :ENDED.
+                        (when (eq reason :finishing)
+                          (end-direction stream :input)
+                          (change-title window "a title no one receives")
+                          (setf ended (thread-ended-p thread)))))
+                   (let ((outcome (stop-and-report server)))
+                     (is-true ended "the subscriber did not end before the close")
+                     (values outcome (cons first (read-event-names stream)))))))))
+    (check "a subscriber that leaves between the bound and the stop's last hold"
+           '("snapshot" "window_title" "stopping") 0.05
+           (lambda (server window)
+             (with-event-stream (stream server)
+               (let ((first (event-name (next-event stream)))
+                     (thread (subscriber-thread (first (await-subscribers server 1))))
+                     (late nil) (names '()) (ended nil))
+                 (begin-long-line window stream)
+                 (with-steps-before
+                     ((orrery.session::shut-down-listed-subscribers (server)
+                        (declare (ignore server))
+                        (setf late (sb-thread:thread-alive-p thread)
+                              names (read-event-names stream)
+                              ended (thread-ended-p thread))))
+                   (let ((outcome (stop-and-report server)))
+                     (is-true late "the subscriber ended within the bound")
+                     (is-true ended "the subscriber did not end before the last hold")
+                     (values outcome (cons first names))))))))))

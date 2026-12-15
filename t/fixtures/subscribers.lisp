@@ -53,7 +53,7 @@ ready to fill before start; end a thread left alive."
 TIMEOUT. What STREAM has buffered does not count."
   (sb-sys:wait-until-fd-usable (sb-sys:fd-stream-fd stream) :input timeout))
 
-(defun read-lines-to-end (stream &key (timeout 2))
+(defun read-lines-to-end (stream &key (timeout 5))
   "The complete lines STREAM yields up to the end of input within TIMEOUT."
   (let ((lines '()))
     (handler-case
@@ -65,13 +65,17 @@ TIMEOUT. What STREAM has buffered does not count."
       (sb-sys:deadline-timeout () (error "Nothing to read within ~A seconds." timeout)))
     (nreverse lines)))
 
-(defun read-events-to-end (stream &key (timeout 2))
+(defun read-events-to-end (stream)
   "The event lines STREAM sends up to the end of input, parsed."
-  (mapcar #'decoded-line (read-lines-to-end stream :timeout timeout)))
+  (mapcar #'decoded-line (read-lines-to-end stream)))
 
 (defun event-name (event)
   "The event name of EVENT, a decoded line, or NIL."
   (and (hash-table-p event) (gethash "event" event)))
+
+(defun read-event-names (stream)
+  "The names of the events STREAM sends up to the end of input."
+  (mapcar #'event-name (read-events-to-end stream)))
 
 (defun line-event-and-ts (line)
   "The event name and ts of LINE, parsed."
@@ -200,9 +204,17 @@ the first one's ends with the publish."
   "How many state subscribers WM has now, read through CALL-IN-WM."
   (call-in-wm (lambda () (length (wm-state-subscribers wm)))))
 
-(defun end-sending (stream)
-  "Close the sending side of the connection of STREAM, a client's, and no more."
-  (cffi:foreign-funcall "shutdown" :int (sb-sys:fd-stream-fd stream) :int 1 :int))
+(defun end-direction (stream direction)
+  "Close one side of the connection of STREAM, a client's: :INPUT or :OUTPUT."
+  (cffi:foreign-funcall "shutdown" :int (sb-sys:fd-stream-fd stream)
+                                   :int (ecase direction (:input 0) (:output 1))
+                                   :int))
+
+(defun begin-long-line (window stream)
+  "Give WINDOW a title whose line cannot be written whole before STREAM, a client's,
+is read, and return once the subscriber's thread is inside that write."
+  (change-title window (make-string (* 2 (socket-buffer-capacity)) :initial-element #\x))
+  (is-true (await-readable-byte stream) "the long line did not begin"))
 
 (defun open-descriptor-count ()
   "How many descriptors this process has open, from /proc/self/fd."
@@ -255,3 +267,30 @@ the connection, that nothing is left of it, and that the next request is answere
       (is (equal (list err) (mapcar #'err-of (read-events-to-end stream))))))
   ;; A request that needs no WM.
   (is (equal "unknown-command" (err-of (exchange server (request-line "no-such-command"))))))
+
+(defun stop-and-report (server)
+  "Stop SERVER; answer a list of whether it settled and what it reported."
+  (multiple-value-list
+   (call-capturing-report (lambda () (stop-control-socket server)))))
+
+(defun stopping-thread (server)
+  "A thread whose value is STOP-AND-REPORT's for SERVER."
+  (sb-thread:make-thread #'stop-and-report :arguments (list server)
+                                           :name "orrery test stop"))
+
+(defun call-with-subscribe-in-flight (server stream function)
+  "Hold the WM, ask for events on STREAM, a client's of SERVER, and call FUNCTION
+once the accepting thread has posted its call to the WM and waits for it. The WM
+goes on afterwards."
+  (let ((waiting (sb-thread:make-semaphore)))
+    (with-held-wm
+      (with-steps-before ((orrery.session::await (&rest arguments)
+                            (declare (ignore arguments))
+                            ;; The test's own calls wait there too.
+                            (when (eq sb-thread:*current-thread*
+                                      (control-server-thread server))
+                              (sb-thread:signal-semaphore waiting))))
+        (ask-for-events stream '())
+        (is-true (sb-thread:wait-on-semaphore waiting :timeout 10)
+                 "the accepting thread made no call")
+        (funcall function)))))
