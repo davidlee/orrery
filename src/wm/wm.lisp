@@ -203,6 +203,10 @@ pointer target).")
    (locked-p :initform nil :accessor wm-locked-p
              :documentation "The session lock: set by river's session_locked,
 cleared by session_unlocked. No drag outlives a lock (DEC-130).")
+   (river-locked-p :initform nil :accessor wm-river-locked-p
+                   :documentation "What river last said of the session lock,
+written as the event arrives. LOCKED-P follows through the mailbox, so it is late
+when an earlier message unwinds. Only SETTLE-KEYBOARDS reads it.")
    (started :initform (clock-instant) :reader wm-started
             :documentation "When orrery started, a CLOCK-INSTANT: read as the WM
 is made, and never written again.")

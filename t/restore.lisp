@@ -740,6 +740,17 @@ then sends the focus WINDOW."
         "the early sequence in between sent ~S" (kinds sent))
     sent))
 
+(defun unlock-stranded-under-surface (wm window)
+  "WM's seat is sent the focus WINDOW under a lock and an exclusive surface. The
+lock then ends in a sequence whose mailbox unwinds before orrery's own lock flag
+is cleared, with the surface still up."
+  (send-session-lock wm t)
+  (focus-under-surface wm window :exclusive)
+  (post-all wm (lambda () (recurse-forever 0)))
+  (send-session-lock wm nil)
+  (manage-recorded wm)
+  (is (wm-locked-p wm) "the sequence did not unwind before the unlock"))
+
 (defparameter *keyboard-layer-rows*
   (list
    (list :what "non-exclusive surface up, then focus_none: it closed"
@@ -810,6 +821,15 @@ then sends the focus WINDOW."
                             (focus-under-surface wm a :exclusive)
                             (send-session-lock wm nil)
                             (manage-ended-early wm)
+                            (layer-events wm :none))
+         :items (in-scene (list (switching-item wm other)))
+         :sends-nothing t :complete '(nil :2) :early '(nil :2))
+   (list :what "F-9: the unlock left queued by an item that unwinds"
+         :prelude (in-scene (unlock-stranded-under-surface wm a)
+                            (layer-events wm :none))
+         :complete '(:a :1) :early '(nil :1))
+   (list :what "F-9: the unlock left queued, no window wanted"
+         :prelude (in-scene (unlock-stranded-under-surface wm a)
                             (layer-events wm :none))
          :items (in-scene (list (switching-item wm other)))
          :sends-nothing t :complete '(nil :2) :early '(nil :2))

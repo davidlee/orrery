@@ -33,15 +33,20 @@
   (let ((node (river-window-v1-get-node proxy (make-instance 'river-node-v1))))
     (announce-window *wm* proxy node)))
 
-(defmethod river-window-manager-v1-session-locked ((manager river-window-manager-v1))
+(defun record-session-lock (locked-p)
+  "Record that river said the session is locked, when LOCKED-P, or unlocked."
   ;; Posts, unlike river_window_v1.closed: the drag session reads locked-p, and
-  ;; the work belongs to the sequence the lock arrives in.
+  ;; the work belongs to the sequence the lock arrives in. What river does to the
+  ;; keyboard does not wait for the mailbox.
   (let ((wm *wm*))
-    (post (wm-mailbox wm) (lambda () (setf (wm-locked-p wm) t)))))
+    (setf (wm-river-locked-p wm) locked-p)
+    (post (wm-mailbox wm) (lambda () (setf (wm-locked-p wm) locked-p)))))
+
+(defmethod river-window-manager-v1-session-locked ((manager river-window-manager-v1))
+  (record-session-lock t))
 
 (defmethod river-window-manager-v1-session-unlocked ((manager river-window-manager-v1))
-  (let ((wm *wm*))
-    (post (wm-mailbox wm) (lambda () (setf (wm-locked-p wm) nil)))))
+  (record-session-lock nil))
 
 (defmethod river-window-manager-v1-output ((manager river-window-manager-v1) proxy)
   (setf (wm-outputs *wm*) (append (wm-outputs *wm*) (list (make-output proxy)))))

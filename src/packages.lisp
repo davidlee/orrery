@@ -287,7 +287,7 @@ mailbox and gate locks."))
   (:export
    ;; the WM and its state, for the layers above and the REPL
    #:wm #:*wm* #:wm-minter #:wm-area #:wm-windows #:wm-rendered-cells
-   #:wm-locked-p #:wm-finished-p #:wm-thread
+   #:wm-locked-p #:wm-river-locked-p #:wm-finished-p #:wm-thread
    #:wm-started #:wm-restored-p #:wm-config-loaded #:clock-instant
    #:wm-pending-restore #:wm-held-p #:wm-on-restore-failed
    #:wm-quiet-adoption-p

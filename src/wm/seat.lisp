@@ -448,7 +448,7 @@ signal, wait or recurse."
         (keyboard-window-after (seat-keyboard-window seat)
                                (seat-requested-focus seat)
                                (seat-layer-focus seat)
-                               (wm-locked-p wm))
+                               (wm-river-locked-p wm))
       (setf (seat-keyboard-window seat) window
             (seat-requested-focus seat) requested))))
 
