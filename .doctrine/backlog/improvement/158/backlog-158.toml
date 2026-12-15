@@ -5,11 +5,11 @@ id = 158
 slug = "float-title-bars"
 title = "Title bars for floating windows"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "triaged"
+resolution = ""
 created = "2026-12-15"
 updated = "2026-12-15"
-tags = []
+tags = ["area:chrome", "area:input", "area:plan"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
 # — `originates_from` for backlog→slice provenance — governed_by, related, drift) are

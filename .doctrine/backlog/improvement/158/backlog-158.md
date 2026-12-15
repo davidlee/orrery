@@ -34,9 +34,15 @@ Found by reading, 2026-12-15; not a complete list.
 
 DEC-237 needs an amending note when this lands.
 
-## Sketch (2026-12-15, proposed)
+## Sketch (2026-12-15)
 
-Two commits, each useful alone.
+Shown to the user, who then asked for it to be handed over and picked up. Two
+consequences of "added above" were put to them and not answered separately, so
+they are the author's choices, to confirm with the user: the clamp that shows a
+float at the very top lower, and the maximised float's carved title.
+
+The sketch comes from reading the code, not from a prototype. Two commits, each
+useful alone.
 
 **1. The bar.** `show-floating` publishes a `:title` bar per float when
 `:title-bars` is on. Its reserve sits directly above the client, replacing the

@@ -17,3 +17,10 @@ Consequences for orrery:
   a sequence with a later press.
 
 Verify against river source when upgrading past 0.5.2.
+
+The same queue holds pointer motion, buttons and touch (read at river dba7e0e,
+`Cursor.queueMotionRelative`, `queueButton`; `Seat.processEvents`). So:
+- the `pointer_position` sent with a `shell_surface_interaction` is the mouse
+  press's own position (CHR-036, DEC-234);
+- a button release is processed only after the press's `manage_finish`, by when
+  `op_start_pointer` has taken effect (RSK-012, a reading, not a delayed test).

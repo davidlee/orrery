@@ -6,7 +6,7 @@ status = "active"
 title = "river holds queued keyboard input while a manage sequence is due"
 summary = "river processes queued keyboard input only while no manage sequence is due; a bound press, an eaten key or a watched modifier change schedules one, so the next key waits until the WM has reconciled"
 created = "2026-12-04"
-updated = "2026-12-04"
+updated = "2026-12-15"
 
 [scope]
 paths = ["src/wm/bindings.lisp", "t/headless.lisp"]
