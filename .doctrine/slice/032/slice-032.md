@@ -15,22 +15,31 @@ which pad is current (`wm-current-pad`) or whether it is shown
 
 ## Scope & Objectives
 
-1. The current pad (as its context id, or none) and the shown flag as saved
-   state: a format bump (DEC-194; a mismatch starts fresh, once).
-2. Restore repairs rather than refuses (DEC-262): an id that names no restored
-   `:pad` comes back as no pad, hidden, with a note.
-3. Focus restored onto a shown pad's window behaves as after a summon
-   (DEC-283), or the design says why not.
+1. The current pad (as its context id, or none), the shown flag, and whether the
+   primary seat's keyboard was in it, as saved state: one
+   required body key, `:pad`, and format 4 (DEC-290). A format-3 file starts
+   fresh, once (DEC-194).
+2. A malformed `:pad` refuses the file. An id that names no restored `:pad`
+   comes back as no pad, hidden, with a note (DEC-291, DEC-262).
+3. Restore writes the slot and the flag directly; a hidden current pad comes
+   back current and hidden (DEC-295).
+4. The primary seat's keyboard returns to the shown pad when it was there, on
+   that pad's most recent window that came back; else the base (DEC-296). The
+   saved focus history keeps its order. It is not a summon (DEC-283): a restart
+   puts the keyboard back where it was.
 
 ## Non-Goals
 
 - Per-tier visibility flags for own floats and the pin (IMP-127).
 - Where the slot lives with several outputs (IMP-004).
+- Keyboard focus on the pinned context after a restart (DEC-261 stands).
+- Migrating a format-3 file in `src`; the live file is CHR-041.
 
 ## Summary
 
 Done when a shown pad and a hidden current pad each come back as they were
-after a restart, a dangling saved pad repairs to hidden with a note, and the
-suites, lint and the default-perturbation run (POL-002) are green.
+after a restart, the keyboard returns to the pad when it was there, a dangling
+saved pad repairs to hidden with a note, and the suites, lint and the
+default-perturbation run (POL-002) are green.
 
 ## Follow-Ups

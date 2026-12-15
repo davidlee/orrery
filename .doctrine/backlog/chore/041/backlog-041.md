@@ -5,7 +5,7 @@
      structurally parsed (the storage rule). -->
 
 SL-032 bumps the restart-state format from 3 to 4 and adds a required body key,
-`:pad` (`nil`, or `(:id ID :shown BOOL)`; SL-032 inq-1). A format-3 file starts
+`:pad` (`nil`, or `(:id ID :shown BOOL :keyboard BOOL)`; SL-032 inq-1). A format-3 file starts
 fresh on read (DEC-194), so reloading the running session onto SL-032's build
 would lose its arrangement.
 

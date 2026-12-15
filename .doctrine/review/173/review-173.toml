@@ -1,0 +1,275 @@
+id    = 173
+slug  = "design-review-of-sl-032"
+title = "design review of SL-032"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "pi attacked the first draft (7 findings, folded in before this ledger opened) and then the revised keyboard rule (F-1 to F-4, repaired and verified here). The user's Codex pass examined the map and the first draft; its two points, the keyboard rule and key delivery through river, are in the design."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Independent adversarial pass over all five sections of SL-032 revision 39. Replayed the closed-window counterexample, traced the codec, partition, restore, focus, publish and migration paths, and challenged the headless oracle and reconcile obligations. Confirmed the history reorder and missing-float-box behavior with isolated SBCL probes. F-5 through F-8 are open for response."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Re-verified F-5 through F-8 on materialised SL-032 design revision 41. Replayed the history and headless-oracle counterexamples against the draft and independently ran the existing decoder against a named-pad float with missing and valid boxes. F-5 and F-6 verified at design level; F-7 verified aligned; F-8 contested on its remaining REQ-054 fallback gap. Adjacent repair paths yielded no separate finding."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-032"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "The headless restart plan could not run as written"
+detail = "pi: spawn-recording-window needs with-session-directory and yields a tile in the workspace; a pad draws floats only; and the two recorded arrangements are equal only when the pad's window is focused last."
+disposition = "fix-now"
+route = "review"
+response = "Section Verification, Real restart now states with-session-directory, send-to-pad then show-pad last, and recording the context by id."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Section Verification, Real restart now states with-session-directory, send-to-pad then show-pad last, and recording the context by id."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair read back in design.md."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "The keyboard table omitted a pad holding only a tile"
+detail = "pi: with the keyboard flag set and only a tile restored in the pad, the keyboard goes to the workspace; the table did not say so."
+disposition = "fix-now"
+route = "review"
+response = "Row added to the keyboard table."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Row added to the keyboard table."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair read back in design.md."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "A hidden pad with the keyboard flag set was not addressed"
+detail = "pi: the decoder accepts shown nil with keyboard t; the design did not say what happens."
+disposition = "fix-now"
+route = "review"
+response = "Section Malformed now says the reader accepts it and only a shown pad takes the keyboard."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Section Malformed now says the reader accepts it and only a shown pad takes the keyboard."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair read back in design.md."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Format-3 names in tests were unlisted"
+detail = "pi: the-restart-state-format-is-three and a fixture docstring name format 3."
+disposition = "fix-now"
+route = "review"
+response = "Verification names the test rename and the docstring."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Verification names the test rename and the docstring."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair read back in design.md."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "major"
+title = "Restoring the pad keyboard rewrites surviving focus history"
+detail = """
+Expected: restore the pad keyboard tier while preserving the primary seat’s saved occurrence order, less invalid entries (REQ-054). Observed: design.md:190–205 uses (setf seat-focus) to restore the pointer, which src/wm/seat.lisp:193–200 also uses to raise the occurrence globally. Focus pad P, focus base B, focus another pad window Q, then close Q. The live keyboard falls back to P while stored history starts B, P (seat.lisp:307–327). The file records keyboard=t and B, P, but restore writes P, B and publishes that change even when both windows came back. The proposed headless fixture explicitly focuses the pad last (design.md:277–280), so it cannot reveal this side effect. The mirror close test checks the tier only. Restore the pointer while keeping the mapped list order, or explicitly revise the history guarantee, and assert the surviving order in the mirror test.
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Correct. resume-pad-focus now writes the pointer alone, through a new (setf seat-stored-cell), so the mapped history keeps its order. Both close-and-restart tests assert the order. DEC-296 clarified to say so; the keyboard outcome is unchanged.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Correct. resume-pad-focus now writes the pointer alone, through a new (setf seat-stored-cell), so the mapped history keeps its order. Both close-and-restart tests assert the order. DEC-296 clarified to say so; the keyboard outcome is unchanged.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified design revision 41. A pad-close fallback with saved order B,P restores the active-cell pointer through (setf seat-stored-cell) alone, so B,P survives and keyboard-focus still selects P. The draft requires exact saved-order assertions for both close cases, and DEC-296 agrees. This verifies the draft, ahead of implementation."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "major"
+title = "Headless key delivery can pass without restoring focus in River"
+detail = """
+Expected: the real-restart test fails when orrery computes the right pad target but fails to reassert it to River. Observed: design.md:268–281 leaves River focused on the recording pad window before stopping, restores into the same River session, then expects that same window to receive a key. River retains its focus while orrery is absent (SL-017 design.md:1482–1487), so a missing startup focus request can satisfy both the model check and key-delivery check. Preserve the desired pad-focused file, positively give another window the keyboard before stopping, and restore the saved file after the old saver stops, as t/restart-headless.lisp:251–265 already does for the inverse case. Keep this in the same restart test.
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Correct; SL-017 design step 7 confirms river keeps its focus. The test now copies the pad-focused file, gives a workspace window the keyboard and proves it with a key, stops, puts the copy back, restarts, and types again. Same test, no second run. Sequence diagram in section Verification.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Correct; SL-017 design step 7 confirms river keeps its focus. The test now copies the pad-focused file, gives a workspace window the keyboard and proves it with a key, stops, puts the copy back, restarts, and types again. Same test, no second run. Sequence diagram in section Verification.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified design revision 41. The revised same-session test establishes the contrary River focus with delivery to a distinct workspace recording client, waits for the old saver to stop, restores the pad-focused bytes, then requires a new key at the pad client. Suppressing the startup focus request can no longer pass solely on retained River focus. This verifies the test design; the new test is not implemented here."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "A decodable pad float can win keyboard restore even when no plan can show it"
+detail = """
+Expected: the focus table defines what happens if a matched pad occurrence is owned but the first arrange cannot place it. Observed: design.md:190–217 checks membership through seat-focus and only names the tile and missing-window cases. A format-4 file can give its only pad float :box nil and a valid focus entry. The decoder accepts the box (src/model/restart-state.lisp:190–198, 345–378), rebuild retains the float (908–921), and logical ownership includes it (src/wm/context.lisp:206–239, 248–268). An SBCL probe confirmed that scaling a missing box signals. show-floating tries to scale it (src/model/plan.lisp:907–911, 1054–1070); evaluate-cell contains the error and supplies an empty plan (src/wm/cell.lisp:246–260), but send-focus still uses keyboard-focus (src/wm/seat.lisp:374–392). Thus restore can target a client the new arrangement hides. State whether existing membership-based focus through a failed plan is deliberately retained here, or define the fallback at the appropriate stage. Cover the choice with a decodable fixture.
+"""
+disposition = "aligned"
+route = "review"
+response = """
+Contested on evidence. The decoder refuses this file: membership-problem (src/model/restart-state.lisp:320-327) answers "the floating window ... has no box" for any floating entry whose facts have a nil box. box-problem, which the finding cites, checks the box value only. An SBCL run of decode-body-form on a pad with one float, :box nil and a valid focus entry returned that problem; the same body with a box was accepted. The each-check test at t/restart-state.lisp:626 covers it. So a restored pad float always has a box, and the design needs no rule here.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+route = "review"
+response = """
+Contested on evidence. The decoder refuses this file: membership-problem (src/model/restart-state.lisp:320-327) answers "the floating window ... has no box" for any floating entry whose facts have a nil box. box-problem, which the finding cites, checks the box value only. An SBCL run of decode-body-form on a pad with one float, :box nil and a valid focus entry returned that problem; the same body with a box was accepted. The each-check test at t/restart-state.lisp:626 covers it. So a restored pad float always has a box, and the design needs no rule here.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified aligned; my original decodable-file premise was incorrect. saved-context calls membership-problem after shape checks; its floating branch rejects a nil box even for a named pad. I independently replayed decode-body-form on a pad float with matching focus and valid facts except for a nil box: the decoder rejected it with “the floating window … has no box”. Giving the same float a valid box decoded successfully. The regression case is t/restart-state.lisp:627–630."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "Reconcile list omits the requirements that still specify base-only keyboard restore"
+detail = """
+Expected: the successor requirement acceptance criteria and verification match the approved behavior. Observed: design.md:325–334 enumerates the SPEC-004 prose to change but skips REQ-054, which explicitly requires the keyboard to start in the current context’s cell and specifies what the restored history preserves, and REQ-055, which gives the recovery acceptance criteria but omits the dangling pad case. Name the two requirements and cover keyboard tier, history preservation or its approved exception, and missing-pad repair in their reconcile entries.
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Correct. The REQ-054 entry now states both conditions (the keyboard was in the pad, and a window the pad owns came back with a saved focus entry) and the fallback to the current context's cell in every other case. That matches DEC-296 and the keyboard table.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Correct. REQ-054 and REQ-055 are named in the reconcile list with what each must say. History preservation needs no exception after F-5. A sweep of specs and requirements for base-only keyboard text found only REQ-054 and SPEC-004 step 3, both listed.
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Partial repair on revision 41. REQ-055 now has the correct dangling-id obligation, and REQ-054 now names the tier and preserves history. But draft lines 356–358 tell REQ-054 to start in the shown pad whenever the keyboard was there. That omits the eligible-window condition from DEC-296 and the draft’s own lines 216–218. If the pad’s windows disappeared, or only a tile survives, focus must start in the current context. State that fallback explicitly in the reconcile instruction so the requirement’s acceptance criteria cannot contradict the restore table."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Correct. The REQ-054 entry now states both conditions (the keyboard was in the pad, and a window the pad owns came back with a saved focus entry) and the fallback to the current context's cell in every other case. That matches DEC-296 and the keyboard table.
+"""
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

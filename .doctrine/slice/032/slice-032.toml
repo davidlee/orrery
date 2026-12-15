@@ -1,14 +1,54 @@
 id = 32
 slug = "persist-shown-pad"
 title = "Persist the shown pad: the pad slot and its flag survive a restart"
-status = "proposed"
+status = "plan"
 created = "2026-12-14"
-updated = "2026-12-14"
+updated = "2026-12-15"
 tags = []
 
 [relationships]
 needs = ["SL-030", "CHR-038"]                      # slice→work hard prerequisite
 after = []                      # slice→work soft sequence: { to, rank }
+
+[[selector]]
+selector = "src/model/restart-state.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/restore.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/context.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/packages.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/restart-state.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/restore.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/restart-headless.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/restart-state.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/restore.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/seat.lisp"
+intent = "design-target"
 
 [[relation]]
 label = "governed_by"

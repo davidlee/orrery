@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 295
+slug = "restore-writes-the-saved-pad-slot-and-flag-directly"
+title = "Restore writes the saved pad slot and flag directly, not through the pad operations; the summoner starts empty"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "install-restore replaces the contexts and overlays and today clears wm-current-pad, wm-pad-shown-p and wm-pad-summoner. summon-pad and (setf pad-shown-p) are the other writers; they run the departure rules of DEC-284 and, for a summon, a focus request."
+choice = "install-restore writes the restored pad (or none) and its flag in the same step that replaces the overlays. wm-pad-summoner stays nil and claims made during the hold are dropped, as now. A hidden current pad comes back current and hidden, with no focus effect."
+alternatives = ["call summon-pad or (setf pad-shown-p) from the install"]
+rationale = "The repair (DEC-291) guarantees the one invariant, shown only with a restored pad. Nothing is adopted before the install, so no focused window or preview exists for the departure rules to settle. Only a claim reads the summoner, and every claim is dropped."
+consequences = ["restore stays the one writer of the pad fields outside context.lisp, now writing saved values", "SPEC-003 and SPEC-004 wording that restore clears the fields changes at reconcile"]
+decided_by = "user"
+decided_on = "2026-12-15"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-032"

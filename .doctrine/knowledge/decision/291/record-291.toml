@@ -11,8 +11,8 @@ updated = "2026-12-15"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
-context = "DEC-262 refuses a malformed file whole and repairs a sound one that cannot be honoured as written. DEC-290 adds :pad, nil or (:id ID :shown BOOL)."
-choice = "Malformed: :pad neither nil nor a list of exactly :id and :shown; :id not a minted id (valid-id-p); :shown not t or nil. Repaired to no current pad, hidden, one note naming the id: the id names no context, a sequence context, the pin, or a pad partitioned-contexts demoted. The :pad id is a reference and does not enter the file's id-uniqueness set. The repair is a pure L1 function beside partitioned-contexts, over the saved :pad and the partitioned pads, answering (values id shown note); the build maps the id to the built pad as it does focus."
+context = "DEC-262 refuses a malformed file whole and repairs a sound one that cannot be honoured as written. DEC-290 adds :pad, nil or (:id ID :shown BOOL :keyboard BOOL)."
+choice = "Malformed: :pad neither nil nor a list of exactly :id, :shown and :keyboard; :id not a minted id (valid-id-p); :shown or :keyboard not t or nil. Repaired to no current pad, hidden, one note naming the id: the id names no context, a sequence context, the pin, or a pad partitioned-contexts demoted. The :pad id is a reference and does not enter the file's id-uniqueness set. The repair is a pure L1 function beside partitioned-contexts, over the saved :pad and the partitioned pads, answering (values pad note), the saved value or nil; the build maps the id to the built pad as it does focus."
 alternatives = ["a dangling id is malformed", "repair at build in L2 only"]
 rationale = "Matches focus entries, which drop a missing context rather than refuse; the encoder only writes a live pad's id, so a dangling id is a hand edit or a bug and costs only the shown pad."
 consequences = ["SPEC-004's malformed and repaired lists gain the :pad cases at reconcile", "tests: each malformed shape refused; each dangling case repaired with its note"]

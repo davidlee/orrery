@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 296
+slug = "after-a-restart-the-keyboard-follows-the-saved-focus-into-a-shown-pad"
+title = "After a restart the primary seat's keyboard returns to the shown pad when it was there, else starts on the base"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "With only the slot and flag restored, the pad is drawn but the keyboard starts on the base, because the seat's active-cell pointer is not saved (DEC-261). SL-032 scope 3 asks that focus restored onto a shown pad's window behaves as after a summon (DEC-283), or that the design says why not."
+choice = "The file records whether the primary seat's keyboard was in the current pad (:keyboard, DEC-290). When it was, and the pad comes back shown, the seat's active-cell pointer returns to that pad, so the keyboard is on the window it focused there most recently among those that came back and the pad owns. The restored history keeps its saved order. With no such window, or when the keyboard was not in the pad, it starts on the base, as now. The pin keeps DEC-261's rule: the keyboard returns to the base."
+alternatives = ["always act as a summon: the pad takes the keyboard even when the user had clicked back to the base", "always the base as DEC-261 rules for the pin", "infer it from the newest entry of the saved focus history"]
+rationale = "A restart should put the keyboard back where it was, not move it. The history alone does not say where it was: closing the focused window drops its entry but leaves the seat's layer. A restore has no issuing seat, so DEC-283's summon rule does not apply as written."
+consequences = ["a pad window that did not come back leaves the keyboard on the pad's next remembered window", "a pad re-shown by the bare setter keeps the keyboard where it was", "DEC-261's consequence that restore lands on the base gains this exception; noted at reconcile"]
+decided_by = "user"
+decided_on = "2026-12-15"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-032"
