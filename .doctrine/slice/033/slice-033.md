@@ -83,9 +83,11 @@ Agreed with the user, 2026-12-15:
   - *The init file is loaded again from the REPL.* An event, `config_loaded`,
     sent when the file is loaded through `load-init-file`. Evaluating single
     forms is not reported.
-- **OQ-2: title and app id without rewriting the state file.** Adding them to
-  the restart snapshot would make every title change rewrite the file. The
-  alternatives amend DEC-196, so they need the user's agreement.
+- **OQ-2: title and app id without rewriting the state file. Resolved
+  2026-12-15 (user): extend the one snapshot.** Title, app id and the real
+  keyboard focus join the snapshot `publish-state` compares, and the saver
+  skips a change that touches nothing it saves. The file format is unchanged.
+  DEC-196 expected this: a fact the feed needs "must be part of the snapshot".
 - **OQ-3: frequent titles.** A terminal spinner changes its title several times
   a second. Send every change, coalesce, or let a subscriber choose events?
 - **OQ-4: focus on a layer surface.** What `focus` says while a launcher has the
