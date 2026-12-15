@@ -6,24 +6,6 @@
 
 (def-suite* session-script :in :integration)
 
-(defun launch-session (config-home marker socket)
-  "Launch a headless river whose init command runs scripts/session, logging to
-river.log in *SESSION-DIRECTORY*. The session's init file is the fixture
-t/fixtures/config-homes/CONFIG-HOME/orrery/init.lisp, which writes to the
-file MARKER. orrery's control socket goes at SOCKET, never in the user's
-runtime directory (ISS-015); river's socket and orrery's state file go in
-*SESSION-DIRECTORY*'s runtime directory (ISS-022)."
-  (flet ((path (relative)
-           (uiop:native-namestring (asdf:system-relative-pathname "orrery" relative))))
-    (launch-headless-river
-     (format nil "XDG_CONFIG_HOME='~A' ORRERY_TEST_MARKER='~A' ORRERY_SOCKET='~A' exec '~A'"
-             (path (format nil "t/fixtures/config-homes/~A/" config-home))
-             (uiop:native-namestring marker)
-             socket
-             (path "scripts/session"))
-     (merge-pathnames "river.log" *session-directory*)
-     :xdg-runtime-dir (runtime-directory-in *session-directory*))))
-
 (test session-script-starts-orrery-then-loads-the-init-file
   ;; The init file reports whether orrery was running, then whether the WM
   ;; thread survived a stack overflow under a global hook set as slynk sets it.
@@ -48,7 +30,10 @@ runtime directory (ISS-015); river's socket and orrery's state file go in
                      "the init file ran before orrery started, or the session's SBCL ~
                       did not survive a stack overflow")))
           (uiop:terminate-process river)
-          (uiop:wait-process river))))))
+          (uiop:wait-process river)
+          ;; orrery outlives river for a moment. Its last file goes with the
+          ;; socket, so the directories can be deleted after that.
+          (wait-for (lambda () (not (path-identity socket)))))))))
 
 (defun process-alive-p (pid)
   "True while process PID exists and is not a zombie."

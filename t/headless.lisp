@@ -94,6 +94,24 @@ temporary directory, deleted afterwards."
 WITH-ORRERY runs to keep recording windows' files across a restart."
   `(call-with-session-directory (lambda () ,@body)))
 
+(defun launch-session (config-home marker socket)
+  "Launch a headless river whose init command runs scripts/session, logging to
+river.log in *SESSION-DIRECTORY*. The session's init file is the fixture
+t/fixtures/config-homes/CONFIG-HOME/orrery/init.lisp, which writes to the
+file MARKER. orrery's control socket goes at SOCKET, never in the user's
+runtime directory (ISS-015); river's socket and orrery's state file go in
+*SESSION-DIRECTORY*'s runtime directory (ISS-022)."
+  (flet ((path (relative)
+           (uiop:native-namestring (asdf:system-relative-pathname "orrery" relative))))
+    (launch-headless-river
+     (format nil "XDG_CONFIG_HOME='~A' ORRERY_TEST_MARKER='~A' ORRERY_SOCKET='~A' exec '~A'"
+             (path (format nil "t/fixtures/config-homes/~A/" config-home))
+             (uiop:native-namestring marker)
+             socket
+             (path "scripts/session"))
+     (merge-pathnames "river.log" *session-directory*)
+     :xdg-runtime-dir (runtime-directory-in *session-directory*))))
+
 (defun call-with-session (function &key (style (make-style)))
   "Call FUNCTION with the display name of a fresh headless river that orrery
 manages under STYLE (see WITH-ORRERY), and a fresh temporary

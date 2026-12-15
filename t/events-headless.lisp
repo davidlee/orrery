@@ -1,0 +1,243 @@
+(in-package #:orrery/tests)
+
+;;;; The event stream against a real river (SL-033 PHASE-09): a subscriber
+;;;; records the stream while a script of commands runs, and the lines match the
+;;;; script. What a bar and a metrics script need comes from the lines alone
+;;;; (REQ-026).
+
+(def-suite* events-headless :in :integration)
+
+;;; What a client works out from the lines
+
+(defun fact (object &rest keys)
+  "The value under KEYS, one inside the other, in OBJECT, a decoded object; NIL
+when one of them is null or absent."
+  (loop for key in keys
+        for value = (gethash key object) then (gethash key value)
+        when (member value '(nil null)) return nil
+        finally (return value)))
+
+(defun event-said (event)
+  "EVENT, a decoded line, as its name and what a script can foretell of its facts:
+titles for windows, (name position) for contexts, rules for containers."
+  (flet ((has (key) (nth-value 1 (gethash key event))))
+    (append (list (event-name event))
+            (when (has "window") (list (fact event "window" "title")))
+            (when (has "context") (list (list (fact event "context" "name")
+                                              (fact event "context" "position"))))
+            (when (has "containers")
+              (list (map 'list (lambda (container) (fact container "rule"))
+                         (fact event "containers")))))))
+
+(defun current-contexts (events)
+  "The current context, a decoded CONTEXT object with its name of the time, after
+each of EVENTS, decoded lines that begin with a snapshot."
+  (loop with current = nil
+        for event in events
+        for name = (event-name event)
+        for context = (fact event "context")
+        do (cond ((equal name "snapshot")
+                  (setf current (fact event "current")))
+                 ((or (equal name "context_switched")
+                      (and (equal name "context_renamed")
+                           (equal (fact context "id") (fact current "id"))))
+                  (setf current context)))
+        collect current))
+
+(defun remove-repeats (items)
+  "ITEMS without those EQUAL to the one before."
+  (loop for (item . more) on items
+        unless (and more (equal item (first more)))
+          collect item))
+
+(defun instant-of (text)
+  "The time TEXT, as a line has it, in milliseconds since the Unix epoch."
+  (flet ((field (start end) (parse-integer text :start start :end end)))
+    (let ((offset (* (if (char= #\- (char text 23)) -1 1)
+                     (+ (* 60 (field 24 26)) (field 27 29)))))
+      (+ (field 20 23)
+         (* 1000 (- (encode-universal-time (field 17 19) (field 14 16) (field 11 13)
+                                           (field 8 10) (field 5 7) (field 0 4) 0)
+                    (encode-universal-time 0 0 0 1 1 1970 0)
+                    (* 60 offset)))))))
+
+(defun context-totals (events)
+  "For each context that is current at some point of EVENTS, in order of first
+visit: (last-name events milliseconds). An event counts for the context that is
+current once it is read, as does the time until the next one."
+  (let ((totals '()))
+    (loop for (event next) on events
+          for current in (current-contexts events)
+          for id = (fact current "id")
+          for total = (or (assoc id totals :test #'equal)
+                          (first (push (list id nil 0 0) totals)))
+          do (setf (second total) (fact current "name"))
+             (incf (third total))
+             (when next
+               (incf (fourth total) (- (instant-of (fact next "ts"))
+                                       (instant-of (fact event "ts"))))))
+    (mapcar #'rest (reverse totals))))
+
+(defun context-name-in (events id)
+  "The name EVENTS last gave the context ID; an error when none tells of it."
+  (loop for event in (reverse events)
+        when (equal id (fact event "context" "id"))
+          return (fact event "context" "name")
+        finally (error "No event tells of the context ~S." id)))
+
+(defun window-designator (events title)
+  "The designator of the window that EVENTS say opened with TITLE."
+  (let ((opened (find-if (lambda (event)
+                           (equal (list "window_opened" title) (event-said event)))
+                         events)))
+    (format nil "@~A" (fact opened "window" "id"))))
+
+;;; The script
+
+(defun read-step (stream what count)
+  "The next COUNT events STREAM sends, for the step WHAT of a script; an error
+that names the step when one does not arrive in time."
+  (loop for number from 1 to count
+        collect (or (handler-case (next-event stream :timeout 10)
+                      (error (condition)
+                        (error "Event ~D of ~D for the step ~S: ~A"
+                               number count what condition)))
+                    (error "The stream ended at event ~D of ~D for the step ~S."
+                           number count what))))
+
+(test the-stream-matches-the-commands
+  "REQ-026: every event a script of commands causes arrives, in order, and no
+other; the current context and the events and time per context come from the
+lines alone."
+  (with-saved-values (*rules* *new-window-policy*)
+    (setf *rules* '(share-h share-v)
+          *new-window-policy* :after-focused)
+    (with-session ()
+      (wait-for-seat)
+      (with-control-socket (server)
+        (with-event-stream (stream server)
+          (let ((events '()) (times '()))
+            (labels ((command (name &rest arguments)
+                       (let ((reply (exchange server (apply #'request-line name arguments))))
+                         (is-true (succeeded-p reply) "~A was refused" name)))
+                     (open-window (title)
+                       (spawn (format nil "foot --title=~A sleep infinity" title)))
+                     (play (what action &rest expected)
+                       (let ((before (clock-instant)))
+                         (funcall action)
+                         (let ((got (read-step stream what (length expected))))
+                           (is (equal expected (mapcar #'event-said got))
+                               "~A:~%  expected ~S~%  got      ~S"
+                               what expected (mapcar #'event-said got))
+                           (push (list what before (clock-instant)) times)
+                           (setf events (append events got)))))
+                     (started (what) (second (assoc what times :test #'equal)))
+                     (ended (what) (third (assoc what times :test #'equal))))
+              (play "subscribe" (constantly nil) '("snapshot"))
+              (play "open red" (lambda () (open-window "red"))
+                   '("context_opened" (nil 2))
+                   '("window_opened" "red")
+                   '("layout_changed" (nil 1) ("share-h"))
+                   '("focus" "red" (nil 1)))
+              (play "name alpha" (lambda () (command "rename-context" "alpha"))
+                   '("context_renamed" ("alpha" 1)))
+              (play "enter beta" (lambda () (command "switch-context" "beta"))
+                   '("context_opened" (nil 3))
+                   '("context_renamed" ("beta" 2))
+                   '("context_switched" ("beta" 2))
+                   '("focus" nil ("beta" 2)))
+              (play "open blue" (lambda () (open-window "blue"))
+                   '("window_opened" "blue")
+                   '("layout_changed" ("beta" 2) ("share-h"))
+                   '("focus" "blue" ("beta" 2)))
+              (play "open green" (lambda () (open-window "green"))
+                   '("window_opened" "green")
+                   '("layout_changed" ("beta" 2) ("share-h"))
+                   '("focus" "green" ("beta" 2)))
+              (play "focus blue"
+                   (lambda () (command "focus-window" (window-designator events "blue")))
+                   '("focus" "blue" ("beta" 2)))
+              (play "change the layout" (lambda () (command "cycle-root-rule"))
+                   '("layout_changed" ("beta" 2) ("share-v")))
+              (play "move beta before alpha" (lambda () (command "swap-context-previous"))
+                   '("contexts_reordered"))
+              (is (equal '("beta" "alpha" nil)
+                         (map 'list (lambda (id) (context-name-in events id))
+                              (fact (first (last events)) "contexts"))))
+              (play "leave beta" (lambda () (command "switch-context" "alpha"))
+                   '("context_switched" ("alpha" 2))
+                   '("focus" "red" ("alpha" 2)))
+              ;; The blank context at the end is taken into use, so one more opens.
+              (play "carry red on" (lambda () (command "carry-to-next-context"))
+                   '("context_opened" (nil 4))
+                   '("window_attached" "red" (nil 3))
+                   '("window_detached" "red" ("alpha" 2))
+                   '("layout_changed" ("alpha" 2) ("share-h"))
+                   '("layout_changed" (nil 3) ("share-h"))
+                   '("context_switched" (nil 3))
+                   '("focus" "red" (nil 3)))
+              ;; It is left blank, so it closes.
+              (play "carry red back" (lambda () (command "carry-to-previous-context"))
+                   '("window_attached" "red" ("alpha" 2))
+                   '("window_detached" "red" (nil 3))
+                   '("layout_changed" ("alpha" 2) ("share-h"))
+                   '("context_closed" (nil 3))
+                   '("context_switched" ("alpha" 2))
+                   '("focus" "red" ("alpha" 2)))
+              (play "close red" (lambda () (command "close-window"))
+                   '("layout_changed" ("alpha" 2) ("share-h"))
+                   '("window_closed" "red")
+                   '("focus" nil ("alpha" 2)))
+              (play "close beta" (lambda () (command "close-context" "beta"))
+                   '("window_detached" "blue" ("beta" 1))
+                   '("window_detached" "green" ("beta" 1))
+                   '("context_closed" ("beta" 1)))
+              (is (equal '(t "") (stop-and-report server)))
+              (is (equal '("stopping") (read-event-names stream)))
+              (is (equal '(nil "alpha" "beta" "alpha" nil "alpha")
+                         (remove-repeats (mapcar (lambda (context) (fact context "name"))
+                                                 (current-contexts events)))))
+              ;; Counted by hand from the script. The blank context is the one
+              ;; RED was carried to.
+              (let ((totals (context-totals events)))
+                (is (equal '(("alpha" 23) ("beta" 11) (nil 6))
+                           (mapcar (lambda (total) (subseq total 0 2)) totals)))
+                ;; BETA is visited once: its time is bounded by the test's clock.
+                (is (<= (- (started "leave beta") (ended "enter beta"))
+                        (third (assoc "beta" totals :test #'equal))
+                        (- (ended "leave beta") (started "enter beta"))))))))))))
+
+;;; The first line at startup
+
+(test the-first-snapshot-has-the-init-files-load
+  "orrery loads the init file before it lets the first state out: a client that
+subscribes during the load gets a snapshot with the time of the load, and no
+config_loaded event. The stream ends with stopping when river does."
+  (with-session-directory
+    (with-socket-path (socket)
+      (let* ((marker (merge-pathnames "loading" *session-directory*))
+             (river (launch-session "waits" marker socket)))
+        (unwind-protect
+             (progn
+               (is-true (wait-for (lambda () (probe-file marker)) :timeout 180)
+                        "the init file never ran; see river.log")
+               (with-socket-client (stream socket)
+                 (ask-for-events stream '())
+                 ;; Requests are served one at a time, so this reply says that the
+                 ;; subscription before it is in place.
+                 (is-true (succeeded-p (decoded-line
+                                        (socket-exchange socket (request-line "contexts")))))
+                 (let ((finished (clock-instant)))
+                   (delete-file marker)
+                   (let ((first-line (first (read-step stream "the first snapshot" 1))))
+                     (is (equal "snapshot" (event-name first-line)))
+                     (is (stringp (fact first-line "config_loaded")))
+                     (is (<= finished (instant-of (fact first-line "config_loaded"))
+                             (instant-of (fact first-line "ts"))))))
+                 ;; river ends, and orrery with it: the stream ends in order.
+                 (uiop:terminate-process river)
+                 (let ((names (read-event-names stream)))
+                   (is (not (member "config_loaded" names :test #'equal)))
+                   (is (equal '("stopping") (last names))))))
+          (uiop:terminate-process river)
+          (uiop:wait-process river))))))
