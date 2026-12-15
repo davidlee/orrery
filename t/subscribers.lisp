@@ -575,9 +575,43 @@ those still writing, reports it and answers NIL."
                  "a subscriber's thread did not end")
              (is (null (listed-subscribers server)) "the server lists a subscriber"))))))))
 
+(test no-wm-leaves-nothing-behind
+  "A subscribe with no WM running is answered not-running and leaves nothing behind."
+  (with-saved-wm (wm a b calls)
+    (with-saved-values (*wm*)
+      (setf *wm* nil)
+      (with-control-socket (server :table (fine-table))
+        (check-failed-subscribe server "not-running")
+        (with-running-wm (wm)
+          (check-no-state-subscriber wm a))))))
+
+(test no-answer-leaves-nothing-behind
+  "A subscribe the WM does not answer in time is answered no-answer, and leaves
+nothing behind: the abandoned call adds nothing once the WM goes on."
+  (with-saved-wm (wm a b calls)
+    (with-running-wm (wm)
+      (with-control-socket (server :table (fine-table) :call-timeout 0.05)
+        (with-held-wm
+          (check-failed-subscribe server "no-answer"))
+        (check-no-state-subscriber wm a)))))
+
+(test a-failing-add-leaves-nothing-behind
+  "A subscribe whose call signals once the state subscriber is added is answered
+failed and leaves nothing behind."
+  (with-saved-wm (wm a b calls)
+    (with-running-wm (wm)
+      (with-control-socket (server :table (fine-table))
+        (let ((real #'add-state-subscriber))
+          (call-with-definitions
+           (list (cons 'add-state-subscriber
+                       (lambda (wm subscriber)
+                         (funcall real wm subscriber)
+                         (error "the add failed"))))
+           (lambda () (check-failed-subscribe server "failed"))))
+        (check-no-state-subscriber wm a)))))
+
 (test a-thread-that-cannot-start-leaves-nothing-behind
-  "A subscriber whose thread cannot start is answered internal, and leaves no listed
-subscriber, no state subscriber and a server that serves the next request."
+  "A subscriber whose thread cannot start is answered internal and leaves nothing behind."
   (with-saved-wm (wm a b calls)
     (with-running-wm (wm)
       (with-control-socket (server :table (fine-table))
@@ -591,11 +625,101 @@ subscriber, no state subscriber and a server that serves the next request."
                              (incf refused)
                              (error "no more threads"))
                            (apply real function options))))
-             (lambda ()
-               (with-event-stream (stream server)
-                 (is (equal '("internal") (mapcar #'err-of (read-events-to-end stream))))))))
+             (lambda () (check-failed-subscribe server "internal"))))
           (is (= 1 refused) "the subscriber's thread was never asked for"))
-        (is (null (listed-subscribers server)) "the server lists a subscriber")
-        (is-true (succeeded-p (exchange server (request-line "fine"))))
-        (change-title a "a new title")
-        (is (= 1 (wm-state-subscriber-count wm)) "a state subscriber is left")))))
+        (check-no-state-subscriber wm a)))))
+
+(test a-wm-that-ends-during-a-subscribe
+  "A subscribe whose WM ends while its call waits is answered not-running, and leaves
+nothing behind."
+  (with-saved-wm (wm a b calls)
+    (with-running-wm (wm)
+      (with-held-wm
+        (with-control-socket (server)
+          ;; The wait begins once the call is posted; the test's own call waits too.
+          (with-steps-before ((orrery.session::await (semaphore gate timeout)
+                                (declare (ignore semaphore timeout))
+                                (when (eq sb-thread:*current-thread*
+                                          (control-server-thread server))
+                                  (close-gate gate))))
+            (check-failed-subscribe server "not-running")))))
+    (is (= 1 (length (wm-state-subscribers wm))) "the abandoned call has run")))
+
+(test a-place-is-free-again
+  "A subscriber that has gone, however it went, leaves its place to the next."
+  (flet ((check-way (description write-deadline go-away)
+           (with-saved-wm (wm a b calls)
+             (with-running-wm (wm)
+               (with-control-socket (server :subscriber-limit 1 :write-deadline write-deadline)
+                 (with-event-stream (first server)
+                   (is (equal "snapshot" (event-name (next-event first))))
+                   (is (equal "too-many-subscribers"
+                              (err-of (exchange server (subscribe-line '())))))
+                   (funcall go-away first a)
+                   (is-eventually (null (listed-subscribers server))
+                                  "~A is still listed" description)
+                   (with-event-stream (next server)
+                     (is (equal "snapshot" (event-name (next-event next)))
+                         "no place after ~A" description)
+                     (change-title a "the next title")
+                     (is (= 2 (wm-state-subscriber-count wm))
+                         "~A left a state subscriber" description))))))))
+    (check-way "a client that closed" 5
+               (lambda (client window)
+                 (close client)
+                 (change-title window "a title no one reads")))
+    (check-way "a client that stopped reading" 0.05
+               (lambda (client window)
+                 (declare (ignore client))
+                 (change-title window (make-string (* 2 (socket-buffer-capacity))
+                                                   :initial-element #\x)))))
+  ;; A queue of one overflows at its first change.
+  (with-saved-wm (wm a b calls)
+    (with-running-wm (wm)
+      (with-control-socket (server :subscriber-limit 1 :queue-limit 1)
+        (loop repeat 3
+              do (with-event-stream (stream server)
+                   (is (null (read-lines-to-end stream)) "a client was refused")))
+        (check-no-state-subscriber wm a)))))
+
+(test an-interrupted-restore-gives-only-stopping
+  "After an interrupted restore nothing is published: a subscriber gets stopping alone."
+  (with-restore (wm (a b) calls) (one-context-state "a" "b")
+    (call-with-definitions
+     (list (cons 'orrery.wm::replace-stored-history
+                 (lambda (&rest arguments)
+                   (declare (ignore arguments))
+                   (error "the install failed"))))
+     (lambda () (manage-recorded wm)))
+    (is (eq :applying (wm-pending-restore wm)) "the restore was not interrupted")
+    (with-running-wm (wm)
+      (with-control-socket (server)
+        (with-event-stream (stream server)
+          (is-true (await-subscribers server 1) "the subscriber was not listed")
+          (change-title a "a new title")
+          (is-true (stop-control-socket server) "the stop did not settle")
+          (is (equal '("stopping") (mapcar #'event-name (read-events-to-end stream)))))))))
+
+(test a-subscriber-that-sends-more-or-stops-sending
+  "A client that sends more after its subscribe, or closes its sending side as socat
+does, gets every event, and no answer to what it sent."
+  (flet ((check (before-the-snapshot after-it)
+           (with-saved-wm (wm a b calls)
+             (with-running-wm (wm)
+               (with-control-socket (server :table (fine-table))
+                 (with-event-stream (stream server)
+                   (funcall before-the-snapshot stream)
+                   (let ((first (next-event stream)))
+                     (funcall after-it stream)
+                     (change-title a "a new title")
+                     (let ((second (next-event stream)))
+                       (is-true (stop-control-socket server) "the stop did not settle")
+                       (is (equal '("snapshot" "window_title" "stopping")
+                                  (mapcar #'event-name
+                                          (list* first second
+                                                 (read-events-to-end stream)))))))))))))
+    (flet ((send-more (stream)
+             (write-line (request-line "fine") stream)
+             (finish-output stream)))
+      (check #'send-more #'send-more))
+    (check #'end-sending #'identity)))

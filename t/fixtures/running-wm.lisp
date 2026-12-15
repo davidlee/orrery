@@ -80,3 +80,25 @@ still unserved then is dropped."
 (defmacro with-running-wm ((wm) &body body)
   "Run BODY with WM running as CALL-WITH-RUNNING-WM does."
   `(call-with-running-wm ,wm (lambda () ,@body)))
+
+;;; Holding the WM thread
+
+(defun call-with-held-wm (function)
+  "Call FUNCTION while the WM thread is busy inside a call, then release it."
+  (let* ((held (sb-thread:make-semaphore))
+         (release (sb-thread:make-semaphore))
+         (holder (sb-thread:make-thread
+                  (lambda ()
+                    (call-in-wm (lambda ()
+                                  (sb-thread:signal-semaphore held)
+                                  (sb-thread:wait-on-semaphore release :timeout 15)))))))
+    (unwind-protect
+         (progn
+           (is-true (sb-thread:wait-on-semaphore held :timeout 10)
+                    "the WM thread was not held")
+           (funcall function))
+      (sb-thread:signal-semaphore release)
+      (sb-thread:join-thread holder :timeout 10 :default nil))))
+
+(defmacro with-held-wm (&body body)
+  `(call-with-held-wm (lambda () ,@body)))

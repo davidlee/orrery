@@ -199,3 +199,59 @@ the first one's ends with the publish."
 (defun wm-state-subscriber-count (wm)
   "How many state subscribers WM has now, read through CALL-IN-WM."
   (call-in-wm (lambda () (length (wm-state-subscribers wm)))))
+
+(defun end-sending (stream)
+  "Close the sending side of the connection of STREAM, a client's, and no more."
+  (cffi:foreign-funcall "shutdown" :int (sb-sys:fd-stream-fd stream) :int 1 :int))
+
+(defun open-descriptor-count ()
+  "How many descriptors this process has open, from /proc/self/fd."
+  (let ((directory (sb-posix:opendir "/proc/self/fd")))
+    (unwind-protect
+         (loop for entry = (sb-posix:readdir directory)
+               until (sb-alien:null-alien entry)
+               for name = (sb-posix:dirent-name entry)
+               unless (member name '("." "..") :test #'string=)
+                 count t)
+      (sb-posix:closedir directory))))
+
+(defun call-leaving-nothing (server function)
+  "Call FUNCTION, in which clients of SERVER come and go and which may stop SERVER,
+then check that SERVER lists no subscriber and serves no connection, and that no
+thread and no descriptor is left over. Answer FUNCTION's value."
+  (flet ((listener-count ()
+           (if (sb-bsd-sockets:socket-open-p (control-server-listener server)) 1 0)))
+    (let* ((threads (sb-thread:list-all-threads))
+           (others (- (open-descriptor-count) (listener-count)))
+           (value (funcall function)))
+      (flet ((new-threads ()
+               (set-difference (sb-thread:list-all-threads) threads))
+             (new-descriptors ()
+               (- (open-descriptor-count) (listener-count) others)))
+        ;; Awaited: the client can see the end before the accepting thread's
+        ;; cleanup is over.
+        (is-eventually (null (listed-subscribers server)) "a subscriber is listed")
+        (is-eventually (null (orrery.session::served-connection server))
+                       "the server still serves a connection")
+        (is-eventually (null (new-threads)) "threads left: ~S" (new-threads))
+        (is-eventually (zerop (new-descriptors)) "~D descriptors left" (new-descriptors)))
+      value)))
+
+(defmacro leaving-nothing ((server) &body body)
+  "Run BODY as CALL-LEAVING-NOTHING does for SERVER."
+  `(call-leaving-nothing ,server (lambda () ,@body)))
+
+(defun check-no-state-subscriber (wm window)
+  "Publish a change of WINDOW's title, and check that WITH-SAVED-WM's recorder is
+then WM's only state subscriber."
+  (change-title window (concatenate 'string (window-title window) "!"))
+  (is (= 1 (wm-state-subscriber-count wm)) "a state subscriber is left"))
+
+(defun check-failed-subscribe (server err)
+  "Check that a client that subscribes to SERVER gets the error ERR and the end of
+the connection, that nothing is left of it, and that the next request is answered."
+  (leaving-nothing (server)
+    (with-event-stream (stream server)
+      (is (equal (list err) (mapcar #'err-of (read-events-to-end stream))))))
+  ;; A request that needs no WM.
+  (is (equal "unknown-command" (err-of (exchange server (request-line "no-such-command"))))))

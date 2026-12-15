@@ -20,27 +20,6 @@
   "The names the commands query's REPLY lists."
   (map 'list (lambda (item) (gethash "name" item)) (gethash "ok" reply)))
 
-;;; Holding the WM thread
-
-(defun call-with-held-wm (function)
-  "Call FUNCTION while the WM thread is busy inside a call, then release it."
-  (let* ((held (sb-thread:make-semaphore))
-         (release (sb-thread:make-semaphore))
-         (holder (sb-thread:make-thread
-                  (lambda ()
-                    (in-wm (sb-thread:signal-semaphore held)
-                           (sb-thread:wait-on-semaphore release :timeout 15))))))
-    (unwind-protect
-         (progn
-           (is-true (sb-thread:wait-on-semaphore held :timeout 10)
-                    "the WM thread was not held")
-           (funcall function))
-      (sb-thread:signal-semaphore release)
-      (sb-thread:join-thread holder :timeout 10 :default nil))))
-
-(defmacro with-held-wm (&body body)
-  `(call-with-held-wm (lambda () ,@body)))
-
 ;;; The commands query lists what answer accepts (RV-047 F-4, arm a)
 
 (test commands-lists-exactly-the-injected-table

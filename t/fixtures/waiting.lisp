@@ -70,3 +70,17 @@ starts as INITIAL and which BODY may setf."
      (call-with-definitions
       (list (cons 'orrery.wm:clock-instant (lambda () ,variable)))
       (lambda () ,@body))))
+
+(defmacro with-steps-before ((&rest steps) &body body)
+  "Run BODY while each call of a function first runs a step, on the calling thread:
+STEPS are (NAME LAMBDA-LIST FORM...), the forms seeing the call's arguments. The
+real function's values are the call's."
+  (let ((real (gensym "REAL")) (arguments (gensym "ARGUMENTS")))
+    `(call-with-definitions
+      (list ,@(loop for (name lambda-list . forms) in steps
+                    collect `(cons ',name
+                                   (let ((,real (fdefinition ',name)))
+                                     (lambda (&rest ,arguments)
+                                       (destructuring-bind ,lambda-list ,arguments ,@forms)
+                                       (apply ,real ,arguments))))))
+      (lambda () ,@body))))
