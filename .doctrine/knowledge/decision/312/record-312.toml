@@ -1,0 +1,37 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 312
+slug = "keep-the-existing-layout-failure-path-for-unsendable-scrolling-geometry"
+title = "Keep the existing layout failure path for unsendable scrolling geometry"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A strip made of valid positive rational widths can exceed signed 32-bit geometry before the camera translates it. This depends on the combined strip, viewport and canvas origin."
+choice = "Keep the normal geometry checks on evaluated placements. When scrolling placements are unsendable, evaluate-cell warns and returns an empty plan for that cell. Widths remain stored. DEC-308 caps each displayed column at two viewports and DEC-310 limits presets to that range. A legal set of widths can still overflow the canvas in aggregate. Restart validates the stored data domain, and there is no edit-time canvas sendability check."
+alternatives = []
+rationale = "The evaluator has the actual geometry and applies the same failure policy across runtime, restored and output-changed strips."
+consequences = ["Track the risk of losing the cell's plan until the geometry becomes sendable as an open RSK.", "Verify an oversized sendable column and cumulative canvas overflow where individual column widths fit."]
+decided_by = "user"
+decided_on = "2026-12-15"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-034"
+
+[[relation]]
+label = "spawns"
+target = "RSK-014"

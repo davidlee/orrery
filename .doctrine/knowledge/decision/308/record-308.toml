@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 308
+slug = "allow-scrolling-columns-wider-than-the-viewport-and-floor-resize-losses"
+title = "Allow scrolling columns wider than the viewport and floor resize losses"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-306 permits positive rational viewport fractions. SL-034 adds interactive width edits using the existing minimum-share setting. The camera already has an oversized-tile policy under DEC-218."
+choice = "Measure delta in fractions of the padded viewport. A column may display up to two viewports wide. Resolve its stored width or root default, then cap the effective width at 2 for placement, extent and resize. Display clamping leaves the stored value intact, including when a retained width is used on another output. Positive delta grows the target. On the right, change only the target. On the left, trade with the previous sibling, preserving the pair's effective sum and limiting the transfer by the donor's spare width above its floor and the recipient's room below 2. A column already below the floor can grow and cannot shrink further. First left claims a no-op and top/bottom pass up. A zero or clamped no-op preserves identity and implicit width."
+alternatives = []
+rationale = "Capping the displayed width at two viewports limits the amount the camera can leave outside the visible area. Keeping that cap at width resolution preserves stored values through restore and placement on another output. The floor and ceiling both limit a trade without changing the effective pair sum."
+consequences = ["Preserve the current oversized focus alignment and normal geometry validation.", "On a nonzero trade both changed widths become explicit; a right resize writes only its target."]
+decided_by = "user"
+decided_on = "2026-12-15"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-034"

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 307
+slug = "preserve-scrolling-width-with-the-column-through-structural-edits"
+title = "Preserve scrolling width with the column through structural edits"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-306 stores a width on each child independently of weight. Tree edits either reorder a child, exchange its occupant, replace it, or create a new occurrence."
+choice = "Reorder whole children with their widths. Item exchanges keep width at the destination, like weight. Transparent collapse keeps the outer column width (including nil) and the inner item's marks. New column occurrences start with nil width; retained children in groups and wrapped subtrees keep their stored widths. Equalise and weight spreading preserve width."
+alternatives = []
+rationale = "An occupant exchange or transparent collapse leaves the surviving column's sizing intact. Reordering a column moves its width with it."
+consequences = ["Keep existing sibling reorder commands and their wrap behaviour.", "Separate weight-only equalisation from resetting a fresh occurrence.", "A general directional exchange command belongs to IMP-145."]
+decided_by = "user"
+decided_on = "2026-12-15"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-034"

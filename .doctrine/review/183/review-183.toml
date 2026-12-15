@@ -1,0 +1,241 @@
+id    = 183
+slug  = "design-review-of-sl-034"
+title = "design review of SL-034"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Reviewed the revised SL-034 design against all six findings: two-viewport cap and overflow policy, full-lineage replay, retained-width handling for groups and existing occurrences, core WM-thread command contract, run-width/documentation disposition, and unified format-5 child shape. All six verified; no open findings remain and the design is sufficient to draft."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Fresh adversarial pass over the materialised design against the code and corpus: width resolution and caps in placement/extent/resize/presets, left-edge pair ceiling and exact conservation, block move and fresh-occurrence retention, drag owner filtering and full-lineage replay, format-5 codec field readers, and the §7 file map. Two findings raised: F-7 (major, the code-impact map omits restore fixtures/tests and the strip/selection/camera test homes) and F-8 (minor, the pure preset edit's name, result protocol and refusal boundary through edit-focused-window are unspecified). The design is otherwise sufficient to draft."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-034"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Cap the displayed width of each scrolling column at two viewports"
+detail = "User review changed the width policy: columns wider than one viewport are useful, with two viewports as the upper limit. Apply the limit when displaying a column on the current output. Align camera extent, width edits, presets, and the residual canvas-overflow risk with that policy."
+disposition = "fix-now"
+route = "review"
+response = "The design now caps effective column widths at two padded viewports in placement, camera extent and editing. Display and restore preserve stored widths. Presets use the displayed range, a left trade respects the recipient ceiling, and RSK-014 covers cumulative overflow with capped columns. DEC-308, DEC-310, DEC-312 and the slice scope match the materialised design."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "The design now caps effective column widths at two padded viewports in placement, camera extent and editing. Display and restore preserve stored widths. Presets use the displayed range, a left trade respects the recipient ceiling, and RSK-014 covers cumulative overflow with capped columns. DEC-308, DEC-310, DEC-312 and the slice scope match the materialised design."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design now states the two-viewport effective cap in placement, extent, resize, preset matching, and preserves stored widths above 2 on display/restore; RSK-014 covers cumulative sendability overflow."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "blocker"
+title = "Drag replay must replant through the full tree, not the restricted lineage"
+detail = "§4 prescribes one drag-only lineage restriction: omit the run-h root from candidate ancestry and use that same restricted lineage with climb-move-edge for replay. climb-move-edge (src/model/resize.lisp:129) returns (normalise (replant (rest tail) answer)) rooted at the lineage it is passed. If the lineage ends at a nested split container inside a column, replay returns that container as the new tree; resize-tree would replace the whole plan tree, dropping the run-h root, sibling columns and any ancestors. Filtering the run-h root is only valid for owner probes. Say that replay replants through the full original lineage (record the eligible edge and call tree-move-edge on the full tree, or preserve skipped ancestors when replanting), and state in the nested-corner verification that the returned tree keeps the full strip."
+disposition = "fix-now"
+route = "review"
+response = "The revised design filters owner candidates before handler calls and preserves the original lineage tail. Replay replants from the eligible nested owner through the original strip root. The verification case checks that the root and untouched sibling columns survive, in addition to the nested split changing."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "The revised design filters owner candidates before handler calls and preserves the original lineage tail. Replay replants from the eligible nested owner through the original strip root. The verification case checks that the root and untouched sibling columns survive, in addition to the nested split changing."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design filters pointer owner candidates before handler invocation and keeps the original lineage tail, so climb-move-edge replants through the full strip root; keyboard ownership is unchanged and verification checks root and sibling survival."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "Separate weight-only resets from fresh-child width clearing in group retention"
+detail = """§2 says retained children keep stored widths while a child entering through the fresh-child path starts nil. Existing group-children (src/model/tree.lisp:515-545) calls fresh-child on the lone existing member when grouping it with one new member (to reset weight 1). If fresh-child clears width, splitting a run-h column by grouping it with a new window discards that retained column's stored width, violating "retained children keep their widths" and the group-retention verification. Equalise has the same fresh-child use and the design already says equalise is weight-only through child-with. Specify the split: fresh occurrences clear width, while retained-member weight resets in equalise and group-children use child-with :weight and preserve width. Add a group/unwrap test that restores an explicit column width. Also state explicitly whether wrap-root's lifted child takes the fresh-occurrence reset (design currently implies nil)."""
+disposition = "fix-now"
+route = "review"
+response = "The design separates in-place weight reset from the fresh-occurrence path. If the incumbent is the only retained sibling when another member enters a group, its internal weight resets to one and its width is retained. Verify that exact grouping case."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "The design separates in-place weight reset from the fresh-occurrence path. If the incumbent is the only retained sibling when another member enters a group, its internal weight resets to one and its width is retained. Verify that exact grouping case."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design reserves fresh-child for new occurrences and uses child-with :weight for in-place resets; the sole-retained-sibling group case retains width, wrap-root is covered by the same existing-occurrence rule, and the case is verified."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "major"
+title = "Resolve cycle-column-width call-in-wm against the core command threading contract"
+detail = "§5 makes the promoted command cycle-column-width self-wrap call-in-wm, including from the REPL, to read the effective config value and edit. That conflicts with the command-layer contract in src/commands/commands.lisp:10-12 (commands run on the WM thread; callers use call-in-wm), and t/fixtures/wm.lisp:730 run-command only binds *wm* with no WM thread, so the specified t/commands.lisp command tests cannot call it without a live session or a refusal/timeout. Reading *column-width-presets* inside the posted closure also loses caller-thread dynamic bindings (tests and REPL let). Decide one contract: keep cycle-column-width as a WM-thread-only core command and wrap at the config binding/caller boundary, or explicitly change the command and test threading contract and capture the fallback before posting. Also name whether the pure model edit and command share the same target resolution."
+disposition = "fix-now"
+route = "review"
+response = "The promoted command now follows the normal command threading contract. The REPL caller posts to the WM thread when needed. The command reads the fallback where it executes and passes it to one pure edit that resolves the focused column. The direct command fixture exercises a dynamically bound fallback."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "The promoted command now follows the normal command threading contract. The REPL caller posts to the WM thread when needed. The command reads the fallback where it executes and passes it to one pure edit that resolves the focused column. The direct command fixture exercises a dynamically bound fallback."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "cycle-column-width now follows the WM-thread command convention, REPL use goes through call-in-wm, fallback is read in the execution context, one pure edit resolves the focused column, and the direct command fixture covers a dynamic fallback."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Retire or redefine exported run-width and update package documentation"
+detail = "Exported run-width is defined as one width from root params, and the orrery package docstring (src/packages.lisp:614-625) documents run-h as equal-width columns. §3 changes run-extent and placement for per-child widths but does not say what happens to exported run-width or internal run-column-width. State their new contract (for example, default/effective resolver helpers) or retire them, and include the package docstring and docs/layout.md per-column model update in code impact so the API and docs do not keep advertising one width for the strip."
+disposition = "fix-now"
+response = "The draft preserves the exported run-width reader as the raw root fallback, uses an internal effective-width resolver, and retires the uniform pixel helper. The package docstring and docs/layout.md are named in code impact and layout.md is now a design target."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The draft preserves the exported run-width reader as the raw root fallback, uses an internal effective-width resolver, and retires the uniform pixel helper. The package docstring and docs/layout.md are named in code impact and layout.md is now a design target."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Exported run-width is retained as the raw root fallback, effective-run-width is the shared internal resolver, run-column-width is retired, and package docstring plus docs/layout.md are code-impact targets."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Route every format-5 tree-child reader through one child shape"
+detail = "§6 changes encoded tree children from (weight marks item) to (weight marks width item), but several codec readers index the item at the third position: child-problem (src/model/restart-state.lisp:281), tree-identifiers (324), saved-tree-ids (663), encode-tree-item (782), and child-from-saved (928), plus restart fixtures. If only validation and decoding change, tree-identifiers and saved-tree-ids read the width as an identifier and mis-register membership. Name all shape readers in the code-impact/verification scope, or factor a single child-form accessor so format 5 has one definition of the child shape."
+disposition = "fix-now"
+response = "The codec design names one format-5 tree child writer and field reader across validation, membership identifiers, container id seeding and rebuild. Floating entries retain their three-field shape. Verification covers nested ids and duplicate or missing leaf identifiers."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The codec design names one format-5 tree child writer and field reader across validation, membership identifiers, container id seeding and rebuild. Floating entries retain their three-field shape. Verification covers nested ids and duplicate or missing leaf identifiers."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Format 5 now has one saved-tree-child constructor and one field reader across validation, identifiers, id seeding and restore; verification covers nested ids and duplicate or missing identifiers."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "major"
+title = "Code-impact map omits restore fixtures, restore tests, and strip/selection test homes"
+detail = """
+§7's code-impact table names the model and command files but misses test files that format 5 and the stated verification necessarily change.
+
+- `t/fixtures/restore.lisp:25-36`: `entries-named` builds saved tree children as `(weight marks item)` triples, and `container-literal` / `saved-state-named` pass them as `saved-context-tree`. Restore validates trees through `saved-tree-problem` → `child-problem` (src/model/restart-state.lisp:279-302), so under format 5 every fixture tree is malformed ("a child is not three parts"/arity). The same `entries-named` also feeds floating lists (t/restore.lisp:1287, 2166, 2205, 2220, 2246, 2284-2288, …), which stay three-field; the helper must split the tree-child shape from the floating shape. This file is absent from §7.
+- `t/restore.lisp`: hard-coded saved-tree triples at 1293-1297, 1391, 1799-1800 and 2257-2259, plus the `cell-forms` expectations, must move to format 5. Absent from §7.
+- `t/plan.lisp`: home of the strip placement and `show-camera` tests (`;;; show-camera (SL-020)` at 3505, 24 references, `strip-plan`), where the promised mixed-width placement, camera-clamp-at-both-ends and cumulative-overflow cases belong. Absent from §7. Likewise `t/selection.lisp` (holds `resize-selection` tests from 1094; the promised selected interior run / whole-strip cases) and `t/camera.lisp` (camera clamp units). `t/fixtures/plans.lisp:349-356` defines `*strip*`/`strip-plan` used by those tests.
+
+Add these files to the §7 map (or state where the verification cases live) so the plan phases know which test files change and why.
+"""
+disposition = "fix-now"
+route = "review"
+response = "The design and selectors now name the restore fixtures and restore suite, the strip plan fixture and plan suite, and the selection suite. The restore fixtures separate four-field tree children from three-field floating entries. Mixed-width camera integration lives in the plan suite and the cumulative failure case lives in the cell suite. Pure camera arithmetic and its existing unit cases stay as they are."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "The design and selectors now name the restore fixtures and restore suite, the strip plan fixture and plan suite, and the selection suite. The restore fixtures separate four-field tree children from three-field floating entries. Mixed-width camera integration lives in the plan suite and the cumulative failure case lives in the cell suite. Pure camera arithmetic and its existing unit cases stay as they are."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "§7 and the verification prose now name t/fixtures/restore.lisp and t/restore.lisp with the four-field tree-child vs three-field floating split, t/fixtures/plans.lisp and t/plan.lisp for mixed-width placement/camera clamp, t/selection.lisp for interior/all-column selection resize, and t/cell.lisp for cumulative overflow; t/camera.lisp stays unchanged with the extent-rectangle rationale stated."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "Name the pure preset edit and say how its invalid-presets result reaches the command"
+detail = """
+§5 requires the pure preset edit to "Return the unchanged tree and an invalid-presets result for a malformed list" and the command to report that result as a refusal "before publishing any change", while also saying the command uses "the existing focused-window edit path". `edit-focused-window` (src/commands/commands.lisp:99-106) and `edit-tree` (src/wm/cell.lisp:128-131) return only the new tree and discard any second value. Since the root's `:widths` entry is only readable inside the edit, validation and the `refuse` call must happen inside a thunk the command wraps around the pure edit, returning the unchanged tree after signalling, not after `edit-focused-window` returns. State that boundary explicitly. Also name the exported pure edit and its result protocol (changed / no-op / invalid presets, and which cases return silently), matching the precision used for `effective-run-width`, `cycle-column-width` and `*column-width-presets*`, so §7's "Model edit export" and the malformed-list command test agree on one API.
+"""
+disposition = "fix-now"
+response = "The design names tree-cycle-column-width and specifies changed, unchanged and invalid-presets as its second-value protocol. The command handles the status inside the thunk passed to edit-focused-window, reports invalid presets there, and returns only the tree to the writer."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The design names tree-cycle-column-width and specifies changed, unchanged and invalid-presets as its second-value protocol. The command handles the status inside the thunk passed to edit-focused-window, reports invalid presets there, and returns only the tree to the writer."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "§5 names tree-cycle-column-width (tree window fallback) returning (values tree status) with :changed, :unchanged and :invalid-presets, and puts the status dispatch and single refusal inside the thunk passed to edit-focused-window before the writer runs."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

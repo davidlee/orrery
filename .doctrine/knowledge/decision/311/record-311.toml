@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 311
+slug = "gate-run-h-width-edits-out-of-pointer-resize-in-sl-034"
+title = "Gate run-h width edits out of pointer resize in SL-034"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The existing pointer grab probes move-edge at delta zero and replays edits against the pressed plan. A new run-h handler would otherwise activate pointer width edits without a keymap change."
+choice = "For pointer resize only, skip run-h as an edge owner on both the requested side and any opposite-side fallback. Apply the same eligibility during replay. Keep other eligible owners, including a nested split. An edge with no eligible owner contributes no drag edge, and a grab with no eligible edges starts no resize. Keyboard and pure model edge edits use their normal ownership rules."
+alternatives = []
+rationale = "Keeps the slice focused on the agreed model and keyboard interactions while leaving existing non-strip resize owners available."
+consequences = ["Verify a bare strip tile and a corner grab with an eligible nested split.", "Defer the strip pointer interaction policy to the mouse-divider follow-up."]
+decided_by = "user"
+decided_on = "2026-12-15"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-034"

@@ -13,6 +13,11 @@ ready work on 2026-12-07 and no item held it.
 next to it in that direction on screen. Each keeps the weight of the slot it
 arrives in. Focus stays on the window the user moved.
 
+This is an exchange of occupants. The two slots keep their sizing, including
+column width on a scrolling strip (DEC-307). Sibling reordering moves the
+whole child, with its size. The directional exchange remains separate from
+SL-034.
+
 What exists does not cover it: `swap-{next,previous}` step in sibling order
 inside one container, `swap-last` trades with the last focused window, and
 `drag-swap` needs the pointer.

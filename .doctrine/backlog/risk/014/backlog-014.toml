@@ -1,0 +1,32 @@
+schema = "doctrine.backlog"
+version = 1
+
+id = 14
+slug = "unsendable-scrolling-strip-geometry-empties-the-cell-plan"
+title = "Unsendable scrolling strip geometry empties the cell plan"
+kind = "risk"
+status = "open"
+resolution = ""                 # seeded empty so `backlog edit` sets it in place
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = ["area:plan", "area:rules", "scope:v1"]
+
+[facet]                         # risk only — every field typed; seeded empty
+likelihood = "low"
+impact = "medium"
+origin = "inquiry-review"
+controls = ["DEC-308 caps displayed width at two viewports per column", "DEC-312 retains the warning and empty-plan fallback with stored widths intact", "SL-034 verifies the cap and cumulative canvas overflow"]
+
+# outbound-only. Cross-kind structural edges (e.g. references with a role
+# — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
+# uniform `[[relation]]` rows — author them with
+# `doctrine link RSK-NNN <label> <target>`; `doctrine inspect RSK-NNN` renders
+# them. The dep/seq axes below stay typed (they carry per-edge payloads).
+[relationships]
+needs    = []                   # item→item hard prerequisite
+after    = []                   # item→item soft sequence: { to, rank? }
+triggers = []                   # watched source globs: { globs, note? }
+
+[[relation]]
+label = "related"
+target = "SL-034"

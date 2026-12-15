@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 310
+slug = "cycle-the-focused-strip-column-through-configurable-width-presets"
+title = "Cycle the focused strip column through configurable width presets"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "REQ-013 needs width presets. The shipped example currently binds Super+Shift+w to the prototype that changes every column, while the built-in keymap binds the chord to cycle-root-rule."
+choice = "Export cycle-column-width for the focused tiled window's direct run-h root column. Advance from the effective displayed width in list order, wrapping or selecting the first preset when unmatched. Write only the column width. A missing :widths uses a config-overridable default seeded with (1/5 1/4 1/3 1/2 2/3). An explicit empty :widths disables cycling, and a malformed list signals a command diagnostic with no edit. Presets are distinct positive rationals at most 2, so each preset is reachable as a displayed width. Rebind the shipped example's existing chord to the promoted command and retire its old prototype helpers, retaining strip and the built-in keymap."
+alternatives = []
+rationale = "Preserves the prototype shortcut while promoting per-column editing. A configurable fallback and the existing root params entry let config supply a default or override a context's strip with the same list representation."
+consequences = ["The command leaves non-strip roots and focus outside the tree alone.", "Keep the pure edit injectable with the effective fallback explicitly supplied by the command. Config can use tree-set-param on a context's run-h root to override the fallback."]
+decided_by = "user"
+decided_on = "2026-12-15"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-034"

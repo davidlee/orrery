@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 306
+slug = "sl-034-column-widths-independent-child-width-beside-weight"
+title = "SL-034 column widths: child width is independent state beside weight"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "ADR-004 stores one tree per cell across rule changes: a child has item and weight and at most one rule's geometry applies at a time. run-h needs per-column widths (REQ-013 criterion 3) that survive cycling to share-h/share-v/master-stack. ADR-005 makes size membership state. Width could overload weight, convert on rule switch, or live in a new child slot."
+choice = "Give child an independent width slot: nil or a positive rational viewport fraction. run-h reads width and falls back to the root :width (default 1/2); share rules read weight and ignore width. Cycling the root rule preserves both numbers; a new child starts with width nil so it takes root :width. The root run-h params entry carries :widths presets. run-move-edge self-resizes on :right, trades with the previous sibling on :left, no-ops the first column's :left, and returns nil on :top/:bottom."
+alternatives = ["Multiplier: width = weight x root :width; no new tree slot but weight means relative share under sharing rules and width relative to :width under run-h; a preset rewrites a share and root :width rescales every column", "Absolute fraction in weight converted on rule switch: lossy for arbitrary strips (0.5 0.5 0.5 normalises to thirds) and insertion/group become rule-aware; stashing old widths returns to the independent slot with extra transition coupling", "Width keyed by child position in run-h params: reorder and insert must rewrite positional entries", "IMP-051 geometry algebra: an open backlog sketch for one per-axis share/run/place fold across layouts; no design or decision and disproportionate to this slice"]
+rationale = "Only the independent slot is lossless across rule switches without rule-aware tree edits or a transition hook. It gives each rule its own size meaning while sharing one stored child. The user rejected the multiplier for cross-rule interference and absolute-share conversion because it is either lossy or needs an inelegant stash."
+consequences = ["child gains width (nil or positive rational viewport fraction) independent of weight and marks", "tree-equal-p child-with reitem normalise-child wrap-root fresh-child tree-swap and group preserve or reset it explicitly", "run-h placement and run-extent sum resolved child widths and show-camera passes children", "root :width becomes a default only and :widths presets live in the run-h params entry", "restart-state child form carries width and format bumps 4 to 5 with floating entries unaffected", "test tree literals gain a width form and the camera property oracle sums resolved widths", "drag-edge probing may pick up run edges when run-move-edge exists", "reconcile amends ADR-004 child shape and run-h row and DEC-221 width wording"]
+decided_by = "user"
+decided_on = "2026-12-15"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-034"
