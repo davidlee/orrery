@@ -285,7 +285,7 @@ a pi thread traced all 31 places in `src/` that build a child and agreed with th
 A second pi thread, on the tests, reached its context cap (292k) with no answer; a narrower
 one found only the float copy that RV-194 already tolerates.
 
-- **F-2, open for the user:** wrapping a share root of two columns loses the width of the one
+- **F-2, kept by the user's ruling (2026-12-16);** they will design a change if it seems odd in use: wrapping a share root of two columns loses the width of the one
   that stays. The wrap gives the old root nil width (DEC-313), it then has one child, and the
   collapse keeps the outer nil (DEC-307). Each step is as decided. Example: `run-h` A 1/3, B 2/3;
   cycle to `share-h`; move A up; cycle the new root to `run-h`: B has the default width.
