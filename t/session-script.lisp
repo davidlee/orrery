@@ -29,11 +29,7 @@
                               (or report (uiop:read-file-string marker)))
                      "the init file ran before orrery started, or the session's SBCL ~
                       did not survive a stack overflow")))
-          (uiop:terminate-process river)
-          (uiop:wait-process river)
-          ;; orrery outlives river for a moment. Its last file goes with the
-          ;; socket, so the directories can be deleted after that.
-          (wait-for (lambda () (not (path-identity socket)))))))))
+          (end-launched-session river socket))))))
 
 (defun process-alive-p (pid)
   "True while process PID exists and is not a zombie."

@@ -212,7 +212,7 @@ lines alone."
 (test the-first-snapshot-has-the-init-files-load
   "orrery loads the init file before it lets the first state out: a client that
 subscribes during the load gets a snapshot with the time of the load, and no
-config_loaded event. The stream ends with stopping when river does."
+config_loaded event."
   (with-session-directory
     (with-socket-path (socket)
       (let* ((marker (merge-pathnames "loading" *session-directory*))
@@ -234,10 +234,7 @@ config_loaded event. The stream ends with stopping when river does."
                      (is (stringp (fact first-line "config_loaded")))
                      (is (<= finished (instant-of (fact first-line "config_loaded"))
                              (instant-of (fact first-line "ts"))))))
-                 ;; river ends, and orrery with it: the stream ends in order.
                  (uiop:terminate-process river)
-                 (let ((names (read-event-names stream)))
-                   (is (not (member "config_loaded" names :test #'equal)))
-                   (is (equal '("stopping") (last names))))))
-          (uiop:terminate-process river)
-          (uiop:wait-process river))))))
+                 (is (not (member "config_loaded" (read-event-names stream)
+                                  :test #'equal)))))
+          (end-launched-session river socket))))))

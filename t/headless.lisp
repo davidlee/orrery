@@ -112,6 +112,14 @@ runtime directory (ISS-015); river's socket and orrery's state file go in
      (merge-pathnames "river.log" *session-directory*)
      :xdg-runtime-dir (runtime-directory-in *session-directory*))))
 
+(defun end-launched-session (river socket)
+  "End RIVER, which LAUNCH-SESSION launched with SOCKET, then wait for its orrery,
+which outlives it for a moment: orrery's last file goes with the socket, so the
+test's directories can be deleted after that."
+  (uiop:terminate-process river)
+  (uiop:wait-process river)
+  (wait-for (lambda () (not (path-identity socket)))))
+
 (defun call-with-session (function &key (style (make-style)))
   "Call FUNCTION with the display name of a fresh headless river that orrery
 manages under STYLE (see WITH-ORRERY), and a fresh temporary
