@@ -89,6 +89,7 @@ caller-owned memory, shared memory, and statx."))
    #:container-rotated #:container-mirrored #:rule-mirrored #:container-equalised
    #:tree-group
    #:tree-set-rule #:tree-set-param #:container-with-rule #:edit-container
+   #:tree-cycle-column-width
    #:rule-params-key #:rule-params #:container-with-rule-params
    #:tree-equal-p
    ;; seat selection
@@ -515,6 +516,7 @@ mailbox and gate locks."))
    ;; resizing
    #:*resize-step* #:move-edge #:grow-left #:grow-right #:grow-up #:grow-down
    #:shrink-left #:shrink-right #:shrink-up #:shrink-down
+   #:*column-width-presets* #:cycle-column-width
    #:drag-resize #:drag-under-pointer #:swap-last
    ;; contexts
    #:switch-context #:rename-context #:close-context

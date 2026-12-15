@@ -89,6 +89,10 @@ once. '() is no marks."
 
 (deftype marks () '(satisfies marks-p))
 
+(defun positive-rational-p (value)
+  "True when VALUE is a positive rational: an integer or a ratio, not a float."
+  (and (rationalp value) (plusp value)))
+
 (defstruct (child (:copier nil)
                   (:constructor child (item &optional (weight 1) marks width)))
   "A membership: ITEM (a container or a window) with a positive rational WEIGHT,

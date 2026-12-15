@@ -1526,11 +1526,6 @@ wide and as high as it is, left to right from its left edge."
              (d 1000 50 300 300) (e 1300 50 300 300))
            (evaluated-plan `(run-h ,*strip-params* a b c d e) :area *strip-rect*)))
 
-(defun strip-pair (a b)
-  "The literal of a strip of a and b, A and B wide or the root's 1/3 for nil, and
-a bare c. No weight of the pair is 1."
-  `(run-h (:width 1/3) (a 3 ,@(and a (list a))) (b 2 ,@(and b (list b))) c))
-
 (defun strip-pair-moved (widths edge delta)
   "The tree of STRIP-PAIR of WIDTHS, b marked, before and after b's EDGE moves by
 DELTA, under the tests' floor of 1/10."

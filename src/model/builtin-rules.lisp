@@ -185,6 +185,48 @@ New windows join its end when the context's new-window policy is :last."
           collect (placement (rect x (rect-y rect) width (rect-height rect)))
           do (incf x width))))
 
+(defun column-width-presets-p (widths)
+  "True when WIDTHS can be a run's presets: a proper list, nil included, of
+distinct positive rationals, none above +WIDEST-COLUMN+."
+  (and (alexandria:proper-list-p widths)
+       (every (lambda (width)
+                (and (positive-rational-p width) (<= width +widest-column+)))
+              widths)
+       (alexandria:setp widths)))
+
+(defun tree-cycle-column-width (tree window fallback)
+  "Step the column over WINDOW in TREE, whose root is run-h, to its next preset
+width. Returns (values tree status): the new tree and :changed; or TREE itself,
+with :invalid-presets or :unchanged.
+
+The presets are the root's :widths param when it has one, nil included, else
+FALLBACK: a list of distinct rationals above 0 and at most 2, else they are
+invalid. The step goes in the list's order from the width the column is shown at,
+from the last to the first, and to the first from a width not listed. :unchanged
+means that the root is not run-h, WINDOW is not in TREE, the list is nil, or the
+column stores that width already."
+  (destructuring-bind (&optional column root) (last (lineage tree window) 2)
+    (if (and root (eq 'run-h (container-rule root)))
+        (let* ((params (rule-params root))
+               (widths (getf params :widths fallback))
+               (new (cond ((not (column-width-presets-p widths)) nil)
+                          ((null widths) tree)
+                          (t (replant-child
+                              (list column root)
+                              (lambda (child)
+                                ;; CYCLE-AFTER compares with EQ: hand it the
+                                ;; list's own number
+                                (child-with
+                                 child :width
+                                 (cycle-after widths
+                                              (find (effective-run-width child params)
+                                                    widths)))))))))
+          (values (or new tree)
+                  (cond ((null new) :invalid-presets)
+                        ((eq new tree) :unchanged)
+                        (t :changed))))
+        (values tree :unchanged))))
+
 ;;; overlay
 
 (defun overlay (children params rect active)

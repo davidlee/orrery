@@ -343,6 +343,169 @@ different tree.")
       (dolist (command '(grow-up grow-down shrink-up shrink-down))
         (is-command-noop strip 'b command)))))
 
+;;; cycle-column-width: stepping a strip's column through preset widths
+
+(defun is-preset-step (what tree fallback expected status)
+  "Check that a step of b's column in TREE, under FALLBACK, gives the literal
+EXPECTED and STATUS, or TREE itself for an EXPECTED of :same."
+  (multiple-value-bind (after actual) (tree-cycle-column-width tree 'b fallback)
+    (is (eq status actual) "~A: the status is ~S" what actual)
+    (if (eq expected :same)
+        (is (eq tree after) "~A: the tree changed" what)
+        (is (equal expected (tree-form after)) "~A: ~S" what (tree-form after)))))
+
+(test a-column-steps-through-the-presets-in-order
+  (loop for (what root-width before expected) in
+        '(("the next one" 1/4 1/4 1/2)
+          ("a preset above the viewport's width" 1/4 1/2 2)
+          ("out of numeric order" 1/4 2 1/3)
+          ("the last wraps" 1/4 1/3 1/4)
+          ("not listed" 1/4 2/5 1/4)
+          ("implicit, the root's width listed" 1/4 nil 1/2)
+          ("implicit, the root's width not listed" 2/5 nil 1/4)
+          ("stored at 3, shown as 2" 1/4 3 1/3))
+        do (let* ((tree (tree-set-marks
+                         (tree-of (strip-pair 1/4 before :width root-width))
+                         'b (constantly '(:maximized :on))))
+                  (after (tree-cycle-column-width tree 'b '(1/4 1/2 2 1/3))))
+             (is-preset-step what tree '(1/4 1/2 2 1/3)
+                             (strip-pair 1/4 expected :width root-width) :changed)
+             (is (equal '(:maximized :on) (child-marks (tree-child after 'b)))
+                 "~A: the marks are lost" what)
+             (dolist (other '(a c))
+               (is (eq (tree-child tree other) (tree-child after other))
+                   "~A: ~A is rebuilt" what other)))))
+
+(test a-preset-matches-by-value
+  ;; a computed width equals a preset and is another object
+  (flet ((computed (n) (/ n (* 4 n))))
+    (let ((width (computed (length '(a b)))) (preset (computed (length '(a b c)))))
+      (is (eql width preset) "fixture: equal")
+      (is (not (eq width preset)) "fixture: two objects")
+      (is-preset-step "the one after its equal" (tree-of (strip-pair 1/4 width :width 1))
+                      (list 1/3 preset 3/4) (strip-pair 1/4 3/4 :width 1) :changed))))
+
+(test a-list-of-one-makes-an-inherited-width-explicit
+  (let ((explicit (strip-pair 1/4 1/3 :width 1/3)))
+    (is-preset-step "inherited" (tree-of (strip-pair 1/4 nil :width 1/3)) '(1/3)
+                    explicit :changed)
+    (is-preset-step "explicit already" (tree-of explicit) '(1/3) :same :unchanged)
+    (is-preset-step "stored at 3" (tree-of (strip-pair 1/4 3 :width 1/3)) '(2)
+                    (strip-pair 1/4 2 :width 1/3) :changed)))
+
+(test a-strips-own-presets-win-over-the-fallback
+  (loop for (what own fallback expected) in
+        '(("its own" (:widths (1/4 3/4)) (1/4 1/2) 3/4)
+          ("its own, the fallback malformed" (:widths (1/4 3/4)) (1/4 0) 3/4)
+          ("its own, the fallback off" (:widths (1/4 3/4)) nil 3/4)
+          ("turned off" (:widths nil) (1/4 1/2) nil)
+          ("none of its own" () (1/4 1/2) 1/2)
+          ("none at all" () nil nil))
+        do (flet ((strip (width) (apply #'strip-pair 1/4 width :width 1/5 own)))
+             (is-preset-step what (tree-of (strip 1/4)) fallback
+                             (if expected (strip expected) :same)
+                             (if expected :changed :unchanged)))))
+
+(test a-strips-own-presets-are-kept-unmodified-while-its-rule-changes
+  (let* ((widths (list 1/4 3/4))
+         (strip (tree-set-param (tree-of (strip-pair 1/4 1/4 :width 1/5))
+                                :root :widths widths))
+         (back (tree-set-rule (tree-set-rule strip :root 'share-h) :root 'run-h))
+         (after (tree-cycle-column-width back 'b '(1/4 1/2))))
+    (is (equal (strip-pair 1/4 3/4 :widths '(1/4 3/4) :width 1/5) (tree-form after)))
+    (is (eq widths (getf (rule-params after) :widths)))
+    (is (equal '(1/4 3/4) widths))))
+
+(defparameter *malformed-presets*
+  (list (list "a symbol" 'presets) (list "a number" 1/4)
+        (list "dotted" '(1/4 . 1/2)) (list "circular" (circular-list-of 1/4))
+        (list "a zero" '(1/4 1/2 0)) (list "a negative" '(1/4 1/2 -1/3))
+        (list "a float" '(1/4 1/2 0.75)) (list "a nil" '(1/4 1/2 nil))
+        (list "a vector" (vector 1/4 1/2)) (list "above 2" '(1/4 1/2 21/10))
+        (list "a repeat" '(1/4 1/2 1/4))
+        (list "an equal ratio" (list 1/4 1/2 (/ (length '(a b)) 8))))
+  "(WHAT PRESETS): most hold 1/4 with a valid width after it, so a step that
+skipped the check would change a column 1/4 wide.")
+
+(test a-malformed-list-of-presets-changes-nothing
+  (loop with strip = (tree-of (strip-pair 1/4 1/4 :width 1/4))
+        for (what presets) in *malformed-presets*
+        do (is-preset-step what strip presets :same :invalid-presets)
+           (is-preset-step (format nil "~A, the strip's own" what)
+                           (tree-set-param strip :root :widths presets) '(1/4 1/2)
+                           :same :invalid-presets)))
+
+(test a-step-outside-a-strip-changes-nothing
+  (dolist (presets '((1/4 1/2) (1/4 0)))
+    (is-preset-step "a share-h root"
+                    (tree-of '(share-h () (a 3 1/4) (b 2 1/4)))
+                    presets :same :unchanged)
+    (is-preset-step "a share-h root with presets of its own"
+                    (tree-of '(share-h (:widths (1/4 0)) (a 3 1/4) (b 2 1/4)))
+                    presets :same :unchanged)
+    (is-preset-step "b is not in the strip" (tree-of '(run-h (:width 1/4) a (c 2 1/4)))
+                    presets :same :unchanged)))
+
+(test cycle-column-width-steps-the-column-of-the-focus
+  (let ((*column-width-presets* '(1/4 1/2 2)))
+    (flet ((strip (width)
+             `(run-h (:width 1/4)
+                     (a 3 1/4)
+                     ((tabbed () d ((share-v () (b 2 1/4) (c 3 1/3)) 4 1/4)) 2 ,width))))
+      (is (equal (strip-pair 1/4 2 :width 1/4)
+                 (form-after (strip-pair 1/4 1/2 :width 1/4) 'b #'cycle-column-width)))
+      (is (equal (strip-pair 1/4 3/4 :width 1/4 :widths '(1/4 3/4))
+                 (form-after (strip-pair 1/4 1/4 :width 1/4 :widths '(1/4 3/4)) 'b
+                             #'cycle-column-width))
+          "the strip's own presets")
+      ;; b is two containers deep; then one, two and three of them are outlined
+      (dotimes (levels 4)
+        (let ((wm (select-up (history-wm (strip 1/4) 'b) levels)))
+          (is (null (warnings-from
+                     (lambda () (run-command wm #'cycle-column-width))))
+              "~D levels up: a step of effect is refused" levels)
+          (is (equal (strip 1/2) (cell-form wm)) "~D levels up" levels)
+          (run-command wm #'cycle-column-width)
+          (is (equal (strip 2) (cell-form wm)) "~D levels up, twice" levels))))))
+
+(test cycle-column-width-refuses-a-malformed-list-once
+  (flet ((is-refused-once (what strip)
+           (let ((refusals (command-refusals strip 'b #'cycle-column-width)))
+             (is (= 1 (length refusals)) "~A: ~D refusals" what (length refusals))
+             (dolist (name '(":widths" "*column-width-presets*"))
+               (is (search name (format nil "~{~A~}" refusals))
+                   "~A: the refusal does not say ~A" what name)))
+           (is-command-noop strip 'b #'cycle-column-width)))
+    (loop for (what presets) in *malformed-presets*
+          do (let ((*column-width-presets* presets))
+               (is-refused-once what (strip-pair 1/4 1/4 :width 1/4)))
+             (let ((*column-width-presets* '(1/4 1/2)))
+               (is-refused-once (format nil "~A, the strip's own" what)
+                                (strip-pair 1/4 1/4 :width 1/4 :widths presets))))))
+
+(test cycle-column-width-is-silent-where-it-does-not-apply
+  (flet ((is-silent (what presets function)
+           (let ((*column-width-presets* presets))
+             (is (null (warnings-from function)) "~A" what))))
+    (loop for (what form focus presets) in
+          `(("no presets" ,(strip-pair 1/4 1/4 :width 1/4) b nil)
+            ("turned off" ,(strip-pair 1/4 1/4 :width 1/4 :widths nil) b (1/4 1/2))
+            ("no focus" ,(strip-pair 1/4 1/4 :width 1/4) nil (1/4 0))
+            ("a share-h root" (share-h () (a 3 1/4) (b 2 1/4)) b (1/4 0)))
+          do (is-silent what presets
+                        (lambda () (is-command-noop form focus #'cycle-column-width))))
+    (dolist (presets '((1/4 1/2) (1/4 0)))
+      (is-silent "a float" presets
+                 (lambda () (is-inert-with-a-float-focused #'cycle-column-width)))
+      (let* ((wm (pinned-base-wm :form (strip-pair 1/4 1/4 :width 1/4)
+                                 :pins (list (list 'p *float-box*))
+                                 :pinned-focus '(p)))
+             (cells (list (presented-cell wm) (pinned-cell wm)))
+             (trees (mapcar #'cell-tree cells)))
+        (is-silent "a pin" presets
+                   (lambda () (run-command wm #'cycle-column-width)))
+        (is (every #'eq trees (mapcar #'cell-tree cells)))))))
+
 ;;; No focus: nothing to act on
 
 (test commands-without-a-focused-window-leave-the-tree-alone

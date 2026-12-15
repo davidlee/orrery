@@ -135,10 +135,6 @@ RESTART-DATUM-P."
   "True when VALUE is T or NIL."
   (or (null value) (eq value t)))
 
-(defun positive-rational-p (value)
-  "True when VALUE is a positive rational: an integer or a ratio, not a float."
-  (and (rationalp value) (plusp value)))
-
 (defun valid-id-p (id)
   "True when ID is a non-empty string over +ID-ALPHABET+, the minter's format."
   (and (stringp id)

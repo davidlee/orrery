@@ -607,10 +607,6 @@ bar frames it, else its placement."
          outer-bad (evaluated-plan (list outer-bad nil (list spy nil 'b) 'a))))
       (is (null spied)))))
 
-(defun circular-list-of (item)
-  (let ((list (list item)))
-    (setf (cdr list) list)))
-
 (test evaluation-rejects-a-circular-result-without-hanging
   (with-rules ((circular))
     (let ((outcome

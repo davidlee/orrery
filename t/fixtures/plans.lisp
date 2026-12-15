@@ -362,6 +362,18 @@ the viewport, 580..1780; the tab group 1780..2420; f, 3 shown as 2,
 2420..4340; g 4340..4660; the strip ends at 4660, so the camera ranges over
 0..3680.")
 
+(defun strip-pair (a b &rest params)
+  "The literal of a strip of a and b, A and B wide or the root's :width for nil,
+and a bare c. No weight of the pair is 1. PARAMS are the root's, a :width of 1/3
+when none are given."
+  `(run-h ,(or params '(:width 1/3))
+          (a 3 ,@(and a (list a))) (b 2 ,@(and b (list b))) c))
+
+(defun circular-list-of (item)
+  "A list that holds ITEM for ever."
+  (let ((list (list item)))
+    (setf (cdr list) list)))
+
 (defun strip-plan (&optional (form *strip*) history (style (strip-style)))
   "The rule plan of FORM in *STRIP-AREA* under STYLE, STRIP-STYLE by default."
   (evaluated-plan form :history history :area *strip-area* :style style))

@@ -18,6 +18,12 @@ own extent, and on a tiled item by this share of the extent of the container
 whose edge moves (the selected item's container, or the ancestor the edge
 climbs to; for a strip, the viewport).")
 
+(defvar *column-width-presets* '(1/5 1/4 1/3 1/2 2/3)
+  "The widths CYCLE-COLUMN-WIDTH steps a column through, in order, as fractions
+of the viewport: distinct rationals above 0 and at most 2, or nil to turn the
+command off. A strip whose root has a :widths param uses that list instead, nil
+included. Read when the command runs.")
+
 (defvar *entry-policy* :after-recent
   "Where a window that MOVE carries into a container across its axis lands
 among the container's children: :after-recent, after the child holding the
@@ -706,6 +712,22 @@ A float's box moves instead of an item among its siblings."
 (define-side-commands shrink (side)
                       "Shrink the selection by moving its ~A edge in by *RESIZE-STEP*."
   (move-edge side (- *resize-step*)))
+
+(defcommand cycle-column-width ()
+  "Step the focused tile's column of a strip to its next preset width: the root's
+:widths param, else *COLUMN-WIDTH-PRESETS*, in order and round again. The column
+is the root's child, however deep the focus and whatever is selected. Refuses a
+malformed list; does nothing outside a strip or without presets."
+  (edit-focused-window
+   (lambda (tree window)
+     (multiple-value-bind (new status)
+         (tree-cycle-column-width tree window *column-width-presets*)
+       (when (eq status :invalid-presets)
+         ;; the list is not shown: it may be circular
+         (refuse "orrery: the preset widths, the root's :widths or else ~
+                  *column-width-presets*, are not a list of distinct rationals ~
+                  above 0 and at most 2; nothing changed."))
+       new))))
 
 ;;; The selection's run: its siblings, extended and grouped under a rule.
 
