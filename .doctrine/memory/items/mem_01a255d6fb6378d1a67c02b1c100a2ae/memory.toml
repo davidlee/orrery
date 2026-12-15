@@ -2,11 +2,11 @@ memory_uid = "mem_01a255d6fb6378d1a67c02b1c100a2ae"
 memory_key = "mem.orrery.plan.leaf-has-rings-only"
 schema_version = 1
 memory_type = "fact"
-status = "active"
+status = "retracted"
 title = "A leaf has rings and no bar: bars come from a container's one reserve, so a rule cannot ask for chrome"
 summary = "Bars are one per container entry via the rule's :reserve; a leaf in the plan gets rings and a shadow only, so a per-child strip bar is new machinery."
 created = "2026-12-08"
-updated = "2026-12-08"
+updated = "2026-12-15"
 
 [scope]
 paths = ["src/model/chrome.lisp", "src/model/plan.lisp"]

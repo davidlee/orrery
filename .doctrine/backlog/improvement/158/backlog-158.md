@@ -72,3 +72,38 @@ mouse click. Starting only when the pointer is inside the bar avoids most of
 these, not all.
 
 Dragging a *tile's* title (a swap, as Super+drag does) is out of scope.
+
+## The sketch checked against the code (2026-12-15)
+
+The claim that rings, shadow, hit area and caption follow a bar's bounds holds in
+part.
+
+| what | follows a bar's bounds? | evidence |
+|---|---|---|
+| rings | yes | `plan-item-frames` gives `ring-strips` the bar's bounds |
+| pointer hit area | yes | `plan-hit-rects` reads the same frames |
+| caption and press region | yes | both come from `bar-items`, one per placed bar |
+| shadow | **no** | `window-shadow-strips` starts from the placement (`border-box`) |
+
+Probed: a titled tile with its bar at y 10 to 30 has a right-hand shadow from y 30
+plus the throw, so nothing beside the bar. A float built as sketched would show the
+same gap. Titled tiles have it today.
+
+Missing from the sketch's list of changes:
+
+- `layer-plan` (`src/model/display.lisp`) drops every bar from a floating tier, so
+  the bar would never be drawn. It must split bars by layer, as it splits windows.
+- `following-bar-p` compares all bars, so a float's bar that happens to line up with
+  a tile's would leave out a border line. Only bars of one layer may follow.
+- `resized-tile` stops a dragged top edge at `float-room`; that room must leave
+  space for the bar, or a resize ends where the clamp then moves it.
+- `maximised-title` and `maximised-title-p` assume a tile.
+
+The clamp needs one change: `clamped-tile` takes the style, and showing, moving,
+nudging and resizing a float all go through it or `floating-tile`.
+
+The drag: river (dba7e0e) starts a pointer op from an unbound press on a shell
+surface, and the last button's release schedules `op_release`
+(`Cursor.processButton`, `opStartPointer`). Read, not run. `drag-start-site` finds
+the float by its frame, bar included, so a touch on the bar with the mouse elsewhere
+can be refused by requiring that the site's window is the pressed region's.

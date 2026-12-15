@@ -1,0 +1,139 @@
+id    = 175
+slug  = "chr-036-imp-067-imp-157-press-regions-on-chrome-3ab00354-e7299cef"
+title = "CHR-036, IMP-067, IMP-157: press regions on chrome (3ab00354, e7299cef)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "3ab00354 and e7299cef against CHR-036, IMP-067, IMP-157, DEC-234 and STD-001..003; two pi lenses, claims verified by reading, two mutants run. After the fixes: unit, lint, integration and perturb green."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "CHR-036"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Expected prose to say every bar takes a press; source and test text still says only a folded strip does"
+detail = """
+Expected: docstrings describe press regions (titles, strips, tabs).
+Observed:
+- src/wm/wm.lisp:344 names PRESS-STRIPS, which 3ab00354 renamed ACT-ON-PRESSES, and "a press on a strip".
+- src/wm/chrome.lisp:298 (give-chrome-role): the input region is "empty but for a folded strip, which takes a press".
+- src/wm/seat.lisp:259 (press-chrome): "so a strip over windows a higher tier covers".
+- src/model/tree.lisp:268 (strip-focus-window): "The window a strip's press focuses"; titles and tabs go through it too.
+- src/model/plan.lisp:1220, :1269 and t/plan.lisp:2841 call a maximised title "passive"; it takes a press since e7299cef.
+- t/chrome-headless.lisp:1236 (live-strip-of-subject) answers any bar with a region for the subject.
+"""
+disposition = "fix-now"
+response = "Every listed docstring, comment and assertion message now names bars or press regions; live-strip-of-subject is live-bar-of-subject."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Every listed docstring, comment and assertion message now names bars or press regions; live-strip-of-subject is live-bar-of-subject."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in the working tree; unit 15821 pass, lint 0 warnings."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Expected the spec and memory to follow IMP-067/IMP-157; both still say no ordinary bar takes a press"
+detail = """
+- .doctrine/spec/tech/006/spec-006.md:247: click-focus serves "a press on a folded strip"; "Strip presses are read for the primary seat only."
+- memory mem_01a255d6fb6378d1a67c02b1c100a2ae (active): "no bar takes a press. Every :screen chrome gets an empty input region". An agent retrieving it would be told the opposite of the code.
+"""
+disposition = "fix-now"
+response = "SPEC-006 names titles, folded strips and tabs. The memory is retracted, not patched: since SL-024 a rule can request a bar for any child, so its title claim is false too."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "SPEC-006 names titles, folded strips and tabs. The memory is retracted, not patched: since SL-024 a rule can request a bar for any child, so its title claim is false too."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in the working tree; unit 15821 pass, lint 0 warnings."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Expected the two guards on press regions to be tested; two mutants survive the unit suite"
+detail = """
+Executed on scratch copies, full unit suite, 15819 checks, 0 failures each:
+- src/model/chrome.lisp:1034, (and window (< start end)) -> window: a tab with no column gets a zero-width region. No test reads the regions of a bar narrower than its tab count.
+- src/model/chrome.lisp:44, the box comparison in same-press-region-p dropped: a region that only moves within the item is not redrawn, so the surface keeps the old input region.
+"""
+disposition = "fix-now"
+response = "Two tests added: a-tab-with-no-column-takes-no-press and a-press-region-that-moves-within-its-item-is-content-the-surface-must-draw. Each mutant now fails exactly its own test."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Two tests added: a-tab-with-no-column-takes-no-press and a-press-region-that-moves-within-its-item-is-content-the-surface-must-draw. Each mutant now fails exactly its own test."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in the working tree; unit 15821 pass, lint 0 warnings."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "Expected tab regions pinned by value and one press-region test helper; the test recomputes with tab-spans and three helpers build the same region"
+detail = """
+- t/chrome.lisp:1099 (a-tab-bar-takes-a-press-on-each-tab) computes its expectation with orrery.model::tab-spans, the function bar-press-spans calls, so an error there passes on both sides.
+- strip-region (t/chrome.lisp:2017), a-region (t/chrome-applier.lisp:446) and the body of a-strip-item (t/fixtures/chrome.lisp) are one idea (STD-003).
+"""
+disposition = "fix-now"
+response = "Tab boxes are pinned by value on a 1001-wide bar. One a-region helper in t/fixtures/chrome.lisp replaces strip-region and the applier's copy, and a-strip-item uses it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Tab boxes are pinned by value on a 1001-wide bar. One a-region helper in t/fixtures/chrome.lisp replaces strip-region and the applier's copy, and a-strip-item uses it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in the working tree; unit 15821 pass, lint 0 warnings."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

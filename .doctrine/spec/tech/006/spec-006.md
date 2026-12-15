@@ -244,9 +244,9 @@ with, so any write that replaces the history voids it. Its rules are in
 `take-focus` focuses a window because the user asked: it finds the cell that
 shows the window, raises it there, and forgets what river was last sent.
 `user-focus` ends the gesture first. `click-focus` is `user-focus` for a
-click on a window, a press that starts a drag, or a press on a folded strip.
-A window that no shown cell holds changes nothing. Strip presses are read
-for the primary seat only.
+click on a window, a press that starts a drag, or a press on a bar: a title, a
+folded strip or a tab. A window that no shown cell holds changes nothing.
+Presses on bars are read for the primary seat only.
 
 `send-focus` runs after every other focus write in a manage sequence. For
 each seat, it compares `keyboard-focus` with `sent-focus`, and sends
