@@ -1,7 +1,7 @@
 id = 32
 slug = "persist-shown-pad"
 title = "Persist the shown pad: the pad slot and its flag survive a restart"
-status = "ready"
+status = "started"
 created = "2026-12-14"
 updated = "2026-12-15"
 tags = []
@@ -49,6 +49,16 @@ intent = "design-target"
 [[selector]]
 selector = "src/wm/seat.lisp"
 intent = "design-target"
+
+[[selector]]
+selector = "t/pads.lisp"
+intent = "design-target"
+note = "stored-active-cell retired for seat-stored-cell; agreed with the user 2026-12-15"
+
+[[selector]]
+selector = "t/fixtures/wm.lisp"
+intent = "design-target"
+note = "stored-active-cell retired for seat-stored-cell; agreed with the user 2026-12-15"
 
 [[relation]]
 label = "governed_by"

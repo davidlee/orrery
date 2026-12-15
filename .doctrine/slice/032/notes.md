@@ -34,13 +34,42 @@ locked the design on that basis (run revision 45).
 restored pad, and whether the headless comparison stays exact, is settled by
 running the test.
 
+## PHASE-01 (2026-12-15)
+
+**Departures from the design's letter, for the audit**
+
+- `t/pads.lisp` and `t/fixtures/wm.lisp` changed, which § Code impact does not list. The
+  test helper `stored-active-cell` read the slot the new `seat-stored-cell` reads, so it
+  was retired. Agreed with the user before the phase started; selectors added.
+- A third hand-written body, the "no focus" row of `the-body-must-hold-each-key-once`,
+  also needed `:pad nil`. The design names two.
+- `decode-body-form` checks the focus and the pad before the windows and contexts, to
+  save a level of nesting. A file with several faults may name a different one first.
+
+**Negative controls (VA-1)**, each reverted:
+
+| scratch edit | failed |
+|---|---|
+| no `resume-pad-focus` call, arrangement comparison disabled | `the-arrangement-survives-a-restart`: "b" never reached the pad's file |
+| `(setf seat-focus)` in place of the pointer write | `a-restart-keeps-the-keyboard-and-the-focus-order-apart`: `:pad`, the focus order changed |
+| `snapshot-equal` without the pad | `hiding-a-pad-publishes-though-nothing-else-changed` |
+
+**Open in the design, now settled:** river delivers the key to the restored pad, and the
+headless comparison stays exact with the pad in it.
+
+**Final gates** (at `38b74ddb`, fresh `nix develop`): `just gate` 15799 checks, 0
+failures, lint 0 warnings; `just integration` 1144 checks, 0 failures; `just perturb`
+all pass. Integration took 88.7 s against its 75 s budget; it took 87.9 s before this
+slice. No code review of the phase was run.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-15 · plan (design locked, plan scaffolded empty) · 8b7b2e0a
+fresh-as-of: 2026-12-15 · PHASE-01 completed, before audit · 38b74ddb
 
 ### Produced
 
-DEC-290, DEC-291, DEC-295, DEC-296; RV-173; CHR-041 (filed at inq-1)
+DEC-290, DEC-291, DEC-295, DEC-296; RV-173; CHR-041 (filed at inq-1); code `b4da4229`,
+`e3ec812a`, `38b74ddb`
 
 ### Learned
 
