@@ -1,0 +1,21 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 59
+slug = "reading-a-restart-state-file-runs-no-code-and-stays-within-its-size-and-depth-bounds"
+title = "Reading a restart-state file runs no code and stays within its size and depth bounds"
+status = "pending"
+kind = "quality"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "Reading a restart-state file evaluates nothing, builds no object beyond plain data and interns no symbol outside KEYWORD, and refuses input past 16 MiB or a tree past 64 nested containers (DEC-194)."
+tags = []
+acceptance_criteria = [
+  "The reader runs with *read-eval* nil and a restricted readtable: #, quote, backquote and comma are reader errors, so #S, #. and #n= forms are refused as unreadable.",
+  "A rule is read as two strings and resolved by find-symbol at restore; reading the file interns no symbol outside the KEYWORD package.",
+  "A file larger than +restart-state-max-bytes+ is refused before it is read; a tree deeper than +restart-state-max-depth+ is malformed.",
+  "The writer applies the same bounds and the same data domain (restart-datum-p) as the reader, so every text it writes decodes.",
+]

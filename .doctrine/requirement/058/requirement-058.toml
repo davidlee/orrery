@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 58
+slug = "saving-happens-off-the-wm-thread-coalesced-and-replaces-the-file-atomically-stopping-writes-the"
+title = "Saving happens off the WM thread, coalesced, and replaces the file atomically; stopping writes the newest state"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "The WM thread only puts each new snapshot into a one-slot handoff and never waits on I/O. A saver thread coalesces snapshots over its delay, writes the newest atomically by temporary file and rename, retries a failed write, and on stop writes what it holds (DEC-196, DEC-197, DEC-203)."
+tags = []
+acceptance_criteria = [
+  "publish-state hands subscribers (old new) only when the new snapshot differs from the last by snapshot-equal; a subscriber added after a publish is called once with (nil last).",
+  "A put replaces an unread value; several snapshots within one delay produce one write, of the newest.",
+  "A write replaces PATH by renaming a fsynced 0600 temporary file in the same directory, never opening PATH for writing; a text over the size bound or that does not decode back is not written, and the last good file stays.",
+  "A failed write is retried with the snapshot it held or a newer one; the failure and the recovery are each reported once.",
+  "Stopping the saver writes the newest snapshot it holds; a state on disk is at most delay plus two writes old.",
+]

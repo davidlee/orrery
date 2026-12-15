@@ -1,0 +1,386 @@
+# SPEC-004: Restart state
+
+<!-- Reference forms: `lib:reference/glossary.md` § reference forms. -->
+
+The **restart state** is the part of the WM's state that survives an orrery
+restart while river keeps running: the contexts, each cell's tree and
+floating list, the facts orrery keeps per window, and the primary seat's
+focus history. orrery saves it to a file as it changes and reads it back
+when it starts again. This spec states what is saved, the file and its
+codec, how a file is checked and repaired, how a restore is applied, and how
+the state is saved without delaying window management.
+
+It is a component of the WM process (SPEC-001). SPEC-001 places each step in
+the process: the restore at manage step 0 (`settle-restore`), `publish-state`
+in every sequence's cleanup with its subscriber contract, the startup order
+in `main` and the saver stopping last. This spec owns what those steps do.
+The restore rebuilds contexts and overlays, which SPEC-003 defines, and
+cells, which SPEC-001 defines. PRD-001 REQ-039 gives the product intent: the
+arrangement survives a restart within one river session. ADR-004 makes the
+saved state printable data. ADR-002 keeps it on the WM thread, apart from
+the immutable snapshots handed to the saver.
+
+```
+main thread                WM thread                         saver thread
+-----------                ---------                         ------------
+restart-store
+start-saver ─────────────────────────────────────────────▶  idle
+read-restart-state ── saved-state
+start :restore :hold ───▶  held: no adoption, no publish
+load-init-file
+release-restore-hold ───▶  settle-restore: build, install
+                           ... every manage sequence:
+                           publish-state ─ snapshot ─▶ handoff ─▶ wait 1 s,
+                                                                encode, write
+WM thread ends
+stop-saver ──────────────────────────────────────────────▶  final write
+```
+
+## What is saved
+
+Per context: its id, role, ordinal, name, new-window policy, whether it has
+been visited, and its place in the most-recently-used order. The first
+sequence context is the current one. Per cell: the tree (each container's
+id, rule and params; each child's weight and marks; each leaf's window) and
+the floating list (each entry's window, weight and marks). Per window: river's
+identifier (`river_window_v1.identifier`, protocol v4), orrery's id, the
+floating box, the attributes, and the client's two zoom requests,
+fullscreen and maximise (DEC-193, DEC-201). Per primary seat: its stored
+focus history, as `(context id . window)` pairs, which also carries each
+container's active child and the float stacking (DEC-195). A window in no
+cell keeps its id and facts.
+
+Not saved: anything derived (plans, geometry, chrome), anything river sends
+again (title, app id, size), anything the init file rebuilds (keymaps,
+style, rules, defaults), and transient state (modes, selection, drags, the
+insertion hint, the last focus and zoom sent to river). The camera is not
+saved (DEC-220). Nor is a second seat's history, the minter's issued set,
+which pad is current or shown (DEC-285, SL-032), or a window claim. Every
+list is bounded by live state, so the file does not grow with the session's
+age.
+
+Two values carry this state. `snapshot` holds live objects: the contexts,
+each with its tree and floating list by reference, window facts keyed by
+window, and focus by window. `saved-state` is what a file decodes to:
+windows named by identifier. Both are immutable.
+
+## The file
+
+Two forms, each on its own line, under `$XDG_RUNTIME_DIR`:
+
+```
+(:orrery-restart-state :format 3 :session (DEVICE INODE CTIME-S CTIME-NS))
+(:contexts (CONTEXT ...) :windows (WINDOW ...) :focus ((CONTEXT-ID . IDENTIFIER) ...))
+
+CONTEXT   (:id :role :ordinal :name :policy :visited :tree :floating)
+WINDOW    (:identifier :id :box :attributes :fullscreen-requested :maximize-requested)
+tree      (:container ID (PACKAGE-NAME SYMBOL-NAME) PARAMS (CHILD ...))
+CHILD     (WEIGHT MARKS ITEM)      ITEM: identifier | :gone | tree
+floating  ((WEIGHT MARKS IDENTIFIER) ...)       box: (X Y WIDTH HEIGHT) | nil
+```
+
+The codec is pure and lives in L1 (DEC-194). It shares nothing with the
+control socket's JSON. The file holds only lists, strings, integers,
+ratios, finite floats, keywords, `t` and `nil`. It is printed under
+`with-standard-io-syntax` with `*package*` bound to `KEYWORD`. It is read
+with `*read-eval*` nil and a restricted readtable, in which `#`, quote,
+backquote and comma are reader errors, so no reader macro (`#S`, `#n=`)
+runs. A rule is saved as two strings and resolved by `find-symbol` at
+restore, never read as a symbol. `restart-datum-p` and `param-entry-p` state
+the data domain once, for the encoder's filter and the decoder's check.
+The file is at most `+restart-state-max-bytes+` (16 MiB), and a tree nests
+at most `+restart-state-max-depth+` (64) containers. Both bounds apply to
+the reader and the writer.
+
+Encoding is total and never signals. A param entry that is not plain data
+is dropped, and a rule with no home package is written `nil`; each gives a
+note. A leaf whose window has no facts is written `:gone`, and a floating or
+focus entry whose window has no facts is left out, without a note. The
+encoder neither prunes nor normalises.
+
+**Format.** `+restart-state-format+` is 3. Every change to a saved shape
+bumps it (DEC-194). A file of another format is reported, with both
+numbers, and orrery starts fresh. No migration exists. If a change is ever
+worth carrying across, it is written as a pure function from format N to
+N+1. History: 1 at SL-017; 2 when params became one entry per rule and
+`:first-in-focused` joined the policies (REV-024, DEC-206); 3 when a context
+gained its role (DEC-262). The role is the only field a saved context may
+leave out; it reads as `:sequence`.
+
+## Reading at start
+
+**The store.** `restart-store` answers the path and the river session's
+identity, or no store. The path is `$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.state`,
+beside the control socket, with no override (DEC-198). The identity is the
+Wayland socket's `(device inode ctime-seconds ctime-nanoseconds)`, read by
+one `statx` that follows links. A new river session gives a new socket, so
+the identity tells a restart within the session from a new session. There
+is no store when either variable is unset or empty, when `WAYLAND_SOCKET`
+is set (an inherited connection has no socket file), when the directory
+fails its ownership and mode check, or when the display names no socket.
+orrery then runs without saving or restoring, and says so once.
+
+**The checks.** `read-restart-state` takes them in this order, and stops at
+the first that fails. It runs `lstat` before opening, so a FIFO cannot
+block the start.
+
+| Case | Outcome | Set aside? |
+|---|---|---|
+| No file | fresh start, reported | no |
+| Not a regular file, or over the size bound | fresh start, reported | yes |
+| Header unreadable or malformed | fresh start, reported | yes |
+| Another format | fresh start, reported with both numbers; body not read | no |
+| Another river session | fresh start, reported; body not read | no |
+| Body unreadable or malformed | fresh start, reported | yes |
+| Any other fault while reading | fresh start, reported with the condition's type | yes |
+| An interrupt while reading | the start ends; the file is left as it was | no |
+
+A **fault** (`restart-state-fault`) is every serious condition except an
+SBCL interrupt or timeout: an interrupt says orrery was stopped, not that
+the file is bad. Reports go through `report-restart-state`, one line each,
+prefixed `orrery: restart state:`, and never signal.
+
+**Setting aside.** A file kept as evidence is one that is damaged or that
+orrery failed on (DEC-202). Another session's or format's file is valid and
+is simply replaced. Reading only sets the saver's mark (`saver-set-aside`).
+The saver acts on it at its next write: it hard-links the present file to
+`PATH.bad`, replacing an older one, then renames the new file over `PATH`.
+The path is never absent. A failure to set aside is reported, and the write
+goes on.
+
+## Validation, partition and repair
+
+The decoder distinguishes two faults (DEC-262). A **malformed** file is
+refused whole: one problem condemns it, and the decoder repairs nothing.
+A file that is **sound but cannot be honoured as written** is repaired item
+by item, and no window river still has is lost. Each role demotion and
+rule fallback gives a note naming the context or container; the unmatched
+windows are counted in one line; dropped leaves, floats and focus entries
+are not noted.
+
+Malformed: a key missing, unknown or repeated; a value outside its type
+(box, rule, params, weight, marks, policy, role, ordinal); a tree deeper
+than the bound; an id that is not a minted id, or one used twice anywhere
+in the file (contexts, containers and windows share one id space); a
+window identifier twice in the windows or twice in one context; a tree or
+floating leaf with no window facts; a float with no box; no context; two
+sequence contexts with one ordinal; two contexts with one name.
+
+Repaired:
+
+- **Roles.** `partitioned-contexts` splits the saved contexts in file order
+  into the sequence, the pin and the pads (DEC-262, DEC-285). The pin is
+  the first `:pinned` anywhere in the file. A pad is a `:pad` with a
+  non-empty name. A second `:pinned`, a nameless pad or an unknown role
+  joins the end of the sequence with a fresh ordinal past the largest. The
+  build then makes a blank visited sequence context when none is left, and
+  an empty pin when there is none.
+  Tiles saved in an overlay are reported and stay hidden (DEC-257).
+- **Windows.** A saved window river no longer has, and a `:gone` leaf, is
+  dropped. One line counts the saved windows that did not come back.
+- **Rules.** A rule that does not resolve to a function (the package
+  exists, the symbol is fbound, and it is neither a macro nor a special
+  operator) takes the default rule, the first of `*rules*`, and is
+  reported with its container's id (DEC-194).
+- **Trees.** A tree is normalised only when something was dropped or a rule
+  fell back, so an intact tree comes back exactly as saved, container ids
+  included.
+- **Focus.** The decoder checks only the focus list's shape. An entry that
+  names a context not built, a window not matched or a window its cell no
+  longer holds is dropped at build.
+
+## The restore
+
+**The hold.** `main` always starts the WM held, with or without a file, and
+releases it after the init file has loaded (DEC-200), so a saved rule
+resolves against the user's definitions. While held, manage sequences run
+as usual, mailbox included, but adopt no window, and nothing is published.
+`release-restore-hold` posts one mailbox item, never dropped, that clears
+the hold and settles the restore. `start` seeds the minter with every id
+the saved state holds (`restored-minter`, DEC-085), so no id minted later
+collides with a restored one. A bare `start` (REPL, tests) restores nothing
+unless its caller passes a decoded state (DEC-203).
+
+**Settling.** `settle-restore` acts only when a saved state is pending,
+the hold is off and no stop has been requested, and it first marks the
+restore `:applying`, so it acts once. `manage` calls it at the start of
+every sequence, before the mailbox drains (DEC-195): that applies a restore
+handed to a start without a hold. Under `main`'s hold, the release item
+calls it during the drain. Items queued before the release ran against the
+old state; every later item and step in that sequence, adoption included,
+sees the restored one. A stop requested before the release leaves the file
+as it was.
+
+**Build, then install.** The build makes values and touches nothing but the
+minter, so a failure leaves the WM as `start` made it (DEC-199). It indexes
+the WM's new, unclosed windows by identifier, matches the saved windows,
+partitions the contexts, builds each context's cell from its saved tree and
+floating list, and maps the focus. The install then writes, outside any
+handler:
+
+1. each matched window's saved id (`restore-window-id`, the one writer
+   besides minting), box, attributes and zoom requests;
+2. `wm-contexts` and `wm-overlays`, replacing what `start` made; the pad
+   slot, flag and summoner cleared; every window claim dropped;
+3. the primary seat's stored history; every live seat's sent focus set
+   to `:restored`, which no window equals, so the next focus step states
+   focus to river. The keyboard starts in the current context's cell, on
+   its most recent saved entry, even when the saved focus was in an
+   overlay (DEC-261);
+4. matched windows lose their new mark and are greeted, never placed;
+5. the quiet-adoption flag, so the windows that opened while no orrery ran
+   are placed by policy without taking the restored focus.
+
+Step 2 writes SPEC-003's state directly, past `add-overlay` and the pad
+primitives (§ Concerns).
+
+**Failure.** Only the build is handled. A fault in it calls
+`on-restore-failed`, which sets the saver's mark, then clears the pending
+restore, then reports. The mark is therefore set before any publish, so
+the first write sets the failed file aside. The WM goes on fresh. A
+nonlocal exit or an interrupt during the build or install leaves the
+restore `:applying` for the rest of the process. No second attempt is made,
+nothing is published, and the file is left as it was.
+
+**River below protocol v4** gives no identifiers. Every leaf is dropped,
+and contexts, names, order and policies come back. Saving still works and
+writes each leaf as `:gone`.
+
+## Saving
+
+**The snapshot.** `state-snapshot` builds one in a single pass, with no
+recursion over data, because it runs in `manage`'s cleanup. It holds one
+entry per context, the sequence then the overlays (an overlay's ordinal
+reads 0). Each entry holds the cell's tree and floating list by reference.
+Window facts are copied for every unclosed window with an identifier,
+except a still-new window no cell holds, so the saver reads no window slot.
+The primary seat's history is mapped from cells to context ids, and an
+entry whose cell belongs to no context is dropped. `snapshot-equal`
+compares trees, floating lists and windows by `eq`, context and window
+facts by value, and the focus list entry by entry: context id by value,
+window by `eq`. A publish with nothing changed hands
+nothing on (DEC-196). Nothing is published while the restore is unsettled
+(DEC-202).
+
+**The handoff** (`src/model/handoff.lisp`) is one slot under one mutex and
+a condition variable. A put replaces an unread value, so it never queues
+and the WM thread never waits for a write. A closed handoff keeps a value
+put after the close. No encoding or I/O happens under its lock.
+
+**The saver** is a thread (`orrery saver`) that `main` starts before the
+WM and stops after the WM thread ends (DEC-197, DEC-203). Its subscriber
+puts each new snapshot in the handoff. The saver waits for a value, waits
+`delay` (1 s, a keyword argument) or until closed, takes the newest value,
+encodes and writes it. A snapshot is kept until it or a newer one is
+written, so a failed write is retried after the next delay. A failure is
+reported once, and its recovery once. Codec notes are reported when their
+set changes. On close it writes what it holds at once. A saved state is at
+most `delay` plus two writes old. `stop-saver` waits 2 s for the thread and
+reports a timeout. No condition escapes the thread.
+
+**Writing** (`write-restart-state`):
+
+1. Encode, then check the text: within the size bound, and decoding back
+   through the same reader. A text that fails is not written, and the last
+   good file stays.
+2. `mkstemp` a temporary file beside the path, mode 0600.
+3. Write UTF-8, `fsync`, close.
+4. If the mark is set, set the present file aside as `.bad`.
+5. Rename the temporary file over the path.
+
+A write never opens the path itself. A temporary file is unlinked if the
+rename did not happen.
+
+## Source boundaries and verification
+
+The anchors cross three layers (ADR-003), split by what each layer may do:
+
+| Layer | File | Holds |
+|---|---|---|
+| L1 | `src/model/restart-state.lisp` | the two values, the codec, validation, `partitioned-contexts`, `restored-minter`, tree and floating rebuild, `snapshot-equal` |
+| L1 | `src/model/handoff.lisp` | the one-slot handoff |
+| L2 | `src/wm/restore.lisp` | build, install, settle and release; `state-snapshot`; `publish-state` and the subscriber functions (their contract is SPEC-001's) |
+| L4 | `src/session/restart-state.lisp` | the store, session identity, reading, reporting, writing, setting aside |
+| L4 | `src/session/saver.lisp` | the saver thread |
+
+Cited, not governed: `src/session/main.lisp` (`start-restored`, `main`) and
+the WM slots `pending-restore`, `held-p`, `on-restore-failed`,
+`quiet-adoption-p`, `published-state` and `state-subscribers`, and
+`restore-window-id`, in `src/wm/wm.lisp` (SPEC-001). Also
+`src/foreign/statx.lisp`, `src/session/runtime-files.lisp` (the path rule
+shared with the control socket), and `src/wm/context.lisp` and
+`src/wm/claims.lisp` (SPEC-003).
+
+| What to check | Evidence |
+|---|---|
+| Codec round trip, validation, partition, bounds, reader safety | `t/restart-state.lisp` |
+| Build, install, settle, hold, quiet adoption, failure, publish | `t/restore.lisp`, fixtures in `t/fixtures/restore.lisp` |
+| Saver: coalescing, retry, final write, set-aside, reports | `t/saver.lisp` |
+| Handoff | `t/handoff.lisp` |
+| A real restart under river, the session check | `t/restart-headless.lisp` |
+
+Tests supply every shipped default they read (STD-001). The integration
+tests use a private runtime directory (ISS-022).
+
+## Decisions
+
+- Contents and values: DEC-193, DEC-201, DEC-220.
+- Codec and format: DEC-194, DEC-206 (format 2), DEC-262 (format 3, role,
+  partition), DEC-085 and DEC-090 (ids in the file).
+- Restore: DEC-195, DEC-199, DEC-200, DEC-257, DEC-258, DEC-261, DEC-285.
+- Publish and saver: DEC-196, DEC-197, DEC-202, DEC-203, DEC-204.
+- Store and session: DEC-198.
+
+## Concerns
+
+- **Restore writes SPEC-003's state directly.** The install sets
+  `wm-contexts` and `wm-overlays` without `add-overlay`, clears the pad
+  slot, flag and summoner without the pad departure rules, and drops every
+  claim (`src/wm/restore.lisp`, `install-restore`). Each of those slots is
+  single-writer in SPEC-003 with the restore as its one exception. The
+  install is sound because it runs before any window is adopted or
+  focused in a pad. A change to the pad or claim rules must check it.
+- **An interrupted restore is final for the process.** A nonlocal exit
+  during build or install leaves `:applying`, and nothing is published or
+  saved until the next start. This is deliberate (no second attempt), and
+  it keeps the file intact.
+- **A missing extension falls back only for rules (IMP-106).** A rule that
+  is no longer defined restores under the default rule, with a report. The
+  new-window policies are a closed set (`new-window-policy`), so an unknown
+  policy is a malformed file today. When policies become an extension
+  point, the restore needs the same fallback. A fallen-back container keeps
+  its saved params; since params hold one entry per rule (DEC-206), the
+  default rule reads its own entry, and the old rule's entry is kept.
+- **The saver's join timeout.** `stop-saver` waits 2 s. A final write that
+  takes longer is not awaited, and the process can exit before it ends.
+  The rename keeps the old file whole either way. RSK-009 is the same shape
+  for `stop`'s WM-thread join.
+- **Suite time (CHR-027).** The saver tests use real delays and keep the
+  unit suite near its budget.
+- **Record drift.** DEC-203 says `main` starts the saver after the WM; the
+  code and the SL-017 design start it before, so a failed restore can mark
+  the file. DEC-196 says focus histories compare by `eq`; the code compares
+  the list entry by entry, since every snapshot makes a new one. The WM's `pending-restore` slot says only `settle-restore`
+  writes it; `start` also sets it.
+
+## Open questions
+
+- **The shown pad (SL-032, DEC-285).** The pad slot and flag are not saved.
+  SL-032 adds them with format 4 and amends this spec at its reconcile.
+- **Across river sessions (IDE-014).** A new river session starts fresh by
+  design: the session identity refuses the file. Keeping contexts and
+  their order across sessions, with windows rejoining by rule, is post-v1.
+- **Several outputs (IMP-004).** The file holds one cell per context.
+  ADR-005's cell per context and output will change the shape.
+- **Second seats (IMP-075).** Only the primary seat's history is saved.
+- **A second subscriber (IMP-008).** The state feed may subscribe to the
+  same snapshots. The subscriber contract is SPEC-001's.
+- **River refusing a quick restart (RSK-013).** An orrery started right
+  after a killed one can be refused by river and exit.
+- **Known limits.** A zoom request made between announcement and restore
+  is overwritten by the saved one. A control command run while held is
+  acknowledged, then replaced by the restore. An init file that never
+  returns never releases the hold. An id of a window closed before the
+  restart may be issued again (DEC-193). A window claim made during the
+  hold is dropped when a restore installs; with nothing to restore it
+  survives the release.

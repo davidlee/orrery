@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 57
+slug = "the-restore-applies-once-after-the-init-file-has-loaded-and-before-the-first-mailbox-drain-that"
+title = "The restore applies once, after the init file has loaded, before adoption and before every later message"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "The WM starts held: it adopts no window and publishes nothing until the hold is released after the init file has loaded. The restore then applies once: as the release's mailbox item, or at the start of the first manage sequence when no hold was asked for. It applies before adoption and before every later message, and never again in the process (DEC-195, DEC-200, DEC-202, DEC-204)."
+tags = []
+acceptance_criteria = [
+  "While held, manage sequences run and drain the mailbox but adopt no new window and publish nothing.",
+  "release-restore-hold posts one mailbox item that clears the hold and applies the restore; items queued before it run against the old state, and every later item and step in that sequence, adoption included, sees the restored one.",
+  "A restore that is pending, :applying or held counts as unsettled, and publish-state does nothing while it is.",
+  "Once a stop has been requested, the restore is not applied and the file is left as it was.",
+  "A restore whose build or install exits nonlocally is not attempted again in the process, and nothing is published.",
+]

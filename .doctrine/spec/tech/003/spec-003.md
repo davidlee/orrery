@@ -348,7 +348,7 @@ WM holds `wm-current-pad` (the slot), `wm-pad-shown-p` (the flag) and
 `wm-pad-summoner`: the seat, window and cell of the last summon. A pad is
 shown when it is current and the flag is set, even when it is empty or
 covered. Only `context.lisp` writes these fields, except that restore
-resets them (CHR-038).
+resets them (SPEC-004 § The restore).
 
 ### Primitives
 
@@ -456,7 +456,7 @@ the WM struct and `adopt-new-windows` in `src/wm/wm.lisp` are SPEC-001's.
 `keyboard-on-overlay-p` keep the keyboard on an overlay across attach,
 detach and move. The dim's item is in `src/model/chrome.lisp` and
 `src/wm/wm.lisp` (`tier-chrome`). Restore of roles and pads is in
-`src/model/restart-state.lisp` and `src/wm/restore.lisp` (CHR-038).
+`src/model/restart-state.lisp` and `src/wm/restore.lisp` (SPEC-004).
 
 | What to check | Evidence |
 |---|---|
@@ -501,7 +501,7 @@ listed with their subject.
   `wm-contexts` and `wm-overlays` without `add-overlay`. It resets the pad
   slot, flag and summoner, and drops every claim
   (`src/wm/restore.lisp:215-220`). Each slot's single-writer claim
-  therefore has restore as its one exception. CHR-038's spec owns the
+  therefore has restore as its one exception. SPEC-004 owns the
   other side of this seam.
 - **A claimed window bypasses placement.** `admit-claimed-window` adds to
   the floating list directly. No `window-arrived`, hint or seat runs. That

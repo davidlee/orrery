@@ -1,0 +1,15 @@
+[[edge]]
+target = "SPEC-003"
+type = "uses"
+notes = "The install replaces wm-contexts and wm-overlays, clears the pad slot, flag and summoner, and drops window claims directly, past SPEC-003's single writers."
+
+[[edge]]
+target = "SPEC-002"
+type = "uses"
+notes = "A saved tree is rebuilt as an arrangement tree and normalised only when something was dropped or a rule fell back; a saved rule resolves against the engine's rules, falling back to the first of *rules*."
+# Interactions — outbound spec -> spec edges (tech specs only).
+# Seeded empty; authored via `doctrine spec interactions add`:
+#   [[edge]]
+#   target = "SPEC-002"       # canonical FK into .doctrine/spec/tech/NNN
+#   type = "uses"             # free-text edge kind (calls / extends / uses / …)
+#   notes = "…"               # optional

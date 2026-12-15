@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 56
+slug = "every-bad-saved-state-is-reported-once-and-gives-a-fresh-start-a-damaged-file-or-one-whose-restore"
+title = "Every bad saved state is reported once and gives a fresh start; a damaged file or one whose restore failed is set aside as .bad"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "Each case where the saved state cannot be used — no store, no file, a damaged file, another format, another river session, a failed restore — is reported once and orrery starts fresh; startup never fails because of it. Only a damaged file or one whose restore failed is kept, renamed to PATH.bad at the next write (DEC-198, DEC-199, DEC-202)."
+tags = []
+acceptance_criteria = [
+  "With no store (a variable unset or empty, WAYLAND_SOCKET set, a failing directory, no socket) orrery runs without saving or restoring and reports it once.",
+  "A missing file, another format and another river session each give a fresh start and one report, and the file is not set aside; another format's report names both numbers, and neither reads the body.",
+  "A file that is not regular, is over the size bound, or whose header or body is unreadable or malformed gives a fresh start and one report, and the next write hard-links it to PATH.bad before replacing PATH.",
+  "A fault in building the restore marks the file before any publish; the WM continues fresh and the first write sets the file aside.",
+  "An interrupt while reading ends the start and leaves the file unmarked and unchanged.",
+]

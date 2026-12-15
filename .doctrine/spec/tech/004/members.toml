@@ -1,0 +1,35 @@
+[[member]]
+requirement = "REQ-054"
+label = "FR-001"
+order = 1
+
+[[member]]
+requirement = "REQ-055"
+label = "FR-002"
+order = 2
+
+[[member]]
+requirement = "REQ-056"
+label = "FR-003"
+order = 3
+
+[[member]]
+requirement = "REQ-057"
+label = "FR-004"
+order = 4
+
+[[member]]
+requirement = "REQ-058"
+label = "FR-005"
+order = 5
+
+[[member]]
+requirement = "REQ-059"
+label = "NF-001"
+order = 6
+# Members — the requirements this spec is woven from.
+# Seeded empty; `spec req add` appends rows edit-preservingly:
+#   [[member]]
+#   requirement = "REQ-001"   # canonical FK into .doctrine/requirement/NNN
+#   label = "FR-001"          # sticky membership label (FR- functional, NF- quality)
+#   order = 1                 # advisory render order

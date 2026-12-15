@@ -1,0 +1,58 @@
+schema = "doctrine.spec.tech"
+version = 1
+
+id = 4
+slug = "restart-state"
+title = "Restart state"
+status = "draft"
+kind = "tech"
+category = "restart"
+c4_level = "component"
+parent = "SPEC-001"
+descends_from = "PRD-001"
+tags = ["restart", "persistence", "saver", "restore"]
+responsibilities = [
+  "Define what the restart state holds and what it leaves out: contexts, cells, window facts and the primary seat's focus history.",
+  "Encode and decode the restart-state file: a versioned header, plain data only, read with a restricted reader inside size and depth bounds.",
+  "Validate a decoded file: refuse a malformed file whole; partition the saved contexts by role, and repair what is sound but cannot be honoured as written.",
+  "Resolve the store (path and river session identity), read the file at start, and turn each bad case into a reported fresh start; mark a damaged file to be set aside as .bad.",
+  "Hold the restore until the init file has loaded, then build and install it once, at the start of a manage sequence; seed the minter with the saved ids.",
+  "Build the snapshot that publish-state hands to subscribers, and save it off the WM thread: one-slot handoff, coalescing saver, atomic write, final write at stop.",
+]
+
+# Boundary with SPEC-001 (user, 2026-12-15). SPEC-001 keeps each restart
+# step's place in the process as a pointer (manage step 0, the startup order
+# in main, the saver stopping last), publish-state at sequence cleanup and
+# the subscriber contract (a general WM hook), and REQ-027 (thread
+# ownership; it names the handoff). This spec owns the mechanism.
+# restore.lisp is anchored here although it defines publish-state and the
+# subscriber functions; SPEC-001 cites it for those. src/session/main.lisp
+# (start-restored, main) is SPEC-001's; this spec cites it. The anchors
+# cross three layers (L1 model, L2 wm, L4 session): one component, split by
+# ADR-003's layering. restore.lisp's direct writes to SPEC-003's state
+# (overlays, pad slot, claims) are stated here and cited there.
+
+[[source]]
+language = "lisp"
+identifier = "src/model/restart-state.lisp"
+module = "orrery.model"
+
+[[source]]
+language = "lisp"
+identifier = "src/model/handoff.lisp"
+module = "orrery.model"
+
+[[source]]
+language = "lisp"
+identifier = "src/wm/restore.lisp"
+module = "orrery.wm"
+
+[[source]]
+language = "lisp"
+identifier = "src/session/restart-state.lisp"
+module = "orrery.session"
+
+[[source]]
+language = "lisp"
+identifier = "src/session/saver.lisp"
+module = "orrery.session"

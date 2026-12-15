@@ -22,7 +22,9 @@ responsibilities = [
 
 # Code this spec governs. Component specs (arrangement engine, input) anchor
 # their own files; this spec cites them only where the manage sequence calls
-# into them.
+# into them. Restart state (SPEC-004) anchors restore.lisp, which also defines
+# publish-state and the subscriber functions; the subscriber contract stays
+# here. src/session/main.lisp anchored here (user, 2026-12-15).
 
 [[source]]
 language = "lisp"
@@ -61,6 +63,11 @@ module = "orrery.river"
 [[source]]
 language = "lisp"
 identifier = "src/session/session.lisp"
+module = "orrery.session"
+
+[[source]]
+language = "lisp"
+identifier = "src/session/main.lisp"
 module = "orrery.session"
 
 [[source]]

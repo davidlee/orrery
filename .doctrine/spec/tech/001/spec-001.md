@@ -13,7 +13,9 @@ ends with a reply to river.
 
 This spec covers the process and those protocol boundaries. SPEC-002 describes
 how the arrangement engine derives a plan from a layout tree. SPEC-003 describes
-contexts, the display stack and the focus rules that depend on it. Seats
+contexts, the display stack and the focus rules that depend on it.
+SPEC-004 describes the restart state: what is saved, the file, the restore
+and the saver. Seats
 and key bindings are the subject of a planned input spec (IMP-034). The product goals
 are in PRD-001, and PRD-002 defines the project terms.
 
@@ -63,7 +65,7 @@ stop path.
 
 0. Settle the restore (`settle-restore`): when the WM holds a saved state,
    the hold is released and no stop was requested, build it and install it
-   (SL-017 design § Restore).
+   (SPEC-004 § The restore).
 1. Drain the mailbox. REPL changes and key-bound commands can affect
    later steps in this sequence.
 2. Reap closed windows, then adopt new ones, unless the WM is held for a
@@ -88,7 +90,9 @@ Every sequence, however it ends and in every stop phase, calls
 `publish-state` in the cleanup of an `unwind-protect` around the whole
 sequence. It builds an immutable snapshot and, when it differs from the last
 one published, hands each state subscriber `(old new)`. Nothing is published
-while a restore is unsettled. `publish-state` signals nothing.
+while a restore is unsettled. `publish-state` signals nothing. It and the
+subscriber functions are defined in `src/wm/restore.lisp`; SPEC-004 states
+what the snapshot holds and when two are equal.
 
 Subscriber contract: a subscriber is added and removed on the WM thread, or
 given to `start :subscribers`; one added after a publish is called once with
@@ -226,16 +230,13 @@ what it has bound and disconnects. On success it publishes `*wm*` and
 starts the WM thread. `spawn` starts a shell command with the managed
 display in `WAYLAND_DISPLAY`.
 
-`main` starts through `start-restored`. It resolves the restart-state path and
-the river session's identity (`restart-store`), starts the saver, reads the
-file (`read-restart-state`), and starts the WM *held*, with what was read
-and with the saver subscribed. `start` seeds the minter so no new id
-collides with a saved one. After the init file loads, `release-restore-hold`
-posts one mailbox item that clears the hold and applies the restore. A file
-that is missing, unreadable, of another format or from another river session
-is reported once and gives a fresh start; an unreadable one is set aside as
-`.bad`. An interrupt during the read ends the start and leaves the file as
-it was, unmarked. The saver is stopped after the WM thread ends.
+`main` (`src/session/main.lisp`) starts through `start-restored`. It
+resolves the restart store (`restart-store`), starts the saver, reads the
+file, and starts the WM *held*, with what was read and with the saver
+subscribed. It starts the control socket, loads the init file, then
+releases the hold (`release-restore-hold`). The saver is stopped after the
+WM thread ends, before the control socket. SPEC-004 states the store, the
+read and its degraded cases, the hold and the restore.
 
 ### Shutdown
 
@@ -257,7 +258,7 @@ cleans up chrome, releases the globals and disconnects. The gate prevents
 other threads from sending while the WM thread releases the connection.
 
 When `main` unwinds, it stops the saver, which writes the newest snapshot
-it holds; a publish after that is lost (DEC-203).
+it holds; a publish after that is lost (DEC-203, SPEC-004 § Saving).
 
 When called from another thread, `stop` also waits for the WM thread, up
 to a separate join timeout. A stop called on the WM thread returns without

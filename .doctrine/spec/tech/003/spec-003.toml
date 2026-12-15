@@ -28,7 +28,7 @@ responsibilities = [
 # and cites seat.lisp (user, 2026-12-15). src/commands/commands.lisp is cited,
 # not anchored; a command file that belongs to one component is anchored by
 # that component's spec, hence src/commands/pads.lisp (user, 2026-12-15).
-# Restart state is CHR-038's spec; chrome mechanism is CHR-039's.
+# Restart state is SPEC-004's; chrome mechanism is CHR-039's.
 
 [[source]]
 language = "lisp"

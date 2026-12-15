@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 54
+slug = "a-restore-brings-back-every-saved-context-and-the-arrangement-of-every-window-river-still-has"
+title = "A restore brings back every saved context and the arrangement of every window river still has"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "The restore rebuilds every saved context (id, role, ordinal, name, policy, visited, MRU place) and, for each window river still has, takes back its orrery id, box, attributes, zoom requests, tree and floating positions and the primary seat's focus history (DEC-193, DEC-195, DEC-201)."
+tags = []
+acceptance_criteria = [
+  "Encoding a snapshot and decoding the text gives a saved state with the same contexts, trees, floating lists, window facts and focus; an intact tree keeps every container id.",
+  "After a restore, each matched window has its saved orrery id and is in every context, tree position and float the file gave it; the current context is the first saved sequence context.",
+  "The primary seat's stored focus history after a restore is the saved one, less entries naming nothing; each container's active child is as saved, and the keyboard starts in the current context's cell on its most recent saved entry.",
+  "A matched window is greeted and never placed; a window that opened while no orrery ran is placed by its context's policy without taking the restored focus.",
+  "No id minted after a restore equals an id in the saved state.",
+]
