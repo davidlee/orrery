@@ -8,9 +8,191 @@ title = "SL-033 checkpoint 1 (PHASE-01 to PHASE-05) — Codex Sol + pi threads"
 facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "codex"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Reviewed SL-033 checkpoint 1, PHASE-01 through PHASE-05, at 0a310955 (source commits cb7c02a1, 5bd72527, 52ee93c3, 27f374f0, 6bf52c00, 4a7482ff, 17b1e1d1, b7ee1562, 0a310955). Compared the checkpoint paths to the checkout and reviewed the locked design, plan criteria, relevant commitments, tests and phase dispositions RV-180/181/182/184/185. Traced pending lock, layer focus and manage handoff against the local River source. Ran read-only Quotient recon and second opinions on the wire, snapshot and keyboard, queue, and event diff; checked their claims independently. The proposed stale WINDOW fact in a combined app-id and membership change is rejected because both event builders pass NEW to window-fact.
+
+just test reported 16,669 passing checks and 6.2 seconds against its 5-second budget. SBCL probes reproduced the wrong focus publication on unwind (no focus request in the unwound pass, followed by a request with no further publication), reversed config-load posting, equivalent keyboard encodings triggering focus, silent root promotion, and an omitted focus-history entry changing the equality but leaving the saved bytes identical. Measured L1 allocation on title-only pairs as documented in F-5. Pending-lock behavior and subscriber fanout consequences are source-based inference or extrapolation, respectively. Reviewed future phases only for interfaces and design assumptions. No live River/integration, lint, perturbation, subscriber backpressure or machine-offset/DST run. Source, tests, plan, and design were left untouched.
+"""
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-033"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "An unwound manage publishes a window focus River was never asked to take"
+detail = "Static trace. Start unlocked, with no layer surface and identified windows A and B, and with River already focusing A. A mailbox item changes the seat focus to B. If a later mailbox item unwinds the drain, or a later arrange or focus request fails, manage skips its normal send-focus (src/wm/wm.lisp:370-404) but still runs publish-state. state-keyboard reads the desired keyboard-focus rather than a focus actually sent (src/wm/restore.lisp:361-371, src/wm/seat.lisp:175-187,399-417), and change-events can announce B. The adapter still sends manage_finish on unwind (src/river/river.lisp:23-26), but River applies the requested focus only if one exists and otherwise leaves the ordinary focus alone (~/.local/src/river/river/Seat.zig:1119-1139). B can therefore be reported while A keeps the keyboard, outside the startup layer and unlock limits and even after River finishes the sequence. A subsequent successful send of B alone need not publish again because the stored published keyboard already says B. Locked design lines 79-93 and 118-125 describe a keyboard fact, and line 74 explicitly includes publication on an unwind. The PHASE-02 tests exercise layer precedence and a closed/unidentified window, not a changed target stranded before send-focus."
+disposition = "fix-now"
+response = """
+Accepted, and reproduced by a test that failed on all three early ends: an item that unwinds, a step that fails, and the sequence that only stops.
+
+Fixed in a064f346, in state-keyboard (src/wm/restore.lisp). When keyboard-focus's window differs from the seat's sent focus, send-focus has not sent it, so the window is the last published one, or NIL before the first publish. keyboard-fact still applies the lock, the layer and the snapshot's windows. What orrery sends river is unchanged. The sent focus alone would not do: take-focus forgets it while river's keyboard stays.
+
+Tests in t/restore.lisp: a-focus-not-yet-sent-is-not-published; an-unwind-before-the-same-focus-is-sent-again-keeps-the-keyboard; a-lock-in-a-sequence-that-unwinds-leaves-no-window.
+
+Left as the design states it: the context is keyboard-focus's, so after such a sequence focus can pair the window with a context that does not hold it, until the next complete sequence. Flagged for audit. Three existing tests were edited; notes.md, Checkpoint 1 repairs, says why.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted, and reproduced by a test that failed on all three early ends: an item that unwinds, a step that fails, and the sequence that only stops.
+
+Fixed in a064f346, in state-keyboard (src/wm/restore.lisp). When keyboard-focus's window differs from the seat's sent focus, send-focus has not sent it, so the window is the last published one, or NIL before the first publish. keyboard-fact still applies the lock, the layer and the snapshot's windows. What orrery sends river is unchanged. The sent focus alone would not do: take-focus forgets it while river's keyboard stays.
+
+Tests in t/restore.lisp: a-focus-not-yet-sent-is-not-published; an-unwind-before-the-same-focus-is-sent-again-keeps-the-keyboard; a-lock-in-a-sequence-that-unwinds-leaves-no-window.
+
+Left as the design states it: the context is keyboard-focus's, so after such a sequence focus can pair the window with a context that does not hold it, until the next complete sequence. Flagged for audit. Three existing tests were edited; notes.md, Checkpoint 1 repairs, says why.
+"""
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "minor"
+title = "River clears the keyboard before Orrery is told that the session locked"
+detail = "River-source inference. With an active output, request a session lock whose surface is slow to render. River moves to waiting_for_lock_surfaces and clears each seat (local river/river/LockManager.zig:84-104); Seat.manageFinish ignores normal focus requests throughout the pending states (Seat.zig:1116-1139). A manage_dirty request can start a manage in that interval (WindowManager.zig:185-188,287-298), but the event applies only to state == .locked (313-323), after lock rendering or blanking (LockManager.zig:134-175). For example a reload during that interval can publish ordinary window A with locked=false while A has lost the keyboard (src/river/river.lisp:36-44, src/wm/restore.lisp:361-378). This gap is separate from the explicitly accepted unlock and layer limits in design lines 105-125. The protocol cannot establish exact keyboard ownership during pending lock using these events alone, so the locked design and PHASE-09 disclosure need this additional limit. No live lock timing was measured."
+disposition = "tolerated"
+response = """
+Accepted as a true limit of the protocol; no code change. Confirmed in river's source: the lock request clears every seat's focus (LockManager.zig), Seat.manageFinish returns early in any state but .unlocked, and manageStart sends session_locked only for .locked. Nothing tells orrery about the interval. It lasts until every output shows a lock surface, or, after a 200 ms timer, a blank. Not timed live.
+
+The design's one-sequence allowance for layers does not cover this, so it is a further known limit. PHASE-09 gains EX-5, which requires docs/control-socket.md to state it. The locked design is unedited; the omission is flagged for audit in notes.md.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Accepted as a true limit of the protocol; no code change. Confirmed in river's source: the lock request clears every seat's focus (LockManager.zig), Seat.manageFinish returns early in any state but .unlocked, and manageStart sends session_locked only for .locked. Nothing tells orrery about the interval. It lasts until every output shows a lock surface, or, after a 200 ms timer, a blank. Not timed live.
+
+The design's one-sequence allowance for layers does not cover this, so it is a further known limit. PHASE-09 gains EX-5, which requires docs/control-socket.md to state it. The locked design is unedited; the omission is flagged for audit in notes.md.
+"""
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "Concurrent complete reloads can publish an obsolete config load time"
+detail = "Static interleaving. A startup or REPL load completes and captures time 1000 in record-init-file-load, then is suspended before posting. A second REPL load completes at 2000, posts, and a manage publishes 2000. When the first caller resumes, it posts its older stamp and the next manage installs 1000. Neither recording nor mailbox application checks completion order (src/session/main.lisp:41-59, src/session/session.lisp:182-190, src/model/mailbox.lisp:34-56). The public snapshot now holds 1000 indefinitely, and config-loaded-events emits the regression as another reload (src/model/events.lisp:239-244). This contradicts the last-complete-load contract at design.md:131-137. t/init-file.lisp:79-94 serializes clock capture, posting and managing for both loads, so a green test cannot exclude it."
+disposition = "tolerated"
+response = """
+The interleaving is possible, but not worth a guard. load-init-file has one caller in src, main at startup; any other is a person at a REPL. It needs two loads finishing on two threads, with one suspended between clock-instant and the mailbox push in post-to-manage, a few instructions with no I/O. The result is an informational time that is wrong until the next load.
+
+The fixes cost more. Keeping the later time would hide every reload after the clock is set back. Reading the clock in the item breaks the recorded meaning, when the load completed. A lock would be held across a send to river.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+The interleaving is possible, but not worth a guard. load-init-file has one caller in src, main at startup; any other is a person at a REPL. It needs two loads finishing on two threads, with one suspended between clock-instant and the mailbox push in post-to-manage, a few instructions with no I/O. The result is an informational time that is wrong until the next load.
+
+The fixes cost more. Keeping the later time would hide every reload after the clock is set back. Reading the clock in the item breaks the recorded meaning, when the load completed. A lock would be held across a send to river.
+"""
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "Absent and all-false keyboard facts emit a phantom focus event"
+detail = "Verified in SBCL using (let* ((old (snapshot-of :keyboard nil)) (new (snapshot-with old :keyboard (keyboard-literal :window nil :context nil)))) (change-events old new)). It returns ((:FOCUS :WINDOW NIL :CONTEXT NIL :LAYER NIL :LOCKED NIL)). Snapshot explicitly allows NIL (src/model/restart-state.lisp:52-67); focus-fact reads the four fields through GETF and projects both inputs to the same fact (src/model/events.lisp:123-132). focus-events compares the plist representation instead (313-316). C-052/design.md:161 requires a change to one of the four fields. The same comparison treats a reordered plist as a change. This is a pure-model discrepancy: the current live producer always provides a canonical plist, so the reproduction does not show a phantom focus event through the current WM path. Existing one-field cases exercise changing each value, not equivalent representations."
+disposition = "tolerated"
+response = """
+Reproduced, but the state cannot arise. state-snapshot is the only caller of make-snapshot in src, and it always fills keyboard through keyboard-fact, which builds the four keys in one order. A decoded file is a saved-state, not a snapshot, so it never reaches change-events. EQUAL on the canonical plist is then the same as comparing the four fields.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Reproduced, but the state cannot arise. state-snapshot is the only caller of make-snapshot in src, and it always fills keyboard through keyboard-fact, which builds the four keys in one order. A decoded file is a saved-state, not a snapshot, so it never reaches change-events. EQUAL on the canonical plist is then the same as comparing the four fields.
+"""
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "major"
+title = "One title change rebuilds context membership for every window on each subscriber"
+detail = "PHASE-06 risk with measured L1 cost. window-attachment-events constructs WINDOW for every surviving window before it knows whether the window gained or lost any context, and does it again for detachments (src/model/events.lisp:269-286). window-fact and holding-contexts rebuild context order and materialize every cell's leaves (94-116), then the same loop rescans old and new to test membership. A pair with shared unchanged contexts and a title change therefore walks all trees for every surviving window despite producing only WINDOW_TITLE. In SBCL, constructing 30 facts and 12 contexts with 10 tiled entries each over the same 10 windows, then repeating that pair 3000 times, measured 0.18 ms and about 795 kB allocated per change. At 60 facts and 24 such contexts, 1000 calls measured 0.70 ms and about 3.1 MB per change. This is a synthetic model-only measurement, with no socket writes. PHASE-06 calls this once per subscriber per queued change, even before event selection (design.md:374-378); a 16-subscriber, 30-change/s extrapolation of the smaller case is about 382 MB/s of allocation. RV-184 F-8 tolerated recomputing facts for the events that actually go out based on tens of windows and work off the WM thread. This counterexample allocates on the unchanged windows even when no attachment event goes out, at the stated tens-of-windows scale. Actual dropped clients and WM latency remain unmeasured."
+disposition = "fix-now"
+response = """
+Accepted; your figures reproduced. Fixed in c7eadbb1: context-gains compares each context's windows once per direction, and window-fact and context-fact-in run only for an event that goes out.
+
+Your probe, one title change, before and after: 30 windows and 12 contexts, 0.184 to 0.032 ms and 795 to 37 kB; 60 and 24, 0.718 to 0.087 ms and 3.1 MB to 74 kB.
+
+Events, order and facts are unchanged: t/events.lisp passes unedited, and PHASE-04's controls on the changed code each fail a test again. No test guards the cost itself.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted; your figures reproduced. Fixed in c7eadbb1: context-gains compares each context's windows once per direction, and window-fact and context-fact-in run only for an event that goes out.
+
+Your probe, one title change, before and after: 30 windows and 12 contexts, 0.184 to 0.032 ms and 795 to 37 kB; 60 and 24, 0.718 to 0.087 ms and 3.1 MB to 74 kB.
+
+Events, order and facts are unchanged: t/events.lisp passes unedited, and PHASE-04's controls on the changed code each fail a test again. No test guards the cost itself.
+"""
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "Promoting an existing container to root changes the tree without a layout event"
+detail = """SBCL reproduction with t/fixtures/events.lisp: take event-snapshot and the ctxb tree INNER (id "225", holding E); construct OUTER (container 'share-h :id "outer" :children (list (child inner))). Compare the ctxb snapshot with OUTER as its tree to the same snapshot with INNER as its tree. snapshot-equal is false, both tree-windows results are (E), and change-events returns NIL. This is a valid live transition through the exported edit-tree (src/wm/cell.lisp:123-131, src/packages.lisp:302,579), even though the built-in normaliser preserves the root. changed-containers (src/model/events.lisp:226-235,288-302) finds INNER by its old id and sees unchanged fields, with no surviving parent to list for OUTER. Design.md:174-185 accounts for new/edited containers and 198-200 assumes a removed container always has a surviving changed parent. The algorithm matches those narrower comparison rules but leaves a supported root replacement silent, so a client using layout_changed to refresh the tree misses the change. t/events.lisp:504 covers removal beneath a surviving parent only."""
+disposition = "tolerated"
+response = """
+Reproduced: removing the outer root gives no event; adding one does list it. No shipped edit makes the transition: normalise never removes or collapses the root, tree-unwrap refuses it, and wrap-root only adds one. It needs a function in the user's config, through the exported edit-tree.
+
+The code follows the design's stated conditions, so reporting this would add a condition to layout_changed, which is a change to the event's meaning and not a repair. Captured as IMP-165 and flagged for audit.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Reproduced: removing the outer root gives no event; adding one does list it. No shipped edit makes the transition: normalise never removes or collapses the root, tree-unwrap refuses it, and wrap-root only adds one. It needs a function in the user's config, through the exported edit-tree.
+
+The code follows the design's stated conditions, so reporting this would add a condition to layout_changed, which is a change to the event's meaning and not a repair. Captured as IMP-165 and flagged for audit.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

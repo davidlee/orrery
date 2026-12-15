@@ -244,6 +244,14 @@ to `t/fixtures/` (STD-003).
 | a newline forgotten or doubled | `event-line` answers text with none, as `encode-reply` does; the writer adds it |
 | a test acts before the subscriber's thread waits | `waiting-thread` and `call-with-waits-on` in `t/handoff.lisp` show the wait with no sleep. The first use in another test file moves them, and `result-of`, to `t/fixtures/` (STD-003) |
 
+From checkpoint 1 (RV-186), for this charter and the next:
+
+- **Reuse**: `change-queue-take`, `change-events`, `event-line`, `write-reply-line` (`src/session/control.lisp`: text, a newline,
+  the write deadline), `parse-request`, `unknown-event`, `add-state-subscriber` and `remove-state-subscriber`.
+- **The first close stands.** The thread's cleanup closes its queue as `:ended`. That must not replace an earlier `:finishing` or
+  `:overflowed`: always go through `change-queue-close`, never set the slot. Act on the reason the take answered; do not read it
+  again after the cleanup.
+
 50 runs in a row (VA-2): loop the suite in one image and compare the thread count
 before and after, so a leaked thread shows.
 
@@ -261,6 +269,7 @@ behaviour change); the fixtures; then the behaviour.
 | two river stubs | EX-2: `called-in-wm-during-manage` is rewritten on the new fixture |
 | helpers moved and edited at once | EX-2 says unchanged; review the move as a move |
 | the state subscriber does I/O or unwinds | EX-4, VA-1 |
+| a cleanup's `:ended` hides why the queue closed | close only through `change-queue-close`; see charter E, From checkpoint 1 |
 
 If the WM fixture will not stay small, the plan allows `with-session` in the
 integration suite, at a cost in time. The sub-orchestrator decides that and logs it.
@@ -358,3 +367,5 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
   judged again; review RV-184: 8 findings, 6 fixed, 2 tolerated; 8 pi runs, about $0.67; no Claude spawn.
 - PHASE-05 (`17b1e1d1`, `b7ee1562`): gate 16669/16669, lint 0; integration 1162/1162, 90.4 s; oracle: 1 gap, in the plan, fixed and
   judged again; review RV-185: 10 findings, 6 fixed, 3 tolerated, 1 to IMP-164; 5 pi runs, about $0.47; no Claude spawn.
+- Checkpoint 1 repairs (`c7eadbb1`, `a064f346`): RV-186, 6 findings: 2 fixed, 1 a documented limit (PHASE-09/EX-5), 3 tolerated (one
+  with IMP-165); gate 16696/16696, lint 0; integration 1162/1162, 90.5 s; 2 pi runs, $0.12; no Claude spawn.

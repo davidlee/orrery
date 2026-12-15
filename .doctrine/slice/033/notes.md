@@ -93,6 +93,14 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
 - PHASE-05: `:objects` stays beside `(:items . fields)`: VA-1 pins tests that use it. IMP-164 retires it. (deferred)
 - PHASE-05: the unknown name moved from VT-2 to VT-1 in `plan.toml`: the check reads the event table, so it is in `events.lisp`. (decided)
 - PHASE-05: one line for `model/events.lisp` in `docs/architecture.md`, which PHASE-04 left out. (decided)
+- Checkpoint 1 (F-1): after a sequence that ended before `send-focus`, the keyboard's window is the last published one, not the one
+  orrery wants. Precision on design sec-2 "The keyboard", which takes `keyboard-focus` as the source: the two agree after every
+  complete sequence. What river is sent is unchanged. **For audit.** (decided)
+- Checkpoint 1 (F-1): the context stays the one whose cell `keyboard-focus` answers, as the design says. So after such a sequence `focus`
+  can pair a window with a context that does not hold it, until the next complete one. **For audit.** (decided)
+- Checkpoint 1 (F-2): a limit the design does not list: `focus` is late at a lock. PHASE-09/EX-5 added, to document it. **For audit.** (decided)
+- Checkpoint 1 (F-6): a container promoted to root sends no `layout_changed`. No shipped edit does it; telling it would change the event's
+  condition. IMP-165. **For audit.** (deferred)
 
 ### PHASE-01
 
@@ -176,9 +184,27 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
   name, was the plan's; judged again after the repairs, no gap.
 - **pi**: 5 runs, about $0.47. The first draft of the tests repeated long literals and guards: sent back once. No Claude spawn.
 
+### Checkpoint 1 repairs
+
+- **Commits**: `c7eadbb1` (F-5: attachments compared by context), `a064f346` (F-1: an unsent focus is not published). Gate 16696/16696, lint 0,
+  unit suite 6.2 s. Integration on the final source 1162/1162, 90.5 s.
+- **RV-186**: F-1 and F-5 fixed; F-2 confirmed in river's source, a limit to document; F-3, F-4 and F-6 tolerated, with reasons on the ledger.
+  F-4 and F-6 were reproduced, but no shipped code makes either state.
+- **F-5 measured** with the reviewer's probe, one title change: 30 windows and 12 contexts, 0.184 to 0.032 ms and 795 to 37 kB; 60 and 24,
+  0.718 to 0.087 ms and 3.1 MB to 74 kB. No test guards the cost. `t/events.lisp` is unedited.
+- **Controls** (host, each restored byte-identical by `cmp`). New: `state-keyboard` reading orrery's wish, 6 failures; the sent focus alone, 3;
+  the published window alone, 18; any non-NIL sent focus trusted, 2. PHASE-02's again: layer before locked, 5; `send-focus` clearing the slot, 6; no
+  check that the window is in the snapshot, 3. PHASE-04's again: whole-subtree equality, 5; attachments for opened windows, 4; a closed context
+  described by the new snapshot, 1; a detachment's context from the old one, 2; three wrong orders or matches in `context-gains`, 1, 3 and 39.
+- **Existing tests rewritten**, all in `t/restore.lisp`: `a-lock-behind-an-unwound-item-is-in-the-next-snapshot` now expects no window from a first
+  sequence that sent no focus; `a-closed-focused-window-leaves-the-keyboard-without-a-window` runs a complete sequence first, or it would pass for the
+  wrong reason; `a-deep-tree-does-not-exhaust-the-snapshot` sets the sent focus, as it calls `state-snapshot` with no sequence.
+- **pi**: 2 runs, $0.12. The reviewer's "high" finding, that no window after `focus_none` is false, does not hold: river clears the keyboard when the surface
+  unmaps (`LayerSurface.zig:130`). Its two surviving mutations were right, and are now caught. No Claude spawn.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-15 · PHASE-05 completed · b7ee1562
+fresh-as-of: 2026-12-16 · checkpoint 1 repairs · a064f346
 
 ### Produced
 
@@ -195,4 +221,4 @@ fresh-as-of: 2026-12-15 · PHASE-05 completed · b7ee1562
 ### Open
 
 - ISS-039 — focus is not sent again after an unlock; the check by hand covers it
-- IMP-156, IMP-159, IMP-164 — follow-ups outside the slice
+- IMP-156, IMP-159, IMP-164, IMP-165 — follow-ups outside the slice
