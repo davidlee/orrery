@@ -157,9 +157,11 @@ caller-owned memory, shared memory, and statx."))
    #:+swap-outline-width+ #:+swap-grabbed-colour+ #:+swap-target-colour+
    ;; mailbox
    #:make-mailbox #:post #:take-all #:drain #:run-contained
-   ;; the handoff, between the WM thread and the saver
+   ;; the handoff, between the WM thread and the saver, and the change queue
    #:make-handoff #:handoff-put #:handoff-take #:handoff-wait
    #:handoff-wait-closed #:handoff-close
+   #:make-change-queue #:change-queue-put #:change-queue-take
+   #:change-queue-close
    ;; gate
    #:make-gate #:through-gate #:close-gate #:gate-open-p
    ;; keys and buttons
@@ -185,6 +187,7 @@ caller-owned memory, shared memory, and statx."))
    ;; reconciliation
    #:binding-operations
    ;; test hooks: used only by the tests
+   #:await-waitable
    #:has-area-p #:align #:sendable-rect-p
    #:placement-p #:rule-traits-p #:ring-p #:style-p
    #:plan-p #:make-container-entry #:container-entry-p #:round-rect

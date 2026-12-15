@@ -1,7 +1,8 @@
 ;;;; What waits: the waitable, a lock and a wakeup, and the handoff on it, the
-;;;; newest snapshot crossing from the WM thread to the saver thread. Every
-;;;; operation holds the lock for a slot or flag read or write and nothing
-;;;; else. See SL-017 design § The handoff.
+;;;; newest snapshot crossing from the WM thread to the saver thread, and the
+;;;; change queue, the changes a subscriber has yet to take. Every operation
+;;;; holds the lock for a slot or flag read or write and nothing else. See
+;;;; SL-017 design § The handoff and SL-033 design § The queue.
 
 (in-package #:orrery.model)
 
@@ -12,8 +13,8 @@ WAKEUP holds the threads waiting for them to change."
   (wakeup (sb-thread:make-waitqueue :name "orrery waitable")))
 
 (defmacro waking ((waitable) &body body)
-  "Run BODY under WAITABLE's lock, then wake every waiter, and answer BODY's
-value."
+  "Run BODY under WAITABLE's lock, wake every waiter before giving the lock up,
+and answer BODY's value."
   (let ((held (gensym "WAITABLE")))
     `(let ((,held ,waitable))
        (sb-thread:with-mutex ((waitable-lock ,held))
@@ -21,9 +22,9 @@ value."
            (sb-thread:condition-broadcast (waitable-wakeup ,held)))))))
 
 (defun await-waitable (waitable answer timeout)
-  "Call ANSWER on WAITABLE under its lock until it answers true, waiting for a
-put or a close between calls, and return that answer; NIL when TIMEOUT seconds
-pass first (forever when TIMEOUT is NIL). A condition wait that times out
+  "Call ANSWER on WAITABLE under its lock until it answers true, waiting to be
+woken between calls, and return that answer; NIL when TIMEOUT seconds pass first
+(forever when TIMEOUT is NIL). A condition wait that times out
 returns without the lock, so the lock is taken again for one last look, and
 released only when held."
   (let ((lock (waitable-lock waitable))
@@ -90,3 +91,51 @@ answered :closed whatever the slot holds."
   (waking (handoff)
     (setf (handoff-closed-p handoff) t))
   handoff)
+
+(defstruct (change-queue (:include waitable)
+                         (:constructor make-change-queue (limit)))
+  "Changes put by the WM thread for a subscriber's thread to take. LOCK guards
+CHANGES, held newest first, and CLOSED, why it closed: NIL while open, then
+:overflowed, :finishing or :ended. LIMIT is the number of changes that overflows
+it."
+  (limit nil :read-only t)
+  (changes nil)
+  (closed nil :type (member nil :overflowed :finishing :ended)))
+
+(defun change-queue-put (queue change)
+  "Add CHANGE to QUEUE and answer T. The put that brings the queue to its LIMIT
+closes it as :overflowed, discards every change, that one included, and answers
+NIL; after a close it does nothing and answers NIL. It waits for nothing but the
+lock, since the WM thread calls it."
+  (waking (queue)
+    (unless (change-queue-closed queue)
+      (push change (change-queue-changes queue))
+      (if (<= (change-queue-limit queue)
+              (length (change-queue-changes queue)))
+          (setf (change-queue-closed queue) :overflowed
+                (change-queue-changes queue) nil)
+          t))))
+
+(defun change-queue-take (queue)
+  "Wait, with no timeout, for QUEUE to hold a change or be closed, empty it in
+the same hold of the lock that finds it ready, and answer (values changes
+reason): its changes, oldest first, and why it closed, NIL while open. A closed
+queue is never waited on: the first take after a close gives what was left, and a
+later one no changes, each with the reason."
+  (let (changes reason)
+    (await-waitable queue
+                    (lambda (queue)
+                      (when (or (change-queue-changes queue)
+                                (change-queue-closed queue))
+                        (setf changes (shiftf (change-queue-changes queue) '())
+                              reason (change-queue-closed queue))
+                        t))
+                    nil)
+    (values (nreverse changes) reason)))
+
+(defun change-queue-close (queue reason)
+  "Close QUEUE with REASON and wake a waiting take; changes already held stay
+to be taken. The first close stands: a later one changes nothing."
+  (waking (queue)
+    (unless (change-queue-closed queue)
+      (setf (change-queue-closed queue) reason))))
