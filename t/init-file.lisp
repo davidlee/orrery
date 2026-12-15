@@ -43,29 +43,11 @@
 
 ;;; The load's time and the sequence that carries it
 
-(defun recorded-send (wm function)
-  "Call FUNCTION with WM given a display so SEND can flush, river's manage-dirty
-and the display flush recorded by REQUESTS-SENT; return the requests, oldest
-first."
-  (when wm
-    (setf (slot-value wm 'orrery.wm::display) :display))
-  (requests-sent (list (cons :manage-dirty 'rwm:river-window-manager-v1-manage-dirty)
-                       (cons :flush 'wl:wl-display-flush))
-                 function))
-
 (defun load-recorded (wm path)
   "Load PATH as the session does with *WM* bound to WM, its send recorded by
-RECORDED-SEND; return the requests, oldest first."
+RECORDED-SEND; return the keywords recorded, oldest first."
   (let ((*wm* wm))
     (recorded-send wm (lambda () (load-init-file path)))))
-
-(defmacro with-clock ((variable &optional (initial 0)) &body body)
-  "Run BODY with ORRERY.WM:CLOCK-INSTANT answering the lexical VARIABLE, which
-starts as INITIAL and which BODY may setf."
-  `(let ((,variable ,initial))
-     (call-with-definitions
-      (list (cons 'orrery.wm:clock-instant (lambda () ,variable)))
-      (lambda () ,@body))))
 
 (defun is-posted-by-load (description wm path)
   "Load PATH in WM and check that it posts one item and asks river for the
@@ -73,8 +55,8 @@ sequence that runs it."
   (let ((sent (load-recorded wm path))
         (posted (length (queued-items (wm-mailbox wm)))))
     (is (= 1 posted) "~A: the load posted ~D items" description posted)
-    (is (equal '(:manage-dirty :flush) (kinds sent))
-        "~A: the load sent ~S" description (kinds sent))))
+    (is (equal '(:manage-dirty :flush) sent)
+        "~A: the load sent ~S" description sent)))
 
 (test a-complete-load-sets-its-time
   (call-with-init-file "(setf orrery/tests::*init-file-mark* :loaded)"

@@ -115,3 +115,21 @@ after to what it was before."
           "the refusal of ~S does not say ~S: ~S" function fragment (second outcome)))
     (is (equal before (context-state wm))
         "~S changed the WM before it refused" function)))
+
+(defun command-entry (name function &rest parameters)
+  "A command entry called NAME that calls FUNCTION, over PARAMETERS."
+  (make-entry :name name :kind :command :function function
+              :parameters parameters))
+
+(defun table-of (&rest entries)
+  "A table of the shipped string, context, window and attributes types and
+ENTRIES."
+  (reduce #'table-add-entry entries
+          :initial-value (reduce #'table-add-type
+                                 (mapcar #'shipped-type
+                                         '("string" "context" "window" "attributes"))
+                                 :initial-value (make-table))))
+
+(defun fine-table ()
+  "A table of one command that does nothing."
+  (table-of (command-entry 'fine (constantly nil))))

@@ -151,6 +151,25 @@ replies, or NIL when the server closes the connection without one."
     (finish-output stream)
     (read-reply-line stream :timeout timeout)))
 
+(defun err-of (reply)
+  "The error name of REPLY, or NIL for a success or no reply."
+  (and (hash-table-p reply) (gethash "err" reply)))
+
+(defun exchange (server line &key (timeout 5))
+  "SERVER's reply to LINE over its socket, parsed; NIL when the server closed
+the connection without one."
+  (let ((text (socket-exchange (control-server-path server) line :timeout timeout)))
+    (and text (com.inuoe.jzon:parse text))))
+
+(defun client-thread (server line)
+  "A thread that sends LINE to SERVER; its value is the reply, parsed, or NIL."
+  (sb-thread:make-thread (lambda () (exchange server line :timeout 20))
+                         :name "socket client"))
+
+(defun thread-ended-p (thread &optional (timeout 10))
+  "True when THREAD ends within TIMEOUT seconds."
+  (not (eq :hung (sb-thread:join-thread thread :timeout timeout :default :hung))))
+
 ;;; A client that is not a character stream
 
 (defun socket-octet-exchange (path octets &key (timeout 5))

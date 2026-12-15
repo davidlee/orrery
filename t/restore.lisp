@@ -471,6 +471,23 @@ pad's P, then A in the base, then the pad's Q, which closes."
                  (is (= 2 (call-count calls))
                      "a sequence that changed nothing published"))))))
 
+(test a-wm-without-river-answers-and-publishes
+  (with-saved-wm (wm a b calls)
+    (let ((before *wm*)
+          (thread nil))
+      (with-running-wm (wm)
+        (setf thread (wm-thread wm))
+        (is (eq thread
+                (call-in-wm (lambda ()
+                              (setf (window-title a) "a new title")
+                              sb-thread:*current-thread*)))))
+      (is (equal "a new title"
+                 (live-window-facts-title
+                  (cdr (assoc a (snapshot-windows (last-published calls)))))))
+      (is (eq before *wm*) "*WM* is not what it was before")
+      (is-true (thread-ended-p thread) "the WM thread has not ended")
+      (is (null (wm-thread wm)) "the WM thread is still recorded"))))
+
 ;;; Who has the keyboard, and the run
 
 (defun send-session-lock (wm locked)
@@ -2282,31 +2299,6 @@ CALLS saw holds, sorted; NIL when it saw none."
   "True when some cell of a context of WM holds WINDOW."
   (some (lambda (cell) (cell-holds-window-p cell window)) (context-cells wm)))
 
-(defun called-in-wm-during-manage (wm function)
-  "What CALL-IN-WM gives a caller on another thread that runs FUNCTION on WM,
-through one MANAGE of WM on this thread, river's requests stubbed; :HUNG when
-the caller is not answered, the condition it gets when it signals."
-  (let ((asked (sb-thread:make-semaphore)))
-    ;; make-test-wm gives no display; SEND reads the slot before it flushes
-    (setf (slot-value wm 'orrery.wm::display) :display)
-    (call-with-definitions
-     (list (cons 'rwm:river-window-manager-v1-manage-dirty
-                 (lambda (&rest arguments)
-                   (declare (ignore arguments))
-                   (sb-thread:signal-semaphore asked)))
-           (cons 'wl:wl-display-flush (lambda (&rest arguments) (declare (ignore arguments)))))
-     (lambda ()
-       (let ((caller (sb-thread:make-thread
-                      (lambda ()
-                        (let ((*wm* wm))
-                          (handler-case (call-in-wm function :timeout 10)
-                            (serious-condition (condition) condition))))
-                      :name "orrery test caller")))
-         (is-true (sb-thread:wait-on-semaphore asked :timeout 10)
-                  "the caller never asked for a sequence")
-         (manage-recorded wm)
-         (sb-thread:join-thread caller :timeout 10 :default :hung))))))
-
 (test a-wm-made-held-reports-the-hold-and-an-unsettled-restore
   (let ((held (make-test-wm :held-p t))
         (free (make-test-wm)))
@@ -2438,10 +2430,11 @@ otherwise."
                                        :tree (container-literal "ka2" '("a"))))
                 '("a"))))
     (with-restore (wm (a) calls :held-p t) saved
-      (is (eq :renamed (called-in-wm-during-manage
-                        wm (lambda ()
-                             (name-context wm (current-context wm) "held-name")
-                             :renamed))))
+      (with-running-wm (wm)
+        (is (eq :renamed (call-in-wm (lambda ()
+                                       (name-context wm (current-context wm) "held-name")
+                                       :renamed)
+                                     :timeout 10))))
       (is (equal "held-name" (context-name (current-context wm))) "the command did not run")
       (post-all wm (releasing-item wm))
       (manage-recorded wm)

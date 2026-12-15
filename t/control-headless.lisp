@@ -8,20 +8,6 @@
 
 ;;; Tables, requests and replies
 
-(defun command-entry (name function &rest parameters)
-  "A command entry called NAME that calls FUNCTION, over PARAMETERS."
-  (make-entry :name name :kind :command :function function
-              :parameters parameters))
-
-(defun table-of (&rest entries)
-  "A table of the shipped string, context, window and attributes types and
-ENTRIES."
-  (reduce #'table-add-entry entries
-          :initial-value (reduce #'table-add-type
-                                 (mapcar #'shipped-type
-                                         '("string" "context" "window" "attributes"))
-                                 :initial-value (make-table))))
-
 (defun ask (line provider)
   "ANSWER's reply to LINE under PROVIDER, parsed."
   (com.inuoe.jzon:parse (answer (parse-request line) provider)))
@@ -29,10 +15,6 @@ ENTRIES."
 (defun ask-table (line table)
   "ASK of LINE over a provider that always gives TABLE."
   (ask line (lambda () table)))
-
-(defun err-of (reply)
-  "The error name of REPLY, or NIL for a success or no reply."
-  (and (hash-table-p reply) (gethash "err" reply)))
 
 (defun listed-names (reply)
   "The names the commands query's REPLY lists."
@@ -212,12 +194,6 @@ ENTRIES."
 ;;; Tests that need no WM run without a session: a request that fails before
 ;;; the call never reaches it.
 
-(defun exchange (server line &key (timeout 5))
-  "SERVER's reply to LINE over its socket, parsed; NIL when the server closed
-the connection without one."
-  (let ((text (socket-exchange (control-server-path server) line :timeout timeout)))
-    (and text (com.inuoe.jzon:parse text))))
-
 (defun socket-call (server name &rest arguments)
   "SERVER's reply, parsed, to the request for NAME with ARGUMENTS."
   (exchange server (apply #'request-line name arguments)))
@@ -225,10 +201,6 @@ the connection without one."
 (defun listed-items (server name)
   "The items, as a list of hash tables, of the query NAME over SERVER's socket."
   (coerce (gethash "ok" (socket-call server name)) 'list))
-
-(defun fine-table ()
-  "A table of one command that does nothing."
-  (table-of (command-entry 'fine (constantly nil))))
 
 (defun window-attribute-table ()
   "A table of the shipped set-window-attributes and windows entries, over the
@@ -252,10 +224,6 @@ shipped types TABLE-OF gives."
   (remove-if-not (lambda (thread)
                    (equal "orrery control" (sb-thread:thread-name thread)))
                  (sb-thread:list-all-threads)))
-
-(defun thread-ended-p (thread &optional (timeout 10))
-  "True when THREAD ends within TIMEOUT seconds."
-  (not (eq :hung (sb-thread:join-thread thread :timeout timeout :default :hung))))
 
 (defun start-reporting (path &rest options)
   "START-BOUNDED-SOCKET on PATH, given OPTIONS: the server or NIL, then the
@@ -765,11 +733,6 @@ that removes it, and that the file at PATH still has IDENTITY."
       (is-true (stop-control-socket server)
                "stop reported a request in flight; none reached the WM thread")
       (is-false (sb-thread:thread-alive-p (control-server-thread server))))))
-
-(defun client-thread (server line)
-  "A thread that sends LINE to SERVER; its value is the reply, parsed, or NIL."
-  (sb-thread:make-thread (lambda () (exchange server line :timeout 20))
-                         :name "socket client"))
 
 (test stopping-during-a-started-call-is-unsettled-and-the-thread-ends-with-the-call
   (with-session ()

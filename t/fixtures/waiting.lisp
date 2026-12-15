@@ -62,3 +62,11 @@ lock next finds the thread waiting. No other thread may wait on WAITABLE."
          (unless (sb-thread:wait-on-semaphore looked :timeout 5)
            (error "The thread never waited; it answered ~S." (result-of thread)))
          thread)))))
+
+(defmacro with-clock ((variable &optional (initial 0)) &body body)
+  "Run BODY with ORRERY.WM:CLOCK-INSTANT answering the lexical VARIABLE, which
+starts as INITIAL and which BODY may setf."
+  `(let ((,variable ,initial))
+     (call-with-definitions
+      (list (cons 'orrery.wm:clock-instant (lambda () ,variable)))
+      (lambda () ,@body))))

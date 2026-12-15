@@ -132,3 +132,24 @@ gives it, (name ts) by default, and what was reported, as two values."
                      :environment (list (cons "TZ" zone)))
       (unless (eql 0 exit) (error "date failed with ~S: ~A" exit err))
       (string-right-trim '(#\Newline) out))))
+
+(defun subscribe-line (events)
+  "The request line that subscribes to EVENTS, event names; to all when NIL."
+  (let ((request (make-hash-table :test 'equal)))
+    (setf (gethash "cmd" request) "subscribe")
+    (when events
+      (setf (gethash "events" request) (coerce events 'vector)))
+    (com.inuoe.jzon:stringify request)))
+
+(defmacro with-event-stream ((stream server &rest events) &body body)
+  "Run BODY with STREAM a client of SERVER that has asked for EVENTS, event names;
+for every event when none is given."
+  `(with-socket-client (,stream (control-server-path ,server))
+     (write-line (subscribe-line (list ,@events)) ,stream)
+     (finish-output ,stream)
+     ,@body))
+
+(defun next-event (stream &key (timeout 5))
+  "The next event line STREAM sends, decoded, or NIL at the end of input."
+  (let ((line (read-reply-line stream :timeout timeout)))
+    (and line (decoded-line line))))
