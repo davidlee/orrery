@@ -124,6 +124,7 @@ new tree.
 | `model/attributes.lisp` | a window's attribute record, and its JSON |
 | `model/control.lisp` | the socket's requests, replies, argument parsers and command-table value |
 | `model/restart-state.lisp` | encoding and decoding the saved state |
+| `model/events.lisp` | the event stream: its vocabulary, the events between two snapshots, and an event as a line of JSON |
 | `model/mailbox.lisp` | the mailbox other threads post to |
 | `model/handoff.lisp` | what one thread waits for from another: the newest snapshot, for the saver, and a subscriber's queue of changes |
 | `model/gate.lisp` | guards a resource one thread tears down while others use it |
