@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a27a8d-5541-7483-9613-86dd2116667e"
+recorded_at = "2026-12-15T16:33:32.48167442Z"
+kind = "friction"
+summary = "A pi judgement review read to its context cap and never answered"
+detail = "SL-034 PHASE-01 diff review: 304k peak, no answer; its session could not be continued under the same cap. A new run given explicit line ranges and 'answer by request 22' answered for a quarter of the cost. Review briefs need a reading list."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

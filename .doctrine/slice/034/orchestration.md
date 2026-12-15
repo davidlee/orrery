@@ -309,3 +309,6 @@ for the user to land. After landing, deltas must be recorded again
 ## Run log
 
 One line per phase: commit, gate, oracle, review, repairs, pi cost.
+
+- PHASE-01: `5e920619`, `3c3e8801`; gate 17337; oracle all clauses met, three test gaps closed; RV-194 seven
+  findings (six fixed, one tolerated); no repair to `src/` beyond docstrings; pi $0.44 in six runs, one Sonnet.

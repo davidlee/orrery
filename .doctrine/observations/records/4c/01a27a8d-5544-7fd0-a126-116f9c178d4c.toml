@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a27a8d-5544-7fd0-a126-116f9c178d4c"
+recorded_at = "2026-12-15T16:33:32.484494292Z"
+kind = "friction"
+summary = "slice research mints a baseline file when asked for an advisory"
+detail = "phase-plan step 4 runs 'doctrine slice research 34'; with no research artefact it created research/baseline.toml (ignored) instead of only reporting. Removed by hand."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

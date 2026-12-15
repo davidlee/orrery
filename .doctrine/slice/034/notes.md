@@ -113,7 +113,60 @@ doctrine verb takes `-p .`.
 - **User rulings** (2026-12-16): the five charters and the one Codex checkpoint are
   approved. Consider bringing in SL-033's finished phases between every two charters;
   the seat does this, by rebase.
+- **User ruling** (2026-12-16, after charter A): commits in this workspace, the
+  `.doctrine` commit at the end of each phase included, are expected.
+
+## Review passes
+
+### PHASE-01 (charter A, 2026-12-16)
+
+Commits `5e920619` (slot, literal, generator), `3c3e8801` (the edits). Gate 17337, lint 0.
+Integration not run: nothing under `src/wm/` or `src/commands/` changed. RV-194: seven findings,
+six fixed, one tolerated.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| slot, literal, generator | pi `implement` | $0.06 | right first time; no existing property failed when trees began to carry widths |
+| the edit table as tests | Sonnet, for exact transcription | 181k tokens | 41 rows and 14 tests, all expectations right. Misquoted its own log (16 failures; the log says 33 of 17327, as pi found) |
+| the five edits | pi `implement` | $0.04 | right first time |
+| oracle per clause | pi `judgement` | $0.09 | every clause met; three gaps in the tests worth closing |
+| review of the diff | pi `judgement` | $0.20 + $0.05 | the first run read up to its context cap (304k) and never answered; a new run with a list of line ranges and "answer by request 22" did. Found the missing `(:replace ...)` rows. Its example tree does not hop, and one claim named a function the helper never calls |
+
+Controls, each restored and compared with `cmp`:
+
+| broken | caught by |
+|---|---|
+| equalise through `fresh-child` | `an-equalised-container-keeps-its-childrens-widths`, table |
+| a sole sibling through `fresh-child` | `a-sole-sibling-keeps-its-width-in-its-group`, `a-split-columns-group-takes-its-width`, table |
+| the group child without its width | `a-sole-sibling-...`, `a-split-columns-group-...`, table (4 rows) |
+| a swap that carries the mover's width | `an-exchange-leaves-each-place-its-width`, table (5 rows) |
+| a collapse that takes the inner width | `a-collapse-keeps-the-outer-width`, `a-split-columns-group-...`, table (8 rows) |
+| `fresh-child` that keeps the width | `fresh-child-clears-the-width`, `a-kept-run-container-enters-with-no-width`, `a-floated-window-...`, table (5 rows) |
+| `replaced-parent` clearing widths | table (the hop and the accordion rows) |
+| the literal printing no width | `the-tree-literal-reads-and-prints-a-child-width`, the reorder property |
+| the generator: never a width; never nil | the reach counts of `rule-changes-and-reorders-keep-every-child-width` |
+| `wrap-window-leaf` dropping the width | `wrapping-a-leaf-of-a-literal-keeps-every-child-width` |
+
+For the phases that follow:
+
+- **PHASE-02:** `child-from-saved` calls `child` with three arguments in two places
+  (`restart-state.lisp`, about 928 and 932) and drops the width. `floating-from-saved`'s call is right as
+  it stands. In `t/fixtures/restart-state.lisp`, `detailed-child-form` prints no width and serves both tree
+  children and floating entries, so split it before the codec changes.
+- **PHASE-07:** `deep-copied-tree` in `t/fixtures/events.lisp` (about line 166) still drops the width.
+- `tree-with-width` and `child-literal` (`t/tree-literal.lisp`) are there to set and print a width.
+- `child-width` is exported from `orrery.model` only. The config-facing package exports
+  `child-weight` for writers of rules; whether `child-width` joins it is PHASE-03's or PHASE-05's question.
 
 ## Autonomy log
 
 One line per decision: phase, what, why, tier (decided / deferred / escalated).
+
+- PHASE-01: the first commit holds the bare slot, `child-with` and `tree-equal-p` (EX-2) beside the literal,
+  since the literal cannot compile without them; no edit's meaning changed in it. Decided.
+- PHASE-01: one extra test in `t/context.lisp`, which VT-1 does not name: two contexts share a window through real
+  cells. The test in `t/tree.lisp` compares immutable trees and can hardly fail. Decided.
+- PHASE-01: `tree-with-width` lives in `t/tree-literal.lisp`, as STD-003 allows. Decided.
+- PHASE-01: VT-2's test is in `t/tree.lisp`, beside the literal's other test; its keyword is in
+  `t/tree-literal.lisp` as the plan says. Plan left as it is. Decided.
+- PHASE-01: review id 193 was taken in the main copy; this phase's ledger is RV-194. Decided.

@@ -1,0 +1,192 @@
+id    = 194
+slug  = "sl-034-phase-01-the-childs-width-and-every-tree-edit"
+title = "SL-034 PHASE-01: the child's width and every tree edit"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Two pi judgement runs over PHASE-01's two commits: an oracle over EX-1 to EX-10, VT-1 to VT-4 and VA-1, and a review of the diff for mutations, duplication and stale docstrings. Findings judged by the sub-orchestrator; controls rerun on the committed tree."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-034"
+phase = "PHASE-01"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "No test covers a step answered with (:replace ...)"
+detail = "pi review: replaced-parent could rebuild its children without widths and every test would pass; no edit-table row takes a master-stack hop or an accordion step."
+disposition = "fix-now"
+response = "Two rows added to *width-edits*: a hop into the other column, and a step along an accordion. The reviewer's own tree does not hop (a hop needs two windows in the column), so the row uses another."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Two rows added to *width-edits*: a hop into the other column, and a step along an accordion. The reviewer's own tree does not hop (a hop needs two windows in the column), so the row uses another."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Control: with replaced-parent clearing widths, exactly those two rows fail. 3c3e8801."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "wrap-window-leaf could drop a width with the suite green"
+detail = "pi oracle: EX-1 says every rebuilding helper keeps the width; nothing checked this one. pi review then noted that the first check added compared only the root's children."
+disposition = "fix-now"
+response = "The property wrapping-a-leaf-of-a-literal-keeps-every-child-width compares the explicit widths at every depth, for a random leaf."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The property wrapping-a-leaf-of-a-literal-keeps-every-child-width compares the explicit widths at every depth, for a random leaf."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Control: dropping the third element in the helper failed the property (run before it was made deep; the deep form compares more)."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Nothing requires the generator to emit nil widths"
+detail = "pi oracle: an always-explicit random-width passes the suite."
+disposition = "fix-now"
+response = "The reach counts in rule-changes-and-reorders-keep-every-child-width now include a root child without a width."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The reach counts in rule-changes-and-reorders-keep-every-child-width now include a root child without a width."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Control: an always-explicit random-width fails with 'no trial had a root child without a width'."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "tree-equal-p ignoring ids and marks had no test of its own"
+detail = "pi oracle, EX-2: ids and marks compare as before."
+disposition = "fix-now"
+response = "Two checks added to tree-equal-p-compares-child-widths: a stamped and a marked copy are equal."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Two checks added to tree-equal-p-compares-child-widths: a stamped and a marked copy are equal."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read in the diff; both pass."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "tree-with-width was defined in t/tree.lisp and used in t/context.lisp"
+detail = "pi review: STD-003, no test file defines a helper another one uses."
+disposition = "fix-now"
+response = "Moved to t/tree-literal.lisp, one of the places the standard allows."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Moved to t/tree-literal.lisp, one of the places the standard allows."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read in the diff."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Docstrings named the weight and not the width"
+detail = "pi review: tree-unwrap, tree-swap, move-child, container-rotated, container-mirrored, master-stack-mirror, take-step and the header of tree.lisp."
+disposition = "fix-now"
+response = "All eight name the width."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "All eight name the width."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read in the diff."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "The copy of a float to another context has no width test"
+detail = "pi oracle: src/wm/context.lisp passes a floating entry through fresh-child; passing it unchanged would not be caught."
+disposition = "tolerated"
+response = "Every maker of a floating entry gives a nil width (floated, the claim, the restore, this copy), so there is no width to carry. floated and unfloated are tested, an entry built with a width included."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Every maker of a floating entry gives a nil width (floated, the claim, the restore, this copy), so there is no width to carry. floated and unfloated are tested, an entry built with a width included."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Census in the phase sheet, read against src/."
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
