@@ -1,0 +1,27 @@
+# ISS-040: Lint misses a style warning that only a cold build shows: context-cell is used in wm.lisp before context.lisp defines its struct
+
+<!-- Backlog item body — context, detail, links. The structured, queried fields
+     live in the sister `backlog-NNN.toml`; this prose is free-form and is never
+     structurally parsed (the storage rule). -->
+
+## Evidence (2026-12-15, found while running SL-033)
+
+A cold `just test` prints a style warning while it compiles `src/wm/context.lisp`:
+"Previously compiled call to ORRERY.WM:CONTEXT-CELL could not be inlined because the
+structure definition for ORRERY.WM:CONTEXT was not yet seen." The call is at
+`src/wm/wm.lisp:750`; `orrery.asd` compiles `wm` before `context`. It predates SL-033.
+
+`just lint` reports 0 warnings on the same tree, so POL-001 (zero warnings) is broken
+without the gate failing.
+
+## Likely cause (by reading, not tested)
+
+`scripts/lint.lisp` loads the system with `load-system` and then compiles it again with
+`:force`. The warning handler covers both steps. With warm fasls the first step compiles
+nothing, and by the second step the struct is already defined in the image, so the
+warning cannot appear. In a cold cache lint should report it.
+
+## To do
+
+- Move the struct or the caller, or declare the accessor `notinline` at the call.
+- Make lint compile in an image that has not loaded orrery first.
