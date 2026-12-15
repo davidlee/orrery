@@ -77,6 +77,15 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
   commit, so the queue does not repeat it. (decided)
 - PHASE-03: `await-waitable` is exported as a test hook: a test that wraps it knows when a thread waits. (decided)
 - PHASE-03: one line of `docs/architecture.md`, which said the file holds only the snapshot's handoff. (decided)
+- PHASE-04: the `config_loaded` event's field is `config_loaded`, the only name the design gives the load time. (decided)
+- PHASE-04: field types beyond `encode-field`'s: `:time`, `:symbol` (a role, a rule), `(:item . fields)` and
+  `(:items . fields)`. The table is data that holds each nested shape; PHASE-05 teaches the encoder the four. (decided)
+- PHASE-04: where the design fixes only the order of the kinds: contexts go in sequence order, then overlays, as in the
+  `windows` query; windows in the snapshot's order; containers depth first. The `snapshot` event uses the same. (decided)
+- PHASE-04: `tree-containers` in `src/model/tree.lisp`, which the design's code table does not name, beside `tree-windows`. It
+  does not recurse, though it could: `change-events` runs on a subscriber's thread, never in `manage`'s cleanup. (decided)
+- PHASE-04: a window detached because its context closed sends `window_detached` with the context as the old snapshot
+  had it, then `context_closed`. The design's conditions give this; it names no exception. (decided)
 
 ### PHASE-01
 
@@ -130,16 +139,31 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
 - **pi**: 8 runs, about $0.17. The first oracle passed "empties in one step", which no test then showed; the
   reviewer, asked for surviving mutations, found it. No Claude spawn.
 
+### PHASE-04
+
+- **Commit**: `4a7482ff`. Gate 16462/16462, lint 0, unit suite 6.2 s. Integration not run: nothing calls the code yet.
+- **Controls** (restored byte-identical by `cmp`). Host: containers compared by whole-subtree equality (VA-1), 4 failures, two
+  of them in `a-change-deep-in-a-tree-lists-one-container`; a position read from the ordinal, 41; attachments for opened windows,
+  7; a closed context described by the new snapshot, 5; a detachment's context always from the old one, 2; marks compared, 1.
+  Run by pi: the `stopping` row gone; EQ for EQUAL in four places; containers breadth first, reversed or sorted; each fails a test.
+- **Existing tests rewritten**: none. The fixture `fresh-copy` now also copies a context's name.
+- **Fixtures** (`t/fixtures/events.lisp`): `event-snapshot`, `event-changes` (one pair for each condition, with the whole expected
+  event), `silent-changes`, `context-said` and `window-said` (the facts a test expects), `event-of-the-table-p`.
+- **Review**: RV-184, 8 findings: 6 fixed, 2 tolerated. No defect in the code. Four majors were mutations that no test caught:
+  equal ids and names were always the same object, and every fixture was in alphabetical order. The oracle found 2 gaps, both fixed.
+- **pi**: 8 runs, about $0.67. One wrong expectation in the first red run, found by the green run, which stopped and said so.
+  No Claude spawn.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-15 · PHASE-03 completed · 6bf52c00
+fresh-as-of: 2026-12-15 · PHASE-04 completed · 4a7482ff
 
 ### Produced
 
 - RV-177 — second design review pass
 - DEC-305 — focus while the session is locked
 - RV-178, RV-179 — plan reviews
-- RV-180, RV-181, RV-182 — PHASE-01, PHASE-02 and PHASE-03 code reviews
+- RV-180, RV-181, RV-182, RV-184 — PHASE-01 to PHASE-04 code reviews
 
 ### Learned
 

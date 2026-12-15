@@ -136,6 +136,9 @@ draft of the tests for cases that repeat each other, and send it back once (PHAS
 
 An oracle passes a clause such as "in one step" by reading the code. Ask it which test would fail (PHASE-03).
 
+Fixtures that share string objects hide EQ for EQUAL, and fixtures in alphabetical order hide a sort: the review's
+question about mutations found both (PHASE-04). Have the repair run prove each one, with a table of mutation and failing test.
+
 Ask every review for two things pi otherwise skips: the mutation the tests would
 miss, and duplication against existing helpers. Grep before defining a shared
 test name.
@@ -207,6 +210,12 @@ exceed one run's ceiling.
 
 ### D · PHASE-05: the wire
 
+- `*event-table*` (`src/model/events.lisp`) holds each nested shape, so `encode-field` needs four types more: `:time`,
+  `:symbol` (lower case; a role or a rule), `(:item . fields)` (NIL is null) and `(:items . fields)`. It has a type `:objects`
+  already, with no fields. `encode-item` does the fields. An event is `(name . facts)`, `field-value` takes keywords.
+- A wrong type in the table shows only here (RV-184 F-7): assert a line with a `null` for each nullable field, and the times.
+- Reuse `event-snapshot`, `event-changes` and `silent-changes` (`t/fixtures/events.lisp`). `stopping` has no pair: write its line by hand.
+- `control.lisp` compiles before `events.lisp`: `parse-request` cannot read the table; the check of names goes in `events.lisp`.
 - One encoder: `events.lisp` builds no JSON (VA-1), and `t/control.lisp`'s existing
   encoding tests pass unedited.
 - `focus` in the `snapshot` line is the `keyboard` slot, not the saved history.
@@ -339,3 +348,5 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
   RV-181: 8 findings, 5 fixed, 2 tolerated, 1 left to PHASE-09; 7 pi runs, $0.71; no Claude spawn.
 - PHASE-03 (`27f374f0`, `6bf52c00`): gate 16321/16321, lint 0; integration 1162/1162, 90.1 s; oracle: no gap in the code;
   review RV-182: 6 findings, 4 fixed, 2 tolerated; 8 pi runs, about $0.17; no Claude spawn.
+- PHASE-04 (`4a7482ff`): gate 16462/16462, lint 0; integration not run (nothing calls it); oracle: 2 gaps, both fixed and
+  judged again; review RV-184: 8 findings, 6 fixed, 2 tolerated; 8 pi runs, about $0.67; no Claude spawn.

@@ -1,0 +1,216 @@
+id    = 184
+slug  = "sl-033-phase-04-the-event-table-and-change-events"
+title = "SL-033 PHASE-04: the event table and change-events"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The PHASE-04 diff against design sec-3 and the field lists of sec-4: correctness over snapshots the WM can produce, mutations the tests would miss, duplication, design; and one oracle over every EX and VT, re-run on what it had failed."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-033"
+phase = "PHASE-04"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Deleting the stopping row passes every test"
+detail = "every-event-in-the-table-has-a-pair strips :snapshot and :stopping from the table's names, and change-events never emits stopping. EX-1 asks for 16 rows."
+disposition = "fix-now"
+response = "The test now asserts that the table's names are the pairs' names plus :snapshot and :stopping. Removing the row fails it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The test now asserts that the table's names are the pairs' names plus :snapshot and :stopping. Removing the row fails it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Oracle re-run: met."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "EQ in place of EQUAL survives everywhere"
+detail = "Ids, names, titles, attributes and params are the same objects in both snapshots of each fixture pair, so only-in, also-in, differing, the container index and the params comparison could all use EQ. In the WM a title sent again is a fresh string."
+disposition = "fix-now"
+response = "silent-changes has 'every value copied': fresh-copy (which now copies context names) with deep-copied trees. EQ in differing, only-in/also-in, the container index or params now fails changes-that-send-no-event."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "silent-changes has 'every value copied': fresh-copy (which now copies context names) with deep-copied trees. EQ in differing, only-in/also-in, the container index or params now fails changes-that-send-no-event."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Each mutation run by pi, with the failing test named."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "A detachment could describe its context from the old snapshot"
+detail = "context-fact-in answering OLD always passes: no test detaches a window from a context that changed in the same step. Design: all facts but a closed window's or context's come from the new snapshot."
+disposition = "fix-now"
+response = "New test a-detachment-describes-the-context-as-it-is-now."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "New test a-detachment-describes-the-context-as-it-is-now."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Control run on the host: always OLD gives 2 failures."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "major"
+title = "Order within a kind is not shown"
+detail = "Breadth first, reversed children, containers sorted by id, windows sorted by id and a reversed attachment order all pass: each fixture's order is also alphabetical, and no window gains or loses two contexts."
+disposition = "fix-now"
+response = "New tests the-order-within-one-kind (windows, attachments) and the-order-within-one-kind-of-containers; the base's windows are no longer in alphabetical order."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "New tests the-order-within-one-kind (windows, attachments) and the-order-within-one-kind-of-containers; the base's windows are no longer in alphabetical order."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Breadth first, reversed children, sorted by id and reversed attachments each fail one (run by pi)."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "An unidentified window could be listed in the snapshot event"
+detail = "No test gives change-events a NIL old and a tree holding a window without facts (EX-5)."
+disposition = "fix-now"
+response = "a-window-river-has-not-identified-has-no-event now also checks the snapshot event."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "a-window-river-has-not-identified-has-no-event now also checks the snapshot event."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Oracle re-run: met."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Fixtures restate pad-changes; window-attachment-events states its loop twice"
+detail = "silent-changes repeats the four entries of pad-changes; the attached and detached loops differ only in their arguments."
+disposition = "fix-now"
+response = "pad-changes is appended, with the base's pad id made to match it; one local function makes both kinds of attachment event."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "pad-changes is appended, with the base's pad id made to match it; one local function makes both kinds of attachment event."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read in the diff."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "A wrong type in the table can pass"
+detail = ":time and :integer, and :string and :id on a value never NIL, have the same check in item-holds-p."
+disposition = "tolerated"
+response = "PHASE-05 encodes a line for every event from these types: a time given as an integer, or a wrong nested type, shows there. Noted for that phase."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "PHASE-05 encodes a line for every event from these types: a time given as an integer, or a wrong nested type, shows there. Noted for that phase."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted: PHASE-05/VT-1 covers every event in the table."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "Facts are computed again for each event; some assertions overlap"
+detail = "context-fact sorts the sequence contexts each time, and window-fact walks every context. the-facts-of-a-context repeats part of the snapshot event's test."
+disposition = "tolerated"
+response = "Tens of contexts and windows, on the subscriber's own thread, not the WM's. The named tests are VT-3's."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Tens of contexts and windows, on the subscriber's own thread, not the WM's. The named tests are VT-3's."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted."
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
