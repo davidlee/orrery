@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 318
+slug = "pin-and-unpin-move-into-src-and-pin-shows-the-pinned-layer"
+title = "pin and unpin move into src, and pin shows the pinned layer"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-035 inq-4: the user ruled that pinning sets the pinned layer's visibility flag, but pin and unpin are commands in the user's config only (IMP-155), so src can neither apply nor test the rule."
+choice = "Promote pin and unpin into src in SL-035, unbound like the pad commands; pin shows the pinned layer."
+alternatives = ["src provides only the setter and the config's pin calls it: least work, but the rule is untested and each pin must remember it", "MOVE-TO-CONTEXT shows the layer when its destination is the pinned context: the config works unchanged, but a general move then decides visibility, the opposite of sending to a pad"]
+rationale = "The rule is about what pinning means, so it belongs in the command. The pad commands already separate moving (send-to-pad) from showing (show-pad). IMP-155 already asks for the promotion."
+consequences = ["SL-035's scope grows by two commands and their tests, and completes IMP-155", "the user retires their config copies of pin and unpin; the slice does not edit the user's config"]
+decided_by = "user"
+decided_on = "2026-12-16"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-035"

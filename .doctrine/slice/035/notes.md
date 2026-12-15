@@ -1,0 +1,82 @@
+# Notes SL-035: Layer visibility: a saved flag per tier, its commands and its query
+
+Durable per-slice scratchpad — tracked in git. The place to lift anything from a
+disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
+`rm -rf` before the slice close-out audit harvests it.
+
+## Design surface triage (exploring, 2026-12-15)
+
+Evidence: `research/research.md` (governance Thread 1, code map Thread 2,
+cross-thread synthesis). Everything below cites that artefact unless stated.
+
+### Constraining governance
+
+- **DEC-281 / DEC-270** — a tier is one layer of one cell; a hidden pad is
+  omitted from the shown cells and threading visibility into the plan was the
+  rejected alternative. Lever for all three layers: omit the tier.
+- **DEC-254** — a hidden tier is the absence of a tier, not suppression.
+- **DEC-243** — query + setter primitives; toggle is sugar.
+- **DEC-263 / DEC-284** — seat departures fall back by the drawn rule; pointer
+  reset and preview abandonment run per seat after the write.
+- **DEC-094 / REQ-038** — render hides windows with no plan entry; the cell's
+  stored plan keeps every entry, rect kept.
+- **DEC-295 / DEC-296 / DEC-290 / DEC-291 / DEC-194** — restore writes flags
+  directly; format 4 → 5 starts fresh; booleans validated.
+- **DEC-093** — one cell per context until IMP-004.
+- **REQ-017, RSK-001, PRD-003** — hiding is not closing; hidden focus is the
+  RSK-001 class; keys stay in the user's config.
+- **ADR-002/003/004/005, POL-001/002, STD-001/002/003** — layered source,
+  WM-thread state, pure decisions, zero warnings, perturbation gate, test
+  conventions.
+- Ruled out: DEC-256/DEC-267 (inherited through `compose-display`), DEC-260
+  (chrome derived per tier), IMP-044/`:through` (stale reference), IMP-129,
+  IMP-159, QUE-016, IMP-004, CHR-041.
+
+### Shaping decisions (to be settled in design)
+
+The inquiry map holds the six open questions as `inq-1` … `inq-6`
+(`doctrine design tree SL-035`). In brief:
+
+- inq-1 lever: tier omission (DEC-281) vs a placement state (IMP-127 sketch).
+- inq-2 pinned cell placement under tier filtering.
+- inq-3 own-floats flag ownership: per-context vs display-global.
+- inq-4 pin write policy vs IMP-155 (pin/unpin are config-only).
+- inq-5 running drag on a newly hidden tier.
+- inq-6 command shape: parameterised setter vs three thin commands.
+
+### Assumptions carried (agent-proposed)
+
+- Tier omission reaches own floats only via the tier builder
+  (`cell-tiers`/`context-layers`), not `display-cells`, because the presented
+  cell still draws tiles.
+- A hidden tier's windows stay held by their cell (membership is tier-blind);
+  no orphan, no re-selection on re-show.
+- Focus fallback is automatic through `owned-windows`/`seat-focus-history`
+  once the tier is absent; pointer reset and preview abandonment are not.
+- `:through` is a stale IMP-127 reference, not a design input.
+
+### Risks
+
+1. Omitting the pinned cell from `shown-cells` would misreport its windows as
+   owned by the presented cell (`owned-windows` non-shown fallback).
+2. `drag-live-in-p` tests cell membership, not tier presence — a running drag
+   may operate on a window no tier draws.
+3. `context-layers` carries two meanings (role capability vs current
+   visibility); filtering inside it would conflate them.
+4. Persistence shape follows the ownership decision; a wrong choice here
+   reshapes the format-5 codec.
+5. IMP-155 is open: the pin write policy names a command not in `src`.
+
+### Open questions before design
+
+See `inq-1` … `inq-6`; all blocking, awaiting user review.
+
+## Harvest
+<!-- single-copy: updated in place each harvest; ids only, never restated content -->
+fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>
+
+### Produced
+
+### Learned
+
+### Open

@@ -1,0 +1,1 @@
+SL-035 inq-4. The rule that pinning shows the pinned layer belongs to the pin command. SL-035 promotes pin and unpin from the user's config into src, completing IMP-155, so the rule is applied and tested there. MOVE-TO-CONTEXT does not write visibility.

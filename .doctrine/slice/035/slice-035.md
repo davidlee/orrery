@@ -36,10 +36,12 @@ Two accepted decisions shape it:
 1. **A flag per tier, saved**: the current context's own floats, the pinned
    context, the pad (`wm-pad-shown-p` exists). Whether the own-floats flag
    belongs to the context or to the cell is not forced (DEC-093 until IMP-004).
+   Settled: each context owns the flag of its own floats (DEC-317).
 2. **Primitives**: a tier vocabulary, a visibility predicate and a setter per
    DEC-243, with the toggle as sugar. Who writes: pin sets the pinned flag; send
    to a pad does not set the pad's; `show-pad` sets the pad's (the existing rule
-   stands).
+   stands). `pin` and `unpin` move from the user's config into `src`, unbound and
+   tested, completing IMP-155; `pin` shows the pinned layer (DEC-318).
 3. **Hiding in the display**: a hidden tier is not drawn, not hit, not in the
    raise order, not a drag target, and draws no selection outline; a window held
    only by a hidden tier is neither owned nor shown, and is neither an orphan nor
@@ -53,8 +55,8 @@ Two accepted decisions shape it:
    reports the three flags. No key bindings in `src/` (PRD-003); keys are the
    user's config.
 6. **Persistence**: the own-floats and pinned flags in saved state; the
-   restart-state format bumps from 4 to 5, and a format-4 file starts fresh
-   (DEC-194).
+   restart-state format bumps from 5 to 6, and an older file starts fresh
+   (DEC-194). SL-034 takes format 5, so this slice is built after it lands.
 7. **Verification**: unit and headless tests over the flag, hiding, focus
    fallback, the query and restore; suites, lint and the default-perturbation
    run (POL-002) green.
@@ -74,12 +76,13 @@ Two accepted decisions shape it:
 Done when each of the three tiers has a saved, settable, queryable visibility
 flag; hiding a tier stops it drawing, owning, focusing or taking pointer action
 without emptying it; hiding the focused tier falls back as a pad departure does;
-the flags survive a restart under format 5; and the suites, lint and the
+the flags survive a restart under format 6; and the suites, lint and the
 default-perturbation run are green.
 
 ## Follow-Ups
 
-- Migrate the live restart-state file from format 4 to 5 before the user reloads
+- Retire the user's config copies of `pin` and `unpin`, only with their agreement.
+- Migrate the live restart-state file from format 5 to 6 before the user reloads
   (chore, CHR-041 precedent).
 - `IMP-129` retires the remaining overlay command reaches; `IMP-159` reports the
   flags over the event stream.

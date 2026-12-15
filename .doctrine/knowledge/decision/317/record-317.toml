@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 317
+slug = "each-context-owns-the-visibility-flag-of-its-own-floats"
+title = "Each context owns the visibility flag of its own floats"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-035 inq-3: whether the visibility flag of the current context's own floats belongs to each context or is one flag for the display."
+choice = "One flag per context, saved in the context's entry of the restart state."
+alternatives = ["One flag for the display, applied to whichever context is current and saved as a top-level key beside the pad's: closer to RFC-003's pairing of each overlay layer with one flag, but a switch would hide floats the user never put away"]
+rationale = "Hiding is a choice about particular windows, so a context switch must not hide windows the user did not put away. A context holds one cell until IMP-004 (DEC-093), so the context can carry the flag."
+consequences = ["a context can hold hidden floats the user has forgotten; the visibility query can report the flag", "the saved context entry gains a boolean", "whether the flag moves to the cell is reopened with IMP-004"]
+decided_by = "user"
+decided_on = "2026-12-16"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-035"

@@ -1,0 +1,1 @@
+SL-035 inq-3. Hiding a context's own floats is a choice about that context's windows. The flag is kept per context and saved with it: switching to another context shows that context's floats by its own flag, and switching back finds the first context's floats as they were left.

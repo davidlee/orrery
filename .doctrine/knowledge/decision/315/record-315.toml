@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 315
+slug = "a-hidden-layer-is-omitted-from-the-tier-list-not-marked-in-the-plan"
+title = "A hidden layer is omitted from the tier list, not marked in the plan"
+record_kind = "decision"
+status = "proposed"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-035 inq-1: how the display represents a hidden tier for the current context's own floats and the pinned context — omit the tier at the tier builder (DEC-281's lever) or add a placement state (IMP-127's placement-visible-p sketch)."
+choice = "Omit the hidden tier from the tier list — a visibility predicate filters the :floating tier out of cell-tiers (keeping context-layers' role-capability meaning intact). The pad keeps its existing cell omission in display-cells."
+alternatives = ["a tri-state placement (present but not shown) on the plan", "a hybrid: tier omission for own floats, a placement state for the pinned layer"]
+rationale = "DEC-281 settled this class of question for the pad and rejected threading visibility into the plan. cell-tiers is the one point held-windows, owned-windows, compose-display, chrome, render, hit test, drags and focus all read through, so one lever makes them agree. Own floats need only the :floating tier dropped because the presented cell still draws tiles; pinned can drop to an empty tier list."
+consequences = ["a hidden tier's windows are hidden by DEC-094 with no second hide rule", "the cell's stored plan is unchanged and keeps every entry (REQ-038)", "the pinned cell must stay in shown-cells and filter its tiers instead of leaving the stack (owned-windows' non-shown fallback)", "the running-drag and departure concerns are handled by the departure runner (inq-5)"]
+decided_by = "user"
+decided_on = "2026-12-16"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-035"

@@ -112,6 +112,11 @@ role = "concerns"
 target = "SPEC-004"
 
 [[relation]]
+label = "references"
+role = "originates_from"
+target = "IMP-155"
+
+[[relation]]
 label = "related"
 target = "QUE-016"
 
