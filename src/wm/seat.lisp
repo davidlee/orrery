@@ -129,6 +129,12 @@ history it stored. Leaves the switch in place: the caller ends it (LEAVE-MODE)."
 NIL. For identity checks only (DEC-083): compare it with EQ."
   (and seat (seat-%focus-history seat)))
 
+(defun seat-stored-cell (seat)
+  "The cell SEAT last took the focus in, or NIL, as when SEAT is NIL. The pointer
+alone: ACTIVE-CELL also follows a pending switch's preview and falls back when
+the cell is not shown."
+  (and seat (seat-%active-cell seat)))
+
 (defun seat-focus-history (seat cell &optional (wm *wm*))
   "The windows SEAT has focused in CELL that CELL owns, most recent first; '()
 when SEAT is NIL, and unfiltered when WM is NIL or CELL is no cell of WM. A

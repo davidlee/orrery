@@ -313,8 +313,9 @@ FUNCTION. A function WM does not have changes nothing. Runs on the WM thread."
 in WM's order, the sequence then the overlays, each with its role and ordinal
 (0 for an overlay) and the cell's tree and floating list by reference; the
 facts of each window river has identified and not closed, a window
-still marked new being saved only when a cell holds it; and the primary seat's
-stored history, each occurrence's cell replaced by its context's id. One pass
+still marked new being saved only when a cell holds it; the primary seat's
+stored history, each occurrence's cell replaced by its context's id; and the
+current pad, shown or not, with whether that seat's keyboard is in it. One pass
 over the contexts, the windows and the history, and no recursion over data: it
 runs in PUBLISH-STATE (design § The publish point)."
   (make-snapshot
@@ -350,7 +351,15 @@ runs in PUBLISH-STATE (design § The publish point)."
                 for context = (cell-context wm (occurrence-cell occurrence))
                 when context
                   collect (cons (context-id context)
-                                (occurrence-window occurrence)))))
+                                (occurrence-window occurrence)))
+   :pad (let ((pad (wm-current-pad wm)))
+          (and pad
+               (list :id (context-id pad)
+                     :shown (wm-pad-shown-p wm)
+                     ;; not the history's head, which a close can leave in
+                     ;; another cell than the keyboard (DEC-296)
+                     :keyboard (eq (context-cell pad)
+                                   (seat-stored-cell (primary-seat wm))))))))
 
 (defun publish-state (wm)
   "Hand WM's state subscribers the old and the new snapshot, in the order they

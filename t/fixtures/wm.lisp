@@ -899,11 +899,6 @@ changed nothing leaves equal."
   "The proxy of each window SEAT has focused in CELL, most recent first."
   (mapcar #'window-proxy (seat-focus-history seat cell)))
 
-(defun stored-active-cell (seat)
-  "SEAT's stored pointer, SEAT-%ACTIVE-CELL: the cell it last took the focus in,
-before ACTIVE-CELL's fallback; for tests of what clears it."
-  (orrery.wm::seat-%active-cell seat))
-
 (defun hint-destination (wm name &optional (side :bottom))
   "Give WM's destination cell an insertion hint on the window named NAME."
   (set-hint (destination-cell wm) (first (registered-windows wm name)) side))

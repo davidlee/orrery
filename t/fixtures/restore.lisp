@@ -157,6 +157,13 @@ first."
                   (window-identifier (occurrence-window occurrence))))
           (seat-stored-history (first (wm-seats wm)))))
 
+(defun keyboard-place (seat wm)
+  "Where SEAT's keyboard is in WM, as a restart can preserve it: the focused
+window's river identifier, or NIL, and the id of the context it is in."
+  (multiple-value-bind (window cell) (keyboard-focus seat wm)
+    (list (and window (window-identifier window))
+          (context-id (cell-context wm cell)))))
+
 ;;; A WM restored and settled, for a file named by its windows
 
 (defun restored-wm (saved names)

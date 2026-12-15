@@ -343,7 +343,8 @@ mailbox and gate locks."))
    #:click-focus #:seat-drag
    #:previous-window #:remember-window #:request-close
    #:*root-keymap* #:mark-seat-removed #:forget-sent-focus
-   #:seat-selection #:seat-selecting-p #:seat-stored-history #:seat-sent-cursor-theme
+   #:seat-selection #:seat-selecting-p #:seat-stored-history #:seat-stored-cell
+   #:seat-sent-cursor-theme
    ;; modes: the effective keymap, transitions and the pending switch
    #:*cancel-keys* #:seat-mode-keymap #:seat-active-keymap
    #:enter-mode #:leave-mode #:end-gesture #:leave-every-mode #:unbound-key

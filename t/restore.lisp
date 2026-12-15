@@ -435,6 +435,100 @@ changes just it: an alist of the name and a function of (WM A B)."
              (manage-recorded wm)
              (is (= 2 (call-count calls)) "~A did not publish" name))))
 
+;;; The current pad, as a snapshot holds it (SL-032)
+
+(defun identified-pad-wm (base pad &key (seats (list (make-seat :seat))))
+  "A WM whose windows river has identified, so that a snapshot keeps them, and
+whose ids are valid minted ones. BASE and PAD are lists of window names: BASE
+tiles in the current context, its first window focused, and PAD floats in the
+pad \"term\", which is not summoned. (values WM PAD SEAT NAMED), NAMED a function
+from a name to its window."
+  (let* ((mint (alphabet-minter))
+         (windows (mapcar (lambda (name) (cons name (snapshot-window mint name)))
+                          (append base pad)))
+         (named (lambda (name) (cdr (assoc name windows :test #'equal))))
+         (tiles (mapcar named base))
+         (wm (make-pad-wm :minter mint :seats seats :area '(0 0 100 100)
+                          :tree (list* 'share-h nil tiles)
+                          :focus (and seats (list (first tiles)))
+                          :pinned '() :pad "term"
+                          :pads (apply #'floats-in-box (mapcar named pad)))))
+    (values wm (find-context wm "term") (wm-seat wm) named)))
+
+(defun close-and-reap (wm window)
+  "Close WINDOW as river reports it, and reap it from WM."
+  (setf (window-closed-p window) t)
+  (reap-sent wm))
+
+(defun snapshotted-pad (wm)
+  "The current pad a snapshot of WM holds."
+  (snapshot-pad (state-snapshot wm)))
+
+(defun closed-window-wm (closed-in)
+  "A WM whose pad \"term\" is shown, after a window closed under the keyboard, so
+that the newest focus left is in the other cell: (values WM PAD). CLOSED-IN
+:BASE: A, then the pad's P, then B in the base, which closes. CLOSED-IN :PAD: the
+pad's P, then A in the base, then the pad's Q, which closes."
+  (multiple-value-bind (wm pad seat named)
+      (identified-pad-wm '("a" "b") '("p" "q"))
+    (summon-pad pad seat wm)
+    (let ((order (ecase closed-in (:base '("p" "b")) (:pad '("p" "a" "q")))))
+      (dolist (name order)
+        (take-focus seat (funcall named name) wm))
+      (close-and-reap wm (funcall named (first (last order)))))
+    (values wm pad)))
+
+(test a-snapshot-holds-the-current-pad-and-whether-the-keyboard-is-in-it
+  (multiple-value-bind (wm pad seat named) (identified-pad-wm '("a") '("p"))
+    (flet ((expected (shown keyboard)
+             (pad-literal :id (context-id pad) :shown shown :keyboard keyboard)))
+      (is (null (snapshotted-pad wm)) "a pad is current before any summon")
+      (summon-pad pad seat wm)
+      (is (equal (expected t t) (snapshotted-pad wm)))
+      (take-focus seat (funcall named "a") wm)
+      (is (equal (expected t nil) (snapshotted-pad wm)))
+      (take-focus seat (funcall named "p") wm)
+      (setf (pad-shown-p wm) nil)
+      (is (equal (expected nil nil) (snapshotted-pad wm))))))
+
+(test a-snapshot-without-a-seat-holds-the-pad-without-the-keyboard
+  (multiple-value-bind (wm pad) (identified-pad-wm '("a") '("p") :seats '())
+    (summon-pad pad nil wm)
+    (is (equal (pad-literal :id (context-id pad) :keyboard nil) (snapshotted-pad wm)))))
+
+(test a-snapshot-reads-the-keyboard-not-the-newest-focus
+  ;; after a window closes under the keyboard, the history's head can be in the
+  ;; other cell (DEC-296)
+  (loop for (closed-in keyboard) in '((:base nil) (:pad t))
+        do (multiple-value-bind (wm pad) (closed-window-wm closed-in)
+             (is (eq keyboard (not (equal (context-id pad) (car (first (focus-pairs wm))))))
+                 "fixture: ~A: the newest focus is where the keyboard is" closed-in)
+             (is (equal (pad-literal :id (context-id pad) :keyboard keyboard)
+                        (snapshotted-pad wm))
+                 "~A" closed-in))))
+
+(test a-snapshot-ignores-a-preview-of-a-pad-window
+  (multiple-value-bind (wm pad seat named) (identified-pad-wm '("a") '("p" "q"))
+    (summon-pad pad seat wm)
+    (dolist (name '("p" "q" "a"))
+      (take-focus seat (funcall named name) wm))
+    (start-switching seat (context-cell pad))
+    (is (eq (context-cell pad) (active-cell seat wm))
+        "fixture: the switch does not preview a pad window")
+    (is (equal (pad-literal :id (context-id pad) :keyboard nil) (snapshotted-pad wm)))))
+
+(test hiding-a-pad-publishes-though-nothing-else-changed
+  (with-saved-wm (wm a b calls)
+    (summon-pad (ensure-pad "term" wm) (wm-seat wm) wm)
+    (manage-recorded wm)
+    (is (= 1 (call-count calls)))
+    (setf (pad-shown-p wm) nil)
+    (manage-recorded wm)
+    (is (= 2 (call-count calls)) "the hide did not publish")
+    (destructuring-bind (old new) (first (last (funcall calls)))
+      (is-true (snapshot-equal old (snapshot-with new :pad (snapshot-pad old)))
+               "the hide changed more than the pad: the test proves nothing"))))
+
 ;;; Subscribing
 
 (test a-late-subscriber-gets-the-last-snapshot
