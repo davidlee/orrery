@@ -273,13 +273,13 @@ node's position."
                  (river-node-v1-set-position (chrome-surface-node chrome-surface) x y))))))
 
 (defun apply-input-region (wm chrome-surface item)
-  "Give CHROME-SURFACE the input region ITEM asks for: the whole surface for a
-folded strip, which takes a press, and an empty one for every other item, so
-pointer and touch pass through it to what lies beneath. Called before the
-surface's commit, so the region and the picture arrive in one transaction."
+  "Give CHROME-SURFACE the input region ITEM asks for, its PRESS-BOXES: an empty
+one for an item that takes no press, so pointer and touch pass through it to what
+lies beneath. Called before the surface's commit, so the region and the picture
+arrive in one transaction."
   (let ((region (wl-compositor-create-region (wm-compositor wm) (make-instance 'wl-region))))
-    (when (chrome-item-activation item)
-      (wl-region-add region 0 0 (chrome-item-width item) (chrome-item-height item)))
+    (loop for (x y width height) in (press-boxes item)
+          do (wl-region-add region x y width height))
     (wl-surface-set-input-region (chrome-surface-surface chrome-surface) region)
     (wl-region-destroy region)))
 
@@ -365,26 +365,13 @@ it."
       (when (buffer-released-p old)
         (free-retired chrome-surface old)))))
 
-(defun takes-press-p (item)
-  "True when ITEM, a chrome item, takes a press: it carries an activation."
-  (and item (chrome-item-activation item) t))
-
 (defun input-region-changed-p (chrome-surface item)
-  "Whether ITEM asks for a different input region than CHROME-SURFACE carries.
-The region is ITEM's box when it takes a press and empty otherwise, so a strip
-that starts or stops taking one changes region, and so does one whose box
-changes size: a fold, a resize, a move of what its tile follows. A move alone
-changes none, the region being surface-local; a press on another window changes
-none either. A surface whose item is unrecorded was given its region when it was
-created, so it needs none."
+  "Whether ITEM asks for a different input region than CHROME-SURFACE carries:
+other PRESS-BOXES. A move alone changes none, the boxes being surface-local, and
+neither does a press on another window. A surface whose item is unrecorded was
+given its region when it was created, so it needs none."
   (let ((old (chrome-surface-item chrome-surface)))
-    (cond ((null old) nil)
-          ((not (eq (takes-press-p old) (takes-press-p item)))
-           t)
-          ((takes-press-p item)
-           (not (and (eql (chrome-item-width old) (chrome-item-width item))
-                     (eql (chrome-item-height old) (chrome-item-height item)))))
-          (t nil))))
+    (and old (not (equal (press-boxes old) (press-boxes item))))))
 
 (defun draw-chrome (wm item)
   "Show ITEM, whose picture, size or press changed, on its live chrome-surface:

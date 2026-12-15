@@ -16,33 +16,56 @@ client, the client being the window as sized by the client itself, or
 its drawing steps in item coordinates, painted in order: (:fill x y width
 height colour), and (:text string x y width height colour family size),
 STRING on one line from the left of its rect, centred vertically and clipped
-to it. Colours are integers #xRRGGBBAA. ACTIVATION is what a press on it does,
-a STRIP-ACTIVATION, or nil for chrome that takes no press."
+to it. Colours are integers #xRRGGBBAA. PRESS-REGIONS are the parts of it that
+take a press, PRESS-REGIONs that do not overlap, left to right; nil for chrome
+that takes none."
   (key nil :read-only t)
   (origin nil :read-only t)
   (width 0 :read-only t)
   (height 0 :read-only t)
   (picture '() :read-only t)
-  (activation nil :read-only t))
+  (press-regions '() :read-only t))
 
-(defstruct (strip-activation (:copier nil))
-  "What a press on a folded strip does. WINDOW: the representative window its
-caption names, the one the press focuses. SUBJECT: the window or container
-WINDOW must still belong to, what the WM checks. CELL: the cell the plan it was
-derived from is of, opaque here, so a press is acted on only while that cell is
-the current one."
+(defstruct (press-region (:copier nil))
+  "A part of a chrome item that takes a press, and what the press focuses. BOX:
+where it lies, in item coordinates. WINDOW: the window its caption names, the one
+the press focuses. SUBJECT: the window or container WINDOW must still belong to,
+what the WM checks. CELL: the cell the plan it was derived from is of, opaque
+here, so a press is acted on only while that cell is shown."
+  (box nil :read-only t)
   (window nil :read-only t)
   (subject nil :read-only t)
   (cell nil :read-only t))
 
-(defun same-strip-activation-p (a b)
-  "Whether strip activations A and B name the same window, subject and cell: the
-same press, so a surface that carries one needs no new one."
-  (or (eq a b)
-      (and a b
-           (eq (strip-activation-window a) (strip-activation-window b))
-           (eq (strip-activation-subject a) (strip-activation-subject b))
-           (eq (strip-activation-cell a) (strip-activation-cell b)))))
+(defun same-press-region-p (a b)
+  "Whether press regions A and B lie in the same box and name the same window,
+subject and cell: the same press, so a surface that carries one needs no new
+one."
+  (and (equal (press-region-box a) (press-region-box b))
+       (eq (press-region-window a) (press-region-window b))
+       (eq (press-region-subject a) (press-region-subject b))
+       (eq (press-region-cell a) (press-region-cell b))))
+
+(defun press-boxes (item)
+  "The boxes of ITEM's press regions: the input region its surface asks for."
+  (mapcar #'press-region-box (chrome-item-press-regions item)))
+
+(defun pressed-region (item point)
+  "The press region of ITEM, a chrome item with a :screen origin, that a press
+river reported on its surface landed in, the seat's pointer being at POINT, (x .
+y) on screen or nil; nil when none holds it. River has hit tested the surface,
+so a lone region took the press wherever the pointer is: a touch moves no
+pointer (DEC-234)."
+  (let ((regions (chrome-item-press-regions item)))
+    (if (rest regions)
+        (when point
+          (destructuring-bind (x y) (rest (chrome-item-origin item))
+            (let ((local (cons (- (car point) x) (- (cdr point) y))))
+              (find-if (lambda (region)
+                         (rect-holds-point-p (box-rect (press-region-box region))
+                                             local))
+                       regions))))
+        (first regions))))
 
 ;;; Keys. A key stays a list; read it only through the readers.
 
@@ -108,8 +131,7 @@ at its screen origin, taking no press."
      :key (pad-dim-key)
      :origin (list :screen (rect-x rect) (rect-y rect))
      :width width :height height
-     :picture (list (list :fill 0 0 width height colour))
-     :activation nil)))
+     :picture (list (list :fill 0 0 width height colour)))))
 
 ;;; Boxes: integer (x y width height) lists, in screen or item coordinates.
 
@@ -403,16 +425,6 @@ nil: the title or folded strip it publishes for itself."
   (find-if (lambda (placed) (eq subject (bar-subject (placed-bar-bar placed))))
            bars))
 
-(defun bar-window (plan bar)
-  "The window a press on BAR of PLAN focuses: a folded strip's subject window, or
-the active window of the container it folds through PLAN's own actives, so a
-container that holds no window resolves to none. Nothing else takes a press."
-  (when (eq :strip (bar-kind bar))
-    (let ((subject (bar-subject bar)))
-      (if (container-p subject)
-          (active-window subject plan)
-          subject))))
-
 (defun window-item-rect (window placed bars style)
   "The item of WINDOW with the placement PLACED: its own bar's published bounds
 when BARS has one for it, else the box around its client. The bar and the client
@@ -433,17 +445,16 @@ frame. Else it shows only when its placement does."
 
 (defun bar-destination (plan bar)
   "The window BAR of PLAN stands for as a destination of a directional move, when
-its subject is a container: a folded strip's (BAR-WINDOW), or another bar's
-active window when that window has no entry of its own, its active child being
+its subject is a container: the container's active window, for a folded strip, or
+for another bar when that window has no entry of its own, its active child being
 covered. NIL for any other bar."
   (let ((subject (bar-subject bar)))
     (when (container-p subject)
-      (if (eq :strip (bar-kind bar))
-          (bar-window plan bar)
-          (let ((window (active-window subject plan)))
-            (and window
-                 (null (assoc window (plan-windows plan) :test #'eq))
-                 window))))))
+      (let ((window (active-window subject plan)))
+        (and window
+             (or (eq :strip (bar-kind bar))
+                 (null (assoc window (plan-windows plan) :test #'eq)))
+             window)))))
 
 (defun folded-container-rects (plan bars)
   "The (window . rect) entries a container's bar adds to PLAN's items: for each
@@ -837,11 +848,11 @@ line between them."
       (loop for other in bars
             when (and (not (eq other placed)) (follows other)) return t))))
 
-(defun bar-item (placed plan label-of focused activation &key follow-bottom-p
-                 follow-right-p)
+(defun bar-item (placed plan label-of focused press-regions
+                 &key follow-bottom-p follow-right-p)
   "The chrome item of PLACED, a bar of PLAN: keyed by what it is a bar of,
-focused where its subject is or holds the focused window, and taking the press
-ACTIVATION names. FOLLOW-BOTTOM-P and FOLLOW-RIGHT-P: another bar follows it
+focused where its subject is or holds the focused window, and taking a press in
+PRESS-REGIONS. FOLLOW-BOTTOM-P and FOLLOW-RIGHT-P: another bar follows it
 below or to the right, so it leaves that edge to the line the following bar
 draws."
   (let ((bar (placed-bar-bar placed)))
@@ -857,7 +868,7 @@ draws."
                                       (bar-line-colour (plan-style plan))
                                       :bottom-p (not follow-bottom-p)
                                       :right-p (not follow-right-p)))
-       :activation activation))))
+       :press-regions press-regions))))
 
 ;;; The selection outline and the swap outlines. One outline is a frame of
 ;;; strips cut from a tile rect, each strip of the frame's width, so on the rect
@@ -979,18 +990,20 @@ child through PLAN's container entries; nil when there is none."
   (let ((child (active-leaf container plan)))
     (when child (child-item child))))
 
+(defun item-active-window (item plan)
+  "The window ITEM of PLAN shows first: itself when it is a window, its
+ACTIVE-WINDOW when it is a container, nil when that holds none."
+  (if (container-p item) (active-window item plan) item))
+
 (defun item-label (item plan label-of)
-  "The label of ITEM in PLAN's bar: a window's LABEL-OF; for a container, the
-label of its active window followed by \" +N\" when it holds N other windows,
-or \"\" when it has none."
-  (if (container-p item)
-      (let ((window (active-window item plan))
-            (others (1- (length (tree-windows item)))))
-        (cond ((null window) "")
-              ((plusp others)
-               (format nil "~A +~D" (funcall label-of window) others))
-              (t (funcall label-of window))))
-      (funcall label-of item)))
+  "The label of ITEM in PLAN's bar: the LABEL-OF of its ITEM-ACTIVE-WINDOW,
+followed by \" +N\" when it holds N other windows, or \"\" when it has none."
+  (let ((window (item-active-window item plan))
+        (others (1- (length (item-windows item)))))
+    (cond ((null window) "")
+          ((plusp others)
+           (format nil "~A +~D" (funcall label-of window) others))
+          (t (funcall label-of window)))))
 
 (defun tab-label (child plan label-of)
   "The label of the tab of CHILD, a child of a container of PLAN."
@@ -998,22 +1011,40 @@ or \"\" when it has none."
 
 ;;; Desired chrome
 
-(defun bar-activation (plan bar cell)
-  "The activation of BAR, a bar of PLAN drawn from CELL, or nil: a folded strip
-takes a press and nothing else does, for the window BAR-WINDOW names."
-  (let ((window (and cell (bar-window plan bar))))
-    (when window
-      (make-strip-activation :window window :subject (bar-subject bar)
-                             :cell cell))))
+(defun bar-press-spans (bar width)
+  "What of BAR, WIDTH wide, takes a press: (item start . end) per item, the
+columns it holds. A folded strip is its subject's whole, a shared tab bar is each
+child's tab, and a title takes none."
+  (let ((subject (bar-subject bar)))
+    (ecase (bar-kind bar)
+      (:strip (list (list* subject 0 width)))
+      (:tab (let ((children (container-children subject)))
+              (mapcar (lambda (child span) (cons (child-item child) span))
+                      children (tab-spans width (length children)))))
+      (:title '()))))
+
+(defun bar-press-regions (placed plan cell)
+  "The press regions of PLACED, a bar of PLAN drawn from CELL: one for each of its
+BAR-PRESS-SPANS that has a column and holds a window, on the window its caption
+names (ITEM-ACTIVE-WINDOW). None without a CELL."
+  (when cell
+    (destructuring-bind (x y width height) (placed-bar-box placed)
+      (declare (ignore x y))
+      (loop for (item start . end) in (bar-press-spans (placed-bar-bar placed) width)
+            for window = (item-active-window item plan)
+            when (and window (< start end))
+              collect (make-press-region :box (list start 0 (- end start) height)
+                                         :window window :subject item
+                                         :cell cell)))))
 
 (defun bar-items (plan label-of focused bars cell)
   "The bars of PLAN as chrome items, in bar-list order: one per placed bar in
 BARS, those whose reserve has area. LABEL-OF maps a window to its label; FOCUSED
 is the focused window or nil. The style is the plan's, and CELL is the cell the
-plan is of, which a strip's activation carries."
+plan is of, which a press region carries."
   (loop for placed in bars
         collect (bar-item placed plan label-of focused
-                          (bar-activation plan (placed-bar-bar placed) cell)
+                          (bar-press-regions placed plan cell)
                           :follow-bottom-p (following-bar-p placed bars :below)
                           :follow-right-p (following-bar-p placed bars :right))))
 
@@ -1024,7 +1055,7 @@ PLAN's tree, then the swap outlines of DRAG, a running swap drag or nil, read
 with ABOVE, the tiers over the drag's tiles tier. SIZE-OF maps a window to the
 (values width height) its client reports, LABEL-OF to its label; FOCUSED is the
 focused window or nil. CELL, the cell PLAN is of, opaque here, lets a folded
-strip take a press; without it no bar does."
+strip or a tab take a press; without it no bar does."
   (let ((bars (placed-bars plan)))
     (append (container-borders plan focused)
             (container-frames plan focused bars)
@@ -1119,14 +1150,16 @@ one cell raises what one plan raised."
 
 (defun same-chrome-content-p (a b)
   "Whether chrome items A and B show the same picture at the same size, and
-what a press on each would do. A strip's input region follows its activation,
-so a press that changes without the picture changing is a change of content:
-the surface must commit to carry the new region."
+what a press on each would do. The input region follows the press regions, so a
+press that changes without the picture changing is a change of content: the
+surface must commit to carry the new region."
   (and (equal (chrome-item-width a) (chrome-item-width b))
        (equal (chrome-item-height a) (chrome-item-height b))
        (equal (chrome-item-picture a) (chrome-item-picture b))
-       (same-strip-activation-p (chrome-item-activation a)
-                                (chrome-item-activation b))))
+       (let ((regions (chrome-item-press-regions a))
+             (others (chrome-item-press-regions b)))
+         (and (= (length regions) (length others))
+              (every #'same-press-region-p regions others)))))
 
 (defun chrome-operations (live desired)
   "Operations that turn the LIVE chrome items into the DESIRED ones, matched by

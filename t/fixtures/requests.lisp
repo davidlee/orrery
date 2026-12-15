@@ -233,13 +233,14 @@ first."
     (requests-sent requests
                    (lambda () (rwm:river-output-v1-removed (output-proxy output))))))
 
-(defun pressed-strip (wm role &key (seat (first (wm-seats wm))))
-  "The focus requests one PRESS-STRIPS of WM makes, its only seat's recorded
-press on ROLE, after the focus already sent is read."
+(defun pressed-chrome (wm role &key (seat (first (wm-seats wm))) at)
+  "The focus requests one ACT-ON-PRESSES of WM makes, its only seat's recorded
+press on ROLE with the pointer AT (x . y), after the focus already sent is read."
   (focus-sent wm)
-  (setf (seat-shell-interaction seat) role)
+  (setf (seat-shell-interaction seat) role
+        (seat-pointer-position seat) at)
   (let ((*wm* wm))
-    (press-strips wm))
+    (act-on-presses wm))
   (focus-sent wm))
 
 (defun adopt-windows (wm &key now signals)

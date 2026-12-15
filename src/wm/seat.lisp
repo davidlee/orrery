@@ -232,9 +232,10 @@ USER-FOCUS. A removed seat changes nothing (DEC-020)."
   (unless (seat-removed-p seat)
     (user-focus seat window wm)))
 
-;;; A press on a strip. River hit tests the frame it has on screen, so a press
+;;; A press on chrome. River hit tests the frame it has on screen, so a press
 ;;; names a shell surface of that frame and nothing else: the live table is what
-;;; resolves it (design § Act on River's chosen surface).
+;;; resolves it (design § Act on River's chosen surface), and the seat's pointer
+;;; picks the region of it (CHR-036).
 
 (defun named-chrome-surface (wm role)
   "The live chrome-surface whose river role is ROLE, or nil: a surface river has
@@ -243,47 +244,46 @@ unmapped takes no press by name."
         when (eq role (chrome-surface-role chrome-surface))
           return chrome-surface))
 
-(defun strip-activation-holds-p (activation cell)
-  "Whether ACTIVATION, read off a plan of CELL, still holds in CELL: the window
-it names is its subject or inside it, and that subject is still in the cell's
-tree. A window gone, moved out of its subject or moved out of the cell leaves
-the strip stale."
-  (let ((window (strip-activation-window activation))
-        (subject (strip-activation-subject activation)))
+(defun press-region-holds-p (region)
+  "Whether REGION still holds in its cell: the window it names is its subject or
+inside it, and that subject is still in the cell's tree. A window gone, moved out
+of its subject or moved out of the cell leaves the region stale."
+  (let ((window (press-region-window region))
+        (subject (press-region-subject region)))
     (and (or (eq subject window) (inside-p window subject))
-         (inside-p subject (cell-tree cell)))))
+         (inside-p subject (cell-tree (press-region-cell region))))))
 
-(defun press-strip (wm seat role)
+(defun press-chrome (wm seat role)
   "Act on a press river reported on ROLE for SEAT: focus, by CLICK-FOCUS, the
-window STRIP-FOCUS-WINDOW answers for the strip's window and subject among its
-cell's windows (OWNED-WINDOWS), so a strip over windows a higher tier covers
-opens the cell on the first of them not covered, and keeps its own window when
-every one is. An item taking no press, one whose cell is not one of SHOWN-CELLS
-and one that no longer holds its window give no focus action."
+window STRIP-FOCUS-WINDOW answers for the window and subject of the region
+pressed (PRESSED-REGION) among its cell's windows (OWNED-WINDOWS), so a strip
+over windows a higher tier covers opens the cell on the first of them not
+covered, and keeps its own window when every one is. A press in no region, one
+whose cell is not one of SHOWN-CELLS and one that no longer holds its window
+give no focus action."
   (let* ((chrome-surface (named-chrome-surface wm role))
-         (activation (and chrome-surface
-                          (chrome-item-activation
-                           (chrome-surface-item chrome-surface))))
-         (cell (and activation (strip-activation-cell activation))))
-    (when (and cell
-               (member cell (shown-cells wm) :test #'eq)
-               (strip-activation-holds-p activation cell))
+         (region (and chrome-surface
+                      (pressed-region (chrome-surface-item chrome-surface)
+                                      (seat-pointer-position seat)))))
+    (when (and region
+               (member (press-region-cell region) (shown-cells wm) :test #'eq)
+               (press-region-holds-p region))
       (click-focus seat
-                   (strip-focus-window (strip-activation-window activation)
-                                       (strip-activation-subject activation)
-                                       (owned-windows wm cell))
+                   (strip-focus-window (press-region-window region)
+                                       (press-region-subject region)
+                                       (owned-windows wm (press-region-cell region)))
                    wm))))
 
-(defun press-strips (wm)
+(defun act-on-presses (wm)
   "Act on the shell surface interactions river reported since the last manage
-sequence: the primary seat's press on a strip focuses what it stands for. A
+sequence: the primary seat's press on chrome focuses what it stands for. A
 press another seat holds is dropped, its own focus being none of orrery's
 business, and the recording is consumed either way, so no press is acted on
 twice."
   (dolist (seat (wm-seats wm))
     (let ((role (shiftf (seat-shell-interaction seat) nil)))
       (when (and role (eq seat (primary-seat wm)))
-        (press-strip wm seat role)))))
+        (press-chrome wm seat role)))))
 
 (defun remember-window (seat cell window)
   "Add WINDOW in CELL to SEAT's history last when it is not there already,
@@ -340,7 +340,7 @@ keyboard returns to the base and the next window to be pinned does not take it
 
 (defun mark-seat-removed (seat)
   "Record that river removed SEAT: no keymap, no gesture, no drag and no
-press on a strip still to act on. The drag slot goes with the seat it would be
+press on chrome still to act on. The drag slot goes with the seat it would be
 ended on, so no op_end is sent (DEC-120). Reconcile destroys its bindings and
 REAP-REMOVED-SEATS its proxy (DEC-007)."
   (setf (seat-removed-p seat) t

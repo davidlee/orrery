@@ -146,12 +146,12 @@ caller-owned memory, shared memory, and statx."))
    #:grid-edges #:nearest-edge
    ;; desired chrome
    #:chrome-item #:chrome-item-key #:chrome-item-origin #:chrome-item-width
-   #:chrome-item-height #:chrome-item-picture #:chrome-item-activation
+   #:chrome-item-height #:chrome-item-picture #:chrome-item-press-regions
    #:chrome-key-kind #:chrome-key-window #:shadow-key #:shadow-strip-rects
    #:shadow-strips #:swap-key #:pad-dim-key #:pad-dim-item #:desired-chrome
-   #:strip-activation #:make-strip-activation #:strip-activation-window
-   #:strip-activation-subject #:strip-activation-cell
-   #:same-strip-activation-p
+   #:press-region #:make-press-region #:press-region-box
+   #:press-region-window #:press-region-subject #:press-region-cell
+   #:press-boxes #:pressed-region
    #:chrome-operations #:rect-outline #:swap-outlines #:raise-operations
    #:stack-operations #:outline-operations
    #:+swap-outline-width+ #:+swap-grabbed-colour+ #:+swap-target-colour+
@@ -383,7 +383,7 @@ mailbox and gate locks."))
    #:reconcile-layer-outputs #:reconcile-workspaces #:activation-work
    #:wm-stopping #:leave-for-stop #:cancel-eating #:wm-exit-requested
    #:wm-chrome #:wm-unmapped #:prepare-buffer #:emit-buffer #:record-chrome
-   #:apply-chrome #:press-strips #:destroy-window-chrome
+   #:apply-chrome #:act-on-presses #:destroy-window-chrome
    #:chrome-surface #:make-chrome-surface #:chrome-surface-item
    #:chrome-surface-surface #:chrome-surface-role #:chrome-surface-node
    #:chrome-surface-buffer #:chrome-surface-retired

@@ -1291,7 +1291,7 @@ over its windows names."
           "fixture: the base's own history would open the group on b")
       (a-live-surface wm (list :bar :child 'c) :strip-role
                       (a-strip-item c (the-tab-group base) base))
-      (is (equal '((:focus :seat d)) (pressed-strip wm :strip-role))
+      (is (equal '((:focus :seat d)) (pressed-chrome wm :strip-role))
           "the strip did not open on the first window under it not covered")
       (is (eq 'd (focused-name wm))))))
 
@@ -1311,7 +1311,7 @@ over its windows names."
           "fixture: the base still owns a window under the strip")
       (a-live-surface wm (list :bar :child 'c) :strip-role
                       (a-strip-item c (the-tab-group base) base))
-      (is (equal '((:focus :seat c)) (pressed-strip wm :strip-role))
+      (is (equal '((:focus :seat c)) (pressed-chrome wm :strip-role))
           "the strip did not focus the pin when every window under it was covered")
       (is (equal (list c pinned)
                  (multiple-value-list

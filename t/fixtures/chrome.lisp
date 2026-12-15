@@ -57,8 +57,9 @@ are some."
   "A folded strip item of WINDOW inside SUBJECT, drawn from CELL."
   (make-chrome-item :key key :origin (list :screen 0 0) :width 10 :height 10
                     :picture '()
-                    :activation (make-strip-activation :window window
-                                                       :subject subject :cell cell)))
+                    :press-regions (list (make-press-region
+                                          :box '(0 0 10 10) :window window
+                                          :subject subject :cell cell))))
 
 (defun a-live-surface (wm key role item)
   "WM's live chrome table holding a surface of ROLE showing ITEM under KEY."

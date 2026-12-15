@@ -1238,8 +1238,8 @@ emit is a null attach."
 a container, or nil."
   (in-wm (loop for chrome being the hash-values of (wm-chrome *wm*)
                for item = (chrome-surface-item chrome)
-               for activation = (and item (chrome-item-activation item))
-               when (and activation (eq subject (strip-activation-subject activation)))
+               when (and item (find subject (chrome-item-press-regions item)
+                                    :key #'press-region-subject))
                  return chrome)))
 
 (defun settled-bar-of (subject)
@@ -1318,8 +1318,8 @@ container's window with the container open, every bar of it fully painted."
                   "fixture: the nested container is folded")
               (let* ((chrome (live-strip-of-subject group))
                      (item (chrome-surface-item chrome))
-                     (activation (chrome-item-activation item))
-                     (child (strip-activation-window activation))
+                     (child (press-region-window
+                             (first (chrome-item-press-regions item))))
                      (surface (chrome-surface-surface chrome))
                      (role (chrome-surface-role chrome))
                      (box (placed-bar-box (settled-bar-of group))))
@@ -1350,3 +1350,30 @@ container's window with the container open, every bar of it fully painted."
                     (check-no-problems (bar-coverage-problems *wm*)
                                        "the bars' paint")))))
             (is-true (wm-alive-p) "river ended the session")))))))
+
+(test a-press-on-a-tab-shows-its-window
+  "A shared tab bar on a real connection: an unbound left press on the tab of a
+covered window reaches the WM with the press's own position, focuses that window
+and not a neighbour's, and shows it (CHR-036, IMP-067)."
+  (with-spawn-rules
+    (with-session (display (chrome-test-style))
+      (with-observer
+        (spawn-windows 3)
+        (await-plan-sizes)
+        (let* ((leaves (named-windows '(a b c)))
+               (b (leaf 'b leaves)))
+          (in-wm-settled (install-tree '(tabbed () a b c) leaves)
+                         (setf (seat-focus (current-seat) (presented-cell))
+                               (leaf 'a leaves)))
+          (destructuring-bind (x y width height)
+              (placed-bar-box (settled-bar-of (in-wm (current-tree))))
+            (with-held-modifiers (display)
+              (with-virtual-pointer (display)
+                (click-at (+ x (floor width 2)) (+ y (floor height 2)))
+                (is-eventually (eq b (primary-seat-focus))
+                               "the press on b's tab left the focus on ~S"
+                               (primary-seat-focus))
+                (is-eventually (in-wm (placement-visible-p
+                                       (plan-placement (current-plan) b)))
+                               "the pressed tab's window is not shown"))))
+          (is-true (wm-alive-p) "river ended the session"))))))

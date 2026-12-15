@@ -378,7 +378,7 @@ the sequence ends, it publishes the state it leaves to WM's state subscribers
            (reconcile-layer-outputs wm)
            (reconcile-workspaces wm)
            (reap-removed-seats wm)
-           (press-strips wm)
+           (act-on-presses wm)
            (arrange wm)
            (settle-drags wm)
            (send-focus wm)

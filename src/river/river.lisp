@@ -187,7 +187,7 @@
   ;; Posts, like window_interaction: a press changes the seat only on the WM
   ;; thread. River names at most one surface per seat per manage sequence, and
   ;; the manage sequence resolves the name against the frame it hit tested
-  ;; (PRESS-STRIPS). A proxy no seat holds posts nothing.
+  ;; (ACT-ON-PRESSES). A proxy no seat holds posts nothing.
   (let ((seat (seat-of proxy)))
     (when seat
       (post (wm-mailbox *wm*) (lambda () (setf (seat-shell-interaction seat) surface-proxy))))))

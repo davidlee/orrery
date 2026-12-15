@@ -1577,7 +1577,7 @@ a mode with a pending switch over that history: it previews b, and that is sent.
                            (rwm:river-seat-v1-shell-surface-interaction proxy :role-b))))
       (when (functionp message) (funcall message)))
     (is (eq :role-b (seat-shell-interaction seat)) "the earlier press stayed latched")
-    (let ((*wm* wm)) (press-strips wm))
+    (let ((*wm* wm)) (act-on-presses wm))
     (is (eq 'b (focus-name wm)) "the earlier strip took the press")))
 
 ;;; A press on a folded strip (SL-024, EX-2, EX-3). River hit tests the frame on
@@ -1594,7 +1594,7 @@ a mode with a pending switch over that history: it previews b, and that is sent.
          (role :strip-role)
          (a (window-in wm 'a)))
     (a-live-surface wm (list :bar :child 'a) role (a-strip-item a a cell))
-    (is (equal '((:focus :seat a)) (pressed-strip wm role)))
+    (is (equal '((:focus :seat a)) (pressed-chrome wm role)))
     (is (eq 'a (focus-name wm)))
     (is (null (seat-shell-interaction seat)) "the press stayed recorded")
     (is (null (focus-sent wm)) "the press was acted on twice")))
@@ -1606,17 +1606,34 @@ a mode with a pending switch over that history: it previews b, and that is sent.
          (cell (presented-cell wm))
          (a (window-in wm 'a)))
     (a-live-surface wm (list :bar :child 'a) :strip-role (a-strip-item a a cell))
-    (is (null (pressed-strip wm :another-role)))))
+    (is (null (pressed-chrome wm :another-role)))))
 
 (test a-press-on-a-surface-that-takes-none-focuses-nothing
-  ;; a tab bar: river reports its press only while it takes one, and it takes
-  ;; none
+  ;; a title: it has no press region
   (let* ((wm (click-wm))
          (role :bar-role))
     (a-live-surface wm (list :bar 0) role
                     (make-chrome-item :key (list :bar 0) :origin (list :screen 0 0)
                                       :width 10 :height 10 :picture '()))
-    (is (null (pressed-strip wm role)))))
+    (is (null (pressed-chrome wm role)))))
+
+(test a-press-on-a-tab-bar-focuses-the-window-of-the-tab-under-the-pointer
+  ;; the live bar sits away from the origin, so the point is read against the
+  ;; bar's own place on screen
+  (let* ((wm (click-wm))                        ; a b c, focused on c
+         (cell (presented-cell wm))
+         (a (window-in wm 'a))
+         (b (window-in wm 'b)))
+    (flet ((tab (x window)
+             (make-press-region :box (list x 0 10 8) :window window
+                                :subject window :cell cell)))
+      (a-live-surface wm (list :bar 0) :bar-role
+                      (make-chrome-item :key (list :bar 0)
+                                        :origin (list :screen 100 50)
+                                        :width 20 :height 8 :picture '()
+                                        :press-regions (list (tab 0 a) (tab 10 b)))))
+    (is (equal '((:focus :seat b)) (pressed-chrome wm :bar-role :at '(110 . 53))))
+    (is (equal '((:focus :seat a)) (pressed-chrome wm :bar-role :at '(109 . 53))))))
 
 (test a-press-drawn-from-another-cell-focuses-nothing
   ;; the strip still names its window, but the cell it was drawn from is no
@@ -1626,9 +1643,9 @@ a mode with a pending switch over that history: it previews b, and that is sent.
          (a (window-in wm 'a)))
     (a-live-surface wm (list :bar :child 'a) :strip-role
                     (a-strip-item a a :another-cell))
-    (is (null (pressed-strip wm :strip-role)))
+    (is (null (pressed-chrome wm :strip-role)))
     (a-live-surface wm (list :bar :child 'a) :strip-role (a-strip-item a a cell))
-    (is (equal '((:focus :seat a)) (pressed-strip wm :strip-role))
+    (is (equal '((:focus :seat a)) (pressed-chrome wm :strip-role))
         "the same strip drawn from the current cell takes its press")))
 
 (test a-press-whose-window-left-its-subject-focuses-nothing
@@ -1639,7 +1656,7 @@ a mode with a pending switch over that history: it previews b, and that is sent.
          (a (window-in wm 'a))
          (b (window-in wm 'b)))
     (a-live-surface wm (list :bar :child 'a) :strip-role (a-strip-item b a cell))
-    (is (null (pressed-strip wm :strip-role)))))
+    (is (null (pressed-chrome wm :strip-role)))))
 
 (test a-press-whose-subject-left-the-cell-focuses-nothing
   ;; the subject left the cell -- closed, or moved to another context -- so
@@ -1649,7 +1666,7 @@ a mode with a pending switch over that history: it previews b, and that is sent.
          (gone (adopted-window 'gone :gone-node)))
     (a-live-surface wm (list :bar :child 'gone) :strip-role
                     (a-strip-item gone gone cell))
-    (is (null (pressed-strip wm :strip-role)))))
+    (is (null (pressed-chrome wm :strip-role)))))
 
 (test strip-event-secondary-seat-leaves-both-seats-alone
   ;; A press on a strip reaches the primary seat alone, and the recording is
@@ -1667,7 +1684,7 @@ a mode with a pending switch over that history: it previews b, and that is sent.
     (is-true group "fixture: a is in a container")
     (setf (wm-seats wm) (append (wm-seats wm) (list second)))
     (a-live-surface wm (list :bar :child 'a) :strip-role (a-strip-item a a cell))
-    (is (null (pressed-strip wm :strip-role :seat second)))
+    (is (null (pressed-chrome wm :strip-role :seat second)))
     (is (null (seat-shell-interaction second)))
     (is (eq 'c (focus-name wm)) "the press moved the focus")
     (is (eq history (seat-stored-history primary)) "the press entered the history")
