@@ -3,8 +3,9 @@
 ;;;; The tree: immutable values, queries, edits and normalise.
 ;;;;
 ;;;; A tree is a container of children; a child holds an item, a container or
-;;;; a window (any other object), and its weight. Every edit returns a new tree
-;;;; that shares what it did not change, or its input when it changes nothing.
+;;;; a window (any other object), its weight and its width. Every edit returns
+;;;; a new tree that shares what it did not change, or its input when it
+;;;; changes nothing.
 ;;;; See design § The tree and its edits.
 
 ;;; Params: one entry per rule, keyed by the rule's name (DEC-206, DEC-207)
@@ -148,8 +149,8 @@ The dimension the toggle does not set keeps its mark."
   (find window children :key #'child-item :test #'eq))
 
 (defun reitem (child item)
-  "CHILD holding ITEM, with its weight and, unless ITEM is a container, its
-marks; CHILD itself when ITEM is unchanged."
+  "CHILD holding ITEM, with its weight and width and, unless ITEM is a
+container, its marks; CHILD itself when ITEM is unchanged."
   (if (eq item (child-item child))
       child
       (child-with child :item item
@@ -158,7 +159,7 @@ marks; CHILD itself when ITEM is unchanged."
                                    (child-marks child)))))
 
 (defun with-item (children child item)
-  "CHILDREN with their member CHILD holding ITEM, at CHILD's weight."
+  "CHILDREN with their member CHILD holding ITEM, at CHILD's weight and width."
   (substitute (reitem child item) child children :test #'eq))
 
 (defun place-child (children new container-position)
@@ -175,7 +176,7 @@ marks; CHILD itself when ITEM is unchanged."
 (defun move-child (children child container-position)
   "CHILDREN with CHILD, a member, moved to CONTAINER-POSITION: a container
 position PLACE-CHILD takes, or (:swap C) to exchange places with the member C.
-CHILD keeps its weight."
+CHILD keeps its weight and width."
   (if (and (consp container-position) (eq (first container-position) :swap))
       (swap-members children child (second container-position))
       (place-child (remove child children :test #'eq) child container-position)))
@@ -212,8 +213,8 @@ WINDOW, any item, must be an object of TREE."
 (defun replant (lineage new)
   "The root of LINEAGE with LINEAGE's first item replaced by NEW. Only the
 containers on LINEAGE are rebuilt, each keeping its rule and params and each
-child its weight; every other subtree is shared. The root itself when NEW is
-the item it replaces."
+child its weight and width; every other subtree is shared. The root itself when
+NEW is the item it replaces."
   (if (rest lineage)
       (replant-child lineage (lambda (child) (reitem child new)))
       new))
@@ -505,9 +506,10 @@ TREE holds none of them. A float is not in the tree, so it is skipped."
   (find-if (lambda (window) (tree-child tree window)) history))
 
 (defun fresh-child (child)
-  "CHILD's item and marks at weight 1: CHILD itself when its weight is already
-1, else a new child. For CHILD re-entering elsewhere, or reset in place."
-  (child-with child :weight 1))
+  "CHILD's item and marks at weight 1 and with no width: CHILD itself when both
+already hold. For an occurrence entering somewhere new. Existing occurrences
+that only need weight reset use CHILD-WITH :weight 1."
+  (child-with child :weight 1 :width nil))
 
 (defun sibling-children (tree item)
   "The children of the container holding ITEM in TREE, ITEM's own among them;
@@ -523,22 +525,25 @@ nil when ITEM is the root or absent."
   "CHILDREN with their member INCUMBENT-CHILD replaced by a child holding a
 container of RULE over MEMBER-CHILDREN, in order, and the other member children
 of CHILDREN removed. INCUMBENT-CHILD is one of MEMBER-CHILDREN and one of
-CHILDREN. The group takes the summed weight of the siblings (the member
-children that were in CHILDREN). Inside, siblings keep their weights when
-there are two or more; every other member has weight 1. Members keep their
-marks; the group child has none. The group has no params and takes ID as its
-id (nil by default)."
+CHILDREN. The group takes the incumbent's width and the summed weight of the
+siblings (the member children that were in CHILDREN). Inside, siblings keep
+their widths and, when there are two or more, their weights; a sole sibling
+keeps its width at weight 1; every other member enters at weight 1 with no
+width. Members keep their marks; the group child has none. The group has no
+params and takes ID as its id (nil by default)."
   (let* ((siblings (remove-if-not (lambda (member-child)
                                     (member member-child children :test #'eq))
                                   member-children))
          (inside (mapcar (lambda (member-child)
-                           (if (and (rest siblings)
-                                    (member member-child siblings :test #'eq))
-                               member-child
-                               (fresh-child member-child)))
+                           (cond ((not (member member-child siblings :test #'eq))
+                                  (fresh-child member-child))
+                                 ((rest siblings) member-child)
+                                 (t (child-with member-child :weight 1))))
                          member-children))
          (group (child (container rule :id id :children inside)
-                       (reduce #'+ siblings :key #'child-weight))))
+                       (reduce #'+ siblings :key #'child-weight)
+                       '()
+                       (child-width incumbent-child))))
     (loop for candidate in children
           if (eq candidate incumbent-child) collect group
           else unless (member candidate siblings :test #'eq) collect candidate)))
@@ -574,9 +579,10 @@ TARGET-CHILD in a new container of SIDE-RULE (see GROUP-CHILDREN)."
 
 (defun tree-insert (tree item tree-position)
   "TREE with ITEM, a TREE-WINDOW: a window or a container, added with weight 1
-at TREE-POSITION: :first or :last in the root, or (:before other) or (:after
-other) in the container holding OTHER (:last if OTHER is absent); (:first-in
-other), first in the container holding OTHER (:last if OTHER is absent); or
+and no width at TREE-POSITION: :first or :last in the root, or (:before other)
+or (:after other) in the container holding OTHER (:last if OTHER is absent);
+\(:first-in other), first in the container holding OTHER (:last if OTHER is
+absent); or
 (:beside target side), where the beside handler of the target's container
 gives a container position, or nil, and then ITEM and the target are grouped
 on SIDE (see GROUP-CHILDREN). Unchanged when ITEM is already in TREE."
@@ -631,11 +637,12 @@ container holding the group's incumbent."
 (defun tree-group (tree incumbent members rule &key id)
   "TREE with INCUMBENT, a window or a container, replaced by a new container of
 RULE (no params) holding MEMBERS, items of the tree in order that include
-INCUMBENT once: the group takes the incumbent's place (DEC-280). The other
-members move there from where they were, keeping their marks (see
-GROUP-CHILDREN for weights). A caller's mistake (MEMBERS without INCUMBENT or
-with a repeat) is an error. Members not in TREE are ignored. TREE itself when
-INCUMBENT is absent or the edit would change nothing (see ALREADY-GROUPED-P).
+INCUMBENT once: the group takes the incumbent's place (DEC-280) and width
+\(DEC-313). The other members move there from where they were, keeping their
+marks (see GROUP-CHILDREN for weights and widths). A caller's mistake (MEMBERS
+without INCUMBENT or with a repeat) is an error. Members not in TREE are
+ignored. TREE itself when INCUMBENT is absent or the edit would change nothing
+\(see ALREADY-GROUPED-P).
 
 Returns (values tree group): GROUP, the new container as it stands in the
 returned tree, its id ID (nil by default, for the cell to mint, DEC-087); nil
@@ -687,7 +694,7 @@ holding CHILD-CONTAINER."
 
 (defun tree-unwrap (tree container)
   "TREE with CONTAINER's children taking its place among CONTAINER's siblings,
-keeping their order, weights and marks. Returns (values tree stop): the tree
+keeping their order, weights, widths and marks. Returns (values tree stop): the tree
 unchanged with :ABSENT when CONTAINER is not in TREE, or with :ROOT when it is
 TREE itself; on success the normalised tree and NIL."
   (check-type container container)
@@ -776,10 +783,10 @@ itself when TREE holds no such container, as when CONTAINER has no id."
 
 (defun tree-insert-run (tree children tree-position)
   "TREE with CHILDREN, items or children of items not in TREE, inserted together
-in their order at TREE-POSITION (see TREE-INSERT), each at weight 1, normalised:
-they enter as one temporary container of rule OVERLAY, which is then unwrapped
-(TREE-UNWRAP), so marks of CHILDREN survive while their weights do not. TREE
-itself when CHILDREN is empty."
+in their order at TREE-POSITION (see TREE-INSERT), each at weight 1 with no
+width, normalised: they enter as one temporary container of rule OVERLAY,
+which is then unwrapped (TREE-UNWRAP), so marks of CHILDREN survive while their
+weights and widths do not. TREE itself when CHILDREN is empty."
   (if children
       (let ((temporary (container 'overlay :children (mapcar #'fresh-child children))))
         (tree-unwrap (tree-insert tree temporary tree-position) temporary))
@@ -787,17 +794,17 @@ itself when CHILDREN is empty."
 
 (defun tree-swap (tree item direction)
   "TREE with ITEM exchanged with its :next or :previous sibling, each keeping
-its weight; an item at an end of its container goes to the other end."
+its weight and width; an item at an end of its container goes to the other end."
   (reorder-window tree item
                   (lambda (children child)
                     (swap-position children child direction))))
 
 (defun tree-swap-items (tree a b)
   "TREE with items A and B exchanged, each an item (a window or a container):
-each takes the other's place and the weight of that place, and keeps its own
-marks (the occurrence moves; the place keeps its weight). TREE itself when A
-is B, when either is absent, :root or TREE itself (the root is no place), or
-when one holds the other."
+each takes the other's place and the weight and width of that place, nil
+included, and keeps its own marks (the occurrence moves; the place keeps its
+weight and width). TREE itself when A is B, when either is absent, :root or
+TREE itself (the root is no place), or when one holds the other."
   (let ((a-lineage (lineage tree a))
         (b-lineage (lineage tree b)))
     (if (or (eq a b)
@@ -812,7 +819,9 @@ when one holds the other."
                  (let ((mover (find-child (container-children (second lineage))
                                           (first lineage))))
                    (lambda (place)
-                     (child-with mover :weight (child-weight place))))))
+                     (child-with mover
+                                 :weight (child-weight place)
+                                 :width (child-width place))))))
           (let* ((placeholder (list :swap-placeholder))
                  (once (replant a-lineage placeholder))
                  (twice (replant-child (lineage once b) (moved a-lineage))))
@@ -836,8 +845,8 @@ there, exchanged with the one child beside it (END-POSITION)."
 
 (defun container-rotated (container direction)
   "CONTAINER with its children rotated one place toward DIRECTION (:next or
-:previous), the child at the far end wrapping round; weights travel with the
-children. Focus is untouched."
+:previous), the child at the far end wrapping round; weights and widths travel
+with the children. Focus is untouched."
   (let* ((children (container-children container))
          (child (ecase direction
                   (:next (first (last children)))
@@ -850,8 +859,8 @@ children. Focus is untouched."
          children))))
 
 (defun container-mirrored (container)
-  "CONTAINER with its children in reverse order; weights travel with the
-children. Focus is untouched."
+  "CONTAINER with its children in reverse order; weights and widths travel
+with the children. Focus is untouched."
   (replace-children container (reverse (container-children container))))
 
 (defun rule-mirrored (container)
@@ -860,10 +869,11 @@ children. Focus is untouched."
   (funcall (rule-mirror (container-rule container)) container))
 
 (defun container-equalised (container)
-  "CONTAINER with every child at weight 1, not entering child containers;
-weights are reset, not redistributed. Focus is untouched."
+  "CONTAINER with every child at weight 1, widths kept, not entering child
+containers; weights are reset, not redistributed. Focus is untouched."
   (replace-children container
-                    (mapcar #'fresh-child (container-children container))))
+                    (mapcar (lambda (child) (child-with child :weight 1))
+                            (container-children container))))
 
 (defun tree-sibling (tree item direction &key (wrap t))
   "The item DIRECTION (:next or :previous) of ITEM among its siblings in TREE,
@@ -945,9 +955,9 @@ in stored order, never in stacking order."
     (:floating (floating-windows floating))))
 
 (defun floated (tree floating window)
-  "WINDOW's child moved from TREE to the end of FLOATING at weight 1, keeping
-its marks: (values tree* floating*). Both unchanged when WINDOW is not in
-TREE."
+  "WINDOW's child moved from TREE to the end of FLOATING at weight 1 and with
+no width, keeping its marks: (values tree* floating*). Both unchanged when
+WINDOW is not in TREE."
   (let ((child (tree-child tree window)))
     (if child
         (values (tree-remove-windows tree (list window))
@@ -1014,15 +1024,16 @@ back EQ."
 
 (defun normalise-child (child)
   "CHILD with its item normalised: nil when the item is an empty container; the
-item's only child, at CHILD's weight, when the item is collapsible. CHILD
-itself when nothing changed."
+item's only child, at CHILD's weight and width with the inner child's marks,
+when the item is collapsible. CHILD itself when nothing changed."
   (let ((item (child-item child)))
     (if (container-p item)
         (let ((item (normalise-container item)))
           (cond ((null (container-children item)) nil)
                 ((collapsible-p item)
                  (child-with (first (container-children item))
-                             :weight (child-weight child)))
+                             :weight (child-weight child)
+                             :width (child-width child)))
                 (t (reitem child item))))
         child)))
 

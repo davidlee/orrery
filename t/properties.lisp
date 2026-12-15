@@ -648,8 +648,22 @@ reach a centred layout (see WITH-CENTRED-REACH)."
   "The width of each child of CONTAINER, in order."
   (mapcar #'child-width (container-children container)))
 
+(defun explicit-widths (form)
+  "The explicit child widths of the tree literal FORM at every depth, container
+by container."
+  (remove nil (mapcan #'child-widths (tree-containers (tree-of form)))))
+
+(test wrapping-a-leaf-of-a-literal-keeps-every-child-width
+  (with-fixed-random-state
+    (for-all ((form (gen-nested-edit-root))
+              (index (lambda () (random 1000))))
+      (is (equal (explicit-widths form)
+                 (explicit-widths
+                  (wrap-window-leaf form
+                                    (mod index (window-leaf-count form)))))))))
+
 (test rule-changes-and-reorders-keep-every-child-width
-  (let ((explicit 0) (above-two 0))
+  (let ((implicit 0) (explicit 0) (above-two 0))
     (with-fixed-random-state
       (for-all ((form (gen-tree-literal :allow-empty nil)))
         (let* ((start (normalise (tree-of form)))
@@ -657,6 +671,7 @@ reach a centred layout (see WITH-CENTRED-REACH)."
                (away (if (eq rule 'share-h) 'share-v 'share-h))
                (back (tree-set-rule (tree-set-rule start :root away) :root rule))
                (widths (child-widths start)))
+          (when (some #'null widths) (incf implicit))
           (when (some #'identity widths) (incf explicit))
           (when (some (lambda (width) (and width (> width 2))) widths)
             (incf above-two))
@@ -666,6 +681,7 @@ reach a centred layout (see WITH-CENTRED-REACH)."
           (is (equal (reverse widths) (child-widths (container-mirrored start))))
           (is (equal (append (last widths) (butlast widths))
                      (child-widths (container-rotated start :next)))))))
+    (is (plusp implicit) "no trial had a root child without a width")
     (is (plusp explicit) "no trial had an explicit root width")
     (is (plusp above-two) "no trial had a root width above 2")))
 

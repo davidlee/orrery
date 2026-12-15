@@ -144,6 +144,11 @@ which get their old definition back."
                   collect `(cons ,symbol ,function)))
     (lambda () ,@body)))
 
+(defun tree-with-width (tree item width)
+  "TREE with the width of ITEM's child set to WIDTH, nil to clear it."
+  (orrery.model::tree-update-child
+   tree item (lambda (child) (child-with child :width width))))
+
 (defmacro is-tree (expected-form actual-tree)
   "Check that ACTUAL-TREE reads as EXPECTED-FORM, so a failure prints data."
   `(is (equal ,expected-form (tree-form ,actual-tree))))

@@ -418,6 +418,22 @@ against the stored tree, so the copy does not void it."
       (is (null (cell-hint cell)) "the hint was not taken")
       (is (equal (list 'share-h nil a) (cell-form wm)) "the current cell changed"))))
 
+(test a-window-attached-to-another-context-has-a-width-of-its-own-there
+  (let* ((a (first (adopted-windows :a)))
+         (wm (make-test-wm :tree `(share-h () (,a 2 1/3))
+                           :focus (list a)
+                           :contexts '((:tree (share-h () (x 1 1/4)) :focus (x)))))
+         (cell (second (context-cells wm)))
+         (*new-window-policy* :last))
+    (register-windows wm a)
+    (is (attach-to-context wm (current-seat wm) (list a) (find-context wm 2)))
+    (is (equal `(share-h () (x 1 1/4) ,a) (cell-tree-form cell))
+        "the new occurrence did not enter with no width")
+    (edit-tree cell (lambda (tree) (tree-with-width tree a 2/3)))
+    (is (equal `(share-h () (x 1 1/4) (,a 1 2/3)) (cell-tree-form cell)))
+    (is (equal `(share-h () (,a 2 1/3)) (cell-form wm))
+        "the width there reached the current context")))
+
 (test an-attach-of-a-window-not-attachable-warns-and-changes-nothing
   (destructuring-bind (a gone) (adopted-windows :a :gone)
     (let* ((announced (make-window :announced :announced-node))

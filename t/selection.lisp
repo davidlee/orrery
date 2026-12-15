@@ -1065,6 +1065,34 @@ in TREE, focused at ANCHOR."
       (is-tree '(run-h () (share-v () c (a 3/8) (b 5/8) d)) new-tree)
       (is (equal '(a b) (selected-items kept new-tree 'a history))))))
 
+;;; A run carries the widths of its columns (SL-034): a kept container enters
+;;; with none, a dissolved one leaves its children theirs.
+
+(test a-kept-run-container-enters-with-no-width
+  ;; the columns' widths are latent under a share rule; the container has none
+  ;; and the one it enters keeps its own
+  (with-run ((tree history selection)
+             '(share-h () (a 1) (b 2 1/3) (c 3 1/4) ((share-v () d e) 1 1/2)) 'b 'c)
+    (is-tree '(share-h () a ((share-v () d (share-h () (b 2 1/3) (c 3 1/4)) e) 1 1/2))
+             (move-selection selection tree 'b history :right)))
+  (with-run ((tree history selection)
+             '(share-h () (a 1) (b 2 1/3) (c 3 1/4) (d 4 1/5)) 'b 'c)
+    (is-tree '(share-v () (share-h () (b 2 1/3) (c 3 1/4)) (share-h () a (d 4 1/5)))
+             (move-selection selection tree 'b history :top))))
+
+(test a-dissolved-run-keeps-its-childrens-widths
+  ;; a strip's rule is never below the root, so the run is dissolved into the
+  ;; column, its weights spread and its widths its own
+  (with-run ((tree history selection)
+             '(run-h () (a 1 1/5) (b 2 1/3) (c 3 1/4) (share-v () d e)) 'b 'c)
+    (is-tree '(run-h () (a 1 1/5) (share-v () d (b 2/5 1/3) (c 3/5 1/4) e))
+             (move-selection selection tree 'b history :right)))
+  ;; and one moved within its own strip
+  (with-run ((tree history selection)
+             '(run-h () (a 1 1/5) (b 2 1/3) (c 3 1/4) (d 4 1/6)) 'b 'c)
+    (is-tree '(run-h () (a 1 1/5) (d 4 1/6) (b 2 1/3) (c 3 1/4))
+             (move-selection selection tree 'b history :right))))
+
 (test a-run-moved-out-and-back-acts-as-its-container
   (with-run ((tree history selection) '(share-h () a b c) 'a 'b)
     (multiple-value-bind (up kept)

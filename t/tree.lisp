@@ -130,7 +130,11 @@
   (is-true (tree-equal-p (tree-of '(outer () ((inner () a) 1 1/2)))
                          (tree-of '(outer () ((inner () a) 1 1/2)))))
   (is-false (tree-equal-p (tree-of '(outer () ((inner () a) 1 1/2)))
-                          (tree-of '(outer () ((inner () a) 1 3/4))))))
+                          (tree-of '(outer () ((inner () a) 1 3/4)))))
+  ;; ids and marks are no part of the value
+  (let ((form '(outer () (a 1 1/2) ((inner () b) 2))))
+    (is-true (tree-equal-p (tree-of form) (stamped form)))
+    (is-true (tree-equal-p (tree-of form) (marked-tree form)))))
 
 (test a-leaf-is-any-item-that-is-not-a-container
   (is-false (container-p 'a))
@@ -446,6 +450,24 @@
              (tree-swap-items tree (nth-item tree 1) (nth-item tree 2)))
     (is-tree '(share-h () ((share-v () b c) 2) (a 3) (overlay () d e))
              (tree-swap-items tree 'a (nth-item tree 1)))))
+
+(test an-exchange-leaves-each-place-its-width
+  (let* ((tree (marked-tree '(outer () (a 2 1/5) (b 3 1/3) (c 4 1/4))))
+         (swapped (tree-swap-items tree 'a 'b)))
+    (is-tree '(outer () (b 2 1/5) (a 3 1/3) (c 4 1/4)) swapped)
+    ;; the marks go with the occupant
+    (dolist (window '(a b))
+      (is (equal (child-marks (tree-child tree window))
+                 (child-marks (tree-child swapped window)))
+          "~S's marks stayed in the place" window)))
+  ;; a place with no width keeps none, and one with a width keeps it
+  (is (equal '(outer () (b 2) (a 3 1/3))
+             (swapped-form '(outer () (a 2) (b 3 1/3)) 'a 'b)))
+  (is (equal '(outer () (b 2 1/5) (a 3))
+             (swapped-form '(outer () (a 2 1/5) (b 3)) 'a 'b)))
+  ;; the width travels with the child under tree-swap
+  (is-tree '(outer () (b 3 1/3) (a 2 1/5))
+           (tree-swap (tree-of '(outer () (a 2 1/5) (b 3 1/3))) 'a :next)))
 
 (test tree-swap-items-twice-restores-the-tree-by-value
   (let* ((tree (tree-of '(share-h () (a 2) ((share-v () b c) 3) (share-v () d e))))
@@ -794,6 +816,14 @@
   (let ((tree (tree-of '(outer () a (inner () (b 2) c) d))))
     (is (eq tree (container-equalised tree)))))
 
+(test an-equalised-container-keeps-its-childrens-widths
+  (is-tree '(outer () (a 1 1/5) (b 1 1/3) ((inner () c d) 1 2/3) e)
+           (container-equalised
+            (tree-of '(outer () (a 2 1/5) (b 3 1/3) ((inner () c d) 4 2/3) (e 5)))))
+  ;; with every weight 1 already, only the widths are left, and it is the tree
+  (let ((tree (tree-of '(outer () (a 1 1/5) (b 1 1/3) (c 1)))))
+    (is (eq tree (container-equalised tree)))))
+
 (test swap-and-to-end-move-a-container-among-its-siblings-whole
   (let* ((tree (tree-of '(outer () a ((inner () (b 2) c) 3) d)))
          (inner (nested-item tree 1)))
@@ -863,6 +893,20 @@
   (let ((tree (tree-of '(outer () a (inner () b)))))
     (is (eq tree (tree-set-rule tree :root 'outer)))
     (is (eq tree (tree-set-rule tree 'b 'inner)))))
+
+(test a-rule-cycled-away-and-back-keeps-widths-weights-and-params
+  (let* ((form '(run-h (:width 1/3 :widths (1/5 1/2) :margin 4)
+                 (a 2 1/5) ((share-v () b c) 3 2/3) (d 1 1/2)))
+         (start (tree-of form))
+         (cycled start))
+    (dolist (rule '(master-stack share-h share-v overlay tabbed accordion))
+      (setf cycled (tree-set-rule cycled :root rule))
+      (is (equal (mapcar #'child-form (container-children start))
+                 (mapcar #'child-form (container-children cycled)))
+          "~S changed the children" rule))
+    (setf cycled (tree-set-rule cycled :root 'run-h))
+    (is-true (tree-equal-p start cycled))
+    (is-tree form cycled)))
 
 ;;; tree-set-param
 
@@ -1071,6 +1115,20 @@
     (is (container-p (child-item (third result))))
     (is (null (container-params (child-item (third result)))))))
 
+(test a-sole-sibling-keeps-its-width-in-its-group
+  (let ((a (child 'a 2 nil 1/3))
+        (b (child 'b 3 nil 1/4))
+        (x (child 'x 4 nil 1/2)))
+    ;; the newcomer starts at weight 1 with none; the group takes a's
+    (is (equal '(((share-v () (a 1 1/3) x) 2 1/3) (b 3 1/4))
+               (grouped-forms (list a b) a (list a x) 'share-v)))))
+
+(test a-group-of-an-implicit-column-has-no-width
+  (let ((a (child 'a 2))
+        (b (child 'b 3 nil 1/3)))
+    (is (equal '(((share-v () (a 2) (b 3 1/3)) 5))
+               (grouped-forms (list a b) a (list a b) 'share-v)))))
+
 ;;; Tile stability: the one geometry guarantee of a group (EX-1)
 
 (test grouping-a-run-of-adjacent-siblings-under-their-own-rule-keeps-every-tile
@@ -1151,6 +1209,18 @@
     (is-tree '(share-h () (left () p q) (share-v () a x) (right () r s)) result)
     (is (eq (nested-item tree 0) (nested-item result 0)))
     (is (eq (nested-item tree 2) (nested-item result 2)))))
+
+(test a-split-columns-group-takes-its-width
+  (let* ((strip '(run-h () (a 1 1/5) (b 2 2/3) (c 1 1/4)))
+         (split (tree-insert (tree-of strip) 'x '(:beside b :bottom)))
+         (group (nested-item split 1)))
+    (is-tree '(run-h () (a 1 1/5) ((share-v () (b 1 2/3) x) 2 2/3) (c 1 1/4)) split)
+    (is-tree strip (tree-remove-windows split '(x)))
+    ;; the group's own width, set or cleared in between, is the column's after
+    (is-tree '(run-h () (a 1 1/5) (b 2 1/2) (c 1 1/4))
+             (tree-remove-windows (tree-with-width split group 1/2) '(x)))
+    (is-tree '(run-h () (a 1 1/5) (b 2) (c 1 1/4))
+             (tree-remove-windows (tree-with-width split group nil) '(x)))))
 
 ;;; tree-group
 
@@ -1962,6 +2032,18 @@ does, whatever the key order."
   (let ((child (child 'a 1 '(:fullscreen :on))))
     (is (eq child (fresh-child child)))))
 
+(test fresh-child-clears-the-width
+  (let ((new (fresh-child (child 'a 3 '(:fullscreen :on) 1/2))))
+    (is (eq 'a (child-item new)))
+    (is (eql 1 (child-weight new)))
+    (is (null (child-width new)))
+    (is (equal '(:fullscreen :on) (child-marks new))))
+  (let* ((child (child 'a 1 '(:fullscreen :on) 1/2))
+         (new (fresh-child child)))
+    (is (not (eq child new)) "a weight-one child with a width came back as it was")
+    (is (null (child-width new)))
+    (is (equal '(:fullscreen :on) (child-marks new)))))
+
 ;;; EX-5: a child holding a container has no marks
 
 (test reitem-with-a-new-container-carries-no-marks
@@ -2220,6 +2302,270 @@ a tree whose windows are all marked. Add a row for a new edit.")
     (is (eql 3 (child-weight b)))
     (is (equal marks (child-marks b)))))
 
+(test a-collapse-keeps-the-outer-width
+  ;; explicit or implicit, the outer child's width stands, the marks are inner
+  (let ((marks '(:maximized :off :fullscreen :on)))
+    (dolist (outer '(2/3 nil))
+      (dolist (inner '(1/4 nil))
+        (let* ((tree (container
+                      'share-h
+                      :children
+                      (list (child 'a)
+                            (child (container
+                                    'share-v
+                                    :children (list (child 'b 5 marks inner)
+                                                    (child 'c)))
+                                   3 nil outer))))
+               (b (second (container-children (tree-remove-windows tree '(c))))))
+          (is (eql outer (child-width b))
+              "outer ~S, inner ~S: width ~S" outer inner (child-width b))
+          (is (eql 3 (child-weight b)))
+          (is (equal marks (child-marks b))))))))
+
+;;; the width through every tree edit (SL-034 design § Child width and tree edits)
+
+(defparameter *widths-form*
+  '(share-h () (a 2 1/5) (b 3 1/3) ((share-v () (c 5 1/4) (d 1 1/2)) 4 2/3) (e 1 1/6))
+  "A row of four with a column in it. Each child has its own width, and no
+weight equals a width.")
+
+(defparameter *strip-widths-form*
+  '(run-h (:width 1/2) (a 2 1/5) (b 3 1/3) ((share-v () (c 5 1/4) (d 1 1/2)) 4 2/3)
+    (e 1 1/6))
+  "*WIDTHS-FORM* as a strip.")
+
+(defparameter *flat-widths-form*
+  '(share-h () (a 2 1/5) (b 3 1/3) (c 4 1/4))
+  "Three columns with their own widths.")
+
+(defparameter *width-edits*
+  `(("rebuild: a window replanted deep in the tree"
+     ,*widths-form*
+     ,(lambda (tree) (replant (lineage tree 'd) 'z))
+     (share-h () (a 2 1/5) (b 3 1/3) ((share-v () (c 5 1/4) (z 1 1/2)) 4 2/3)
+      (e 1 1/6)))
+    ("rebuild: stamp-ids"
+     ,*widths-form*
+     ,(lambda (tree) (stamp-ids tree (counting-minter)))
+     ,*widths-form*)
+    ("reitem: a container child's item replaced, its width kept"
+     ,*widths-form*
+     ,(lambda (tree)
+        (orrery.model::tree-update-child
+         tree (nested-item tree 2)
+         (lambda (old)
+           (reitem old (container 'overlay
+                                  :children (list (child 'x) (child 'y)))))))
+     (share-h () (a 2 1/5) (b 3 1/3) ((overlay () x y) 4 2/3) (e 1 1/6)))
+    ("marks: tree-set-marks"
+     ,*widths-form*
+     ,(lambda (tree)
+        (tree-set-marks tree 'd (lambda (marks) (with-mark marks :fullscreen :on))))
+     ,*widths-form*)
+    ("weight: tree-set-weight"
+     ,*widths-form*
+     ,(lambda (tree) (tree-set-weight tree 'c 7))
+     (share-h () (a 2 1/5) (b 3 1/3) ((share-v () (c 7 1/4) (d 1 1/2)) 4 2/3)
+      (e 1 1/6)))
+    ("weight: tree-move-edge trades weight between siblings"
+     ,*widths-form*
+     ,(lambda (tree) (tree-move-edge tree 'b :right 1/10))
+     (share-h () (a 2 1/5) (b 4 1/3) ((share-v () (c 5 1/4) (d 1 1/2)) 3 2/3)
+      (e 1 1/6)))
+    ("weight: equalise"
+     ,*widths-form*
+     ,(lambda (tree) (container-equalised tree))
+     (share-h () (a 1 1/5) (b 1 1/3) ((share-v () (c 5 1/4) (d 1 1/2)) 1 2/3)
+      (e 1 1/6)))
+    ("weight: tree-unwrap-spread scales weights only"
+     ,*widths-form*
+     ,(lambda (tree) (tree-unwrap-spread tree (nested-item tree 2)))
+     (share-h () (a 2 1/5) (b 3 1/3) (c 10/3 1/4) (d 2/3 1/2) (e 1 1/6)))
+    ("rule: the strip root's rule set away from run-h"
+     ,*strip-widths-form*
+     ,(lambda (tree) (tree-set-rule tree :root 'share-h))
+     ,*widths-form*)
+    ("param: tree-set-param on the strip root"
+     ,*strip-widths-form*
+     ,(lambda (tree) (tree-set-param tree :root :width 1/3))
+     (run-h (:width 1/3) (a 2 1/5) (b 3 1/3) ((share-v () (c 5 1/4) (d 1 1/2)) 4 2/3)
+      (e 1 1/6)))
+    ("reorder: tree-swap"
+     ,*widths-form*
+     ,(lambda (tree) (tree-swap tree 'a :next))
+     (share-h () (b 3 1/3) (a 2 1/5) ((share-v () (c 5 1/4) (d 1 1/2)) 4 2/3)
+      (e 1 1/6)))
+    ("reorder: tree-to-end"
+     ,*widths-form*
+     ,(lambda (tree) (tree-to-end tree 'a :last))
+     (share-h () (b 3 1/3) ((share-v () (c 5 1/4) (d 1 1/2)) 4 2/3) (e 1 1/6)
+      (a 2 1/5)))
+    ("reorder: container-rotated :next"
+     ,*widths-form*
+     ,(lambda (tree) (container-rotated tree :next))
+     (share-h () (e 1 1/6) (a 2 1/5) (b 3 1/3)
+      ((share-v () (c 5 1/4) (d 1 1/2)) 4 2/3)))
+    ("reorder: container-rotated :previous"
+     ,*widths-form*
+     ,(lambda (tree) (container-rotated tree :previous))
+     (share-h () (b 3 1/3) ((share-v () (c 5 1/4) (d 1 1/2)) 4 2/3) (e 1 1/6)
+      (a 2 1/5)))
+    ("reorder: container-mirrored"
+     ,*widths-form*
+     ,(lambda (tree) (container-mirrored tree))
+     (share-h () (e 1 1/6) ((share-v () (c 5 1/4) (d 1 1/2)) 4 2/3) (b 3 1/3)
+      (a 2 1/5)))
+    ("reorder: rule-mirrored on a master-stack"
+     (master-stack (:left-max 1) (m 2 1/5) (a 3 1/3) (b 1 1/4) (c 4 1/2))
+     ,(lambda (tree) (rule-mirrored tree))
+     (master-stack (:left-max 2) (m 2 1/5) (b 1 1/4) (c 4 1/2) (a 3 1/3)))
+    ("move: a step among siblings"
+     ,*widths-form*
+     ,(lambda (tree) (tree-move tree 'a :right))
+     (share-h () (b 3 1/3) (a 2 1/5) ((share-v () (c 5 1/4) (d 1 1/2)) 4 2/3)
+      (e 1 1/6)))
+    ("move: a hop into a master-stack's other column"
+     (master-stack (:left-max 2) (m 2 1/5) (a 3 1/3) (b 1 1/4) (c 4 1/2))
+     ,(lambda (tree) (tree-move tree 'b :bottom))
+     (master-stack (:left-max 1) (m 2 1/5) (a 3 1/3) (c 4 1/2) (b 1 1/4)))
+    ("move: a step along an accordion"
+     (accordion () (a 2 1/5) (b 3 1/3) (c 1 1/4))
+     ,(lambda (tree) (tree-move tree 'a :bottom))
+     (accordion () (b 3 1/3) (a 2 1/5) (c 1 1/4)))
+    ("move: into a sibling container, entering with no width"
+     ,*widths-form*
+     ,(lambda (tree) (tree-move tree 'b :right))
+     (share-h () (a 2 1/5) ((share-v () (c 5 1/4) b (d 1 1/2)) 4 2/3) (e 1 1/6)))
+    ("move: out of a container, entering with no width and leaving a collapse"
+     ,*widths-form*
+     ,(lambda (tree) (tree-move tree 'c :right))
+     (share-h () (a 2 1/5) (b 3 1/3) (d 4 2/3) c (e 1 1/6)))
+    ("wrap: a move in a share root that wraps it"
+     ,*widths-form*
+     ,(lambda (tree) (tree-move tree 'b :top))
+     (share-v () b (share-h () (a 2 1/5) ((share-v () (c 5 1/4) (d 1 1/2)) 4 2/3)
+                    (e 1 1/6))))
+    ("exchange: two windows across containers"
+     ,*widths-form*
+     ,(lambda (tree) (tree-swap-items tree 'a 'c))
+     (share-h () (c 2 1/5) (b 3 1/3) ((share-v () (a 5 1/4) (d 1 1/2)) 4 2/3)
+      (e 1 1/6)))
+    ("exchange: two siblings"
+     ,*widths-form*
+     ,(lambda (tree) (tree-swap-items tree 'a 'b))
+     (share-h () (b 2 1/5) (a 3 1/3) ((share-v () (c 5 1/4) (d 1 1/2)) 4 2/3)
+      (e 1 1/6)))
+    ("exchange: a window and a container"
+     ,*widths-form*
+     ,(lambda (tree) (tree-swap-items tree 'a (nested-item tree 2)))
+     (share-h () ((share-v () (c 5 1/4) (d 1 1/2)) 2 1/5) (b 3 1/3) (a 4 2/3)
+      (e 1 1/6)))
+    ("exchange: place A with no width, place B with one"
+     (share-h () (a 2) (b 3 1/3) (c 4 1/4))
+     ,(lambda (tree) (tree-swap-items tree 'a 'b))
+     (share-h () (b 2) (a 3 1/3) (c 4 1/4)))
+    ("exchange: place A with a width, place B with none"
+     (share-h () (a 2 1/5) (b 3) (c 4 1/4))
+     ,(lambda (tree) (tree-swap-items tree 'a 'b))
+     (share-h () (b 2 1/5) (a 3) (c 4 1/4)))
+    ("collapse: outer explicit, inner nil"
+     (share-h () (a 2 1/5) ((share-v () (b 3) c) 4 2/3))
+     ,(lambda (tree) (tree-remove-windows tree '(c)))
+     (share-h () (a 2 1/5) (b 4 2/3)))
+    ("collapse: outer nil, inner explicit"
+     (share-h () (a 2 1/5) ((share-v () (b 3 1/3) c) 4))
+     ,(lambda (tree) (tree-remove-windows tree '(c)))
+     (share-h () (a 2 1/5) (b 4)))
+    ("collapse: both explicit"
+     (share-h () (a 2 1/5) ((share-v () (b 3 1/3) c) 4 2/3))
+     ,(lambda (tree) (tree-remove-windows tree '(c)))
+     (share-h () (a 2 1/5) (b 4 2/3)))
+    ("collapse: a chain of two containers, all explicit"
+     (share-h () (a 2 1/5)
+      ((share-v () ((share-h () (b 3 1/3) c) 6 1/2) d) 4 2/3) (e 1 1/7))
+     ,(lambda (tree) (tree-remove-windows tree '(c d)))
+     (share-h () (a 2 1/5) (b 4 2/3) (e 1 1/7)))
+    ("collapse: a chain with an implicit middle"
+     (share-h () (a 2 1/5)
+      ((share-v () ((share-h () (b 3 1/3) c) 6) d) 4 2/3) (e 1 1/7))
+     ,(lambda (tree) (tree-remove-windows tree '(c d)))
+     (share-h () (a 2 1/5) (b 4 2/3) (e 1 1/7)))
+    ("collapse: a chain with an implicit outer"
+     (share-h () (a 2 1/5)
+      ((share-v () ((share-h () (b 3 1/3) c) 6 1/2) d) 4) (e 1 1/7))
+     ,(lambda (tree) (tree-remove-windows tree '(c d)))
+     (share-h () (a 2 1/5) (b 4) (e 1 1/7)))
+    ("group: two siblings, the incumbent explicit"
+     (share-h () (a 2 1/5) (b 3 1/3) (c 4 1/4) (d 1 1/2))
+     ,(lambda (tree) (tree-group tree 'a '(a b) 'share-v))
+     (share-h () ((share-v () (a 2 1/5) (b 3 1/3)) 5 1/5) (c 4 1/4) (d 1 1/2)))
+    ("group: the incumbent implicit, the joining sibling explicit"
+     (share-h () (a 2) (b 3 1/3) (c 4 1/4) (d 1 1/2))
+     ,(lambda (tree) (tree-group tree 'a '(a b) 'share-v))
+     (share-h () ((share-v () (a 2) (b 3 1/3)) 5) (c 4 1/4) (d 1 1/2)))
+    ("group: the incumbent is not the first member"
+     (share-h () (a 2 1/5) (b 3 1/3) (c 4 1/4) (d 1 1/2))
+     ,(lambda (tree) (tree-group tree 'b '(a b) 'share-v))
+     (share-h () ((share-v () (a 2 1/5) (b 3 1/3)) 5 1/3) (c 4 1/4) (d 1 1/2)))
+    ("group: one sibling and a member from another container"
+     (share-h () (a 2 1/5) ((share-v () (b 3 1/3) (x 5 1/4)) 4 2/3) (d 1 1/6))
+     ,(lambda (tree) (tree-group tree 'a '(a x) 'share-v))
+     (share-h () ((share-v () (a 1 1/5) x) 2 1/5) (b 4 2/3) (d 1 1/6)))
+    ("insert: beside a column across the axis, splitting it"
+     ,*flat-widths-form*
+     ,(lambda (tree) (tree-insert tree 'x '(:beside b :bottom)))
+     (share-h () (a 2 1/5) ((share-v () (b 1 1/3) x) 3 1/3) (c 4 1/4)))
+    ("insert: beside a column along the axis"
+     ,*flat-widths-form*
+     ,(lambda (tree) (tree-insert tree 'x '(:beside b :right)))
+     (share-h () (a 2 1/5) (b 3 1/3) x (c 4 1/4)))
+    ("insert: last"
+     ,*flat-widths-form*
+     ,(lambda (tree) (tree-insert tree 'x :last))
+     (share-h () (a 2 1/5) (b 3 1/3) (c 4 1/4) x))
+    ("insert: a container whose children have widths"
+     ,*flat-widths-form*
+     ,(lambda (tree)
+        (tree-insert tree (item-of '(share-v () (p 2 1/3) (q 1 1/2))) :last))
+     (share-h () (a 2 1/5) (b 3 1/3) (c 4 1/4) (share-v () (p 2 1/3) (q 1 1/2))))
+    ("insert-run: children with widths enter with none"
+     ,*flat-widths-form*
+     ,(lambda (tree)
+        (tree-insert-run tree (list (child 'p 2 nil 1/3) (child 'q 3 nil 1/2)) :last))
+     (share-h () (a 2 1/5) (b 3 1/3) (c 4 1/4) p q))
+    ("unwrap: the children keep their widths, the container's goes"
+     ,*widths-form*
+     ,(lambda (tree) (tree-unwrap tree (nested-item tree 2)))
+     (share-h () (a 2 1/5) (b 3 1/3) (c 5 1/4) (d 1 1/2) (e 1 1/6))))
+  "Each tree edit that meets a width: (NAME FORM EDIT EXPECTED), EDIT a function
+of the tree of FORM, EXPECTED the literal of what it gives, worked out from the
+design's table. Add a row for a new edit.")
+
+(test child-width-follows-the-design-table
+  (loop for (name form edit expected) in *width-edits*
+        do (let ((got (tree-form (funcall edit (tree-of form)))))
+             (is (equal expected got)
+                 "~A" (let ((*print-pretty* nil))
+                        (format nil "~A: expected ~S, got ~S" name expected got))))))
+
+(test a-strip-root-refuses-a-wrap-and-keeps-its-widths
+  (let ((tree (tree-of '(run-h () (a 2 1/5) (b 3 1/3) (c 1 1/4)))))
+    (multiple-value-bind (moved stop) (tree-move tree 'b :top)
+      (is (eq tree moved))
+      (is (equal '(:inadmissible :root-only run-h) stop))
+      (is-tree '(run-h () (a 2 1/5) (b 3 1/3) (c 1 1/4)) moved))))
+
+(test a-window-in-two-contexts-has-a-width-in-each
+  (let ((here (tree-of '(outer () (a 2 1/5) (b 3 1/3))))
+        (there (tree-of '(outer () (a 1 1/2) (c 4 1/4)))))
+    (dolist (width '(3/4 nil))
+      (let ((edited (tree-with-width here 'a width)))
+        (is (eql width (child-width (tree-child edited 'a))))
+        (is (eql 1/5 (child-width (tree-child here 'a))) "the edit changed its input")
+        (is (eql 1/2 (child-width (tree-child there 'a)))
+            "the width reached the other context")))
+    (is (eq there (tree-with-width there 'a 1/2)))))
+
 ;;; Floating: a floating list holds children, in the order the windows floated.
 ;;; Windows are symbols; a list is written (WINDOW . MARKS) per entry.
 
@@ -2276,6 +2622,24 @@ a tree whose windows are all marked. Add a row for a new edit.")
       (multiple-value-bind (tree* floating*) (unfloated tree floating window :last)
         (is (eq tree tree*) "~S" window)
         (is (eq floating floating*) "~S" window)))))
+
+(test a-floated-window-comes-back-with-no-width
+  (let* ((tree (marked-tree '(outer () (a 2 1/5) (b 3 1/3) (c 4 1/4))))
+         (marks (window-marks tree 'b)))
+    (multiple-value-bind (tree* floating) (floated tree '() 'b)
+      (is (null (child-width (floating-entry floating 'b)))
+          "the floating entry kept the width")
+      (is (equal marks (child-marks (floating-entry floating 'b))))
+      (multiple-value-bind (back floating*) (unfloated tree* floating 'b :last)
+        (is-tree '(outer () (a 2 1/5) (c 4 1/4) b) back)
+        (is (null (child-width (tree-child back 'b))))
+        (is (equal marks (child-marks (tree-child back 'b))))
+        (is (null floating*))))
+    ;; an entry built with a width enters without it
+    (let ((entry (child 'b 1 marks 1/2)))
+      (is (null (child-width
+                 (tree-child (unfloated (tree-of '(outer () a)) (list entry) 'b :last)
+                             'b)))))))
 
 (defun occurrences-of (window tree floating)
   "How many times WINDOW occurs in TREE and FLOATING together."

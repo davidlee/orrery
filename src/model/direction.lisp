@@ -183,7 +183,7 @@ side, else :first, so it becomes the master; :last travelling :top or :bottom;
 (defun master-stack-mirror (container)
   "CONTAINER, a master-stack, mirrored: the master keeps its place, the whole
 left column and the whole right one exchange places, and everywhere each
-column keeps its order and every child its weight. :left-max becomes the old
+column keeps its order and every child its weight and width. :left-max becomes the old
 right count, :all when only the right column held windows and 0 when only the
 left. CONTAINER itself for a lone master or no children."
   (let ((params (rule-params container)))
@@ -201,8 +201,8 @@ left. CONTAINER itself for a lone master or no children."
 ;;; The edit
 
 (defun enter-container (container child side inputs)
-  "CONTAINER with CHILD's item entered at weight 1, at the container position
-CONTAINER's entry handler answers towards SIDE with INPUTS."
+  "CONTAINER with CHILD's item entered at weight 1 and with no width, at the
+container position CONTAINER's entry handler answers towards SIDE with INPUTS."
   (insert-at container (fresh-child child)
              (apply (rule-handler (container-rule container) :entry)
                     container side inputs)))
@@ -216,9 +216,9 @@ Not normalised."
 
 (defun take-step (parent child answer side inputs)
   "PARENT after CHILD takes the step ANSWER, which names a sibling: CHILD moves
-among the children, keeping its weight, when the sibling holds a window;
-otherwise it leaves PARENT and enters the sibling's container at weight 1, at
-that container's entry answer towards SIDE."
+among the children, keeping its weight and width, when the sibling holds a
+window; otherwise it leaves PARENT and enters the sibling's container at weight
+1 with no width, at that container's entry answer towards SIDE."
   (let* ((children (container-children parent))
          (sibling (second answer))
          (target (child-item sibling)))
@@ -250,8 +250,9 @@ sibling, which TAKE-STEP takes."
 
 (defun climb-beside (lineage child side inputs)
   "The root of LINEAGE, (P . above), with CHILD, a member of P, taken out of P
-and its item placed at weight 1 beside the subtree holding it in the nearest
-ancestor whose beside handler has a place towards SIDE. Nil when none has."
+and its item placed at weight 1 with no width beside the subtree holding it in
+the nearest ancestor whose beside handler has a place towards SIDE. Nil when
+none has."
   (multiple-value-bind (answer tail)
       (apply #'climb-answer lineage :beside side inputs)
     (when answer
@@ -278,10 +279,10 @@ that order, so a rule with more than one is named by the first."
 (defun wrap-root (lineage child side)
   "The root of LINEAGE, (P . above), with CHILD, a member of P, taken out and
 its item placed beside the whole arrangement on SIDE: a new root of SIDE's
-side-rule holding the old root and the item, both at weight 1, the item first
-for :left and :top. P is the root or any container below it. Nil when
-WRAP-CONSTRAINT names a constraint or the old root without the item holds no
-window. Not normalised."
+side-rule holding the old root and the item, both at weight 1 with no width,
+the item first for :left and :top. P is the root or any container below it.
+Nil when WRAP-CONSTRAINT names a constraint or the old root without the item
+holds no window. Not normalised."
   (let* ((root (car (last lineage)))
          (rule (container-rule root)))
     (unless (wrap-constraint rule side)
