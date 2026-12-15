@@ -54,9 +54,13 @@ layer owns is exported.
 
 **The facade is the whole public API.** Config, in its own package (PRD-003
 OQ-3, CHR-030), needs only names the facade exports. The layer packages are
-not public. A reach past the facade, `orrery::name` or `orrery.model:name`,
-works and stays visible in config; each one marks a gap, either a missing
-extension point or a promotion candidate (DEC-223, PRD-003 § 6).
+not public. That is the target (REQ-060), reached by promotion, not a rule
+config must obey first. A prototype reaches past the facade on purpose
+(`PROTOTYPE.md`, the config rung): `orrery::name` or `orrery.model:name`
+works, and each reach marks a gap, either a missing extension point or a
+promotion candidate (DEC-223, PRD-003 § 6). Promotion pushes down what the
+prototype proved it needs, as an export or an extension point, until the
+config needs none of its reaches.
 
 Two rules follow, and close IMP-035 and IMP-097:
 
@@ -71,6 +75,47 @@ Two rules follow, and close IMP-035 and IMP-097:
   slot. It also exports `style-with`, which builds a style without installing
   it. The other style helpers (`colour`, `gap-shares`, `reserved-width`,
   `rings-width`) stay in `orrery.model`.
+
+### The exports
+
+The curated list, by group, as `src/packages.lisp` has it. Names marked †
+are owed by DEC-292 or DEC-293 and not yet exported.
+
+| Group | Names |
+|---|---|
+| Session | `start` `stop` `refresh` `call-in-wm` `spawn` `*wm*` `main` `not-running` `no-answer` `start-control-socket` `stop-control-socket` `recent-errors` `skipped-error-condition` `skipped-error-backtrace` `skipped-error-time` |
+| Command authoring | `defcommand` `defquery` `refuse` |
+| Keymaps and modes | `bind` `unbind` `defkeymap` `*root-keymap*` `parse-key` `invalid-key` `enter-keymap` `leave-keymap` `*cancel-keys*` `entered-keymap` |
+| Rules | `share-h` `run-h` `share-v` `master-stack` `overlay` `tabbed` `accordion` `placement` `rule-params` `rule-params-key` `container-with-rule-params` `rect` `rect-x` `rect-y` `rect-width` `rect-height` `split-weighted` `rule-traits` `make-rule-traits` `rule-traits-axis` `rule-traits-transparent-p` `rule-traits-move-edge` `rule-traits-step` `rule-traits-beside` `rule-traits-entry` `rule-traits-mirror` `rule-traits-reserve` `rule-traits-style-params` `rule-traits-root-only-p`† `rule-traits-child-insets`† `rule-axis` `axis-step` `entry-predecessor` `default-move-edge`† `default-step`† `default-beside`† `default-entry`† |
+| Style | `*style*` `*cursor-theme*` `make-style` `style-with`† `make-ring` `ring-width` `ring-focused` `ring-unfocused` `ring-reserved-p`, and a `style-` reader per slot: `inner-gap` `padding` `rings` `bar-height` `title-bars` `tab-focused` `tab-active` `tab-inactive` `bar-focused` `bar-active` `bar-inactive` `bar-border` `font-family` `font-size` `selection-width` `selection-colour`, and† `pad-dim` `float-offset` `float-margin` `float-shadow` `inner-border` `outer-border` `container-border` `nested-gap` |
+| Reading a rule's children and a plan | `child-item` `child-weight` `container-rule` `container-children` `container-params` `placement-rect` `placement-visible-p` `plan-placement` `clamp-transfer` `trade-weight` |
+| The cell | `presented-cell` `showing-cell` `cell-tree` `cell-plan` `edit-tree` `*rules*` `*new-window-policy*` |
+| Tree edits | `container` `child` `tree-windows` `tree-set-rule` `tree-set-param` |
+| WM state, read-only | `wm-windows` `wm-area` `window-width` `window-height` |
+| Contexts, pads, claims | `current-context` `find-context` `context-new-window-policy` `pinned-context` `ensure-pad` `summon-pad` `pad-shown-p` `shown-pad` `add-window-claim` `window-claim-pending-p` `remove-window-claim` |
+
+The commands layer's exports join the facade whole. Beside its commands they
+include the defining forms and defaults `define-pad`, `pad-definition`,
+`define-shell-commands`, `*pads*`, `*default-pad-box*`, `*entry-policy*`,
+`*resize-step*`, `*switcher-keymap*`, `*passthrough-keymap*` and the mode
+keymaps, and the functions `set-rule` and `set-style`. The commands
+themselves are listed by the command table, not here.
+
+**Changing this list.** A name not marked stable may be added, renamed or
+removed, and this section updated in the same change, without a revision
+(REV). A name marked stable changes only through a revision and with a
+deprecation period (REQ-046). Today no name is marked stable, so every change
+to this list is the first kind. `t/layers.lisp` is the checked copy: the two
+must agree.
+
+**Conventions.** IMP-130 writes the command surface's conventions (naming,
+argument order, return shapes, implicit versus explicit subjects) and decides
+which names ship as commands, which as primitives for config, and which as
+bindings only. Its standard lands in this section, and it sets the criteria
+for this list. Until it does, nothing is marked stable: marking freezes a
+name, and the exercise exists to reshape names.
+
+### Stability marks
 
 **Stability marks** (REQ-046). Every exported name will carry a mark, stable
 or provisional. Provisional is the default while orrery is personal (PRD-003
@@ -130,6 +175,9 @@ defined, and containers using it keep it (REQ-040). A saved tree that names a
 rule config no longer defines restores under a built-in and reports it
 (IMP-106).
 
+Under DEC-243 a cycle is sugar over a setter and a query: `set-rule` takes
+the rule, `container-rule` reads it, and the cycle supplies the next one.
+
 Today `*rules*` is both registry and cycle, and the user's config prototypes a
 second cycle by binding `*rules*` around `cycle-rule`. IMP-105 designs the
 defining form, the opt-out, and how a command names its cycle.
@@ -149,7 +197,19 @@ signals places the window by the built-in default and reports the error.
 
 `defcommand` and `defquery` register into the command table, which the REPL,
 key bindings and the control socket share (SPEC-001 § Control interface).
-Redefining a command republishes it. Intended (IMP-104): a REPL listing of
+Redefining a command republishes it.
+
+**Contract: a toggle is sugar** (DEC-243). Every command that changes state
+has a query and a setter as its primitives; a toggle or a cycle, where
+wanted, is composed from them, and a setter over several choices takes the
+value. DEC-282 is the pad case: setters and `pad-shown-p`, with
+`toggle-show-pad` as exported sugar. `toggle-floating`,
+`toggle-floating-in-context`, `toggle-maximized` and `cycle-rule` are
+primitives today; each is a candidate for demotion, case by case (IMP-129 for
+the overlay commands, IMP-130 for the rest). A primitive that reports what it
+did returns an outcome, as `move-to-context` does (`:moved`, `:detached`,
+`:unchanged`, nil on refusal; DEC-269); whether that becomes the general
+shape is IMP-130's. Intended (IMP-104): a REPL listing of
 the table with origin and mark, beside the socket's `commands` query.
 
 ### Keymaps
@@ -179,7 +239,9 @@ per-context style) is open.
 ## Defaults
 
 REQ-042 asks that every default be replaceable from config. Every shipped
-default is an exported special variable or a registry entry:
+default is a special variable or a registry entry. Those marked ‡ are
+exported from a layer package but not from the facade, so config reaches
+them past it today:
 
 | Default | Where | Replaced by |
 |---|---|---|
@@ -189,7 +251,7 @@ default is an exported special variable or a registry entry:
 | Policies | `*new-window-policy*`, `*entry-policy*` | `setf`; per context, `context-new-window-policy` |
 | Commands | the command table | `defcommand` with the same name |
 | Pads | `*pads*`, `*default-pad-box*` | `define-pad`, `setf` |
-| Tunables | `*resize-step*`, `*minimum-share*`, `*client-maximize*` | `setf` |
+| Tunables | `*resize-step*`, `*minimum-share*`‡, `*client-maximize*`‡ | `setf` |
 
 A test that reads one of these supplies it (STD-001).
 
@@ -226,13 +288,12 @@ User documentation: `docs/session.md` (the init file), `docs/layout.md`
 
 ## Concerns
 
-- **Test seams in the facade.** `*definition-stage-hook*` and
-  `*start-step-hook*` are test seams, exported from the facade. They are not
-  extension points and must not read as hooks (DEC-223). IMP-104 should mark
-  them internal or move them out of the facade. Several session internals are
-  exported too, such as `*call-timeout*`, `*read-deadline*`,
-  `*write-deadline*`, `*line-limit*` and `*join-floor*`; each needs a mark or
-  a move.
+- **Reaches are invisible today.** The user's config files are
+  `(in-package #:orrery)`, so a reach past the facade needs no `::` and cannot
+  be seen. The pin and unpin commands there call `move-to-context`,
+  `toggle-floating-in-context` and `current-seat`, which no facade name
+  covers. CHR-030 moves config into its own package and makes each reach
+  visible; IMP-129 and IMP-155 are where the known ones are pushed down.
 - **No REPL listing of commands.** The command table is listed only through
   the socket's `commands` query. A user at the REPL has to call the socket's
   handler or read the table.
@@ -241,7 +302,8 @@ User documentation: `docs/session.md` (the init file), `docs/layout.md`
 
 ## Open questions
 
-- **OQ-1:** How a stability mark is stored and shown (IMP-104).
+- **OQ-1:** How a stability mark is stored and shown (IMP-104). No name is
+  marked stable before IMP-130's conventions land.
 - **OQ-2:** How a command names a cycle other than `*rules*`, and how a rule
   opts out of the default cycle (IMP-105).
 - **OQ-3:** Whether style is a kind with entries (named or per-context
