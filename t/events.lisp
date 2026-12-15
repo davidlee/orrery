@@ -389,6 +389,25 @@
           (is (equal '() actual)
               "~A: expected no events, got ~S" description actual))))))
 
+(test a-tree-copied-with-equal-widths-sends-no-event
+  "Widths are compared by value: an equal tree of other objects sends nothing."
+  (flet ((with-widths (tree window-width container-width)
+           (tree-with-width (tree-with-width tree 'a window-width)
+                            (find-container tree "223") container-width)))
+    (let* ((base (event-snapshot))
+           (tree (live-context-tree (event-context base "ctxa")))
+           (wide (with-widths tree 1/2 5/2))
+           (copied (deep-copied-tree wide))
+           ;; set on the tree without widths, since an equal width set on a child
+           ;; that has one keeps the old number, object and all
+           (reread (with-widths (deep-copied-tree tree) (read-from-string "1/2")
+                     (read-from-string "5/2"))))
+      (is (equal (tree-form wide) (tree-form copied)) "the copy lost a width")
+      (loop for new in (list copied reread)
+            for events = (change-events (with-event-context base "ctxa" :tree wide)
+                                        (with-event-context base "ctxa" :tree new))
+            do (is (null events) "the copy sent ~S" events)))))
+
 (test a-change-deep-in-a-tree-lists-one-container
   "A change to a container deep in a tree lists it alone, not the ancestors the edit rebuilds."
   (let* ((base (event-snapshot))
@@ -417,12 +436,12 @@
                                  :params (container-params old-tabbed)
                                  :children (container-children old-tabbed)))
          (replacing (replant (lineage tree old-tabbed) replacement)))
-    (labels ((check (description new expected)
-               (let ((actual (change-events base new)))
+    (labels ((check (description new expected &optional (old base))
+               (let ((actual (change-events old new)))
                  (is (equal expected actual)
                      "~A: expected ~S, got ~S" description expected actual)))
-             (edited (function)
-               (with-event-context-tree base "ctxa" function)))
+             (edited (function &optional (old base))
+               (with-event-context-tree old "ctxa" function)))
       (check "params"
              (edited (lambda (tree)
                        (tree-set-param tree :root :gap 2)))
@@ -430,6 +449,27 @@
       (check "a child's weight"
              (edited (lambda (tree) (tree-set-weight tree 'a 2)))
              (list (layout-changed "ctxa" '(("222" share-h)))))
+      (check "a child's width"
+             (edited (lambda (tree) (tree-with-width tree 'a 1/2)))
+             (list (layout-changed "ctxa" '(("222" share-h)))))
+      (check "a nested child's width, its weight other than 1"
+             (edited (lambda (tree) (tree-with-width tree 'd 1/2)))
+             (list (layout-changed "ctxa" '(("224" share-v)))))
+      (check "the width of the child holding container 224"
+             (edited (lambda (tree)
+                       (tree-with-width tree (find-container tree "224") 1/2)))
+             (list (layout-changed "ctxa" '(("223" tabbed)))))
+      (check "the width of the child holding container 223"
+             (edited (lambda (tree)
+                       (tree-with-width tree (find-container tree "223") 1/2)))
+             (list (layout-changed "ctxa" '(("222" share-h)))))
+      (let ((wide (edited (lambda (tree) (tree-with-width tree 'a 1/3)))))
+        (loop for (description width) in '(("an explicit width changed" 1/2)
+                                           ("an explicit width cleared" nil))
+              do (check description
+                        (edited (lambda (tree) (tree-with-width tree 'a width)) wide)
+                        (list (layout-changed "ctxa" '(("222" share-h))))
+                        wide)))
       (check "children in another order"
              (edited (lambda (tree) (tree-swap tree 'a :next)))
              (list (layout-changed "ctxa" '(("222" share-h)))))

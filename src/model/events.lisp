@@ -211,7 +211,7 @@ snapshot order."
 
 (defun container-changed-p (old new)
   "True when containers OLD and NEW differ in rule, params, or their children's
-number, weights or items (by SAME-ITEM-P). Marks are not compared."
+number, weights, widths or items (by SAME-ITEM-P). Marks are not compared."
   (or (not (eq (container-rule old) (container-rule new)))
       (not (equal (container-params old) (container-params new)))
       (let ((old-children (container-children old))
@@ -219,6 +219,7 @@ number, weights or items (by SAME-ITEM-P). Marks are not compared."
         (or (/= (length old-children) (length new-children))
             (some (lambda (one other)
                     (or (not (eql (child-weight one) (child-weight other)))
+                        (not (eql (child-width one) (child-width other)))
                         (not (same-item-p (child-item one)
                                           (child-item other)))))
                   old-children new-children)))))

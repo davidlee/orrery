@@ -2465,8 +2465,8 @@ windows are named by keyword."
 
 ;;; The tree query (SPEC-001): what `$ orrery tree` prints. An item a line, an
 ;;; item a container or a window of the context's tree, indented two spaces a
-;;; level; * marks the focused window and × a weight other than 1. The line is
-;;; the item, so these read the lines a caller gets.
+;;; level; * marks the focused window, × a weight other than 1 and `width` a
+;;; child's own width. The line is the item, so these read the lines a caller gets.
 
 (defun named-window (name)
   "An adopted window called NAME, its id, app id and title its own text, so a
@@ -2538,6 +2538,31 @@ context's otherwise."
                            (named-tree-wm `(share-v () (a ,weight)) 'b)))
         do (is (equal (format nil "   editor  \"a\"  @a  ~A" text) line)
                "weight ~A: ~S" weight line)))
+
+(test a-tree-line-marks-an-explicit-width
+  "A child's explicit width follows its weight mark, whatever its parent's rule."
+  (let ((lines (tree-query-lines
+                (named-tree-wm
+                 '(run-h () (a 2 1/3) (b 1 1/3)
+                         ((tabbed (:active 1) (c 2)) 1 2))
+                 'a))))
+    (is (equal '("run-h"
+                 "  *editor  \"a\"  @a  ×2  width 0.33"
+                 "   editor  \"b\"  @b  width 0.33"
+                 "  tabbed (:ACTIVE 1)  width 2"
+                 "     editor  \"c\"  @c  ×2")
+               (rest lines))))
+  (let ((lines (tree-query-lines
+                (named-tree-wm '(share-h () (a 1 10) (b 1/2 1/2) (c 1 nil))
+                               'b))))
+    (is (equal '("share-h"
+                 "   editor  \"a\"  @a  width 10"
+                 "  *editor  \"b\"  @b  ×0.5  width 0.5"
+                 "   editor  \"c\"  @c")
+               (rest lines))))
+  (is (equal '("run-h (:WIDTH 1/3)" "  *editor  \"a\"  @a")
+             (rest (tree-query-lines (named-tree-wm '(run-h (:width 1/3) a) 'a))))
+      "a child without a width shows the root's"))
 
 (test the-tree-query-lists-the-tree-of-the-context-its-designator-names
   (let ((wm (named-tree-wm '(share-v () c) 'c

@@ -155,7 +155,7 @@ when PRESENT is NIL."
 
 (defun deep-copied-tree (container)
   "A new tree equal in value to CONTAINER: new containers, copied id strings
-and params, and children with the same items, weights and marks."
+and params, and children with the same items, weights, marks and widths."
   (let ((id (container-id container)))
     (container (container-rule container)
                :id (and id (copy-seq id))
@@ -167,7 +167,8 @@ and params, and children with the same items, weights and marks."
                                       (deep-copied-tree item)
                                       item)
                                   (child-weight child)
-                                  (copy-tree (child-marks child)))))
+                                  (copy-tree (child-marks child))
+                                  (child-width child))))
                        (container-children container)))))
 
 ;;; An event's line

@@ -71,51 +71,58 @@ takes to bring one back (IMP-057)."
   (orrery.wm:orphans *wm*))
 
 ;;; The tree (SPEC-001): the context's own line, then an item a line, depth
-;;; first. A container's line names its rule, params and weight, a window's its
-;;; app id, title and id, and the focused window is marked. Ids print as `@id`,
-;;; the form a designator takes, and a weight prints to two decimal places, the
-;;; precision a weight is read at. The line is what the caller prints, so it is
-;;; formatted here rather than by the client (DEC-119).
+;;; first. A container's line names its rule and params, a window's its app id,
+;;; title and id, then each its weight and its width, and the focused window is
+;;; marked. Ids print as `@id`, the form a designator takes, and a weight or a
+;;; width prints to two decimal places, the precision a weight is read at. The
+;;; line is what the caller prints, so it is formatted here rather than by the
+;;; client (DEC-119).
 
 (defun tree-line (depth control &rest arguments)
   "The line of a tree item DEPTH levels in: two spaces a level, then CONTROL
 with ARGUMENTS."
   (format nil "~v@t~?" (* 2 depth) control arguments))
 
-(defun tree-weight-text (weight)
-  "WEIGHT as a decimal to two places, without trailing zeros after the point:
-1/2 reads \"0.5\", 1/3 \"0.33\", 3/2 \"1.5\", 2 \"2\", 10 \"10\"."
-  (string-right-trim "." (string-right-trim "0" (format nil "~,2f" weight))))
+(defun tree-size-text (size)
+  "SIZE, a weight or a width, as a decimal to two places, without trailing zeros
+after the point: 1/2 reads \"0.5\", 1/3 \"0.33\", 3/2 \"1.5\", 2 \"2\", 10 \"10\"."
+  (string-right-trim "." (string-right-trim "0" (format nil "~,2f" size))))
 
-(defun tree-weight-mark (weight)
-  "The weight marker a tree line carries: empty at WEIGHT 1, the default."
-  (if (= weight 1) "" (format nil "  ×~a" (tree-weight-text weight))))
+(defun tree-sizes-mark (child)
+  "The mark CHILD's tree line ends with: its weight, unless that is 1, the
+default, then its width, when it has one of its own."
+  (let ((weight (child-weight child))
+        (width (child-width child)))
+    (format nil "~@[  ×~a~]~@[  width ~a~]"
+            (and (/= weight 1) (tree-size-text weight))
+            (and width (tree-size-text width)))))
 
-(defun tree-items (item depth weight)
-  "The TREE query's items for ITEM, a container or a window, at DEPTH with the
-WEIGHT its parent gave it: ITEM's, then its children's, depth first and in
-order."
+(defun tree-items (item depth sizes-mark)
+  "The TREE query's items for ITEM, a container or a window, at DEPTH:
+ITEM's, its line ending with SIZES-MARK (empty for the root, which is no child),
+then its children's, depth first and in order."
   (if (container-p item)
       (cons (list :depth depth :kind "container" :id (container-id item)
                   :text (tree-line depth "~(~a~)~@[ ~s~]~a"
                                    (container-rule item) (rule-params item)
-                                   (tree-weight-mark weight)))
+                                   sizes-mark))
             (loop for child in (container-children item)
                   append (tree-items (child-item child) (1+ depth)
-                                     (child-weight child))))
+                                     (tree-sizes-mark child))))
       (list (list :depth depth :kind "window" :id (window-id item)
                   :text (tree-line depth "~:[ ~;*~]~a  ~s  @~a~a"
                                    (eq item (focused-window))
                                    (window-app-id item) (window-title item)
-                                   (window-id item) (tree-weight-mark weight))))))
+                                   (window-id item) sizes-mark)))))
 
 (defquery tree (&optional (designator context nil))
   "The tree of one context: the current context, or the one DESIGNATOR names (a
 context, its name, its 1-based position, or @id), with the camera's x and the
 number of its floating windows. One item a line: the context's own first, then
 each container and window of its tree, depth first, indented two spaces a
-level, ids as `@id`, and the weight of every item whose weight is not 1, to
-two decimal places."
+level, ids as `@id`. A line ends with the item's weight when that is not 1, as
+`×2`, then its width when it has one of its own, as `width 0.33`: both to two
+decimal places. The tree's root has neither."
   (:fields (depth :integer) (kind :string) (id :id) (text :string))
   (:line text)
   (with-contexts ((context (or designator (current-context))))
@@ -125,4 +132,4 @@ two decimal places."
                                  (context-id context)
                                  (camera-x (cell-camera cell))
                                  (length (cell-floating cell))))
-             (tree-items (cell-tree cell) 0 1)))))
+             (tree-items (cell-tree cell) 0 "")))))
