@@ -75,6 +75,13 @@ Kept per `quotient help leash`. Tune later briefs from these.
 
 ## Traps
 
+- **`research` and `judgement` mount the repo read-only (2026-12-15).** A
+  brief that says "write to .doctrine/state/..." fails with EROFS. pi then
+  writes to `/tmp` (invisible to me) or to its session dir,
+  `~/.local/state/quotient/sessions/<session>/`, which I can read. For read
+  profiles, ask for the reply in chat and extract it with
+  `jq -r .result <run-dir>/result.json`. Policy caps `wall_clock_s` at 900.
+
 - **pi's sandbox has the project's dev tools on PATH** (sbcl from the
   orrery-dev-tools store path) but no `jj`. Integration needs a Wayland
   compositor; run that yourself.
