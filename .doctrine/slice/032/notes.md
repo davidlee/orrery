@@ -46,6 +46,10 @@ running the test.
 - `decode-body-form` checks the focus and the pad before the windows and contexts, to
   save a level of nesting. A file with several faults may name a different one first.
 
+- `plan.toml` VT-2 and VT-3 keywords were corrected after the phase. They were guessed
+  before the tests existed, and the tests use `pad-literal` and `keyboard-place` instead of
+  the guessed text. They now name the tests themselves. No criterion changed.
+
 **Negative controls (VA-1)**, each reverted:
 
 | scratch edit | failed |
@@ -60,7 +64,7 @@ headless comparison stays exact with the pad in it.
 **Final gates** (at `38b74ddb`, fresh `nix develop`): `just gate` 15799 checks, 0
 failures, lint 0 warnings; `just integration` 1144 checks, 0 failures; `just perturb`
 all pass. Integration took 88.7 s against its 75 s budget; it took 87.9 s before this
-slice. No code review of the phase was run.
+slice (CHR-028, already open). No code review of the phase was run.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
