@@ -22,6 +22,39 @@ finding fixed in the plan: RV-178 (commitments) and RV-179 (sequencing). The des
 did not change. What an executor should know first is in `plan.md` § Notes: the WM
 without river, which file holds the `subscriber` struct, and the race that hides itself.
 
+## Implementation run
+
+Seat: `/super-orchestrator` (Opus), 2026-12-15, unattended. Working plan:
+`orchestration.md` (not binding; the design and `plan.toml` outrank it). Charters
+A to H as there; Codex `gpt-6.2-sol` checkpoints after D and F. Halt before `/audit`.
+
+- **Main copy** (user ruling): `/home/david/dev/orrery`, no workspace. Other
+  sessions may write here. `jj st` before every commit; commit by explicit path
+  (`jj commit -m … <paths>`), source first, then `.doctrine`. Never `git stash` or
+  `git checkout`, never bare `jj commit`, no rebase.
+- **Dirty at preflight**: only `src/commands/commands.lisp`, the user's edits. Never
+  commit, revert or reformat it.
+- **Host gate** (authoritative), repo root, always `nix develop -c …`, output to a
+  file: `just gate`, baseline 15854/15854, lint 0 warnings. `just integration`,
+  baseline 1162/1162, 90 s. "Over its budget" lines are advisory. `just integration`
+  and `just perturb` run on the host only.
+- **pi forms** (probed 2026-12-15, `cwd` = repo root): `read` is read-only;
+  `implement` writes the tree, and `just test` (15854/15854) and `just lint`
+  (0 warnings) pass there, about 21 s together. Each run has its own, initially
+  empty, Lisp cache, not the host's. **Two compiles at once inside one run break
+  each other** (missing `core.fasl`, false style warnings): pi sends tool calls in
+  parallel, so every brief says to chain `just test` and `just lint` in one bash
+  call. Never run a host gate while a pi run is compiling or editing.
+- **No form gaps.** No `nix`, no `XDG_RUNTIME_DIR`, no time zone data in pi.
+- **Environment**: auto permission mode; background tasks enabled (a spawn wakes its
+  parent when it ends); spawn depth unset.
+- **The user's, not the run's**: PHASE-09 EX-4/VH-1, and landing (`just promote`,
+  `main`, `stable`).
+
+## Autonomy log
+
+One line per envelope decision: phase, what, why, tier (decided / deferred / escalated).
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-15 · plan accepted by the user, ready to run (`orchestration.md`) · 78469e22

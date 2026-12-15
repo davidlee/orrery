@@ -65,8 +65,10 @@ The seat re-probes at preflight. "Confirmed" means run on 2026-12-15.
   - `just perturb NAME` and `just perturb`: host only.
   - `nix develop` prints pages of whitespace warnings. Redirect to a file and
     grep the result lines.
-- **Never run a host gate and a pi compile at once**: they share
-  `~/.cache/common-lisp`.
+- **Never run a host gate while pi compiles or edits**: the gate would read a
+  half-edited tree. The Lisp cache is not shared: each pi run has its own.
+- **Never two compiles at once in one pi run**: they break each other. Tell pi to
+  chain `just test` and `just lint` in one bash call (seen at preflight).
 - **pi sandbox** (`implement`, confirmed): `just sbcl river foot jj doctrine
   socat jq date` present; no `nix`, no `stress-ng`. Unix sockets under `/tmp`
   and SBCL threads work, so PHASE-06 to PHASE-08's unit tests can run there.

@@ -1,7 +1,7 @@
 id = 33
 slug = "event-stream"
 title = "Event stream: external programs subscribe to WM events over the control socket"
-status = "ready"
+status = "started"
 created = "2026-12-15"
 updated = "2026-12-15"
 tags = []
