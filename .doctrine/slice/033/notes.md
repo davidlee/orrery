@@ -4,24 +4,39 @@ Durable per-slice scratchpad — tracked in git. The place to lift anything from
 disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 `rm -rf` before the slice close-out audit harvests it.
 
-## Design review: is another pass needed?
+## Design review: another pass is needed
 
-Not needed before planning. The last pass ended with no blocker or major finding.
-Its final wording repairs were checked by reading only. A further pass would probe
-what reading cannot settle:
+User, 2026-12-15: one more pass before acceptance, because the last one did not
+come up clean. Verifying the repairs still turned up about a dozen small defects
+in the new text, and their fixes were checked only by the session that asked for
+them. No pass has yet read the current text and found nothing.
 
-- subscribing and stopping under real threads: a stop during `call-in-wm`, and a
-  thread that ends at the moment stop reaches it;
-- the keyboard fact in a live session: a lock with a launcher open, and the gap
-  after an unlock (ISS-039);
-- whether the installed river matches the sources that were read.
+What the next pass should probe:
 
-The first belongs in the server tests of the phase that builds delivery. The other
-two belong in the check by hand.
+- **The text no independent reviewer has seen** (the second set of repairs):
+  Delivery > Subscribing (failure path), the subscriber thread's exit, Stopping
+  steps 1 and 4 and the live-WM paragraph; the three cases with no snapshot; the
+  list of silent changes and the paragraph after it; the server row of the
+  Verification table.
+- **The hand-over as a whole:** a thread started while the server's lock is held;
+  a stop during `call-in-wm`; overflow before the thread's first take; who removes
+  the state subscriber on each path.
+- **River facts taken on trust:** that `session_locked` and `session_unlocked`
+  arrive before the `manage_start` of their sequence (`WindowManager.zig` or its
+  equivalent), and how `checkExclusiveFocus` (`LayerShell.zig`) schedules
+  `focus_exclusive`. No reviewer was given either file.
+- **SBCL facts taken on trust:** a write deadline on a non-blocking socket stream,
+  and `close` with `:abort` on a stream with output still buffered.
+- **Size.** The repairs made the design about a third longer. Is there a simpler
+  mechanism that removes failure paths, instead of describing them? No reviewer
+  was asked this.
+
+Reading cannot settle the thread timing, or the keyboard fact in a live session
+(ISS-039). Those stay with the delivery phase's server tests and the check by hand.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-15 · design review · 1d991f57
+fresh-as-of: 2026-12-15 · design review, before the further pass · 1ee98542
 
 ### Produced
 
