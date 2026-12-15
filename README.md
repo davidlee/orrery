@@ -157,7 +157,7 @@ most new features begin life in my configuration before being eventually migated
 | [Contexts](docs/contexts.md) | task-named workspaces, and windows that are in several |
 | [Style](docs/configuration.md) | gaps, borders, tab bars, colours |
 | [Session](docs/session.md) | running as the session's window manager |
-| [Control socket and CLI](docs/control-socket.md) | scripting, pickers, and adding commands |
+| [Control socket and CLI](docs/control-socket.md) | scripting, pickers, the event stream, and adding commands |
 | [Architecture](docs/architecture.md) | layers, threads, and a map of the source |
 
 ## AI Assistance

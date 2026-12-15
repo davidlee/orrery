@@ -66,7 +66,8 @@ systemctl --user import-environment ORRERY_SOCKET
 
 If you'd rather speak to the socket yourself: connect, send one JSON object on
 one line, read one JSON object on one line. The connection then closes. It's
-one request per connection.
+one request per connection, except for `subscribe`, which keeps the connection
+open and streams events: see [the event stream](#the-event-stream).
 
 **Where.** `ORRERY_SOCKET` if set, otherwise
 `$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.sock`. The socket is mode 0600 and
@@ -108,6 +109,234 @@ Branch on the `err` name. The message is for people and may be reworded.
 | `no-answer` | the WM thread didn't start the call within 5 s |
 | `not-running` | no WM is running |
 | `internal` | a bug in the server itself |
+
+## The event stream
+
+A program that wants to follow orrery subscribes, and then reads one line for
+each thing that happens. The first line, `snapshot`, has the present state.
+[Contexts](contexts.md) explains contexts and their sequence, and
+[Layout rules](layout.md) the containers windows are arranged in.
+
+```sh
+printf '{"cmd":"subscribe"}\n' | socat -t 999999 - UNIX-CONNECT:"$ORRERY_SOCKET"
+```
+
+(Without `-t`, `socat` quits half a second after its own input ends.) Each line
+is one JSON object. The snapshot is broken up here to fit the page:
+
+```
+{"event":"snapshot","ts":"2026-12-15T16:41:07.312+11:00",
+ "started":"2026-12-15T09:03:10.004+11:00","restored":true,
+ "config_loaded":"2026-12-15T09:03:10.840+11:00",
+ "contexts":[{"id":"c1Bn8r","name":"web","position":1,"role":"sequence"},
+             {"id":"c9Tz4m","name":null,"position":2,"role":"sequence"},
+             {"id":"p7Yq1s","name":null,"position":null,"role":"pinned"}],
+ "windows":[{"id":"w3Kx8d","app_id":"foot","title":"~","contexts":["c1Bn8r"],"attributes":{}}],
+ "current":{"id":"c1Bn8r","name":"web","position":1,"role":"sequence"},
+ "focus":{"window":{"id":"w3Kx8d","app_id":"foot","title":"~","contexts":["c1Bn8r"],"attributes":{}},
+          "context":{"id":"c1Bn8r","name":"web","position":1,"role":"sequence"},
+          "layer":false,"locked":false}}
+{"event":"window_title","ts":"2026-12-15T16:41:19.220+11:00","window":{"id":"w3Kx8d","app_id":"foot","title":"notes.txt","contexts":["c1Bn8r"],"attributes":{}}}
+{"event":"context_switched","ts":"2026-12-15T16:41:25.408+11:00","context":{"id":"c9Tz4m","name":null,"position":2,"role":"sequence"}}
+```
+
+To print the name of the context you are in, each time you switch:
+
+```sh
+printf '{"cmd":"subscribe","events":["context_switched"]}\n' |
+  socat -t 999999 - UNIX-CONNECT:"$ORRERY_SOCKET" |
+  jq --unbuffered -r 'select(.event != "stopping") | (.current // .context).name // "unnamed"'
+```
+
+A bar would also follow `context_renamed`, and compare its context's `id`.
+
+The vocabulary is provisional. Events and fields may be added at any time, so
+ignore any you don't know.
+
+### Subscribing
+
+`cmd` is `subscribe`. `events` is optional: a non-empty array of the names of the
+events you want. `snapshot` and `stopping` are sent whether you name them or not.
+No other key is allowed. There's no `ok` reply: the first line you get is the
+snapshot. During startup it comes once the init file has loaded and the saved state
+is restored.
+
+A subscription that fails gets an error reply, as any request does, and the
+connection closes. The errors are those in the table above, and these:
+
+| `err` | meaning |
+|---|---|
+| `unknown-event` | a name in `events` is no event's |
+| `too-many-subscribers` | there are 16 subscribers already |
+| `malformed` | a key other than `cmd` and `events`; `events` isn't a non-empty array of strings; or `events` was sent with a command that isn't `subscribe` |
+| `not-running` | no WM is running, or orrery is stopping |
+
+If orrery stops while it is dealing with the request, the connection can also
+close without a line.
+
+### The events
+
+Every line has `event`, its name, and `ts`, the local time with its offset, to the
+millisecond. The events of one change share one `ts`. A snapshot's is the time you
+subscribed or, if you subscribed before there was any state to send, the time of
+the first one. `stopping` has the time it was written. Two subscribers can get
+slightly different times for the same change.
+
+| event | sent when | fields |
+|---|---|---|
+| `snapshot` | you subscribe | `started`, `restored`, `config_loaded`, `contexts`, `windows`, `current`, `focus` |
+| `config_loaded` | the init file has loaded again, completely | `config_loaded` |
+| `context_opened` | a context appears | `context` |
+| `context_closed` | a context goes | `context` |
+| `context_renamed` | a context's name changes | `context` |
+| `contexts_reordered` | the contexts of the sequence change places | `contexts`: the ids of every context of the sequence, in order |
+| `window_opened` | a window appears | `window` |
+| `window_closed` | a window goes | `window` |
+| `window_title` | a window's title changes | `window` |
+| `window_changed` | a window's app id or attributes change | `window` |
+| `window_attached` | a window that was already open enters a context | `window`, `context` |
+| `window_detached` | a window that stays open leaves a context | `window`, `context` |
+| `layout_changed` | containers of a context are new, or changed in their rule, its parameters, their children or the children's weights | `context`, `containers`: the new and changed ones |
+| `context_switched` | another context becomes current | `context` |
+| `focus` | the keyboard goes to another window, or any of these fields changes | `window`, `context`, `layer`, `locked` |
+| `stopping` | orrery, or its control socket, stops | none |
+
+A window that opens has no `window_attached`: its `contexts` say where it is. One that
+closes has no `window_detached`. A context that opens has no `layout_changed`. Use
+the `tree` query for the containers of a new context, or of those in the snapshot.
+
+In the snapshot:
+
+| field | value |
+|---|---|
+| `started` | when orrery started, in the form of `ts` |
+| `restored` | true if orrery took up the state saved by an earlier run |
+| `config_loaded` | when the init file last loaded completely; null if it never has |
+| `contexts` | every context: the sequence in order, then the pinned context and the pads |
+| `windows` | every window |
+| `current` | the current context |
+| `focus` | an object with the four fields of a `focus` event |
+
+A **context**. The pinned context's windows stay in view whichever context is
+current, and a pad is shown over it when you ask:
+
+| field | value |
+|---|---|
+| `id` | a string; kept when orrery restarts and restores its state |
+| `name` | null if it has none |
+| `position` | its place in the sequence, from 1; null for the pinned context and the pads, which are outside it |
+| `role` | `sequence`, `pinned` or `pad` |
+
+A **window**:
+
+| field | value |
+|---|---|
+| `id` | a string; kept in the same way |
+| `app_id`, `title` | null if the program gave none |
+| `contexts` | the ids of the contexts that hold it, in the order of the snapshot's `contexts`; an empty array if none does |
+| `attributes` | an object with the window's attributes, each a string or an array of strings |
+
+A **container**, in `layout_changed`, has its `id` and its `rule`, the name of its
+layout rule, such as `tabbed`.
+
+In **`focus`**:
+
+| field | value |
+|---|---|
+| `window` | the window that has the keyboard; null if none does, so null whenever `layer` or `locked` is true |
+| `context` | the context orrery's focus is in, also while `layer` or `locked` is true; null if no context holds the window, or river has announced no seat yet |
+| `layer` | true while a layer surface, such as a launcher, has the keyboard |
+| `locked` | true while the session is locked; `layer` is then false |
+
+The ids are the ones the queries give. To pass one to a command, put `@` before it.
+A context or window that has closed is described as it last was.
+
+### The order
+
+The events of one change come in this order: `config_loaded`, `context_opened`,
+`window_opened`, `context_renamed`, `contexts_reordered`, `window_title`,
+`window_changed`, `window_attached`, `window_detached`, `layout_changed`,
+`window_closed`, `context_closed`, `context_switched`, `focus`. So whatever `focus`
+names has been described by the time it arrives.
+
+orrery keeps one blank context at the end of the sequence. Using it opens the next
+one, and leaving a context blank closes it. These contexts are reported like any
+other, so expect more `context_opened` and `context_closed` than you have names.
+
+### What isn't reported
+
+No event is sent for:
+
+- a window made fullscreen or maximised, or no longer so;
+- a pad shown, hidden or exchanged for another;
+- a context's policy for new windows, and whether you have visited it;
+- a floating window moved, resized or restacked;
+- the order in which windows and contexts were last used, unless the focus or the
+  current context changes.
+
+Two changes are told only in part. A container that goes isn't named, but the one it
+was in is, as its children changed. When a context opens or closes, the new
+positions of the others aren't sent: if you show positions, count again.
+
+### How a stream ends
+
+Whatever ended the stream, connect again and start from the new snapshot. A client
+that keeps up misses nothing between the lines it reads. When a stream ends, the
+last line can be cut short.
+
+| what happened | the last line |
+|---|---|
+| orrery is stopping | `stopping`, if you read everything before it within about 2 s; else none |
+| you took more than 1 s to accept a line | none |
+| you fell 1024 changes behind | none |
+| orrery failed to work out an event or its line; river's log says so | none |
+
+Changes made while orrery is stopping may not be sent. If you stop reading, you are
+dropped. If you read slowly but steadily, you can still fall behind, or miss
+`stopping`.
+
+Three streams have no snapshot. If orrery stops before it has any state to send,
+`stopping` is the only line. If restoring the saved state was interrupted, orrery
+sends nothing until `stopping`. And if 1024 changes are waiting before the first line
+is written, the connection closes without one.
+
+You may close your sending side after the request, as `socat` does in the examples.
+Anything you send after the request is ignored, but the connection then ends in a
+reset, not in an end of file.
+
+### Known limits
+
+About the keyboard, `focus` can be late or wrong in these cases. The first two pass by
+themselves. The others last, unless it says otherwise, until orrery next gives a window
+the keyboard, as when you focus another one.
+
+- **At a lock it is late.** river takes the keyboard from the window at once, and
+  tells orrery only when the lock screen, or a blank, is on every output. Until then
+  `focus` can name a window, with `locked` false.
+- **After a launcher or other layer surface,** `layer` can stay true until the next
+  update when orrery gives the keyboard back to a window. That update follows at once.
+- **After an unlock** `focus` names orrery's focused window. river gives it the
+  keyboard only if orrery asked for that during the lock.
+- **A layer surface that was open before orrery started** isn't reported. `focus`
+  names a window, though the surface can have the keyboard. If the surface takes the
+  keyboard exclusively, this lasts until it closes.
+- **When a second layer surface opens and closes at once while a first has the
+  keyboard,** river reports that no surface has it. `focus` then names no window, with
+  `layer` false, though the first still has the keyboard. This needs surfaces that
+  don't take the keyboard exclusively.
+- **In an empty context** `focus` can still name a window of another context. This is
+  rare: it needs a switch there just after a layer surface closed, for one. The
+  window does still have the keyboard. `context` is then another context that holds
+  the window, or null if none does.
+
+And about subscribers:
+
+- orrery notices that a client has gone only when it next writes to it. Until then the
+  client keeps its place among the 16. One that asked only for rare events can keep it
+  for long.
+- If you stop the WM from the REPL and start another under the same socket, a
+  subscriber stays with the old one. It gets no more than `stopping`, when the socket
+  stops. Connect again.
 
 ## Adding your own commands
 
