@@ -1,0 +1,208 @@
+id    = 212
+slug  = "sl-035-phase-02-the-drag-rules"
+title = "SL-035 PHASE-02: the drag rules"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The diff 28814c98 to b425819e, src and t, by one pi judgement run; every clause of EX-1 to EX-7 and VT-1 to VT-5 by another; 17 negative controls."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-035"
+phase = "PHASE-02"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "No test tells a change of layers from a change of cells"
+detail = "display-as-rendered-p compares (cell . layer) pairs, but its one stale display reversed the list, which a comparison of cells catches too. From the diff review and the oracle."
+disposition = "fix-now"
+response = "The stale display now lacks one layer of a cell that was drawn. Control 16, which compares cells, fails it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The stale display now lacks one layer of a cell that was drawn. Control 16, which compares cells, fails it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "A maximised float under another float tier has no row"
+detail = "Every row of zoomed-float-drawn-p with a maximised float has it topmost, so the table does not tell a reader of the last tier alone; only WM tests do."
+disposition = "fix-now"
+response = "A row with an ordinary pin above a maximised float. Control 13 fails it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A row with an ordinary pin above a maximised float. Control 13 fails it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "nit"
+title = "drag-target-window in t/drag-headless.lisp says the wrong thing"
+detail = "It calls drag-target with no tiers above, which now answers the tile under a float, not the window the drag is over."
+disposition = "fix-now"
+response = "The docstring says which tile it answers. Its one test has no float."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The docstring says which tile it answers. Its one test has no float."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "same-tiles-p selects the tiles its own way"
+detail = "It removed the floating entries itself, where drag-target uses layer-plan."
+disposition = "fix-now"
+response = "Both use layer-plan, declared ahead in plan.lisp as the chrome readers are."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Both use layer-plan, declared ahead in plan.lisp as the chrome readers are."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "Four row-by-row WM tests came out twice as long as needed"
+detail = "The drafts repeated the grab, the step and the op_end check in each test."
+disposition = "fix-now"
+response = "Folded over two helpers, drag-after and focuses, before commit."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Folded over two helpers, drag-after and focuses, before commit."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "zoomed-float-drawn-p and drawn-tiers read two fullscreen windows differently"
+detail = "One takes the topmost, the other stops at the lowest."
+disposition = "tolerated"
+response = "Design section 3 gives both and why: drawn-tiers decides whose chrome is drawn, and stops at the lowest. A fullscreen window has no chrome of its own, so nothing is lost."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Design section 3 gives both and why: drawn-tiers decides whose chrome is drawn, and stops at the lowest. A fullscreen window has no chrome of its own, so nothing is lost."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "A fullscreen float hides the tiles of the stored plan"
+detail = "show-zoom marks them not visible, so same-tiles-p ends a swap without zoomed-float-drawn-p. The test of a fullscreen float under a swap passes without the rule."
+disposition = "tolerated"
+response = "Same outcome as the design's. The resize rows and the maximised rows need the rule, and control 14 fails there."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Same outcome as the design's. The resize rows and the maximised rows need the rule, and control 14 fails there."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "Nothing but grep shows that settle-drags alone asks zoomed-float-drawn-p"
+detail = "EX-6 says nothing else asks it."
+disposition = "tolerated"
+response = "VA-1 makes this a check by reading: one caller. PHASE-03 has the test of its reason, the stale plan of a pad shown in the same batch."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "VA-1 makes this a check by reading: one caller. PHASE-03 has the test of its reason, the stale plan of a pad shown in the same batch."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

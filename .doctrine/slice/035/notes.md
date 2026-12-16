@@ -277,6 +277,54 @@ For the phases that follow:
 - `docs/control-socket.md` § What isn't reported does not name the flag yet; PHASE-04/EX-6 owns that.
 - **CHR-042:** the file's key is `:floats-shown`, after `:visited`, T in every context of a migrated file; the header says 6.
 
+### PHASE-02 (charter B, 2026-12-16)
+
+Four commits for the sketch's four steps, `6dbd51ea`, `71101ccc`, `1e9ee4d0`, `b425819e`, and one of repairs, `d3cc4d04`. Gate
+18380, lint 0; integration 1203. RV-212: eight findings, five fixed, three tolerated. No test contradicted the design.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| 1, the rename to layers | sub-orchestrator | | smaller than a brief |
+| red, what a swap compares and targets | pi `implement` | $0.06 | right; kept as written |
+| red, what a drag's liveness compares | pi `implement` | $0.05 | right; the WM test and two tables folded by hand |
+| red, the zoom | pi `implement` | $0.11 | right; five WM tests folded over `drag-after` and `focuses` |
+| green, three times | sub-orchestrator | | each green at the first run |
+| oracle per clause | pi `judgement` | $0.06 | all met; noted that no test told layers from cells |
+| review of the diff | pi `judgement` | $0.13 | the same gap, a missing row, a stale docstring, a copied reading of the tiles; no wrong order of events found |
+
+Controls, 17, each caught, restored and compared; the source identical afterwards:
+
+| broken | caught by |
+|---|---|
+| the whole history compared; the history filtered by "is a float" | `a-tile-drag-outlives-a-history-that-differs-by-floats` (the second by its window of neither layer) |
+| only the head compared; the history not compared | `a-drag-ends-when-a-tile-enters-or-leaves-its-history` |
+| `:owned` ignored | `a-drag-ends-when-its-cell-no-longer-owns-the-window` |
+| `drag-live-in-p` passes the windows held, not owned | `a-floats-drag-ends-when-a-tier-above-takes-the-float` |
+| the floating input not compared | `a-drag-ends-when-a-float-is-added-removed-or-moved` and three WM tests |
+| the camera compared for a resize; ignored for a swap | `a-moved-camera-ends-a-swap-and-leaves-a-resize-live` |
+| `drag-target` over the whole plan | `a-swap-targets-the-tile-under-a-float-of-its-own-plan` |
+| `same-tiles-p` over every entry; not asked by a running swap | `a-float-does-not-change-the-tiles-of-a-plan`; `a-tiles-own-zoom-ends-a-swap-and-leaves-a-resize` |
+| `zoomed-float-drawn-p` through `drawn-tiers`; reading the last tier only | `zoomed-float-drawn-p-answers-for-each-display` |
+| `settle-drags` not asking; ending every kind | `a-zoomed-float-drawn-over-the-tiles-ends-a-tile-drag` and the one without the focus; `a-zoomed-float-leaves-a-floats-drag-running` |
+| the cells compared, not the layers | `a-drag-starts-only-when-every-tier-it-looks-through-is-as-render-drew-it` |
+
+For the phases that follow:
+
+- `shown-layers` reads `cell-layers`, and so do `display-tiers` and `owned-windows` (through `cell-tiers`). PHASE-03's filter in
+  `cell-layers` reaches all of them, and the drags' `:owned`, with no change here.
+- `drag-after` and `focuses` in `t/drag-session.lisp` give a drag and one sequence of work, and answer `:running` or `:ended`.
+  PHASE-03/EX-6's pairs fit them.
+- A tile in the primary seat's history ends its drag by the history when a tier above takes it. To see `:owned` alone, drag a
+  float, or a tile from a second seat that the primary seat never focused.
+- A fullscreen float marks the tiles of the stored plan not visible, so it ends a swap without `zoomed-float-drawn-p`. A
+  maximised one does not; test the rule with that.
+- Tests rewritten: `a-swap-drag-has-no-target-over-a-float-with-a-tile-beneath-or-not` and
+  `the-tiles-of-a-plan-change-when-a-float-is-added-or-its-rect-changes` are replaced by the two named above; the last two
+  checks of `drag-target-with-no-higher-tier-answers-what-it-answers-alone` now answer the tile;
+  `render-records-the-shown-cells` became `render-records-the-layers-it-drew`.
+- CHR-044's `40d1aff7` (the headless fixture) landed between this phase's commits, from another session. It shares no file
+  with it, but the recorded delta (`28814c98` to `d3cc4d04`) holds it, and audit's conformance will show its three files.
+
 ## Autonomy log
 
 One line per decision: phase, what, why, tier (decided / deferred / escalated).
@@ -289,10 +337,14 @@ One line per decision: phase, what, why, tier (decided / deferred / escalated).
   the nameless pad; its reason, hidden as an overlay, holds for this one, and the path is the same. Decided.
 - PHASE-01: `docs/session.md` gained the format 6 sentence, though the design's list of files omits it. Decided.
 - PHASE-01: the previous-format test of the saver moved from 4 to 5; format 4 has no test of its own. Decided.
+- PHASE-02: the green of each step written here, not by pi: each is smaller than its brief, and the tests came from pi. Decided.
+- PHASE-02: three WM tests beyond VT-4: a pin zoomed without the focus, a float's drag under a zoomed float, and a tile's own
+  zoom. EX-6 names each and no test covered it. A fourth shows `drag-live-in-p` passing the owned windows. Decided.
+- PHASE-02: a fifth commit for the review's repairs. Decided.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · PHASE-01 completed · the commit that carries this
+fresh-as-of: 2026-12-16 · PHASE-02 completed · the commit that carries this
 
 ### Produced
 - SL-035 — design drafted and repaired four times; ordered after SL-034.
@@ -300,6 +352,7 @@ fresh-as-of: 2026-12-16 · PHASE-01 completed · the commit that carries this
 - RV-206 — the design review, 19 findings, all verified, concluded.
 - CHR-027, CHR-028 — each gained a task, from the user's remark on WM tests.
 - RV-211 — PHASE-01's review, nine findings, concluded.
+- RV-212 — PHASE-02's review, eight findings, concluded.
 - RV-209, RV-210 — the plan reviews, 20 findings, all verified.
 - IMP-155 — started; this slice completes it. IMP-019 — gained a third trigger.
 
@@ -308,4 +361,4 @@ fresh-as-of: 2026-12-16 · PHASE-01 completed · the commit that carries this
 
 ### Open
 - CHR-042 — migrate the live restart file before reloading.
-- Next: charter B, PHASE-02.
+- Next: charter C, PHASE-03.
