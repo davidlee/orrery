@@ -64,8 +64,9 @@ lock next finds the thread waiting. No other thread may wait on WAITABLE."
          thread)))))
 
 (defmacro with-clock ((clock variable &optional (initial 0)) &body body)
-  "Run BODY with CLOCK, the name of a clock, CLOCK-INSTANT or MOTION-INSTANT,
-answering the lexical VARIABLE, which starts as INITIAL and which BODY may setf."
+  "Run BODY with CLOCK, the name of a clock, answering the lexical VARIABLE, which
+starts as INITIAL and which BODY may setf: (with-clock (motion-instant now 1000) ...),
+or the same with clock-instant."
   `(let ((,variable ,initial))
      (call-with-definitions
       (list (cons ',clock (lambda () ,variable)))
