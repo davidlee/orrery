@@ -341,7 +341,7 @@ and what was reported, as two values."
 
 (test a-subscriber-from-before-the-first-publish
   "A held WM gives a subscriber the snapshot of the first publish, at its time."
-  (with-clock (clock 1796629000000)
+  (with-clock (clock-instant clock 1796629000000)
     (with-saved-wm (wm a b calls :held-p t)
       (with-running-wm (wm)
         (with-control-socket (server :table (fine-table))
@@ -357,7 +357,7 @@ and what was reported, as two values."
 
 (test a-later-subscriber-has-a-later-ts
   "A later subscriber's snapshot has its own later time, with no change between."
-  (with-clock (clock 1796629000000)
+  (with-clock (clock-instant clock 1796629000000)
     (with-saved-wm (wm a b calls)
       (with-running-wm (wm)
         (with-control-socket (server :table (fine-table))
@@ -430,7 +430,7 @@ and what was reported, as two values."
 (test a-state-subscriber-queues-each-change
   "It queues (nil, the state) at once, or at the first publish, then (old, new),
 each with the time of the put."
-  (with-clock (clock 1)
+  (with-clock (clock-instant clock 1)
     (with-saved-wm (wm a b calls)
       (let ((early (make-change-queue 10))
             (late (make-change-queue 10)))

@@ -1182,6 +1182,18 @@ fact the row names. Then a complete sequence leaves the :COMPLETE fact."
       (is (<= before instant after)
           "~S is not between ~S and ~S" instant before after))))
 
+(test motion-instant-is-exact-milliseconds-of-the-monotonic-clock
+  (flet ((nanoseconds ()
+           (multiple-value-bind (seconds nanoseconds)
+               (sb-unix:clock-gettime sb-unix:clock-monotonic)
+             (+ (* 1000000000 seconds) nanoseconds))))
+    (let* ((before (nanoseconds))
+           (instant (motion-instant))
+           (after (nanoseconds)))
+      (is (<= before (* 1000000 instant) after)
+          "~S is not between ~S and ~S" instant before after)
+      (is (typep instant 'rational) "~S was rounded" instant))))
+
 (test the-run-fact-holds-started-restored-and-config-loaded
   (with-manage-config
     (let ((before (clock-instant)))

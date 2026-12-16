@@ -100,6 +100,14 @@ SB-EXT:GET-TIME-OF-DAY."
   (multiple-value-bind (seconds microseconds) (sb-ext:get-time-of-day)
     (+ (* seconds 1000) (floor microseconds 1000))))
 
+(defun motion-instant ()
+  "The current time on the clock slides and ticks run by: milliseconds, exact,
+from the monotonic clock, which setting the time does not move. Only the
+difference of two has a meaning."
+  (multiple-value-bind (seconds nanoseconds)
+      (sb-unix:clock-gettime sb-unix:clock-monotonic)
+    (+ (* seconds 1000) (/ nanoseconds 1000000))))
+
 (defclass wm ()
   ((display :initarg :display :reader wm-display)
    (display-name :initarg :display-name :reader wm-display-name)

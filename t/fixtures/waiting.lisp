@@ -63,12 +63,12 @@ lock next finds the thread waiting. No other thread may wait on WAITABLE."
            (error "The thread never waited; it answered ~S." (result-of thread)))
          thread)))))
 
-(defmacro with-clock ((variable &optional (initial 0)) &body body)
-  "Run BODY with ORRERY.WM:CLOCK-INSTANT answering the lexical VARIABLE, which
-starts as INITIAL and which BODY may setf."
+(defmacro with-clock ((clock variable &optional (initial 0)) &body body)
+  "Run BODY with CLOCK, the name of a clock, CLOCK-INSTANT or MOTION-INSTANT,
+answering the lexical VARIABLE, which starts as INITIAL and which BODY may setf."
   `(let ((,variable ,initial))
      (call-with-definitions
-      (list (cons 'orrery.wm:clock-instant (lambda () ,variable)))
+      (list (cons ',clock (lambda () ,variable)))
       (lambda () ,@body))))
 
 (defmacro with-steps-before ((&rest steps) &body body)

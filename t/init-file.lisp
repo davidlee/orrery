@@ -61,7 +61,7 @@ sequence that runs it."
 (test a-complete-load-sets-its-time
   (call-with-init-file "(setf orrery/tests::*init-file-mark* :loaded)"
     (lambda (path)
-      (with-clock (now 1000)
+      (with-clock (clock-instant now 1000)
         (with-saved-wm (wm a b calls)
           (loop for (which loaded) in '(("first" 2000) ("second" 4000))
                 do (setf now loaded)
@@ -82,7 +82,7 @@ sequence that runs it."
                              (error \"a broken init file\")
                              (setf orrery/tests::*init-file-mark* :after)"
         (lambda (bad)
-          (with-clock (now 1000)
+          (with-clock (clock-instant now 1000)
             (with-saved-wm (wm a b calls)
               (setf now 2000)
               (load-recorded wm good)
@@ -162,7 +162,7 @@ sequence that runs it."
   (call-with-init-file "(setf orrery/tests::*init-file-mark* :loaded)"
     (lambda (path)
       (loop for pre-manage in '(nil t)
-            do (with-clock (now 1000)
+            do (with-clock (clock-instant now 1000)
                  (with-saved-wm (wm a b calls :held-p t)
                    (let ((how (if pre-manage "with a manage" "without a manage")))
                      (setf now 2000)
