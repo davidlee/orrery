@@ -354,7 +354,7 @@ The fault in the ticker is an error from `next-tick`, the one in `start` an erro
 | EX-2, VA-1 | met. VA-1's reading found `slide-params` used by two files and defined in a test file; it moved. No test reads the user's config, and only the tests about the defaults read a default |
 | EX-3 | met, on `be45490b`. A later change of source needs the three runs again |
 | EX-5, VA-2 | met: the list below |
-| EX-4, VH-1 | **open** in part: the look and the defaults accepted by the user, 2026-12-17 (step 10); steps 3 to 8 not reported |
+| EX-4, VH-1 | **open** in part: the look and the defaults accepted by the user, 2026-12-17 (step 10); the user has worked through the table to step 5, with no fault reported; the rest of 6, 7 and 8 are left |
 
 ## For the user: VH-1, the live check
 
@@ -381,8 +381,8 @@ A setting applies from the next scroll and stays with that context's strip, over
 | 2 | restart orrery: Super+Ctrl+Shift+r, or `(orrery:stop)` in the REPL | come back within seconds, with the windows where they were; the state file's format is as it was. Do not reload the code into the running image | |
 | 3 | make a strip if there is none (Super+Shift+s); move the focus with Super+Left and Super+Right until the strip scrolls | slide to its place in 180 ms, quickly at first, then more slowly; then lie still | |
 | 4 | hold Super and press Right several times, quickly | stay smooth: each slide goes on from where the strip is, with no jump back | |
-| 5 | `(motion :duration 3000)`, float a window (Super+l), scroll the strip, and drag the float with Super and the left button meanwhile | keep the strip sliding beneath the float, before, during and after the drag | |
-| 6 | still at 3000: in mid-slide press a tile with Super and the left button, and move the pointer | focus the tile under the pointer and not drag it; once the strip lies still, the same press drags | |
+| 5 | `(motion :duration 3000)`, float a window (Super+l), scroll the strip, and drag the float with Super and the left button meanwhile | keep the strip sliding beneath the float, before, during and after the drag | the float drag works, 2026-12-17 |
+| 6 | still at 3000: in mid-slide press a tile with Super and the left button, and move the pointer | focus the tile under the pointer and not drag it; once the strip lies still, the same press drags | in part, 2026-12-17: a tile drag is ignored in mid-slide, as DEC-339 says; the focus, and the drag at rest, not reported |
 | 7 | `(motion :duration 0)`, then scroll | jump, as before this slice | |
 | 8 | `(motion :duration 180)`, then scroll; change to another context and back | slide again; the change of context does not slide | |
 | 9 | try others: `(motion :duration 250)`, `(motion :easing :linear)`, `(motion :duration 120 :easing :cubic-out)` | follow the new values from the next scroll | |
@@ -462,7 +462,7 @@ fresh-as-of: 2026-12-17 · PHASE-01 to PHASE-05 completed; PHASE-06 in progress,
 - `just perturb` and the integration suite need a short TMPDIR: control sockets lie below it, and under one of 60 characters four workers hung
 
 ### Open
-- EX-4 and VH-1 — the look is accepted; what is left is the user's word on steps 3 to 8 of the table above
+- EX-4 and VH-1 — the look is accepted; what is left is the rest of step 6, and steps 7 and 8, of the table above
 - IMP-175 — the camera follows the selection in selection mode; asked for at the live check
 - ISS-049 — open; the user's ruling is awaited
 - What reconcile owes: the list above
