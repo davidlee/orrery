@@ -25,18 +25,16 @@ Two accepted decisions shape it:
   from the shown tier list and its windows are hidden by the plan rule
   (DEC-094); threading visibility into `placement-visible-p` was the rejected
   alternative. IMP-127's sketch predates DEC-281 and asks for a third outcome on
-  `placement-visible-p`. The design must settle whether the tier-list lever
-  reaches own floats too (the presented cell stays, so the tier is omitted
-  without its cell) or whether a placement state is needed.
+  `placement-visible-p`. Settled: the tier is omitted for own floats and pins too,
+  and the presented and pinned cells stay shown (DEC-315).
 - **DEC-254**: every visible tier draws its floats; a hidden tier is the absence
   of a tier, not suppression by another.
 
 ## Scope & Objectives
 
 1. **A flag per tier, saved**: the current context's own floats, the pinned
-   context, the pad (`wm-pad-shown-p` exists). Whether the own-floats flag
-   belongs to the context or to the cell is not forced (DEC-093 until IMP-004).
-   Settled: each context owns the flag of its own floats (DEC-317).
+   context, the pad (`wm-pad-shown-p` exists). Each context owns the
+   flag of its own floats (DEC-317).
 2. **Primitives**: a tier vocabulary, a visibility predicate and a setter per
    DEC-243, with the toggle as sugar. Who writes: pin sets the pinned flag; send
    to a pad does not set the pad's; `show-pad` sets the pad's (the existing rule
@@ -44,9 +42,10 @@ Two accepted decisions shape it:
    tested, completing IMP-155; `pin` shows the pinned layer (DEC-318).
 3. **Hiding in the display**: a hidden tier is not drawn, not hit, not in the
    raise order, not a drag target, and draws no selection outline; a window held
-   only by a hidden tier is neither owned nor shown, and is neither an orphan nor
-   reachable by a command that draws it. REQ-038 keeps the entry in the cell's
-   stored plan.
+   only by a hidden tier is neither owned nor shown, and is not an orphan.
+   Focusing it by name shows its tier first, except a pad's, which is refused
+   (DEC-322). A drag of one of its windows ends (DEC-321). REQ-038 keeps the
+   entry in the cell's stored plan.
 4. **Focus**: a hidden tier holds none. Hiding the tier that holds a seat's
    focus falls back by the drawn rule — within the context, or to its focused
    tile — the class of a pad closing (RSK-001).
@@ -69,7 +68,7 @@ Two accepted decisions shape it:
 - The other overlay command setters (`IMP-129`).
 - Event-stream reporting of show and hide (`IMP-159`).
 - Telling the three float groups apart on screen (`QUE-016`, `IMP-150`).
-- Several outputs: the flag is display-global until `IMP-004`.
+- Several outputs: no flag is kept per output until `IMP-004`.
 - Zoom above the tiers (`IMP-128`).
 - Key bindings in `src/`.
 - Migrating the live restart-state file in `src` (a chore, CHR-041 precedent).

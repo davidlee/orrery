@@ -75,7 +75,7 @@ See `inq-1` … `inq-6`; all blocking, awaiting user review.
 
 inq-1 and inq-2: DEC-315. inq-3: DEC-317. inq-4: DEC-318. inq-6: DEC-320.
 inq-5: DEC-321. inq-7 (added on resuming): DEC-319. inq-8 (added in the check
-before sufficiency) is open.
+before sufficiency): DEC-322.
 
 - inq-8, from reading the code: `focus-window` finds no shown cell for a window
   in a hidden tier, switches to a context that holds it, and then `user-focus`

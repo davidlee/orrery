@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 322
+slug = "focusing-a-window-in-a-hidden-tier-shows-the-tier-except-a-pads"
+title = "Focusing a window in a hidden tier shows the tier, except a pad's"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-035 inq-8: without a rule, FOCUS-WINDOW on a window that only a hidden tier holds would switch to a context holding it and then do nothing, with no message."
+choice = "Show the tier, then focus the window, for a context's own floats and for pins. A window only a hidden pad holds stays refused with a message."
+alternatives = ["refuse with a message: the tier stays hidden, but raise-or-run keys stop working for its windows"]
+rationale = "The user asked for that window, so they get it, as when they float one (DEC-319). Summoning a pad stays the user's own act."
+consequences = ["the tier's other floats come back with the window", "for a window in another context, that context becomes current and its floats are shown"]
+decided_by = "user"
+decided_on = "2026-12-16"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-035"

@@ -1,0 +1,1 @@
+SL-035 inq-8. FOCUS-WINDOW, and RAISE-OR-RUN through it, shows the tier that holds the window and then focuses it: two separate primitives, as in DEC-319. A window only a hidden pad holds is refused, as before.
