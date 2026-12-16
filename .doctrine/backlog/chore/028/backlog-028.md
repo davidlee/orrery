@@ -175,7 +175,7 @@ Two conditions on the code:
 All 1203 checks passed in every run.
 
 Seen on the way: the generated `wl-callback-destroy` calls an undefined
-`destroy-proxy` in the generator's package. `wayland-destroy` works. Not filed.
+`destroy-proxy` in the generator's package. `wayland-destroy` works. Filed as ISS-047.
 
 ## Settled for the standard (user, 2026-12-16)
 
@@ -195,7 +195,31 @@ Seen on the way: the generated `wl-callback-destroy` calls an undefined
    does, and check only that it was not too early (an upper limit is a generous
    guard against a hang); a short sleep may play a slow participant. Anything
    else needs a stated reason.
+4. Level `default`. The idle proof is built now; the other sleeps are IMP-173.
 
 Also asked for: test with river, end to end, only what pure functions or unit
 tests cannot show. Test plans heavy on end-to-end tests have given no reason
-for them.
+for them. This is a standard of
+its own, STD-005, also at `default`. The standard on timed waits is STD-004.
+
+## Idle proof built (2026-12-16)
+
+`call-in-wm-settled` (t/headless.lisp) uses the event above; `await-idle-after`
+replaces `await-manage-quiet`, and `*manage-quiet*` is gone. Two new tests in
+t/arrangement.lisp cover it: it outlasts a chain of owed sequences (a version
+with one sync, or none, fails), and it adds no sequence.
+
+- Integration: 10.7-10.8 s in eight runs, was 16 s; 17.0-19.4 s in eight runs
+  with two busy loops for each core. 185 tests, 1207 checks, all green. `just
+  gate` and `just perturb` pass.
+- `chrome-failures-are-contained` had a race of its own, which the quiet spell
+  did not prevent: 7 of 40 runs failed under load on the old code. `in-wm`, used
+  only to read the live keys, asked for a render that could come before the next
+  fault was armed. Repaired: 0 of 60.
+- Not explained: `session-script-exits-when-river-dies` failed once ("orrery
+  outlived river by 20 seconds") while the host was heavily loaded. It does not
+  use the idle proof. 0 of 15 under load since, on the old code and the new.
+
+Trap: `in-wm` returns before its sequence has rendered. A test that reads
+through it and then depends on there being no render must use `in-wm-settled`, or
+read in a sequence it needs anyway.

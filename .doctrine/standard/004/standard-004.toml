@@ -1,0 +1,20 @@
+schema = "doctrine.standard"
+version = 1
+
+id = 4
+slug = "tests-wait-for-events"
+title = "Tests wait for an event, not for a guessed time"
+status = "draft"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[relationships]
+# `supersedes` stays typed — author with `doctrine supersede STD-NNN <previous>`.
+# `related` edges are uniform `[[relation]]` rows — author with `doctrine link STD-NNN related <target>`.
+supersedes    = []
+superseded_by = []   # reverse link is derived
+
+[[relation]]
+label = "related"
+target = "STD-005"
