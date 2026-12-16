@@ -16,7 +16,7 @@ ref   = "SL-037"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "verified"
 severity = "major"
 title = "Releasing a tile drag starts a slide, and after a swap drop the strip jumps the wrong way first"
 detail = """
@@ -38,9 +38,27 @@ Conflict: DEC-334 says changes during a drag snap and nothing deferred resumes. 
 
 A lead, not a decision: the seat's slot still holds :ending at that render (clear-ended-drags empties it when the next manage begins). :ending does not say which kind of drag ended, so testing it alone would also stop a slide when a float drag ends.
 """
+disposition = "fix-now"
+route = "review"
+response = """
+The user ruled that a scroll caused by releasing a tile drag is drawn at rest, for swap and resize; recorded as an amendment to DEC-339. Sec-4 now keeps no drawn strips while a tile drag runs, so the first render after the release has nothing to ease from. It needs no new state and does not read the ending slot, so the end of a float drag does not stop a slide. Sec-4 (code, table, state diagram, Drags), sec-5 and the sec-8 drag test are changed. Run in the prototype: the swap drop and the resize release both draw at offset 0, and the next focus scroll eases.
+"""
 
 [[finding.turn]]
 act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+The user ruled that a scroll caused by releasing a tile drag is drawn at rest, for swap and resize; recorded as an amendment to DEC-339. Sec-4 now keeps no drawn strips while a tile drag runs, so the first render after the release has nothing to ease from. It needs no new state and does not read the ending slot, so the end of a float drag does not stop a slide. Sec-4 (code, table, state diagram, Drags), sec-5 and the sec-8 drag test are changed. Run in the prototype: the swap drop and the resize release both draw at offset 0, and the next focus scroll eases.
+"""
+
+[[finding.turn]]
+act = "verify"
 role = "raiser"
 
 [[finding]]
@@ -66,7 +84,7 @@ role = "raiser"
 
 [[finding]]
 id = "F-3"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "The one chrome redraw sec-4 describes cannot happen"
 detail = """
@@ -74,14 +92,32 @@ Section: sec-4, "What each frame sends": "One case does redraw: while a float ha
 
 tier-chrome (src/wm/wm.lisp) asks for chrome one tier at a time. The tiled tier's plan comes from layer-plan :tiled (src/model/display.lisp), which holds no float. tier-focus answers NIL for a tier that does not hold the focused window. So ring-strips (src/model/chrome.lisp) has no focus box to cut around when a float is focused. The paragraph should say only that a shift moves chrome surfaces and redraws none. As written, it invites a test for something that does not exist.
 """
+disposition = "fix-now"
+route = "refresh"
+response = """
+The code is right and the design was wrong. Sec-4 now says a shift redraws nothing, because each tier's chrome is worked out from that tier's plan alone. No other section or listed test repeated the claim.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = """
+The code is right and the design was wrong. Sec-4 now says a shift redraws nothing, because each tier's chrome is worked out from that tier's plan alone. No other section or listed test repeated the claim.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-4"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "The test list leaves four wrong implementations undetected"
 detail = """
@@ -97,14 +133,32 @@ Two more could mislead:
 5. "The stored plan, the camera and the tree query answer the same during a slide as after it" also passes when no slide is running. It must first assert an offset other than 0.
 6. The headless test says that after the strip settles "no more manage sequences arrive". Sec-6 allows one late request, and river keeps a request that arrives during a sequence and runs it afterwards. The test must allow that one, or a slow machine will fail it. None was seen in 12 slides on a headless river (research/raw/rv213-ticker.lisp).
 """
+disposition = "fix-now"
+route = "review"
+response = """
+Sec-8 now lists: a duration of 0 starts no slide; a pure case where focus and column order change together; resize as well as swap presses, pure and on the WM; a ticker test that bounds the number of requests in a given time; an offset checked not to be 0 in the test of the stored plan; and a headless test that allows the one late request.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Sec-8 now lists: a duration of 0 starts no slide; a pure case where focus and column order change together; resize as well as swap presses, pure and on the WM; a ticker test that bounds the number of requests in a given time; an offset checked not to be 0 in the test of the stored plan; and a headless test that allows the one late request.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-5"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "Sec-8 rests on a survey by reading; the suites have now been run"
 detail = """
@@ -114,14 +168,32 @@ With a prototype of the whole design over commit 615f3c89, animation on by defau
 
 The code-impact table leaves out test support, though the text changes with-clock, in t/fixtures/waiting.lisp, which today rebinds only clock-instant.
 """
+disposition = "fix-now"
+route = "refresh"
+response = """
+Sec-8 states the suite results in place of the survey, and the impact table lists t/fixtures/waiting.lisp.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = """
+Sec-8 states the suite results in place of the survey, and the impact table lists t/fixtures/waiting.lisp.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-6"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "The docstring of cell-frame-plan is untrue between arrange and render"
 detail = """
@@ -129,9 +201,27 @@ Section: sec-3: "CELL's target plan as the last render drew it."
 
 arrange stores the new target plan and then reads wm-tiers. Until the next render, cell-frame-plan joins the new plan to the offset of the old one, a picture that was never drawn. Sec-3 says so two paragraphs later and no reader is affected, but the docstring is what stays in the code. "CELL's target plan shifted by the offset its strip was last drawn at" is true at all times.
 """
+disposition = "fix-now"
+route = "refresh"
+response = """
+The docstring in sec-3 now reads: CELL's target plan shifted by the offset its strip was last drawn at.
+"""
 
 [[finding.turn]]
 act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = """
+The docstring in sec-3 now reads: CELL's target plan shifted by the offset its strip was last drawn at.
+"""
+
+[[finding.turn]]
+act = "verify"
 role = "raiser"
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.

@@ -6,3 +6,7 @@ inq-8 for SL-037: what a drag press does while the strip is moving, and which dr
 - A press on a partly visible tile of a strip at rest behaves as before this slice: it focuses, the strip scrolls at once, and the drag starts. Its accidental swap is ISS-046.
 
 Evidence (model code, 2026-12-16): half-width columns a b e, focus moved from a to e. A swap press at x 700 on the first frame grabs b; after the snap the pointer is over e, and a release without moving swaps b and e.
+
+
+
+Amended 2026-12-16 (user, on F-1 of RV-213, "yeah"): a scroll caused by releasing a tile drag is drawn at rest too, for a swap and for a resize. It covers the exchange a swap drop makes and a last resize step that arrives with the release. Evidence: a swap drop of b onto a partly visible c first drew the strip with b back where it was picked up, so the other columns jumped 400 px left and slid 184 px back.

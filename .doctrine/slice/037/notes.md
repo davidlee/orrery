@@ -32,12 +32,9 @@ Drafter's choices, not covered by the user's decisions:
   rounds to 0, a little before its duration is over.
 - sec-6: the ticker's first request goes out at once, at the cost of one nearly
   motionless frame per slide.
-- sec-4: a scroll caused by a tile drag's last step eases when the release comes
-  in the same manage sequence. An exception to DEC-334 that the user has been
-  told of and has not ruled on.
 - sec-6: the saver and the subscribers move to a shared `make-reporting-thread`.
 
-The WM half has now been run, as a throwaway patch over 615f3c89
+The WM half has now been run, with the repair of RV-213's F-1 in it, as a throwaway patch over 615f3c89
 (`research/raw/rv213-prototype.patch`, gitignored): `advance-strips`, the drag
 refusal, the ticker and its closing. Both suites passed with the slide on by
 default. On a headless river 12 slides ticked every 16 to 17 ms, rested at about
@@ -63,8 +60,8 @@ fresh-as-of: 2026-12-16 · reviewing · bbaec150
 - CHR-043 — what the wake sources cost and how even they are
 
 ### Open
-- RV-213 — two pi reviews done, six findings open; F-1 (a drag's release) and F-2
-  (a far reorder) need the user's ruling
+- RV-213 — two pi reviews done, six findings, five repaired and verified; F-2 (a far
+  reorder) needs the user's ruling
 - DEC-327, DEC-329, DEC-330, DEC-332, DEC-334 — the first five answers, each
   with amendment notes
 - DEC-337, DEC-338, DEC-339, DEC-340, DEC-341, DEC-342 — the answers that amend
