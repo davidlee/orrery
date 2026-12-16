@@ -525,7 +525,7 @@ tile in PLAN."
 
 (defun swap-target-at (plan point &optional (grabbed 'a))
   "DRAG-TARGET of a swap drag of GRABBED in PLAN whose pointer is at POINT."
-  (drag-target (make-drag :kind :swap :window grabbed :start point :plan plan)))
+  (drag-target (make-drag :kind :swap :window grabbed :start point :plan plan) plan))
 
 (test a-point-over-a-float-that-lies-over-a-tile-hits-the-float
   (let ((plan (plan-with-float)))
@@ -569,8 +569,19 @@ tile in PLAN."
     (is (eq 'b (swap-target-at plan '(11 . 4))) "beside the float")
     (is (eq 'b (swap-target-at plan '(14 . 4))) "over the float, b beneath")
     (is (null (swap-target-at plan '(31 . 1))) "over the float with no tile beneath")
-    (is (null (drag-target (a-swap-drag-to plan '(14 . 4)) above))
+    (is (null (drag-target (a-swap-drag-to plan '(14 . 4)) plan above))
         "over a float in a tier above")))
+
+(test a-swap-targets-the-focused-of-two-overlapping-tiles-in-the-plan-it-is-given
+  ;; The grab's own plan, whose focus has moved since, has no say.
+  (flet ((focused (window)
+           (tiled-plan '((a 0 0 10 10) (b 20 0 10 10) (c 25 0 10 10))
+                       :history (list window))))
+    (loop for (then now) in '((b c) (c b) (f c) (c f))
+          for expected = (if (eq now 'c) 'c 'b)
+          do (is (eq expected (drag-target (a-swap-drag-to (focused then) '(27 . 5))
+                                           (focused now)))
+                 "~A focused at the grab, ~A now" then now))))
 
 (test a-drag-ends-when-a-float-is-added-removed-or-moved
   (let ((form '(share-h () a b)))
@@ -621,15 +632,15 @@ tile in PLAN."
         "fixture: the band point is outside the frame")
     (is (eq 'p (hit-tile pin band)) "fixture: the band point is in p's ring")
     (is (eq 'p (hit-tile pin '(250 . 150))) "fixture: p's frame holds its centre")
-    (is (eq 'b (drag-target (a-swap-drag-to base band)))
+    (is (eq 'b (drag-target (a-swap-drag-to base band) base))
         "fixture: without the higher tier the tile beneath is the target")
-    (is (eq 'b (drag-target (a-swap-drag-to base '(250 . 150))))
+    (is (eq 'b (drag-target (a-swap-drag-to base '(250 . 150)) base))
         "fixture: without the higher tier the frame's point is over b")
-    (is (null (drag-target (a-swap-drag-to base band) above))
+    (is (null (drag-target (a-swap-drag-to base band) base above))
         "a point in the higher tier's ring band was a target")
-    (is (null (drag-target (a-swap-drag-to base '(250 . 150)) above))
+    (is (null (drag-target (a-swap-drag-to base '(250 . 150)) base above))
         "a point in the higher tier's frame was a target")
-    (is (eq 'b (drag-target (a-swap-drag-to base '(450 . 300)) above))
+    (is (eq 'b (drag-target (a-swap-drag-to base '(450 . 300)) base above))
         "a point outside every higher rect lost its target")))
 
 (test drag-target-answers-none-over-a-tiles-place-a-higher-tier-covers
@@ -644,24 +655,24 @@ tile in PLAN."
          (drawn '(250 . 300)))
     (is (eq 'b (hit-tile base covered)) "fixture: the point is over b's base tile")
     (is (null (hit-tile pin covered)) "fixture: the pin floats elsewhere")
-    (is (eq 'b (drag-target (a-swap-drag-to base covered)))
+    (is (eq 'b (drag-target (a-swap-drag-to base covered) base))
         "fixture: without the higher tier b is the target")
-    (is (null (drag-target (a-swap-drag-to base covered) above))
+    (is (null (drag-target (a-swap-drag-to base covered) base above))
         "the place of a tile a higher tier holds was a target")
-    (is (eq 'c (drag-target (a-swap-drag-to base drawn) above))
+    (is (eq 'c (drag-target (a-swap-drag-to base drawn) base above))
         "a tile no higher tier holds lost its target")))
 
 (test drag-target-with-no-higher-tier-answers-what-it-answers-alone
   ;; ABOVE NIL is the rule alone. A-SWAP-TARGETS-THE-TILE-UNDER-A-
   ;; FLOAT-OF-ITS-OWN-PLAN and the drop tests in t/drag-session.lisp guard the
-  ;; one-argument answer.
+  ;; answer without ABOVE.
   (let* ((plan (plan-with-float))
          (over-b (a-swap-drag-to plan '(11 . 4) :start '(0 . 0)))
          (over-float (a-swap-drag-to plan '(14 . 4) :start '(0 . 0))))
-    (is (eq 'b (drag-target over-b)) "fixture: b is the target under the point")
-    (is (eq 'b (drag-target over-b nil)) "ABOVE NIL lost the target")
-    (is (eq 'b (drag-target over-float)) "fixture: the tile under the float is the target")
-    (is (eq 'b (drag-target over-float nil)) "ABOVE NIL lost the tile under the float")))
+    (is (eq 'b (drag-target over-b plan)) "fixture: b is the target under the point")
+    (is (eq 'b (drag-target over-b plan nil)) "ABOVE NIL lost the target")
+    (is (eq 'b (drag-target over-float plan)) "fixture: the tile under the float is the target")
+    (is (eq 'b (drag-target over-float plan nil)) "ABOVE NIL lost the tile under the float")))
 
 (test plan-hit-rects-and-hit-tile-agree-on-the-ring-band
   ;; PHASE-06 T-geom: one geometry, shared: the rects are the frames HIT-TILE

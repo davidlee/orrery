@@ -710,6 +710,53 @@ it has no mark to clear: it sets the request flag only."
         (drop-sent wm (first (wm-seats wm)) *over-b*)
         (is (equal '(share-h () b a) (proxy-form wm)) "the swap did not drop")))))
 
+(defun target-outlined (wm)
+  "The proxy of the tile WM's desired chrome outlines as a swap's target, found by
+where the outline sits, or NIL."
+  (let* ((tiles (layer-plan (cell-plan (presented-cell wm)) :tiled))
+         (top (find '(:swap :target :top) (desired-chrome-of wm)
+                    :key #'chrome-item-key :test #'equal))
+         (tile (and top
+                    (find-if (lambda (entry)
+                               (let ((rect (placement-rect (cdr entry))))
+                                 (equal (list :screen (rect-x rect) (rect-y rect))
+                                        (chrome-item-origin top))))
+                             (plan-windows tiles)))))
+    (and tile (window-proxy (car tile)))))
+
+(test a-swap-targets-the-tile-last-drawn-in-front-where-two-rings-overlap
+  ;; The rings of b and c overlap at the point. The tile with the primary seat's focus
+  ;; is in front; with neither focused the hit goes to b, the earlier.
+  (with-drag-session
+    (let ((*style* (test-style :rings '((12 #xffffffff #xaaaaaaaa nil))))
+          (point '(655 . 300)))
+      ;; What the first seat does after the second seat's grab of a, when, the tile
+      ;; then outlined, and the form the drop leaves.
+      (loop for (focus act when outlined form)
+              in '(((c f) :hide  :before-a-render      c (share-h () c b a))
+                   ((c f) c      :before-a-render      c (share-h () c b a))
+                   ((f c) f      :before-a-render      b (share-h () b a c))
+                   ((c f) c      :in-the-release-batch b (share-h () b a c))
+                   ((f c) f      :in-the-release-batch c (share-h () c b a)))
+            for wm = (grab-ready-wm :seats (list (make-seat :one) (make-seat :two))
+                                    :form '(share-h () a b c)
+                                    :floating '((f (0 0 1/10 1/10))) :focus focus)
+            for seat = (second (wm-seats wm))
+            for work = (if (eq act :hide)
+                           (lambda () (setf (tier-shown-p :floats wm) nil))
+                           (focuses wm act))
+            do (setf (seat-pointer-position seat) '(180 . 300))
+               (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no swap drag")
+               (when (eq when :before-a-render)
+                 (manage-after-posting wm work))
+               (moved-sent wm seat point)
+               (rendered wm)
+               (is (eq outlined (target-outlined wm))
+                   "~S, ~S ~S: the outline" focus act when)
+               (apply #'drop-sent wm seat point
+                      (and (eq when :in-the-release-batch) (list work)))
+               (is (equal form (proxy-form wm)) "~S, ~S ~S: the drop" focus act when)))))
+
 (test a-zoomed-float-drawn-over-the-tiles-ends-a-tile-drag
   ;; A float's mark shows no zoom until the float has the cell's focus.
   (with-drag-session

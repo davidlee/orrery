@@ -972,15 +972,14 @@ for WINDOW."
                       (:target +swap-target-colour+))
                     (lambda (edge) (swap-key role edge))))))
 
-(defun swap-outlines (drag &optional above)
-  "Chrome items outlining DRAG's window and the window DRAG-TARGET finds, in two
-colours; NIL for no drag or a :resize drag. ABOVE, the tiers over the drag's
-tiles tier, is passed to DRAG-TARGET, which the drop reads too: the target
-outline is absent on a gap, on no window, on the grabbed window itself, and on
-anything a higher tier draws or holds."
+(defun swap-outlines (drag plan &optional above)
+  "Chrome items outlining DRAG's window and the window DRAG-TARGET finds in PLAN,
+the plan being drawn, in two colours; NIL for no drag or a :resize drag. ABOVE,
+the tiers over the drag's tiles tier, is passed to DRAG-TARGET, which the drop
+reads too: the target outline is absent on a gap, on no window, on the grabbed
+window itself, and on anything a higher tier draws or holds."
   (when (and drag (eq :swap (drag-kind drag)))
-    (let ((plan (drag-plan drag))
-          (target (drag-target drag above)))
+    (let ((target (drag-target drag plan above)))
       (append (swap-tile-outline plan (drag-window drag) :grabbed)
               (and target (swap-tile-outline plan target :target))))))
 
@@ -1056,10 +1055,10 @@ plan is of, which a press region carries."
 (defun desired-chrome (plan size-of label-of focused outlined &key drag cell above)
   "The chrome PLAN asks for: its container borders and frames, its ring strips,
 its shadow strips, its bars, then the selection outline of OUTLINED, items of
-PLAN's tree, then the swap outlines of DRAG, a running swap drag or nil, read
-with ABOVE, the tiers over the drag's tiles tier. SIZE-OF maps a window to the
-(values width height) its client reports, LABEL-OF to its label; FOCUSED is the
-focused window or nil. CELL, the cell PLAN is of, opaque here, lets its
+PLAN's tree, then the swap outlines in PLAN of DRAG, a running swap drag or
+nil, read with ABOVE, the tiers over the drag's tiles tier. SIZE-OF maps a window
+to the (values width height) its client reports, LABEL-OF to its label; FOCUSED
+is the focused window or nil. CELL, the cell PLAN is of, opaque here, lets its
 bars take a press; without it none does."
   (let ((bars (placed-bars plan)))
     (append (container-borders plan focused)
@@ -1068,7 +1067,7 @@ bars take a press; without it none does."
             (shadow-strips plan size-of bars)
             (bar-items plan label-of focused bars cell)
             (selection-outline plan bars outlined)
-            (swap-outlines drag above))))
+            (swap-outlines drag plan above))))
 
 ;;; The stack
 

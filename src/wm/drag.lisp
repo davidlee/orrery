@@ -200,10 +200,10 @@ nothing otherwise. A resize has written its last step already, so ending needs
 no liveness check (C-150); a swap drops only when the display is as the last
 render drew it (DISPLAY-AS-RENDERED-P, so a summon or a hide in the same drain
 abandons the drop), when it is live against the plan of the tree as it is now,
-onto a target that is open, DRAG-TARGET's read with the tiers above the drag's
-tiles tier, the ones the outlines are read with, and none the user cannot see,
-exchanging the two with TREE-SWAP-ITEMS. An abandoned drop ends the drag all the
-same. Focus stays where it was."
+onto a target that is open, exchanging the two with TREE-SWAP-ITEMS. The target
+is DRAG-TARGET's in the cell's stored plan, the one last drawn, with the tiers
+above the drag's tiles tier, as the outlines' is, so it is none the user cannot
+see. An abandoned drop ends the drag all the same. Focus stays where it was."
   (let ((drag (seat-drag seat)))
     (when (drag-p drag)
       (when (and (eq :swap (drag-kind drag))
@@ -211,8 +211,9 @@ same. Focus stays where it was."
                  (drag-live-in-p *wm* drag)
                  (same-tiles-p (drag-plan drag)
                                (fresh-plan *wm* (drag-cell drag))))
-        (let ((target (drag-target drag (tiers-above (wm-tiers *wm*)
-                                                     (drag-cell drag) :tiled))))
+        (let ((target (drag-target drag (cell-plan (drag-cell drag))
+                                   (tiers-above (wm-tiers *wm*)
+                                                (drag-cell drag) :tiled))))
           (when (and target (not (window-closed-p target)))
             (edit-tree (drag-cell drag)
                        (lambda (tree)

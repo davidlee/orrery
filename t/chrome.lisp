@@ -2407,6 +2407,10 @@ to POINT, evaluated under STYLE."
   (drag-moved-to (grabbed-drag kind '(share-h () a b) 'a *swap-grab* :style style)
                  point))
 
+(defun swap-outlines-of (drag)
+  "SWAP-OUTLINES of DRAG in the plan it was grabbed in."
+  (orrery.model::swap-outlines drag (drag-plan drag)))
+
 (defun swap-frame (role x y width height)
   "The four outline items of a ROLE (:grabbed or :target) frame of the tile at
 X Y WIDTH HEIGHT as chrome item forms, at stroke +SWAP-OUTLINE-WIDTH+."
@@ -2423,7 +2427,7 @@ X Y WIDTH HEIGHT as chrome item forms, at stroke +SWAP-OUTLINE-WIDTH+."
                    (- height (* 2 stroke)))))))
 
 (test a-swap-drag-over-another-window-outlines-the-grabbed-tile-then-the-target
-  (let ((items (orrery.model::swap-outlines (swap-drag-at '(700 . 300)))))
+  (let ((items (swap-outlines-of (swap-drag-at '(700 . 300)))))
     (is-chrome (append (swap-frame :grabbed 0 0 500 600)
                        (swap-frame :target 500 0 500 600))
                items)))
@@ -2437,13 +2441,13 @@ X Y WIDTH HEIGHT as chrome item forms, at stroke +SWAP-OUTLINE-WIDTH+."
                                 ("a gap" ,gap)
                                 ("outside the plan" (2000 . 300)))
           do (is (equal '(:grabbed :grabbed :grabbed :grabbed)
-                        (swap-roles (orrery.model::swap-outlines
+                        (swap-roles (swap-outlines-of
                                      (swap-drag-at point :style style))))
                  "over ~A" name))))
 
 (test a-resize-drag-and-no-drag-yield-no-swap-outlines
-  (is (null (orrery.model::swap-outlines (swap-drag-at '(700 . 300) :kind :resize))))
-  (is (null (orrery.model::swap-outlines nil))))
+  (is (null (swap-outlines-of (swap-drag-at '(700 . 300) :kind :resize))))
+  (is (null (orrery.model::swap-outlines nil (make-plan)))))
 
 (test desired-chrome-appends-the-swap-outlines-after-the-selection-outline
   (let* ((drag (swap-drag-at '(700 . 300) :style (outline-style)))

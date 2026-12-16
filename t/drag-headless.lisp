@@ -132,7 +132,7 @@ measured from its own start."
   "The tile the primary seat's drag is over, whatever floats above it, read
 on the WM thread, or NIL."
   (in-wm (let ((drag (seat-drag (current-seat))))
-           (and (drag-p drag) (drag-target drag)))))
+           (and (drag-p drag) (drag-target drag (cell-plan (drag-cell drag)))))))
 
 (test swap-gesture-exchanges-the-grabbed-window-with-the-one-the-release-frame-is-over
   "A swap drag from the left window passes over the middle one, which is outlined

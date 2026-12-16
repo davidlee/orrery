@@ -81,15 +81,17 @@ them; a resize ignores it, since its own step may scroll the camera."
                                      (plan-camera plan)))
                  (lineage tree (drag-window drag))))))))
 
-(defun drag-target (drag &optional above)
-  "The tile HIT-TILE finds at DRAG's point in the tiled layer of its plan, unless
-it is the grabbed window: NIL for a gap, the grabbed window, a point outside the
-plan, or a drag that is no swap. A float of the plan is neither a target nor in
-the way, since it may be hidden by now. ABOVE, the composed tiers now over the
-drag's tiles tier, says what is in the way: a point in a hit rect of one of their
-plans (PLAN-HIT-RECTS) is no target, and the plan is read less every window they
-hold (PLAN-WITHOUT), so a tile drawn nowhere is none either. The one reading the
-outlines and the drop share."
+(defun drag-target (drag plan &optional above)
+  "The tile HIT-TILE finds at DRAG's point in the tiled layer of PLAN, unless it
+is the grabbed window: NIL for a gap, the grabbed window, a point outside the
+plan, or a drag that is no swap. PLAN is the drag's cell's plan as last drawn, not
+the one the grab made: the tiles are the same (SAME-TILES-P), but the focus,
+which picks between two tiles whose rings overlap, may have moved since. A float
+of PLAN is neither a target nor in the way. ABOVE, the composed tiers now over
+the drag's tiles tier, says what is in the way: a point in a hit rect of one of
+their plans (PLAN-HIT-RECTS) is no target, and PLAN is read less every window
+they hold (PLAN-WITHOUT), so a tile drawn nowhere is none either. The one
+reading the outlines and the drop share."
   (when (eq :swap (drag-kind drag))
     (let ((point (drag-point drag)))
       (when (notany (lambda (tier)
@@ -97,7 +99,7 @@ outlines and the drop share."
                               (rect-holds-point-p (second rect) point))
                             (plan-hit-rects (tier-plan tier))))
                     above)
-        (let ((target (hit-tile (plan-without (layer-plan (drag-plan drag) :tiled)
+        (let ((target (hit-tile (plan-without (layer-plan plan :tiled)
                                               (loop for tier in above
                                                     append (tier-windows tier)))
                                 point)))
