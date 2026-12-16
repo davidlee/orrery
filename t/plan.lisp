@@ -3765,3 +3765,66 @@ as forms."
                (mapcar (lambda (bar) (list (bar-kind bar) (bar-subject bar)))
                        (plan-bars shown)))
         "the camera changed a bar's kind or subject")))
+
+(defun slid-bar-left (form dx)
+  "FORM, a BAR-FORM, with DX taken off the x of its bounds and its reserve."
+  (destructuring-bind (kind subject bounds reserve active-p) form
+    (list kind subject (slid-left bounds dx) (slid-left reserve dx) active-p)))
+
+(test a-frame-plan-draws-the-tiles-its-offset-to-the-right
+  ;; target shows d at 658 (camera 329): framed at 100 it is at 758, at -40
+  ;; at 618. Every window, container entry and bar moves by the offset.
+  (let ((target (show-camera (strip-plan *strip* '(d c)) (camera-at 0))))
+    (is (eq target (frame-plan target 0)) "offset 0 was not the plan itself")
+    (dolist (offset '(100 -40))
+      (let* ((framed (frame-plan target offset)) (dx (- offset)))
+        (flet ((moved (form) (slid-left form dx)))
+          (is (equal (mapcar (lambda (e) (cons (car e) (moved (cdr e))))
+                             (windows-literal target))
+                     (windows-literal framed)) "windows at ~D" offset)
+          (is (equal (mapcar (lambda (fs) (mapcar #'moved fs))
+                             (entry-rects target))
+                     (entry-rects framed)) "entries at ~D" offset)
+          (is (equal (mapcar (lambda (form) (slid-bar-left form dx)) (bar-forms target))
+                     (bar-forms framed)) "bars at ~D" offset))
+        (is (equal '(:windows :containers :bars :camera)
+                   (differing-slots framed target)) "slots at ~D" offset)))))
+
+(test a-frame-plan-leaves-floats-and-their-titles
+  ;; the float z and the tile a each wear a title: at 100 only a and its title
+  ;; move
+  (let* ((style (barred-style :title-bars t))
+         (plan (show-camera (strip-plan *strip* '(d c) style) (camera-at 0)))
+         (target (show-floating plan (boxed-floating-input '((z (0 0 1/2 1/2))))))
+         (framed (frame-plan target 100)))
+    (flet ((bar-of (plan window)
+             (find window (plan-bars plan) :key #'bar-subject :test #'eq)))
+      (is (equal '(:title :title)
+                 (mapcar (lambda (w) (bar-kind (bar-of target w))) '(z a)))
+          "fixture: the float and the tile each wear a title bar")
+      (is (equal (window-form target 'z) (window-form framed 'z))
+          "the frame moved the float")
+      (is (equal (bar-form (bar-of target 'z)) (bar-form (bar-of framed 'z)))
+          "the frame moved the float's title bar")
+      (is (equal (slid-left (window-form target 'a) -100)
+                 (window-form framed 'a))
+          "the frame did not move the tile 100 right")
+      (is (equal (slid-bar-left (bar-form (bar-of target 'a)) -100)
+                 (bar-form (bar-of framed 'a)))
+          "the frame did not move the tile's title bar 100 right"))))
+
+(test a-frame-plan-records-the-camera-its-tiles-are-seen-from
+  ;; target's camera is 329: framing 100 right reads 329 - 100 = 229, framing
+  ;; 100 left reads 329 + 100 = 429. A rule plan has no camera, the origin,
+  ;; so 100 right reads -100.
+  (let ((target (show-camera (strip-plan *strip* '(d c)) (camera-at 0)))
+        (rule (strip-plan *strip* '(d c))))
+    (is (equalp (camera-at 329) (plan-camera target))
+        "fixture: the shown plan's camera is 329")
+    (is (null (plan-camera rule)) "fixture: the rule plan has no camera")
+    (dolist (row '((100 229) (-100 429)))
+      (destructuring-bind (offset x) row
+        (is (equalp (camera-at x) (plan-camera (frame-plan target offset)))
+            "shown plan at offset ~D" offset)))
+    (is (equalp (camera-at -100) (plan-camera (frame-plan rule 100)))
+        "rule plan at offset 100")))

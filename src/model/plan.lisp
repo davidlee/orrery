@@ -792,9 +792,10 @@ reserve's result cannot be used."
   "RECT where CAMERA shows it; nil for no rect."
   (and rect (camera-rect camera rect)))
 
-(defun moved-placement (camera placed)
-  "PLACED, a placement, with its rect where CAMERA shows it."
-  (placement-with placed :rect (camera-rect camera (placement-rect placed))))
+(defun moved-window-entry (camera entry)
+  "ENTRY, (window . placement), with its rect where CAMERA shows it."
+  (destructuring-bind (window . placed) entry
+    (cons window (placement-with placed :rect (camera-rect camera (placement-rect placed))))))
 
 (defun moved-container-entry (camera entry)
   "ENTRY, a container entry, with its rects where CAMERA shows them."
@@ -812,18 +813,28 @@ reserve's result cannot be used."
                  :reserve (camera-rect camera (bar-reserve bar))))
 
 (defun moved-plan (plan camera)
-  "PLAN with every tile, container entry and bar where CAMERA shows it, and
-CAMERA recorded."
-  (plan-with plan
-             :bars (mapcar (lambda (bar) (moved-bar camera bar))
-                           (plan-bars plan))
-             :windows (loop for (window . placed) in (plan-windows plan)
-                            collect (cons window
-                                          (moved-placement camera placed)))
-             :containers (mapcar (lambda (entry)
-                                   (moved-container-entry camera entry))
-                                 (plan-containers plan))
-             :camera camera))
+  "PLAN with its tiled layer where CAMERA shows it: its tiles, every container
+entry, and the bars of both (PLAN-LAYER). A float and its title stay. The camera
+recorded is PLAN's own, none counting as the origin, then CAMERA (CAMERA-THEN)."
+  (flet ((moved (entries subject move)
+           (loop for entry in entries
+                 collect (if (eq :tiled (plan-layer plan (funcall subject entry)))
+                             (funcall move camera entry)
+                             entry))))
+    (plan-with plan
+               :windows (moved (plan-windows plan) #'car #'moved-window-entry)
+               :containers (moved (plan-containers plan) #'container-entry-container
+                                  #'moved-container-entry)
+               :bars (moved (plan-bars plan) #'bar-subject #'moved-bar)
+               :camera (camera-then (or (plan-camera plan) (origin-camera))
+                                    camera))))
+
+(defun frame-plan (plan offset)
+  "PLAN, a target plan, drawn OFFSET whole pixels right of rest (MOVED-PLAN), so
+it records the camera its tiles are seen from. PLAN itself at offset 0."
+  (if (zerop offset)
+      plan
+      (moved-plan plan (offset-camera offset))))
 
 (defun show-camera (plan previous)
   "PLAN, a rule plan in canvas coordinates, with its tiles and container

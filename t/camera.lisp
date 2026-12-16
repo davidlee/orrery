@@ -133,3 +133,27 @@ as (x y width height)) in VIEWPORT, is the camera at EXPECTED-X."
   (kept-within 600 '(0 0 3001/2 800) 501)
   ;; strip from 1/2 in a viewport at 1/2 (edges 1..): the camera may reach -1
   (kept-within -5 '(1/2 0 3000 800) -1 :viewport (rect 1/2 0 999 800)))
+
+(test camera-then-shows-what-two-cameras-show-in-turn
+  ;; (first then both): slides add up
+  (dolist (row '((0 0 0) (0 120 120) (120 0 120) (-60 100 40)
+                 (100 -60 40) (-80 -20 -100)))
+    (destructuring-bind (first then total) row
+      (let ((both (camera-then (camera-at first) (camera-at then)))
+            (rect (rect 500 6 7 8)))
+        (is (equalp (camera-at total) both) "~D then ~D" first then)
+        (is (equal (rect-form (camera-rect (camera-at then)
+                                           (camera-rect (camera-at first) rect)))
+                   (rect-form (camera-rect both rect)))
+            "~D then ~D" first then)))))
+
+(test offset-camera-shows-a-rect-its-offset-to-the-right
+  ;; drawing a rect 100 right is a camera sliding 100 left, at -100; and -40
+  ;; is a camera at 40.
+  (dolist (row '((100 -100) (-40 40)))
+    (destructuring-bind (offset slide) row
+      (let ((camera (offset-camera offset)))
+        (is (equalp (camera-at slide) camera) "offset ~D" offset)
+        (is (equal (list (+ 500 offset) 6 7 8)
+                   (rect-form (camera-rect camera (rect 500 6 7 8))))
+            "offset ~D" offset)))))

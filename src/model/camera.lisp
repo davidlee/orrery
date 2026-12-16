@@ -15,6 +15,14 @@ Read only through this file's functions; compare cameras with EQUALP."
   "RECT, in canvas coordinates, where CAMERA shows it."
   (rect-moved rect (- (camera-x camera)) 0))
 
+(defun camera-then (first then)
+  "The one camera that shows a rect where THEN shows what FIRST shows."
+  (camera (+ (camera-x first) (camera-x then))))
+
+(defun offset-camera (offset)
+  "The camera that shows a rect OFFSET pixels right of where it is."
+  (camera (- offset)))
+
 (defun viewport-edges (viewport)
   "VIEWPORT's left and right edges, rounded inward to whole pixels."
   (values (ceiling (rect-x viewport))
