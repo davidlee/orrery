@@ -176,3 +176,15 @@ All 1203 checks passed in every run.
 
 Seen on the way: the generated `wl-callback-destroy` calls an undefined
 `destroy-proxy` in the generator's package. `wayland-destroy` works. Not filed.
+
+## Settled for the standard (user, 2026-12-16)
+
+1. A bounded poll for a condition (`wait-for`, `is-eventually`) is allowed when
+   the condition is the very thing the test needs and the time limit only
+   decides when to fail. A condition that measures time ("nothing changed since
+   the last look") is not. A signal (semaphore, thread join) is preferred where
+   one exists.
+
+Also asked for: test with river, end to end, only what pure functions or unit
+tests cannot show. Test plans heavy on end-to-end tests have given no reason
+for them.
