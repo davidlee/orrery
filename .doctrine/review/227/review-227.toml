@@ -1,0 +1,300 @@
+id    = 227
+slug  = "sl-037-phase-03-the-ticker-its-start-and-its-failures-and-the-teardown"
+title = "SL-037 PHASE-03: the ticker, its start and its failures, and the teardown"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The diff by one fresh Opus worker, for races, with experiments in a copy; every clause of EX-1 to EX-8 and of the 31 design quotes by one pi judgement run; 27 negative controls in a copy of the tree, all caught; the ticker's tests 20 times in a row, idle and under load; gate and integration on the final source."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-037"
+phase = "PHASE-03"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "An unwind of START just after the WM thread is made frees the connection under it"
+detail = "From the race review, confirmed there by running: the teardown ran on any unwind that found WM-THREAD unset, and an interrupt that arrived while the thread was being made unwinds at that point."
+disposition = "fix-now"
+response = "Reproduced first, by an-interrupted-start-leaves-the-connection-to-the-wm-thread. START now tears down on an error from MAKE-WM-THREAD alone, as the design says; control 27 puts the fault back and fails there."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Reproduced first, by an-interrupted-start-leaves-the-connection-to-the-wm-thread. START now tears down on an error from MAKE-WM-THREAD alone, as the design says; control 27 puts the fault back and fails there."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "A river that stops reading for about 5 s in mid-slide ends animation for the session"
+detail = "From the race review, with river under SIGSTOP: the requests fill the socket buffer, wl_display_flush answers -1, our binding signals, and the ticker ends and closes the handoff. While the buffer is full another thread's request signals too."
+disposition = "tolerated"
+response = "The design gives this outcome: a condition in the loop ends the thread. Nothing slides until PHASE-04. Captured as ISS-049 for the user to judge."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The design gives this outcome: a condition in the loop ends the thread. Nothing slides until PHASE-04. Captured as ISS-049 for the user to judge."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "A ticker that is terminated before its function runs, or twice, leaves the handoff open"
+detail = "From the race review: 499 of 500 threads terminated at birth."
+disposition = "tolerated"
+response = "Nothing in orrery terminates the ticker but the exit of the process, where it does not matter. The file's header no longer says never."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Nothing in orrery terminates the ticker but the exit of the process, where it does not matter. The file's header no longer says never."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Nothing tested that an aborted ticker closes the handoff"
+detail = "From the race review: PROGN for the UNWIND-PROTECT passed every test."
+disposition = "fix-now"
+response = "an-aborted-ticker-closes-the-handoff; control 26 fails there."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "an-aborted-ticker-closes-the-handoff; control 26 fails there."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "No test that a tick counts from the one before it"
+detail = "From the oracle: no test noticed NEXT-TICK called with 0 each time, and none used WITH-CLOCK for MOTION-INSTANT."
+disposition = "fix-now"
+response = "the-ticks-keep-their-cadence, on a clock that stands still; controls 23 and 25 fail there."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "the-ticks-keep-their-cadence, on a clock that stands still; controls 23 and 25 fail there."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "No test of the order of the two closes, of a WM thread that fails, or of the last request after a close"
+detail = "From the oracle."
+disposition = "fix-now"
+response = "A row in tear-down-closes-before-it-frees (control 22), the-ticker-ends-with-a-wm-thread-that-fails (control 24), and a row in a-closed-handoff-ends-a-sleeping-ticker."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A row in tear-down-closes-before-it-frees (control 22), the-ticker-ends-with-a-wm-thread-that-fails (control 24), and a row in a-closed-handoff-ends-a-sleeping-ticker."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "No test that a closed gate leaves a parked ticker asleep"
+detail = "From the oracle."
+disposition = "tolerated"
+response = "It says what the code does not promise, and only a guessed time could show it (STD-004). What matters, that the teardown closes both, is tested."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "It says what the code does not promise, and only a guessed time could show it (STD-004). What matters, that the teardown closes both, is tested."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "An interrupt of START between the ticker and the WM thread leaves *WM* set, the connection open and a parked ticker"
+detail = "Found when the first finding was mended, by reading."
+disposition = "tolerated"
+response = "The connection and *WM* were left so before this slice. Only an interrupt at the REPL or the exit of the process does it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The connection and *WM* were left so before this slice. Only an interrupt at the REPL or the exit of the process does it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "A ticker killed as it takes the handoff's lock could hold it for good, and the teardown would wait"
+detail = "From the race review, by reading; the gap is in AWAIT-WAITABLE."
+disposition = "tolerated"
+response = "It takes a terminate within a few instructions, and nothing sends one."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "It takes a terminate within a few instructions, and nothing sends one."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "A release that fails in a failed start hides why the start failed; a STOP meanwhile joins a thread that is NIL"
+detail = "From the race review, by reading; the second was so before."
+disposition = "tolerated"
+response = "Both need a second fault, or a second thread, during a start that has failed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Both need a second fault, or a second thread, during a start that has failed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "major"
+title = "Against a runaway ticker two tests hung instead of failing"
+detail = "Found by the seat: controls 13 and 17 gave no result, one after 2 h 43 min. AWAIT-ACTION gave each action 5 s, so a ticker that kept logging put the limit off for ever; in control 13 the log filled the heap. A real fault of that kind would have hung the gate."
+disposition = "fix-now"
+response = "AWAIT-ACTION has one deadline for the whole wait, and a report shows the last 20 actions. Both controls now end in named failures, in 20 and 30 s."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "AWAIT-ACTION has one deadline for the whole wait, and a report shows the last 20 actions. Both controls now end in named failures, in 20 and 30 s."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "nit"
+title = "The test of the wait allowed 4 ms, less than one step of a 100 Hz kernel's coarse clock"
+detail = "From the race review."
+disposition = "fix-now"
+response = "It allows 10 ms; a missing period is 16.7."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "It allows 10 ms; a missing period is 16.7."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

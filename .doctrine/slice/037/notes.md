@@ -160,6 +160,45 @@ Controls, each in a copy of the tree:
 | a closed window takes no press but hides what is beneath | the same |
 | `tile-drag-p` true for a swap only; for every kind | `tile-drag-p-is-true-for-a-swap-and-a-resize-only`, and the zoom tests of `settle-drags` |
 
+### PHASE-03 (charter B, 2026-12-16 and 17)
+
+Commits `721ab69a` (`make-reporting-thread`), `fba62216` (`motion-instant`, `with-clock`), `0e8589e1` (`tear-down`), `a6b99f6c` (the ticker), `3f92d508` (a docstring). Gate 19688,
+lint 0; integration 1217, both on the final source. RV-227: twelve findings, six fixed, six tolerated; one of those is ISS-049.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| red: the ticker, the start, the teardown | pi `implement` | $0.20 | stopped at its request limit with no answer; the draft reversed a shared list in place and did not run; rewritten by hand from the same brief, 28 checks seen red |
+| green | sub-orchestrator | | green at the first run |
+| oracle per clause and quote | pi `judgement` | $0.08 | four gaps that mattered: the cadence, `with-clock` with the new clock, the order of the two closes, a WM thread that fails |
+| review for races | Opus `capsule-worker`, fresh, read-only | 156k tokens | one major fault, reproduced here before the repair (F-1); one untested rule (F-4); a fault of the design (F-2) |
+| controls | the seat | | found that two tests hung against a runaway ticker (RV-227, the second major) |
+
+The ticker's tests passed 20 times in a row, and 20 more beside 64 busy loops on 32 cores. No thread but the main one is alive when either suite ends (each run whole in one process).
+
+Controls, each in a copy of the tree, bounded at 300 s, all caught:
+
+| broken | caught by |
+|---|---|
+| the handoff not closed after a failure in the loop | `a-failed-ticker-closes-the-handoff`, `an-aborted-ticker-closes-the-handoff` |
+| no last request | the same two, and `a-closed-handoff-ends-a-sleeping-ticker` |
+| the last request unguarded; made before the close; the loop unguarded | `a-failed-ticker-closes-the-handoff` |
+| the end not protected from an abort | `an-aborted-ticker-closes-the-handoff` |
+| the ticker started after the WM thread | `a-session-starts-without-a-ticker`, `a-failed-start-leaves-no-ticker` |
+| a ticker that cannot be made: the handoff left open; not reported | `a-session-starts-without-a-ticker` |
+| no `tear-down` in a failed `start` | `a-failed-start-leaves-no-ticker` |
+| any unwind of `start` tears down | `an-interrupted-start-leaves-the-connection-to-the-wm-thread` |
+| the gate closed after the disconnect; after the handoff; the disconnect skipped when a release fails | `tear-down-closes-before-it-frees` |
+| the teardown leaves the handoff open | the same, and three more |
+| no teardown when the dispatch fails | `the-ticker-ends-with-a-wm-thread-that-fails` |
+| no wait between ticks; a put ends that wait | `the-ticker-waits-a-period-between-requests`, `the-ticks-keep-their-cadence`, `a-closed-handoff-ends-a-sleeping-ticker` |
+| each tick counts from the request; `with-clock` ignores the clock's name | `the-ticks-keep-their-cadence` |
+| the first request a tick late; the sleep on an empty handoff has an end; a closure posted | `an-emptied-handoff-stops-the-requests` and others |
+| the ticker takes the value | the same and four more |
+| a closed gate does not end the loop; sent past the gate | `a-closed-gate-ends-a-ticking-ticker` |
+| no report to the starter's stream | `a-failed-ticker-closes-the-handoff`, and the saver's and the subscribers' own tests, unedited |
+
+VA-1, read in the diff: the thread shape of EX-7 exists once; `stop` and `main` do not mention the ticker; `tear-down` is the old cleanup moved whole, inner `unwind-protect` included, with `handoff-close` added after `close-gate`.
+
 ## Autonomy log
 
 - PHASE-01, decided (sub-orchestrator): the one check of the settings is `invalid-motion-params`, which answers the bad ones as a plist and nil when both are
@@ -170,6 +209,12 @@ Controls, each in a copy of the tree:
 - PHASE-02, decided: `drag-finish` no longer asks whether its target is closed; the target comes from a plan without closed windows.
 - PHASE-02, decided: a press in the sequence where a zoomed window closes still does nothing, as before (RV-226 F-4); the design keeps the rule against drags
   under a zoom on the stored plan.
+- PHASE-03, decided: `start` tears down on an `error` from `make-wm-thread` only, as the design says. An unwind with no error frees nothing, as before the slice: the WM thread may be
+  running by then (RV-227 F-1).
+- PHASE-03, decided: the WM thread is made by `make-wm-thread`, not by `make-reporting-thread`, so its `*error-output*` stays the global one.
+- PHASE-03, decided: `send-manage-request` holds the request that `request-manage`, `post-to-manage` and the ticker each sent.
+- PHASE-03, decided: the lower bound in the test of the wait allows 10 ms, one step of the coarse clock that a timed wait reads. A missing period is 16.7 ms.
+- PHASE-03, deferred: ISS-049, a river that stops reading for about 5 s in mid-slide ends animation until a restart. The design gives that outcome, so no code was changed. It can happen from PHASE-04 on.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
