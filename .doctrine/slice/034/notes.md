@@ -436,6 +436,10 @@ Keep the old command if you want to step all the columns together: the new one s
 
 ## For audit
 
+- **Rebased for landing** (seat, 2026-12-16) onto `3591cc66`, after the closing runs. Only documents were new there, so the
+  source is the same as the tree those runs tested. Gate and integration were run again; all seven deltas are recorded on the
+  new commit ids. Ids quoted elsewhere in these notes are from before this rebase: find a commit by its message. If landing
+  rebases the line once more, record the deltas again.
 - **To land**: the workspace's tip. Last source commits: `abddcd44` (the command), `0e278633` (docs and a docstring). Then record the deltas again: their commit ids change (`mem_01a2533bf50f7300890b7da79fb610ec`).
 - **Open**: PHASE-06 EX-4 and VH-1, the user's.
 - **Look first at**: RV-202 F-2, a width lost when a share root of two columns is wrapped, kept by the user's ruling; and RSK-014, a strip too long to send, which PHASE-03 EX-5 tests.
