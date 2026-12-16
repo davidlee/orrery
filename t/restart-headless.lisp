@@ -105,7 +105,9 @@ runs the sequence that drains it."
           (is-true (wm-held-p wm))
           (release-restore-hold wm)
           (is-eventually (not (wm-held-p wm)) "the hold was never released")
-          (is (< sequences (observed-manage-count))))))))
+          ;; The hold goes inside the sequence; the count rises when it ends.
+          (is-eventually (< sequences (observed-manage-count))
+                         "no manage sequence finished after the release"))))))
 
 (test release-restore-hold-does-nothing-once-the-wm-has-stopped
   (with-headless-river (display)

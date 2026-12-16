@@ -17,7 +17,8 @@ suite-env := "ORRERY_RUN=$(command -v orrery-run) SHELL=$(command -v sh)"
 test:
     {{sbcl}} --eval '(asdf:test-system "orrery")'
 
-# Drive orrery against a headless river with real foot windows.
+# Drive orrery against a headless river with real foot windows, the tests split
+# over processes (*suite-workers*, t/run-suite.lisp).
 integration:
     {{suite-env}} {{sbcl}} --eval '(asdf:test-system "orrery/integration")'
 

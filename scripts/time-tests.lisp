@@ -17,16 +17,6 @@
 (let ((*standard-output* *error-output*))
   (asdf:load-system (arg-from-end 2)))
 
-(defun collect-tests (suite &optional (acc '()))
-  "Every (PARENT . TEST-NAME) leaf below SUITE, PARENT being its immediate suite."
-  (let ((parent (fiveam::name suite)))
-    (maphash (lambda (name test)
-               (if (typep test 'fiveam::test-suite)
-                   (setf acc (collect-tests test acc))
-                   (push (cons parent name) acc)))
-             (fiveam::%tests (fiveam::tests suite)))
-    acc))
-
 (defun time-test (name)
   "Seconds spent in (fiveam:run NAME), and the number of failed checks."
   (let* ((start (get-internal-real-time))
@@ -38,10 +28,7 @@
 
 (let* ((suite (intern (string-upcase (arg-from-end 1)) :keyword))
        (fiveam::*test-dribble* *error-output*)  ; keep stdout TSV-clean
-       (tree (or (fiveam::get-test suite)
-                 (error "No suite ~S; top-level suites are ~S."
-                        suite fiveam::*toplevel-suites*)))
-       (rows (loop for (parent . name) in (collect-tests tree)
+       (rows (loop for (parent . name) in (orrery/tests::suite-tests suite)
                    collect (multiple-value-bind (secs failed) (time-test name)
                              (list secs parent name failed))))
        (totals (make-hash-table)))

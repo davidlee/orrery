@@ -14,3 +14,21 @@
 (test a-run-over-its-budget-says-so
   (let ((line (suite-time-line :integration 80 75)))
     (is (search "over" line) "an over-budget run is not called over: ~S" line)))
+
+;;; The report on a suite that ran in several processes.
+
+(test a-split-run-reports-every-test-and-check
+  (multiple-value-bind (text passed) (split-run-report :integration '(a b) '((b 3 0) (a 2 0)))
+    (is-true passed)
+    (is (search "2 tests, 5 checks passed, 0 failed" text) "the counts are wrong in ~S" text)))
+
+(test a-split-run-with-a-failed-check-fails-and-names-its-test
+  (multiple-value-bind (text passed) (split-run-report :integration '(a b) '((a 2 0) (b 1 2)))
+    (is-false passed)
+    (is (search "3 checks passed, 2 failed" text) "the counts are wrong in ~S" text)
+    (is (search "failed: B" text) "the failed test is not named in ~S" text)))
+
+(test a-split-run-missing-a-result-fails-and-names-the-test
+  (multiple-value-bind (text passed) (split-run-report :integration '(a b) '((a 2 0)))
+    (is-false passed)
+    (is (search "no result: B" text) "the lost test is not named in ~S" text)))
