@@ -499,8 +499,10 @@ decode fails the calling test."
       (is (null notes)))))
 
 (test a-widths-entry-round-trips
-  ;; run-h's preset list survives as data, and an explicit nil is not absent
-  (let ((params '(:run-h (:width 1/3 :widths (1/4 1/2 2/3)))))
+  ;; run-h's preset list survives as data, beside the settings of its slide, and
+  ;; an explicit nil is not absent
+  (let ((params '(:run-h (:width 1/3 :widths (1/4 1/2 2/3)
+                          :duration 120 :easing :linear))))
     (multiple-value-bind (saved notes)
         (saved-params-of (container 'run-h :params params
                                             :children (list (child 'a)

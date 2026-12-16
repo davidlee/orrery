@@ -1655,6 +1655,35 @@ DELTA, under the tests' floor of 1/10."
                               :rect *strip-rect*)))
   (is (= 3 (run-width '(:width 3)))))
 
+(test run-duration-and-run-easing-read-the-params
+  (is (equal 0 (run-duration '())))
+  (is (eq :cubic-out (run-easing '())))
+  (is (equal 180 (run-duration '(:duration 180))))
+  (is (eq :linear (run-easing '(:easing :linear))))
+  (let ((params '(:duration 1/2 :easing :cubic-out)))
+    (is (equal 1/2 (run-duration params)))
+    (is (eq :cubic-out (run-easing params)))))
+
+(test invalid-motion-params-names-each-bad-setting
+  ;; a bad :duration or :easing is named in that order; unset is valid and
+  ;; duration must be a real 0 or more, easing :cubic-out or :linear.
+  (dolist (row '((() nil)
+                 ((:duration 0) nil) ((:duration 180) nil)
+                 ((:duration 1/2) nil) ((:duration 90.5) nil)
+                 ((:easing :cubic-out) nil) ((:easing :linear) nil)
+                 ((:duration -1) (:duration -1))
+                 ((:duration nil) (:duration nil))
+                 ((:duration "180") (:duration "180"))
+                 ((:duration :fast) (:duration :fast))
+                 ((:easing :bounce) (:easing :bounce))
+                 ((:easing nil) (:easing nil))
+                 ((:easing "linear") (:easing "linear"))
+                 ((:duration -1 :easing :bounce)
+                  (:duration -1 :easing :bounce))))
+    (destructuring-bind (params expected) row
+      (is (equal expected (invalid-motion-params params))
+          "~S" params))))
+
 (test a-column-without-a-width-or-a-root-width-is-half-the-rect
   (is (equal '((100 50 450 300) (550 50 300 300))
              (rule-placements 'run-h '(a (b 1 1/3)) :rect *strip-rect*))))

@@ -104,6 +104,7 @@ caller-owned memory, shared memory, and statx."))
    #:share-h #:share-v #:master-stack #:overlay #:tabbed #:tab-reserve
    #:accordion #:accordion-params #:accordion-move-edge #:params-over
    #:master-columns #:left-count #:left-max-adjusted #:run-h #:run-width #:run-margin #:run-extent
+   #:run-duration #:run-easing #:invalid-motion-params
    ;; resize
    #:clamp-transfer #:trade-weight #:tree-move-edge #:resize-selection
    ;; direction

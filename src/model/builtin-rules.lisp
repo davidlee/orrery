@@ -152,6 +152,24 @@ tile it moves, :margin in PARAMS; 32 when unset. Read by the camera step, not
 by the rule."
   (getf params :margin 32))
 
+(defun run-duration (params)
+  "How long a run's strip slides when its camera moves, in milliseconds,
+:duration in PARAMS; 0, which turns the slide off, when unset."
+  (getf params :duration 0))
+
+(defun run-easing (params)
+  "How a run's strip slows down as it slides, :easing in PARAMS, :cubic-out or
+:linear; :cubic-out when unset."
+  (getf params :easing :cubic-out))
+
+(defun invalid-motion-params (params)
+  "The settings of PARAMS a slide cannot use, as a plist of :duration and
+:easing; nil when both are valid. A duration is a real number, 0 or more."
+  (let ((duration (run-duration params))
+        (easing (run-easing params)))
+    (append (unless (typep duration '(real 0)) (list :duration duration))
+            (unless (member easing '(:cubic-out :linear)) (list :easing easing)))))
+
 (defconstant +widest-column+ 2
   "The width, as a fraction of the viewport, that no column of a run is shown
 beyond.")
