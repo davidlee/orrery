@@ -241,6 +241,53 @@ VA-1, read in the diff and by `rg` over `src`: `plan-current-p`, the drag compar
 Frame plans reach `render`, `wm-desired-chrome`, `pointer-tiers`, `arrange` (sizes, zooms), `settle-drags` (zooms), `focus-other-layer` and `toggle-pinned-focus` (windows, the active leaf). Nothing reads a position between `arrange`
 and `render`. `advance-strips` alone writes `wm-drawn-strips`. `cell.lisp` is unchanged. The river test takes `in-wm-settled` only before the focus change.
 
+### PHASE-05, up to EX-9 (charter D, 2026-12-17)
+
+**PHASE-05 stays `in_progress`.** EX-10, the slide on by default, comes after the checkpoint review: `run-duration` still answers 0 when unset. `verify-vt` fails on VT-3, and on
+VT-2 for one keyword, `a-strip-that-names-no-setting-slides`; both tests are EX-10's. `record-delta` is left to whoever does EX-10; its range starts at `666e03a6`.
+
+Commit `666e03a6`. Gate 20419, lint 0; integration 187 tests, 1223 checks, both on that source. RV-229: nine findings, five fixed, four tolerated.
+The checkpoint's input is ready in `.doctrine/state/slice/037/`: `checkpoint.diff` (`7d57bba5` to `666e03a6`) and `checkpoint-commits.txt`.
+
+What ends a tile drag, whether a render saw it, and the strip in the next render. Every cell is a test row, and the next focus scroll slides after each:
+
+| ended by | render never saw it | a render saw it |
+|---|---|---|
+| a release | at rest, for a swap and a resize | at rest: the drop's exchange, a last resize step, a focus scroll beside the release |
+| a window opened, a window closed, a lock | at rest | at rest |
+| its seat removed, the other seat scrolling, either way round | at rest | at rest |
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| stubs: the slot, its export, the argument | sub-orchestrator | | |
+| red: 12 tests from the criteria and the table, before the code | pi `implement` | $0.23 | stopped at its request limit with the tests in the tree, the cases right; a drop was made at x 1500 on an output 1000 wide, and a clock was set to a float |
+| the tests shortened, shared checks and helpers, red again (85 checks) | sub-orchestrator | | |
+| green | sub-orchestrator | | the two tests that then failed were faults of the tests |
+| oracle per clause and quote | pi `judgement` | $0.13 | two gaps that mattered: how a float drag ends, which seat goes |
+| review of the diff | pi `judgement` | $0.14 | by mutation: no press in a slide to the left; no wrong order of events found; stopped at its request limit, answered when continued |
+
+Controls, each in a copy of the tree, all caught by the final tests ("one-sequence" is the tests of the table's second column):
+
+| broken | caught by |
+|---|---|
+| the write in `grab-site` deleted (VA-1) | every one-sequence row, each at its own offset: `a-press-and-release-in-one-sequence-draw-at-rest`, `a-press-and-another-end-in-one-sequence-draw-at-rest`, `a-removed-seats-swap-draws-at-rest`, `a-scroll-beside-a-float-drag-eases-and-beside-a-tile-drag-does-not` |
+| the write for a swap only; for a resize only | `a-press-and-release-in-one-sequence-draw-at-rest` |
+| the write for a press that starts no drag | `a-tile-press-during-a-slide-focuses-and-starts-no-drag` |
+| the slot cleared to nil and not to `tile-drag-running-p` | `a-scroll-from-a-resize-is-drawn-at-rest` and four more |
+| the slot never cleared; cleared before it is read; not read; no strip recorded after a drag; an ended drag counts as running | one-sequence and others |
+| a release, or the seat's removal, clears the slot | one-sequence; `a-removed-seats-swap-draws-at-rest` |
+| a float drag sets the slot; counts as a running tile drag; sets it when a lock or a lost window ends it | `a-float-drag-leaves-the-slide-running` |
+| the first seat's drag alone counts; does not count | `a-removed-seats-swap-draws-at-rest` |
+| `moving-p` ignored; for a swap only; for a resize only | `a-tile-of-a-moving-strip-starts-no-drag`, `a-tile-press-during-a-slide-focuses-and-starts-no-drag` |
+| `moving-p` applied to floats | `a-float-drag-leaves-the-slide-running` |
+| `moving-p` for a slide to one side only | none at first; now `a-tile-press-during-a-slide-focuses-and-starts-no-drag` |
+| `moving-p` true once the handoff is closed | `a-tile-drag-starts-without-a-ticker` |
+| the refusal in `drag-start-site`; a press that hits the strip at rest | `a-tile-press-during-a-slide-focuses-and-starts-no-drag` |
+| the pointer reads closed windows | `a-closed-window-takes-no-press-during-a-slide` and PHASE-02's tests |
+
+Not run: the default back at 0, which goes with EX-10. Read in the diff: no drag code reads the clock or the drawn strips, apart from `cell-offset` in `grab-site`; `grab-site`, `tile-drag-running-p` and
+`settle-drags` ask `tile-drag-p`; every strip in `t/motion.lisp` states `:duration` and `:easing` through `slide-params`.
+
 ## Autonomy log
 
 - PHASE-01, decided (sub-orchestrator): the one check of the settings is `invalid-motion-params`, which answers the bad ones as a plist and nil when both are
@@ -262,6 +309,10 @@ and `render`. `advance-strips` alone writes `wm-drawn-strips`. `cell.lisp` is un
 - PHASE-04, decided: the river test is in `t/arrangement.lisp`, since `t/headless.lisp` holds helpers and no test; VT-2's path in `plan.toml` follows.
 - PHASE-04, decided: the river test's slide lasts 600 ms, so that a loaded machine still draws a frame in between.
 - PHASE-04, decided: `advance-strips` is without the two lines about tile drags in the design's text; they are PHASE-05/EX-3.
+- PHASE-05, decided (sub-orchestrator): `running-drags`, the running drags of a WM's seats, serves `running-swap-drag`, `tile-drag-running-p` and the guard of `grab-site`.
+- PHASE-05, decided: `title-press-sent`, `drag-step-to` and `pressing` are in `t/fixtures/drags.lisp`, since two files use them (STD-003).
+- PHASE-05, decided: a removed seat is tested with either seat as the one that drags; the design's rule gives both "at rest".
+- PHASE-05, decided: no test of two strips on display (RV-229 F-6), since no display has two.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->

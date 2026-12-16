@@ -1,0 +1,231 @@
+id    = 229
+slug  = "sl-037-phase-05-to-ex-9-the-rules-for-drags-while-a-strip-slides"
+title = "SL-037 PHASE-05 to EX-9: the rules for drags while a strip slides"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The diff by one pi judgement run; every clause of EX-1 to EX-8 and of the design quotes that bind the phase by another; 26 negative controls in a copy of the tree, all caught by the final tests; every one-sequence row seen to fail without the write in GRAB-SITE (VA-1); gate and integration on the final source."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-037"
+phase = "PHASE-05"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "No test pressed a tile while its strip slid to the left"
+detail = "From the review, by mutation: moving-p as (plusp (cell-offset wm cell)) passed the whole suite. Every press was made 480 px right of rest."
+disposition = "fix-now"
+response = "a-tile-press-during-a-slide-focuses-and-starts-no-drag presses again in the slide that the first press starts, at -9. Control 23 fails there."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "a-tile-press-during-a-slide-focuses-and-starts-no-drag presses again in the slide that the first press starts, at -9. Control 23 fails there."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "A float drag that ends in mid-slide ended by its release only"
+detail = "From the oracle: a fault in SETTLE-DRAGS that stops the slide passed. The design says that the end of a float drag must not stop a slide."
+disposition = "fix-now"
+response = "a-float-drag-leaves-the-slide-running ends one drag by the release, one by a lock and one by the loss of the float. Control 24 fails there."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "a-float-drag-leaves-the-slide-running ends one drag by the release, one by a lock and one by the loss of the float. Control 24 fails there."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "A removed seat was always the second, with the first one scrolling"
+detail = "From the oracle."
+disposition = "fix-now"
+response = "a-removed-seats-swap-draws-at-rest runs with either seat dragging, each seen by a render and not. Controls 25 and 26."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "a-removed-seats-swap-draws-at-rest runs with either seat dragging, each seen by a render and not. Controls 25 and 26."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "PRESSING repeated the first lines of PRESS-AND-RELEASE-SENT"
+detail = "From the review (STD-003)."
+disposition = "fix-now"
+response = "PRESSING is in t/fixtures/drags.lisp, and PRESS-AND-RELEASE-SENT uses it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PRESSING is in t/fixtures/drags.lisp, and PRESS-AND-RELEASE-SENT uses it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "The docstring of TILE-DRAG-SINCE-RENDER-P left out a drag that still runs"
+detail = "From the review: right after a render the slot is true for a running drag, though no time has passed since that render."
+disposition = "fix-now"
+response = "Reworded."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Reworded."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "No test has two strips on display"
+detail = "From the oracle, for `every strip` and `the hit cell`: a rule that looked at the presented cell alone would pass."
+disposition = "tolerated"
+response = "No display has two: CONTEXT-LAYERS gives tiles to a context of the sequence alone, and one of those is shown. The code asks about the hit cell and treats each strip alike, as the design says."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "No display has two: CONTEXT-LAYERS gives tiles to a context of the sequence alone, and one of those is shown. The code asks about the hit cell and treats each strip alike, as the design says."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "No test shows that drag code reads no clock, or that three callers use TILE-DRAG-P"
+detail = "From the oracle, for C-79 and C-93."
+disposition = "tolerated"
+response = "That is the shape of the code, not behaviour (STD-002); read in the diff."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "That is the shape of the code, not behaviour (STD-002); read in the diff."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "EASES-NEXT looks at the first frame of a slide only"
+detail = "From the oracle: a wrong duration would pass there."
+disposition = "tolerated"
+response = "What matters after a drag is that a strip at rest was recorded. The duration and the easing are read by STRIP-AFTER, which has its own tests, and the-focus-scroll-after-a-drop-eases looks at a later frame."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "What matters after a drag is that a strip at rest was recorded. The duration and the easing are read by STRIP-AFTER, which has its own tests, and the-focus-scroll-after-a-drop-eases looks at a later frame."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "Two mutations change nothing a test could see: the slot true in a new WM, and the slot left alone by a render in which no strip can ease"
+detail = "From the review."
+disposition = "tolerated"
+response = "Neither changes what is drawn. Both leave the slot true only for a render that has no earlier strip to ease from, and that render puts it right."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Neither changes what is drawn. Both leave the slot true only for a render that has no earlier strip to ease from, and that render puts it right."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
