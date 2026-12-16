@@ -584,7 +584,7 @@ The design's § Reconcile owes, item by item, with where each stands:
 | IMP-019: the three stand-in commands exist, to be removed with it (DEC-320) | `toggle-show-floats`, `toggle-show-pinned`, `toggle-show-pad-tier` |
 | QUE-009: a note that a float's zoom now ends a tile drag | to be written |
 | DEC-284: a note that its rules now run on every visibility write | to be written |
-| a chore to move the live restart file from format 5 to 6 | CHR-042, steps written, not run |
+| a chore to move the live restart file from format 5 to 6 | CHR-042, closed as obsolete: steps written, not run; the user rebuilt the layout by hand |
 
 Found while building, and not in the design's list:
 
@@ -658,6 +658,6 @@ fresh-as-of: 2026-12-16 · PHASE-05 completed, PHASE-06 built · the commit that
 - DEC-321, RV-206 F-1 — a tile drag depends on the focus history, floats included.
 
 ### Open
-- CHR-042 — the live session runs the new build and its file is format 6; whether the steps were run is for the user to say.
+- CHR-042 — closed, obsolete: the user restarted without it and rebuilt the layout by hand. The script is untried on a live file.
 - RV-218 F-1 — ruled: left as it is; IMP-174.
 - VH-1, EX-3, EX-4: done, 2026-12-16. Next: audit.

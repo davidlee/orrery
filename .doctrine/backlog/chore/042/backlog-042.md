@@ -17,6 +17,13 @@ Before the user reloads, rewrite the live file once, as CHR-041 did:
 Check the key and its place against the code as built. No migration code goes in
 `src` (SPEC-004).
 
+## Outcome (2026-12-16)
+
+Closed as obsolete: the migration was not run. The user restarted straight onto
+the new build at 21:05 and rebuilt the layout by hand, and orrery has written the
+file as format 6 since. The steps and the script below were tried on a synthetic
+file only, never on a live one.
+
 ## The steps (2026-12-16, checked against the code as built)
 
 The key and its place are as above: `encode-context` writes `:floats-shown` after
