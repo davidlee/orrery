@@ -21,20 +21,20 @@ PHASE-02 rules give a minimised child a bar   <-- SL-037 lands before this
         |                          |
 PHASE-03 edits beside a bar   PHASE-05 shaded floats, stacking order
         |                          |
-PHASE-04 master-stack              +----------------+
-                                   |                |
-                        PHASE-06 bars drawn   PHASE-07 the keyboard
-                                   |                |
-                                   |     PHASE-08 saved, sent, published
-                                   |                |  (format 7: the upgrade
-                                   |                |   is needed from here)
-                                   |     PHASE-09 commands, client request
-                                   |                |
-                                   +-------+--------+
-                                           |
-                                PHASE-10 gestures
-                                           |
-                    PHASE-11 docs, closing runs, upgrade, live check
+PHASE-04 master-stack         PHASE-06 bars drawn
+        |                          |
+        |                     PHASE-07 the keyboard
+        |                          |
+        |                     PHASE-08 saved, sent, published
+        |                          |  (format 7: the upgrade is needed
+        |                          |   from here)
+        +------------+-------------+
+                     |
+          PHASE-09 commands, client request
+                     |
+          PHASE-10 gestures
+                     |
+          PHASE-11 docs, closing runs, upgrade, live check
 ```
 
 ## Sequencing & Rationale
@@ -70,17 +70,15 @@ restarted before it was run and rebuilt the layout by hand.
 
 - PHASE-08 ends with the script, its rehearsal, the steps in a chore, and the
   user told.
-- The steps are carried out at the first restart onto a build that has
-  PHASE-08, whenever that is. PHASE-11 is the latest point.
-- The order matters: promote, then check from the REPL that no window has
-  `window-width` 0 and stop in the same form. The old process saves a last time,
-  the script converts, and only then does the successor start.
-- The loop in river's init starts a new orrery one second after the old one
-  exits. The script pauses that loop while it converts, and resumes it whatever
-  happens. CHR-042 relied on being faster.
-- What stays open: if the old process crashes between the promotion and the
-  conversion, the successor starts fresh. The rehearsal's copy of the file is
-  then the way back.
+- The steps are carried out with the first promotion of a build that has
+  PHASE-08, whenever that is, and at the latest in PHASE-11.
+- The script starts first and holds the loop in river's init, which otherwise
+  starts a new orrery one second after the old one exits. Then comes the
+  promotion, then the form that checks for unstarted windows and stops.
+- It converts only when it can show that nothing is lost: every window in the
+  last save was checked, and the new decoder reads the result. Otherwise the old
+  build comes back with the old file, and the user tries again. A crash during
+  the promotion takes that way too.
 - It only helps a restart inside the running river. After a new login there is
   no arrangement to keep.
 

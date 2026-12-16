@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · plan, not started · design locked at run revision 86
+fresh-as-of: 2026-12-16 · plan drafted and revised twice after 619c5515's reviews; RV-224 awaits its raiser; no phase sheets yet · design locked at run revision 86
 
 ### Produced
 - Inquiry: 13 questions, accepted by the user as sufficient to draft
@@ -18,6 +18,11 @@ fresh-as-of: 2026-12-16 · plan, not started · design locked at run revision 86
 - minted: ISS-048 — a window that opens into a hidden pad does not start until
   the pad is shown; confirmed on a headless river
 - design.md, reviewed on RV-214 (concluded, 40 findings, all verified)
+- plan.toml, plan.md, commitment-ledger.toml (one variance, on C-058)
+- RV-223, plan review of commitments (pi): 11 findings, all verified
+- RV-224, plan review of sequencing (Codex): 13 findings, 9 verified; F-1, F-11,
+  F-12 and F-13 answered and awaiting the raiser
+- SL-036 is sequenced after SL-037
 
 ### Learned
 - Code findings the draft carries: § Critical re-read, below
@@ -30,11 +35,13 @@ fresh-as-of: 2026-12-16 · plan, not started · design locked at run revision 86
 
 ### Open
 - ISS-048 is fixed by § Size proposals (design section 4); resolve it when the slice closes
-- SL-037 is expected to land first; design § "Where this meets SL-037". Check its
-  state, and the design's code names against it, before fixing phases
-- Upgrade step for the user's live session: the width check and the 6 to 7 header
-  conversion (design section 8); it needs a place in the plan
-- Human check of vertical labels and gestures (design section 9)
+- RV-224: the raiser's third round, on F-1, F-11, F-12 and F-13
+- SL-037 lands first: PHASE-02/EN-2 and PHASE-10/EN-3 hold the gates. PHASE-01
+  does not wait for it
+- The live session's upgrade is placed: script, rehearsal and chore in PHASE-08,
+  the run at the first promotion with PHASE-08, PHASE-11 at the latest. The chore
+  is not created yet
+- Human check of vertical labels and gestures (design section 9): PHASE-11
 
 ## Design surface triage (exploring, 2026-12-16)
 

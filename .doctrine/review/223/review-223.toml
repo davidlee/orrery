@@ -10,13 +10,19 @@ raiser    = "commitments"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "pi re-read the whole revised plan and reported all 11 findings closed; five small inconsistencies it found in the revision were then fixed in the same plan revision by the responder, and pi has not re-read those fixes."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-036"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-07/EX-2 drops the layout half of next-tier-window and cell-window"
 detail = "Raised by pi (deepseek-flash, read only; session 32ee49d5882af78c8e16d86035824719), recorded by the responder. Design section 2 says they skip suppressed windows in the history and in the layout's own answer. EX-2 says only that they skip them. layout-window (src/model/display.lisp) falls back to the first owned window and reads no history, so filtering the history alone leaves a suppressed window to be answered. Confirmed in the code by the responder."
@@ -33,9 +39,14 @@ role = "responder"
 disposition = "fix-now"
 response = "EX-2 names both sources and layout-window; a new test is named in t/neighbour.lisp."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi re-read the revised plan and reported this closed (session 32ee49d5882af78c8e16d86035824719); recorded by the responder."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-02/EX-3 never says what :bar-room is"
 detail = "Raised by pi (deepseek-flash, read only; session 32ee49d5882af78c8e16d86035824719), recorded by the responder. Design section 3: the insets a tile has along an axis, since a strip fills the inset box of its tile. No criterion states the value, so tests over literal params pass with any."
@@ -52,9 +63,14 @@ role = "responder"
 disposition = "fix-now"
 response = "EX-3 defines it as what the leaf insets take along the axis, and asks that the drawn bar is exactly the bar height; a test through the evaluator is named in t/rules.lisp."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi re-read the revised plan and reported this closed (session 32ee49d5882af78c8e16d86035824719); recorded by the responder."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "No criterion says commands and queries reach a window that has no bar"
 detail = "Raised by pi (deepseek-flash, read only; session 32ee49d5882af78c8e16d86035824719), recorded by the responder. Design sections 2 and 3: a window with no bar, for a bar height of 0 or for want of room, is still reached by command and query."
@@ -71,9 +87,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-09/EX-4 now names those two cases beside overlay, for restore-last, focus-window and the queries."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi re-read the revised plan and reported this closed (session 32ee49d5882af78c8e16d86035824719); recorded by the responder."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-07/EX-5 changes the condition of the directional filter"
 detail = "Raised by pi (deepseek-flash, read only; session 32ee49d5882af78c8e16d86035824719), recorded by the responder. Design section 5: both candidate lists leave out a bar whose subject is suppressed. EX-5 spoke of a container with nothing to focus, which is another set."
@@ -90,9 +111,14 @@ role = "responder"
 disposition = "fix-now"
 response = "EX-5 uses the design's condition and names both functions."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi re-read the revised plan and reported this closed (session 32ee49d5882af78c8e16d86035824719); recorded by the responder."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-06/EX-5 presupposes the vertical strip's press region, and overstates a tab's"
 detail = "Raised by pi (deepseek-flash, read only; session 32ee49d5882af78c8e16d86035824719), recorded by the responder. Design section 4: a vertical strip has one press region over its whole box. A tab's region is its tab."
@@ -109,9 +135,14 @@ role = "responder"
 disposition = "fix-now"
 response = "EX-5 states both; a test is named in t/chrome.lisp."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi re-read the revised plan and reported this closed (session 32ee49d5882af78c8e16d86035824719); recorded by the responder."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Nothing says that a window arriving minimised sends no minimise event"
 detail = "Raised by pi (deepseek-flash, read only; session 32ee49d5882af78c8e16d86035824719), recorded by the responder. Design section 8: it is described by its opening event. Ledger row C-318 cited the wrong criterion."
@@ -128,9 +159,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-08/EX-5 states it, with a test; C-318 now cites EX-5."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi re-read the revised plan and reported this closed (session 32ee49d5882af78c8e16d86035824719); recorded by the responder."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-10/EX-10 loses that the time is not the manage sequence's"
 detail = "Raised by pi (deepseek-flash, read only; session 32ee49d5882af78c8e16d86035824719), recorded by the responder. Design section 6: the clock is not read when the manage sequence acts on the press, so a slow sequence does not stretch the interval."
@@ -147,9 +183,14 @@ role = "responder"
 disposition = "fix-now"
 response = "EX-10 states it; a test is named in t/seat.lisp."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi re-read the revised plan and reported this closed (session 32ee49d5882af78c8e16d86035824719); recorded by the responder."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-10/EX-1 drops that cells are compared with EQ only"
 detail = "Raised by pi (deepseek-flash, read only; session 32ee49d5882af78c8e16d86035824719), recorded by the responder. Design section 6, the press structure."
@@ -166,9 +207,14 @@ role = "responder"
 disposition = "fix-now"
 response = "EX-1 states it."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi re-read the revised plan and reported this closed (session 32ee49d5882af78c8e16d86035824719); recorded by the responder."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-02/VT-4 claims a property master-stack cannot have before PHASE-04"
 detail = "Raised by pi (deepseek-flash, read only; session 32ee49d5882af78c8e16d86035824719), recorded by the responder. master-stack has the generic bar and answers the master first until PHASE-04, so child order and exact cover cannot hold for it."
@@ -185,9 +231,14 @@ role = "responder"
 disposition = "fix-now"
 response = "VT-4 names the four rules it covers; PHASE-04/EX-3 brings master-stack in. C-326 cites both."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi re-read the revised plan and reported this closed (session 32ee49d5882af78c8e16d86035824719); recorded by the responder."
+
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-09/EX-9 can be met by advertising maximise always"
 detail = "Raised by pi (deepseek-flash, read only; session 32ee49d5882af78c8e16d86035824719), recorded by the responder. The code makes :maximize follow *client-maximize*."
@@ -204,9 +255,14 @@ role = "responder"
 disposition = "fix-now"
 response = "EX-9 says that :minimize is always there and :maximize follows the variable; a test is named."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi re-read the revised plan and reported this closed (session 32ee49d5882af78c8e16d86035824719); recorded by the responder."
+
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "No criterion says that a drag on a minimised tile's or container's bar does nothing"
 detail = "Raised by pi (deepseek-flash, read only; session 32ee49d5882af78c8e16d86035824719), recorded by the responder. Design section 6, first table. The reviewer also said that C-240 and C-241 cite the wrong criteria; each cites both, so that part does not hold."
@@ -222,6 +278,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "PHASE-10/EX-4 states the drag. The rows needed no change."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi re-read the revised plan and reported this closed (session 32ee49d5882af78c8e16d86035824719); recorded by the responder."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

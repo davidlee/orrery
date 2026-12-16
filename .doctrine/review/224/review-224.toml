@@ -19,6 +19,13 @@ note = """
 Reviewed the sequencing of SL-036's eleven phases against the locked design, plan criteria and the shared checkout's model, WM, river adapters and test fixtures. Traced the transitional master-stack and NIL-active paths, the fifth plan input through direct and multiple-value callers, focus-history and stacking consumers, format-7 restore and first proposals against scripts/promote, docs/session.md and CHR-042, and SL-037's frame, closed-window and drag seams. Checked the reach of pure, stubbed-WM, Cairo and headless river tests and identified independent phase cuts. Findings distinguish current source evidence from predicted intermediate behavior. This was static review with the checkout changing concurrently. The responder has the open findings.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Replayed all eleven responses against the revised SL-036 plan, its commitment ledger and the affected call sites and harnesses. Verified F-2 through F-10, including the tolerated phase size with separate green commit groups. Contested F-1 and F-11 because a failed conversion still boots the format-7 reader on the old file, and a late client still passes the revised rehearsal without being started. Raised only two new revision defects: PHASE-07's moved visual smoke requires PHASE-06, and the new temporary master-stack test needs a PHASE-04 transition. This establishes plan-level findings and verdicts from static inspection. The tests and the live cutover were not run. The responder has the round.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-036"
 
@@ -33,7 +40,7 @@ PHASE-08/EX-7–EX-8 and VA-1 rely on rehearsing the converter on a saved file a
 Inference: after even a successful copy rehearsal, the successor can read format 6 before the converter renames the file, or read it after an unexpected old-process exit during the window between promotion and conversion. A successful rename after the read cannot recover that boot and competes with the new saver. PHASE-11/EN-2 also keys on the format being 6 or migration already done, so it cannot close the window opened when PHASE-08 is first promoted. Gate the first format-7 deployment on a rehearsed same-river cutover which holds the successor until the final save has been checked and converted, with failure keeping the load blocked and a documented rollback or explicit fresh start. Rehearse the stop/convert/start ordering as well as decoding a copy.
 """
 disposition = "fix-now"
-response = "The cutover now holds the successor: the script loads first, pauses the restart loop of river's init (SIGSTOP on its shell), converts after the old process exits, and always resumes the loop. EX-7, EX-8 and VA-1 of PHASE-08 and PHASE-11/EN-2 and EX-4 carry it, and the whole order is rehearsed with the session loop, a failing conversion included. One departure from the finding: a failure does not keep the successor blocked, since river without a window manager takes no key. It starts fresh, and the kept copy allows a retry. Not closed: a crash between the promotion and the conversion. plan.md says so."
+response = "PHASE-08/EX-7 now has the failure branch: the script starts before the promotion and holds the loop, and on a crash, a refused file or an unchecked window it leaves the format 6 file as it was, puts the stable checkout back to the commit it had, and resumes the loop, so the old build reads its own file. VA-1 rehearses the success and three failures. EX-8 and plan.md make the promotion a step of the script's run."
 
 [[finding.turn]]
 act = "raise"
@@ -45,9 +52,22 @@ role = "responder"
 disposition = "fix-now"
 response = "The cutover now holds the successor: the script loads first, pauses the restart loop of river's init (SIGSTOP on its shell), converts after the old process exits, and always resumes the loop. EX-7, EX-8 and VA-1 of PHASE-08 and PHASE-11/EN-2 and EX-4 carry it, and the whole order is rehearsed with the session loop, a failing conversion included. One departure from the finding: a failure does not keep the successor blocked, since river without a window manager takes no key. It starts fresh, and the kept copy allows a retry. Not closed: a crash between the promotion and the conversion. plan.md says so."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+PHASE-08/EX-7 and VA-1 now close the race on successful conversion, and the rehearsal uses the real loop. I agree that the loop should resume so the user regains keyboard control. The failure path still loses the live arrangement: scripts/promote:89–98 selects the new build before the stop, EX-7 leaves the format-6 file in place on conversion failure and nevertheless resumes that build, and docs/session.md:68–74 says it starts fresh and saves in its own format. A kept copy gives a later manual recovery, not a safe first restart. Add a failure branch that resumes the format-6 reader against the original file, or get explicit assent to a fresh start before releasing format 7 on failure. Rehearse that the failure branch resumes the loop with the old arrangement (or exercises the explicitly chosen fresh start). Arm the hold before the stable checkout changes if the chore is to cover a crash during promotion.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-08/EX-7 now has the failure branch: the script starts before the promotion and holds the loop, and on a crash, a refused file or an unchecked window it leaves the format 6 file as it was, puts the stable checkout back to the commit it had, and resumes the loop, so the old build reads its own file. VA-1 rehearses the success and three failures. EX-8 and plan.md make the promotion a step of the script's run."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-02 changes the splitter that master-stack already calls"
 detail = """
@@ -68,9 +88,16 @@ role = "responder"
 disposition = "fix-now"
 response = "Confirmed: master-stack calls share. PHASE-02/EX-5 gives it a path of its own that splits by weight alone until PHASE-04, with the witness you describe; PHASE-03/EX-2 says what the edge handler does meanwhile, and PHASE-04/EX-3 removes the path."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-02/EX-5 and VT-1 establish a weighted side-column slot with a marked child between open children, covering the existing shared share calls at src/model/builtin-rules.lisp:116–140. PHASE-03/EX-2 and EX-3 keep that basis through the side-edge path at src/model/resize.lisp:87–103, and PHASE-04/EX-3 removes the temporary layout path. This settles the original intermediate behavior.
+"""
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-02 needs an all-minimised end-to-end model witness for the NIL active child"
 detail = """
@@ -91,9 +118,16 @@ role = "responder"
 disposition = "fix-now"
 response = "A rule without :collapses is given its first child when nothing is open, so a user's rule never sees NIL; the entry still records none. Recorded as a realisation variance on C-058. EX-8 adds the neighbour search and the literal printer, with a runnable witness in t/chrome.lisp (VT-5)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-02/EX-5 keeps a child for pre-existing custom rules while publishing NIL in the entry, which covers the rule call and entry at src/model/plan.lisp:684–720. VT-2 exercises the legacy rule and VT-5 reaches chrome, hits and neighbour search from the pure harness. EX-8 covers the literal helper's dereference at t/tree-literal.lisp:203. The C-058 variance records the boundary between the rule argument and the plan entry.
+"""
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-05 needs to migrate the consumers of the widened plan signatures in the same phase"
 detail = """
@@ -114,9 +148,16 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-05/EX-2 now covers the direct callers of evaluate-cell, replan and plan-current-p in src and t, makes the argument required, and separates the press guard, which compares stacking, from a tile drag's liveness, which does not (VT-4)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-05/EX-2 now makes stacking required and migrates all four call families in one commit, including direct calls such as t/tiers.lisp:612–620 and t/cell.lisp:531. It explicitly updates the cell-plan-current-p press gate at src/wm/drag.lisp:48–54 while keeping the liveness semantics of src/model/drag.lisp:75–81. VT-3 and VT-4 can exercise the two distinct comparisons.
+"""
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-07 needs a production-path witness that the focus filter preserves stacking and previews"
 detail = """
@@ -137,9 +178,16 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-07/EX-1 says where stacking comes from: the effective history less what the cell does not own, stale windows kept, before suppressed ones are dropped. VT-8 is the witness through arrange, for rank, keyboard and preview."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-07/EX-1 now separates effective owned history from its suppression-filtered focus view, retaining stale entries and the open preview raise from src/wm/seat.lisp:64–69 and 143–159. VT-8 reaches arrange in t/cell.lisp and observes both rank and keyboard, with a separate open preview case. This catches both wrong history sources raised.
+"""
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-10 must gate on and test the SL-037 pointer baseline it will extend"
 detail = """
@@ -160,9 +208,16 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-10/EN-3 requires SL-037's PHASE-02 to PHASE-05 on main, and PHASE-02/EN-2 no longer offers the other order without a revised plan. New EX-13 and VT-5 cover presses and a float's hold at a frame offset that is not 0, and keep SL-037's pointer tests unedited."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-02/EN-2 and PHASE-10/EN-3 now require the actual SL-037 baseline, including SL-037 PHASE-02/EX-1–EX-3 and PHASE-05/EX-1–EX-7. EX-13 and VT-5 exercise the drawn position and the independent shaded-float hold at nonzero offset, while the closed-window tests remain required unedited. t/motion.lisp is delivered by the gated baseline.
+"""
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-09 can enter before supported marked layouts are ready"
 detail = """
@@ -183,9 +238,16 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-09 is gated on PHASE-03 and PHASE-04 (EN-4) and on PHASE-07/EX-6 (EN-1). PHASE-08/EN-1 names PHASE-07/EX-1 to EX-4."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-09/EN-4 now joins PHASE-03 and PHASE-04 before the command can set a mark; EN-1 gates arrival on PHASE-07/EX-6. PHASE-08/EN-1 gates on PHASE-07/EX-1–EX-4. This closes the original edit, master-slot and focus prerequisites.
+"""
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-06 live smoke uses marked histories before the WM can filter them"
 detail = """
@@ -206,9 +268,16 @@ role = "responder"
 disposition = "fix-now"
 response = "The look on a live river moved from PHASE-06/VA-1 to PHASE-07/VA-1, behind the filter. PHASE-06/EX-6 is now shown by a pure test."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-06 now keeps only the pure moved-bar witness and defers its live marked-history smoke to the phase that changes the history passed by arrange, src/wm/wm.lisp:580–587 and 644–654. This closes the original early-live-history failure. The separate entry dependency introduced by moving the smoke is tracked independently.
+"""
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Validate PHASE-08 restart behavior through the restore and manage harnesses"
 detail = """
@@ -229,9 +298,16 @@ role = "responder"
 disposition = "fix-now"
 response = "The restored container and the matched window are tested in t/restore.lisp; the second runs through arrange with a control window that is sent 0 x 0 (PHASE-08/EX-3, VT-1, VT-2)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-08/VT-2 now reaches the matching, missing-window rebuild and normalization in src/wm/restore.lisp:71–111 through t/fixtures/restore.lisp:92. EX-3 requires an arrange with a matched window that gets no fallback and another window in the same hidden pad that gets 0 × 0. VT-1 remains a codec check and VT-6 remains on the real river harness.
+"""
+
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Split the PHASE-08 cutover from event and query publication"
 detail = """
@@ -252,6 +328,13 @@ role = "responder"
 disposition = "tolerated"
 response = "PHASE-08 stays whole. It rehearses the cutover and performs none, so nothing outside can hold it up. plan.md has its sheet order events and queries first, as commits of their own, and records your cut of PHASE-07 at EX-1 to EX-4."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Tolerated is reasonable. PHASE-08/VA-1 is a nested or headless rehearsal; the user cutover is separately tied to promotion. plan.md:105–111 puts event/query work in a green commit group and splits PHASE-07 at EX-1–EX-4. The existing separable checkpoints make a single PHASE-08 executable, so the phase count is not a remaining failure.
+"""
+
 [[finding]]
 id = "F-11"
 status = "answered"
@@ -263,7 +346,7 @@ PHASE-08/EX-3 treats every matched restart window as already proposed, and EX-7 
 Inference: an identified client can be adopted into a still-hidden pad after the successful check and appear in the final old save with no size ever sent. The new process matches it and suppresses its only first proposal, so ISS-048 remains for that client even after a successful file conversion. Extend the cutover acceptance case to tie startup evidence to the actual final saved window identifiers, or prevent arrivals from intervening in the last check and save. A late hidden-pad arrival during rehearsal should require recovery before releasing the successor.
 """
 disposition = "fix-now"
-response = "The check and the stop are one form, which writes down the windows it checked, and the script names each window of the final file that was not among them. Such a window is matched as started, so it gets no 0 x 0, but showing its pad or layer proposes its real size and starts it, as today; the steps tell the user to do that. The rehearsal includes a late arrival (PHASE-08/EX-7, VA-1)."
+response = "An unchecked window in the final file now stops the conversion: the old build comes back with the old file and the user tries again (PHASE-08/EX-7). VA-1 rehearses a late arrival in a hidden pad. This agrees with PHASE-11/EX-4, which expects no window left at width 0."
 
 [[finding.turn]]
 act = "raise"
@@ -274,6 +357,65 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "The check and the stop are one form, which writes down the windows it checked, and the script names each window of the final file that was not among them. Such a window is matched as started, so it gets no 0 x 0, but showing its pad or layer proposes its real size and starts it, as today; the steps tell the user to do that. The rehearsal includes a late arrival (PHASE-08/EX-7, VA-1)."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The revised check records identifiers and detects the late arrival, which is progress. PHASE-08/EX-7 and VA-1 still let the cutover succeed when the old file contains such a client, and only prove it was named. src/wm/wm.lisp:375–409 still permits adoption and a last publish after the stop request. src/wm/restore.lisp:71–88 matches by identifier, and PHASE-08/EX-3 then marks that client proposed. If it belongs to a hidden pad which stays hidden, src/wm/wm.lisp:644–657 gives it no ordinary proposal. It remains unable to start or close, exactly the failure EX-4 is meant to eliminate. The documented workaround is viable for a known hidden pad or layer, but make it part of cutover recovery and prove the late client reports dimensions before declaring success, or return safely to the old reader when the final file contains an unchecked client. PHASE-11/EX-4 already expects no client left at width 0.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "An unchecked window in the final file now stops the conversion: the old build comes back with the old file and the user tries again (PHASE-08/EX-7). VA-1 rehearses a late arrival in a hidden pad. This agrees with PHASE-11/EX-4, which expects no window left at width 0."
+
+[[finding]]
+id = "F-12"
+status = "answered"
+severity = "major"
+title = "The moved visual smoke makes PHASE-07 depend on the PHASE-06 painter"
+detail = """
+The revision moved the nested-river smoke from PHASE-06/VA-1 to PHASE-07/VA-1. The latter now requires a legible upward label and meeting borders on a minimised share-h column. PHASE-02/EX-1 and EX-4 supply an oriented request, but PHASE-06/EX-1–EX-3 supply the actual rotation and painted-border handling. PHASE-07/EN-1–EN-3 still allow entry after PHASE-05 and PHASE-02 alone, and plan.md:24–34 draws PHASE-06 and PHASE-07 as parallel branches.
+
+Inference: PHASE-07 can legally run before or beside PHASE-06 and have a green focus implementation but cannot pass its new live visual criterion. Gate that smoke on both phases at their join, or add a PHASE-06 completion dependency to PHASE-07 and change the branch diagram.
+"""
+disposition = "fix-now"
+response = "PHASE-07 has a new entry criterion, EN-4: PHASE-06 is completed. plan.md's diagram now puts PHASE-07 after PHASE-06 in one branch."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-07 has a new entry criterion, EN-4: PHASE-06 is completed. plan.md's diagram now puts PHASE-07 after PHASE-06 in one branch."
+
+[[finding]]
+id = "F-13"
+status = "answered"
+severity = "major"
+title = "The temporary master-stack test needs a retirement point in PHASE-04"
+detail = """
+The revision adds the executable a-master-stack interim case to PHASE-02/VT-1 (keyword master-stack-keeps-its-weighted-slots-for-now). PHASE-02/EX-5 requires the marked side child to retain its old weighted slot. PHASE-04/EX-3 now explicitly deletes that path and requires the same child's slot to be a fixed bar extent. These differ even with two open neighbours and a large side column, where the old slot is a weight fraction of the full height (src/model/builtin-rules.lisp:116–140). The CLI help for doctrine slice verify-vt says the gate checks every VT criterion in the slice against its authored file and keywords.
+
+Inference: a test left executable at the PHASE-04 handoff fails just gate when the phase does its job, while simply deleting its mandated name leaves the slice VT check failing. Schedule the temporary proof's retirement or update explicitly at PHASE-04, with a corresponding mandate transition that keeps the final check truthful and leaves the PHASE-02 witness in its own phase evidence.
+"""
+disposition = "fix-now"
+response = "The interim test is no longer a VT keyword of PHASE-02. PHASE-02/VA-1 has it run green and named in the phase sheet, and PHASE-04/EX-3 removes it with master-stack's own path through share."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The interim test is no longer a VT keyword of PHASE-02. PHASE-02/VA-1 has it run green and named in the phase sheet, and PHASE-04/EX-3 removes it with master-stack's own path through share."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
