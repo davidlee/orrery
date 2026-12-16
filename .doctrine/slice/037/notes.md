@@ -37,9 +37,17 @@ Drafter's choices, not covered by the user's decisions:
   told of and has not ruled on.
 - sec-6: the saver and the subscribers move to a shared `make-reporting-thread`.
 
-Never run: `advance-strips`, the drag refusal, `run-ticker` and its lifecycle.
-Inferred, not checked in river: a render follows every manage before the next
-manage (sec-3 and the pointer rules lean on it).
+The WM half has now been run, as a throwaway patch over 615f3c89
+(`research/raw/rv213-prototype.patch`, gitignored): `advance-strips`, the drag
+refusal, the ticker and its closing. Both suites passed with the slide on by
+default. On a headless river 12 slides ticked every 16 to 17 ms, rested at about
+168 ms, and sent nothing after; the thread ended at `stop`. The patch leaves out
+`make-reporting-thread`, the `settle-drags` change and the wording of the warning.
+
+Checked in river's source (`WindowManager.zig`, `Seat.zig`, dba7e0e): a render
+follows every manage before the next one, and river holds input back during a
+sequence, then hit-tests it against the scene just rendered. So a press is read
+at the offset it was made at.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
@@ -55,7 +63,8 @@ fresh-as-of: 2026-12-16 · reviewing · bbaec150
 - CHR-043 — what the wake sources cost and how even they are
 
 ### Open
-- RV-213 — the design review: no pass run yet
+- RV-213 — two pi reviews done, six findings open; F-1 (a drag's release) and F-2
+  (a far reorder) need the user's ruling
 - DEC-327, DEC-329, DEC-330, DEC-332, DEC-334 — the first five answers, each
   with amendment notes
 - DEC-337, DEC-338, DEC-339, DEC-340, DEC-341, DEC-342 — the answers that amend

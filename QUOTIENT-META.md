@@ -79,6 +79,16 @@ Kept per `quotient help leash`. Tune later briefs from these.
   Describing the change that is not written yet, then asking which readers use
   positions and which only sizes, settled a design choice outright.
 
+- **Design review, two lenses plus a prototype (SL-037 RV-213, 2026-12-16).** Two
+  `judgement` runs, `requests: 55`: $0.10 and $0.16. Fidelity hit the ceiling on
+  nine numbered points with no answer, and answered in one request when continued:
+  give seven points at most. Its "checked, holds" list was the most useful part.
+  Soundness called river's press timing a major defect; river's input queue (`Seat.queueEvent`,
+  in a file it had) refuted it. Neither
+  lens found the worst case (a swap drop jumps back and slides). That came from
+  running the arithmetic, then a 100-line patch of the design in a scratch copy of
+  the repo, which also settled "no existing test breaks" in minutes.
+
 ## Traps
 
 - **`research` and `judgement` mount the repo read-only (2026-12-15).** A
