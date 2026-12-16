@@ -272,14 +272,16 @@ chrome, it focuses, by CLICK-FOCUS, the window STRIP-FOCUS-WINDOW answers for th
 window and subject of the region pressed (PRESSED-REGION) among its cell's windows
 (OWNED-WINDOWS), so a bar over windows a higher tier covers opens the cell on the
 first of them not covered, and keeps its own window when every one is. A press in
-no region, one whose cell is not one of SHOWN-CELLS and one that no longer holds
-its window do nothing."
+no region, one whose cell is not one of SHOWN-CELLS or no longer draws its window
+\(HELD-WINDOWS), and one that no longer holds its window do nothing."
   (let* ((chrome-surface (named-chrome-surface wm role))
          (region (and chrome-surface
                       (pressed-region (chrome-surface-item chrome-surface)
                                       (seat-pointer-position seat)))))
     (when (and region
                (member (press-region-cell region) (shown-cells wm) :test #'eq)
+               (member (press-region-window region)
+                       (held-windows wm (press-region-cell region)) :test #'eq)
                (press-region-holds-p region))
       (let ((window (press-region-window region))
             (subject (press-region-subject region))
