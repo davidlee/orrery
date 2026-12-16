@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a27c59-a6bc-75a3-86e6-cf2fc1b5d5d4"
+date = "2026-12-16"
+
+[[judgement]]
+uid = "01a27c59-a6bc-75a3-86e6-cf3dcf8fffea"
+seq = 0
+a = "IMP-168"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent ~4h (lift the DEC-311 run-h exclusion in drag.lisp, edge-to-primitive mapping, model and headless drag tests, docs + SPEC-002 reconcile) + human decisions on the divider gesture and camera; upper bound adds a drawn divider grip or a new binding"
+date = "2026-12-16"
