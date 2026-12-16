@@ -509,7 +509,8 @@ the tier is shown. Only the case with the pins shown has a test (`pinning-a-prev
 One source commit, `c7ef5cfc`: a test and its line in `orrery.asd`. `src` is as PHASE-05 left it. RV-219: five findings, four fixed, one
 tolerated; all on CHR-042, VH-1 or a document, none on the test. The review and oracle were one pi `judgement` run, $0.16.
 
-The three closing runs, one after another on the tree of `c7ef5cfc`, each in a fresh `nix develop`, exit codes read:
+The three closing runs, each in a fresh `nix develop`, exit codes read. **They predate the final tree**: CHR-028's `5b754199` came in
+under `c7ef5cfc` afterwards. Audit ran all three again (RV-222 F-4; § Audit); those are the runs that count.
 
 | run | result |
 |---|---|
@@ -593,6 +594,20 @@ Found while building, and not in the design's list:
 - The design's line in the key tests on "a float of the grab plan" is older than that ruling: a drop reads the stored plan.
 - RV-218 F-1: the user ruled on 2026-12-16 to leave the behaviour as it is; IMP-174 holds it. The design gains no rule.
 
+## Audit (2026-12-16)
+
+RV-222, seven findings, no blocker, no defect in the behaviour. The reconciliation brief is in `review-222.md`.
+
+| run, on the final source (`src`, `t`, `orrery.asd` as `c7ef5cfc`) | result |
+|---|---|
+| `just gate`, again after two docstrings were wrapped | 19422 checks, 0 failed; lint 0 warnings |
+| `just integration` | 186 tests, 1217 checks, 0 failed |
+| `just perturb` | `all: pass` (POL-002) |
+
+- The list above of what reconcile owes is short. RV-222's brief replaces it: it adds SPEC-006, REQ-048, REQ-050, REQ-054, REQ-055,
+  REQ-068 and DEC-246.
+- PHASE-03's recorded delta now ends at `5b01a157`, so that it holds the checkpoint's repairs.
+
 ## Autonomy log
 
 One line per decision: phase, what, why, tier (decided / deferred / escalated).
@@ -637,7 +652,7 @@ One line per decision: phase, what, why, tier (decided / deferred / escalated).
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · PHASE-05 completed, PHASE-06 built · the commit that carries this
+fresh-as-of: 2026-12-16 · audited · the commit that carries this
 
 ### Produced
 - SL-035 — design drafted and repaired four times; ordered after SL-034.
@@ -649,15 +664,19 @@ fresh-as-of: 2026-12-16 · PHASE-05 completed, PHASE-06 built · the commit that
 - RV-215 — PHASE-03's review, eleven findings, concluded.
 - RV-216 — the checkpoint review, six findings, concluded.
 - RV-217 — PHASE-04's review, six findings, concluded.
-- RV-218 — PHASE-05's review, ten findings; F-1 is open for the user.
+- RV-218 — PHASE-05's review, ten findings, concluded.
 - RV-219 — PHASE-06's review, five findings, concluded.
+- RV-222 — the audit, seven findings, concluded.
+- IMP-172, IMP-174 — two gaps in a window switch, left for later.
 - RV-209, RV-210 — the plan reviews, 20 findings, all verified.
 - IMP-155 — started; this slice completes it. IMP-019 — gained a third trigger.
 
 ### Learned
 - DEC-321, RV-206 F-1 — a tile drag depends on the focus history, floats included.
+- RV-222 F-3 — repairs committed between two phases are in no recorded delta, and conformance does not see them: extend the earlier phase's.
+- RV-222 F-4 — after a rebase or another session's test commit, the closing runs are stale; compare the test count with a fresh run.
 
 ### Open
 - CHR-042 — closed, obsolete: the user restarted without it and rebuilt the layout by hand. The script is untried on a live file.
 - RV-218 F-1 — ruled: left as it is; IMP-174.
-- VH-1, EX-3, EX-4: done, 2026-12-16. Next: audit.
+- VH-1, EX-3, EX-4: done, 2026-12-16. Next: `/reconcile`, from RV-222's brief.

@@ -1,0 +1,211 @@
+id    = 222
+slug  = "sl-035-audit-conformance-against-design-a-saved-visibility-flag-per-tier"
+title = "SL-035 audit: conformance against design (a saved visibility flag per tier)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+The source, test and document changes of SL-035 (798089f9 to c7ef5cfc, less other sessions' commits) read against design sections 1 to 6; every VT by verify-vt; gate, integration and perturb run again on the final source; slice conformance with PHASE-03's delta extended; the commitment ledger's 279 rows checked for quotes and its deferred and weak rows by reading; SPEC-001, 003, 004, 005 and 006, their requirements and DEC-246, 284, 315 and 317 to 322 compared with the code. Earlier reviews' controls were read, not repeated.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-035"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "The specs, requirements and decisions should describe tiers that can be hidden; they still describe the pad alone, and the design's list of what reconcile owes is short"
+detail = """
+Expected: governance tells the truth about the code as built, and design § Reconcile owes names every place to change.
+Observed, by reading the specs against the source: the design's list holds (SPEC-001, SPEC-003, SPEC-004, SPEC-005, IMP-019, QUE-009, DEC-284), and these also state rules the slice changed:
+- SPEC-006 § Pointer drags, Liveness: every kind now also needs its cell to own the window; a resize or a swap reads the history of the dragged tree's tiles only; `settle-drags` also ends them when a zoomed float is drawn over the tiles; a swap's target is read in the plan last drawn.
+- REQ-068, criteria 2 and 3: the same rules. Criterion 3 also still says a camera change ends a resize, which ISS-045 changed before this slice.
+- REQ-050: the departure rules run on every visibility write, not on pad operations alone.
+- REQ-048, criterion 2 and the description: a context whose floats are hidden gives no floats tier.
+- REQ-054: the list of what a restored context brings back lacks the flag. REQ-055: a demoted overlay shows its floats, and a pad saved hidden is malformed.
+- DEC-246: the drawn fact is now `wm-rendered-layers`.
+- SPEC-003's anchors: `src/commands/tiers.lisp` belongs there, as `pads.lisp` does (the rule in `spec-003.toml`)."""
+disposition = "design-wrong"
+response = "Accepted. The code is right and the text is behind it. Each place is in the Reconciliation Brief of this review, under Governance/spec (REV)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Accepted. The code is right and the text is behind it. Each place is in the Reconciliation Brief of this review, under Governance/spec (REV)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "design.md should describe the swap's target and the files as built; three passages do not"
+detail = """
+Expected: the design file agrees with itself and with the source.
+Observed:
+- § Key tests, the `drag-target` line, says "a float of the grab plan". Since RV-216 F-3 the drop and the outline read the cell's stored plan, as section 3 (corrected then) says.
+- § Code impact lacks `src/model/chrome.lisp` (`swap-outlines` and `desired-chrome` take the plan, from the same repair), `docs/architecture.md` (the table of files) and `docs/session.md` (format 6).
+- § Reconcile owes lists a chore to move the live restart file. CHR-042 is closed as obsolete: the user restarted without it."""
+disposition = "design-wrong"
+response = "Accepted; per-slice direct edits, in the brief. The design run is locked at revision 57 and the file already differs from it by section 3's sentence, so the edits go in `design.md` by hand and `design materialise` must not be run."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Accepted; per-slice direct edits, in the brief. The design run is locked at revision 57 and the file already differs from it by section 3's sentence, so the edits go in `design.md` by hand and `design materialise` must not be run."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Every file the slice touched should be in the recorded deltas and declared; the checkpoint's commits were in no delta"
+detail = """
+Expected: `slice conformance 35` sees every source change of the slice.
+Observed: PHASE-03's delta ended at `524d71b4` and PHASE-04's began at `4327ece8`. The checkpoint's two source commits, `b85fee60` and `5b01a157`, fell between, so conformance did not show `src/model/chrome.lisp`, which `5b01a157` changes and which is declared `scope-relevant` only.
+With the delta extended, the undeclared paths of this slice are `src/model/chrome.lisp`, `docs/architecture.md` and `docs/session.md`. The rest of the undeclared list is other sessions' work inside the ranges: `.doctrine` records of SL-036, SL-037 and CHR-028, and `justfile`, `scripts/time-tests.lisp`, `QUOTIENT-META.md`. Undelivered: 0."""
+disposition = "design-wrong"
+response = "PHASE-03's delta now ends at `5b01a157` (`slice record-delta`, done in this audit). The three paths need selectors with intent `design-target`; that is in the brief. The other sessions' paths are not this slice's and stay undeclared."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "PHASE-03's delta now ends at `5b01a157` (`slice record-delta`, done in this audit). The three paths need selectors with intent `design-target`; that is in the brief. The other sessions' paths are not this slice's and stay undeclared."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "The closing runs should be of the final tree (PHASE-06 EX-2, POL-002); the recorded ones are of an earlier one"
+detail = """
+Expected: gate, integration and perturb green on the final tree.
+Observed: the logs `p6-gate`, `p6-integration` and `p6-perturb` end between 17:13:43 and 17:14:39. `5b754199` (CHR-028: how the headless fixture settles) and the rebased `c7ef5cfc` were committed at 17:16 and 17:18. The recorded integration run has 184 tests; the final tree has 186, the two more being CHR-028's `settling-…` tests. The notes say the runs were on the tree of `c7ef5cfc`. `src` is the same in both; `t/headless.lisp` and others are not."""
+disposition = "fix-now"
+response = "All three run again in this audit, each in a fresh `nix develop`, on the source of `14461330`, where `src`, `t` and `orrery.asd` equal those of `c7ef5cfc`: gate 19422 checks, 0 failed, lint 0 warnings; integration 186 tests, 1217 checks, 0 failed; perturb `all: pass`. POL-002 rests on this run. The gate ran once more after F-6's docstring edits, with the same result."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "All three run again in this audit, each in a fresh `nix develop`, on the source of `14461330`, where `src`, `t` and `orrery.asd` equal those of `c7ef5cfc`: gate 19422 checks, 0 failed, lint 0 warnings; integration 186 tests, 1217 checks, 0 failed; perturb `all: pass`. POL-002 rests on this run. The gate ran once more after F-6's docstring edits, with the same result."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "A commitment whose design text changed should carry a variance; C-103 has none"
+detail = """
+Expected: each governing row of `commitment-ledger.toml` quotes `design.md`, or a variance says why not.
+Observed: C-103 quotes "It hit-tests the tiled layer of that plan instead", section 3's sentence before RV-216 F-3. The design now says the cell's stored plan. It is the only row of 279 whose quote is gone, and the ledger has no variance at all.
+The other rows were checked here: the 14 deferred ones are non-goals, the list owed at reconcile, C-224 (no new shipped default: confirmed, `*tier-names*` is a vocabulary and perturb needs no row) and C-230 to C-232 (how tests are written: confirmed by reading; pure tables for the model, a WM test for stored focus and order of events, one river test)."""
+disposition = "design-wrong"
+response = "Accepted; a per-slice edit, in the brief: retire C-103 by an intent variance on the user's ruling, with a successor row."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Accepted; a per-slice edit, in the brief: retire C-103 by an intent variance on the user's ruling, with a successor row."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "Docstrings should wrap like the rest; two lines run past 95 columns"
+detail = "`build-saved-context` (`src/wm/restore.lisp`) and `focus-window` (`src/commands/commands.lisp`), both lengthened by this slice."
+disposition = "fix-now"
+response = "Wrapped in this audit. No word changed. Gate green after: 19422 checks, lint 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Wrapped in this audit. No word changed. Gate green after: 19422 checks, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "VH-1 asks for the live check after CHR-042; CHR-042 was never run"
+detail = """
+Expected (PHASE-06 EN-2, VH-1): the live restart file is moved to format 6, then the user checks EX-3.
+Observed: the user restarted straight onto the new build, which started fresh as DEC-194 says, rebuilt the layout by hand, and then reported "VH - all pass" (2026-12-16, build `89f37ecc`). CHR-042's script was tried on a synthetic file only."""
+disposition = "tolerated"
+response = "The order was there to save the arrangement, and that choice was the user's. EX-3 does not depend on it: the user confirmed every row of the check, the restart with hidden pins among them, on a file of format 6. No format 5 file is left to move, so the untried script has no use. CHR-042 is closed as obsolete."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The order was there to save the arrangement, and that choice was the user's. EX-3 does not depend on it: the user confirmed every row of the check, the restart with hidden pins among them, on a file of format 6. No format 5 file is left to move, so the untried script has no use. CHR-042 is closed as obsolete."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
