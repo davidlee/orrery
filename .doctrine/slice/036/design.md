@@ -360,7 +360,7 @@ A new file, `src/model/gesture.lisp`, holds the last press on a bar and decides 
   time         ; milliseconds, monotonic
   shaded-p)    ; whether the subject was minimised at this press
 
-(defconstant +double-click-interval+ 400)  ; milliseconds
+(defconstant +double-click-interval+ 220)  ; milliseconds
 (defconstant +drag-threshold+ 8)           ; pixels
 ```
 
