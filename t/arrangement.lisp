@@ -347,3 +347,42 @@ ends: settling returns only after the last."
     (is-false (in-render-bracket-p unfinished entries))
     (is (equal (list before inside between unfinished)
                (requests-named 'request entries)))))
+
+;;; A slide on a real river (SL-037)
+
+(test a-focus-scroll-is-drawn-in-between-and-settles
+  "Only river can show this (STD-005): that a manage request from another thread,
+with nothing else happening, brings a manage and a render, and so the next frame of
+a slide. So after the focus change the test asks for no sequence: it reads what was
+sent. Without the ticker's requests a stays at its first position."
+  (with-session ()
+    (with-observer
+      (spawn-windows 3)
+      (await-plan-sizes)
+      (let* ((leaves (named-windows '(a b c)))
+             (node (orrery.wm::window-node (leaf 'a leaves))))
+        (flet ((sent-xs ()
+                 (loop for (nil proxy x) in (requests-named 'rwm:river-node-v1-set-position
+                                                            (observed-requests))
+                       when (eq node proxy) collect x))
+               (focus-on (name)
+                 (setf (seat-focus (current-seat) (presented-cell)) (leaf name leaves)))
+               (planned-x (plan)
+                 (rect-x (placement-rect (plan-placement plan (leaf 'a leaves))))))
+          (in-wm-settled (install-tree '(run-h (:width 1/2 :duration 600 :easing :linear)
+                                         a b c)
+                                       leaves)
+                         (focus-on 'a))
+          (await-plan-sizes)
+          (with-request-observer (rwm:river-node-v1)
+            (is (zerop (in-wm-settled (cell-offset *wm* (presented-cell))))
+                "fixture: the strip is not at rest")
+            (let* ((start (first (last (sent-xs))))
+                   (target (+ start (in-wm (focus-on 'c)
+                                           (- (planned-x (fresh-plan))
+                                              (planned-x (cell-plan (presented-cell))))))))
+              (is (< target start) "fixture: the focus change does not scroll")
+              (is-eventually (eql target (first (last (sent-xs))))
+                             "a never came to ~D: ~S" target (sent-xs))
+              (is (some (lambda (x) (< target x start)) (sent-xs))
+                  "nothing was drawn between ~D and ~D: ~S" start target (sent-xs)))))))))
