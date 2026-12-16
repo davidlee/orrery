@@ -806,13 +806,68 @@ river announced since the last manage sequence is not adopted and is left out."
                                   (window-closed-p window)))
              (wm-windows wm)))
 
+;;; The strips that slide. Render alone starts, advances and ends their motions: the
+;;; layout holds only where a strip rests. See SL-037 design § Render moves the
+;;; strip.
+
+;; The display's tiers at rest, and the strip a cell was last drawn with, are
+;; defined in context.lisp, after this file.
+(declaim (ftype (function (t) t) target-tiers))
+(declaim (ftype (function (t t) t) cell-drawn-strip))
+
+(defun easing-possible-p (wm tiers)
+  "True when WM can slide a strip of TIERS, its display: no tier shows a fullscreen
+window, which hides the strip, and the motion handoff is open. Closed, no ticker
+is left to finish a slide."
+  (not (or (some #'plan-fullscreen-p (mapcar #'tier-plan tiers))
+           (handoff-wait-closed (wm-motion-handoff wm) 0))))
+
+(defun warn-of-motion-settings (plan)
+  "Warn that the strip of PLAN moved at once, and name each setting at fault."
+  (warn "orrery: a strip did not slide, for its invalid~{ ~(~S~) ~S~^,~}."
+        (invalid-motion-params (rule-params (plan-tree plan)))))
+
+(defun signal-motion (wm)
+  "Keep WM's motion handoff full while a drawn strip is off its rest, and empty
+otherwise. It is written only on a change: every write wakes the threads that
+wait on it. The value is read without the lock, since only this writes it."
+  (let ((handoff (wm-motion-handoff wm))
+        (moving-p (notevery (lambda (entry) (zerop (drawn-strip-offset (cdr entry))))
+                            (wm-drawn-strips wm))))
+    (unless (eq moving-p (handoff-value handoff))
+      (handoff-put handoff moving-p))))
+
+(defun advance-strips (wm)
+  "Replace WM's drawn strips with those of the render under way, each following the
+one last drawn in its cell (STRIP-AFTER) at one reading of the motion clock: the
+one writer of WM-DRAWN-STRIPS. Only a strip that can slide is recorded, so any
+other is at rest, and so is the render after it."
+  (let ((instant (motion-instant))
+        (tiers (target-tiers wm)))
+    (flet ((advanced (tier)
+             (let ((cell (tier-cell tier))
+                   (plan (tier-plan tier)))
+               (multiple-value-bind (strip invalid-p)
+                   (strip-after (cell-drawn-strip wm cell) plan instant)
+                 (when invalid-p (warn-of-motion-settings plan))
+                 (cons cell strip)))))
+      (setf (wm-drawn-strips wm)
+            (when (easing-possible-p wm tiers)
+              (loop for tier in tiers
+                    when (and (eq :tiled (tier-layer tier))
+                              (easing-strip-p (tier-plan tier)))
+                      collect (advanced tier))))))
+  (signal-motion wm))
+
 (defun render (wm)
-  "Put the display on screen: the window operations of WM's tiers, hiding each
+  "Put the display on screen: first each strip that slides is advanced
+\(ADVANCE-STRIPS), then the window operations of WM's tiers, hiding each
 live window no tier places; then each tier's chrome, first destroying what the
 last render unmapped; then the raise list, which raises each tier's stack bottom
 to top and the interaction outlines once above them all. The tiers and the
 keyboard focus are read once a pass. The chrome functions are in chrome.lisp.
 Records the layers drawn in RENDERED-LAYERS."
+  (advance-strips wm)
   (let* ((seat (primary-seat wm))
          (tiers (wm-tiers wm)))
     (multiple-value-bind (window cell) (keyboard-focus seat wm)

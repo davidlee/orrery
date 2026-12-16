@@ -166,7 +166,7 @@ caller-owned memory, shared memory, and statx."))
    #:make-mailbox #:post #:take-all #:drain #:run-contained
    ;; the handoff, between the WM thread and the saver, and the change queue
    #:deadline-after #:seconds-until
-   #:make-handoff #:handoff-put #:handoff-take #:handoff-wait
+   #:make-handoff #:handoff-value #:handoff-put #:handoff-take #:handoff-wait
    #:handoff-wait-closed #:handoff-close
    #:make-change-queue #:change-queue-put #:change-queue-take
    #:change-queue-close
@@ -398,6 +398,7 @@ mailbox and gate locks."))
    #:make-cell #:replan #:arrange #:cell-remove-windows #:expect-departure
    #:place-in-context #:entry-position #:window-arrived #:add-context
    #:forget-cell-windows #:cell-hint #:take-hint #:evaluate-cell #:plan-inputs
+   #:wm-drawn-strips #:cell-offset
    #:write-float-box
    #:seat-bindings #:forget-occurrences #:*seat* #:*press* #:paint
    #:seat-switch #:seat-gesture #:seat-modifiers #:seat-watched #:seat-known #:seat-pointer-position

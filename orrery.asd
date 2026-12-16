@@ -198,6 +198,7 @@
                (:file "reconcile")
                (:file "session")
                (:file "ticker")
+               (:file "motion")
                (:file "skipping")
                (:file "init-file")
                (:file "slynk")
