@@ -180,6 +180,7 @@
                (:file "pads")
                (:file "zoom")
                (:file "tiers")
+               (:file "tier-visibility")
                (:file "commands")
                (:file "span-commands")
                (:file "span-chrome")

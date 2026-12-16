@@ -242,3 +242,46 @@ click, which takes the focus of what it presses."
   (setf (seat-pointer-position seat) point)
   (manage-after-posting wm (press-work seat *grab-button* command)
                         (lambda () (drag-finish seat))))
+
+;;; Shared with the drag-session and tier-visibility suites.
+
+(defparameter *over-b* '(900 . 300)
+  "A point in b's tile of GRAB-READY-WM, also when a's weight is 3.")
+
+(defparameter *over-b-beneath-the-float* '(600 . 300)
+  "A point in b's tile that the float f of *MIDDLE-FLOAT* covers.")
+
+(defun grabbed (wm seat &optional (command #'drag-resize))
+  "Run the sequence in which SEAT presses the grab button in WM to run COMMAND;
+return SEAT's drag, which must have started."
+  (grab-sent wm seat command)
+  (seat-drag seat))
+
+(defun drag-after (wm command work &optional (seat (first (wm-seats wm))))
+  "What becomes of SEAT's drag of COMMAND when WORK, a mailbox message, runs in
+the next sequence: :ENDED, with one op_end sent, or :RUNNING, with none; NIL for
+anything else. SEAT is WM's first seat by default."
+  (is (drag-p (grabbed wm seat command)) "fixture: ~S started no drag" command)
+  (let ((ends (calls-named :op-end (manage-after-posting wm work))))
+    (cond ((and (equal (list (list :op-end (seat-proxy seat))) ends)
+                (eq :ending (seat-drag seat)))
+           :ended)
+          ((and (null ends) (drag-p (seat-drag seat)))
+           :running))))
+
+(defun focuses (wm name)
+  "A mailbox message in which WM's first seat clicks the window NAME of the
+current cell."
+  (lambda () (click-focus (first (wm-seats wm)) (window-in wm name))))
+
+(defun float-placement (wm name)
+  "The placement of float NAME in WM's stored plan."
+  (let ((*wm* wm))
+    (plan-placement (cell-plan (presented-cell wm)) (window-in wm name))))
+
+(defun moved-sent (wm seat point)
+  "The requests one MANAGE of WM sends when SEAT's running drag steps to POINT."
+  (manage-after-posting
+   wm (lambda ()
+        (multiple-value-call #'drag-step seat
+          (total-motion-to (seat-drag seat) point)))))

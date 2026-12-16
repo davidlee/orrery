@@ -1612,6 +1612,41 @@ a mode with a pending switch over that history: it previews b, and that is sent.
     (edit-floating cell (constantly '()))
     (is (null (pressed-chrome wm :title-role)) "a float gone from the cell")))
 
+(test a-press-on-a-hidden-pins-title-does-nothing
+  (let* ((windows (windows-by-name 'a 'b))
+         (wm (make-pinned-wm :tree (sublis windows '(share-h () a b))
+                             :focus (sublis windows '(a))
+                             :pinned (floats-in-box (cdr (assoc 'b windows)))
+                             :area '(0 0 100 100)))
+         (seat (first (wm-seats wm)))
+         (b (window-in wm 'b))
+         (role :title-role))
+    (a-live-surface wm (list :bar :child 'b) role
+                    (a-strip-item b b (pinned-cell wm)))
+    (setf (tier-shown-p :pinned wm) nil)
+    (is-false (tier-shown-p :pinned wm) "fixture: the pins are shown")
+    (is (null (pressed-chrome wm role)) "a hidden pin's title took the press")
+    (is (null (seat-drag seat)) "a hidden pin's title started a drag")
+    (is (eq (window-in wm 'a) (primary-focus wm))
+        "the hidden pin's press moved the base's keyboard")
+    (setf (tier-shown-p :pinned wm) t)
+    (is (equal '((:focus :seat b)) (pressed-chrome wm role))
+        "a shown pin's title did not focus it")))
+
+(test a-press-on-the-old-title-of-a-float-that-became-a-tile-focuses-it
+  (let* ((windows (windows-by-name 'a 'f))
+         (wm (make-test-wm :tree (sublis windows '(share-h () a))
+                           :floating (floats-in-box (cdr (assoc 'f windows)))
+                           :focus (sublis windows '(a))))
+         (cell (presented-cell wm))
+         (f (window-in wm 'f)))
+    (a-live-surface wm (list :bar :child f) :title-role (a-strip-item f f cell))
+    (unfloat-window cell f :last)
+    (is-true (member f (tree-windows (cell-tree cell)) :test #'eq)
+             "fixture: f is not a tile of the cell")
+    (is (equal '((:focus :seat f)) (pressed-chrome wm :title-role))
+        "the old title of a float that is now a tile focuses not it")))
+
 (test a-press-on-a-surface-no-longer-live-focuses-nothing
   ;; the surface was destroyed after the plan was drawn, so the name river
   ;; reports resolves to nothing

@@ -319,6 +319,7 @@ mailbox and gate locks."))
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
    #:check-pad-name #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad
    #:wm-current-pad #:wm-pad-shown-p #:wm-pad-summoner
+   #:tier-shown-p #:reveal-float
    ;; a window claim: one-shot admission of the next matching new window, and
    ;; the callback a pad's launch registers
    #:add-window-claim #:window-claim-by-key #:window-claim-pending-p
@@ -601,6 +602,7 @@ mailbox and gate locks."))
    ;; contexts
    #:current-context #:find-context #:context-new-window-policy #:pinned-context
    #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad
+   #:tier-shown-p #:reveal-float
    #:add-window-claim #:window-claim-pending-p #:remove-window-claim
    .
    ;; every name the commands layer exports: a command is defined, exported

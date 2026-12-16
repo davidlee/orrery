@@ -2681,6 +2681,26 @@ SAVED-STATE-NAMED."
       (is (eq a (primary-focus wm))
           "the keyboard is on the tile the pin covers, or off the base"))))
 
+(test a-saved-focus-on-a-hidden-float-falls-to-the-next-window
+  (multiple-value-bind (wm windows)
+      (restored-wm
+       (saved-state-named
+        (list (context-literal :id "cxa" :ordinal 1 :floats-shown nil
+                               :tree (container-literal "ka2" '("a"))
+                               :floating (entries-named "f")))
+        (list "a" (list "f" :box '(1/4 1/4 1/2 1/2)))
+        :focus '(("cxa" . "f") ("cxa" . "a")))
+       '("a" "f"))
+    (destructuring-bind (a f) windows
+      (let* ((seat (first (wm-seats wm)))
+             (cell (context-cell (current-context wm))))
+        (is-false (tier-shown-p :floats wm) "fixture: the floats are shown")
+        (is (eq a (primary-focus wm)) "the keyboard is not on the next shown window")
+        (is-true (member f (history-windows (seat-stored-history seat) cell) :test #'eq)
+                 "the hidden float left the stored history")
+        (setf (tier-shown-p :floats wm) t)
+        (is (eq f (primary-focus wm)) "showing the floats did not give f the keyboard")))))
+
 (test a-file-of-only-a-pinned-context-restores-to-a-blank-current-context
   (multiple-value-bind (wm windows)
       (restored-wm

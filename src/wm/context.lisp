@@ -207,16 +207,24 @@ its name."
 (defun context-layers (context)
   "The layers CONTEXT draws, bottom to top: :TILED then :FLOATING for a context
 of the sequence, :FLOATING alone otherwise (DEC-257). The one place that says
-which tiers a cell gives and where a tile may be placed."
+which layers a role has and where a tile may be placed; what is drawn now is
+CONTEXT-SHOWN-LAYERS."
   (if (eq :sequence (context-role context))
       '(:tiled :floating)
       '(:floating)))
 
+(defun context-shown-layers (context)
+  "The layers CONTEXT draws now: CONTEXT-LAYERS less :FLOATING while its floats
+are hidden."
+  (if (context-floats-shown-p context)
+      (context-layers context)
+      (remove :floating (context-layers context))))
+
 (defun cell-layers (wm cell)
-  "The layers CELL gives in WM, bottom to top: its context's (CONTEXT-LAYERS),
+  "The layers CELL gives in WM, bottom to top: its context's (CONTEXT-SHOWN-LAYERS),
 or :FLOATING alone for a cell no context of WM holds."
   (let ((context (cell-context wm cell)))
-    (if context (context-layers context) '(:floating))))
+    (if context (context-shown-layers context) '(:floating))))
 
 (defun cell-layer-windows (cell layer)
   "The windows CELL holds in LAYER, as LAYER-WINDOWS answers them."
@@ -460,6 +468,39 @@ current pad is refused."
   "WM's current pad when it is shown (PAD-SHOWN-P), else NIL: the query a toggle
 reads."
   (and (pad-shown-p wm) (wm-current-pad wm)))
+
+(defun tier-shown-p (tier-name &optional (wm *wm*))
+  "True when WM shows the tier TIER-NAME names: :FLOATS, the current context's own
+floats, :PINNED, the pinned windows, or :PAD, the current pad (PAD-SHOWN-P). It
+takes a name, not a TIER value, which is one layer of one cell. Any other name is
+an error."
+  (ecase tier-name
+    (:floats (context-floats-shown-p (current-context wm)))
+    (:pinned (context-floats-shown-p (pinned-context wm)))
+    (:pad (pad-shown-p wm))))
+
+(defun (setf tier-shown-p) (shown-p tier-name &optional (wm *wm*))
+  "Show the tier TIER-NAME names, as TIER-SHOWN-P takes it and not a TIER value,
+when SHOWN-P is true, or hide it, and return the value stored, T or NIL. Its
+windows stay in their cell. The seats are settled whether or not the value changes
+\(WITH-DEPARTURES). :PAD is (SETF PAD-SHOWN-P): showing with no current pad is
+refused, returns NIL and changes nothing."
+  (flet ((show-floats (context)
+           (with-departures (wm)
+             (setf (context-floats-shown-p context) (and shown-p t)))))
+    (ecase tier-name
+      (:floats (show-floats (current-context wm)))
+      (:pinned (show-floats (pinned-context wm)))
+      (:pad (setf (pad-shown-p wm) shown-p)))))
+
+(defun reveal-float (window &optional (wm *wm*))
+  "Show the current context's floats when that context floats WINDOW, whatever
+other cell shows it. Write nothing when they are shown. Answer T when the
+context floats WINDOW, else NIL."
+  (when (floating-entry (cell-floating (presented-cell wm)) window)
+    (unless (tier-shown-p :floats wm)
+      (setf (tier-shown-p :floats wm) t))
+    t))
 
 (defun pad-arrival (pad window &optional (wm *wm*))
   "Settle WINDOW's arrival in PAD as a pad operation (WITH-DEPARTURES): when

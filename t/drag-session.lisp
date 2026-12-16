@@ -13,12 +13,6 @@
   "The width of window a's tile in the fresh plan of WM's cell."
   (tile-width wm 'a))
 
-(defun grabbed (wm seat &optional (command #'drag-resize))
-  "Run the sequence in which SEAT presses the grab button in WM to run COMMAND;
-return SEAT's drag, which must have started."
-  (grab-sent wm seat command)
-  (seat-drag seat))
-
 ;;; Start guards
 
 (test a-button-press-over-a-tile-starts-a-resize-drag
@@ -377,9 +371,6 @@ return SEAT's drag, which must have started."
 ;;; Swap drags (SL-012 PHASE-07). In grab-ready-wm's 1000 by 600 share-h, a is the
 ;;; left half and b the right; grabbed at *GRAB-POINT*, in a.
 
-(defparameter *over-b* '(900 . 300)
-  "A point in b's tile of GRAB-READY-WM, also when a's weight is 3.")
-
 (defun dropped-form (point &key (form '(share-h () a b)))
   "The tree literal after a swap drag of a, grabbed at *GRAB-POINT* in the WM of
 FORM, steps to POINT and is released; and, second, the tree before."
@@ -700,23 +691,6 @@ it has no mark to clear: it sets the request flag only."
 ;;; What a focus or a zoom among the floats does to a running drag of a tile
 ;;; (SL-035, design § A drag ends with its tier).
 
-(defun drag-after (wm command work)
-  "What becomes of the drag WM's first seat starts by COMMAND when WORK, a mailbox
-message, runs in the next sequence: :ENDED, with one op_end sent, or :RUNNING,
-with none; NIL for anything else."
-  (let ((seat (first (wm-seats wm))))
-    (is (drag-p (grabbed wm seat command)) "fixture: ~S started no drag" command)
-    (let ((ends (calls-named :op-end (manage-after-posting wm work))))
-      (cond ((and (equal '((:op-end :seat)) ends) (eq :ending (seat-drag seat)))
-             :ended)
-            ((and (null ends) (drag-p (seat-drag seat)))
-             :running)))))
-
-(defun focuses (wm name)
-  "A mailbox message in which WM's first seat clicks the window NAME of the
-current cell."
-  (lambda () (click-focus (first (wm-seats wm)) (window-in wm name))))
-
 (test focusing-an-ordinary-float-leaves-a-tile-drag-running
   ;; The same drags with the other tile focused end.
   (flet ((a-wm () (grab-ready-wm :floating '((f (0 0 1/10 1/10))))))
@@ -807,9 +781,6 @@ current cell."
   "A point in the right third of the float f of *MIDDLE-FLOAT*: a grab here takes
 its right side.")
 
-(defparameter *over-b-beneath-the-float* '(600 . 300)
-  "A point in b's tile that the float f of *MIDDLE-FLOAT* covers.")
-
 (defun start-drag-sent (wm seat kind)
   "The requests one MANAGE of WM sends when SEAT's press of *GRAB-BUTTON* starts
 a drag of KIND, :resize or :swap, by START-DRAG itself."
@@ -853,18 +824,6 @@ a drag of KIND, :resize or :swap, by START-DRAG itself."
 ;;; it and the plan the sequence arranges from it renders the float where the
 ;;; pointer took it. In GRAB-READY-WM *MIDDLE-FLOAT*'s tile is (250 150 500 300),
 ;;; and a grab at *GRAB-POINT* is inside it.
-
-(defun float-placement (wm name)
-  "The placement of float NAME in WM's stored plan."
-  (let ((*wm* wm))
-    (plan-placement (cell-plan (presented-cell wm)) (window-in wm name))))
-
-(defun moved-sent (wm seat point)
-  "The requests one MANAGE of WM sends when SEAT's running drag steps to POINT."
-  (manage-after-posting
-   wm (lambda ()
-        (multiple-value-call #'drag-step seat
-          (total-motion-to (seat-drag seat) point)))))
 
 (defun a-move-drag (wm seat)
   "SEAT's move drag of GRAB-READY-WM's float f in WM, just started."
