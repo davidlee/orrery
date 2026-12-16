@@ -243,8 +243,8 @@ for a reader that wants only the windows."
 (defun held-windows (wm cell)
   "The windows CELL's tiers hold, bottom to top: what SHOWING-CELL reads to
 answer which cell holds a window. Composition reads each tier's own windows
-(CELL-TIERS), not this. Builds no plan, so a tile in a context that draws no
-tiles is not held."
+(CELL-TIERS), not this. Builds no plan. A tile in a context that draws no tiles
+is not held, nor is a float of a hidden tier (CONTEXT-SHOWN-LAYERS)."
   (loop for tier in (cell-tiers wm cell :plans nil)
         append (tier-windows tier)))
 
@@ -286,7 +286,9 @@ base."
 (defun display-cells (wm &key (presented (presented-cell wm))
                               (pad (and (wm-pad-shown-p wm) (wm-current-pad wm))))
   "The cells WM's display stacks, bottom to top: PRESENTED, the pinned
-context's cell, then PAD's cell when PAD is given."
+context's cell, then PAD's cell when PAD is given. The pinned cell is there while
+the pins are hidden too, giving no tier: left out, it would be reckoned in the
+presented position and own its windows (OWNED-WINDOWS)."
   (append (list presented (context-cell (pinned-context wm)))
           (and pad (list (context-cell pad)))))
 
