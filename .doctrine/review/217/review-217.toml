@@ -1,0 +1,162 @@
+id    = 217
+slug  = "sl-035-phase-04-commands-and-a-query-for-the-three-tiers"
+title = "SL-035 PHASE-04: commands and a query for the three tiers"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The diff of src, t, docs and orrery.asd by one pi judgement run; every clause of EX-1 to EX-6 and VT-1 to VT-4 by another; 13 negative controls in copies of the tree, all caught; the query and commands run through bin/orrery over a real socket; gate and integration on the final source."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-035"
+phase = "PHASE-04"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "nit"
+title = "Two new docstrings said less, or more, than the code does"
+detail = "show-tier said when the keyboard moves, wrongly in brief: a float first in the stored history gets it back. start-pad-switch gave the hidden pad as a fact and not as the caller's premise. From the review and the orchestrator's reading."
+disposition = "fix-now"
+response = "show-tier says that it makes no focus request; start-pad-switch says 'while the pad is hidden'."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "show-tier says that it makes no focus request; start-pad-switch says 'while the pad is hidden'."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "nit"
+title = "No test shows that the query reads *tier-names*"
+detail = "The oracle: a list written out in the query would pass the query's test."
+disposition = "tolerated"
+response = "By reading, *tier-names* is the only list. Control 07 reorders it and the query's test fails, so the query follows it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "By reading, *tier-names* is the only list. Control 07 reorders it and the query's test fails, so the query follows it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "nit"
+title = "No test of the dependencies in orrery.asd, or that the commands are unbound"
+detail = "From the oracle."
+disposition = "tolerated"
+response = "Read: tiers depends on commands, pads on commands and tiers; no keymap in src names one of the six commands. A build in a fresh copy of the tree, with no fasls, was clean."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Read: tiers depends on commands, pads on commands and tiers; no keymap in src names one of the six commands. A build in a fresh copy of the tree, with no fasls, was clean."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "show-tier of a shown tier could skip the setter and no test would fail"
+detail = "From the review. The setter settles the seats on an unchanged value, which can end a stale switch."
+disposition = "tolerated"
+response = "The design asks the quiet second call of hide-tier only, and PHASE-03 tests the setter's side. A test here would fix an incidental effect."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The design asks the quiet second call of hide-tier only, and PHASE-03 tests the setter's side. A test here would fix an incidental effect."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "A true value that is not T, and the order of the item's JSON fields, are not tested"
+detail = "From the review: line-field could compare with T; :fields could be swapped, as the tests read by key."
+disposition = "tolerated"
+response = "tier-shown-p answers T or NIL exactly, which PHASE-03 tests. The order of JSON keys carries no meaning, and the line's order is tested."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "tier-shown-p answers T or NIL exactly, which PHASE-03 tests. The order of JSON keys carries no meaning, and the line's order is tested."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "Claim: the assertion messages in t/pads.lisp say the opposite of what they check"
+detail = "From the review."
+disposition = "tolerated"
+response = "Wrong: a message states the failure, as everywhere in t."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Wrong: a message states the failure, as everywhere in t."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

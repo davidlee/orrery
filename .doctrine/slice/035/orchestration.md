@@ -299,3 +299,5 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
   RV-215 eleven findings (six fixed, one aligned, four tolerated); 19 controls, run twice; pi $1.10 in nine runs (two spent at the context cap), no Claude worker.
 - Checkpoint (RV-216): repairs `b85fee60` (tests), `5b01a157` (F-3); gate 18859, integration 1203; six findings (five fixed, one
   aligned); Codex two turns, pi $0.38 in two runs, one Opus sub-orchestrator.
+- PHASE-04: `e2c057c0`; gate 19008, integration 1203; oracle no clause unmet; RV-217 six nits (one fixed, five tolerated); 13 controls, in
+  copies of the tree; pi $0.27 in three runs, no Claude worker.

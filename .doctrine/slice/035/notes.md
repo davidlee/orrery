@@ -432,6 +432,41 @@ being drawn, which is the tiles layer of the same one. Only `replan` in `arrange
 Tests rewritten: the blank context's, and the summon's, which now runs over three displays. The callers of `drag-target` and
 `swap-outlines` in `t/drag.lisp`, `t/chrome.lisp` and `t/drag-headless.lisp` pass a plan; their expectations are unchanged.
 
+### PHASE-04 (charter D, 2026-12-16)
+
+One source commit, `e2c057c0`. Gate 19008, lint 0; integration 1203. RV-217: six findings, one fixed, five tolerated, all nits.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| stubs, the green, the documents | sub-orchestrator | | smaller than a brief |
+| red, all eight tests | pi `implement` | $0.10 | right first time |
+| oracle per clause | pi `judgement` | $0.04 | no clause unmet; the weak spots are provenance, read by hand |
+| review of the diff | pi `judgement` | $0.14 | no wrong behaviour; one wrong claim, on assertion messages |
+
+Controls, 13, in copies of the tree, each caught:
+
+| broken | caught by |
+|---|---|
+| `hide-tier` always calling the setter; `hide-pad` always writing the flag | `hiding-a-hidden-tier-runs-no-departures`, `hiding-a-pad-goes-through-hide-tier`; the second alone |
+| `show-tier :pad` with no pad answering T | `showing-the-pad-tier-with-no-current-pad-is-refused` |
+| the toggle reversed; a family command with another tier; `hide-tier` answering T | `the-tier-commands-show-hide-and-toggle-each-tier` |
+| `hide-pad` hiding the pins | `hiding-a-pad-goes-through-hide-tier` and seven of the pad tests from before |
+| the parser folding case; taking the keyword | `parse-tier-name-takes-the-three-names-and-nothing-else` |
+| `*tier-names*` in another order; the pad always reported shown; the line's fields swapped; a boolean always true | `the-tiers-query-reports-the-three-flags`; the last also `a-boolean-line-field-reads-true-or-false` |
+
+- VA-1: `bin/orrery` over a real socket and a running WM with no river printed the design's sample byte for byte, with the pins
+  hidden through `orrery hide-tier pinned`. `docs/control-socket.md` has that output.
+- The build in a copy of the tree, with no fasls of its own, was clean, so `pads` and `tiers` load in order.
+
+For PHASE-05:
+
+- `src/commands/tiers.lisp` holds the type `tier-name` and the commands; `pads` already depends on it, so `send-to-overlay` can go there.
+- `hide-pad` is `(hide-tier :pad)`. From Lisp a command takes the keyword: `(show-tier :pinned)`. It always calls the setter, so it
+  settles the seats also when the pins are shown.
+- `start-pad-switch` (`t/fixtures/wm.lisp`) starts a switch that any departures end, while the pad is hidden: the probe for "wrote nothing".
+- `docs/control-socket.md` describes the query and names the three commands; `docs/contexts.md` is still to do (EX-11).
+- `line-field` now takes a `:boolean`.
+
 ## Autonomy log
 
 One line per decision: phase, what, why, tier (decided / deferred / escalated).
@@ -459,11 +494,16 @@ One line per decision: phase, what, why, tier (decided / deferred / escalated).
 - Checkpoint: RV-216 F-3 asks for a line of the locked design to change. Escalated.
 - Checkpoint: RV-216 F-3 fixed: a swap's target is read in the stored plan, the one last drawn. Decided by the user (2026-12-16).
 - Checkpoint: F-6 (a) gets a test and not a tolerance: a restart file can put a tile in the pinned context, and restore keeps it. Decided.
+- PHASE-04: `line-field` gained `:boolean`, written `true` or `false` as the JSON has it. The design gives the query's line a boolean
+  field and no line had one. Decided.
+- PHASE-04: `docs/architecture.md`'s table of files gained `tiers.lisp`, and `pads.lisp`, which it lacked. Decided.
+- PHASE-04: `hide-tier`'s quiet second call is tested by a switch that any departures end, with the setter beside it as the contrast, and
+  not by counting calls, which would test shape (STD-002). Decided.
 - Checkpoint: the blank-context test no longer closes a context first. That part asserted nothing about the flag; VA-2 covers closing. Decided.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · PHASE-03 completed · the commit that carries this
+fresh-as-of: 2026-12-16 · PHASE-04 completed · the commit that carries this
 
 ### Produced
 - SL-035 — design drafted and repaired four times; ordered after SL-034.
@@ -473,6 +513,8 @@ fresh-as-of: 2026-12-16 · PHASE-03 completed · the commit that carries this
 - RV-211 — PHASE-01's review, nine findings, concluded.
 - RV-212 — PHASE-02's review, eight findings, concluded.
 - RV-215 — PHASE-03's review, eleven findings, concluded.
+- RV-216 — the checkpoint review, six findings, concluded.
+- RV-217 — PHASE-04's review, six findings, concluded.
 - RV-209, RV-210 — the plan reviews, 20 findings, all verified.
 - IMP-155 — started; this slice completes it. IMP-019 — gained a third trigger.
 
@@ -481,4 +523,4 @@ fresh-as-of: 2026-12-16 · PHASE-03 completed · the commit that carries this
 
 ### Open
 - CHR-042 — migrate the live restart file before reloading.
-- Next: the checkpoint review, then charter D, PHASE-04.
+- Next: charter E, PHASE-05.
