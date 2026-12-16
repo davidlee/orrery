@@ -376,8 +376,10 @@ its cell shown, its window open and the session unlocked. Beyond that:
 
 - A move or a grow needs its window to be still a float of the cell.
 - A resize or a swap needs the tree the drag last wrote, and the floats,
-  area, focus history, style and camera its plan was made with.
-- A swap also needs the cell's stored plan to show the same tiles.
+  area, focus history and style its plan was made with.
+- A swap also needs the camera its plan was made with, and the cell's stored
+  plan to show the same tiles. A resize ignores the camera: widening a strip's
+  column can scroll it, and each step is computed from the grab's plan.
 
 **Ending.** `op_release` ends a drag. A swap first exchanges the two windows,
 if it is still live, the display is as last drawn, and the release is over

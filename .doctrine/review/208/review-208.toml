@@ -22,7 +22,7 @@ ref   = "IMP-168"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "answered"
 severity = "major"
 title = "src/wm/drag.lisp: strip column pointer resize ends the drag when the camera follows the focus"
 detail = """
@@ -33,10 +33,18 @@ Repro also shows the units are right: b grew by the pointer's 100 px before the 
 SPEC-006 § Liveness (spec-006.md:378-379) still binds a resize's premise to the cell's camera; docs/layout.md and DEC-323 say nothing about it. Ordinary share-h/share-v resizes cannot push an edge past the viewport, so the drag premise never broke before a strip could exceed the viewport (DEC-308). The only session test (t/drag-session.lisp:473-487) grabs the first column in a 1/4-width strip (both cannot move the camera) and never asserts the drag is still live after the step.
 Smallest fix: exempt the camera from a :resize drag's premise (a resize reads only the grab plan's tree, window and edges/extents; the camera check is load-bearing for :swap's tile hit-testing) in drag-live-p/drag-live-in-p, or hold the camera for the life of a resize drag; add a drag-session test on a strip whose extent exceeds the viewport, grabbed on a non-first column (or a focused column whose edge passes the viewport edge), asserting the drag is still live after a widening step. Touches SPEC-006 § Liveness, so it is a decision, not just an implementation change.
 """
+disposition = "fix-now"
+response = "Fixed as ISS-045 (change krxrxqpoopyp), by the user's decision of 2026-12-16 that a resize ignores the camera: drag-live-p checks the camera for a :swap only. Tests: a-moved-camera-ends-a-swap-and-leaves-a-resize-live (pure) and a-strip-resize-outlives-the-camera-scroll-it-causes (this finding's reproduction, plus a second step that still acts). SPEC-006 § Liveness updated. Unit, lint and integration green. Accepted: the edge can slip from under the pointer while the camera scrolls."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed as ISS-045 (change krxrxqpoopyp), by the user's decision of 2026-12-16 that a resize ignores the camera: drag-live-p checks the camera for a :swap only. Tests: a-moved-camera-ends-a-swap-and-leaves-a-resize-live (pure) and a-strip-resize-outlives-the-camera-scroll-it-causes (this finding's reproduction, plus a second step that still acts). SPEC-006 § Liveness updated. Unit, lint and integration green. Accepted: the edge can slip from under the pointer while the camera scrolls."
 
 [[finding]]
 id = "F-2"
