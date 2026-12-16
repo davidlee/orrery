@@ -373,3 +373,105 @@ renders names the param and the value."
           "fixture: the camera did not move")
       (is-drawn-at 0 wm requests)
       (is (null (motion-warnings requests))))))
+
+;;; The chrome of a strip that slides, and a press on it
+
+(defmacro with-chrome-recorded ((operations) &body body)
+  "Run BODY with OPERATIONS, a variable, holding the chrome operations of the last
+render. The live table follows them as the applier would have it, each surface
+under its item's key as its role; nothing is drawn."
+  `(let ((,operations '()))
+     (declare (ignorable ,operations))
+     (call-with-definitions
+      (list (cons 'apply-chrome
+                  (lambda (wm new)
+                    (setf ,operations new)
+                    (loop for (kind argument) in new
+                          do (if (eq :destroy kind)
+                                 (remhash argument (wm-chrome wm))
+                                 (let ((key (chrome-item-key argument)))
+                                   (a-live-surface wm key key argument))))))
+            (cons 'orrery.wm::raise-chrome (constantly nil)))
+      (lambda () ,@body))))
+
+(defmacro with-chromed-strip ((wm now operations &rest arguments) &body body)
+  "Run BODY as WITH-STRIP and WITH-CHROME-RECORDED do, over a strip with two coloured
+rings and 20 px bars whose last column is tabbed, d and e. The bar is 464 wide, at x
+508 with the camera at 960: d's tab is its left half and e's its right."
+  `(with-strip (,wm ,now ,@arguments
+                    :form `(run-h ,(slide-params) a b c (tabbed () d e)))
+     (setf *style* (barred-style :padding '(10 20 10 20)))
+     (with-chrome-recorded (,operations)
+       (frame-after ,wm)
+       ,@body)))
+
+(defun live-tab-bar (wm)
+  "The live item of WM's one tab bar."
+  (find 2 (orrery.wm::live-chrome-items wm)
+        :key (lambda (item) (length (chrome-item-press-regions item)))))
+
+(test the-chrome-of-a-sliding-strip-is-moved-and-not-redrawn
+  "Each bar and ring strip is as far from its place at rest as the tiles are."
+  (with-chromed-strip (wm now operations)
+    (flet ((places ()
+             (loop for item in (orrery.wm::live-chrome-items wm)
+                   for (nil x y) = (chrome-item-origin item)
+                   collect (list (chrome-item-key item) x y))))
+      (frame-after wm (focusing wm 'd))
+      (let ((frames (loop for (instant offset) in '((1050 480) (1075 240) (1100 0))
+                          do (setf now instant)
+                             (is-drawn-at offset wm (next-frame wm))
+                             (is (equal '(:move) (remove-duplicates (kinds operations))))
+                          collect (cons offset (places)))))
+        (is (equal '(:bar :ring)
+                   (sort (remove-duplicates (mapcar #'chrome-key-kind
+                                                    (mapcar #'first (places))))
+                         #'string<))
+            "fixture: the chrome is not a bar and rings")
+        (loop for (offset . drawn) in frames
+              do (is (equalp (loop for (key x y) in (places)
+                                   collect (list key (+ x offset) y))
+                             drawn)
+                     "the chrome is not ~D px right of rest" offset))))))
+
+(test a-press-on-a-moving-bar-focuses-the-tab-drawn-there
+  "It is the tab drawn under the pointer, where the bar at rest has the other one, and
+where the bar of the frame before had."
+  ;; The bar is at x 748 at 1075, 700 at 1080 and 508 at rest, and its second tab
+  ;; starts 232 further right.
+  (loop for (x . tabs) in '((792 d d e)
+                            (942 d e e))
+        for (nil drawn) = tabs
+        do (with-chromed-strip (wm now operations)
+             (flet ((tab-at (instant offset)
+                      (setf now instant)
+                      (is-drawn-at offset wm (next-frame wm))
+                      (window-proxy (press-region-window
+                                     (pressed-region (live-tab-bar wm) (cons x 20))))))
+               (frame-after wm (focusing wm (if (eq 'd drawn) 'e 'd)))
+               (let* ((before (tab-at 1075 240))
+                      (under (tab-at 1080 192))
+                      (focused (pressed-chrome wm (chrome-item-key (live-tab-bar wm))
+                                               :at (cons x 20))))
+                 (is (equal tabs (list before under (tab-at 1100 0)))
+                     "fixture: the tabs at ~D" x)
+                 (is (equal `((:focus :seat ,drawn)) focused)))))))
+
+(test a-float-over-the-strip-leaves-its-rings-alone
+  "The float spans x 260 to 740, over the sides where b, drawn at 28, and c, at 508,
+meet."
+  (flet ((tile-rings (floating)
+           (with-chromed-strip (wm now operations :floating floating)
+             (frame-after wm (focusing wm 'd))
+             (setf now 1050)
+             (is-drawn-at 480 wm (next-frame wm))
+             (loop for item in (orrery.wm::live-chrome-items wm)
+                   for (kind window edge) = (chrome-item-key item)
+                   when (and (eq :ring kind) (not (eq 'f (window-proxy window))))
+                     collect (list (window-proxy window) edge
+                                   (chrome-item-origin item) (chrome-item-width item)
+                                   (chrome-item-height item)
+                                   (chrome-item-picture item))))))
+    (let ((rings (tile-rings '())))
+      (is-true rings "fixture: no ring is drawn")
+      (is (equalp rings (tile-rings (floats-in-box 'f)))))))
