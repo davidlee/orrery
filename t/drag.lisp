@@ -233,7 +233,7 @@ grabbed at POINT, by the total delta DX DY."
     (is (equal (id-form start)
                (id-form (drag-last-tree (drag-through drag '((900 0) (0 0)))))))))
 
-;;; A pointer drag never resizes a column of a strip
+;;; A pointer drag resizes a strip's columns
 
 (defparameter *strip-form*
   '(run-h (:width 1/3) (a 1 1/4) b (c 1 1/5))
@@ -258,25 +258,77 @@ tile in PLAN."
   "The edge specs of a resize of WINDOW grabbed at its GRID-POINT in PLAN."
   (drag-edge-forms (resize-edges plan window (grid-point plan window column row))))
 
-(test a-strip-tile-has-no-pointer-edge
-  (loop for (form . windows) in `((,*strip-form* a b c) ((run-h (:width 1/3) a) a))
-        for plan = (evaluated-plan form :area *wide-area*)
-        do (dolist (window windows)
-             (dotimes (column 3)
-               (dotimes (row 3)
-                 (is (null (grid-edge-forms plan window column row))
-                     "~A has an edge in cell ~D ~D" window column row))))))
+(test a-strip-column-picks-its-own-edges
+  (let ((plan (evaluated-plan *strip-form* :area *wide-area*)))
+    (dolist (window '(a b c))
+      (dotimes (row 3)
+        (is (equal '((:left 1000)) (grid-edge-forms plan window 0 row))
+            "~A's left third, row ~D" window row)
+        (is (equal '((:right 1000)) (grid-edge-forms plan window 2 row))
+            "~A's right third, row ~D" window row)))))
 
-(test a-nested-corner-in-a-strip-moves-the-split-alone
+(test a-strip-columns-right-edge-resizes-that-column-alone
+  ;; 60 of 1000 pixels is 3/50 of the viewport: of b's 1/3, 59/150
+  (with-minimum-share
+    (let* ((start (stamped *strip-form*))
+           (plan (evaluated-plan start :area *wide-area*))
+           (drag (grabbed-drag :resize start 'b (grid-point plan 'b 2 1))))
+      (is (equal '((:right 1000)) (drag-edge-forms (drag-edges drag))))
+      (is-tree '(run-h (:width 1/3) (a 1 1/4) (b 1 59/150) (c 1 1/5))
+               (resize-tree drag 60 0))
+      (is-tree '(run-h (:width 1/3) (a 1 1/4) (b 1 1/10) (c 1 1/5))
+               (resize-tree drag -300 0))
+      (is (eq start (resize-tree drag 0 0)) "zero delta changed the tree"))))
+
+(test a-strip-columns-left-edge-trades-width-with-the-column-before
+  ;; 60 of 1000 pixels moves between a's 1/4 and b's 1/3, both staying above
+  ;; the floor
+  (with-minimum-share
+    (flet ((traded (dx)
+             (let* ((start (stamped *strip-form*))
+                    (plan (evaluated-plan start :area *wide-area*))
+                    (drag (grabbed-drag :resize start 'b (grid-point plan 'b 0 1))))
+               (is (equal '((:left 1000)) (drag-edge-forms (drag-edges drag))))
+               (resize-tree drag dx 0))))
+      (is-tree '(run-h (:width 1/3) (a 1 19/100) (b 1 59/150) (c 1 1/5))
+               (traded -60))
+      (is-tree '(run-h (:width 1/3) (a 1 31/100) (b 1 41/150) (c 1 1/5))
+               (traded 60)))))
+
+(test a-strips-first-column-left-edge-is-a-no-op
+  ;; the first column claims its left edge and keeps it where it is
+  (let* ((start (stamped *strip-form*))
+         (plan (evaluated-plan start :area *wide-area*))
+         (drag (grabbed-drag :resize start 'a (grid-point plan 'a 0 1))))
+    (is (equal '((:left 1000)) (drag-edge-forms (drag-edges drag))))
+    (is (eq start (resize-tree drag -60 0)))
+    (is (eq start (resize-tree drag 60 0)))))
+
+(test a-strip-column-drag-is-a-function-of-the-total-delta
+  (with-minimum-share
+    (let* ((start (stamped *strip-form*))
+           (plan (evaluated-plan start :area *wide-area*))
+           (drag (grabbed-drag :resize start 'b (grid-point plan 'b 2 1)))
+           (direct (tree-form (resize-tree drag 60 0))))
+      (is (equal direct (steps-tree-form drag '((60 0)))))
+      (is (equal direct (steps-tree-form drag '((250 0) (60 0)))))
+      (is (equal (tree-form start) (steps-tree-form drag '((60 0) (0 0))))))))
+
+(test a-split-in-a-strip-keeps-the-edges-it-faces
+  ;; b and c are the windows of the middle column's split: their divider is the
+  ;; split's, and the column's sides are the strip's
   (let* ((start (stamped *split-strip-form*))
          (plan (evaluated-plan start :area *wide-area*)))
-    (loop for (window edge) in '((b :bottom) (c :top))
-          do (dolist (column '(0 2))
-               (dolist (row '(0 2))
-                 (is (equal `((,edge 600)) (grid-edge-forms plan window column row))
-                     "~A, corner ~D ~D" window column row))))
+    (is (equal '((:left 1000) (:top 600)) (grid-edge-forms plan 'c 0 0)))
+    (is (equal '((:right 1000) (:bottom 600)) (grid-edge-forms plan 'b 2 2)))
+    (is (equal '((:bottom 600)) (grid-edge-forms plan 'b 1 2)))
+    (is (equal '((:top 600)) (grid-edge-forms plan 'c 1 0)))))
+
+(test a-split-in-a-strip-moves-alone-from-its-own-edges
+  (let* ((start (stamped *split-strip-form*))
+         (plan (evaluated-plan start :area *wide-area*)))
     (with-minimum-share
-      (let* ((drag (grabbed-drag :resize start 'b (grid-point plan 'b 2 2)))
+      (let* ((drag (grabbed-drag :resize start 'b (grid-point plan 'b 1 2)))
              (moved (resize-tree drag 60 60)))
         (is-tree *split-strip-resized* moved)
         (is (eql (container-id start) (container-id moved)))
@@ -286,34 +338,26 @@ tile in PLAN."
         (is (eq start (resize-tree drag 60 0)) "dx moved something")
         (is (eq start (resize-tree drag 0 -60)) "b shrank below the floor")))))
 
-(test a-row-in-a-column-of-a-strip-keeps-its-own-pointer-edges
-  ;; the outer edges of the row are the column's, so a grab there falls back to
-  ;; the divider inside; the row is 500 wide, the viewport 1000
+(test a-corner-of-a-split-column-drag-moves-the-split-and-the-column
+  ;; the split column's right edge grows it by 60 of 1000 pixels: 1/2 to 14/25
+  (with-minimum-share
+    (let* ((start (stamped *split-strip-form*))
+           (plan (evaluated-plan start :area *wide-area*))
+           (drag (grabbed-drag :resize start 'b (grid-point plan 'b 2 2))))
+      (is-tree '(run-h (:width 1/3) (a 1 1/4)
+                       ((share-v () (b 2) (c 8)) 1 14/25)
+                       (d 2 1/5))
+               (resize-tree drag 60 60)))))
+
+(test a-row-in-a-column-of-a-strip-keeps-the-edges-it-faces
+  ;; the row's divider is the row's; the column's sides are the strip's, and
+  ;; the row is 500 wide, the viewport 1000
   (let ((plan (evaluated-plan '(run-h (:width 1/3) (a 1 1/3) ((share-h () b c) 1 1/2))
                               :area *wide-area*)))
-    (is (equal '((:right 500)) (grid-edge-forms plan 'b 0 1)))
-    (is (equal '((:left 500)) (grid-edge-forms plan 'c 2 1)))))
-
-(test a-drag-never-asks-a-strips-handler
-  (let ((start (stamped *strip-form*)))
-    (with-rule-functions (('run-move-edge (lambda (&rest arguments)
-                                            (error "asked for ~S" (rest arguments)))))
-      (is (null (grid-edge-forms (evaluated-plan start :area *wide-area*) 'b 2 2)))
-      (is (eq start (resize-tree (grabbed-drag :resize start 'b '(500 . 300)
-                                               :edges '((:right 1000)))
-                                 60 60))))))
-
-(test a-replayed-edge-never-moves-a-column
-  ;; RESIZE-EDGES hands out no edge of a column, so the edges are given here
-  (with-minimum-share
-    (flet ((replayed (tree &rest edges)
-             (resize-tree (grabbed-drag :resize tree 'b '(500 . 300) :edges edges)
-                          60 60)))
-      (let ((start (stamped *strip-form*)))
-        (is (eq start (replayed start '(:right 1000))))
-        (is (eq start (replayed start '(:left 1000)))))
-      (is-tree *split-strip-resized*
-               (replayed (stamped *split-strip-form*) '(:right 1000) '(:bottom 600))))))
+    (is (equal '((:left 1000)) (grid-edge-forms plan 'b 0 1)))
+    (is (equal '((:right 500)) (grid-edge-forms plan 'b 2 1)))
+    (is (equal '((:left 500)) (grid-edge-forms plan 'c 0 1)))
+    (is (equal '((:right 1000)) (grid-edge-forms plan 'c 2 1)))))
 
 ;;; A corner under a reserve that couples its edges
 

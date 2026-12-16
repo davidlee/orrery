@@ -4,10 +4,14 @@
 
 (def-suite* drag-session :in :unit)
 
+(defun tile-width (wm name)
+  "The width of window NAME's tile in the fresh plan of WM's cell."
+  (let ((*wm* wm))
+    (rect-width (placement-rect (plan-placement (fresh-plan wm) (window-in wm name))))))
+
 (defun a-width (wm)
   "The width of window a's tile in the fresh plan of WM's cell."
-  (let ((*wm* wm))
-    (rect-width (placement-rect (plan-placement (fresh-plan wm) (window-in wm 'a))))))
+  (tile-width wm 'a))
 
 (defun grabbed (wm seat &optional (command #'drag-resize))
   "Run the sequence in which SEAT presses the grab button in WM to run COMMAND;
@@ -466,13 +470,21 @@ FORM, steps to POINT and is released; and, second, the tree before."
       (is (null (calls-named :op-start-pointer (grab-sent wm seat))) "a resize started")
       (is (eq :swap (drag-kind (grabbed wm seat #'drag-under-pointer)))))))
 
-(test a-resize-drag-does-not-start-on-a-column-of-a-strip
+(test a-resize-drag-starts-on-a-strip-column-and-self-resizes-it
   (with-drag-session
     (let* ((wm (grab-ready-wm
                 :form '(run-h (:width 1/4) (a 1 1/2) (b 1 1/4) (c 1 1/4))))
            (seat (first (wm-seats wm))))
-      (is (null (calls-named :op-start-pointer (grab-sent wm seat))) "a resize started")
-      (is (null (seat-drag seat)) "a drag started"))))
+      (is (equal '((:op-start-pointer :seat))
+                 (calls-named :op-start-pointer (grab-sent wm seat))))
+      (let ((drag (seat-drag seat)))
+        (is (drag-p drag) "no drag started")
+        (when (drag-p drag)
+          (is (eq :resize (drag-kind drag)))
+          (is (eq (window-in wm 'a) (drag-window drag)))))
+      (manage-after-posting wm (lambda () (drag-step seat 100 0)))
+      (is (= 600 (a-width wm)) "the column's edge did not follow the pointer")
+      (is (= 250 (tile-width wm 'b)) "the next column moved"))))
 
 (test a-drop-on-another-window-swaps-places-and-keeps-each-places-weight
   (is (equal '(share-h () (b 3) a) (dropped-form *over-b* :form '(share-h () (a 3) b)))))

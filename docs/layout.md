@@ -78,9 +78,11 @@ screen area, or wider than twice it:
   windows move as they do anywhere else.
 
 With a run of columns selected, the right edge is the last column's and the left
-edge is the first column's. Dragging with the mouse never changes a column's
-width: the drag moves only edges inside a column, and on a column with nothing to
-move it does nothing.
+edge is the first column's. A pointer drag (Super+MouseRight, then drag) moves
+the same edges: a column's right third changes that column alone, its left third
+trades width with the column before it, and the first column's left third does
+nothing. Where a column holds a split, a corner drag moves the split's divider
+and the column together.
 
 **Presets.** `cycle-column-width` steps the focused window's column to the next
 width in a list, and from the last back to the first. A column whose width isn't

@@ -234,24 +234,19 @@ to it. LINEAGE's first item is not the root."
                                  (substitute (funcall fn child) child
                                              children :test #'eq))))))
 
-(defun climb-answer-if (eligible-p lineage question &rest arguments)
-  "The first answer up LINEAGE, (X G . above): each G that satisfies ELIGIBLE-P
-has its QUESTION handler asked about X's child in it, with ARGUMENTS, until one
-answers non-nil. Returns that answer and the tail (X G . above) where it came,
-which still reaches the root; nil when no container answers."
+(defun climb-answer (lineage question &rest arguments)
+  "The first answer up LINEAGE, (X G . above): each G has its QUESTION handler
+asked about X's child in it, with ARGUMENTS, until one answers non-nil. Returns
+that answer and the tail (X G . above) where it came from, which still reaches
+the root; nil when no container answers."
   (loop for tail on lineage
         for (x g) = tail
         while g
-        do (let ((answer (and (funcall eligible-p g)
-                              (apply (rule-handler (container-rule g) question)
-                                     g (find-child (container-children g) x)
-                                     arguments))))
+        do (let ((answer (apply (rule-handler (container-rule g) question)
+                                g (find-child (container-children g) x)
+                                arguments)))
              (when answer
                (return (values answer tail))))))
-
-(defun climb-answer (lineage question &rest arguments)
-  "CLIMB-ANSWER-IF with every container of LINEAGE eligible."
-  (apply #'climb-answer-if (constantly t) lineage question arguments))
 
 (defun replant-with (lineage fn)
   "Like REPLANT, with LINEAGE's first item replaced by FN applied to it."
