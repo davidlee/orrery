@@ -36,10 +36,6 @@
 ;;; of four columns are at x 27, 507, 987 and 1467. The camera ranges over 0..480
 ;;; for three columns and 0..960 for four.
 
-(defun slide-params (&key (duration 100) (easing :linear))
-  "A strip's params: half-width columns, and a slide of DURATION and EASING."
-  (list :width 1/2 :margin 16 :duration duration :easing easing))
-
 (defun target-after (before columns history &optional (params (slide-params)))
   "The target plan of a strip of COLUMNS under PARAMS, focused on HISTORY, that
 follows BEFORE, the plan its camera starts from; the origin camera for nil."

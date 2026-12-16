@@ -378,6 +378,10 @@ when none are given."
   "The rule plan of FORM in *STRIP-AREA* under STYLE, STRIP-STYLE by default."
   (evaluated-plan form :history history :area *strip-area* :style style))
 
+(defun slide-params (&key (duration 100) (easing :linear))
+  "A strip's params: half-width columns, and a slide of DURATION and EASING."
+  (list :width 1/2 :margin 16 :duration duration :easing easing))
+
 (defun rects-intersect-p (one other)
   "True when the (x y width height) rects ONE and OTHER share a pixel."
   (destructuring-bind (x y width height) one
