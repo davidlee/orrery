@@ -818,5 +818,119 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. The mark is written by replant-child, which does not normalise the tree (§2, §9)."
 
+[[finding]]
+id = "F-34"
+status = "answered"
+severity = "major"
+title = "The :collapses trait is described as returning a strip, but tabbed and overlay do not"
+detail = "§3: the trait sentence contradicts the rule table. Found by pi while checking the repairs."
+disposition = "fix-now"
+response = "The trait says that the rule places its minimised children itself. tabbed and overlay answer with a hidden placement (§3)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The trait says that the rule places its minimised children itself. tabbed and overlay answer with a hidden placement (§3)."
+
+[[finding]]
+id = "F-35"
+status = "answered"
+severity = "major"
+title = "The 0 x 0 proposal does not reach a window in a hidden pad or layer"
+detail = "§4: arrange walks only shown cells (src/wm/wm.lisp), so such a window is not started."
+disposition = "fix-now"
+response = "Stated as a limit (§4). An open window that arrives there is not started either today, so this is not specific to minimising. It is started when the pad or layer is shown."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Stated as a limit (§4). An open window that arrives there is not started either today, so this is not specific to minimising. It is started when the pad or layer is shown."
+
+[[finding]]
+id = "F-36"
+status = "answered"
+severity = "major"
+title = "proposed-p has no writer, and a restart loses it"
+detail = "§4: after a restart, a minimised window that already has a size would be proposed 0 x 0."
+disposition = "fix-now"
+response = "arrange sets it with every proposal, and a window matched by a restored session starts with it set (§4, §9)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "arrange sets it with every proposal, and a window matched by a restored session starts with it set (§4, §9)."
+
+[[finding]]
+id = "F-37"
+status = "answered"
+severity = "major"
+title = "recent-child's fallback can choose a minimised container"
+detail = "§2: open-windows ignores the item's own mark, so 'a child with an open window in it' includes a minimised group."
+disposition = "fix-now"
+response = "The child itself must not be minimised (§2, §9)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The child itself must not be minimised (§2, §9)."
+
+[[finding]]
+id = "F-38"
+status = "answered"
+severity = "minor"
+title = "Section 6's table says that a container's bar always focuses"
+detail = "§6 against §5, which allows no focus. It was also unclear whether presses are then ignored."
+disposition = "fix-now"
+response = "A row of its own in §6. Presses are ignored after any restore, with or without a focus."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A row of its own in §6. Presses are ignored after any restore, with or without a focus."
+
+[[finding]]
+id = "F-39"
+status = "answered"
+severity = "minor"
+title = "Two ways to write a mark, one of them normalising"
+detail = "§2: the zoom marks would keep the path that normalises the whole tree."
+disposition = "fix-now"
+response = "tree-set-marks itself stops normalising, so all marks share one path (§2, §9)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "tree-set-marks itself stops normalising, so all marks share one path (§2, §9)."
+
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

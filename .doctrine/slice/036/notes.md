@@ -6,19 +6,33 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · design, drafting · 84158fd426bb
+fresh-as-of: 2026-12-16 · design, reviewing · 4ed35bf9
 
 ### Produced
-- Inquiry complete: 13 questions, accepted by the user as sufficient to draft
+- Inquiry: 13 questions, accepted by the user as sufficient to draft
 - minted: DEC-316, DEC-324, DEC-325, DEC-326, DEC-328, DEC-331, DEC-333,
   DEC-335, DEC-336, DEC-343, DEC-344, DEC-345, DEC-346
+- amended: DEC-326, one 0 × 0 proposal for a window never sent a size (user,
+  2026-12-16)
 - minted: IMP-171 — float titles by default, and their missing initial display
+- design.md, drafted and in review; RV-214 holds the pass: two pi reviews, one
+  Codex pass, one pi check of the repairs
 
 ### Learned
-- Code findings the draft must carry: § Critical re-read, below
+- Code findings the draft carries: § Critical re-read, below
+- river starts a window only once a size or fullscreen is requested
+  (`river/Window.zig`, `manageFinish`, the `.ready` state); until then it has no
+  configure and a close request waits
 
 ### Open
-- None blocking. Defaults accepted for the draft: § Defaults, below
+- RV-214: Codex has not yet verified its three contests (F-2, F-4, F-9), its
+  findings F-16 to F-33, or pi's F-34 to F-39. All are answered; pi holds that
+  the repairs of the first 21 work. Codex thread
+  `01a27e5d-e302-7d92-9af8-830e917aaec1` (gpt-6.2-sol, high effort) raised them
+- Not verified, from reading the source: a window claimed by a hidden pad is not
+  started until the pad is shown, whether minimised or not (RV-214 F-35). A
+  backlog issue if it proves real
+- SL-037 is expected to land first; design § "Where this meets SL-037"
 
 ## Design surface triage (exploring, 2026-12-16)
 

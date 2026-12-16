@@ -101,7 +101,7 @@ Other readers of the stored history compare it, save it, or put arriving windows
 
 Three fallbacks do not come from the history and need the open-child rule stated:
 
-- `recent-child` falls back to the first child. It now falls back to the first child with an open window in it, then to the first child that is not itself minimised, and then to NIL. So a tabbed container never hides an open window behind a group whose windows are all minimised, and such a group still shows its bars when nothing else is open.
+- `recent-child` falls back to the first child. It now falls back to the first child that is not minimised and has an open window in it, then to the first that is not minimised, and then to NIL. So a tabbed container never hides an open window behind a group whose windows are all minimised, and such a group still shows its bars when nothing else is open.
 - `active-leaf` and the bar label accept a container with no active child.
 - `active-occurrence` ends with the topmost float. It ends with the topmost open float.
 
@@ -110,7 +110,7 @@ One reader must not lose suppressed windows: `floating-order` stacks floats by h
 Invariants:
 
 1. No suppressed window is ever a seat's keyboard focus, a container's active content or a zoom subject.
-2. Minimising and restoring a window leaves the tree, weights, widths, floating box, zoom marks and stored history as they were. The mark is therefore written by `replant-child`, which rebuilds only the path to the child. The existing mark edits also normalise the whole tree, and that could collapse a container elsewhere which a restored session had kept.
+2. Minimising and restoring a window leaves the tree, weights, widths, floating box, zoom marks and stored history as they were. Today `tree-set-marks` normalises the whole tree, which could collapse a container elsewhere that a restored session had kept. It is changed to write through `replant-child`, which rebuilds only the path to the child. The zoom marks use the same function and gain the same property.
 3. A context in which every window is minimised has no focus, and every bar it shows can still be pressed, a container's included. A window with no bar, under `overlay` or where there is no room for one (section 3), is reached by command. When that context is a pad or the pins, the keyboard returns to the current context, as it does today for one with no focus.
 
 <!-- doctrine:section sec-3 -->
@@ -139,7 +139,7 @@ A rule receives the bar's size as a parameter and still never reads the style. T
 - `:bar-height`, the style's bar height. A container's own `:bar-height` parameter wins, as for every style parameter.
 - `:bar-room`, the insets a tile has along an axis. A strip fills the inset box of its tile, so the tile must be larger than the bar by this much.
 
-A rule that does this for its children declares it by a new trait, `:collapses` (DEC-316). All the built-in rules do. Such a rule answers for a minimised child with a placement that is a strip request. The evaluator already knows how to turn one into a bar with no visible content.
+A new trait, `:collapses`, says that a rule places its minimised children itself (DEC-316). All the built-in rules declare it. Most of them answer for such a child with a placement that is a strip request; `tabbed` and `overlay` answer with a hidden one, as the table below says. The evaluator already knows how to turn one into a bar with no visible content.
 
 A rule's placements are in child order, one for each child, because the evaluator pairs the two lists by position. It checks only that the lengths agree.
 
@@ -324,7 +324,9 @@ River is sent a size for every placed window, hidden ones included, so that swit
 
 `arrange-operations` skips these. The client keeps the size it last had, and gets a new one when restored if its slot has changed.
 
-**A window minimised before its first size.** River does not start a window until the WM proposes a size for it. Until then the client gets no configure event, does not learn what orrery supports, and cannot be closed. So a window that has never been proposed a size is proposed 0 × 0 once, even when suppressed. In river's protocol that means the client chooses its own size. It starts, stays hidden, and gets its slot's size when it is restored. A window slot, `proposed-p`, records that a size was sent, and `arrange-operations` takes it as a predicate.
+**A window minimised before its first size.** River does not start a window until the WM proposes a size for it. Until then the client gets no configure event, does not learn what orrery supports, and cannot be closed. So a window that has never been proposed a size is proposed 0 × 0 once, even when suppressed. In river's protocol that means the client chooses its own size. It starts, stays hidden, and gets its slot's size when it is restored. DEC-326 records this exception.
+
+A window slot, `proposed-p`, records that a size was sent. `arrange` sets it with every proposal it sends, and `arrange-operations` takes it as a predicate. A window matched by a restored session starts with it set, because it normally had a size from the process before. `arrange` covers only what is on display, so a window that arrives in a hidden pad or layer is not started until that is shown, minimised or not, as today.
 
 ### Zoom
 
@@ -405,7 +407,8 @@ A window that opens, is attached or is moved in lands open. It is placed by the 
 | an open float's title | focuses | minimises | moves it |
 | a shaded float's bar | restores and focuses | ends restored and focused | moves it, still shaded; the focus stays |
 | a tile's own title, an accordion's open child included | focuses | minimises | nothing, as today |
-| a minimised tile's or container's bar | restores and focuses | the same; the second press is ignored | nothing |
+| a minimised tile's bar | restores and focuses | the same; the second press is ignored | nothing |
+| a minimised container's bar | restores the container, and focuses its most recent open window if it has one | the same; the second press is ignored | nothing |
 | a minimised window's tab | restores and focuses | the same | nothing |
 | any other tab or container bar | as today | no special meaning | nothing |
 
@@ -428,7 +431,7 @@ A new file, `src/model/gesture.lisp`, holds the last press on a bar and decides 
 
 A press is the second of a double-click when it is on the same open subject in the same cell within the interval, and no drag came between. The pair minimises. After it the stored press is cleared, so a third press starts again.
 
-A click that restores moves the bar from under the pointer, and a tile may now lie there. So for one interval after the restore, presses on any bar are ignored (DEC-344). The interval counts from the event that restored: the press for a tile, the release for a float, which may have been held for a long time. This also makes a double-click on a minimised window end restored, with no rule of its own. A press on a client's own surface still reaches the client, which is accepted.
+A click that restores moves the bar from under the pointer, and a tile may now lie there. So for one interval after the restore, presses on any bar are ignored (DEC-344), whether or not the restore moved the focus. The interval counts from the event that restored: the press for a tile, the release for a float, which may have been held for a long time. This also makes a double-click on a minimised window end restored, with no rule of its own. A press on a client's own surface still reaches the client, which is accepted.
 
 River does not say which button pressed a bar, so any button clicks one, as today.
 
@@ -545,7 +548,7 @@ A window's facts, in events and in the `windows` and `orphans` queries, gain `mi
 
 | Path | Change |
 |---|---|
-| `src/model/tree.lisp` | `mark-key`; container marks kept by `reitem` and passed on by `normalise-child`; `suppressed-windows`, `open-windows`; `with-item-mark` for a window or container |
+| `src/model/tree.lisp` | `mark-key`; container marks kept by `reitem` and passed on by `normalise-child`; `suppressed-windows`, `open-windows`; `tree-set-marks` for a container too, without normalising |
 | `src/model/rule.lisp` | the `:collapses` trait; bar orientation; the placement's `suppressed-p` |
 | `src/model/builtin-rules.lisp` | the split with bars; placements in child order; each rule's minimised child; `master-stack-columns`, `with-master`; bar parameters through `:style-params` |
 | `src/model/plan.lisp` | open-child fallbacks; the generic fold; shaded floats; the stacking order; the camera's extent from the rule's parameters; proposals for suppressed windows |
@@ -581,7 +584,7 @@ Layout:
 - A resize or a mirror with a minimised child before the master keeps the same master; a resize also keeps the order. With every child minimised, a step, a resize and a mirror change nothing.
 - A moved window passes a bar and never enters a minimised container, under every rule and entry policy.
 - A strip's camera reaches a minimised column at its end.
-- A minimised tile inside a tab beside an open one leaves the open one showing.
+- In a tabbed container, an open window shows in preference to a minimised group, and to a group whose windows are all minimised.
 - A resize beside a bar moves the boundary by as much as the pointer moved, for each row of the extent table in section 3.
 - A rule from a user's config shows a bar for a minimised child, also one it would have hidden.
 - Minimising a window leaves a one-child container elsewhere in the tree as it was.
@@ -612,7 +615,7 @@ Requests and state:
 - A request marks the occurrence in view only, and is ignored when there is none, a float in a hidden layer included.
 - `minimise` marks a window, each item of a run, or a container, and refuses the root. `restore-last` works through every minimised window in turn, under `overlay`, and when a shown pad holds the window too, whose mark it keeps. `detach-minimised` leaves other contexts' attachments alone, and works when one of the windows has just closed. `toggle-floating` leaves minimised members in the tiles.
 - An early request marks the new occurrence before its first size proposal, with and without a claim.
-- A minimised client is sent no size, and a hidden tab still is. One never sent a size is sent 0 × 0, once.
+- A minimised client is sent no size, and a hidden tab still is. One never sent a size is sent 0 × 0, once, and one matched by a restored session is not.
 - Moving to another context lands open; attaching leaves the first occurrence minimised.
 - After a restart whose saved focus is suppressed, the keyboard is on the most recent open window.
 - The mark survives the codec on windows, floats and containers; a format 6 file starts fresh.

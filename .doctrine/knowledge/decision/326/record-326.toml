@@ -12,12 +12,12 @@ tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
 context      = ""
-choice = "Minimise suspends active content, zoom and size proposals, preserving stored zoom intent and descendant marks."
+choice = "Minimise suspends active content, zoom and size proposals, preserving stored zoom intent and descendant marks. Amended 2026-12-16: a window never proposed a size is proposed 0 × 0 once, so that river starts it."
 alternatives = ["Clear zoom on minimise so restoration returns to the ordinary tile or float, also overriding continuing client requests"]
 rationale = "Parking an occurrence should not discard its other state. Explicit minimisation suppression must remain distinguishable from ordinary layout hiding."
 consequences = []
 decided_by = "user"
-decided_on   = ""
+decided_on = "2026-12-16"
 
 [evidence]                      # free-text citations (supports / contradicts / notes)
 supports    = []
