@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 346
+slug = "minimised-bars-and-tabs-take-their-own-style-colours-and-directional-focus-skips-them"
+title = "Minimised bars and tabs take their own style colours, and directional focus skips them"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context      = ""
+choice = "Keep the directional skip, and add one style colour pair, :bar-minimised, for minimised bars and tabs."
+alternatives = ["Directional focus restores a minimised bar, as agreed on 2026-12-15: minimised and folded strips respond alike, but moving across a row of shelved windows opens each one"]
+rationale = "A minimised strip and a folded strip behave differently, so they must look different."
+consequences = []
+decided_by = "user"
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-036"

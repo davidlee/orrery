@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 344
+slug = "double-click-minimises-any-window-by-its-own-title-bar-tile-or-float-one-click-restores"
+title = "Double-click minimises any window by its own title bar, tile or float; one click restores"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context      = ""
+choice = "Double-click minimises any window with its own title bar, tile or float; one click restores; bar presses within the double-click interval after a restore are ignored."
+alternatives = ["Floats only: tiles minimise by key until title-bar buttons exist (IMP-118); no stray clicks, but the vertically stacked half of IMP-151 is dropped"]
+rationale = "IMP-151 asks for double-click on floating and vertically stacked windows, and the user's gesture ruling named the bar, not the float's bar."
+consequences = []
+decided_by = "user"
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-036"

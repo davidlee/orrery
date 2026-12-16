@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 324
+slug = "vertical-minimised-strips-rotate-the-whole-bar-picture-bottom-to-top"
+title = "Vertical minimised strips rotate the whole bar picture bottom-to-top"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context      = ""
+choice = "One fixed -90-degree bottom-to-top direction for every vertical strip; orientation is bar-level, not text-level."
+alternatives = ["Fixed +90-degree top-to-bottom", "Side-dependent direction", "New request kind or text-level orientation"]
+rationale = "Consistent reading direction, existing bar and paint-step reuse, and spike-confirmed rotation and clipping."
+consequences = []
+decided_by = "user"
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-036"

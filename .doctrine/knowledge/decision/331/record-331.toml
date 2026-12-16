@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 331
+slug = "container-bar-activation-restores-the-group-without-undoing-descendant-minimise-marks"
+title = "Container bar activation restores the group without undoing descendant minimise marks"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context      = ""
+choice = "Restore the container without clearing descendant minimise marks; focus an eligible descendant only when one exists."
+alternatives = ["Also restore the captioned descendant so every container activation produces a focused client"]
+rationale = "Opening a group should preserve independent choices to park its children. A bar must remain labelled and actionable even without active client content."
+consequences = []
+decided_by = "user"
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-036"

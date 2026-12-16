@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 328
+slug = "ordinary-focus-skips-minimised-paths-explicit-focus-restores-the-target-and-its-ancestors"
+title = "Ordinary focus skips minimised paths; explicit focus restores the target and its ancestors"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context      = ""
+choice = "Explicit focus restores the target occurrence and its ancestor path; ordinary navigation and fallback skip minimisation-suppressed occurrences."
+alternatives = ["Refuse explicit focus inside a minimised group until the group is opened separately"]
+rationale = "Explicit focus means bring this window back, while ordinary navigation leaves parked occurrences alone. Filtering rather than deleting history preserves recency, and minimisation remains distinct from ordinary layout hiding."
+consequences = []
+decided_by = "user"
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-036"

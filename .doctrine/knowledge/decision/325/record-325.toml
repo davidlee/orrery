@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 325
+slug = "minimised-is-a-persisted-occurrence-mark-distinct-from-zoom-with-a-restart-format-bump"
+title = "Minimised is a persisted occurrence mark distinct from zoom, with a restart format bump"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context      = ""
+choice = "Add :minimised :on/:off to occurrence marks, including containers, and bump the restart-state format at landing."
+alternatives = ["Keep the format because new code can read old marks; older code then rejects newly saved minimise marks as malformed"]
+rationale = "Reuse existing occurrence state and persistence while keeping minimise distinct from zoom and version incompatibility explicit."
+consequences = []
+decided_by = "user"
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-036"

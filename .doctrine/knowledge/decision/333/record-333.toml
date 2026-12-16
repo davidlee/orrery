@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 333
+slug = "float-bar-clicks-restore-promptly-double-clicks-toggle-the-initial-shade-state-drags-preserve-shade"
+title = "Float bar clicks restore promptly; double-clicks toggle the initial shade state; drags preserve shade"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context      = ""
+choice = "Prompt single-click restore, initial-state double-click toggle, and threshold-committed drag that preserves shade."
+alternatives = ["Plain press restores; moving a shaded bar requires a modifier", "Delay single-click restoration until the double-click interval expires", "Toggle the current state on the second click, which would re-minimise a just-restored window"]
+rationale = "Keep double-click shade/restore symmetric, single-click explicit focus responsive, and shaded dragging possible without exposing or focusing the hidden client."
+consequences = []
+decided_by = "user"
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-036"

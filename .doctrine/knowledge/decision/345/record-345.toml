@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 345
+slug = "two-commands-minimise-acts-on-the-selection-restore-last-restores-the-most-recently-used-minimised"
+title = "Two commands: minimise acts on the selection, restore-last restores the most recently used minimised window"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context      = ""
+choice = "minimise on the selection, and restore-last for the most recently used minimised window of the current context."
+alternatives = ["One toggle-minimised command that restores only when nothing is focused: saves a key, but cannot restore while another window is open", "minimise only, restoring from the keyboard through the user's tree picker"]
+rationale = "Minimised windows stay in the focus history (DEC-328), so restore-last is small, and it gives the keyboard a direct way back."
+consequences = []
+decided_by = "user"
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-036"

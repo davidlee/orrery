@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 343
+slug = "a-master-stack-side-column-exists-only-while-it-holds-an-open-window"
+title = "A master-stack side column exists only while it holds an open window"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context      = ""
+choice = "A side column with no open window gives up its width; its bars join a side column that has one, else everything is one full-width column in child order."
+alternatives = ["Keep the columns as DEC-316 recorded them: steadier positions, but with two windows, minimising one leaves half the width blank"]
+rationale = "Minimising a window should give its room to the windows still open. With two windows, the recorded rule gave the width to one bar. One full-width column also replaces the separate all-minimised layout."
+consequences = []
+decided_by = "user"
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-036"

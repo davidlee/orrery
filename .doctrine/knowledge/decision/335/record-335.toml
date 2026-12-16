@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 335
+slug = "detach-all-minimised-removes-every-suppressed-occurrence-in-the-current-context-including-parked"
+title = "Detach all minimised removes every suppressed occurrence in the current context, including parked groups"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context      = ""
+choice = "Detach all minimisation-suppressed occurrences in the current context, including all descendants of a minimised container."
+alternatives = ["Detach only individually marked windows, leaving children hidden solely by a minimised container attached"]
+rationale = "The command removes everything parked in this context, including groups parked as a unit, while preserving independent attachments elsewhere."
+consequences = []
+decided_by = "user"
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-036"

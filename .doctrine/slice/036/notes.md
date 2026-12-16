@@ -6,13 +6,19 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>
+fresh-as-of: 2026-12-16 · design, drafting · 84158fd426bb
 
 ### Produced
+- Inquiry complete: 13 questions, accepted by the user as sufficient to draft
+- minted: DEC-316, DEC-324, DEC-325, DEC-326, DEC-328, DEC-331, DEC-333,
+  DEC-335, DEC-336, DEC-343, DEC-344, DEC-345, DEC-346
+- minted: IMP-171 — float titles by default, and their missing initial display
 
 ### Learned
+- Code findings the draft must carry: § Critical re-read, below
 
 ### Open
+- None blocking. Defaults accepted for the draft: § Defaults, below
 
 ## Design surface triage (exploring, 2026-12-16)
 
@@ -64,7 +70,78 @@ fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>
 - Vocabulary (shade, fold, shelve + minimised mark) is added to PRD-002 at
   reconcile.
 
+### First inquiry pass (rev 24; extended by § Critical re-read)
+
+All nine questions resolved; the managed design run holds the map. Scope now
+matches DEC-316, DEC-324, DEC-325, DEC-326, DEC-328, DEC-331, DEC-333,
+DEC-335 and DEC-336. The original draft questions below are retained as design
+surface evidence, not as unresolved questions:
+
+- Collapse geometry: rules own it; master-stack collapses rows with no master
+  column when all are minimised; overlay hides without a handle; tabbed keeps a
+  tab; accordion reuses strips; axis-less rules get a folded strip (DEC-316).
+- Vertical bar: whole-picture −90° rotation, bottom-to-top; thickness is
+  `:bar-height` override else style bar height (DEC-324).
+- Mark: `:minimised :on/:off` on occurrences, absence = not minimised; not a
+  zoom. Persist via existing marks, bump restart format from landing baseline
+  (DEC-325).
+- Zoom/proposals: suppression preserves zoom intent, suppresses active content,
+  zoom and descendant size proposals; ordinary hidden tabs retain proposals
+  (DEC-326).
+- Focus: one ancestor-aware suppression predicate; ordinary navigation skips,
+  stored history retained; explicit focus restores target and ancestor path
+  (DEC-328).
+- Container bar activation: restore group, focus most recent eligible
+  descendant; all descendants independently minimised leaves their marks intact
+  and focuses none (DEC-331).
+- Direction skips minimised bars (DEC-328, DEC-346); labels and presses share
+  subject resolution; container caption has a fallback without active content.
+- Bulk detach: current context only, detached only; all suppressed descendants
+  including a minimised container's contents; selection ignored; no client
+  closed (DEC-335).
+- Client request: presented owning occurrence only; pre-adoption one-shot intent
+  consumed on the destination chosen by placement or claim before rendering or
+  focus; not client-wide; advertise capability (DEC-336).
+- Float gestures: click restores promptly on release without drag; double-click
+  applies the opposite of the state at first press; drag threshold commits and
+  cancels click recognition, moving shaded bar without restoring or focusing
+  hidden client (DEC-333).
+
+### Critical re-read (2026-12-16, run revision 29)
+
+A second agent checked the nine decisions against the code and the user's
+replies. Four questions were added and answered: DEC-343, DEC-344, DEC-345,
+DEC-346. Findings the draft must carry:
+
+- `tile-under-title` puts a float's title above its box, so H5's "bar at the
+  box's x/y" is wrong: the bar would jump on shading, and the second press of a
+  double-click would land in the client.
+- `reitem` gives a container no marks, and `normalise-child` keeps the inner
+  child's: both drop a container's `:minimised` today.
+- `entry-position` takes the most recent tile of the stored history unfiltered,
+  so an arrival could land inside a minimised container.
+- The restart format is 6 now (SL-035); the research says 4.
+- `run-h` columns have their own widths (DEC-306); DEC-316 predates that.
+- `plan-neighbour` already offers a folded leaf's strip as a candidate, so H8 is
+  wrong, and the directional skip needs a filter.
+
+### Defaults accepted with the sufficiency summary (2026-12-16)
+
+Not asked as questions; the user accepted them in the summary as the draft's
+starting point, easy to change:
+
+- **Resizing:** an edge beside a minimised tile resizes the nearest open windows
+  on either side.
+- **Swapping:** a minimised tile keeps its slot, so swap commands and drops can
+  trade places with it. Marks travel with their windows.
+- **Gesture limits:** the double-click interval and the drag threshold are fixed,
+  with no new settings.
+- **Events and queries:** the event stream reports minimise and restore per
+  context, and the window queries show the state, so pickers can use it.
+
 ### Open questions (design must settle)
+
+Superseded by the resolved inquiry above; retained for chronology.
 
 1. Where collapse geometry lives: shared rule helper vs evaluator pre-reserve
    vs per-rule handling; and what minimise means in accordion, run-h (camera)

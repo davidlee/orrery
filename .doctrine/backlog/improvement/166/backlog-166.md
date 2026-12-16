@@ -28,8 +28,9 @@ right interaction is not settled, so try it in the config once the mark exists.
   Restore-on-landing matches "focuses what it lands on" and needs no preview
   state.
 - **Relation to the picker.** A restore mode on a picker (select a minimised
-  window, restore) is the pointer/ordered path; the bar press, bar direction and
-  `focus-window` already restore without any mode.
+  window, restore) is the pointer/ordered path; the bar press, `restore-last`
+  (DEC-345) and `focus-window` already restore without any mode. A direction onto
+  a minimised bar skips it by default (DEC-346).
 
 ## Related
 
