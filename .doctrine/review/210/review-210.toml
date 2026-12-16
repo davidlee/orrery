@@ -1,0 +1,258 @@
+id    = 210
+slug  = "sl-035-plan-review-sequencing"
+title = "SL-035 plan review: sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "One pi judgement run, resumed once after its request ceiling, over design.md, plan.toml, plan.md and the code and tests the plan names: green ends, load order, entry criteria, sizing, reach of each verification row. Reading only; no suite was run."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-035"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "PHASE-03's entry omits the drag rules its tests need"
+detail = "PHASE-03/EX-6 has a swap outlive a hide and drop on a tile the float covered. That needs PHASE-02/EX-1 (the history compared), EX-3 (same-tiles-p) and EX-4 (drag-target); EN-2 gated EX-2, EX-6 and EX-7 only."
+disposition = "fix-now"
+route = "review"
+response = "EN-2 gates PHASE-02/EX-1 to EX-4, EX-6 and EX-7."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "EN-2 gates PHASE-02/EX-1 to EX-4, EX-6 and EX-7."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml and plan.md by a fresh pi judgement run."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "PHASE-03/VT-5 names a file where its test proves nothing"
+detail = "t/events.lisp tests change-events as a pure function. A pair of hand-made snapshots would satisfy the keyword with no hide in it."
+disposition = "fix-now"
+route = "review"
+response = "VT-5 moves to t/tier-visibility.lisp, over the snapshots taken before and after a real hide, for the primary seat and for another."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "VT-5 moves to t/tier-visibility.lisp, over the snapshots taken before and after a real hide, for the primary seat and for another."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml and plan.md by a fresh pi judgement run."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "PHASE-04/VT-4 passes before the phase starts"
+detail = "hide-pad is already in t/pads.lisp many times."
+disposition = "fix-now"
+route = "review"
+response = "The keyword is a new test, hiding-a-pad-goes-through-hide-tier."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "The keyword is a new test, hiding-a-pad-goes-through-hide-tier."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml and plan.md by a fresh pi judgement run."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "PHASE-02/EX-7 does not name the tests whose shape changes"
+detail = "t/context.lisp, t/cell.lisp and t/tiers.lisp compare an entry of wm-rendered-cells with a cell; an entry becomes a pair."
+disposition = "fix-now"
+route = "review"
+response = "EX-7 names them, with t/drag-session.lisp, and says none is dropped."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "EX-7 names them, with t/drag-session.lisp, and says none is dropped."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml and plan.md by a fresh pi judgement run."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "PHASE-04's entry omits the export it needs"
+detail = "The query in orrery.commands calls tier-shown-p, exported by PHASE-03/EX-9."
+disposition = "fix-now"
+route = "review"
+response = "EN-1 gates EX-3 and EX-9."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "EN-1 gates EX-3 and EX-9."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml and plan.md by a fresh pi judgement run."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "PHASE-01 is gated on ISS-045 without need"
+detail = "It edits no drag code, and PHASE-02/EN-1 has the gate."
+disposition = "fix-now"
+route = "review"
+response = "Removed from PHASE-01/EN-2. ISS-045 is resolved in any case."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Removed from PHASE-01/EN-2. ISS-045 is resolved in any case."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml and plan.md by a fresh pi judgement run."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "PHASE-03 is large and plan.md overstates why"
+detail = "The departures rename, the press-chrome check and reveal-float could each land green apart."
+disposition = "tolerated"
+route = "review"
+response = "The reason in plan.md is corrected and the phase sheet is told to land those three first, as commits of their own. The phase is not split: the rest is one behaviour, and these are small."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+route = "review"
+response = "The reason in plan.md is corrected and the phase sheet is told to land those three first, as commits of their own. The phase is not split: the rest is one behaviour, and these are small."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml and plan.md by a fresh pi judgement run."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "PHASE-05/EX-1 hides a rewrite of the fixtures' callers"
+detail = "pin-window takes a window alone and there is no shipped unpin-window, while the callers pass a WM and a seat."
+disposition = "fix-now"
+route = "review"
+response = "EX-1 says the callers are rewritten, and where they are."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "EX-1 says the callers are rewritten, and where they are."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The fresh pi run found the sentence ambiguous; reworded, then accepted."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "drag-live-under's default for :owned is only in plan.md"
+detail = "Without it every liveness test fails."
+disposition = "fix-now"
+route = "review"
+response = "PHASE-02/EX-2 states it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "PHASE-02/EX-2 states it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml and plan.md by a fresh pi judgement run."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

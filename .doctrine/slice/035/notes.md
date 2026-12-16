@@ -201,21 +201,33 @@ ISS-045, a resize that ends when the strip's camera scrolls, is in `drag-live-p`
 too. The user is fixing it. Read section 3's "the rest of `plan-current-p` applies
 as before" against the fixed function when planning.
 
+## Plan written and reviewed (2026-12-16)
+
+Six phases, 279 commitments. RV-209 (commitments) and RV-210 (sequencing) were one
+pi run each; 20 findings, none a blocker, all answered and verified, the repairs by
+a third pi run. Both reviews were by reading.
+
+Baseline on the start of planning: `just gate` green, 18235 checks, 0 lint warnings,
+with ISS-045's fix in. `just integration` was not run.
+
+DEC-325 (SL-036) bumps the restart format after this slice and reserves no number,
+so format 6 is free.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · design locked (run revision 57) · the commit that carries this
+fresh-as-of: 2026-12-16 · plan reviewed, ready for PHASE-01 · the commit that carries this
 
 ### Produced
 - SL-035 — design drafted and repaired four times; ordered after SL-034.
 - DEC-315, DEC-317 to DEC-322 — the inquiry's answers, all accepted.
 - RV-206 — the design review, 19 findings, all verified, concluded.
 - CHR-027, CHR-028 — each gained a task, from the user's remark on WM tests.
+- RV-209, RV-210 — the plan reviews, 20 findings, all verified.
 - IMP-155 — started; this slice completes it. IMP-019 — gained a third trigger.
 
 ### Learned
 - DEC-321, RV-206 F-1 — a tile drag depends on the focus history, floats included.
 
 ### Open
-- ISS-045 — to be fixed by the user before this slice is built.
 - CHR-042 — migrate the live restart file before reloading.
-- Next: `/plan`.
+- Next: `/phase-plan` for PHASE-01.

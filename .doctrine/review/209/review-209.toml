@@ -1,0 +1,310 @@
+id    = 209
+slug  = "sl-035-plan-review-commitments"
+title = "SL-035 plan review: commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "One pi judgement run over design.md, plan.toml, plan.md and all 276 ledger rows: missed commitments, wording against quotes, key-test clauses, verdicts. Two severities were lowered when the findings were recorded."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-035"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "PHASE-05 omits that its primitives run on the WM thread and take resolved values"
+detail = "Design section 4 says so of all of them; no ledger row and no criterion does. Raised as major by the reviewer."
+disposition = "fix-now"
+route = "review"
+response = "PHASE-05/EX-2 states it for all the first calls. Ledger row added."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "PHASE-05/EX-2 states it for all the first calls. Ledger row added."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml and plan.md by a fresh pi judgement run."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "PHASE-01/EX-4 claims only half of C-203"
+detail = "C-203 says the snapshot is published to subscribers while no event names the flag. EX-4 and its test state only the silent half. Raised as major by the reviewer."
+disposition = "fix-now"
+route = "review"
+response = "EX-4 now says the saver writes and subscribers are sent the snapshot; VT-1 gains a test that the two states differ."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "EX-4 now says the saver writes and subscribers are sent the snapshot; VT-1 gains a test that the two states differ."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml and plan.md by a fresh pi judgement run."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Weak verdicts whose notes the criteria now answer"
+detail = "C-028, C-152, C-187, C-221, C-261 are marked weak for clauses their criteria state."
+disposition = "fix-now"
+route = "review"
+response = "Re-judged in the ledger refresh after the revision."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Re-judged in the ledger refresh after the revision."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair in the commitment ledger checked by script and by its refresh report."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Criteria drop clauses their quotes commit"
+detail = "PHASE-03/EX-1 omits the proposed size; PHASE-05/EX-2 omits the four outcomes; no criterion says pin-window's default is the focused window."
+disposition = "fix-now"
+route = "review"
+response = "All three are stated, in PHASE-03/EX-1, PHASE-05/EX-2 and PHASE-05/EX-5."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "All three are stated, in PHASE-03/EX-1, PHASE-05/EX-2 and PHASE-05/EX-5."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml and plan.md by a fresh pi judgement run."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Deferred rows do not say where they are met"
+detail = "C-026, C-224 and C-230 to C-232 have no criterion and no place named."
+disposition = "fix-now"
+route = "review"
+response = "The rows on test policy cite a criterion or name the audit. C-026 lists non-goals, so nothing should meet it, and it stays as it is."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "The rows on test policy cite a criterion or name the audit. C-026 lists non-goals, so nothing should meet it, and it stays as it is."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair in the commitment ledger checked by script and by its refresh report."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Key-test clauses with no verification row"
+detail = "A launch into a pad, a move into a context that is not current, two snapshots that differ only in the flag, and a carry with no pin showing the window."
+disposition = "fix-now"
+route = "review"
+response = "A keyword for each of the first three, in PHASE-05/VT-3, PHASE-05/VT-1 and PHASE-01/VT-1; PHASE-05/EX-8 covers the carry with and without a pin."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "A keyword for each of the first three, in PHASE-05/VT-3, PHASE-05/VT-1 and PHASE-01/VT-1; PHASE-05/EX-8 covers the carry with and without a pin."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml and plan.md by a fresh pi judgement run."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "PHASE-03/EX-1 leaves out the exception for another shown tier"
+detail = "C-037: the windows are not held by a shown cell unless another shown tier holds them."
+disposition = "fix-now"
+route = "review"
+response = "EX-1 names held-windows and showing-cell, with the exception."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "EX-1 names held-windows and showing-cell, with the exception."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml and plan.md by a fresh pi judgement run."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "C-225's quote stops before the fixtures it commits"
+detail = "The six fixture names are not quoted."
+disposition = "fix-now"
+route = "review"
+response = "A quote is never edited, so a new row quotes the list if none does."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "A quote is never edited, so a new row quotes the list if none does."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair in the commitment ledger checked by script and by its refresh report."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "C-013 and C-157 cite too few criteria"
+detail = "The callers of reveal-float and the answer of toggle-floating are claimed in PHASE-05."
+disposition = "fix-now"
+route = "review"
+response = "Added in the ledger refresh."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Added in the ledger refresh."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair in the commitment ledger checked by script and by its refresh report."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "PHASE-02/EX-1 reads against EN-1 on the camera"
+detail = "EX-1 said the camera premise is as before; EN-1 says a resize ignores it."
+disposition = "fix-now"
+route = "review"
+response = "EX-1 refers to EN-1."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "EX-1 refers to EN-1."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml and plan.md by a fresh pi judgement run."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "The ledger has no needs edge"
+detail = "Eight rows are gated by an entry criterion and carry no needs."
+disposition = "aligned"
+route = "review"
+response = "needs is optional and sparse by the procedure, and is omitted when the whole prior phase is needed, as here. The gates are in plan.toml's entry criteria."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+route = "review"
+response = "needs is optional and sparse by the procedure, and is omitted when the whole prior phase is needed, as here. The gates are in plan.toml's entry criteria."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml and plan.md by a fresh pi judgement run."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

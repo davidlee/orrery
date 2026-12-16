@@ -164,8 +164,8 @@ kind = "explicit"
 source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
 quote = '''
 reveal["reveal-float: float, unpin, move, carry, focus by name"] --> setter'''
-satisfied_by = ["PHASE-03/EX-8"]
-how = "reveal-float shows the context's floats through the setter"
+satisfied_by = ["PHASE-03/EX-8", "PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-6", "PHASE-05/EX-8"]
+how = "reveal-float, unpin (move-window), move, carry and focus by name each reach the setter"
 verdict = "proportionate"
 note = ""
 
@@ -330,9 +330,9 @@ source = { section = "sec-2", heading = "Hiding a tier" }
 quote = '''
 It says whether the context's floats are drawn while its cell is shown. For a context of the sequence that is the `:floats` tier; for the pinned context it is the `:pinned` tier.'''
 satisfied_by = ["PHASE-01/EX-2", "PHASE-03/EX-3"]
-how = "slot meaning: P3 EX-3 writes the current or the pinned context's slot"
-verdict = "weak"
-note = "no criterion states that the slot is the :floats tier for the sequence and :pinned for the pinned context in those words"
+how = "PHASE-03/EX-3 names the tier each slot is"
+verdict = "proportionate"
+note = ""
 
 [[commitment]]
 id = "C-029"
@@ -436,9 +436,9 @@ source = { section = "sec-2", heading = "Hiding a tier" }
 quote = '''
 | `held-windows`, `showing-cell` | the tier's windows are not held by a shown cell, unless another shown tier holds them |'''
 satisfied_by = ["PHASE-03/EX-1"]
-how = "windows in no tier and owned by nobody"
-verdict = "weak"
-note = "held-windows and showing-cell are not named; 'unless another shown tier holds them' is only partly stated as 'one that a lower tier also holds goes back'"
+how = "held-windows and showing-cell answer none of them unless another shown tier holds them"
+verdict = "proportionate"
+note = ""
 
 [[commitment]]
 id = "C-038"
@@ -701,8 +701,8 @@ quote = '''
 so a float put there later by a command of this design shows the tier first, and one put there by a config that calls `toggle-floating-in-context` directly stays out of sight.'''
 satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-7"]
 how = "toggle-floating reveals; toggle-floating-in-context never writes visibility"
-verdict = "weak"
-note = "no criterion says a float put by direct toggle-floating-in-context stays out of sight"
+verdict = "proportionate"
+note = ""
 
 [[commitment]]
 id = "C-062"
@@ -1404,9 +1404,9 @@ source = { section = "sec-4", heading = "Commands" }
 quote = '''
 | `show-tier TIER` | sets the flag true |'''
 satisfied_by = ["PHASE-04/EX-2"]
-how = "show-tier sets the flag true"
-verdict = "weak"
-note = "EX-2 names show-tier and its answer; not that it sets the flag true"
+how = "PHASE-04/EX-2 says the first sets the flag true"
+verdict = "proportionate"
+note = ""
 
 [[commitment]]
 id = "C-125"
@@ -1426,9 +1426,9 @@ source = { section = "sec-4", heading = "Commands" }
 quote = '''
 | `toggle-show-tier TIER` | reads the query, then runs one of the two (DEC-243) |'''
 satisfied_by = ["PHASE-04/EX-2"]
-how = "toggle-show-tier"
-verdict = "weak"
-note = "EX-2 names it; 'reads the query, then runs one of the two (DEC-243)' not stated"
+how = "PHASE-04/EX-2 says it reads the query, then runs one of the two"
+verdict = "proportionate"
+note = ""
 
 [[commitment]]
 id = "C-127"
@@ -1719,9 +1719,9 @@ source = { section = "sec-4", heading = "Commands" }
 quote = '''
 | `pin-window (&optional (window (focused-window)))` | floats WINDOW in the context that shows it when it tiles there, then moves it to the pinned context; answers the move's outcome, or NIL with no window, no shown cell holding it, or a refusal |'''
 satisfied_by = ["PHASE-05/EX-4", "PHASE-05/EX-5"]
-how = "pin-window shares send-to-overlay, refuses the unattachable, answers NIL with no window or no shown cell"
-verdict = "weak"
-note = "no criterion states that pin-window floats a tile in the context that shows it before moving it"
+how = "pin-window floats a tile in the context that shows it, then moves; shares send-to-overlay; NIL with no window or no shown cell"
+verdict = "proportionate"
+note = ""
 
 [[commitment]]
 id = "C-153"
@@ -1773,8 +1773,8 @@ kind = "explicit"
 source = { section = "sec-4", heading = "Commands" }
 quote = '''
 `toggle-floating` and `move-window` answer what their first call did.'''
-satisfied_by = ["PHASE-05/EX-2"]
-how = "toggle-floating answers what the first call did; move-window what the move did"
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-3"]
+how = "move-window answers what the move did; toggle-floating what its first call did"
 verdict = "proportionate"
 note = ""
 
@@ -2107,9 +2107,9 @@ source = { section = "sec-4", heading = "Commands" }
 quote = '''
 The switch and the reveal are both in `focus-in-context`, which `carry-to-next-context` and `carry-to-previous-context` also use.'''
 satisfied_by = ["PHASE-05/EX-8"]
-how = "focus-in-context switches, reveals and focuses"
-verdict = "weak"
-note = "carry-to-next-context and carry-to-previous-context not named"
+how = "focus-in-context switches, reveals, focuses; carry-to-next/previous named"
+verdict = "proportionate"
+note = ""
 
 [[commitment]]
 id = "C-188"
@@ -2484,9 +2484,9 @@ source = { section = "sec-6", heading = "Code impact and verification" }
 quote = '''
 | `src/packages.lisp`, `t/layers.lisp` | from `orrery.model`: `*tier-names*`, `parse-tier-name`, `zoomed-float-drawn-p`, and the `floats-shown-p` readers of `context-facts`, `live-context` and `saved-context`; from `orrery.wm`: `context-floats-shown-p`, `shown-layers`, `tier-shown-p`, `reveal-float`, and `wm-rendered-layers` in place of `wm-rendered-cells`; from `orrery.commands`: the commands, `pin-window`, `transfer-window` and `toggle-selection-floating`, which the facade takes whole; in the curated facade: `tier-shown-p` and `reveal-float` |'''
 satisfied_by = ["PHASE-01/EX-2", "PHASE-02/EX-5", "PHASE-02/EX-7", "PHASE-03/EX-9", "PHASE-04/EX-1", "PHASE-05/EX-10"]
-how = "exports and facade, by phase"
-verdict = "weak"
-note = "no criterion lists the `floats-shown-p` readers of `context-facts`, `live-context` and `saved-context`, nor `shown-layers`/`wm-rendered-layers` among the orrery.wm exports"
+how = "exports by package in P1 EX-2, P2 EX-5, P2 EX-7, P3 EX-9, P4 EX-1, P5 EX-10"
+verdict = "proportionate"
+note = ""
 
 [[commitment]]
 id = "C-222"
@@ -2519,7 +2519,7 @@ There is no new shipped default variable, so no perturbation row.'''
 satisfied_by = []
 how = ""
 verdict = "deferred"
-note = "a statement of absence; nothing to build"
+note = "a statement of absence; checked at audit: the diff adds no shipped default variable, and PHASE-06 EX-2 runs perturb"
 
 [[commitment]]
 id = "C-225"
@@ -2585,7 +2585,7 @@ Each decision is tested as a pure function, with a row for each case.'''
 satisfied_by = []
 how = ""
 verdict = "deferred"
-note = "test-writing policy; carried by the choice of VT rows and phase-sheet guidance, no criterion"
+note = "test-writing policy; no criterion states it; checked at audit by reading the VT rows (pure tests, one case per row, present tests gain cases)"
 
 [[commitment]]
 id = "C-231"
@@ -2596,7 +2596,7 @@ A test over a WM shows only that the WM asks it, or covers what depends on store
 satisfied_by = []
 how = ""
 verdict = "deferred"
-note = "test-writing policy; carried by the choice of VT rows and phase-sheet guidance, no criterion"
+note = "test-writing policy; no criterion states it; checked at audit by reading the VT rows (pure tests, one case per row, present tests gain cases)"
 
 [[commitment]]
 id = "C-232"
@@ -2607,7 +2607,7 @@ Where a present test covers the path, it gains a case.'''
 satisfied_by = []
 how = ""
 verdict = "deferred"
-note = "test-writing policy; carried by the choice of VT rows and phase-sheet guidance, no criterion"
+note = "test-writing policy; no criterion states it; checked at audit by reading the VT rows (pure tests, one case per row, present tests gain cases)"
 
 [[commitment]]
 id = "C-233"
@@ -2927,9 +2927,9 @@ source = { section = "sec-6", heading = "Code impact and verification" }
 quote = '''
 `pin` and `unpin`: each outcome of the move and its message, a tile and a float, and a refusal that changes nothing, `unpin` of a window that is not pinned included'''
 satisfied_by = ["PHASE-05/EX-5", "PHASE-05/EX-6"]
-how = "each outcome, both messages, refusals"
-verdict = "weak"
-note = "no criterion states 'a tile and a float' for pin"
+how = "each outcome, both messages, a tile floated first, refusals"
+verdict = "proportionate"
+note = ""
 
 [[commitment]]
 id = "C-262"
@@ -3096,6 +3096,39 @@ gated_by = ["PHASE-06/EN-2"]
 how = "reconcile list in the notes; chore CHR-042 is gated by PHASE-06 EN-2"
 verdict = "deferred"
 note = "owed at reconcile; the chore itself (CHR-042) must run before the user reloads"
+
+[[commitment]]
+id = "C-277"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+The primitives run on the WM thread and take resolved values, not designators:'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "transfer-window takes resolved values, not designators, on the WM thread"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-278"
+kind = "implicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+A press on a title or a bar is acted on after the events of its batch, so a hide in the same batch can come first.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "a press on a hidden pin's title does nothing; a float that became a tile still focuses"
+verdict = "proportionate"
+note = "implicit: why press-chrome needs the held-windows check"
+
+[[commitment]]
+id = "C-279"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+`context-literal`, `saved-context-from-literal`, `saved-context-form`, `live-context-of`, `context-scalars` and `context-with`.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "the six fixtures carry the fact"
+verdict = "proportionate"
+note = ""
 
 [[proof]]
 criterion = "PHASE-01/VT-1"

@@ -1,9 +1,9 @@
 id = 35
 slug = "layer-visibility-flags"
 title = "Layer visibility: a saved flag per tier, its commands and its query"
-status = "design"
+status = "ready"
 created = "2026-12-15"
-updated = "2026-12-15"
+updated = "2026-12-16"
 tags = []
 
 [relationships]

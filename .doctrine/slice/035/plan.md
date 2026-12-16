@@ -36,8 +36,11 @@ PHASE-01 the flag, saved          PHASE-02 the drag rules
 - **PHASE-01 and PHASE-02 are independent** and share no file in `src` but
   `src/wm/context.lisp` and `src/packages.lisp`. One after the other is simpler,
   and is the default.
-- **PHASE-03 is the largest, and stays whole.** The filter without the departures
-  leaves a seat pointing at a hidden cell, so the two cannot end green apart.
+- **PHASE-03 is the largest, and stays whole.** The filter, the setter and the
+  departures are one behaviour: hiding without settling the seats leaves a
+  pointer at a hidden cell. The rename of the departures, the check in
+  `press-chrome` and `reveal-float` are small and could each go first, as commits
+  of their own. Its phase sheet should order them so.
 - **PHASE-04 comes before PHASE-05** because `pin` is written over `show-tier`.
   Between them, floating a window while the floats are hidden puts it out of
   sight. That state is never promoted.
@@ -63,4 +66,6 @@ PHASE-01 the flag, saved          PHASE-02 the drag rules
 - **The user's config defines its own `pin` and `unpin`,** which replace the
   shipped commands when it loads. A live check of the shipped ones needs those
   two forms out of the way, with the user's agreement.
+- **SL-036 will bump the restart format after this slice** (DEC-325). It takes the
+  next number when it lands, so format 6 is this slice's.
 - **Other sessions share this working copy.** Commit by path.
