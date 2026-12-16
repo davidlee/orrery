@@ -1,0 +1,3807 @@
+schema = "commitment-ledger/1"
+
+# Extracted from the locked design (design run revision 86, SL-036, RV-214 concluded), 2026-12-16.
+# Quotes are verbatim; change is recorded as a variance, never as an edit.
+# RV-214 routes no finding to an instrument, so there are no review rows.
+# Ids C-131 to C-200 were never assigned: two extractors took a range each.
+
+[[extracted]]
+section = "sec-1"
+fingerprint = "b7981767fae1"
+
+[[extracted]]
+section = "sec-2"
+fingerprint = "eb2ddcc477a8"
+
+[[extracted]]
+section = "sec-3"
+fingerprint = "4832cd50e99c"
+
+[[extracted]]
+section = "sec-4"
+fingerprint = "493dd0979c9d"
+
+[[extracted]]
+section = "sec-5"
+fingerprint = "d817c45cc97b"
+
+[[extracted]]
+section = "sec-6"
+fingerprint = "82e5f3f801da"
+
+[[extracted]]
+section = "sec-7"
+fingerprint = "5e7416ad9b51"
+
+[[extracted]]
+section = "sec-8"
+fingerprint = "070d3a5cf082"
+
+[[extracted]]
+section = "sec-9"
+fingerprint = "29512ee22efb"
+
+[[commitment]]
+id = "C-001"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+A window can be minimised: it shrinks to its bar and stays where it is.'''
+satisfied_by = ["PHASE-09/EX-3", "PHASE-02/EX-4"]
+how = "minimise marks the item; the rule places a minimised child as a bar in its slot"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-002"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+| a float | shade | only its title bar stays, at the same place |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "a shaded float is its title bar where the title was"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-003"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+| a tile whose siblings lie above and below it | fold | a horizontal bar stays in its place, and the open siblings share the height it gave up |'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-4"]
+how = "share splits the extent between a fixed bar and the open children; share-v gives a row, share-h a vertical column"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-004"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+| a tile whose siblings lie to its left and right | shelve | a vertical bar stays in its place, and the open siblings share the width it gave up |'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-4"]
+how = "share splits the extent between a fixed bar and the open children; share-v gives a row, share-h a vertical column"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-005"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+A container can be minimised too. It becomes one bar for everything inside it. One command detaches every minimised window of the current context at once.'''
+satisfied_by = ["PHASE-09/EX-3", "PHASE-09/EX-5"]
+how = "minimise takes a selected container; detach-minimised takes every suppressed window"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-006"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+One command detaches every minimised window of the current context at once.'''
+satisfied_by = ["PHASE-09/EX-5"]
+how = "detach-minimised makes one call over every suppressed window of the current context"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-007"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+Minimising is a mark on one occurrence of a window or container, in one context. The same window can be minimised in one context and open in another.'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-09/EX-1"]
+how = "a second attachment is open and keeps the first mark; restore-item changes only the named occurrence"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-008"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+The mark is the only new stored layout state. Every other effect is derived from it when the plan is evaluated or the focus is resolved.'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "the mark is the only layout state the slice stores"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-009"
+kind = "explicit"
+source = { section = "sec-2", heading = "The mark" }
+quote = '''
+A third key, `:minimised`, joins them, with the value `:on` (DEC-325). Absence means not minimised.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "the mark type, its checks and the :on/:off rule are stated"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-010"
+kind = "explicit"
+source = { section = "sec-2", heading = "The mark" }
+quote = '''
+`:off` is also valid and means the same, because `marks-p` checks values without regard to key; orrery itself writes `:on` or removes the key.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "the mark type, its checks and the :on/:off rule are stated"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-011"
+kind = "explicit"
+source = { section = "sec-2", heading = "The mark" }
+quote = '''
+Minimised is not a zoom. The type `zoom` keeps its two members, so nothing that loops over zooms sees the new key. A wider type names what a mark's key may be:'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "the mark type, its checks and the :on/:off rule are stated"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-012"
+kind = "explicit"
+source = { section = "sec-2", heading = "The mark" }
+quote = '''
+(deftype mark-key () '(or zoom (eql :minimised)))'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "the mark type, its checks and the :on/:off rule are stated"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-013"
+kind = "explicit"
+source = { section = "sec-2", heading = "The mark" }
+quote = '''
+`marks-p` and `with-mark` check against `mark-key` instead of `zoom`. `toggled-marks` stays about zooms.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "the mark type, its checks and the :on/:off rule are stated"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-014"
+kind = "explicit"
+source = { section = "sec-2", heading = "The mark" }
+quote = '''
+`reitem`, which rebuilds a child around a changed item, drops all marks when the item is a container. Every edit below a minimised container would therefore open it. `reitem` is changed to keep `:minimised` on a container child and still drop zooms, which have no meaning there.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "reitem keeps the mark, an inner edit leaves it, and a collapse passes it on"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-015"
+kind = "explicit"
+source = { section = "sec-2", heading = "The mark" }
+quote = '''
+| an edit inside a minimised container | stays on the container |'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "reitem keeps the mark, an inner edit leaves it, and a collapse passes it on"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-016"
+kind = "explicit"
+source = { section = "sec-2", heading = "The mark" }
+quote = '''
+| a minimised container collapses into its last child | moves to that child |'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "reitem keeps the mark, an inner edit leaves it, and a collapse passes it on"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-017"
+kind = "explicit"
+source = { section = "sec-2", heading = "The mark" }
+quote = '''
+| move or swap within a context, float or tile | travels with the window or container |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "moves, swaps, grouping and unwrapping as the table says"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-018"
+kind = "explicit"
+source = { section = "sec-2", heading = "The mark" }
+quote = '''
+| group a run | members keep theirs; the new container has none |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "moves, swaps, grouping and unwrapping as the table says"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-019"
+kind = "explicit"
+source = { section = "sec-2", heading = "The mark" }
+quote = '''
+| unwrap a container | the container's mark goes; its children keep their own |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "moves, swaps, grouping and unwrapping as the table says"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-020"
+kind = "explicit"
+source = { section = "sec-2", heading = "The mark" }
+quote = '''
+| move to another context | removed, also from everything inside a moved container |'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "moves remove the mark inside moved containers; attach is open; detach keeps it; fresh-child unchanged"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-021"
+kind = "explicit"
+source = { section = "sec-2", heading = "The mark" }
+quote = '''
+| attach to another context | the new occurrence starts open |'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "moves remove the mark inside moved containers; attach is open; detach keeps it; fresh-child unchanged"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-022"
+kind = "explicit"
+source = { section = "sec-2", heading = "The mark" }
+quote = '''
+| detach | goes with the occurrence |'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "moves remove the mark inside moved containers; attach is open; detach keeps it; fresh-child unchanged"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-023"
+kind = "explicit"
+source = { section = "sec-2", heading = "The mark" }
+quote = '''
+The removal belongs in `move-to-context` and `move-items-to-context`, which carry all marks today. It cannot go in `fresh-child`, which moves within a context use as well.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "moves remove the mark inside moved containers; attach is open; detach keeps it; fresh-child unchanged"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-024"
+kind = "explicit"
+source = { section = "sec-2", heading = "Suppression" }
+quote = '''
+(defun suppressed-windows (tree floating)
+  "The windows of TREE and FLOATING that are minimised or lie under a
+minimised container, in tree order then stored order."
+  ...)'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "suppressed-windows is pure, in tree then stored order, and asks nothing about visibility"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-025"
+kind = "explicit"
+source = { section = "sec-2", heading = "Suppression" }
+quote = '''
+It is not a visibility test. A window behind another tab is hidden but not suppressed, and a shaded float is suppressed though its bar is in view. Nor does it ask which layers are shown (SL-035, layer visibility): a minimised float stays suppressed while its context's floats are hidden.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "suppressed-windows is pure, in tree then stored order, and asks nothing about visibility"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-026"
+kind = "explicit"
+source = { section = "sec-2", heading = "Suppression" }
+quote = '''
+Minimising changes no membership. `owned-windows` and `held-windows` treat a suppressed window like any other: the cell owns it, draws its bar, and takes presses on it. The bar of a float in a hidden layer is hidden with the layer.'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-05/EX-5"]
+how = "ownership unchanged (P7); a hidden layer hides the float's bar (P5)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-027"
+kind = "explicit"
+source = { section = "sec-2", heading = "Suppression" }
+quote = '''
+The focus history is filtered at one point. `seat-focus-history` already drops windows the cell does not own. It now drops suppressed ones as well. The plan, the active child of each container, the zoom subject, the camera, the target for an arriving window and the focus fallback all read this list, so they agree without a check of their own. The stored history is left whole, and a restored window takes its old place in it.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "seat-focus-history drops suppressed windows and leaves the stored history whole"
+needs = ["C-036"]
+gated_by = ["PHASE-08/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-028"
+kind = "explicit"
+source = { section = "sec-2", heading = "Suppression" }
+quote = '''
+| `pending-candidate` | answers NIL for a suppressed occurrence. It is resolved at every read, so the preview ends as soon as its window is suppressed |'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "the five readers follow the table"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-029"
+kind = "explicit"
+source = { section = "sec-2", heading = "Suppression" }
+quote = '''
+| `switch-occurrences` | leaves suppressed occurrences out of the switcher |'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "the five readers follow the table"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-030"
+kind = "explicit"
+source = { section = "sec-2", heading = "Suppression" }
+quote = '''
+| `summon-target` and its fallback `front-float` | skip suppressed floats, so summoning a pad focuses its next open float, or nothing when there is none |'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "the five readers follow the table"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-031"
+kind = "explicit"
+source = { section = "sec-2", heading = "Suppression" }
+quote = '''
+| `next-tier-window` and `cell-window` | skip suppressed windows, in the history and in the layout's own answer |'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "the five readers follow the table"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-032"
+kind = "explicit"
+source = { section = "sec-2", heading = "Suppression" }
+quote = '''
+| `departed-cell-p` | a pad or the pins keep the keyboard only while the seat remembers an open window there |'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "the five readers follow the table"
+verdict = "proportionate"
+note = "design says a pad or the pins keep the keyboard; PHASE-07/EX-2 says an overlay (a layout rule); the cell kinds differ"
+
+[[commitment]]
+id = "C-033"
+kind = "explicit"
+source = { section = "sec-2", heading = "Suppression" }
+quote = '''
+- `recent-child` falls back to the first child. It now falls back to the first child that is not minimised and has an open window in it, then to the first that is not minimised, and then to NIL. So a tabbed container never hides an open window behind a group whose windows are all minimised, and such a group still shows its bars when nothing else is open.'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "recent-child falls back as quoted; active-occurrence ends with the topmost open float"
+gated_by = ["PHASE-07/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-034"
+kind = "explicit"
+source = { section = "sec-2", heading = "Suppression" }
+quote = '''
+- `active-leaf` and the bar label accept a container with no active child.'''
+satisfied_by = ["PHASE-02/EX-7", "PHASE-06/EX-5"]
+how = "active-leaf accepts a container with no active child; the label reads bar-caption-window"
+gated_by = ["PHASE-07/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-035"
+kind = "explicit"
+source = { section = "sec-2", heading = "Suppression" }
+quote = '''
+- `active-occurrence` ends with the topmost float. It ends with the topmost open float.'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "recent-child falls back as quoted; active-occurrence ends with the topmost open float"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-036"
+kind = "explicit"
+source = { section = "sec-2", heading = "Suppression" }
+quote = '''
+One reader must not lose suppressed windows: `floating-order` stacks floats by history and puts unknown ones at the bottom. With the filtered list, shading a float would drop its bar beneath every other float. The plan therefore also takes the owned history before suppressed windows are dropped, for stacking, and a shaded float keeps its place. Section 4 says how that list reaches the plan.'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-3"]
+how = "stacking is taken from the unfiltered history and floating-order uses it"
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-037"
+kind = "explicit"
+source = { section = "sec-2", heading = "Suppression" }
+quote = '''
+1. No suppressed window is ever a seat's keyboard focus, a container's active content or a zoom subject.'''
+satisfied_by = ["PHASE-07/EX-8"]
+how = "the invariant holds for any tree, marks and history"
+needs = ["C-034"]
+gated_by = ["PHASE-07/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-038"
+kind = "explicit"
+source = { section = "sec-2", heading = "Suppression" }
+quote = '''
+2. Minimising and restoring a window leaves the tree, weights, widths, floating box, zoom marks and stored history as they were.'''
+satisfied_by = ["PHASE-02/EX-10", "PHASE-07/EX-1"]
+how = "minimise then restore gives an equal tree and plan; the stored history is unchanged"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-039"
+kind = "explicit"
+source = { section = "sec-2", heading = "Suppression" }
+quote = '''
+Today `tree-set-marks` normalises the whole tree, which could collapse a container elsewhere that a restored session had kept. It is changed to write through `replant-child`, which rebuilds only the path to the child. The zoom marks use the same function and gain the same property.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "tree-set-marks writes through replant-child and rebuilds only the path"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-040"
+kind = "explicit"
+source = { section = "sec-2", heading = "Suppression" }
+quote = '''
+3. A context in which every window is minimised has no focus, and a press on the bar or tab of any minimised child it shows still opens it, a container's included. A window with no bar, under `overlay` or where there is no room for one (section 3), is reached by command. When that context is a pad or the pins, the keyboard returns to the current context, as it does today for one with no focus.'''
+satisfied_by = ["PHASE-10/EX-4", "PHASE-10/EX-5", "PHASE-07/EX-4", "PHASE-02/EX-8"]
+how = "a press on a minimised bar or tab opens it; a pad or the pins return the keyboard; no error with all minimised"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-041"
+kind = "explicit"
+source = { section = "sec-3", heading = "One split, used by every sharing rule" }
+quote = '''
+Today `share` splits a rect along one axis by weight. It becomes a split with two kinds of child (DEC-316): a minimised child takes a fixed extent, and the open ones share what is left by weight, all in child order.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "share gives each minimised child a fixed extent and splits the rest by weight"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-042"
+kind = "explicit"
+source = { section = "sec-3", heading = "One split, used by every sharing rule" }
+quote = '''
+(defun bar-extent (params extent count)
+  "The extent one minimised child takes of EXTENT shared by COUNT children:
+the bar and the room around it, at most an equal share; 0 without a bar."
+  (let ((height (getf params :bar-height 0)))
+    (if (plusp height)
+        (min (+ height (getf params :bar-room 0)) (/ extent count))
+        0)))'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "bar-extent as designed; cap keeps every open child some space; all minimised packs bars at the start"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-043"
+kind = "explicit"
+source = { section = "sec-3", heading = "One split, used by every sharing rule" }
+quote = '''
+The cap keeps the arithmetic exact and leaves every open child some space, however many bars there are. With every child minimised, the bars lie at the start of the rect and the rest is empty.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "bar-extent as designed; cap keeps every open child some space; all minimised packs bars at the start"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-044"
+kind = "explicit"
+source = { section = "sec-3", heading = "One split, used by every sharing rule" }
+quote = '''
+Two cases leave a minimised window without a bar. A style with `:bar-height` 0 asks for none, so the child takes no space. And where the cap leaves less than the room around a bar, nothing is left to draw, as happens today to any tile too small for its insets. Commands and queries still reach the window.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "both cases without a bar, height 0 and no room, evaluate and draw none"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-045"
+kind = "explicit"
+source = { section = "sec-3", heading = "One split, used by every sharing rule" }
+quote = '''
+A rule receives the bar's size as a parameter and still never reads the style. The existing trait `:style-params` supplies two values to `share-h`, `share-v`, `master-stack` and `run-h`:'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-04/EX-1"]
+how = ":style-params gives share-h, share-v and run-h the params (PHASE-02); master-stack takes them (PHASE-04)"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-046"
+kind = "explicit"
+source = { section = "sec-3", heading = "One split, used by every sharing rule" }
+quote = '''
+- `:bar-height`, the style's bar height. A container's own `:bar-height` parameter wins, as for every style parameter.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "the two params come through :style-params; the container's own win key by key"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-047"
+kind = "explicit"
+source = { section = "sec-3", heading = "One split, used by every sharing rule" }
+quote = '''
+- `:bar-room`, the insets a tile has along an axis. A strip fills the inset box of its tile, so the tile must be larger than the bar by this much.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "the two params come through :style-params; the container's own win key by key"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-048"
+kind = "explicit"
+source = { section = "sec-3", heading = "One split, used by every sharing rule" }
+quote = '''
+A new trait, `:collapses`, says that a rule places its minimised children itself (DEC-316). All the built-in rules declare it. Most of them answer for such a child with a placement that is a strip request; `tabbed` and `overlay` answer with a hidden one, as the table below says. The evaluator already knows how to turn one into a bar with no visible content.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-04/EX-1"]
+how = "six rules declare :collapses in PHASE-02, master-stack in PHASE-04"
+gated_by = ["PHASE-03/EN-1", "PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-049"
+kind = "explicit"
+source = { section = "sec-3", heading = "One split, used by every sharing rule" }
+quote = '''
+A rule's placements are in child order, one for each child, because the evaluator pairs the two lists by position. It checks only that the lengths agree.'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-04/EX-3"]
+how = "placements in child order, one per child, for share and master-stack"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-050"
+kind = "explicit"
+source = { section = "sec-3", heading = "Rule by rule" }
+quote = '''
+| `share-h` | a narrow column with a vertical bar |'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "each rule answers as its row of the table"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-051"
+kind = "explicit"
+source = { section = "sec-3", heading = "Rule by rule" }
+quote = '''
+| `share-v` | a row with a horizontal bar |'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "each rule answers as its row of the table"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-052"
+kind = "explicit"
+source = { section = "sec-3", heading = "Rule by rule" }
+quote = '''
+| `run-h` | a narrow column with a vertical bar; `run-extent` sums the real widths, so the camera's range stays right |'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-6"]
+how = "run-h gives a narrow column with a vertical bar; run-extent sums real widths"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-053"
+kind = "explicit"
+source = { section = "sec-3", heading = "Rule by rule" }
+quote = '''
+| `accordion` | one of its ordinary folded strips, never the open child; all minimised gives strips from the start |'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "each rule answers as its row of the table"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-054"
+kind = "explicit"
+source = { section = "sec-3", heading = "Rule by rule" }
+quote = '''
+| `tabbed` | still a tab; its content is never shown |'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "each rule answers as its row of the table"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-055"
+kind = "explicit"
+source = { section = "sec-3", heading = "Rule by rule" }
+quote = '''
+| `overlay` | hidden, with no bar; commands and queries still reach it |'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "each rule answers as its row of the table"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-056"
+kind = "explicit"
+source = { section = "sec-3", heading = "Rule by rule" }
+quote = '''
+| `master-stack` | a row in a side column, below |'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "master-stack lays out side columns with bars as drawn in the four pictures"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-057"
+kind = "explicit"
+source = { section = "sec-3", heading = "Rule by rule" }
+quote = '''
+| any other rule | a bar at the top of the slot the rule gave it |'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "a rule without :collapses gets its minimised child replaced by a top bar, also when it hid the child"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-058"
+kind = "explicit"
+source = { section = "sec-3", heading = "Rule by rule" }
+quote = '''
+The last row is for rules without the `:collapses` trait. After such a rule has answered, the evaluator replaces the placement of each minimised child by a bar at the top of its slot, even when the rule had hidden the child. A rule written in the user's config therefore works without change, though it frees no space.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "a rule without :collapses gets its minimised child replaced by a top bar, also when it hid the child"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-059"
+kind = "explicit"
+source = { section = "sec-3", heading = "Rule by rule" }
+quote = '''
+A container that is open but holds only minimised children keeps its space.'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "an open container with only minimised children keeps its space"
+gated_by = ["PHASE-07/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-060"
+kind = "explicit"
+source = { section = "sec-3", heading = "Master-stack" }
+quote = '''
+The master is the first open child (DEC-343). The other children are dealt left and right in child order under `:left-max`, minimised ones counted, so minimising a window does not shuffle the others between columns.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "the master is the first open child; sides dealt in child order; a side column only while it holds an open child; the four pictures"
+needs = ["C-041", "C-048"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-061"
+kind = "explicit"
+source = { section = "sec-3", heading = "Master-stack" }
+quote = '''
+A side column is laid out only while it holds an open child. This gives three cases:'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "the master is the first open child; sides dealt in child order; a side column only while it holds an open child; the four pictures"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-062"
+kind = "explicit"
+source = { section = "sec-3", heading = "Master-stack" }
+quote = '''
+| both sides | left, master, right |'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "the master is the first open child; sides dealt in child order; a side column only while it holds an open child; the four pictures"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-063"
+kind = "explicit"
+source = { section = "sec-3", heading = "Master-stack" }
+quote = '''
+| one side | the master and that side, which holds every other child in child order |'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "the master is the first open child; sides dealt in child order; a side column only while it holds an open child; the four pictures"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-064"
+kind = "explicit"
+source = { section = "sec-3", heading = "Master-stack" }
+quote = '''
+| neither | one full-width column of all children in child order, the master taking what the bars leave |'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "the master is the first open child; sides dealt in child order; a side column only while it holds an open child; the four pictures"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-065"
+kind = "explicit"
+source = { section = "sec-3", heading = "Master-stack" }
+quote = '''
+In the last picture B is the master. A is dealt to the left column, which then holds no open child, so A's bar joins the right one.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "the master is the first open child; sides dealt in child order; a side column only while it holds an open child; the four pictures"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-066"
+kind = "explicit"
+source = { section = "sec-3", heading = "Master-stack" }
+quote = '''
+- `master-columns` keeps its name and answers the dealt columns. `master-stack-refit`, `master-stack-mirror` and `column-top` read it, since they decide what `:left-max` means.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "master-columns and master-stack-columns, with the listed readers"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-067"
+kind = "explicit"
+source = { section = "sec-3", heading = "Master-stack" }
+quote = '''
+- `master-stack-columns` answers the columns laid out. `master-stack`, the step handler, the edge-move handler and `master-stack-run-edge` read it, since they act on what the user sees.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "master-columns and master-stack-columns, with the listed readers"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-068"
+kind = "explicit"
+source = { section = "sec-3", heading = "Master-stack" }
+quote = '''
+`master-stack` today emits the master's placement first and then the columns, which is child order only while the master is the first child. It must put each placement back at its child's position. Otherwise the master's rect would go to a bar that stands before it.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "master-stack answers placements in child order"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-069"
+kind = "explicit"
+source = { section = "sec-3", heading = "Master-stack" }
+quote = '''
+`master-stack-refit` and `master-stack-beside` take the first child for the master, and take the rest for the others. Both ask `master-columns` instead. `with-left-count` and `left-max-adjusted` only count the others, and one less than the children is still right.'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "refit and beside take master and others from master-columns"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-070"
+kind = "explicit"
+source = { section = "sec-3", heading = "Master-stack" }
+quote = '''
+**The order hazard.** Several edits rebuild the children as `(cons master (append left right))`, which assumes that the master is the first child. With a minimised child before it, a resize would reorder the tree. One helper replaces every such rebuild:'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "with-master replaces every cons-master rebuild; resize keeps order, resize and mirror keep the master"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-071"
+kind = "explicit"
+source = { section = "sec-3", heading = "Master-stack" }
+quote = '''
+(defun with-master (master others index)
+  "OTHERS with MASTER inserted at INDEX, or before their first open child when
+that comes sooner, so that MASTER is still the first open child."
+  ...)'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "with-master replaces every cons-master rebuild; resize keeps order, resize and mirror keep the master"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-072"
+kind = "explicit"
+source = { section = "sec-3", heading = "Master-stack" }
+quote = '''
+INDEX is the master's place before the edit. An edit that only changes weights then leaves the order as it was, and a mirror cannot promote another window to master.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "with-master replaces every cons-master rebuild; resize keeps order, resize and mirror keep the master"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-073"
+kind = "explicit"
+source = { section = "sec-3", heading = "Master-stack" }
+quote = '''
+With every child minimised there is no master. The step, edge-move and mirror handlers then change nothing.'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-04/EX-1"]
+how = "with every child minimised there is no master; step, edge move and mirror change nothing"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-074"
+kind = "explicit"
+source = { section = "sec-3", heading = "Master-stack" }
+quote = '''
+A mirror keeps the master and the columns the user sees. When bars stood before the master, mirroring twice brings the columns back but leaves those bars after the master. Restoring one of them then puts it in a side column, where before the mirrors it would have become the master. This is accepted: child order says both who is master and who stands where, and the visible layout is the one to keep.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "states the master and visible columns kept, and the accepted exception"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-075"
+kind = "explicit"
+source = { section = "sec-3", heading = "Master-stack" }
+quote = '''
+`column-top` gives the position that puts an arriving window at the top of a side column. An arrival placed before the master would become the master, so the position is always after it.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "column-top follows the table, always after the master, else :first"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-076"
+kind = "explicit"
+source = { section = "sec-3", heading = "Master-stack" }
+quote = '''
+| left | just after the master | the left count is above *m* |'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "column-top follows the table, always after the master, else :first"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-077"
+kind = "explicit"
+source = { section = "sec-3", heading = "Master-stack" }
+quote = '''
+| right | after the child at index max(left count, *m*) | the left count is below *n* |'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "column-top follows the table, always after the master, else :first"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-078"
+kind = "explicit"
+source = { section = "sec-3", heading = "Master-stack" }
+quote = '''
+With *m* = 0 this is today's rule. When the position does not exist, the arrival goes in `:first`, as today: it is open and first, so it becomes the master. This happens on the left when bars before the master already fill the left column. That column is not laid out, so the arrival still appears at the left edge, where it was sent.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "column-top follows the table, always after the master, else :first"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-079"
+kind = "explicit"
+source = { section = "sec-3", heading = "Master-stack" }
+quote = '''
+| collapses into its one minimised child, which is then a bar | takes the group's place, just after that bar, and becomes the master, whichever side it was sent to |'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "climb-beside names the leaving child and the two cases are handled"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-080"
+kind = "explicit"
+source = { section = "sec-3", heading = "Master-stack" }
+quote = '''
+| is still a container, and so an open child | arrives by the table above. The group stays the master, showing its bars, unless that side has no position: the window then goes before the group and becomes the master, as today |'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "climb-beside names the leaving child and the two cases are handled"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-081"
+kind = "explicit"
+source = { section = "sec-3", heading = "Master-stack" }
+quote = '''
+In the first case the table would put a window sent right beyond the left column, and a window of that column, which nobody moved, would become the master. `climb-beside` therefore tells the beside handler which child is leaving, and `master-stack-beside` asks whether the master will be minimised without it.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "climb-beside names the leaving child and the two cases are handled"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-082"
+kind = "explicit"
+source = { section = "sec-3", heading = "Moving past a bar" }
+quote = '''
+A window moves past a minimised neighbour in one step, as it does past a window. It never enters a minimised container, where it would vanish: `take-step` treats one as a window.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "take-step treats a minimised container as a window; entry-predecessor chooses among open children"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-083"
+kind = "explicit"
+source = { section = "sec-3", heading = "Moving past a bar" }
+quote = '''
+`entry-predecessor`, which says where a window enters a container and which one the master trades with, chooses among the open children.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "take-step treats a minimised container as a window; entry-predecessor chooses among open children"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-084"
+kind = "explicit"
+source = { section = "sec-3", heading = "Resizing beside a bar" }
+quote = '''
+An edge next to a minimised child moves the boundary between the nearest open windows on either side. `trade-edge` and `run-move-edge` look for the nearest open sibling instead of the next one, and a minimised child's own edges do not move.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "trade-edge and run-move-edge trade with the nearest open sibling; a bar's own edges stay"
+gated_by = ["PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-085"
+kind = "explicit"
+source = { section = "sec-3", heading = "Resizing beside a bar" }
+quote = '''
+Where weights divide the space, they now divide only what the bars leave. Under a rule with `:collapses`, `trade-weight` therefore totals the open children's weights. Under any other rule a minimised child keeps its slot, so the total still counts it.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "trade-weight totals open weights under :collapses, all otherwise"
+needs = ["C-048"]
+gated_by = ["PHASE-03/EN-1", "PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-086"
+kind = "explicit"
+source = { section = "sec-3", heading = "Resizing beside a bar" }
+quote = '''
+And `owner-extent`, which turns pointer motion into a fraction, must give the extent that fraction is of:'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "owner-extent takes the moving child; weight-sharers subtracts only bars under :collapses"
+gated_by = ["PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-087"
+kind = "explicit"
+source = { section = "sec-3", heading = "Resizing beside a bar" }
+quote = '''
+| between two children of `share-h` or `share-v` | weight | the content less its bars |'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "the resize follows the pointer for the share, no-:collapses and run-h rows"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-088"
+kind = "explicit"
+source = { section = "sec-3", heading = "Resizing beside a bar" }
+quote = '''
+| between two children of a rule without `:collapses` | weight | the whole content |'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "the resize follows the pointer for the share, no-:collapses and run-h rows"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-089"
+kind = "explicit"
+source = { section = "sec-3", heading = "Resizing beside a bar" }
+quote = '''
+| `:top` or `:bottom` in a master-stack side column | weight, in that column | the content less that column's bars |'''
+satisfied_by = ["PHASE-04/EX-8"]
+how = "the two master-stack rows of the extent table hold"
+needs = ["C-092", "C-084"]
+gated_by = ["PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-090"
+kind = "explicit"
+source = { section = "sec-3", heading = "Resizing beside a bar" }
+quote = '''
+| the master's divider | `:ratio`, a share of the whole width | the whole width |'''
+satisfied_by = ["PHASE-04/EX-8"]
+how = "the two master-stack rows of the extent table hold"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-091"
+kind = "explicit"
+source = { section = "sec-3", heading = "Resizing beside a bar" }
+quote = '''
+| a `run-h` column's edge | `:width`, a share of the viewport | the whole width |'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "the resize follows the pointer for the share, no-:collapses and run-h rows"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-092"
+kind = "explicit"
+source = { section = "sec-3", heading = "Resizing beside a bar" }
+quote = '''
+Subtracting the bars everywhere would make the last two edges run ahead of the pointer. So `owner-extent` also takes the child whose edge moves. A function beside the edge handlers, `weight-sharers`, answers the children that trade weight at that edge, or NIL when the edge moves a ratio or a width. Only the bars among them are subtracted, and only under a rule with `:collapses`.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "owner-extent takes the moving child; weight-sharers subtracts only bars under :collapses"
+needs = ["C-048", "C-042"]
+gated_by = ["PHASE-03/EN-1", "PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-093"
+kind = "explicit"
+source = { section = "sec-3", heading = "Swapping" }
+quote = '''
+A minimised tile keeps its slot. The swap commands can trade with it, and the mark travels with the window.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "swaps trade with a minimised tile and the mark travels"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-094"
+kind = "explicit"
+source = { section = "sec-3", heading = "Swapping" }
+quote = '''
+A dragged tile cannot be dropped on a bar, as today it cannot be dropped on a folded strip: `hit-tile` finds visible tiles only.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "a dragged tile cannot be dropped on a bar"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-095"
+kind = "explicit"
+source = { section = "sec-3", heading = "Swapping" }
+quote = '''
+In a master-stack, trading the master for a later bar makes the next open child the master.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "trading the master for a later bar makes the next open child the master"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-096"
+kind = "explicit"
+source = { section = "sec-3", heading = "Where this meets SL-037" }
+quote = '''
+It leaves `run-h` and `run-extent` alone, and this slice changes both, so that a bar's real width is counted. `show-camera` gives `run-extent` the container's own parameters, which lack the two bar values. It must give it the ones the rule was called with (`rule-call-params`), or the camera would stop short of the last bars.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "show-camera gives run-extent the rule-call params"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-097"
+kind = "explicit"
+source = { section = "sec-4", heading = "Vertical bars" }
+quote = '''
+A bar request gains an orientation (DEC-324):'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "bar-request has an orientation, :horizontal by default"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-098"
+kind = "explicit"
+source = { section = "sec-4", heading = "Vertical bars" }
+quote = '''
+(defstruct (bar-request ...)
+  kind                        ; :title or :strip
+  height
+  (orientation :horizontal))  ; or :vertical'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "bar-request has an orientation, :horizontal by default"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-099"
+kind = "explicit"
+source = { section = "sec-4", heading = "Vertical bars" }
+quote = '''
+The orientation is copied to the published bar, and from there to the chrome item. The direction follows the axis along which the child collapsed: `share-h`, `run-h` and a horizontal accordion ask for vertical bars where the strip is narrow.'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-02/EX-4"]
+how = "orientation flows request to published bar to chrome item; rules ask for vertical where the strip is narrow"
+needs = ["C-097"]
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-4", heading = "Vertical bars" }
+quote = '''
+The direction follows the axis along which the child collapsed: `share-h`, `run-h` and a horizontal accordion ask for vertical bars where the strip is narrow.'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-02/EX-4"]
+how = "orientation flows request to published bar to chrome item; rules ask for vertical where the strip is narrow"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-101"
+kind = "explicit"
+source = { section = "sec-4", heading = "Vertical bars" }
+quote = '''
+A vertical bar is the horizontal picture, turned. The picture is composed as if the bar were lying down, with width and height exchanged, and the painter turns it once before the existing steps run.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "paint takes the orientation and turns once: translate and -90 degree rotation; cairo bindings; no new step"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-102"
+kind = "explicit"
+source = { section = "sec-4", heading = "Vertical bars" }
+quote = '''
+`paint` takes the orientation as an argument, and its one caller in `src/wm/chrome.lisp` passes the item's:'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "paint takes the orientation and turns once: translate and -90 degree rotation; cairo bindings; no new step"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-103"
+kind = "explicit"
+source = { section = "sec-4", heading = "Vertical bars" }
+quote = '''
+(when (eq orientation :vertical)
+  (cairo-translate context 0 height)
+  (cairo-rotate context (float (/ pi -2) 1d0)))'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "paint takes the orientation and turns once: translate and -90 degree rotation; cairo bindings; no new step"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-4", heading = "Vertical bars" }
+quote = '''
+Text reads from bottom to top. There is no new paint step and no text direction. `src/foreign/cairo.lisp` gains the two bindings. A spike has shown that the turned text is legible (`.doctrine/state/slice/036/spike/`).'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "paint takes the orientation and turns once: translate and -90 degree rotation; cairo bindings; no new step"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-105"
+kind = "explicit"
+source = { section = "sec-4", heading = "Vertical bars" }
+quote = '''
+- A bar leaves out the border it shares with the bar after it. In a turned picture the screen's right edge is the picture's bottom, and the screen's bottom edge is its left. `bar-item` maps the sides before it asks for border steps.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "bar-item maps the sides it shares through the turn"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-106"
+kind = "explicit"
+source = { section = "sec-4", heading = "Vertical bars" }
+quote = '''
+- `same-chrome-content-p` compares the orientation. A bar can turn without changing its size.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "same-chrome-content-p compares the orientation"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-107"
+kind = "explicit"
+source = { section = "sec-4", heading = "Vertical bars" }
+quote = '''
+A vertical strip has one press region over its whole box, as a horizontal one has.'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "one press region over the whole box"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-108"
+kind = "explicit"
+source = { section = "sec-4", heading = "Colour" }
+quote = '''
+A style gains one pair, `:bar-minimised`, a fill and a text colour, for every minimised bar and tab (DEC-346). Unset, a minimised bar uses `:bar-inactive` and a minimised tab uses `:tab-inactive`.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = ":bar-minimised style pair; the published bar or tab says it is minimised"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-109"
+kind = "explicit"
+source = { section = "sec-4", heading = "Colour" }
+quote = '''
+The published bar, or the tab within it, says whether its subject is minimised, and `state-colours` and `tab-colours` read that.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = ":bar-minimised style pair; the published bar or tab says it is minimised"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-110"
+kind = "explicit"
+source = { section = "sec-4", heading = "The label of a container's bar" }
+quote = '''
+A container's bar is labelled with its most recent open window, which is not always what a press focuses (DEC-331). With every window inside minimised there is no open one, and the label falls back to the most recent by the stored order, then to the first in tree order. One function in `src/model/plan.lisp`, `bar-caption-window`, answers this for labels.'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "bar-caption-window orders open, then stacking, then tree order; labels and press regions read it"
+needs = ["C-121"]
+gated_by = ["PHASE-06/EN-2"]
+verdict = "proportionate"
+note = "design says 'by the stored order'; the criterion says 'by stacking' (the owned history before filtering). Equal only if stacking is that list."
+
+[[commitment]]
+id = "C-111"
+kind = "explicit"
+source = { section = "sec-4", heading = "The label of a container's bar" }
+quote = '''
+A bar's press region also names a window, and today there is no region when that window is missing. Since `active-leaf` can now be NIL, a container with every window minimised would have a bar that cannot be pressed. `bar-press-regions` therefore takes its window from `bar-caption-window` too, which always finds one in a container that holds any.'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "bar-caption-window orders open, then stacking, then tree order; labels and press regions read it"
+needs = ["C-121"]
+gated_by = ["PHASE-06/EN-2"]
+verdict = "proportionate"
+note = "design says 'by the stored order'; the criterion says 'by stacking' (the owned history before filtering). Equal only if stacking is that list."
+
+[[commitment]]
+id = "C-112"
+kind = "explicit"
+source = { section = "sec-4", heading = "The label of a container's bar" }
+quote = '''
+`open-windows`, beside `suppressed-windows`, answers the windows of an item that are neither minimised nor inside a minimised container within it. The item's own mark is on the child that holds it, so it does not count here.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "open-windows as quoted"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-113"
+kind = "explicit"
+source = { section = "sec-4", heading = "Shaded floats" }
+quote = '''
+A shaded float's bar is placed where its title bar is, and the stored floating box does not change. Unshading therefore returns the window to the same place and size.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "a shaded float's strip is placed by the title bar rule; the stored box is unchanged"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-114"
+kind = "explicit"
+source = { section = "sec-4", heading = "Shaded floats" }
+quote = '''
+| on | exactly where the title is: above the box, as `tile-under-title` places it |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "a shaded float's strip is placed by the title bar rule; the stored box is unchanged"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-115"
+kind = "explicit"
+source = { section = "sec-4", heading = "Shaded floats" }
+quote = '''
+| off | at the top of the box, as wide as the box |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "a shaded float's strip is placed by the title bar rule; the stored box is unchanged"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-116"
+kind = "explicit"
+source = { section = "sec-4", heading = "Shaded floats" }
+quote = '''
+`show-floating` gives a minimised entry a placement of the bar's tile with a strip request.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "a shaded float's strip is placed by the title bar rule; the stored box is unchanged"
+needs = ["C-123", "C-097"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-117"
+kind = "explicit"
+source = { section = "sec-4", heading = "Shaded floats" }
+quote = '''
+- `floating-raise-operations` raises a float's chrome only for a visible placement. Without a change, a shaded bar is never raised and can lie behind a tile.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "a shaded bar is raised and hit on its bar alone"
+gated_by = ["PHASE-10/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-118"
+kind = "explicit"
+source = { section = "sec-4", heading = "Shaded floats" }
+quote = '''
+- `hit-tile` considers visible windows only, so a drag on a shaded bar finds nothing.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "a shaded bar is raised and hit on its bar alone"
+gated_by = ["PHASE-10/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-119"
+kind = "explicit"
+source = { section = "sec-4", heading = "Shaded floats" }
+quote = '''
+- Shadow strips are for visible content and stay so: a shaded float casts none, because a shadow is a decoration of the hidden window.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "a shaded float casts no shadow"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-120"
+kind = "explicit"
+source = { section = "sec-4", heading = "Shaded floats" }
+quote = '''
+`plan-inputs` answers it as a fifth value, `stacking`. `evaluate-cell` and `replan` take it after the camera and hand it to `show-floating`.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "plan-inputs gives stacking, evaluate-cell and replan take it"
+gated_by = ["PHASE-06/EN-2", "PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-121"
+kind = "explicit"
+source = { section = "sec-4", heading = "Shaded floats" }
+quote = '''
+The plan keeps it in a slot of its own, which `bar-caption-window` also reads and `plan-current-p` compares. `front-float` orders floats by this value and not by the filtered history.'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-3"]
+how = "the plan keeps the slot, plan-current-p compares it, front-float is given it"
+gated_by = ["PHASE-06/EN-2", "PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-122"
+kind = "explicit"
+source = { section = "sec-4", heading = "Size proposals" }
+quote = '''
+A suppressed window is the exception: it is sent none (DEC-326), apart from a first one, below. Its slot is a strip and no size for the client.'''
+satisfied_by = ["PHASE-02/EX-9"]
+how = "arrange-operations proposes no size to a suppressed window"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-123"
+kind = "explicit"
+source = { section = "sec-4", heading = "Size proposals" }
+quote = '''
+(defstruct (placement ...)
+  rect visible-p request lines
+  suppressed-p)   ; the client is minimised here, or inside a minimised container'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-9"]
+how = "placement has suppressed-p, set when the window or an ancestor is minimised"
+needs = ["C-024"]
+gated_by = ["PHASE-02/EN-1", "PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-124"
+kind = "explicit"
+source = { section = "sec-4", heading = "Size proposals" }
+quote = '''
+`arrange-operations` skips these. The client keeps the size it last had, and gets a new one when restored if its slot has changed.'''
+satisfied_by = ["PHASE-02/EX-9"]
+how = "arrange-operations proposes no size to a suppressed window"
+gated_by = ["PHASE-08/EN-3"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-125"
+kind = "explicit"
+source = { section = "sec-4", heading = "Size proposals" }
+quote = '''
+So an adopted window that has never been proposed a size is proposed 0 × 0 once. In river's protocol that means the client chooses its own size. It starts, stays hidden, and gets its slot's size when it is shown or restored (DEC-326).'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "proposed-p; one 0 x 0 for each unproposed adopted window; restored matches start set"
+needs = ["C-124"]
+gated_by = ["PHASE-08/EN-3"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-126"
+kind = "explicit"
+source = { section = "sec-4", heading = "Size proposals" }
+quote = '''
+This happens to a window minimised before its first size, and to one that arrives in a hidden pad or layer, minimised or not. The second kind is not started today until its pad or layer is shown (ISS-048). One rule covers both, and a narrower one would not be safe: river does not tell a restarted orrery whether a window was ever started, so a window saved unstarted could not be told from the others.'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "proposed-p; one 0 x 0 for each unproposed adopted window; restored matches start set"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-127"
+kind = "explicit"
+source = { section = "sec-4", heading = "Size proposals" }
+quote = '''
+A window slot, `proposed-p`, records that a size was sent. `arrange` sets it with every proposal. After the tiers it goes once through the adopted windows that river has not closed, and proposes 0 × 0 to each that still lacks it.'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "proposed-p; one 0 x 0 for each unproposed adopted window; restored matches start set"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-128"
+kind = "explicit"
+source = { section = "sec-4", heading = "Size proposals" }
+quote = '''
+A window matched by a restored session starts with it set, since the process before sent one when it adopted the window.'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "proposed-p; one 0 x 0 for each unproposed adopted window; restored matches start set"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-129"
+kind = "explicit"
+source = { section = "sec-4", heading = "Zoom" }
+quote = '''
+A suppressed window is never the zoom subject, since it is never active. Its zoom marks and its client's requests are kept, so a fullscreen window that is minimised and restored is fullscreen again.'''
+satisfied_by = ["PHASE-07/EX-7"]
+how = "zoom marks and requests are kept; never the zoom subject; fullscreen again when the mark clears"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-201"
+kind = "explicit"
+source = { section = "sec-5", heading = "The keyboard never stays on a minimised window" }
+quote = '''
+Minimising writes the mark, and the filtered history then gives the seat's next open window in that cell, or none.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "one operation moves each seat to its next open window, or to none and forgets the cell in a pad or the pins"
+gated_by = ["PHASE-09/EN-1", "PHASE-10/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-202"
+kind = "explicit"
+source = { section = "sec-5", heading = "The keyboard never stays on a minimised window" }
+quote = '''
+In a pad or the pins, none means that the seat also forgets the cell (`forget-active-cell`), so the keyboard is back in the current context and a window pinned later does not take it.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "one operation moves each seat to its next open window, or to none and forgets the cell in a pad or the pins"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-203"
+kind = "explicit"
+source = { section = "sec-5", heading = "The keyboard never stays on a minimised window" }
+quote = '''
+No window is restored to fill the gap.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "the keyboard goes to the next open window or to none; no restore is done"
+verdict = "proportionate"
+note = "'No window is restored' is implicit in 7.4 and 7.3 'Neither restores'"
+
+[[commitment]]
+id = "C-204"
+kind = "explicit"
+source = { section = "sec-5", heading = "The keyboard never stays on a minimised window" }
+quote = '''
+Every seat is covered, because each reads its own history through the same filter.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "one operation moves each seat to its next open window, or to none and forgets the cell in a pad or the pins"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-205"
+kind = "explicit"
+source = { section = "sec-5", heading = "The keyboard never stays on a minimised window" }
+quote = '''
+A pending window switch whose candidate is now suppressed stops previewing it (section 2), and minimising also removes it from the switch, through `switch-drop`.'''
+satisfied_by = ["PHASE-07/EX-2", "PHASE-07/EX-4"]
+how = "pending-candidate answers NIL; the operation calls switch-drop"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-206"
+kind = "explicit"
+source = { section = "sec-5", heading = "The keyboard never stays on a minimised window" }
+quote = '''
+`take-focus`, through which every command and click moves the focus, refuses a suppressed window and changes nothing.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "take-focus refuses a suppressed window; user-focus checks first; neither restores"
+gated_by = ["PHASE-09/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-207"
+kind = "explicit"
+source = { section = "sec-5", heading = "The keyboard never stays on a minimised window" }
+quote = '''
+`user-focus`, which first ends a pending switch, checks before it does so.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "take-focus refuses a suppressed window; user-focus checks first; neither restores"
+gated_by = ["PHASE-09/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-208"
+kind = "explicit"
+source = { section = "sec-5", heading = "The keyboard never stays on a minimised window" }
+quote = '''
+So a caller that forgets the rule fails safely. It never restores (DEC-328).'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "take-focus refuses a suppressed window; user-focus checks first; neither restores"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-209"
+kind = "explicit"
+source = { section = "sec-5", heading = "The keyboard never stays on a minimised window" }
+quote = '''
+Two places write the focus without it. `enter-context` raises the window that `seat-focus` answers, which is already filtered. `window-arrived` raises a window that has just been placed, and a window placed minimised (section 7) is remembered there instead of focused.'''
+satisfied_by = ["PHASE-09/EX-8", "PHASE-07/EX-1"]
+how = "a placed-minimised window is remembered and not focused; seat-focus is filtered"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-210"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restoring" }
+quote = '''
+One operation in `src/wm/context.lisp` opens a window or a container, and everything that restores calls it:
+
+```lisp
+(defun restore-item (cell item)
+  "Clear the minimised mark of ITEM's occurrence in CELL and of each container
+above it. Other marks, its siblings' among them, are kept."
+  ...)
+```'''
+satisfied_by = ["PHASE-09/EX-1"]
+how = "restore-item clears the occurrence and the containers above, nothing else"
+gated_by = ["PHASE-10/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-211"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restoring" }
+quote = '''
+Only the named occurrence changes. The same window minimised in another context stays so.'''
+satisfied_by = ["PHASE-09/EX-1"]
+how = "restore-item clears the occurrence and the containers above, nothing else"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-212"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restoring" }
+quote = '''
+| press a minimised window's bar or tab | the window | the window |'''
+satisfied_by = ["PHASE-10/EX-4"]
+how = "a press on a minimised window's bar or tab restores and focuses"
+needs = ["C-210", "C-111"]
+gated_by = ["PHASE-10/EN-1", "PHASE-10/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-213"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restoring" }
+quote = '''
+| press a minimised container's bar or tab | the container | its most recent open window, or nothing |'''
+satisfied_by = ["PHASE-10/EX-5"]
+how = "a press on a container's bar or tab restores it and focuses the most recent open owned window, or nothing"
+needs = ["C-210", "C-111"]
+gated_by = ["PHASE-10/EN-1", "PHASE-10/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-214"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restoring" }
+quote = '''
+| `focus-window`, and what is built on it | the window and every container above it | the window |'''
+satisfied_by = ["PHASE-09/EX-2"]
+how = "the three routes end in one helper: restore-item then user-focus"
+needs = ["C-206", "C-207"]
+gated_by = ["PHASE-09/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-215"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restoring" }
+quote = '''
+| `restore-last` | the window in the current context, and every container above it there | the window, where it is shown (section 7) |'''
+satisfied_by = ["PHASE-09/EX-4"]
+how = "restore-last opens the most recent suppressed window"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-216"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restoring" }
+quote = '''
+A container whose windows are each minimised as well opens, and nothing in it takes the focus. Its bars come into view, except in a tabbed container or an accordion where another child has an open window: that child stays in front, since no focus moved. The windows behind it are reached by command.'''
+satisfied_by = ["PHASE-10/EX-5", "PHASE-02/EX-7"]
+how = "an all-minimised container opens, nothing takes focus; an open tab stays in front"
+verdict = "proportionate"
+note = "accordion is not named in PHASE-02/EX-7 (tabbed only)"
+
+[[commitment]]
+id = "C-217"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restoring" }
+quote = '''
+For a container's bar or tab, the press focuses the most recent of the windows that the cell owns and that are open inside it (`open-windows`, section 4). When there are none it focuses nothing, and the focus stays where it was.'''
+satisfied_by = ["PHASE-10/EX-5"]
+how = "a press on a container's bar or tab restores it and focuses the most recent open owned window, or nothing"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-218"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restoring" }
+quote = '''
+It must not fall back to the window the region names, as `strip-focus-window` does for other bars: a pad or the pins may show that window open, and the press would send the keyboard there.'''
+satisfied_by = ["PHASE-10/EX-5"]
+how = "a press on a container's bar or tab restores it and focuses the most recent open owned window, or nothing"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-219"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restoring" }
+quote = '''
+A press on the bar or tab of an open container chooses in the same way among its open windows, and does nothing when it has none.'''
+satisfied_by = ["PHASE-10/EX-5"]
+how = "a press on a container's bar or tab restores it and focuses the most recent open owned window, or nothing"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-220"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restoring" }
+quote = '''
+Only when a higher layer covers every open window does it focus the one the region names, as today.'''
+satisfied_by = ["PHASE-10/EX-5"]
+how = "a press on a container's bar or tab restores it and focuses the most recent open owned window, or nothing"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-221"
+kind = "explicit"
+source = { section = "sec-5", heading = "Focusing a window by name" }
+quote = '''
+`focus-window` finds the occurrence as SL-035 (layer visibility) leaves it, and restores as its last step before the focus:'''
+satisfied_by = ["PHASE-09/EX-2"]
+how = "the three routes end in one helper: restore-item then user-focus"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-222"
+kind = "explicit"
+source = { section = "sec-5", heading = "Focusing a window by name" }
+quote = '''
+```mermaid
+flowchart TD
+  start["focus-window WINDOW"] --> find["find its occurrence,<br/>switch context and show<br/>its layer if needed"]
+  find --> can{"may it be focused<br/>there?"}
+  can -- no --> refuse["refuse; every mark<br/>stays as it was"]
+  can -- yes --> restore["restore-item"]
+  restore --> focus["user-focus"]
+```'''
+satisfied_by = ["PHASE-09/EX-2"]
+how = "a refused focus keeps every mark; a pad-only window is refused"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-223"
+kind = "explicit"
+source = { section = "sec-5", heading = "Focusing a window by name" }
+quote = '''
+`focus-window` reaches the focus by three routes today: a shown cell holds the window, a context in the sequence does, or the hidden pins do. `focus-in-context` is the second.'''
+satisfied_by = ["PHASE-09/EX-2"]
+how = "the three routes end in one helper: restore-item then user-focus"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-224"
+kind = "explicit"
+source = { section = "sec-5", heading = "Focusing a window by name" }
+quote = '''
+All three end in one helper that calls `restore-item` and then `user-focus`, so none can focus first and restore later.'''
+satisfied_by = ["PHASE-09/EX-2"]
+how = "the three routes end in one helper: restore-item then user-focus"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-225"
+kind = "explicit"
+source = { section = "sec-5", heading = "Focusing a window by name" }
+quote = '''
+A window that only a hidden pad holds is refused, and keeps its mark.'''
+satisfied_by = ["PHASE-09/EX-2"]
+how = "a refused focus keeps every mark; a pad-only window is refused"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-226"
+kind = "explicit"
+source = { section = "sec-5", heading = "Focusing a window by name" }
+quote = '''
+`restore-item` alone never shows a hidden layer.'''
+satisfied_by = ["PHASE-09/EX-1"]
+how = "restore-item shows no hidden layer"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-227"
+kind = "explicit"
+source = { section = "sec-5", heading = "Focusing a window by name" }
+quote = '''
+`focus-window` does, as SL-035 has it: focusing a float by name shows the floats, or the pins, that it is among.'''
+satisfied_by = ["PHASE-09/EX-2"]
+how = "focus-window shows the layer of a float first"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-228"
+kind = "explicit"
+source = { section = "sec-5", heading = "Moving between windows" }
+quote = '''
+Suppressed windows are passed over by next and previous, by the most-recently-used switch, by sibling steps and by directional focus. Each reads the same set:'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "next, previous, MRU switch and sibling steps pass suppressed windows"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-229"
+kind = "explicit"
+source = { section = "sec-5", heading = "Moving between windows" }
+quote = '''
+- `sibling-step` and `neighbour-on` already take the list of windows that may be chosen. Their callers pass the owned windows less the suppressed ones.'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "sibling steps and neighbour-on pass over suppressed windows"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-230"
+kind = "explicit"
+source = { section = "sec-5", heading = "Moving between windows" }
+quote = '''
+- `next-tier-window` and `cell-window` read the owned windows of each tier, and leave out suppressed ones in the same way.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "next-tier-window and cell-window skip suppressed windows"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-231"
+kind = "explicit"
+source = { section = "sec-5", heading = "Moving between windows" }
+quote = '''
+- `focus-in-layer-order`, behind next and previous, takes the neighbour from the layer's owned windows, and leaves out suppressed ones first.'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "next, previous, MRU switch and sibling steps pass suppressed windows"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-232"
+kind = "explicit"
+source = { section = "sec-5", heading = "Moving between windows" }
+quote = '''
+Directional focus needs one more filter. A folded tile's strip is a candidate already, through `plan-item-rects`, and a folded container's through `folded-container-rects`. Both leave out a bar whose subject is suppressed.'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "directional focus leaves out bars of suppressed subjects"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-233"
+kind = "explicit"
+source = { section = "sec-5", heading = "Moving between windows" }
+quote = '''
+An accordion's ordinary folded strips stay candidates, and focusing one opens it as today.'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "an accordion's ordinary folded strips stay candidates"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-234"
+kind = "explicit"
+source = { section = "sec-5", heading = "Windows that arrive" }
+quote = '''
+A window that opens, is attached or is moved in lands open.'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-07/EX-6"]
+how = "moves and attaches land open; an arrival uses the most recent open tile"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-235"
+kind = "explicit"
+source = { section = "sec-5", heading = "Windows that arrive" }
+quote = '''
+It is placed by the most recent open tile, because the filtered history supplies that tile.'''
+satisfied_by = ["PHASE-07/EX-6"]
+how = "placement uses the most recent open tile; stale hints are ignored"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-236"
+kind = "explicit"
+source = { section = "sec-5", heading = "Windows that arrive" }
+quote = '''
+An insertion hint whose target has been suppressed since is ignored, so an arrival is never put inside a minimised container by it.'''
+satisfied_by = ["PHASE-07/EX-6"]
+how = "placement uses the most recent open tile; stale hints are ignored"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-237"
+kind = "explicit"
+source = { section = "sec-6", heading = "What each gesture does" }
+quote = '''
+| an open float's title | focuses | minimises | moves it |'''
+satisfied_by = ["PHASE-10/EX-6", "PHASE-10/EX-7"]
+how = "a float's bar acts on release; press focuses open floats; shaded floats restore on release; a drag moves it"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-238"
+kind = "explicit"
+source = { section = "sec-6", heading = "What each gesture does" }
+quote = '''
+| a shaded float's bar | restores and focuses | ends restored and focused | moves it, still shaded; the focus stays |'''
+satisfied_by = ["PHASE-10/EX-6", "PHASE-10/EX-7"]
+how = "a float's bar acts on release; press focuses open floats; shaded floats restore on release; a drag moves it"
+needs = ["C-210", "C-118"]
+gated_by = ["PHASE-10/EN-1", "PHASE-10/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-239"
+kind = "explicit"
+source = { section = "sec-6", heading = "What each gesture does" }
+quote = '''
+| a tile's own title, an accordion's open child included | focuses | minimises | nothing, as today |'''
+satisfied_by = ["PHASE-10/EX-2", "PHASE-10/EX-4"]
+how = "a tile's bar acts on the press; the second press of a pair minimises"
+verdict = "proportionate"
+note = "PHASE-10/EX-4 does not name the accordion's open child"
+
+[[commitment]]
+id = "C-240"
+kind = "explicit"
+source = { section = "sec-6", heading = "What each gesture does" }
+quote = '''
+| a minimised tile's bar | restores and focuses | the same; the second press is ignored | nothing |'''
+satisfied_by = ["PHASE-10/EX-4", "PHASE-10/EX-5", "PHASE-10/EX-3"]
+how = "a press restores; presses are ignored for one interval after"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-241"
+kind = "explicit"
+source = { section = "sec-6", heading = "What each gesture does" }
+quote = '''
+| a minimised container's bar or tab | restores the container, and focuses its most recent open window if it has one | the same; the second press is ignored | nothing |'''
+satisfied_by = ["PHASE-10/EX-4", "PHASE-10/EX-5", "PHASE-10/EX-3"]
+how = "a press restores; presses are ignored for one interval after"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-242"
+kind = "explicit"
+source = { section = "sec-6", heading = "What each gesture does" }
+quote = '''
+| a minimised window's tab | restores and focuses | the same | nothing |'''
+satisfied_by = ["PHASE-10/EX-4"]
+how = "a press on a minimised window's bar or tab restores and focuses"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-243"
+kind = "explicit"
+source = { section = "sec-6", heading = "What each gesture does" }
+quote = '''
+| any other tab, or an open container's bar | focuses, as today; nothing when the container has no open window | no special meaning | nothing |'''
+satisfied_by = ["PHASE-10/EX-5", "PHASE-10/EX-2"]
+how = "other tabs and open container bars choose by the same rule; no double-click on tabs and container bars"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-244"
+kind = "explicit"
+source = { section = "sec-6", heading = "What each gesture does" }
+quote = '''
+A single click never waits to see whether a second follows (DEC-333).'''
+satisfied_by = ["PHASE-10/EX-2"]
+how = "a single click waits for nothing"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-245"
+kind = "explicit"
+source = { section = "sec-6", heading = "Recognition is a pure value" }
+quote = '''
+A new file, `src/model/gesture.lisp`, holds the last press on a bar and decides what a press or a release means. It reads no clock: the time is an argument.'''
+satisfied_by = ["PHASE-10/EX-1"]
+how = "gesture.lisp is pure, holds the press, constants 220 and 8"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-246"
+kind = "explicit"
+source = { section = "sec-6", heading = "Recognition is a pure value" }
+quote = '''
+```lisp
+(defstruct press
+  subject      ; the window or container whose bar was pressed
+  cell         ; the cell it was pressed in, compared with EQ only
+  time         ; milliseconds, monotonic
+  shaded-p)    ; whether the subject was minimised at this press; a release obeys it
+
+(defconstant +double-click-interval+ 220)  ; milliseconds
+(defconstant +drag-threshold+ 8)           ; pixels
+```'''
+satisfied_by = ["PHASE-10/EX-1"]
+how = "gesture.lisp is pure, holds the press, constants 220 and 8"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-247"
+kind = "explicit"
+source = { section = "sec-6", heading = "Recognition is a pure value" }
+quote = '''
+A press is the second of a double-click when it is on the same open subject in the same cell within the interval, and no drag came between. The pair minimises.'''
+satisfied_by = ["PHASE-10/EX-2"]
+how = "the second press of a double-click minimises and the stored press is cleared"
+needs = ["C-201"]
+gated_by = ["PHASE-10/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-248"
+kind = "explicit"
+source = { section = "sec-6", heading = "Recognition is a pure value" }
+quote = '''
+After it the stored press is cleared, so a third press starts again.'''
+satisfied_by = ["PHASE-10/EX-2"]
+how = "the second press of a double-click minimises and the stored press is cleared"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-249"
+kind = "explicit"
+source = { section = "sec-6", heading = "Recognition is a pure value" }
+quote = '''
+A click that restores moves the bar from under the pointer, and a tile may now lie there. So for one interval after the restore, presses on any bar are ignored (DEC-344), whether or not the restore moved the focus.'''
+satisfied_by = ["PHASE-10/EX-3"]
+how = "presses are ignored for one interval from the restoring event"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-250"
+kind = "explicit"
+source = { section = "sec-6", heading = "Recognition is a pure value" }
+quote = '''
+The interval counts from the event that restored: the press for a tile, the release for a float, which may have been held for a long time.'''
+satisfied_by = ["PHASE-10/EX-3"]
+how = "presses are ignored for one interval from the restoring event"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-251"
+kind = "explicit"
+source = { section = "sec-6", heading = "Recognition is a pure value" }
+quote = '''
+This also makes a double-click on a minimised window end restored, with no rule of its own.'''
+satisfied_by = ["PHASE-10/EX-3"]
+how = "presses are ignored for one interval from the restoring event"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-252"
+kind = "explicit"
+source = { section = "sec-6", heading = "Recognition is a pure value" }
+quote = '''
+A press on a client's own surface still reaches the client, which is accepted.'''
+satisfied_by = []
+how = "boundary; no work"
+verdict = "proportionate"
+note = "boundary; no work"
+
+[[commitment]]
+id = "C-253"
+kind = "explicit"
+source = { section = "sec-6", heading = "Recognition is a pure value" }
+quote = '''
+River does not say which button pressed a bar, so any button clicks one, as today.'''
+satisfied_by = []
+how = "boundary; no work"
+verdict = "proportionate"
+note = "boundary; no work"
+
+[[commitment]]
+id = "C-254"
+kind = "explicit"
+source = { section = "sec-6", heading = "When each one acts" }
+quote = '''
+A tile acts on the press, because nothing else can follow from it. A float acts on the release, because the press may begin a drag:'''
+satisfied_by = ["PHASE-10/EX-4", "PHASE-10/EX-6"]
+how = "a tile acts on the press, a float on the release"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-255"
+kind = "explicit"
+source = { section = "sec-6", heading = "When each one acts" }
+quote = '''
+```mermaid
+stateDiagram-v2
+  [*] --> Held: press on a float's bar
+  Held --> Moving: motion passes the threshold
+  Held --> Clicked: release
+  Moving --> Idle: release
+  Held --> Idle: lost (window closed, lock, switch)
+  Clicked --> Idle: shaded: restore and focus
+  Clicked --> Idle: open, first click: nothing more
+  Clicked --> Idle: open, second click: minimise
+  Moving: Moving — box follows the pointer
+```'''
+satisfied_by = ["PHASE-10/EX-6", "PHASE-10/EX-7", "PHASE-10/EX-8"]
+how = "press, hold, move, release and lost, as the diagram"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-256"
+kind = "explicit"
+source = { section = "sec-6", heading = "When each one acts" }
+quote = '''
+- **Open float.** The press focuses it at once, as today, and takes hold.'''
+satisfied_by = ["PHASE-10/EX-6"]
+how = "press focuses an open float; on a shaded one it leaves the focus and the pending switch"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-257"
+kind = "explicit"
+source = { section = "sec-6", heading = "When each one acts" }
+quote = '''
+- **Shaded float.** The press takes hold without focusing.'''
+satisfied_by = ["PHASE-10/EX-6"]
+how = "press focuses an open float; on a shaded one it leaves the focus and the pending switch"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-258"
+kind = "explicit"
+source = { section = "sec-6", heading = "When each one acts" }
+quote = '''
+**Held.** No motion is applied until it passes the threshold. From then on the box follows the total motion, and the gesture is a drag, even if the pointer comes back to where it started.'''
+satisfied_by = ["PHASE-10/EX-7"]
+how = "past-threshold-p, true once set; no motion before it; modifiers move at once"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-259"
+kind = "explicit"
+source = { section = "sec-6", heading = "When each one acts" }
+quote = '''
+River reports the motion once per manage sequence, so a move out and back between two reports is not seen and counts as a click.'''
+satisfied_by = []
+how = "boundary; no work"
+verdict = "proportionate"
+note = "boundary; no work"
+
+[[commitment]]
+id = "C-260"
+kind = "explicit"
+source = { section = "sec-6", heading = "When each one acts" }
+quote = '''
+**Lost.** Nothing is restored or minimised.'''
+satisfied_by = ["PHASE-10/EX-8"]
+how = "a lost hold restores and minimises nothing; the release checks the close itself, one drain included"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-261"
+kind = "explicit"
+source = { section = "sec-6", heading = "When each one acts" }
+quote = '''
+A held press is also lost when its window closes or is opened or minimised by other means before the release. The release checks this itself, because a close and a release can arrive in one drain, before the closed window is removed.'''
+satisfied_by = ["PHASE-10/EX-8"]
+how = "a lost hold restores and minimises nothing; the release checks the close itself, one drain included"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-262"
+kind = "explicit"
+source = { section = "sec-6", heading = "When each one acts" }
+quote = '''
+A drag that has begun goes on if only the mark changed.'''
+satisfied_by = ["PHASE-10/EX-8"]
+how = "a drag past the threshold goes on when only the mark changed"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-263"
+kind = "explicit"
+source = { section = "sec-6", heading = "When each one acts" }
+quote = '''
+- **No hold.** Where `grab-site` starts no drag, as under a maximised tile, no release will follow. The float's bar then acts on the press, as a tile's does.'''
+satisfied_by = ["PHASE-10/EX-9"]
+how = "where grab-site starts no drag, a float's bar acts on the press"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-264"
+kind = "explicit"
+source = { section = "sec-6", heading = "When each one acts" }
+quote = '''
+The threshold applies to a drag begun on a float's bar, shaded or open.'''
+satisfied_by = ["PHASE-10/EX-7"]
+how = "past-threshold-p, true once set; no motion before it; modifiers move at once"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-265"
+kind = "explicit"
+source = { section = "sec-6", heading = "When each one acts" }
+quote = '''
+Drags begun with a modifier key and a button keep moving from the first pixel.'''
+satisfied_by = ["PHASE-10/EX-7"]
+how = "past-threshold-p, true once set; no motion before it; modifiers move at once"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-266"
+kind = "explicit"
+source = { section = "sec-6", heading = "What changes in the code" }
+quote = '''
+The `drag` value gains `past-threshold-p`. `drag-updated` carries it, and once true it stays true.'''
+satisfied_by = ["PHASE-10/EX-7"]
+how = "past-threshold-p, true once set; no motion before it; modifiers move at once"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-267"
+kind = "explicit"
+source = { section = "sec-6", heading = "What changes in the code" }
+quote = '''
+It starts true for every drag not begun on a float's bar.'''
+satisfied_by = ["PHASE-10/EX-7"]
+how = "past-threshold-p, true once set; no motion before it; modifiers move at once"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-268"
+kind = "explicit"
+source = { section = "sec-6", heading = "What changes in the code" }
+quote = '''
+`grab-site` does not change for this. It focuses the window under the pointer whether or not a drag follows, and `user-focus` does nothing for a suppressed one (section 5), so a press on a shaded bar takes hold and leaves the focus and any pending switch.'''
+satisfied_by = ["PHASE-10/EX-6"]
+how = "grab-site needs no change, as the refusal is user-focus's"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-269"
+kind = "explicit"
+source = { section = "sec-6", heading = "What changes in the code" }
+quote = '''
+SL-037 relies on that focusing too. Its own change to the drag code refuses tiles during a slide and does not touch floats.'''
+satisfied_by = []
+how = "boundary; no work"
+verdict = "proportionate"
+note = "boundary; no work"
+
+[[commitment]]
+id = "C-270"
+kind = "explicit"
+source = { section = "sec-6", heading = "What changes in the code" }
+quote = '''
+- `drag-finish` gives a `:move` that never passed its threshold to the gesture, as a click.'''
+satisfied_by = ["PHASE-10/EX-6"]
+how = "a release with no drag is a click"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-271"
+kind = "explicit"
+source = { section = "sec-6", heading = "What changes in the code" }
+quote = '''
+- `press-chrome` reads the occurrence's mark before deciding, since a press region does not say what a press does.'''
+satisfied_by = ["PHASE-10/EX-10"]
+how = "press-chrome reads the mark after its checks"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-272"
+kind = "explicit"
+source = { section = "sec-6", heading = "What changes in the code" }
+quote = '''
+The seat gains one slot, holding the last press and the time until which presses are ignored.'''
+satisfied_by = ["PHASE-10/EX-10"]
+how = "one seat slot; the clock is read in river.lisp; press-chrome checks cell, window and region first"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-273"
+kind = "explicit"
+source = { section = "sec-6", heading = "What changes in the code" }
+quote = '''
+The clock is read in `src/river/river.lisp` when a press or a release arrives, not when the manage sequence acts on it, so a slow sequence does not stretch the interval.'''
+satisfied_by = ["PHASE-10/EX-10"]
+how = "one seat slot; the clock is read in river.lisp; press-chrome checks cell, window and region first"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-274"
+kind = "explicit"
+source = { section = "sec-6", heading = "What changes in the code" }
+quote = '''
+A press is still checked against the display first, as today: its cell must be shown, must hold the window, and must still draw it.'''
+satisfied_by = ["PHASE-10/EX-10"]
+how = "one seat slot; the clock is read in river.lisp; press-chrome checks cell, window and region first"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-275"
+kind = "explicit"
+source = { section = "sec-7", heading = "A client asks to be minimised" }
+quote = '''
+| attached | the occurrence in the cell `showing-cell` answers is marked: the pins' or a shown pad's when that holds it, else the current context's. When it answers none, as for a window of another context or a float in a hidden layer, the request is ignored |'''
+satisfied_by = ["PHASE-09/EX-7"]
+how = "an attached window's request minimises the occurrence showing-cell answers; client-requests unused"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-276"
+kind = "explicit"
+source = { section = "sec-7", heading = "A client asks to be minimised" }
+quote = '''
+| not yet adopted | the window keeps a one-shot flag, `minimize-requested-p`. Its new occurrence is marked as it is inserted, before it can be drawn or focused, and the flag is cleared |'''
+satisfied_by = ["PHASE-09/EX-8"]
+how = "an early request sets the flag; mark on insertion, remembered not focused, matched windows take the saved mark"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-277"
+kind = "explicit"
+source = { section = "sec-7", heading = "A client asks to be minimised" }
+quote = '''
+The flag works the same for a window placed by the insertion rules and for one claimed by a pad.'''
+satisfied_by = ["PHASE-09/EX-8"]
+how = "an early request sets the flag; mark on insertion, remembered not focused, matched windows take the saved mark"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-278"
+kind = "explicit"
+source = { section = "sec-7", heading = "A client asks to be minimised" }
+quote = '''
+A window placed by the rules is remembered in the focus history and not focused. A claimed one gets no history entry, as today.'''
+satisfied_by = ["PHASE-09/EX-8"]
+how = "an early request sets the flag; mark on insertion, remembered not focused, matched windows take the saved mark"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-279"
+kind = "explicit"
+source = { section = "sec-7", heading = "A client asks to be minimised" }
+quote = '''
+A window matched by a restored session takes its mark from the saved state, and its flag is dropped.'''
+satisfied_by = ["PHASE-09/EX-8"]
+how = "an early request sets the flag; mark on insertion, remembered not focused, matched windows take the saved mark"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-280"
+kind = "explicit"
+source = { section = "sec-7", heading = "A client asks to be minimised" }
+quote = '''
+The request is not a lasting preference: nothing minimises the window again after it is restored, and it attaches elsewhere open.'''
+satisfied_by = ["PHASE-09/EX-7", "PHASE-09/EX-8"]
+how = "the flag is cleared and the request not kept"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-281"
+kind = "explicit"
+source = { section = "sec-7", heading = "A client asks to be minimised" }
+quote = '''
+The existing `client-requests` is not reused. It acts on every occurrence of the window and keeps the request.'''
+satisfied_by = ["PHASE-09/EX-7"]
+how = "an attached window's request minimises the occurrence showing-cell answers; client-requests unused"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-282"
+kind = "explicit"
+source = { section = "sec-7", heading = "A client asks to be minimised" }
+quote = '''
+Each adopted window is told that orrery honours minimising, by adding `:minimize` to its capabilities. This amends DEC-156, which left it out because orrery ignored the request.'''
+satisfied_by = ["PHASE-09/EX-9"]
+how = "each adopted window is told :minimize"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-283"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands" }
+quote = '''
+A new file, `src/commands/minimise.lisp`.'''
+satisfied_by = ["PHASE-09/EX-10"]
+how = "three commands in src/commands/minimise.lisp, no key bound"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-284"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands" }
+quote = '''
+No keys are bound in `src` (PRD-003).'''
+satisfied_by = ["PHASE-09/EX-10"]
+how = "three commands in src/commands/minimise.lisp, no key bound"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-285"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands" }
+quote = '''
+| `minimise` | marks what the selection covers: the selected container, each item of a run, or the focused window, float or tile |'''
+satisfied_by = ["PHASE-09/EX-3"]
+how = "minimise marks the selection in the keyboard's cell, refuses the root, makes no group"
+needs = ["C-201", "C-307", "C-125"]
+gated_by = ["PHASE-09/EN-1", "PHASE-09/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-286"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands" }
+quote = '''
+| `restore-last` | restores and focuses the most recently used suppressed window of the current context |'''
+satisfied_by = ["PHASE-09/EX-4"]
+how = "restore-last opens suppressed windows in history then tree order, hidden layers and pads included"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-287"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands" }
+quote = '''
+| `detach-minimised` | detaches every suppressed window of the current context |'''
+satisfied_by = ["PHASE-09/EX-5"]
+how = "detach-minimised passes every suppressed window to one detach-from-context call less closed ones"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-288"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands" }
+quote = '''
+**`minimise`** works in whichever cell the keyboard is in, an overlay's included.'''
+satisfied_by = ["PHASE-09/EX-3"]
+how = "minimise marks the selection in the keyboard's cell, refuses the root, makes no group"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-289"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands" }
+quote = '''
+It refuses the root, which has no slot for a bar, with a message.'''
+satisfied_by = ["PHASE-09/EX-3"]
+how = "minimise marks the selection in the keyboard's cell, refuses the root, makes no group"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-290"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands" }
+quote = '''
+Minimising a run marks each item by itself and makes no group.'''
+satisfied_by = ["PHASE-09/EX-3"]
+how = "minimise marks the selection in the keyboard's cell, refuses the root, makes no group"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-291"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands" }
+quote = '''
+**`restore-last`** works on the current context's occurrence alone. It calls `restore-item` on it, shows the context's floats when it is one (`reveal-float`), and then calls `user-focus`.'''
+satisfied_by = ["PHASE-09/EX-4"]
+how = "restore-last opens suppressed windows in history then tree order, hidden layers and pads included"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-292"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands" }
+quote = '''
+When the pins or a shown pad also hold the window, the window stays covered here, and the focus goes to it there if it is open there. If it is minimised there too, that mark is kept and the focus does not move.'''
+satisfied_by = ["PHASE-09/EX-4"]
+how = "restore-last opens suppressed windows in history then tree order, hidden layers and pads included"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-293"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands" }
+quote = '''
+It reads the stored history of the current context, then takes suppressed windows with no history in tree order.'''
+satisfied_by = ["PHASE-09/EX-4"]
+how = "restore-last opens suppressed windows in history then tree order, hidden layers and pads included"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-294"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands" }
+quote = '''
+A float in a hidden layer counts.'''
+satisfied_by = ["PHASE-09/EX-4"]
+how = "restore-last opens suppressed windows in history then tree order, hidden layers and pads included"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-295"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands" }
+quote = '''
+Pressed again, the command restores the next window.'''
+satisfied_by = ["PHASE-09/EX-4"]
+how = "restore-last opens suppressed windows in history then tree order, hidden layers and pads included"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-296"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands" }
+quote = '''
+With nothing suppressed it does nothing.'''
+satisfied_by = ["PHASE-09/EX-4"]
+how = "restore-last opens suppressed windows in history then tree order, hidden layers and pads included"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-297"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands" }
+quote = '''
+**`detach-minimised`** collects `suppressed-windows` of the current context, those in a hidden layer included, and makes one call of `detach-from-context` with the whole list.'''
+satisfied_by = ["PHASE-09/EX-5"]
+how = "detach-minimised passes every suppressed window to one detach-from-context call less closed ones"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-298"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands" }
+quote = '''
+It leaves out windows that river has closed and orrery has not yet removed (`attachable-p`), since one of them would make the whole call refuse.'''
+satisfied_by = ["PHASE-09/EX-5"]
+how = "detach-minimised passes every suppressed window to one detach-from-context call less closed ones"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-299"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands" }
+quote = '''
+It ignores the selection, closes no client and restores nothing.'''
+satisfied_by = ["PHASE-09/EX-5"]
+how = "detach-minimised passes every suppressed window to one detach-from-context call less closed ones"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-300"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands" }
+quote = '''
+A minimised container gives up every window in it, so its grouping is lost.'''
+satisfied_by = ["PHASE-09/EX-5"]
+how = "detach-minimised passes every suppressed window to one detach-from-context call less closed ones"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-301"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands" }
+quote = '''
+Attachments to other contexts stay.'''
+satisfied_by = ["PHASE-09/EX-5"]
+how = "detach-minimised passes every suppressed window to one detach-from-context call less closed ones"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-302"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands" }
+quote = '''
+A window attached nowhere else becomes an orphan, which the `orphans` query lists and `attach-window` brings back.'''
+satisfied_by = []
+how = "boundary; no work"
+verdict = "proportionate"
+note = "boundary; no work"
+
+[[commitment]]
+id = "C-303"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands" }
+quote = '''
+**Floating a selection.** `toggle-floating` on a run that includes minimised members floats the open windows and leaves the minimised ones in the tiles.'''
+satisfied_by = ["PHASE-09/EX-6"]
+how = "toggle-floating-in-context floats the open windows and leaves suppressed ones in the tiles"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-304"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands" }
+quote = '''
+`toggle-floating-in-context` drops them, so every caller is covered.'''
+satisfied_by = ["PHASE-09/EX-6"]
+how = "toggle-floating-in-context floats the open windows and leaves suppressed ones in the tiles"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-305"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands" }
+quote = '''
+There is no toggle.'''
+satisfied_by = []
+how = "boundary; no work"
+verdict = "proportionate"
+note = "boundary; no work"
+
+[[commitment]]
+id = "C-306"
+kind = "explicit"
+source = { section = "sec-8", heading = "Restart state" }
+quote = '''
+The mark is saved in the marks field that every saved child and floating entry already has, container children included. The shapes do not change.'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "format 7, no shape change, a format 6 file starts fresh"
+gated_by = ["PHASE-09/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-307"
+kind = "explicit"
+source = { section = "sec-8", heading = "Restart state" }
+quote = '''
+The restart format still goes from 6 to 7, because an older orrery refuses a marks list with a key it does not know (DEC-325).'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "format 7, no shape change, a format 6 file starts fresh"
+gated_by = ["PHASE-09/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-308"
+kind = "explicit"
+source = { section = "sec-8", heading = "Restart state" }
+quote = '''
+A file of another format starts fresh, by the existing path (DEC-194), and there is no migration framework.'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "format 7, no shape change, a format 6 file starts fresh"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-309"
+kind = "explicit"
+source = { section = "sec-8", heading = "Restart state" }
+quote = '''
+The user's live arrangement is kept through the upgrade by a one-off conversion, as was done for SL-035. Since no shape changes, it only has to write 7 for 6 in the header.'''
+satisfied_by = ["PHASE-08/EX-7"]
+how = "a script converts the live file 6 to 7"
+gated_by = ["PHASE-11/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-310"
+kind = "explicit"
+source = { section = "sec-8", heading = "Restart state" }
+quote = '''
+So the upgrade checks first, from the REPL, that no window of the old process has `window-width` 0, which means that it has reported no size. One that has is shown until it reports one, and the old process is stopped, which saves the file, only when the check passes.'''
+satisfied_by = ["PHASE-08/EX-7", "PHASE-11/EX-4"]
+how = "the steps hold the stop until no window has width 0; the user's run confirms it"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-311"
+kind = "explicit"
+source = { section = "sec-8", heading = "Restart state" }
+quote = '''
+A minimised container that lost some windows keeps its mark.'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "a restored container keeps or passes on its mark; the keyboard starts on an open window"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-312"
+kind = "explicit"
+source = { section = "sec-8", heading = "Restart state" }
+quote = '''
+One that collapses into its last child passes the mark on, by the same rule as any other edit.'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "a restored container keeps or passes on its mark; the keyboard starts on an open window"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-313"
+kind = "explicit"
+source = { section = "sec-8", heading = "Restart state" }
+quote = '''
+- The saved focus may name suppressed windows. They stay in the stored history, and the keyboard starts on the most recent open window.'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "a restored container keeps or passes on its mark; the keyboard starts on an open window"
+needs = ["C-027"]
+gated_by = ["PHASE-08/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-314"
+kind = "explicit"
+source = { section = "sec-8", heading = "Events" }
+quote = '''
+| `window_minimised` | `window`, `context` | the window became suppressed in that context |'''
+satisfied_by = ["PHASE-08/EX-5"]
+how = "change-events gives the two events, per window, in the stated order"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-315"
+kind = "explicit"
+source = { section = "sec-8", heading = "Events" }
+quote = '''
+| `window_restored` | `window`, `context` | it is no longer suppressed there |'''
+satisfied_by = ["PHASE-08/EX-5"]
+how = "change-events gives the two events, per window, in the stated order"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-316"
+kind = "explicit"
+source = { section = "sec-8", heading = "Events" }
+quote = '''
+They come from comparing `suppressed-windows` of each context in two snapshots, for windows that context holds in both.'''
+satisfied_by = ["PHASE-08/EX-5"]
+how = "change-events gives the two events, per window, in the stated order"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-317"
+kind = "explicit"
+source = { section = "sec-8", heading = "Events" }
+quote = '''
+Minimising a container therefore sends one event for each window in it, and restoring a window inside a container that is still minimised sends none.'''
+satisfied_by = ["PHASE-08/EX-5"]
+how = "change-events gives the two events, per window, in the stated order"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-318"
+kind = "explicit"
+source = { section = "sec-8", heading = "Events" }
+quote = '''
+A window that arrives minimised is described by its opening event.'''
+satisfied_by = ["PHASE-08/EX-6"]
+how = "minimised facts in events, windows, orphans and tree"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-319"
+kind = "explicit"
+source = { section = "sec-8", heading = "Events" }
+quote = '''
+One that leaves the context sends no `window_restored`: `window_detached` or `window_closed` ends its state there, and a move between contexts sends the first of these.'''
+satisfied_by = ["PHASE-08/EX-5"]
+how = "change-events gives the two events, per window, in the stated order"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-320"
+kind = "explicit"
+source = { section = "sec-8", heading = "Events" }
+quote = '''
+They are sent after the attachment events and before `layout_changed`.'''
+satisfied_by = ["PHASE-08/EX-5"]
+how = "change-events gives the two events, per window, in the stated order"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-321"
+kind = "explicit"
+source = { section = "sec-8", heading = "Events" }
+quote = '''
+The containers' comparison ignores marks, as today, so a minimise sends no `layout_changed`.'''
+satisfied_by = ["PHASE-08/EX-5"]
+how = "change-events gives the two events, per window, in the stated order"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-322"
+kind = "explicit"
+source = { section = "sec-8", heading = "Queries" }
+quote = '''
+A window's facts, in events and in the `windows` and `orphans` queries, gain `minimised`: the ids of the contexts in which it is suppressed, in display order.'''
+satisfied_by = ["PHASE-08/EX-6"]
+how = "minimised facts in events, windows, orphans and tree"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-323"
+kind = "explicit"
+source = { section = "sec-8", heading = "Queries" }
+quote = '''
+The `tree` query ends the line of each item that carries the mark with `minimised`.'''
+satisfied_by = ["PHASE-08/EX-6"]
+how = "minimised facts in events, windows, orphans and tree"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-324"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+This slice is built on the finished code of SL-035 (layer visibility), and on SL-037 (scrolling that slides) if that lands first, as expected.'''
+satisfied_by = []
+how = "boundary; no work"
+verdict = "proportionate"
+note = "boundary; no work (PHASE-02/EN-2 gates on SL-037)"
+
+[[commitment]]
+id = "C-325"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+Most are pure, over literal trees with their own styles (STD-001, STD-002). Layout cases are properties where a property says more than an example.'''
+satisfied_by = ["PHASE-11/EX-2"]
+how = "tests supply their own config and styles (STD-001)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-326"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- For every sharing rule, the placements are in child order and cover the rect exactly while any child is open, and each minimised child takes the bar's extent.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "exact cover, bars at the start, every open child keeps some space"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-327"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- With every child minimised, the bars lie at the start of the rect, and an accordion shows strips only.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "exact cover, bars at the start, every open child keeps some space"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-328"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- More bars than fit still leave every open child some space.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "exact cover, bars at the start, every open child keeps some space"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-329"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- Minimise then restore gives the same tree and the same plan.'''
+satisfied_by = ["PHASE-02/EX-10"]
+how = "minimise then restore gives an equal tree and plan"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-330"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- Master-stack gives each of the layouts drawn in section 3, and each child gets its own placement when a bar stands before the master.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-3"]
+how = "the four layouts and each child's own placement"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-331"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- A window entering a master-stack lands in the column it was sent to, or becomes the master, for each count of bars before the master.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "arrivals for each count of bars before the master"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-332"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- The last open window that leaves the master's group becomes the master when the group collapses into a bar, sent left or right, and goes to its side when the group remains, or becomes the master where that side has no position.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "the leaving of the master's group"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-333"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- A resize or a mirror with a minimised child before the master keeps the same master; a resize also keeps the order. With every child minimised, a step, a resize and a mirror change nothing.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "a resize or mirror keeps the master; nothing changes with every child minimised"
+verdict = "proportionate"
+note = "key test says 'a step, a resize and a mirror'; 4.4 says 'a step, an edge move and a mirror'"
+
+[[commitment]]
+id = "C-334"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- A moved window passes a bar and never enters a minimised container, under every rule and entry policy.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-04/EX-8"]
+how = "a window passes a bar and never enters a minimised container under both policies and master-stack"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-335"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- A strip's camera reaches a minimised column at its end.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "the camera reaches a minimised column at the strip's end"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-336"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- In a tabbed container, an open window shows in preference to a minimised group, and to a group whose windows are all minimised.'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "an open tab shows in preference"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-337"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- A resize beside a bar moves the boundary by as much as the pointer moved, for each row of the extent table in section 3.'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-04/EX-8"]
+how = "a resize follows the pointer in each row"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-338"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- A rule from a user's config shows a bar for a minimised child, also one it would have hidden.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "a user's rule gets a bar for a minimised child"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-339"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- Minimising a window leaves a one-child container elsewhere in the tree as it was.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "setting a mark leaves a one-child container alone"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-340"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- No suppressed window is the focus, the active child, the zoom subject, a switch's candidate or a summoned pad's target, for any history.'''
+satisfied_by = ["PHASE-07/EX-8"]
+how = "the invariant over all trees and histories"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-341"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- A minimised container stays minimised through an edit inside it.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "an edit keeps the container minimised"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-342"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- `focus-window` opens the window and its containers, and leaves its siblings and other contexts alone.'''
+satisfied_by = ["PHASE-09/EX-1", "PHASE-09/EX-2"]
+how = "focusing by name restores the window and its containers only"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-343"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- A refused focus changes no mark.'''
+satisfied_by = ["PHASE-09/EX-2"]
+how = "a refused focus changes no mark"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-344"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- In a tabbed container, a press on the tab of a minimised group opens the group and focuses its most recent open window. A press on the tab of an open group with no open window changes nothing, even when a pad shows one of its windows open.'''
+satisfied_by = ["PHASE-10/EX-5"]
+how = "a press on a minimised or open container's tab or bar chooses by the open-window rule"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-345"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- With everything minimised there is no focus, and a press on the bar or tab of any minimised child opens it, a container's whose windows are all minimised included. That press moves no focus, even when a pad shows one of the windows open.'''
+satisfied_by = ["PHASE-10/EX-5"]
+how = "a press on a minimised or open container's tab or bar chooses by the open-window rule"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-346"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- Next and previous pass a minimised window.'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "next and previous pass a minimised window"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-347"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- Minimising the last open window of a pad or the pins returns the keyboard, and a window pinned later does not take it.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "minimising the last open window of a pad or the pins returns the keyboard"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-348"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- A turned bar draws the horizontal picture rotated, checked by reading pixels.'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "a test reads pixels of a vertical bar and the same lying down"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-349"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- A minimised bar and tab take `:bar-minimised`, and fall back when it is unset. A container's label follows section 4's order.'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-06/EX-5"]
+how = ":bar-minimised and its fall-backs; the label order"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-350"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- Shading keeps the box; a shaded float stays raised above tiles and keeps its place among floats.'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-3", "PHASE-05/EX-4"]
+how = "the box is kept, the place is kept, the bar is raised above the tiles"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-351"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- A table of presses, motions and releases with times gives the outcome of each row in section 6.'''
+satisfied_by = ["PHASE-10/EX-1"]
+how = "a table of presses, motions and releases with times"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-352"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- A drag that returns to its start is not a click.'''
+satisfied_by = ["PHASE-10/EX-7"]
+how = "a drag that returns to its start is not a click"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-353"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- A release does nothing when the window closed or changed shade during the hold, the close and the release in one drain included. Under a maximised tile, a press restores a shaded float at once.'''
+satisfied_by = ["PHASE-10/EX-8", "PHASE-10/EX-9"]
+how = "a release does nothing after a close; a float's bar acts on the press where no drag starts"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-354"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- A press on a shaded bar leaves a pending switch alone.'''
+satisfied_by = ["PHASE-10/EX-6"]
+how = "a press on a shaded bar leaves a pending switch alone"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-355"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- After a float held for longer than the interval is released and restored, a press on another bar is ignored until the interval has passed.'''
+satisfied_by = ["PHASE-10/EX-3"]
+how = "presses are ignored for one interval from the release"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-356"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- A request marks the occurrence in view only, and is ignored when there is none, a float in a hidden layer included.'''
+satisfied_by = ["PHASE-09/EX-7"]
+how = "a request marks the occurrence in view only"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-357"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- `minimise` marks a window, each item of a run, or a container, and refuses the root. `restore-last` works through every minimised window in turn, under `overlay`, and when a shown pad holds the window too, whose mark it keeps. `detach-minimised` leaves other contexts' attachments alone, and works when one of the windows has just closed. `toggle-floating` leaves minimised members in the tiles.'''
+satisfied_by = ["PHASE-09/EX-3", "PHASE-09/EX-4", "PHASE-09/EX-5", "PHASE-09/EX-6"]
+how = "the four commands behave as listed"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-358"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- An early request marks the new occurrence before its first size proposal, with and without a claim.'''
+satisfied_by = ["PHASE-09/EX-8"]
+how = "an early request marks before the first size"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-359"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- A minimised client is sent no size, and a hidden tab still is. An adopted window never sent a size is sent 0 × 0, once, whether it is minimised or in a hidden pad or layer. One matched by a restored session is not.'''
+satisfied_by = ["PHASE-02/EX-9", "PHASE-08/EX-3"]
+how = "no size to a minimised client; one 0 x 0 for each unproposed window"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-360"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- Moving to another context lands open; attaching leaves the first occurrence minimised.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "a move lands open; an attach leaves the first occurrence minimised"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-361"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- After a restart whose saved focus is suppressed, the keyboard is on the most recent open window.'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "the keyboard starts on the most recent open window after a restore"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-362"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- The mark survives the codec on windows, floats and containers; a format 6 file starts fresh.'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "the mark survives the codec; a format 6 file starts fresh"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-363"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+- Events and queries report a container's windows one by one.'''
+satisfied_by = ["PHASE-08/EX-5", "PHASE-08/EX-6"]
+how = "events and queries are per window"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-364"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+Two headless tests run against river, for what only river and a real client can show (STD-005).'''
+satisfied_by = ["PHASE-08/EX-4", "PHASE-10/EX-11"]
+how = "two headless tests run against river"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-365"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+In the first, a real window is minimised, river hides it, a press on its bar is delivered, and the window returns. It waits for the events the WM sends (STD-004).'''
+satisfied_by = ["PHASE-10/EX-11"]
+how = "a real window is minimised, river hides it, a press returns it"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-366"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+That no size is proposed is left to the pure test of the operations.'''
+satisfied_by = ["PHASE-02/EX-9"]
+how = "no size is proposed is shown by a pure test of the operations"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-367"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+An early request needs no river test for its order: river announces a window and reports its pending request in one sequence, in that order, so a WM test can send the same two events.'''
+satisfied_by = []
+how = "boundary; no work"
+verdict = "proportionate"
+note = "boundary; no work"
+
+[[commitment]]
+id = "C-368"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+That river starts a hidden window from a 0 × 0 proposal is something only river can show, so a second headless test covers it: a window is claimed by a hidden pad, and the test waits for its dimensions and then closes it, with the pad still hidden.'''
+satisfied_by = ["PHASE-08/EX-4"]
+how = "a window is claimed by a hidden pad, reports its dimensions and closes, the pad hidden"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-369"
+kind = "explicit"
+source = { section = "sec-9", heading = "Key tests" }
+quote = '''
+The user checks vertical labels and the gestures on their own screen.'''
+satisfied_by = ["PHASE-11/EX-5"]
+how = "the user accepts the labels and the gestures"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-370"
+kind = "explicit"
+source = { section = "sec-9", heading = "Done" }
+quote = '''
+- Every criterion above has a test, and the human check is recorded.'''
+satisfied_by = ["PHASE-11/EX-3", "PHASE-11/EX-5"]
+how = "every key test is named in the notes; the human check is recorded"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-371"
+kind = "explicit"
+source = { section = "sec-9", heading = "Done" }
+quote = '''
+- The code compiles without warnings (POL-001), and the run with changed defaults is green (POL-002).'''
+satisfied_by = ["PHASE-11/EX-2"]
+how = "gate, integration and perturb are green on the final tree"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-372"
+kind = "explicit"
+source = { section = "sec-9", heading = "Reconcile owes" }
+quote = '''
+- PRD-002's glossary: minimised, shade, fold, shelve, suppressed.'''
+satisfied_by = ["PHASE-11/EX-6"]
+how = "the notes list what reconcile owes"
+verdict = "deferred"
+note = "at reconcile"
+
+[[commitment]]
+id = "C-373"
+kind = "explicit"
+source = { section = "sec-9", heading = "Reconcile owes" }
+quote = '''
+DEC-156: minimise is now advertised.'''
+satisfied_by = ["PHASE-11/EX-6"]
+how = "the notes list what reconcile owes"
+verdict = "deferred"
+note = "at reconcile"
+
+[[commitment]]
+id = "C-374"
+kind = "explicit"
+source = { section = "sec-9", heading = "Reconcile owes" }
+quote = '''
+DEC-154: marks are no longer only zooms.'''
+satisfied_by = ["PHASE-11/EX-6"]
+how = "the notes list what reconcile owes"
+verdict = "deferred"
+note = "at reconcile"
+
+[[commitment]]
+id = "C-375"
+kind = "explicit"
+source = { section = "sec-9", heading = "Reconcile owes" }
+quote = '''
+DEC-193 and DEC-194: the new mark, and format 7.'''
+satisfied_by = ["PHASE-11/EX-6"]
+how = "the notes list what reconcile owes"
+verdict = "deferred"
+note = "at reconcile"
+
+[[commitment]]
+id = "C-376"
+kind = "explicit"
+source = { section = "sec-9", heading = "Reconcile owes" }
+quote = '''
+DEC-034: hidden tabs are still sent sizes; suppressed windows are not.'''
+satisfied_by = ["PHASE-11/EX-6"]
+how = "the notes list what reconcile owes"
+verdict = "deferred"
+note = "at reconcile"
+
+[[commitment]]
+id = "C-377"
+kind = "explicit"
+source = { section = "sec-9", heading = "Reconcile owes" }
+quote = '''
+DEC-326: a window never sent a size is sent 0 × 0 once, so that river starts it, in a hidden pad or layer too.'''
+satisfied_by = ["PHASE-11/EX-6"]
+how = "the notes list what reconcile owes"
+verdict = "deferred"
+note = "at reconcile"
+
+[[commitment]]
+id = "C-378"
+kind = "explicit"
+source = { section = "sec-9", heading = "Reconcile owes" }
+quote = '''
+ISS-048 is resolved by this.'''
+satisfied_by = ["PHASE-11/EX-6"]
+how = "the notes list what reconcile owes"
+verdict = "deferred"
+note = "at reconcile"
+
+[[commitment]]
+id = "C-379"
+kind = "explicit"
+source = { section = "sec-9", heading = "Reconcile owes" }
+quote = '''
+- DEC-250 names functions that have since been renamed: `bar-activation` is `strip-focus-window`, and `bar-window` is `bar-destination`.'''
+satisfied_by = ["PHASE-11/EX-6"]
+how = "the notes list what reconcile owes"
+verdict = "deferred"
+note = "at reconcile"
+
+[[commitment]]
+id = "C-380"
+kind = "explicit"
+source = { section = "sec-9", heading = "Reconcile owes" }
+quote = '''
+- The specs that cover bars, the plan and the restart state.'''
+satisfied_by = ["PHASE-11/EX-6"]
+how = "the notes list what reconcile owes"
+verdict = "deferred"
+note = "at reconcile"
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-5", "PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-6", "PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-5", "PHASE-02/EX-7", "PHASE-02/EX-8", "PHASE-02/EX-9"]
+
+[[proof]]
+criterion = "PHASE-02/VT-3"
+proves = ["PHASE-02/EX-6"]
+
+[[proof]]
+criterion = "PHASE-02/VT-4"
+proves = ["PHASE-02/EX-2", "PHASE-02/EX-10"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-10", "PHASE-02/EX-11"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-4", "PHASE-03/EX-5", "PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-2", "PHASE-03/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VT-4"
+proves = ["PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-5", "PHASE-03/EX-7"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-04/EX-6"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-5", "PHASE-04/EX-7"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-4", "PHASE-04/EX-8"]
+
+[[proof]]
+criterion = "PHASE-04/VT-4"
+proves = ["PHASE-04/EX-8"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-4", "PHASE-04/EX-10", "PHASE-04/EX-9"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-5"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-4", "PHASE-05/EX-5"]
+
+[[proof]]
+criterion = "PHASE-05/VT-3"
+proves = ["PHASE-05/EX-2"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-2", "PHASE-05/EX-6"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-4", "PHASE-06/EX-5"]
+
+[[proof]]
+criterion = "PHASE-06/VT-2"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
+
+[[proof]]
+criterion = "PHASE-06/VT-3"
+proves = ["PHASE-06/EX-4"]
+
+[[proof]]
+criterion = "PHASE-06/VT-4"
+proves = ["PHASE-06/EX-4"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-7", "PHASE-06/EX-6"]
+
+[[proof]]
+criterion = "PHASE-07/VT-1"
+proves = ["PHASE-07/EX-1", "PHASE-07/EX-2", "PHASE-07/EX-3"]
+
+[[proof]]
+criterion = "PHASE-07/VT-2"
+proves = ["PHASE-07/EX-4", "PHASE-07/EX-6"]
+
+[[proof]]
+criterion = "PHASE-07/VT-3"
+proves = ["PHASE-07/EX-2"]
+
+[[proof]]
+criterion = "PHASE-07/VT-4"
+proves = ["PHASE-07/EX-2", "PHASE-07/EX-5"]
+
+[[proof]]
+criterion = "PHASE-07/VT-5"
+proves = ["PHASE-07/EX-5"]
+
+[[proof]]
+criterion = "PHASE-07/VT-6"
+proves = ["PHASE-07/EX-7"]
+
+[[proof]]
+criterion = "PHASE-07/VT-7"
+proves = ["PHASE-07/EX-8"]
+
+[[proof]]
+criterion = "PHASE-07/VA-1"
+proves = ["PHASE-07/EX-1", "PHASE-07/EX-9"]
+
+[[proof]]
+criterion = "PHASE-08/VT-1"
+proves = ["PHASE-08/EX-1", "PHASE-08/EX-2"]
+
+[[proof]]
+criterion = "PHASE-08/VT-2"
+proves = ["PHASE-08/EX-2", "PHASE-08/EX-3"]
+
+[[proof]]
+criterion = "PHASE-08/VT-3"
+proves = ["PHASE-08/EX-3"]
+
+[[proof]]
+criterion = "PHASE-08/VT-4"
+proves = ["PHASE-08/EX-5"]
+
+[[proof]]
+criterion = "PHASE-08/VT-5"
+proves = ["PHASE-08/EX-6"]
+
+[[proof]]
+criterion = "PHASE-08/VT-6"
+proves = ["PHASE-08/EX-4"]
+
+[[proof]]
+criterion = "PHASE-08/VA-1"
+proves = ["PHASE-08/EX-7", "PHASE-08/EX-9", "PHASE-08/EX-8"]
+
+[[proof]]
+criterion = "PHASE-09/VT-1"
+proves = ["PHASE-09/EX-1", "PHASE-09/EX-8"]
+
+[[proof]]
+criterion = "PHASE-09/VT-2"
+proves = ["PHASE-09/EX-2", "PHASE-09/EX-3", "PHASE-09/EX-4", "PHASE-09/EX-5", "PHASE-09/EX-6"]
+
+[[proof]]
+criterion = "PHASE-09/VT-3"
+proves = ["PHASE-09/EX-7", "PHASE-09/EX-8", "PHASE-09/EX-9"]
+
+[[proof]]
+criterion = "PHASE-09/VT-4"
+proves = ["PHASE-09/EX-10"]
+
+[[proof]]
+criterion = "PHASE-09/VA-1"
+proves = ["PHASE-09/EX-1", "PHASE-09/EX-10", "PHASE-09/EX-11"]
+
+[[proof]]
+criterion = "PHASE-10/VT-1"
+proves = ["PHASE-10/EX-1", "PHASE-10/EX-2", "PHASE-10/EX-3"]
+
+[[proof]]
+criterion = "PHASE-10/VT-2"
+proves = ["PHASE-10/EX-6", "PHASE-10/EX-7", "PHASE-10/EX-8", "PHASE-10/EX-9"]
+
+[[proof]]
+criterion = "PHASE-10/VT-3"
+proves = ["PHASE-10/EX-4", "PHASE-10/EX-5"]
+
+[[proof]]
+criterion = "PHASE-10/VT-4"
+proves = ["PHASE-10/EX-11"]
+
+[[proof]]
+criterion = "PHASE-10/VA-1"
+proves = ["PHASE-10/EX-10", "PHASE-10/EX-12"]
+
+[[proof]]
+criterion = "PHASE-11/VT-1"
+proves = ["PHASE-11/EX-1"]
+
+[[proof]]
+criterion = "PHASE-11/VT-2"
+proves = ["PHASE-11/EX-1"]
+
+[[proof]]
+criterion = "PHASE-11/VT-3"
+proves = ["PHASE-11/EX-1"]
+
+[[proof]]
+criterion = "PHASE-11/VT-4"
+proves = ["PHASE-11/EX-1"]
+
+[[proof]]
+criterion = "PHASE-11/VT-5"
+proves = ["PHASE-11/EX-1"]
+
+[[proof]]
+criterion = "PHASE-11/VA-1"
+proves = ["PHASE-11/EX-2"]
+
+[[proof]]
+criterion = "PHASE-11/VA-2"
+proves = ["PHASE-11/EX-3", "PHASE-11/EX-6"]
+
+[[proof]]
+criterion = "PHASE-11/VH-1"
+proves = ["PHASE-11/EX-4"]
+
+[[proof]]
+criterion = "PHASE-11/VH-2"
+proves = ["PHASE-11/EX-5"]

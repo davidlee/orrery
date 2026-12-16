@@ -1,0 +1,350 @@
+# Implementation plan for SL-036 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-036"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+[[phase]]
+id        = "PHASE-01"
+name      = "The mark, and who is suppressed"
+objective = "A child can carry `:minimised`, every edit keeps, passes on or drops it as the design's table says, and one pure function says which windows are suppressed. Nothing in `src` sets the mark yet."
+entrance_criteria = [
+  { id = "EN-1", text = "SL-036's design is locked (run revision 86 or later)." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`mark-key` is `(or zoom (eql :minimised))`. `marks-p` and `with-mark` check against it. `zoom` keeps its two members and `toggled-marks` is unchanged. A marks list with `:minimised` `:on` or `:off` is valid; orrery writes `:on` or removes the key." },
+  { id = "EX-2", text = "`reitem` keeps `:minimised` on a container child and still drops its zooms. An edit inside a minimised container leaves the container minimised. When a minimised container collapses into its last child, that child is minimised and keeps its other marks." },
+  { id = "EX-3", text = "Within a context, float or tile, a move or a swap carries the mark with the window or container. Grouping a run leaves the members' marks and gives the new container none. Unwrapping a container drops the container's mark and keeps its children's." },
+  { id = "EX-4", text = "`move-to-context` and `move-items-to-context` remove `:minimised` from what they move, and from everything inside a moved container, and keep its zoom marks. `fresh-child` does not change. A window attached to a second context is open there and keeps its mark in the first. Detaching takes the mark with the occurrence." },
+  { id = "EX-5", text = "`tree-set-marks` takes a window or a container and writes through `replant-child`, so it rebuilds only the path to the child: a one-child container elsewhere in the tree stays as it was, for a zoom mark too. It answers the tree itself when the marks do not change. `edit-marks` reaches a container child as well." },
+  { id = "EX-6", text = "`suppressed-windows (tree floating)` answers the windows that are minimised or under a minimised container, in tree order and then stored order. `open-windows`, beside it, answers the windows of an item that are neither minimised nor inside a minimised container within it, not counting the item's own mark. Both are pure, and neither asks what is visible." },
+  { id = "EX-7", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "the mark's type, each row of the edit table that the tree decides, marks written without normalising, and the two predicates", test_file = "t/tree.lisp", keywords = ["mark-key", "suppressed-windows", "open-windows", "an-edit-inside-a-minimised-container-keeps-its-mark", "a-collapsing-minimised-container-passes-its-mark-on", "setting-a-mark-leaves-a-one-child-container-alone"], waived = false },
+  { id = "VT-2", expects = "moves between contexts land open, also inside a moved container, and an attach leaves the first occurrence minimised", test_file = "t/context.lisp", keywords = ["a-window-moved-to-another-context-lands-open", "a-container-moved-to-another-context-opens-what-it-holds", "attaching-leaves-the-first-occurrence-minimised"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green. Reading the diff: nothing in `src` writes `:minimised`, and only `suppressed-windows` walks ancestors to decide suppression." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-02"
+name      = "Rules give a minimised child a bar"
+objective = "The evaluator and every built-in rule but `master-stack` place a minimised child as a bar, and the open ones take the room. A tree with nothing open still evaluates. Pure: the tests give a history without suppressed windows, as the WM will from PHASE-07 on."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01/EX-5 and EX-6 hold: the mark can be written on a window or a container, and `suppressed-windows` and `open-windows` exist." },
+  { id = "EN-2", text = "SL-037's code is on main (its PHASE-01 to PHASE-05), or the user has said that SL-036 goes first. Either way `moved-plan`, `show-camera`, `rule-call-params` and `run-extent` are read again as they now stand, and a difference from design section 3 is recorded as a variance or taken to `/consult`." },
+  { id = "EN-3", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`bar-request` has an `orientation`, `:horizontal` by default, and `placement` has `suppressed-p`, which `placement-with` copies. The trait `:collapses` says that a rule places its minimised children itself. `share-h`, `share-v`, `run-h`, `accordion`, `tabbed` and `overlay` declare it; `master-stack` does not until PHASE-04." },
+  { id = "EX-2", text = "`bar-extent` is as the design gives it, COUNT being the number of children in the split. `share` gives each minimised child that extent and splits the rest by weight among the open ones, in child order. The placements cover the rect exactly while any child is open. With every child minimised, the bars lie at the start and the rest is empty. However many bars there are, every open child keeps some space. With `:bar-height` 0 a minimised child takes no space. Where the cap leaves less than the room around a bar, no bar is drawn, and the plan evaluates without an error." },
+  { id = "EX-3", text = "`share-h`, `share-v` and `run-h` are given `:bar-height` and `:bar-room` through `:style-params`, and the container's own params win key by key. No rule reads the style." },
+  { id = "EX-4", text = "Each rule answers as its row of the design's table: `share-h` and `run-h` a narrow column with a vertical bar; `share-v` a row with a horizontal one; `accordion` one of its folded strips, never the open child, and strips from the start when all are minimised, turned by the rule's own axis; `tabbed` a hidden placement, its tab staying in the tab bar; `overlay` a hidden placement with no bar." },
+  { id = "EX-5", text = "For a rule without `:collapses`, the evaluator replaces the placement of each minimised child by a horizontal bar at the top of its slot, also when the rule had hidden that child. A rule from a user's config needs no change. `master-stack` behaves so until PHASE-04." },
+  { id = "EX-6", text = "`run-extent` sums the widths columns really take, and `show-camera` gives it the params the rule was called with (`rule-call-params`). The camera reaches a minimised column at the strip's end." },
+  { id = "EX-7", text = "`recent-child` falls back to the first child that is not minimised and has an open window in it, then to the first that is not minimised, then to NIL. `active-leaf` accepts a container with no active child, and `active-occurrence` ends with the topmost open float. In a tabbed container or an accordion, another child's open window shows in preference to a minimised group, and to a group whose windows are all minimised." },
+  { id = "EX-8", text = "Every reader of a container entry's active child accepts NIL: a tree with every window minimised is evaluated, drawn as chrome items, hit-tested and searched for neighbours with no error. An open container that holds only minimised children keeps its space." },
+  { id = "EX-9", text = "The plan marks a window's placement `suppressed-p` when it or a container above it is minimised, and `arrange-operations` proposes no size for it. A window behind another tab is still proposed its full size (DEC-034)." },
+  { id = "EX-10", text = "Minimise and then restore gives an equal tree and an equal plan. No expectation that stood in `t/rules.lisp`, `t/plan.lisp`, `t/camera.lisp` or `t/properties.lisp` before this phase is edited: a tree without the mark is laid out as before." },
+  { id = "EX-11", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "the split, its cap, and each rule's minimised child", test_file = "t/rules.lisp", keywords = ["bar-extent", ":collapses", "every-child-minimised-packs-the-bars-at-the-start", "more-bars-than-fit-leave-every-open-child-some-space", "an-accordion-never-opens-a-minimised-child"], waived = false },
+  { id = "VT-2", expects = "the generic fold, the fallbacks, proposals, and a plan with nothing open", test_file = "t/plan.lisp", keywords = ["suppressed-p", "a-rule-without-the-trait-gets-a-bar-for-a-minimised-child", "a-rule-that-hides-a-minimised-child-still-gets-its-bar", "a-minimised-window-is-proposed-no-size", "a-hidden-tab-is-still-proposed-its-size", "a-tree-with-nothing-open-evaluates", "an-open-tab-shows-before-a-minimised-group"], waived = false },
+  { id = "VT-3", expects = "the camera reaches a minimised column at the end of a strip", test_file = "t/camera.lisp", keywords = ["a-strips-camera-reaches-a-minimised-column-at-its-end"], waived = false },
+  { id = "VT-4", expects = "placements in child order and exact cover for every sharing rule; minimise then restore is the identity", test_file = "t/properties.lisp", keywords = ["minimised", "placements-are-in-child-order-and-cover-the-rect", "minimise-then-restore-gives-the-same-plan"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green. Reading the diff: one function holds a bar's extent, one place folds for rules without the trait, and no expectation that stood is edited. Every caller of `container-entry-active`, `active-child`, `active-leaf` and `active-occurrence` was read for NIL." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-03"
+name      = "Moving, resizing and swapping beside a bar"
+objective = "The edits that meet a minimised neighbour under any rule but `master-stack`: a window passes it, a resize reaches past it to the nearest open window, and the pointer and the edge stay together."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02/EX-2, EX-5 and EX-6 hold: a bar's extent has one source, a rule's `:collapses` says whether its minimised children give up space, and a strip's widths are the real ones." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`take-step` treats a minimised container as a window: a moved window passes it in one step, as it passes a minimised window, and never enters it. `entry-predecessor` chooses among the open children. This holds for both entry policies." },
+  { id = "EX-2", text = "`trade-edge` and `run-move-edge` trade with the nearest open sibling on that side. A minimised child's own edges do not move." },
+  { id = "EX-3", text = "Under a rule with `:collapses`, `trade-weight` totals the open children's weights; under any other rule it totals all of them." },
+  { id = "EX-4", text = "`owner-extent` also takes the child whose edge moves. `weight-sharers`, beside the edge handlers, answers the children that trade weight at that edge, or NIL when the edge moves a ratio or a width. Only the bars among them are subtracted, and only under a rule with `:collapses`." },
+  { id = "EX-5", text = "A resize beside a bar moves the boundary by as much as the pointer moved, for these rows of the design's extent table: two children of `share-h` or `share-v`, two children of a rule without `:collapses`, and a `run-h` column's edge. The two `master-stack` rows are PHASE-04's." },
+  { id = "EX-6", text = "The swap commands trade places with a minimised tile, and the mark travels with its window. A dragged tile cannot be dropped on a bar." },
+  { id = "EX-7", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "steps past a bar, and where a window enters a container", test_file = "t/direction.lisp", keywords = ["entry-predecessor", "a-window-passes-a-minimised-neighbour-in-one-step", "a-window-never-enters-a-minimised-container"], waived = false },
+  { id = "VT-2", expects = "the boundary follows the pointer in each row, and no drop lands on a bar", test_file = "t/drag.lisp", keywords = ["weight-sharers", "a-resize-beside-a-bar-follows-the-pointer", "a-tile-cannot-be-dropped-on-a-bar"], waived = false },
+  { id = "VT-3", expects = "an edge reaches past bars to the nearest open window, and a bar's own edges stay", test_file = "t/rules.lisp", keywords = ["an-edge-beside-a-bar-trades-with-the-nearest-open-child", "a-minimised-childs-edges-do-not-move"], waived = false },
+  { id = "VT-4", expects = "a swap carries the mark", test_file = "t/tree.lisp", keywords = ["a-swap-with-a-minimised-tile-carries-its-mark"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green. The resize test compares the pointer's motion with the boundary's in pixels, not with a fraction the code computed." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-04"
+name      = "Master-stack with bars"
+objective = "`master-stack` takes the first open child as its master, lays out a side column only while it holds an open child, and keeps the order of its children through every edit."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02/EX-1, EX-2 and EX-3 hold: the trait, the split and the bar's params." },
+  { id = "EN-2", text = "PHASE-03/EX-2 to EX-4 hold: `trade-edge`, `trade-weight` and `owner-extent` know about bars, so a side column needs only its own rows." },
+  { id = "EN-3", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`master-stack` declares `:collapses` and takes the two bar params. The master is the first open child. The other children are dealt left and right in child order under `:left-max`, minimised ones counted. A side column is laid out only while it holds an open child: the four pictures of design section 3 come out as drawn, and with every child minimised there is one column of bars and no master." },
+  { id = "EX-2", text = "`master-columns` answers the columns as dealt, and `master-stack-refit`, `master-stack-mirror` and `column-top` read it. `master-stack-columns` answers those laid out, and `master-stack`, the step handler, the edge-move handler and `master-stack-run-edge` read it." },
+  { id = "EX-3", text = "`master-stack` answers its placements in child order, so each child gets its own when a bar stands before the master." },
+  { id = "EX-4", text = "`with-master` replaces every rebuild of the children as `(cons master ...)`. A resize keeps the order of the children, and a resize or a mirror keeps the master and the columns the user sees, with a minimised child before it or not; bars that stood before the master stay after it when it is mirrored twice, as the design accepts. Trading the master for a later bar makes the next open child the master. With every child minimised, a step, a resize (an edge move) and a mirror change nothing." },
+  { id = "EX-5", text = "`column-top` follows the design's table for any number of bars before the master: an arrival lands at the top of the column it was sent to, or goes `:first` and becomes the master where that position does not exist. With no bar before the master the positions are today's." },
+  { id = "EX-6", text = "`master-stack-refit` and `master-stack-beside` take the master and the others from `master-columns`, not from the first child and the rest." },
+  { id = "EX-7", text = "`climb-beside` tells the beside handler which child is leaving. When the last open window leaves a group that stands as the master: if the group collapses into one minimised child, the window takes the place just after that bar and becomes the master, sent left or right; if the group remains, the window goes to its side, or before the group as the master where that side has no position." },
+  { id = "EX-8", text = "The step and entry rules of PHASE-03/EX-1 hold under `master-stack` too. The two `master-stack` rows of the extent table hold: `:top` and `:bottom` in a side column, and the master's divider." },
+  { id = "EX-9", text = "No expectation that stood for a `master-stack` without minimised children is edited." },
+  { id = "EX-10", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "the four layouts, child order, no master, and the two readers", test_file = "t/rules.lisp", keywords = ["master-stack-columns", "with-master", "a-side-column-with-no-open-window-gives-up-its-width", "the-first-open-child-is-the-master"], waived = false },
+  { id = "VT-2", expects = "arrivals for each count of bars, the window that leaves the master's group, mirror and step", test_file = "t/direction.lisp", keywords = ["an-arrival-lands-in-the-column-it-was-sent-to", "the-last-open-window-to-leave-the-masters-group-becomes-the-master", "trading-the-master-for-a-bar-makes-the-next-open-child-the-master", "a-mirror-keeps-the-master-behind-a-bar"], waived = false },
+  { id = "VT-3", expects = "the order is kept by a resize, nothing changes with nothing open, and no window enters a minimised container under any rule", test_file = "t/properties.lisp", keywords = ["master-stack-columns", "a-resize-keeps-the-order-of-the-children", "with-nothing-open-no-edit-changes-a-master-stack"], waived = false },
+  { id = "VT-4", expects = "the two rows of the extent table", test_file = "t/drag.lisp", keywords = ["a-resize-in-a-side-column-follows-the-pointer"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green. `grep -rn 'cons master' src` finds no rebuild of the children. No expectation that stood for a `master-stack` without minimised children is edited (EX-9)." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-05"
+name      = "Shaded floats and the stacking order"
+objective = "A minimised float is its title bar, where the title was, and keeps its place among the floats. The stacking order gets its own path to the plan, before the history it was read from is filtered."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02/EX-1 and EX-9 hold: a strip request and `suppressed-p`." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`show-floating` places a minimised float as a strip request: with titles on, exactly where its title is above the box; with titles off, at the top of the box, as wide as the box. The stored box does not change, so opening it gives the same place and size." },
+  { id = "EX-2", text = "`plan-inputs` answers a fifth value, `stacking`, the windows the cell owns in history order with suppressed ones kept. `evaluate-cell` and `replan` take it after the camera and hand it to `show-floating`. The plan keeps it in a slot, through every copy of a plan (`moved-plan`, `layer-plan` and SL-037's among them), and `plan-current-p` compares it. Every caller of `plan-inputs` passes it on or ignores it on purpose." },
+  { id = "EX-3", text = "`floating-order` is given `stacking`, by the plan and by `front-float`. A shaded float keeps its place among the floats when the history has lost it." },
+  { id = "EX-4", text = "`floating-raise-operations` raises a shaded float's bar in its place in the stack, so it lies above the tiles. `hit-tile` finds a shaded float under its bar, and not in the rest of its box." },
+  { id = "EX-5", text = "A shaded float casts no shadow, and is proposed no size. Render hides its client and draws its bar. When its layer is hidden, the bar is hidden with it." },
+  { id = "EX-6", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "where the bar lies with titles on and off, the box kept, the order, the hit and no size proposed", test_file = "t/plan.lisp", keywords = ["stacking", "a-shaded-float-is-its-title-where-the-title-was", "a-shaded-float-keeps-its-place-among-the-floats", "a-shaded-float-is-hit-on-its-bar-alone", "render-hides-a-shaded-floats-client"], waived = false },
+  { id = "VT-2", expects = "the raise of a shaded bar, and no shadow", test_file = "t/chrome.lisp", keywords = ["a-shaded-floats-bar-is-raised-above-the-tiles", "a-shaded-float-casts-no-shadow"], waived = false },
+  { id = "VT-3", expects = "the fifth input reaches the stored plan, and a change of it makes the plan stale", test_file = "t/cell.lisp", keywords = ["stacking"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green. Every form that binds the values of `plan-inputs`, or passes them to a function, was read." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-06"
+name      = "Bars: turned, coloured, labelled and pressable"
+objective = "A vertical strip draws the horizontal picture turned, a minimised bar or tab has its own colours, and every bar has a label and a press region, also when nothing inside it is open."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02/EX-1 and EX-4 hold: requests carry an orientation." },
+  { id = "EN-2", text = "PHASE-05/EX-2 holds: the plan has the `stacking` slot that `bar-caption-window` reads." },
+  { id = "EN-3", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "The orientation goes from the request to the published bar, to the chrome item and to `paint`, which takes it as an argument and turns the picture once before the steps run: a translate and a rotation by -90 degrees, text from bottom to top. `src/foreign/cairo.lisp` gains those two bindings. There is no new paint step and no text direction." },
+  { id = "EX-2", text = "A vertical bar's picture is composed lying down, width and height exchanged. `bar-item` maps the sides it shares with the next bar through the turn before asking for border steps. `same-chrome-content-p` compares the orientation, so a bar that turns without changing size is painted again." },
+  { id = "EX-3", text = "A test paints a vertical bar and the same picture lying down, reads the pixels, and finds one to be the other turned." },
+  { id = "EX-4", text = "`:bar-minimised`, a fill and a text colour, is a style slot like the other pairs: checked, settable with `style-with`, its reader exported from `orrery`. A minimised bar and a minimised tab take it. Unset, the bar takes `:bar-inactive` and the tab `:tab-inactive`. The published bar, or the tab in it, says that its subject is minimised." },
+  { id = "EX-5", text = "`bar-caption-window`, in `src/model/plan.lisp`, answers a container's most recent open window, else its most recent by `stacking`, else its first in tree order. Labels and `bar-press-regions` both read it, so the bar of a container whose windows are all minimised has a label and one press region over its whole box, as a vertical strip has." },
+  { id = "EX-6", text = "A vertical bar moves with its tile in a moved plan, SL-037's frame plan included if that has landed, with no code here for it." },
+  { id = "EX-7", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "the turn, the sides, the colours, the caption's order, and the region of a bar with nothing open", test_file = "t/chrome.lisp", keywords = [":vertical", ":bar-minimised", "bar-caption-window", "a-turned-bar-leaves-out-the-border-it-shares", "a-group-with-nothing-open-has-a-label-and-a-press-region"], waived = false },
+  { id = "VT-2", expects = "the turned picture, by its pixels", test_file = "t/paint.lisp", keywords = [":vertical", "a-vertical-bar-is-the-horizontal-picture-turned"], waived = false },
+  { id = "VT-3", expects = "the new pair in the style", test_file = "t/style.lisp", keywords = [":bar-minimised"], waived = false },
+  { id = "VT-4", expects = "the perturbed style sets the pair", test_file = "scripts/perturb-defaults.lisp", keywords = [":bar-minimised"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green, and `just integration` in a fresh `nix develop`, since the painter changed. A nested river shows a `share-h` column minimised from the REPL: its label is legible, reads upwards, and its borders meet its neighbours'. A `run-h` strip with a minimised column is scrolled there, and the bar moves with its tile (EX-6)." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-07"
+name      = "The keyboard passes over suppressed windows"
+objective = "No suppressed window is focused, previewed, summoned or stepped to, whatever the history holds, and minimising the focused window gives the keyboard to the next open one."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-05/EX-2 and EX-3 hold: stacking no longer reads the history this phase filters." },
+  { id = "EN-2", text = "PHASE-02/EX-7 and EX-8 hold: a plan with no open window has no active child and raises no error." },
+  { id = "EN-3", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`seat-focus-history` drops suppressed windows as it drops those the cell does not own. The stored history is not changed, so a restored window takes its old place in it. `owned-windows` and `held-windows` do not change: the cell still owns a suppressed window, draws its bar and takes presses on it. `plan-inputs` takes `stacking` from the owned history before suppressed windows are dropped." },
+  { id = "EX-2", text = "The five readers that choose without that list follow the design's table: `pending-candidate` answers NIL for a suppressed occurrence, so a preview ends at once; `switch-occurrences` leaves them out; `summon-target` and `front-float` skip suppressed floats, and a pad with no open float gives no focus; `next-tier-window` and `cell-window` skip them; `departed-cell-p` lets a pad or the pins keep the keyboard only while the seat remembers an open window there." },
+  { id = "EX-3", text = "`take-focus` refuses a suppressed window and changes nothing. `user-focus` checks before it ends a gesture, so a refusal leaves a pending switch alone. Neither restores." },
+  { id = "EX-4", text = "One operation in `src/wm/context.lisp` minimises an item of a cell, and the commands, the client's request and the gestures will call it. It writes the mark and takes the window from a pending switch (`switch-drop`). Each seat's keyboard goes to its next open window in that cell, or to none. In a pad or the pins, none also clears the seat's stored cell, so the keyboard is in the current context and a window pinned later does not take it." },
+  { id = "EX-5", text = "Sibling steps, `neighbour-on`, next and previous, and the most-recently-used switch pass over suppressed windows. Directional focus leaves out the bar of a suppressed window and of a container with nothing to focus because it is suppressed. An accordion's ordinary folded strips stay candidates and open as today." },
+  { id = "EX-6", text = "A window that opens, is attached or is moved in is placed by the most recent open tile. An insertion hint whose target has been suppressed is ignored. No arrival lands inside a minimised container." },
+  { id = "EX-7", text = "A minimised window's zoom marks and its client's zoom requests are kept, but it is never the zoom subject. With the mark cleared, a fullscreen window is fullscreen again." },
+  { id = "EX-8", text = "For any tree, marks and history: no suppressed window is the seat's focus, a container's active child, the zoom subject, a switch's candidate or a summon's target." },
+  { id = "EX-9", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "the filter, the readers of a seat, the refusal, and a fallback for two seats", test_file = "t/seat.lisp", keywords = ["suppressed", "a-suppressed-window-takes-no-focus", "a-refused-focus-leaves-a-pending-switch-alone", "a-preview-ends-when-its-window-is-minimised"], waived = false },
+  { id = "VT-2", expects = "the operation, arrivals, and the keyboard leaving a pad and the pins", test_file = "t/context.lisp", keywords = ["minimising-the-last-open-window-of-an-overlay-returns-the-keyboard", "a-window-pinned-later-does-not-take-the-keyboard", "an-arrival-never-lands-in-a-minimised-container"], waived = false },
+  { id = "VT-3", expects = "a summon passes a shaded float", test_file = "t/pads.lisp", keywords = ["a-summon-passes-a-shaded-float"], waived = false },
+  { id = "VT-4", expects = "directional focus, and the tier readers", test_file = "t/neighbour.lisp", keywords = ["a-direction-passes-a-minimised-bar"], waived = false },
+  { id = "VT-5", expects = "next and previous", test_file = "t/commands.lisp", keywords = ["next-and-previous-pass-a-minimised-window"], waived = false },
+  { id = "VT-6", expects = "the zoom kept and not shown", test_file = "t/zoom.lisp", keywords = ["a-minimised-fullscreen-window-shows-no-zoom"], waived = false },
+  { id = "VT-7", expects = "the invariant, over random trees, marks and histories", test_file = "t/properties.lisp", keywords = ["no-suppressed-window-is-ever-chosen"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green. Every reader of `seat-stored-history`, `seat-history` and `owned-windows` in `src` is listed in the phase sheet with one of: filtered, compares or saves only, or passes the set on." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-08"
+name      = "What is saved, sent to river and published"
+objective = "The mark survives a restart, river starts every adopted window, and subscribers and queries can see what is minimised. This lands before anything can set the mark, so no build loses one. From this phase on a restart onto the new build needs the conversion of the live file, so its steps are ready here."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-07/EX-1 holds: the keyboard starts on an open window when the saved focus names suppressed ones." },
+  { id = "EN-2", text = "`+restart-state-format+` is 6. If another slice has taken 7, this phase takes the next number and records a variance." },
+  { id = "EN-3", text = "PHASE-02/EX-9 holds: `arrange-operations` proposes nothing for a suppressed window." },
+  { id = "EN-4", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`+restart-state-format+` is 7, and no saved shape changes: the mark is the only layout state this slice stores. The mark survives the codec on a window, a float and a container. A file of format 6 starts fresh by the existing path, and no migration code is in `src`. A change of the mark alone makes the saver write." },
+  { id = "EX-2", text = "After a restore, a minimised container that lost some windows keeps its mark, and one that collapses into its last child passes it on. Suppressed windows of the saved focus stay in the stored history, and the keyboard is on the most recent open window." },
+  { id = "EX-3", text = "A window has the slot `proposed-p`. `arrange` sets it with every proposal. After the tiers it goes once through the adopted windows that river has not closed and proposes 0 × 0 to each that still lacks it: a window minimised before its first size, and one in a hidden pad or layer, minimised or not. A window matched by a restored session starts with it set and is sent no 0 × 0." },
+  { id = "EX-4", text = "One headless test, with river: a window is claimed by a hidden pad, reports its dimensions, and then closes on request, the pad hidden throughout. It was seen to fail without EX-3's code (ISS-048)." },
+  { id = "EX-5", text = "`change-events` gives `window_minimised` and `window_restored`, each with `window` and `context`, from the suppressed windows of each context in both snapshots, for windows that context holds in both. A minimised container gives one event for each window in it. Restoring a window inside a container that stays minimised gives none. A window that leaves the context gives no `window_restored`. They come after the attachment events and before `layout_changed`, which a minimise does not send." },
+  { id = "EX-6", text = "A window's facts, in events and in the `windows` and `orphans` queries, have `minimised`: the ids of the contexts where it is suppressed, in display order. The `tree` query ends the line of each item that carries the mark with `minimised`." },
+  { id = "EX-7", text = "A script converts a live state file from format 6 to 7 as CHR-042's did for its format: it waits for the old process to exit, changes the number in the header and nothing else, keeps a copy, and replaces the file only when the new decoder accepts the result. A form for the REPL names each window of the old process whose `window-width` is 0; the steps say to show each until it reports a size, and to stop the old process only when none is left. Both were rehearsed on a file that the code of format 6 wrote, and the steps are in a chore linked to SL-036." },
+  { id = "EX-8", text = "The user has been told, when this phase is handed back, that the next restart onto a promoted build needs the chore's steps first, or loses the arrangement." },
+  { id = "EX-9", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "the format, the round trip on each kind of item, and the restored container", test_file = "t/restart-state.lisp", keywords = [":minimised", "the-restart-state-format-is-seven", "a-mark-round-trips-on-a-window-a-float-and-a-container"], waived = false },
+  { id = "VT-2", expects = "the keyboard after a restore, and no 0 × 0 to a matched window", test_file = "t/restore.lisp", keywords = ["a-saved-focus-on-a-minimised-window-falls-to-the-next-open-one", "a-matched-window-is-sent-no-first-proposal"], waived = false },
+  { id = "VT-3", expects = "the first proposal, once, for each case that needs it", test_file = "t/cell.lisp", keywords = ["proposed-p", "a-window-never-sent-a-size-is-sent-0-by-0-once"], waived = false },
+  { id = "VT-4", expects = "the two events and their order", test_file = "t/events.lisp", keywords = ["window-minimised", "window-restored", "a-minimised-container-gives-an-event-for-each-window"], waived = false },
+  { id = "VT-5", expects = "the queries' fields", test_file = "t/control.lisp", keywords = ["minimised"], waived = false },
+  { id = "VT-6", expects = "river starts and closes a window in a hidden pad", test_file = "t/pads-headless.lisp", keywords = ["a-window-in-a-hidden-pad-starts-and-closes"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green, and `just integration` in a fresh `nix develop`. The rehearsal's output is in the notes. The chore's steps say how to check for unstarted windows, how to show one, and how to go back. The hand-back to the user carries EX-8's warning." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-09"
+name      = "Restoring, the commands and the client's request"
+objective = "The user can minimise, restore and bulk-detach from a key or the socket, focusing a window by name opens it, and a client's request to be minimised is honoured."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-07/EX-3 and EX-4 hold: a suppressed window cannot be focused, and one operation minimises." },
+  { id = "EN-2", text = "PHASE-08/EX-1 and EX-3 hold: a mark set from now on is saved in format 7, and a window minimised before its first size is started." },
+  { id = "EN-3", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`restore-item (cell item)` in `src/wm/context.lisp` clears `:minimised` on ITEM's occurrence in CELL and on each container above it, and nothing else: other marks, siblings and other contexts stay as they are. It shows no hidden layer. Everything that restores calls it." },
+  { id = "EX-2", text = "`focus-window` ends its three routes (a shown cell, a context of the sequence, the hidden pins) in one helper that calls `restore-item` and then `user-focus`. It shows the layer of a float first, as today. A window that only a hidden pad holds is refused and keeps its mark: no refused focus changes a mark." },
+  { id = "EX-3", text = "`minimise` marks what the selection covers, in the cell the keyboard is in, an overlay's included: the selected container, each item of a run by itself, or the focused window. It refuses the root with a message and makes no group." },
+  { id = "EX-4", text = "`restore-last` opens the most recently used suppressed window of the current context, by the stored history and then in tree order, with `restore-item`, `reveal-float` and `user-focus`. Pressed again it opens the next. It reaches windows under `overlay` and floats in a hidden layer. When the pins or a shown pad hold the window too, that occurrence keeps its mark, and takes the focus only if it is open. With nothing suppressed it does nothing." },
+  { id = "EX-5", text = "`detach-minimised` passes every suppressed window of the current context, hidden layers included, to one call of `detach-from-context`, less those river has closed (`attachable-p`). It ignores the selection, closes no client, restores nothing and leaves other contexts alone." },
+  { id = "EX-6", text = "`toggle-floating-in-context` on windows of which some are suppressed floats the open ones and leaves the suppressed ones in the tiles." },
+  { id = "EX-7", text = "`minimize_requested` for an attached window minimises the occurrence in the cell `showing-cell` answers, and is ignored when there is none, as for a window of another context or a float in a hidden layer. `client-requests` is not used, and the request is not kept." },
+  { id = "EX-8", text = "For a window not yet adopted the request sets `minimize-requested-p`. The new occurrence is marked as it is inserted, before it is drawn, focused or proposed a size, and the flag is cleared, whether the insertion rules place it or a pad claims it. Placed by the rules, it is remembered in the history and not focused; claimed, it gets no entry. A window matched by a restored session takes its mark from the saved state and its flag is dropped." },
+  { id = "EX-9", text = "Each adopted window is told `:minimize` among its capabilities, with `*client-maximize*` true or false." },
+  { id = "EX-10", text = "The three commands are in `src/commands/minimise.lisp`, a component of `orrery.asd`, with no key bound in `src` (PRD-003). `t/layers.lisp` lists what the facade gains." },
+  { id = "EX-11", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "restoring by item, and the early request with and without a claim", test_file = "t/context.lisp", keywords = ["restore-item", "restoring-an-item-opens-its-containers-and-leaves-its-siblings"], waived = false },
+  { id = "VT-2", expects = "the commands, focusing by name, and the refusals", test_file = "t/commands.lisp", keywords = ["restore-last", "detach-minimised", "focusing-a-minimised-window-by-name-opens-it", "a-refused-focus-keeps-the-mark", "minimise-refuses-the-root", "restore-last-keeps-the-mark-of-a-pad-that-shows-the-window", "detach-minimised-passes-a-window-that-just-closed", "floating-a-run-leaves-its-minimised-members-in-the-tiles"], waived = false },
+  { id = "VT-3", expects = "requests of attached and unadopted windows, and the capability", test_file = "t/cell.lisp", keywords = ["minimize-requested-p", ":minimize", "an-early-request-marks-the-occurrence-before-its-first-size", "a-request-with-no-occurrence-in-view-is-ignored"], waived = false },
+  { id = "VT-4", expects = "the facade", test_file = "t/layers.lisp", keywords = ["detach-minimised"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green, and `just integration` in a fresh `nix develop`. Reading the diff: only `restore-item` clears the mark in place, and no test helper in `t/` has the name of one of the new commands (SL-035 PHASE-05 met that)." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-10"
+name      = "Clicks, double-clicks and drags on bars"
+objective = "The pointer does what the design's table of gestures says. A pure value decides; the seat holds it, and river's events bring the time."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-09/EX-1 holds: `restore-item` opens a window or a container, and PHASE-07/EX-4's operation minimises." },
+  { id = "EN-2", text = "PHASE-05/EX-4 and PHASE-06/EX-5 hold: a shaded bar is hit, and every bar has a press region." },
+  { id = "EN-3", text = "The drag code is read again as it now stands: SL-037 changes `site-drag`, `grab-site`, `drag-start-site` and `settle-drags`, and adds a monotonic clock, `motion-instant`. A second such clock is not written." },
+  { id = "EN-4", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`src/model/gesture.lisp` is pure and reads no clock. It holds the last press (subject, cell, time, whether shaded) and decides what a press and a release mean. The interval is 220 ms and the threshold 8 pixels, both constants. A table of presses, motions and releases with times gives the outcome of every row of design section 6's first table." },
+  { id = "EX-2", text = "A press is the second of a double-click when it is on the same open subject in the same cell within the interval, with no drag between. The pair minimises, and the stored press is then cleared. A single click waits for nothing. Tabs and container bars have no double-click." },
+  { id = "EX-3", text = "After a press or a release restores something, presses on any bar are ignored for one interval from that event, whether or not the focus moved. A float held for longer than the interval and then released still starts it at the release. A double-click on a minimised window ends with it open." },
+  { id = "EX-4", text = "A tile's own title, an accordion's open child's included, acts on the press: a click focuses, a double-click minimises, a drag does nothing. A press on a minimised window's bar or tab restores and focuses it." },
+  { id = "EX-5", text = "A press on a minimised container's bar or tab restores the container and focuses the most recent of its windows that the cell owns and that are open in it, or nothing: never the window the region names, also when a pad or the pins show that one open. A press on an open container's bar or tab chooses in the same way, and does nothing when it has no open window; only when a higher layer covers every open one does it focus the one the region names, as today." },
+  { id = "EX-6", text = "A float's bar acts on the release. The press takes hold, focuses an open float, and leaves the focus and a pending switch alone on a shaded one; `grab-site` needs no change for this, since PHASE-07/EX-3 refuses a suppressed window. A release with no drag restores and focuses a shaded float, and minimises an open one on the second click." },
+  { id = "EX-7", text = "`drag` has `past-threshold-p`, false only for a drag begun on a float's bar, and it stays true once set. Until then no motion is applied; from then on the box follows the total motion. A drag that returns to its start is not a click. A shaded float is dragged shaded, and opens at the new place. A drag begun with a modifier moves from the first pixel." },
+  { id = "EX-8", text = "A release does nothing when the window closed, or was opened or minimised by other means, during the hold, also when the close and the release arrive in one drain. A lock or a switch that ends the hold restores and minimises nothing. A drag that has passed the threshold goes on when only the mark changed." },
+  { id = "EX-9", text = "Where `grab-site` starts no drag, as under a maximised tile, a float's bar acts on the press." },
+  { id = "EX-10", text = "The clock is read in `src/river/river.lisp` when a press or a release arrives. The seat has one slot for the last press and the time until which presses are ignored. `press-chrome` still checks the cell, the window and the region first, and then reads the occurrence's mark, since a region does not say what a press does." },
+  { id = "EX-11", text = "One headless test, with river: a real window is minimised, river hides it, a press on its bar is delivered, and the window returns. It waits for the events the WM sends (STD-004)." },
+  { id = "EX-12", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "the table of gestures with times, the interval after a restore, and the threshold", test_file = "t/gesture.lisp", keywords = ["+double-click-interval+", "+drag-threshold+", "a-table-of-presses-and-releases-gives-the-designs-outcomes", "presses-are-ignored-for-one-interval-after-a-restore"], waived = false },
+  { id = "VT-2", expects = "the seat and the drag: clicks on release, drags, what loses a hold, and no hold", test_file = "t/drag-session.lisp", keywords = ["past-threshold-p", "a-drag-that-returns-to-its-start-is-not-a-click", "a-shaded-float-is-dragged-shaded", "a-release-after-a-close-in-the-same-drain-does-nothing", "a-drag-goes-on-when-only-the-mark-changes", "a-press-restores-a-shaded-float-where-no-drag-can-start"], waived = false },
+  { id = "VT-3", expects = "presses on the bars and tabs of windows and containers", test_file = "t/seat.lisp", keywords = ["a-press-on-a-minimised-containers-bar-opens-it-and-focuses-its-most-recent-open-window", "a-press-on-a-group-with-nothing-open-moves-no-focus", "a-press-on-a-shaded-bar-leaves-a-pending-switch-alone"], waived = false },
+  { id = "VT-4", expects = "the round trip through river", test_file = "t/chrome-headless.lisp", keywords = ["a-press-on-a-minimised-windows-bar-brings-it-back"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green, and `just integration` in a fresh `nix develop`. Reading the diff: the clock is read in `river.lisp` only, by the one monotonic reader, and `t/gesture.lisp` is in `orrery.asd` and its suite is seen to run." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-11"
+name      = "Documentation, closing runs, the upgrade and the live check"
+objective = "The user can read how it works, every default has been perturbed, the live session has been brought over, and the user has judged the bars and the gestures on their own screen."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 to PHASE-10 are completed." },
+  { id = "EN-2", text = "The chore of PHASE-08/EX-7 is ready: its script was rehearsed against the code to be promoted, and the live file's format is 6, or the upgrade has already been done." },
+  { id = "EN-3", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`docs/layout.md` describes a minimised child under each rule, and in \"Writing a rule\" what a rule gets without `:collapses` and what it must answer with it. `docs/configuration.md` has `:bar-minimised`. `docs/control-socket.md` has the two events, the `minimised` field, the `tree` query's mark and their place in the order. `docs/session.md` says format 7. `docs/architecture.md` lists the two new files. The package docstring names the three commands." },
+  { id = "EX-2", text = "`just gate`, `just integration` and `just perturb` are green on the final tree, the last recorded for the audit (POL-002). No test reads the user's config or a shipped default (STD-001), and helpers that two files share are in `t/fixtures/` (STD-003)." },
+  { id = "EX-3", text = "Every bullet of the design's § Key tests names the test that covers it, in the notes." },
+  { id = "EX-4", text = "The user's session runs the new build with its arrangement kept: no window of the old process had `window-width` 0 when it was stopped, and the file was converted from 6 to 7 after its last save. If the user chose to start fresh, the notes say so." },
+  { id = "EX-5", text = "On their own screen the user accepts the vertical labels and the gestures, or names what to change: click, double-click and drag on an open and a shaded float, double-click and click on a tile, and a press on a minimised container." },
+  { id = "EX-6", text = "The notes list what reconcile owes, from the design's § Reconcile owes, with nothing left out. ISS-048 is listed to be resolved at close." },
+]
+verification = [
+  { id = "VT-1", expects = "a minimised child under each rule, and the trait", test_file = "docs/layout.md", keywords = ["minimised", ":collapses"], waived = false },
+  { id = "VT-2", expects = "the new pair", test_file = "docs/configuration.md", keywords = [":bar-minimised"], waived = false },
+  { id = "VT-3", expects = "the events and the field", test_file = "docs/control-socket.md", keywords = ["window_minimised", "window_restored", "minimised"], waived = false },
+  { id = "VT-4", expects = "the format", test_file = "docs/session.md", keywords = ["Format 7"], waived = false },
+  { id = "VT-5", expects = "the new files", test_file = "docs/architecture.md", keywords = ["model/gesture.lisp", "commands/minimise.lisp"], waived = false },
+  { id = "VA-1", expects = "The three runs, in a fresh `nix develop`, with their results in the notes. The whole slice's diff read for STD-001 and STD-003." },
+  { id = "VA-2", expects = "The table of key tests and the reconcile list, each compared item by item with the design." },
+  { id = "VH-1", expects = "The user runs the upgrade's steps and confirms EX-4." },
+  { id = "VH-2", expects = "The user tries the labels and the gestures and confirms EX-5." },
+]
+specs        = []
+requirements = []
