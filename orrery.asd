@@ -218,7 +218,8 @@
                (:file "fixtures/pointer" :depends-on ("headless"))
                (:file "pointer-headless" :depends-on ("headless" "fixtures/pointer"))
                (:file "fixtures/restart" :depends-on ("headless"))
-               (:file "restart-headless" :depends-on ("headless" "fixtures/restart"))
+               (:file "restart-headless"
+                :depends-on ("headless" "fixtures/pointer" "fixtures/restart"))
                (:file "bindings" :depends-on ("headless" "fixtures/pointer"))
                (:file "drag-headless" :depends-on ("headless" "fixtures/pointer"))
                (:file "pads-headless" :depends-on ("headless"))

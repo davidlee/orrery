@@ -298,3 +298,52 @@ in the directory RUNTIME."
                   "the hidden window got the key typed in the empty context: ~S"
                   (typed-text file))
               (is (search "a" (typed-text file))))))))))
+
+(test hidden-pins-stay-hidden-across-a-restart
+  ;; River's own hit test is the witness: a click at the tile's centre, which the
+  ;; pin covers while it is shown.
+  (with-saved-values (*rules* *new-window-policy*)
+    (setf *rules* '(share-h)
+          *new-window-policy* :after-focused)
+    (with-session-directory
+      (with-headless-river (display)
+        (with-state-path (path)
+          (let (tile pin)
+            (labels ((named (identifier)
+                       (in-wm (find identifier (wm-windows *wm*)
+                                    :key #'window-identifier :test #'equal)))
+                     (clicked-after (command)
+                       ;; the identifier of the window the click lands on
+                       (with-observer
+                         (in-wm-settled (funcall command))
+                         (click-window (named tile))
+                         (let ((proxy (wait-for (lambda () (first (observed-interactions))))))
+                           (in-wm (window-identifier (find proxy (wm-windows *wm*)
+                                                           :key #'window-proxy)))))))
+              (with-restored-orrery ((wm saver) display path)
+                (release-restore-hold wm)
+                (is-eventually (not (wm-held-p wm)) "the hold was never released")
+                (destructuring-bind (first second)
+                    (mapcar #'cdr (spawn-recording-windows 2))
+                  (setf tile (window-identifier first)
+                        pin (window-identifier second))
+                  (with-virtual-pointer (display)
+                    (is (equal pin (clicked-after
+                                    (lambda ()
+                                      (setf (floating-box (presented-cell) second)
+                                            (apply #'rect *float-box*))
+                                      (pin))))
+                        "the pin is not on screen")
+                    (is (equal tile (clicked-after #'toggle-show-pinned)) "not hidden")
+                    (is (equal pin (clicked-after #'toggle-show-pinned)) "not shown again")
+                    (is (equal tile (clicked-after #'toggle-show-pinned)) "not hidden again")))
+                (is-true (await-file-state path (in-wm (state-snapshot wm)))
+                         "the file never came to hold the hidden pins"))
+              (with-restored-orrery ((wm saver) display path)
+                (release-restore-hold wm)
+                (is-eventually (and (not (wm-held-p wm)) (named tile) (named pin))
+                               "the windows never came back")
+                (with-virtual-pointer (display)
+                  (is (equal tile (clicked-after (constantly nil))) "the restart showed the pin")
+                  (is (equal pin (clicked-after #'toggle-show-pinned))
+                      "the pin did not come back with its tier"))))))))))
