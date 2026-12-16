@@ -5,10 +5,10 @@ id = 39
 slug = "focus-not-resent-after-unlock"
 title = "After a session unlock, orrery does not send focus again, so no window may have the keyboard"
 kind = "issue"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "triaged"
+resolution = ""
 created = "2026-12-15"
-updated = "2026-12-15"
+updated = "2026-12-16"
 tags = ["area:focus", "area:input"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

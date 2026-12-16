@@ -494,11 +494,13 @@ Tests only: no defect was found in the source, and no file of `src/` changed.
   only `parse-request` calls.
 - **Review**: RV-197, 7 findings: 5 fixed, 2 tolerated. The oracle's partial clause, time per context, is RV-197 F-2; asked again after the repairs, every other clause is met. The last edits of the test and one table row came after it.
 - **pi**: 6 runs, $0.30. The documentation's writer reached the context ceiling with its work landed. The reviewer claimed a bound that is often zero, and withdrew it. No Claude spawn.
-- **VH-1 is open**: the user's. Instructions below.
+- **VH-1 is done** (user, 2026-12-16). Result and instructions below.
 
 ## For the user: VH-1, the live check
 
-**Pending panopticon's integration** (user, 2026-12-16). Not done, and not waived.
+**Done** (user, 2026-12-16, after panopticon's adapter was deployed: "ok i did all that"). The user reported one thing:
+after the unlock no window had the keyboard, as ISS-039 predicted. They named no other difference from the table. Not
+recorded: what the `focus` line at the unlock named, and what brought the keys back. No capture file was kept.
 
 After your own promotion and a restart of orrery. In a terminal in the live session, one command (tried on a headless river). It keeps the whole lines in
 `/tmp/orrery-stream.jsonl` and prints time, event, context, window, and `layer` or `locked`:
@@ -524,8 +526,8 @@ For ISS-039, please say: whether the keys arrived after the unlock without a cli
 
 ## For audit
 
-- **Done**: all nine phases are `completed`. In PHASE-09, EX-4 and VH-1 are **open**: doctrine let the phase complete without them, and nobody has done the live check. They are the user's.
-- **Landed** 2026-12-16 at `e9d11fa3` by the user, and running in the live session since 09:13 (a subscribe there answered a correct snapshot). VH-1's other steps are still open.
+- **Done**: all nine phases are `completed`. At the audit, PHASE-09's EX-4 and VH-1 were open; the user did the live check later on 2026-12-16 (§ For the user).
+- **Landed** 2026-12-16 at `e9d11fa3` by the user, and running in the live session since 09:13 (a subscribe there answered a correct snapshot).
 - **Checkpoint ledgers**, both concluded: RV-186 and RV-195. Phase reviews: RV-180, RV-181, RV-182, RV-184, RV-185, RV-192, RV-193, RV-196, RV-197.
 - **Against the locked design**:
   - *The keyboard* (design sec-2), above all. The design takes the window from `keyboard-focus`. The code takes the window river last gave the primary seat's keyboard, settled at the end of every sequence: "Checkpoint 1 repairs, third pass", and
@@ -576,8 +578,8 @@ fresh-as-of: 2026-12-16 · reconcile (REV-038) · b8293233
 
 ### Open
 
-- PHASE-09 VH-1 — the user's live check (RV-199 F-7), pending panopticon's integration; REQ-026's status waits for it
-- ISS-039 — focus is not sent again after an unlock; the check by hand covers it
+- REQ-026 — stays `pending`: no bar shows the context's name from the feed yet
+- ISS-039 — focus is not sent again after an unlock; confirmed by the live check (VH-1)
 - ISS-040 — lint misses a warning that a cold build prints; older than the slice
 - ISS-041 — no `clear_focus` when the sent focus was forgotten and the focus is then empty
 - ISS-043 — a SIGTERM during `main`'s cleanup cuts the stop short
