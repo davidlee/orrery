@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a27fb6-ffdd-7ff0-beee-87a066e97d5c"
+recorded_at = "2026-12-16T16:37:09.213668665Z"
+kind = "friction"
+summary = "pi runs reach the request ceiling with no answer"
+detail = "SL-037 PHASE-05: an implement run (61 requests, told to answer by 40) and a judgement run (51, told to answer by 26) both stopped without a final answer. The work was in the tree or the session; a short continuation with 8 requests gave the review's answer for $0.004. Plan for one continuation per run."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
