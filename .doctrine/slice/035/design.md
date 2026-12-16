@@ -83,11 +83,21 @@ Both are in `orrery.wm`, exported, and in the `orrery` facade:
 (setf (tier-shown-p :pinned) t)   ; setter: ensure it is visible
 ```
 
+`tier-shown-p (tier &optional (wm *wm*))` answers T or NIL: for `:pad`, NIL when no pad is current. The setter takes the same arguments, returns the value stored, and runs its departures whether or not the value changed. A refusal returns NIL and changes nothing.
+
 - For `:floats` and `:pinned` the setter writes the slot of the current or the pinned context, inside the departures of the next section.
 - For `:pad` both delegate to `pad-shown-p` and its setter. So showing with no current pad is refused, and showing makes no focus request. `show-pad NAME` stays the command that chooses a pad and focuses it (DEC-282, DEC-283).
 - Any other name is an error from `ecase`. The control socket refuses it earlier, when it parses the argument.
 
 Neither has anything to do with `tier-cell`, `tier-layer` and the other readers of a `tier` value, which is one layer of one cell (DEC-270). The docstrings of both say that they take a name.
+
+### Cases that need no code
+
+- **An empty tier** can be hidden. The flag is kept, so a float put there later by a command of this design shows the tier first, and one put there by a config that calls `toggle-floating-in-context` directly stays out of sight.
+- **New windows** arrive as tiles, or in a pad by its claim, so no flag affects them.
+- **A hidden fullscreen or maximised float** shows no zoom. `arrange` gives `replan` the windows the cell owns, and `show-zoom` passes over any other, so the tiles are drawn and can be dragged.
+- **Closing a context** drops its flag with it. A blank context that the sequence opens shows its floats.
+- **The lock screen** is not a tier and is not affected.
 
 <!-- doctrine:section sec-3 -->
 ## Focus and drags
@@ -105,16 +115,18 @@ Hiding a pad already settles every seat (DEC-284). Two rules run after the write
 
 Their bodies do not change. The setter for `:floats` and `:pinned` runs its write inside `with-departures`, for showing as well as hiding: showing a tier can also take a previewed window from the cell below it.
 
-What follows for the keyboard:
+What follows for the keyboard, for every seat:
 
 | Act | Keyboard |
 |---|---|
 | hide the tier that has it | the most recent window the current context still owns, or none |
 | hide any other tier | stays |
-| show pins | stays; the pointer was dropped when they were hidden |
-| show own floats | returns to a float only when that float is still the context's most recent focus; a window focused since then keeps it |
+| show pins | stays, with one exception: when the focused window is also pinned, the pins now own it, and the keyboard goes to the next window the current context owns |
+| show own floats | goes to a float only when that float is first in the seat's stored history for the context |
 
-The last row needs no code. The presented cell was never departed, so its stored history still has the float first, and the filter lets it through again.
+The exception is the present rule for a window that a higher tier holds: the base does not take the keyboard to it.
+
+The last row needs no code. The presented cell was never departed, so its stored history is unchanged and the filter lets the float through again. Two things put another window first: focusing one, and leaving the context and coming back, since `enter-context` records the window it falls back to. A second seat that last used a float there gets it back too, whichever seat showed the tier.
 
 ### A drag ends with its tier
 
@@ -124,9 +136,16 @@ The last row needs no code. The presented cell was never departed, so its stored
 (member (drag-window drag) (held-windows wm cell) :test #'eq)
 ```
 
-A dragged float stays where its last step put it. A drag of a tile goes on when the floats above it are hidden (DEC-321).
+A dragged float stays where its last step put it.
 
-`display-as-rendered-p` stops a drag from starting, and a swap from dropping, on a display that changed since it was last drawn. It compares cells, which a visibility write leaves alone. `wm-rendered-cells` becomes `wm-rendered-tiers`, a list of `(cell . layer)` pairs bottom to top, and the test compares it with the same list taken now. One function, `shown-tiers`, gives the list to `render` and to the test.
+A drag of a tile goes on when the floats above it are hidden (DEC-321). Two comparisons would end it today, because both read floats that a tile drag does not depend on:
+
+- `drag-live-p` wants the focus history to equal the one the drag's plan was made from, and hiding takes the floats out of the history. For `:resize` and `:swap` it compares the two histories less every window that is not in the drag's tree. The rest of `plan-current-p` applies as before.
+- `same-tiles-p`, which a swap also asks, compares every entry of two plans, floats included, and floats are ordered by that history. It compares the tiled layer alone, as its name says. A float added, removed or moved during the drag still ends it, by the floating input that `plan-current-p` compares; the checks in `t/drag.lisp` that `same-tiles-p` sees a float change move to `drag-live-p`.
+
+So focusing a float during a tile drag no longer ends the drag either. A change in the tiles' own history still does, since it can change which tile a tabbed container shows.
+
+`display-as-rendered-p` stops a drag from starting, and a swap from dropping, on a display that changed since it was last drawn. It compares cells, which a visibility write leaves alone. `wm-rendered-cells` becomes `wm-rendered-layers`, a list of `(cell . layer)` pairs bottom to top, and the test compares it with the same list taken now. One function, `shown-layers`, gives the list to `render` and to the test.
 
 <!-- doctrine:section sec-4 -->
 ## Commands
@@ -144,11 +163,11 @@ A new file, `src/commands/tiers.lisp`, holds them. All are unbound.
 
 The last row is a stand-in. A key can bind one by name, so on-screen help can show what the key does, where a closure shows nothing. Remove these three when a key can bind a command with its arguments (DEC-320, IMP-019).
 
-`TIER` is a new parameter type. Its parser, beside the other parsers in `src/model/control.lisp`, turns `floats`, `pinned` or `pad` into the tier name and answers NIL for anything else, so the socket refuses it like any other bad argument.
+`TIER` has a new parameter type, `tier-name`. Its parser, `parse-tier-name`, sits beside the other parsers in `src/model/control.lisp` with the list of the three names, `*tier-names*`, which the query reads too. It turns `floats`, `pinned` or `pad` into the tier name and answers NIL for anything else, so the socket refuses it like any other bad argument.
 
 `hide-pad` becomes a call of `(hide-tier :pad)`. `show-pad` and `toggle-show-pad` keep their own work: they take a pad's name, focus, and launch.
 
-The `tiers` query gives one item for each tier, bottom to top, with the fields `tier` (a string) and `shown` (a boolean):
+The `tiers` query gives one item for each tier, bottom to top, with the fields `tier` (a string) and `shown` (a boolean). Its line has both, in that order. With no current pad, `pad` is not shown:
 
 ```
 $ orrery --json tiers
@@ -165,7 +184,7 @@ The second call is one primitive in `orrery.wm`:
 (defun reveal-window (window &optional (wm *wm*))
   "Show the tier that hides WINDOW: the current context's floats, else the
 pins. Nothing when a shown cell holds it, or when neither floats it: a pad is
-never shown for a window in it."
+never shown for a window in it. True when a shown cell now holds it."
   ...)
 ```
 
@@ -173,24 +192,35 @@ never shown for a window in it."
 |---|---|---|
 | `pin` | `pin-window` | `(show-tier :pinned)` |
 | `toggle-floating` | `toggle-selection-floating`, today's command body | `reveal-window` for each window it acted on |
-| `move-window` | `transfer-window`, the move with the overlay's keyboard rule | `reveal-window`, only when the destination is the current context |
-| `unpin` | `transfer-window` | through `move-window` |
+| `move-window` | `transfer-window` | `reveal-window`, only when the destination is the current context |
+| `unpin` | the same two, as a call of `move-window` | |
+
+The primitives run on the WM thread and take resolved values, not designators:
+
+| Primitive | Does and answers |
+|---|---|
+| `transfer-window (window destination source)` | `move-to-context` inside `with-overlay-focus`; answers its outcome: `:moved`, `:detached`, `:unchanged`, or NIL after a refusal |
+| `toggle-selection-floating ()` | what `toggle-floating` does today, with the same refusals and answer |
+| `pin-window (&optional (window (focused-window)))` | floats WINDOW in the context that shows it when it tiles there, then moves it to the pinned context; answers the move's outcome, or NIL with no window, no shown cell holding it, or a refusal |
+| `send-to-overlay (window source overlay)` | the body `pin-window` and `send-window-to-pad` share; answers the move's outcome, or NIL after a refusal |
+
+`toggle-floating` collects `selected-run-windows` before the first call and runs `reveal-window` on each after it. One that became a tile is shown already, so nothing happens for it.
 
 Three points an implementor could get wrong:
 
 - `toggle-floating-in-context` and `move-to-context` never write visibility. `pin` and `send-to-pad` float a tile through the first before they move it, and a write there would show the current context's floats by accident.
 - `toggle-selection-floating` on an overlay's window moves it into the current context and tiles it there. It calls `transfer-window`, not `move-window`, for the same reason.
-- In `move-window` the reveal runs inside `with-overlay-focus`. That macro gives the keyboard back to a window that left an overlay only when a shown cell holds it.
+- `move-window` wraps both calls in its own `with-overlay-focus`. The macro gives the keyboard back to a window that left an overlay only when a shown cell holds it, and the one inside `transfer-window` runs too early to see the revealed tier. Nesting is safe: the outer one does nothing when the inner one has already given the keyboard back.
 
 `send-to-pad`, and an application launched into a pad, write no flag (DEC-282, DEC-283, DEC-287). Neither does a move into a context that is not current.
 
 ### pin and unpin
 
-`pin` moves the focused window to the pinned context, floating it first when it is a tile, then shows the pins. It answers what `move-to-context` did, and shows nothing after a refusal.
+`pin` moves the focused window to the pinned context, floating it first when it is a tile, then shows the pins. It answers what `pin-window` did. On any of the three outcomes it shows the pins; after NIL it shows nothing.
 
-`send-window-to-pad` already floats a tile and moves it into an overlay. That body becomes `send-to-overlay (window source overlay)`, in `tiers.lisp`, and takes any overlay. `pin-window` calls it with the pinned context, and `send-window-to-pad` keeps only the pad's messages. Like `send-to-pad`, `pin-window` refuses a window that cannot be attached before it floats anything.
+`send-window-to-pad` already floats a tile and moves it into an overlay. That body becomes `send-to-overlay`, in `tiers.lisp`, and takes any overlay. Its helper `send-float-first-p` moves there with it. `pin-window` calls it with the pinned context, and `send-window-to-pad` keeps only the pad's messages. Like `send-to-pad`, `pin-window` refuses a window that cannot be attached before it floats anything.
 
-`unpin` is `move-window` from the pinned context to the current one, plus the two messages of the config version. One behaviour changes: the keyboard follows the window out of the pins, as it does for every `src` command that takes a window out of an overlay.
+`unpin` is `move-window` from the pinned context to the current one, plus the two messages of the config version: that it moved the window, or that the current context already held it and it was only unpinned. Without a focused window it does nothing. One behaviour changes: the keyboard follows the window out of the pins, as it does for every `src` command that takes a window out of an overlay.
 
 ### Focusing a window by name
 
@@ -232,7 +262,7 @@ The pad's flag stays in the top-level `:pad` key.
 | a second pinned context, or a nameless pad, joins the sequence | its floats are shown, whatever it was saved with; it was hidden as an overlay, not as a context |
 | no pinned context in the file | the fresh one shows its floats |
 
-`context-facts` carries the fact for both the snapshot and the saved state, and `context-facts-equal-p` compares it. Without that the saver would not see a hide, and the last choice would be lost. The snapshot is then published to subscribers too, but `change-events` compares no such fact, so the event stream sends nothing until IMP-159.
+`context-facts` carries the fact for both the snapshot and the saved state, and `context-facts-equal-p` compares it. Without that the saver would not see a hide, and the last choice would be lost. The snapshot is then published to subscribers too, but `change-events` compares no such fact, so no event names the flag until IMP-159. A hide that moves the keyboard still sends a `focus` event.
 
 `build-saved-context` writes the slot directly, as the pad's flag is written (DEC-295): no window is adopted yet, so there is nothing to settle. The saved focus list may name hidden windows. They stay in the stored history, the filter passes over them, and the keyboard starts on the most recent window the current context owns.
 
@@ -243,22 +273,23 @@ The pad's flag stays in the top-level `:pad` key.
 
 | Path | Change |
 |---|---|
-| `src/wm/context.lisp` | the slot; `context-shown-layers`; `cell-layers`; `shown-tiers`; `tier-shown-p` and its setter; `reveal-window`; the departures renamed |
-| `src/wm/drag.lisp`, `src/wm/wm.lisp` | the two drag checks; `wm-rendered-tiers` in place of `wm-rendered-cells` |
+| `src/wm/context.lisp` | the slot; `context-shown-layers`; `cell-layers`; `shown-layers`; `tier-shown-p` and its setter; `reveal-window`; the departures renamed |
+| `src/wm/drag.lisp`, `src/wm/wm.lisp` | the two drag checks; `wm-rendered-layers` in place of `wm-rendered-cells` |
+| `src/model/drag.lisp`, `src/model/plan.lisp` | the history `drag-live-p` compares; `same-tiles-p` |
 | `src/wm/restore.lisp` | the slot in the snapshot and in `build-saved-context` |
 | `src/model/restart-state.lisp` | format 6: the fact, its check, encoder, comparison, and the demotion rule |
-| `src/model/control.lisp` | the tier name parser |
-| `src/commands/tiers.lisp` (new), `orrery.asd` | the tier type and commands, `send-to-overlay`, `pin-window`, `pin`, `unpin`; loads after `commands` and before `pads` |
+| `src/model/control.lisp` | `*tier-names*` and `parse-tier-name` |
+| `src/commands/tiers.lisp` (new), `orrery.asd` | the tier type and commands, `send-to-overlay`, `pin-window`, `pin`, `unpin`; depends on `commands`, and `pads` depends on it |
 | `src/commands/commands.lisp` | `transfer-window`, `toggle-selection-floating`; `move-window`, `toggle-floating`, `focus-window`, `focus-in-context` |
 | `src/commands/pads.lisp` | `hide-pad`; `send-window-to-pad` over `send-to-overlay` |
 | `src/commands/queries.lisp` | the `tiers` query |
-| `src/packages.lisp`, `t/layers.lisp` | exports: `tier-shown-p` and `reveal-window` in the curated facade, the rest through `orrery.commands` |
+| `src/packages.lisp`, `t/layers.lisp` | from `orrery.model`: `*tier-names*`, `parse-tier-name`, and the `floats-shown-p` readers of `context-facts`, `live-context` and `saved-context`; from `orrery.wm`: `context-floats-shown-p`, `shown-layers`, `tier-shown-p`, `reveal-window`; from `orrery.commands`: the commands, `pin-window`, `transfer-window` and `toggle-selection-floating`, which the facade takes whole; in the curated facade: `tier-shown-p` and `reveal-window` |
 | `docs/contexts.md`, `docs/control-socket.md` | hiding and showing tiers; the query; show and hide of any tier under "What isn't reported" |
-| `t/tiers.lisp`, `t/drag-session.lisp`, `t/commands.lisp`, `t/pads.lisp`, `t/context.lisp`, `t/cell.lisp`, `t/restart-state.lisp`, `t/restore.lisp`, `t/pads-headless.lisp`, `t/fixtures/**` | the tests below; readers of `wm-rendered-cells`; the context fixtures |
+| `t/tier-visibility.lisp` (new), `t/tiers.lisp`, `t/drag.lisp`, `t/drag-session.lisp`, `t/commands.lisp`, `t/pads.lisp`, `t/context.lisp`, `t/cell.lisp`, `t/restart-state.lisp`, `t/restore.lisp`, `t/saver.lisp`, `t/properties.lisp`, `t/context-headless.lisp`, `t/pads-headless.lisp`, `t/fixtures/**` | the tests below; readers of `wm-rendered-cells`; the context fixtures |
 
 There is no new shipped default variable, so no perturbation row.
 
-The two fixtures that rebuild a context slot by slot, `saved-context-from-literal` and `context-with`, must carry the new fact before any comparison is tested. One that drops it makes a hidden and a shown context compare equal, and the test proves nothing.
+The fixtures in `t/fixtures/restart-state.lisp` that build, copy or compare a context slot by slot must carry the new fact before any comparison is tested: `context-literal`, `saved-context-from-literal`, `saved-context-form`, `live-context-of`, `context-scalars` and `context-with`. `context-scalar-changes` gains a row for it, which the property tests of the saver and the codec then cover. One that drops it makes a hidden and a shown context compare equal, and the test proves nothing.
 
 `t/fixtures/wm.lisp` has its own `pin-window` and `unpin-window`, which take a WM and a seat. They copy the config commands, so their tests move to the shipped ones and the fixtures go.
 
@@ -277,16 +308,26 @@ WM, over a WM without river:
 - hiding one context's floats leaves another's shown
 - a window both pinned and tiled in the base goes back to the base while pins are hidden
 - hiding the tier with the keyboard moves it to the current context's most recent window; with none, no window has it
-- shown again, pins do not take the keyboard; own floats do only when nothing was focused since
+- `context-layers` and `check-tiles-drawn` answer the same whether the floats are hidden or not
+- a hidden fullscreen float shows no zoom and no chrome, and a tile under it can be dragged
+- shown again, pins do not take the keyboard, and it leaves a focused window that is also pinned; own floats take it only when a float is first in the stored history, for each of two seats
+- `reveal-window` shows every float of the tier, and never a pad
+- `focus-other-layer` and `toggle-pinned-focus` pass over a hidden tier
 - hiding a previewed window's tier ends the switch; hiding another tier does not
-- a float drag ends when its tier is hidden and the box stays at its last step; a tile drag goes on; a press after a hide and before the next render starts nothing
+- a float drag ends when its tier is hidden and the box stays at its last step; a resize and a swap of a tile go on, with two floats in the focus history; a press after a hide and before the next render starts nothing
 - `:pad` through the tier primitives does what `pad-shown-p` does, the refusal included
+
+Restore:
+
+- a saved context with hidden floats comes back hidden, for a sequence context and for the pins
+- a saved focus on a hidden window gives the keyboard to the next window the current context owns
 
 Commands:
 
 - each row of the "Moving and showing" table: the command shows the tier, and its first call alone does not
 - `send-to-pad` and `pin` from a tile leave the current context's floats hidden; so does `toggle-floating` on a pin, which ends as a tile
 - a move into a context that is not current leaves that context's flag
+- `unpin` into a context with hidden floats leaves the keyboard on the window
 - `focus-window` for each end of the flowchart, and a float carried into a context with hidden floats
 - `pin` and `unpin`: each outcome of the move, a tile and a float, and a refusal that changes nothing
 - `tiers` reports the three flags, with no pad chosen too
@@ -303,6 +344,7 @@ The user checks live: each toggle on a key, a hide during a drag, and an app key
 
 - SPEC-003: the flag for each tier, the filter, and departures on any visibility write
 - SPEC-004: format 6 and the new key
+- SPEC-003 and SPEC-005: `pin` and `unpin` are in `src`, which closes SPEC-003's open question; IMP-155 resolved
 - SPEC-001: the `tiers` query
 - DEC-284: a note that its rules now run on every visibility write
 - a chore to move the live restart file from format 5 to 6 before the user reloads, as CHR-041 did

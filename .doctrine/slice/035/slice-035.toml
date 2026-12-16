@@ -16,7 +16,7 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/model/plan.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/chrome.lisp"
@@ -24,7 +24,7 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/model/drag.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/selection.lisp"

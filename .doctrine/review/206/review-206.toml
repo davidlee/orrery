@@ -8,9 +8,132 @@ title = "design review of SL-035"
 facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "raiser"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-035"
+
+[[finding]]
+id = "F-1"
+status = "open"
+severity = "blocker"
+title = "Hiding floats ends a tile drag"
+detail = "drag-live-p compares the plan's focus history with the filtered one (plan-current-p), and same-tiles-p compares floats, ordered by that history. So hiding floats during a resize or swap ends it, against DEC-321 and the design's own test. Source: pi code pass. Confirmed in src/model/drag.lisp:68, src/model/plan.lisp:1127 and :1198."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "open"
+severity = "major"
+title = "transfer-window's overlay rule and the reveal are stated so that the keyboard is lost"
+detail = "If move-window is transfer-window, with-overlay-focus inside it, and then the reveal, the macro runs before the tier is shown and a window moved out of the pins into hidden floats loses the keyboard. Source: both pi passes."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "open"
+severity = "major"
+title = "A hidden fullscreen float blocks every drag"
+detail = "drag-start-site refuses a press while a shown cell's stored plan has a zoom, and the stored plan keeps the hidden float. Source: pi gaps pass."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "open"
+severity = "major"
+title = "Commands and primitives lack the contracts a first test needs"
+detail = "Arguments, answers, refusals and no-ops are missing for the tier primitives, pin-window, transfer-window, toggle-selection-floating, reveal-window, unpin and the line of the tiers query. Source: pi gaps pass."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "open"
+severity = "major"
+title = "The keyboard table is wrong in three cases"
+detail = "Showing pins moves the keyboard when the focused window is also pinned; a context round trip records the fallback window (enter-context), so own floats do not get the keyboard back; the rule applies to every seat, which is not said. Source: both pi passes."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "open"
+severity = "major"
+title = "Exports and load order are under-specified"
+detail = "The code-impact table omits the model and wm exports the change needs, send-float-first-p would be called before it is defined, and pads does not depend on the new file. Source: pi code pass."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "open"
+severity = "major"
+title = "Fixtures and test files are missing from the impact"
+detail = "Six restart fixtures and context-scalar-changes carry a context's facts, not two; t/properties.lisp, t/context-headless.lisp and t/saver.lisp are affected and not listed. Source: both pi passes."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "open"
+severity = "major"
+title = "Promises without a test"
+detail = "Restore of hidden floats, context-layers unchanged, focus commands passing over a hidden tier, no chrome for a hidden fullscreen float, and reveal-window's pad case have no listed test. Source: pi gaps pass."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "open"
+severity = "minor"
+title = "Reconcile list is incomplete"
+detail = "It omits closing IMP-155, SPEC-003's open question on pin commands, and SPEC-005's text on pin and unpin in config. Source: pi gaps pass."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "open"
+severity = "minor"
+title = "Edge cases and one event claim are unstated or wrong"
+detail = "Empty tiers, new windows, closing a context and the lock screen are not covered, and a hide that moves the keyboard does send a focus event. Source: pi gaps pass."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-11"
+status = "open"
+severity = "minor"
+title = "Names blur a tier with a tier name"
+detail = "shown-tiers answers (cell . layer) pairs, and the parameter type is called tier, beside DEC-270's tier value. Source: pi gaps pass."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

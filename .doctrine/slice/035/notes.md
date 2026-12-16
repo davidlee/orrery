@@ -103,12 +103,46 @@ From an outside assessment of the inquiry, checked against the code.
   take a tier's name, `:floats`, `:pinned` or `:pad`. State the mapping once and
   name the parameter so the two cannot be confused.
 
+## RV-206: proposed answers, not yet on the ledger (2026-12-16)
+
+Two pi passes raised 11 findings. The design was repaired at run revision 40
+before the user paused the work ("hold up", no reason given). No finding is
+disposed, and nobody has checked the repairs.
+
+| Finding | Proposed answer |
+|---|---|
+| F-1 | Accepted, confirmed in the code. `design.md` § A drag ends with its tier. |
+| F-2, F-4 | Accepted. § Moving and showing are separate, § The primitives. |
+| F-3 | Rejected, from reading the code: `arrange` gives `replan` the windows the cell owns, and `show-zoom` passes over any other, so a hidden float has no zoom once replanned. A test for it was added to the design. |
+| F-5 | Accepted. The keyboard table is corrected; the behaviour is unchanged. |
+| F-6, F-7, F-8 | Accepted. § Code impact, § Key tests. |
+| F-9, F-10, F-11 | Accepted. § Reconcile owes, § Cases that need no code, § The tier commands. IMP-019 already had its note. |
+
+Not yet confirmed by the user:
+
+- F-5: showing pins moves the keyboard off a focused window that is also pinned.
+- F-1: focusing a float during a tile drag no longer ends the drag.
+- From the draft: `unpin` takes the keyboard with the window, unlike the config's;
+  carrying a float into a context shows that context's floats;
+  `toggle-pinned-focus` does nothing while pins are hidden.
+
+The pi passes can be continued by session: code `02d35a97f1fda6409ce0cee500c8e616`,
+gaps `eb56348bd1aa6eb890f80db0723e505d`. The user was offered a Codex review
+(`gpt-6.2-sol`) and asked for pi first; Codex is neither agreed nor refused.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>
+fresh-as-of: 2026-12-16 · design, reviewing (run revision 40) · e63c27cd plus the commit that carries this
 
 ### Produced
+- SL-035 — design drafted and once repaired; ordered after SL-034.
+- DEC-315, DEC-317 to DEC-322 — the inquiry's answers, all accepted.
+- RV-206 — the design review, 11 findings, awaiting answers.
+- IMP-155 — started; this slice completes it. IMP-019 — gained a third trigger.
 
 ### Learned
+- DEC-321, RV-206 F-1 — a tile drag depends on the focus history, floats included.
 
 ### Open
+- RV-206 — every finding to dispose, and the repairs to verify.
+- A chore for the live restart file, format 5 to 6, is not yet created (CHR-041 precedent).
