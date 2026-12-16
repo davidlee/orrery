@@ -354,7 +354,7 @@ The fault in the ticker is an error from `next-tick`, the one in `start` an erro
 | EX-2, VA-1 | met. VA-1's reading found `slide-params` used by two files and defined in a test file; it moved. No test reads the user's config, and only the tests about the defaults read a default |
 | EX-3 | met, on `be45490b`. A later change of source needs the three runs again |
 | EX-5, VA-2 | met: the list below |
-| EX-4, VH-1 | **open**: the user's |
+| EX-4, VH-1 | **open** in part: the look and the defaults accepted by the user, 2026-12-17 (step 10); steps 3 to 8 not reported |
 
 ## For the user: VH-1, the live check
 
@@ -386,7 +386,7 @@ A setting applies from the next scroll and stays with that context's strip, over
 | 7 | `(motion :duration 0)`, then scroll | jump, as before this slice | |
 | 8 | `(motion :duration 180)`, then scroll; change to another context and back | slide again; the change of context does not slide | |
 | 9 | try others: `(motion :duration 250)`, `(motion :easing :linear)`, `(motion :duration 120 :easing :cubic-out)` | follow the new values from the next scroll | |
-| 10 | say whether you accept the look, 180 ms and `:cubic-out`, or name the values you want | | |
+| 10 | say whether you accept the look, 180 ms and `:cubic-out`, or name the values you want | | accepted, 2026-12-17: "I accept the look"; the defaults stay |
 
 To go back to the defaults: `(motion :duration 180 :easing :cubic-out)`. Step 10 decides EX-4: other defaults are a change of two lines in `src/model/builtin-rules.lisp`, with their
 tests, and the closing runs again.
@@ -462,7 +462,8 @@ fresh-as-of: 2026-12-17 · PHASE-01 to PHASE-05 completed; PHASE-06 in progress,
 - `just perturb` and the integration suite need a short TMPDIR: control sockets lie below it, and under one of 60 characters four workers hung
 
 ### Open
-- EX-4 and VH-1 — the user's live check, the table above
+- EX-4 and VH-1 — the look is accepted; what is left is the user's word on steps 3 to 8 of the table above
+- IMP-175 — the camera follows the selection in selection mode; asked for at the live check
 - ISS-049 — open; the user's ruling is awaited
 - What reconcile owes: the list above
 - DEC-327, DEC-329, DEC-330, DEC-332, DEC-334, DEC-337 to DEC-342 — the design's answers, with their amendments
