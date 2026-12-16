@@ -130,6 +130,27 @@ The pi passes can be continued by session: code `02d35a97f1fda6409ce0cee500c8e61
 gaps `eb56348bd1aa6eb890f80db0723e505d`. The user was offered a Codex review
 (`gpt-6.2-sol`) and asked for pi first; Codex is neither agreed nor refused.
 
+## RV-206: repairs checked (2026-12-16)
+
+Three pi runs read the repaired design (run revision 40) against the code; the
+main points were then checked by hand. No code was run. The design is not yet
+changed and nothing is disposed. "Hold up" was about the agent's context size,
+not the design.
+
+| Finding | Repair |
+|---|---|
+| F-2, F-3, F-10, F-11 | Hold. F-3's rejection is confirmed in `arrange` and `show-zoom`. |
+| F-1 | Partial. Hiding own floats is fixed. Two gaps: a resize goes on when a fullscreen float is focused, under a zoom that hides the tiles (QUE-009); and a window both pinned and tiled in the context re-enters the tiles' history when pins hide, which ends the drag. |
+| F-5 | Partial. "Hide any other tier: stays" is false when a window is both pinned and tiled: show pins moves the keyboard off it, hide pins gives it back. "Or none" is missing from the show-pins row, and `enter-context` skips a seat whose keyboard is in an overlay. |
+| F-4 | Partial. Missing: answers of the tier commands, of `unpin`, and of `reveal-window` when nothing is hidden; `unpin` on a window that is not pinned. |
+| F-6 | Partial. The export `wm-rendered-cells` must become `wm-rendered-layers`. |
+| F-7 | Partial. `t/events.lisp` and `t/restart-headless.lisp` use the context fixtures and are not listed. |
+| F-8 | Partial. No test for a preview ended by showing a tier, for returning to a context whose last focus is a hidden float, or for the flag of an empty tier. |
+| F-9 | Holds for what was raised; add IMP-019's cleanup, and SPEC-003's text on `wm-rendered-cells`. |
+
+Sessions: gaps as above; code (fresh) `65050e1bed63e310e366b2397b8fc9a4`. The old
+code session is over its context ceiling; it answers only if told to use no tools.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-16 · design, reviewing (run revision 40) · e63c27cd plus the commit that carries this
