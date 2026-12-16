@@ -1655,8 +1655,10 @@ DELTA, under the tests' floor of 1/10."
                               :rect *strip-rect*)))
   (is (= 3 (run-width '(:width 3)))))
 
+(test a-strip-slides-for-180-milliseconds-by-default
+  (is (eql 180 (run-duration '()))))
+
 (test run-duration-and-run-easing-read-the-params
-  (is (equal 0 (run-duration '())))
   (is (eq :cubic-out (run-easing '())))
   (is (equal 180 (run-duration '(:duration 180))))
   (is (eq :linear (run-easing '(:easing :linear))))

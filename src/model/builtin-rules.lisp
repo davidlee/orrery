@@ -154,8 +154,8 @@ by the rule."
 
 (defun run-duration (params)
   "How long a run's strip slides when its camera moves, in milliseconds,
-:duration in PARAMS; 0, which turns the slide off, when unset."
-  (getf params :duration 0))
+:duration in PARAMS; 180 when unset. 0 turns the slide off."
+  (getf params :duration 180))
 
 (defun run-easing (params)
   "How a run's strip slows down as it slides, :easing in PARAMS, :cubic-out or

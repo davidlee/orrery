@@ -82,6 +82,15 @@ without one, and the last one draws it where it would have jumped to."
           do (setf now instant)
              (is-drawn-at offset wm (if managed-p (frame-after wm) (next-frame wm))))))
 
+(test a-strip-that-names-no-setting-slides
+  "The one test here that takes the defaults: 180 ms along :cubic-out, so an eighth of
+the 960 px is left at half time, and a 64th at three quarters."
+  (with-strip (wm now :form '(run-h (:width 1/2) a b c d))
+    (is-drawn-at 960 wm (frame-after wm (focusing wm 'd)))
+    (loop for (instant offset) in '((1090 120) (1135 15) (1180 0))
+          do (setf now instant)
+             (is-drawn-at offset wm (next-frame wm)))))
+
 ;;; Commands and queries read the target layout, not the drawn strip
 
 (defun layout-readings (wm)
