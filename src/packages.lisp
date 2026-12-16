@@ -164,7 +164,7 @@ caller-owned memory, shared memory, and statx."))
    #:+swap-outline-width+ #:+swap-grabbed-colour+ #:+swap-target-colour+
    ;; mailbox
    #:make-mailbox #:post #:take-all #:drain #:run-contained
-   ;; the handoff, between the WM thread and the saver, and the change queue
+   ;; the handoff, from the WM thread to the saver or the ticker, and the change queue
    #:deadline-after #:seconds-until
    #:make-handoff #:handoff-value #:handoff-put #:handoff-take #:handoff-wait
    #:handoff-wait-closed #:handoff-close

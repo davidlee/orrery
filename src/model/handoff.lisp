@@ -1,8 +1,9 @@
-;;;; What waits: the waitable, a lock and a wakeup, and the handoff on it, the
-;;;; newest snapshot crossing from the WM thread to the saver thread, and the
-;;;; change queue, the changes a subscriber has yet to take. Every operation
-;;;; holds the lock for a slot or flag read or write and nothing else. See
-;;;; SL-017 design § The handoff and SL-033 design § The queue.
+;;;; What waits: the waitable, a lock and a wakeup, and the handoff on it, one
+;;;; value crossing from the WM thread to another, the newest snapshot for the
+;;;; saver or whether a strip slides for the ticker, and the change queue, the
+;;;; changes a subscriber has yet to take. Every operation holds the lock for a
+;;;; slot or flag read or write and nothing else. See SL-017 design § The
+;;;; handoff, SL-033 design § The queue and SL-037 design § The ticker.
 
 (in-package #:orrery.model)
 
@@ -54,7 +55,7 @@ released only when held."
 (defstruct (handoff (:include waitable) (:constructor make-handoff ()))
   "The value two threads hand to each other: LOCK guards VALUE and CLOSED-P,
 WAKEUP holds the threads waiting for either to change. VALUE is NIL when the
-slot is empty; a published snapshot is never NIL."
+slot is empty, so a value is never NIL."
   (value nil)
   (closed-p nil))
 
