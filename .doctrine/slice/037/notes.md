@@ -40,22 +40,36 @@ the slide on by default. On a headless river 12 slides ticked every 16 to 17 ms,
 rested at about 168 ms, and sent nothing after; the thread ended at `stop`. The
 patch leaves out `make-reporting-thread`, the `settle-drags` change and the wording
 of the warning. Not run: a ticker failing on a live river.
-
+The same patch applies to main at c7ef5cfc, and both suites pass there too.
 
 Checked in river's source (`WindowManager.zig`, `Seat.zig`, dba7e0e): a render
 follows every manage before the next one, and river holds input back during a
 sequence, then hit-tests it against the scene just rendered. So a press is read
 at the offset it was made at.
 
+### Would another review pass help?
+
+No further pass on the design is proposed. The last one (RV-213, Codex) ended with
+all 18 findings verified and none new, and the design has been run, not only read.
+Only sec-8's test wording changed after it, for STD-004 and STD-005.
+
+What is left shows better in code than in the text, so phase reviews should probe:
+
+- a ticker that fails, or a WM thread that cannot start, on a live river;
+- `make-reporting-thread` and the `settle-drags` change, which no prototype has;
+- tests that scroll a strip on river and then assume it is at rest:
+  `in-wm-settled` can return between two ticks;
+- how the slide looks and feels, which only the user can judge.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · reviewing · bf6504f1
+fresh-as-of: 2026-12-16 · reviewing · c7ef5cfc
 
 ### Produced
 - Inquiry done, the slice scope rewritten to match, design drafted and in review.
   No source changed, so no gate was run.
-- RV-213 — two pi reviews, then Codex (gpt-6.2-sol); its findings checked by pi and
-  repaired in the design
+- RV-213 — two pi reviews, then Codex (gpt-6.2-sol); 18 findings, all verified; concluded.
+  Sec-8's tests were reworded for STD-004 and STD-005 after that
 - DEC-337 amended: space past the strip's end during a slide is accepted (RV-213 F-2)
 - DEC-339 amended: a scroll caused by releasing a tile drag is drawn at rest
 - minted: ISS-046 — a swap press on a partly visible column at rest can swap on
@@ -65,7 +79,7 @@ fresh-as-of: 2026-12-16 · reviewing · bf6504f1
 - CHR-043 — what the wake sources cost and how even they are
 
 ### Open
-- RV-213 — the last three repairs await Codex's verdict
+- the user's section review and acceptance of the design
 - DEC-327, DEC-329, DEC-330, DEC-332, DEC-334 — the first five answers, each
   with amendment notes
 - DEC-337, DEC-338, DEC-339, DEC-340, DEC-341, DEC-342 — the answers that amend

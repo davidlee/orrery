@@ -382,17 +382,19 @@ Every motion test states `:duration` and `:easing` itself (STD-001). `with-clock
 
 **Ticker** (`t/ticker.lisp`, real time, no compositor)
 
-- It requests manages while the handoff is full and stops once it is empty.
-- It waits between requests: in a given time it sends no more than one request a period, and one at the start.
-- It ends when the handoff is closed, both asleep and between ticks, and when the gate is closed. After the gate is closed it sends nothing.
+- It requests manages while the handoff is full. Once the handoff is empty it goes back to waiting on it: the test sees the thread about to wait, and then that no request follows its last check.
+- It waits between requests: the first goes out at once, and N more take at least N periods, measured from before the slot filled. There is no check that they come soon enough, only a limit against a hang (STD-004).
+- It ends when the handoff is closed, both asleep and between ticks, and when the gate is closed. The test waits for the thread to end, then checks that nothing was sent after the gate closed.
 - A condition in the loop is reported, closes the handoff and asks for one more manage. When that request fails too, nothing escapes the thread. A thread that cannot be created is reported and closes the handoff before the WM thread starts, and the session starts.
 - When the WM thread cannot be created, `start` signals, the ticker ends, and a second `start` is not refused.
 
-**Headless, one test**: on a real river, a focus scroll draws at least one position between start and target, and settles on the target. After that at most two more manage sequences arrive (sec-6), and then none.
+**Headless, one test**: on a real river, a focus scroll draws at least one position between start and target, and settles on the target. Only river can show this (STD-005): that a manage request from another thread, while nothing else happens, brings a manage and a render, and so the next frame. The test waits for the target position. That nothing is sent afterwards needs no river: the handoff is empty at rest, and a ticker with an empty handoff waits.
+
+`in-wm-settled` waits until river is idle, and river is idle between two ticks of a slide. So it can return in mid-slide, and a test that needs the strip at rest waits for an empty handoff instead.
 
 **Restart**: the existing round-trip of a strip's parameters also carries `:duration` and `:easing`.
 
-No existing test needs `:duration 0`. On 2026-12-16 a prototype of this design, with the slide on by default and the ticker running, passed both suites as they stood. On a headless river it ticked every 16 to 17 ms, came to rest after about 168 ms and then sent nothing.
+No existing test needs `:duration 0`. On 2026-12-16 a prototype of this design, with the slide on by default and the ticker running, passed both suites as they stood, and again over main after SL-035's fifth phase and the new waiting helpers (c7ef5cfc). On a headless river it ticked every 16 to 17 ms, came to rest after about 168 ms and then sent nothing.
 
 ### Order of work
 

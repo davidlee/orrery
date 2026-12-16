@@ -51,6 +51,17 @@ Independent probes in that copy: injected ticker creation failure and observed a
 Ran nix develop path:. -c just test integration with an isolated runtime directory. Unit: 19,008 checks passed in 9.1 s against the 5 s budget. Integration: 183 tests and 1,203 checks passed in 16.2 s. No lint or perturbation rerun. The remaining drop, tab-test, and startup-cleanup findings should be resolved before design lock.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Final repair verification of SL-037: reread design secs 3, 6 and 8, the slice scope, the DEC-332 pointer contract and the responder turns for F-13, F-15 and F-18. Verified all three and raised no new findings.
+
+Applied rv213-prototype-3.patch to a fresh f949d561 export outside the repository. Independently replayed the closed-tile overlap at (655,300): unfiltered hit chose B, the filtered hit chose C, and releasing the actual swap left C,A. Replayed a reported shell role after move-chrome using independent presses, keeping geometry identical except for origin. The drawn bar focused A at x=150 and B at x=185; target-origin chrome instead picked B at x=150 and omitting the move's cached-origin update picked A at x=185. Injected only WM-thread creation failure after a real connect and successful ticker start on a headless River. The original error propagated, the gate and handoff were closed before the real disconnect, the ticker joined, and *wm* cleared. Starting again against that same River dispatched a manage and stopped normally.
+
+Replayed the supplied same-sequence and Codex cases on this patch, including closed-float hit/drop versus open-float control, drag suppression through seat removal and release with a later focus scroll, hidden anchor and handoff close. Ran nix develop path:. -c just test integration with an isolated runtime directory: 19,008 unit checks passed in 9.3 s (over the 5 s budget) and 183 integration tests / 1,203 checks passed in 16.4 s. The prototype still emits an export-list warning on package reload; this pass did not run lint or perturbation. No ordinary-use regression or accepted decision conflict found in the repaired paths. Ready to lock at design level.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-037"
 
@@ -542,7 +553,7 @@ note = "Design sec-8 line 396 and the slice reconcile scope now explicitly sched
 
 [[finding]]
 id = "F-13"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A press during motion can select a tile River already closed"
 detail = """
@@ -601,6 +612,11 @@ response = """
 Right. drag-finish now gives drag-target the open-plan of the cell's stored plan, which leaves out closed windows; the liveness checks keep the whole plans. Run by another agent in rv213-prototype-3.patch: tiles b and c with overlapping hit rects, b first in hit order, b closed before the release. The drop lands on c, and both liveness checks stay true. With the plain cell plan the same drop does nothing. Sec-3 names both reads, and sec-8 has the case.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Sec-3 line 140 filters the stored tile plan at drag-target as well as pointer-tiers; src/wm/drag.lisp:214–227 in prototype 3 still performs both original whole-plan liveness checks. I independently replayed the previous shared-ring case at (655,300): stale lookup chose closed B, live lookup chose C, and the real release now left the order C,A. Sec-8 line 380 names this exact overlap case."
+
 [[finding]]
 id = "F-14"
 status = "verified"
@@ -635,7 +651,7 @@ note = "Sec-2 lines 76–89 now checks for a held tile before testing camera equ
 
 [[finding]]
 id = "F-15"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Sec-8 does not exercise moved chrome or the frame camera at a nonzero offset"
 detail = """
@@ -691,6 +707,11 @@ route = "review"
 response = """
 Right. Sec-8 now asks for two presses, one where the bar at rest has another tab and one where the bar of the frame before has another. Run by another agent with a bar of three tabs at -99, then -299, with rest at -499: both presses focus the tab drawn. Leaving record-chrome out of move-chrome fails the test, and so does working chrome out from target-tiers.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Sec-8 line 371 now requires two discriminating tab presses, one against the target origin and one against the previous frame origin. That directly kills the stale-cache mutant from the contest as well as target-tier chrome. Both assertions use Orrery's focus outcome after resolving the reported shell role and its screen position (src/wm/seat.lisp:268–294 and src/model/chrome.lisp:53–68), alongside the existing position, no-redraw and composed-camera tests."
 
 [[finding]]
 id = "F-16"
@@ -760,7 +781,7 @@ note = "Sec-2 line 89 requires a visible tiled placement in each composed plan, 
 
 [[finding]]
 id = "F-18"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "A failed WM-thread launch leaves the earlier ticker parked with no owner to shut it down"
 detail = """
@@ -784,6 +805,11 @@ route = "review"
 response = """
 Confirmed. The teardown in run moves to a function, tear-down, which run calls as it ends and start calls when the WM thread cannot be created, before the error goes on. It closes the gate and the handoff, releases the connection and clears *wm*, so it also closes the older gap you name. Run by another agent with the failure injected on that thread alone: start signals, the ticker thread ends, *wm* is nil, and a second start passes the guard. The disconnect was stubbed. Sec-6 and sec-8.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Sec-6 line 290 and sec-8 line 389 give the startup failure the same teardown as normal run exit. I injected only WM-thread creation failure in prototype 3 with a real headless River connection and the real disconnect. The original error propagated; the gate and handoff were closed at disconnect, the parked ticker joined, and *wm* cleared. A fresh start on the same River then dispatched a manage and stopped normally."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

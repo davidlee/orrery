@@ -57,7 +57,8 @@ camera and the target camera without changing the stored plan.
    live and empties it after. While it is full, the ticker requests a manage
    sequence every 1/60 s through the gate, posting no closure. A tick runs the
    full manage and render path. If the ticker cannot start or fails, strips are
-   drawn at rest from then on and the session goes on. No `wl_output` binding or
+   drawn at rest from then on and the session goes on. If the WM thread cannot
+   start, the ticker ends with the attempt. No `wl_output` binding or
    frame-callback surface; refresh-rate cadence is IMP-169.
 6. **Frame plan is presentation only (DEC-329).** The stored `cell-plan` stays
    the time-free target. A pure function shifts its tiles, container entries and
@@ -139,12 +140,13 @@ camera and the target camera without changing the stored plan.
   mid-scroll; a resize that scrolls the camera does not animate, nor does a scroll
   caused by releasing a swap or a resize, also when the press and the release
   arrive together. The next focus scroll eases. A closed window
-  takes no press.
+  takes no press or drop.
 - Ticker: it requests manages while the handoff is full, none once empty, and
   ends when closed. A ticker that fails leaves scrolls at rest and tile drags
-  working. One headless run shows a real scroll settle and go quiet.
+  working. One headless run shows a real scroll drawn in
+  between and settling, which only river can show (STD-005).
 - Both settings survive a restart.
-- Existing suites green; POL-001, POL-002, STD-001, STD-002 and STD-003 hold.
+- Existing suites green; POL-001, POL-002, STD-001 to STD-005 hold.
 - Harvest at close: IMP-103 (camera part), RFC-006 priority 4, IDE-035, IMP-169,
   IMP-170.
 
