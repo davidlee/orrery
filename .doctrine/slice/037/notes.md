@@ -25,8 +25,7 @@ first section was declared. The user's acceptance is still to be asked for.
 Drafter's choices, not covered by the user's decisions:
 
 - sec-4: motion state is a record on the WM, replaced by each render, not a slot
-  of the cell. The slice scope still names `src/wm/cell.lisp`; fix it at the
-  run's `review.scope` step.
+  of the cell.
 - sec-3: `cell-tiers` reads the frame plan for every reader, `arrange` included.
 - sec-2: a motion is live while its offset is not 0, so it ends when the offset
   rounds to 0, a little before its duration is over.
@@ -55,6 +54,7 @@ fresh-as-of: 2026-12-16 · reviewing · bf6504f1
   No source changed, so no gate was run.
 - RV-213 — two pi reviews; F-1 and F-3 to F-6 repaired in the design, and verified
   by the agent that repaired them, not by a fresh reviewer
+- DEC-337 amended: space past the strip's end during a slide is accepted (RV-213 F-2)
 - DEC-339 amended: a scroll caused by releasing a tile drag is drawn at rest
 - minted: ISS-046 — a swap press on a partly visible column at rest can swap on
   release; IMP-169 — refresh-rate cadence; IMP-170 — motion policy in the style
@@ -63,11 +63,8 @@ fresh-as-of: 2026-12-16 · reviewing · bf6504f1
 - CHR-043 — what the wake sources cost and how even they are
 
 ### Open
-- RV-213 F-2 — a far reorder (`demote`) briefly shows space past the strip's end.
-  Put to the user, not answered. Recommended: accept it, state it in sec-2 and add
-  a test. The alternative, limiting the offset, makes `demote` to the end jump as
-  it does today, and closing the last column jump too.
-- A final Codex pass on the design — suggested, not agreed; best after F-2
+- RV-213 F-2 — answered, awaiting verification by a reviewer
+- A final Codex pass on the design — suggested, not agreed
 - DEC-327, DEC-329, DEC-330, DEC-332, DEC-334 — the first five answers, each
   with amendment notes
 - DEC-337, DEC-338, DEC-339, DEC-340, DEC-341, DEC-342 — the answers that amend

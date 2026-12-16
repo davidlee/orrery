@@ -89,6 +89,8 @@ The *held window* is the first window in the focus history of the new plan that 
 
 Holding a window, and not the camera, matters when an edit moves the columns and the camera together. Take half-width columns a, b, e and f in a 960 pixel viewport, with f focused. Closing a moves the camera from 960 to 480, but f stays where it is on screen. Its starting offset is 0, so nothing moves.
 
+Holding a window has a cost when the held window itself moves far along the strip. In the same strip with a focused, `demote` moves a to the end and the camera goes from 0 to 960. The first frame draws a where it was, at x 27, with the other columns already in their new order to its left and nothing to its right. The empty half of the viewport fills as the strip slides 480 pixels right. `promote` can do the same at the other end, as can `swap-next` and `swap-previous` when they wrap round, and closing the last column leaves the same gap where it was. This is accepted: the gap is gone when the slide ends, and the window being watched does not jump. The starting offset is not limited to the ends of the strip.
+
 ### Which plans are strips
 
 `easing-strip-p (plan)` is true when the plan has a tree, the root's rule is root-only (the test `show-camera` uses for a strip), and no zoom in the plan hides the tiles (DEC-340). The zoom test is the existing `zoom-hides-p` asked of the `:tiled` layer. A maximised or fullscreen tile hides them, and so does a fullscreen float. A maximised float does not. The empty plan of a failed evaluation has no tree, so it is no strip.
@@ -323,6 +325,7 @@ Every motion test states `:duration` and `:easing` itself (STD-001). `with-clock
 - A retarget in mid-slide draws the held window where it was last drawn.
 - Opening a window that scrolls the strip eases from the window that had the focus.
 - Closing an off-screen column to the left starts no slide.
+- Moving the focused column to the far end of the strip draws it first where it was, with space past the strip's end, and ends with none.
 - When the focus and the column order change together, the held window comes from the new plan's history.
 - With no window in common, an unchanged camera or a `:duration` of 0, no slide starts. An edit that leaves the camera alone does not stop a slide.
 - The frame plan at offset 0 is the target plan. At another it moves tiles, containers and their bars, and leaves a float and its title.

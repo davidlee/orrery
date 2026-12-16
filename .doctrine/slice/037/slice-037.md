@@ -33,11 +33,13 @@ camera and the target camera without changing the stored plan.
    the sampling rate. No clock, I/O or WM state in this module.
 2. **When and from where a strip eases (DEC-334, DEC-337, DEC-340).** A changed
    target camera starts a motion, whatever changed it, when the last render drew
-   the cell's tiles as a `run-h` strip with no tile zoomed and the new target
+   the cell's tiles as a `run-h` strip with no zoom hiding them and the new target
    plan is one too. Otherwise the strip is drawn at rest and any motion is
    dropped. The starting offset keeps the *held window* where it was last drawn:
    the most recently focused window that is a tile in both layouts. With no such
-   window the strip is drawn at rest. An unchanged camera starts no motion.
+   window the strip is drawn at rest. An unchanged camera starts no motion. When
+   the held window itself moves far along the strip, space past the strip's end
+   shows until the slide ends; that is accepted.
 3. **Settings (DEC-330, DEC-342).** `run-h` root params: `:duration` in
    milliseconds, 0 or more (default 180, 0 for off), and `:easing`, `:cubic-out`
    (default) or `:linear`. Read when a motion starts. Any other value: the strip
@@ -64,7 +66,8 @@ camera and the target camera without changing the stored plan.
    already use the drawn chrome. A swap or resize press on a tile of a moving
    strip focuses the tile and starts no drag. Float drags start and run at any
    time and do not affect motion. A running tile drag suppresses motion, and
-   nothing resumes when it ends; this is one predicate, in render. Layout state,
+   nothing resumes when it ends; this is one predicate, in render. A scroll
+   caused by releasing a tile drag is drawn at rest too. Layout state,
    `plan-current-p`, drag tree comparisons and the `camera` query stay on the
    target.
 8. **Tests.** See Verification.
@@ -89,12 +92,15 @@ camera and the target camera without changing the stored plan.
 ## Affected surface (coarse)
 
 - `src/model/animation.lisp` — new pure motion layer.
-- `src/model/plan.lisp`, `src/model/builtin-rules.lisp` — the frame plan; the
-  two params' readers.
-- `src/model/display.lisp`, `src/wm/context.lisp` — tiers composed from frame
-  plans for render and the pointer.
-- `src/wm/cell.lisp`, `src/wm/wm.lisp`, `src/wm/drag.lisp` — motion state,
-  render's step, the drag-start refusal and the suppression predicate.
+- `src/model/plan.lisp`, `src/model/camera.lisp` — the frame plan, and the camera
+  functions it needs.
+- `src/model/builtin-rules.lisp` — the two params' readers.
+- `src/wm/context.lisp` — tiers composed from frame plans for render and the
+  pointer.
+- `src/wm/wm.lisp` — the record of drawn strips, the motion clock and render's
+  step.
+- `src/model/drag.lisp`, `src/wm/drag.lisp` — the drag-start refusal and the
+  suppression predicate.
 - `src/session/` — the ticker thread and its lifecycle.
 - `src/packages.lisp`, `orrery.asd` — wiring.
 - `t/` and `t/fixtures/` — motion, frame-plan, render-step and ticker tests.
@@ -104,8 +110,8 @@ camera and the target camera without changing the stored plan.
 - **Determinism in tests.** The pure layer takes the time as an argument, and
   WM-level tests rebind the motion clock. Only the ticker needs real time.
 - **Default animation and existing tests.** Camera scroll animates by default.
-  Existing tests that expect a settled strip pass `:duration 0`; tests of motion
-  pass both settings (STD-001). The defaults add no perturbation row.
+  Both suites passed unchanged over a prototype with it on, so no existing test
+  needs `:duration 0`; tests of motion pass both settings (STD-001). The defaults add no perturbation row.
 - **One frame of delay.** The first render of a motion draws the strip where it
   already was (DEC-338).
 - **Work in the same code.** SL-035 (layer visibility, started) changes the
@@ -120,14 +126,16 @@ camera and the target camera without changing the stored plan.
   the offset last drawn; the frame plan equals the target at offset 0, shifts
   tiles, containers and bars, and leaves floats alone.
 - Starting offset: a plain focus scroll; opening a window; closing an off-screen
-  column to the left, which moves nothing; no window in common.
+  column to the left, which moves nothing; moving the focused column to the far
+  end; no window in common.
 - At rest: a context switch, a rule change and a tile zoom, each also in
   mid-motion; each kind of invalid setting, with one warning.
 - WM-level tests on a hand-built WM with the clock rebound: a focus scroll sends
   distinct positions ending exactly on the target; the handoff is full while a
   motion is live and empty after; the stored plan is unchanged.
 - Drags: a tile press mid-scroll focuses and starts no drag; a float drag runs
-  mid-scroll; a resize that scrolls the camera does not animate.
+  mid-scroll; a resize that scrolls the camera does not animate, nor does a scroll
+  caused by releasing a swap or a resize.
 - Ticker: it requests manages while the handoff is full, none once empty, and
   ends when closed. One headless run shows a real scroll settle and go quiet.
 - Both settings survive a restart.

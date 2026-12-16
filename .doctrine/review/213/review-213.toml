@@ -63,7 +63,7 @@ role = "raiser"
 
 [[finding]]
 id = "F-2"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "Moving the focused column past several others draws the strip beyond its end"
 detail = """
@@ -77,10 +77,24 @@ Run with the pure prototype (research/raw/rv213-reorders.lisp). Columns a b e f,
 
 The first frame leaves the right half of the viewport empty. The other columns jump, then the whole strip slides 480 px right. This follows from DEC-337, so it is no contradiction, but the design does not state it and no listed test covers it. Either accept it in sec-2, with a test, or limit the starting offset so that a frame never shows space beyond the strip's ends that the target does not show.
 """
+disposition = "fix-now"
+route = "review"
+response = """
+The user ruled that the gap is accepted and the starting offset is not limited; recorded as an amendment to DEC-337. Sec-2 now states the behaviour, with the demote case as its example, and names promote, the wrapping swaps and closing the last column. Sec-8 gains a pure test: moving the focused column to the far end draws it first where it was, with space past the strip's end, and ends with none. The slice scope says the same.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+The user ruled that the gap is accepted and the starting offset is not limited; recorded as an amendment to DEC-337. Sec-2 now states the behaviour, with the demote case as its example, and names promote, the wrapping swaps and closing the last column. Sec-8 gains a pure test: moving the focused column to the far end draws it first where it was, with space past the strip's end, and ends with none. The slice scope says the same.
+"""
 
 [[finding]]
 id = "F-3"
