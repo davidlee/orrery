@@ -480,3 +480,225 @@ meet."
     (let ((rings (tile-rings '())))
       (is-true rings "fixture: no ring is drawn")
       (is (equalp rings (tile-rings (floats-in-box 'f)))))))
+
+;;; Drags during and after a slide
+
+;;; A drag render never saw is the one to look for: the press and what ends the drag
+;;; come in one sequence. A press at (990 . 300) over the strip at rest is on the part
+;;; of c in view: it focuses c, which moves the camera from 0 to 489, so the scroll
+;;; would ease from 489.
+
+(defun camera-of (wm)
+  "The pixels the camera of WM's current cell has slid the canvas left."
+  (camera-slide (cell-camera (presented-cell wm))))
+
+(defun scrolls-at-rest (wm &rest work)
+  "Check that WORK, in one manage sequence, moves WM's camera, and that the next
+render draws the strip at rest: at the instant of the scroll, where a slide would be
+at its full offset."
+  (let ((before (camera-of wm))
+        (requests (apply #'frame-after wm work)))
+    (is (/= before (camera-of wm)) "fixture: the camera did not move")
+    (is-drawn-at 0 wm requests)))
+
+(defun eases-next (wm)
+  "Check that a focus scroll to a, in WM's next sequence, slides. a's window is at 27
+on the canvas with the camera at 0, so it starts as far left of rest as the camera was."
+  (is-drawn-at (- (camera-of wm)) wm (frame-after wm (focusing wm 'a))))
+
+(defun ending-work (wm seat ending &optional (lost 'd))
+  "Work that ends SEAT's running tile drag of WM: ENDING is :release, with the pointer
+back over c, which exchanges nothing, :opened, a window e, :closed, the window LOST,
+:locked, or :removed, the seat itself."
+  (ecase ending
+    (:release (list (drag-step-to seat '(700 . 300)) (lambda () (drag-finish seat))))
+    (:opened (list (lambda ()
+                     (setf (wm-windows wm)
+                           (append (wm-windows wm) (list (make-window :e :e-node)))))))
+    (:closed (list (closing-item (window-in wm lost))))
+    (:locked (session-event-work wm #'rwm:river-window-manager-v1-session-locked))
+    (:removed (list (lambda () (mark-seat-removed seat))))))
+
+(defun check-drag-seen (wm seat point &optional (command #'drag-under-pointer))
+  "Press as PRESSING says, and check that a render has drawn WM with the drag running."
+  (is-drawn-at 0 wm (frame-after wm (pressing seat point command)))
+  (is (drag-p (seat-drag seat)) "fixture: no drag runs"))
+
+(defun check-drag-unseen (wm seat press &rest ending)
+  "Check that PRESS, work, starts a drag of SEAT that the work ENDING ends in the same
+sequence, so that no render of WM sees it; that the two scroll the strip, at rest; and
+that the next scroll eases."
+  (is (null (wm-tile-drag-since-render-p wm)) "fixture: a drag ran before the press")
+  (let ((started nil))
+    (apply #'scrolls-at-rest wm press
+           (lambda () (setf started (drag-p (seat-drag seat))))
+           ending)
+    (is-true started "fixture: the press started no drag")
+    (is (not (drag-p (seat-drag seat))) "fixture: the drag was running at the render"))
+  (eases-next wm))
+
+(defun frame-without-drag (wm seat &rest work)
+  "The requests of WM's next render after WORK, a press of SEAT last, which must start
+no drag."
+  (let ((starts 0))
+    (with-steps-before ((rwm:river-seat-v1-op-start-pointer (proxy)
+                          (declare (ignore proxy))
+                          (incf starts)))
+      (prog1 (apply #'frame-after wm work)
+        (is (zerop starts) "river was told of a drag")
+        (is (null (seat-drag seat)) "a drag started")))))
+
+(test a-float-drag-leaves-the-slide-running
+  "In mid-slide it starts by each press, at 480, steps at 384 and ends at 192, by the
+release, a lock or the loss of the float."
+  (loop for (command kind ending) in `((,#'drag-under-pointer :move :release)
+                                       (,#'drag-resize :grow :locked)
+                                       (:title :move :closed))
+        do (with-slide (wm now :floating (floats-in-box 'f))
+             (let ((seat (primary-seat wm))
+                   (point '(300 . 300)))
+               (is-drawn-at 480 wm
+                            (cond ((eq :title command)
+                                   (title-press-sent wm 'f point)
+                                   (next-frame wm))
+                                  (t (frame-after wm (pressing seat point command)))))
+               (is (eq kind (drag-kind (seat-drag seat))) "~S" kind)
+               (setf now 1060)
+               (is-drawn-at 384 wm (frame-after wm (drag-step-to seat '(400 . 320))))
+               (setf now 1080)
+               (is-drawn-at 192 wm (apply #'frame-after wm (ending-work wm seat ending 'f)))
+               (is (not (drag-p (seat-drag seat))) "fixture: ~S ended no drag" ending)))))
+
+(test a-scroll-beside-a-float-drag-eases-and-beside-a-tile-drag-does-not
+  "The same steps in one sequence: a press at (300 . 300), over f or over a, the release
+and a focus scroll to d."
+  (with-strip (wm now :floating (floats-in-box 'f))
+    (let ((seat (primary-seat wm))
+          (kind nil))
+      (is-drawn-at 960 wm (frame-after wm (pressing seat '(300 . 300))
+                                       (lambda () (setf kind (drag-kind (seat-drag seat))))
+                                       (lambda () (drag-finish seat))
+                                       (focusing wm 'd)))
+      (is (eq :move kind) "fixture: the press started no float drag")))
+  (with-strip (wm now)
+    (let ((seat (primary-seat wm)))
+      (check-drag-unseen wm seat (pressing seat '(300 . 300))
+                         (lambda () (drag-finish seat))
+                         (focusing wm 'd)))))
+
+(test a-tile-press-during-a-slide-focuses-and-starts-no-drag
+  "b is drawn at 27 under x 300, where c is at rest. Its focus moves the camera from 960
+to 471, where b rests at 36: the next slide starts at -9, and 25 ms later is at -7. A
+press on d, at 990, which has the focus, lets the first slide go on. So does the same
+press again, whichever way the strip slides."
+  (dolist (command (list #'drag-under-pointer #'drag-resize))
+    (loop for (x name first next) in '((300 b -9 -7) (990 d 480 240))
+          do (with-slide (wm now)
+               (let ((seat (primary-seat wm)))
+                 (is-drawn-at first wm
+                              (frame-without-drag
+                               wm seat (pressing seat (cons x 300) command)))
+                 (is (eq name (focused-name wm)) "~S has the focus" (focused-name wm))
+                 (setf now 1075)
+                 (is-drawn-at next wm
+                              (frame-without-drag
+                               wm seat (pressing seat (cons x 300) command))))))))
+
+(test a-scroll-from-a-resize-is-drawn-at-rest
+  "b has the focus, and the camera follows its right edge: in two steps, and in a last
+one that the release comes with."
+  (with-strip (wm now :focus '(b))
+    (let ((seat (primary-seat wm)))
+      (check-drag-seen wm seat '(950 . 300) #'drag-resize)
+      (scrolls-at-rest wm (drag-step-to seat '(1050 . 300)))
+      (scrolls-at-rest wm (drag-step-to seat '(1150 . 300)))
+      (scrolls-at-rest wm (drag-step-to seat '(1250 . 300)) (lambda () (drag-finish seat)))
+      (is (not (drag-p (seat-drag seat))) "fixture: the drag still runs")
+      (eases-next wm))))
+
+(defun drop-c-on-b (wm)
+  "Check that WM's first seat drags c, which a render sees, and drops it on b, at x 18
+to 484 with the camera at 489. c takes b's place, at 507 on the canvas, and the camera
+goes to 471 to show it whole: the scroll would ease from 462. It is drawn at rest."
+  (let ((seat (primary-seat wm)))
+    (check-drag-seen wm seat '(990 . 300))
+    (scrolls-at-rest wm (drag-step-to seat '(200 . 300)) (lambda () (drag-finish seat)))
+    (is (equal '(a c b d) (mapcar #'window-proxy
+                                  (tree-windows (cell-tree (presented-cell wm)))))
+        "fixture: the drop exchanged nothing")))
+
+(test a-scroll-from-a-drop-is-drawn-at-rest
+  (with-strip (wm now)
+    (drop-c-on-b wm)))
+
+(test the-focus-scroll-after-a-drop-eases
+  "c is drawn at 36 and d's focus takes it to 507 - 960, so the slide starts at 489."
+  (with-strip (wm now)
+    (drop-c-on-b wm)
+    (is-drawn-at 489 wm (frame-after wm (focusing wm 'd)))
+    (setf now 1075)
+    (is-drawn-at 122 wm (next-frame wm))))
+
+(test a-press-and-release-in-one-sequence-draw-at-rest
+  (dolist (command (list #'drag-under-pointer #'drag-resize))
+    (with-strip (wm now)
+      (let ((seat (primary-seat wm)))
+        (check-drag-unseen wm seat (pressing seat '(990 . 300) command)
+                           (lambda () (drag-finish seat)))))))
+
+(test a-press-and-another-end-in-one-sequence-draw-at-rest
+  "Opening e moves the camera on to 969, and losing d back to 480."
+  (dolist (ending '(:opened :closed :locked))
+    (with-strip (wm now)
+      (let ((seat (primary-seat wm)))
+        (apply #'check-drag-unseen wm seat (pressing seat '(990 . 300))
+               (ending-work wm seat ending))))))
+
+(test a-scroll-as-a-drag-ends-is-drawn-at-rest
+  "The drag was seen. A lock and a release move no camera, so d takes the focus too."
+  (loop for (ending . focus) in '((:release d) (:opened) (:closed) (:locked d))
+        do (with-strip (wm now)
+             (let ((seat (primary-seat wm)))
+               (check-drag-seen wm seat '(990 . 300))
+               (apply #'scrolls-at-rest wm
+                      (append (ending-work wm seat ending)
+                              (mapcar (lambda (name) (focusing wm name)) focus)))
+               (is (not (drag-p (seat-drag seat))) "fixture: ~S ended no drag" ending)
+               (eases-next wm)))))
+
+(test a-removed-seats-swap-draws-at-rest
+  "One seat drags a, the second or the first, and goes in the sequence where the focus
+of the other scrolls the strip."
+  (loop for (dragging seen-p) in `((,#'second nil) (,#'second t) (,#'first nil) (,#'first t))
+        do (with-strip (wm now :seats (list (make-seat :one) (make-seat :two)))
+             (let* ((seat (funcall dragging (wm-seats wm)))
+                    (end (append (ending-work wm seat :removed) (list (focusing wm 'd))))
+                    (point '(300 . 300)))
+               (cond (seen-p (check-drag-seen wm seat point)
+                             (apply #'scrolls-at-rest wm end)
+                             (eases-next wm))
+                     (t (apply #'check-drag-unseen wm seat (pressing seat point)
+                               end)))))))
+
+(test a-closed-window-takes-no-press-during-a-slide
+  "At (300 . 300) b is drawn, or the float f over it."
+  (dolist (command (list #'drag-under-pointer #'drag-resize))
+    (loop for (closed floating focused) in `((b () d) (f ,(floats-in-box 'f) b))
+          do (with-slide (wm now :floating floating)
+               (let ((seat (primary-seat wm)))
+                 (frame-without-drag wm seat (closing-item (window-in wm closed))
+                                     (pressing seat '(300 . 300) command))
+                 (is (eq focused (focused-name wm))
+                     "~S closed under a press, and ~S has the focus"
+                     closed (focused-name wm)))))))
+
+(test a-tile-drag-starts-without-a-ticker
+  "From rest, and once a render has put a slide that was cut short at rest."
+  (dolist (command (list #'drag-under-pointer #'drag-resize))
+    (with-strip (wm now)
+      (handoff-close (wm-motion-handoff wm))
+      (is (drag-p (grabbed wm (primary-seat wm) command)) "~S" command))
+    (with-slide (wm now)
+      (handoff-close (wm-motion-handoff wm))
+      (is-drawn-at 0 wm (next-frame wm))
+      (is (drag-p (grabbed wm (primary-seat wm) command)) "~S, after a slide" command))))

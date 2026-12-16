@@ -37,13 +37,17 @@ tiles its plan gave: its outlines and its drop may act only on what the user saw
 :ENDING."
   (drag-p (seat-drag seat)))
 
+(defun running-drags (wm)
+  "The running drags of WM's seats."
+  (remove-if-not #'drag-p (mapcar #'seat-drag (wm-seats wm))))
+
 (defun running-swap-drag (wm)
   "The one running :swap drag of WM's seats, or NIL: whichever seat holds it."
-  (some (lambda (seat)
-          (let ((drag (seat-drag seat)))
-            (when (and (drag-p drag) (eq :swap (drag-kind drag)))
-              drag)))
-        (wm-seats wm)))
+  (find :swap (running-drags wm) :key #'drag-kind))
+
+(defun tile-drag-running-p (wm)
+  "True when a seat of WM holds a running drag of a tile (TILE-DRAG-P)."
+  (some #'tile-drag-p (running-drags wm)))
 
 (defun cell-plan-current-p (wm cell)
   "True when CELL's stored plan was evaluated and shown from CELL as it is now:
@@ -97,25 +101,28 @@ no drag under a zoom); or when no tile is under the pointer."
 
 ;;; Starting
 
-(defun site-drag (plan window position request)
+(defun site-drag (plan window position request moving-p)
   "The KIND and EDGES of the drag a REQUEST, :resize or :swap, makes at the site
 of WINDOW, grabbed at POSITION in PLAN, or NIL when the site has nothing for the
 request. A float is dragged, so a :swap request over one gives a :move, and it is
 resized by its own sides rather than a container's edge, so a :resize over one
 gives a :grow of the sides the grid picks from POSITION; a tiled window gives
 whichever drag the plan has something for, an edge for a resize and the window
-alone for a swap."
-  (when window
-    (if (eq :floating (plan-layer plan window))
-        (ecase request
-          (:swap (values :move nil))
-          (:resize (values :grow
-                           (grid-edges position
-                                       (placement-rect (plan-placement plan window))))))
-        (let ((edges (and (eq :resize request)
-                          (resize-edges plan window position))))
-          (when (or edges (eq :swap request))
-            (values request edges))))))
+alone for a swap. A tiled window gives none while MOVING-P, when its strip is drawn
+off its rest: a tile drag acts on tiles that stay where the user sees them."
+  (cond ((null window) nil)
+        ((eq :floating (plan-layer plan window))
+         (ecase request
+           (:swap (values :move nil))
+           (:resize (values :grow
+                            (grid-edges position
+                                        (placement-rect (plan-placement plan window)))))))
+        (moving-p nil)
+        (t
+         (let ((edges (and (eq :resize request)
+                           (resize-edges plan window position))))
+           (when (or edges (eq :swap request))
+             (values request edges))))))
 
 (defun start-drag (seat request)
   "Start a drag of REQUEST, :resize or :swap, for SEAT from the button press that
@@ -136,15 +143,17 @@ PRESSED, when river has said which window the press was for. What the site gives
 the gesture is SITE-DRAG's. The press is a press on that window, so it takes the
 focus, as a click does, whether or not a drag follows it: a float comes to the
 front, since floats stack by focus recency, and a press the gesture has nothing
-for is not a dead one."
+for, as one on a tile of a moving strip, is not a dead one. The start of a tile drag
+is recorded for the next render (WM-TILE-DRAG-SINCE-RENDER-P), which may never see
+the drag."
   (let ((wm *wm*))
     (when (and (not (wm-locked-p wm))
                (null (seat-drag seat))
-               (notany #'drag-running-p (wm-seats wm)))
+               (null (running-drags wm)))
       (multiple-value-bind (window cell plan position) (drag-start-site wm seat)
         (when (or (null pressed) (eq pressed window))
           (multiple-value-bind (kind edges)
-              (site-drag plan window position request)
+              (site-drag plan window position request (/= 0 (cell-offset wm cell)))
             (click-focus seat window wm)
             (when kind
               (setf (seat-drag seat)
@@ -155,6 +164,8 @@ for is not a dead one."
                                ;; which ARRANGE stores later in this sequence.
                                :plan (fresh-plan wm cell)
                                :edges edges))
+              (when (tile-drag-p (seat-drag seat))
+                (setf (wm-tile-drag-since-render-p wm) t))
               (river-seat-v1-op-start-pointer (seat-proxy seat))
               (seat-drag seat))))))))
 

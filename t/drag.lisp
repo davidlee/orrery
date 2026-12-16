@@ -487,6 +487,21 @@ tile in PLAN."
         do (is (eq tile-p (tile-drag-p (make-drag :kind kind :plan (make-plan))))
                "~S" kind)))
 
+(test a-tile-of-a-moving-strip-starts-no-drag
+  "A swap or a resize of the tile a, at its right edge, is refused just when MOVING-P. A
+float's move and its grow are the same either way."
+  (let ((plan (evaluated-plan '(share-h () a b) :area *wide-area*
+                                                :floating *middle-float*)))
+    (flet ((site (window request moving-p)
+             (multiple-value-list
+              (orrery.wm::site-drag plan window *grab-point* request moving-p))))
+      (loop for (window request kind tile-p) in '((a :swap :swap t) (a :resize :resize t)
+                                                  (f :swap :move nil) (f :resize :grow nil))
+            for at-rest = (site window request nil)
+            do (is (eq kind (first at-rest)) "~S of ~S" request window)
+               (is (equalp (if tile-p '(nil) at-rest) (site window request t))
+                   "~S of ~S while its strip moves" request window)))))
+
 ;;; Updates return new values
 
 (test moving-a-drag-sets-its-point-to-the-start-plus-the-latest-delta

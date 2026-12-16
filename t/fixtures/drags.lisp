@@ -119,10 +119,20 @@ seat SEAT's binding does, with *PRESS* bound to PRESS, a button, a key or NIL."
     (let ((*seat* seat) (*press* press))
       (funcall command))))
 
+(defun pressing (seat point &optional (command #'drag-under-pointer))
+  "A mailbox message in which SEAT presses at POINT, (x . y), to run COMMAND, a swap by default."
+  (setf (seat-pointer-position seat) point)
+  (press-work seat *grab-button* command))
+
 (defun grab-sent (wm seat &optional (command #'drag-resize))
   "The requests one MANAGE of WM sends when SEAT presses *GRAB-BUTTON* to run
 COMMAND."
   (manage-after-posting wm (press-work seat *grab-button* command)))
+
+(defun drag-step-to (seat point)
+  "A mailbox message in which SEAT's drag steps to POINT, (x . y)."
+  (lambda ()
+    (multiple-value-call #'drag-step seat (total-motion-to (seat-drag seat) point))))
 
 (defun drop-sent (wm seat point &rest earlier-work)
   "The requests one MANAGE of WM sends when EARLIER-WORK, mailbox messages, has run
@@ -130,9 +140,7 @@ and SEAT's drag then steps to POINT, (x . y), and river reports the release, all
 in that one sequence."
   (apply #'manage-after-posting wm
          (append earlier-work
-                 (list (lambda ()
-                         (multiple-value-call #'drag-step seat
-                           (total-motion-to (seat-drag seat) point)))
+                 (list (drag-step-to seat point)
                        (lambda () (drag-finish seat))))))
 
 (defun swap-roles (items)
@@ -239,8 +247,7 @@ at POINT, (x . y). Run under WITH-DRAG-SESSION."
   "The requests one MANAGE of WM sends when SEAT's press of *GRAB-BUTTON* at
 POINT, (x . y), starts COMMAND's drag and SEAT releases it in that sequence: a
 click, which takes the focus of what it presses."
-  (setf (seat-pointer-position seat) point)
-  (manage-after-posting wm (press-work seat *grab-button* command)
+  (manage-after-posting wm (pressing seat point command)
                         (lambda () (drag-finish seat))))
 
 ;;; Shared with the drag-session and tier-visibility suites.
@@ -281,7 +288,15 @@ current cell."
 
 (defun moved-sent (wm seat point)
   "The requests one MANAGE of WM sends when SEAT's running drag steps to POINT."
-  (manage-after-posting
-   wm (lambda ()
-        (multiple-value-call #'drag-step seat
-          (total-motion-to (seat-drag seat) point)))))
+  (manage-after-posting wm (drag-step-to seat point)))
+
+(defun title-press-sent (wm name point)
+  "The requests one MANAGE of WM sends when river reports its first seat's press,
+the pointer at POINT, on the title of the window NAME."
+  (let ((seat (first (wm-seats wm)))
+        (window (window-in wm name)))
+    (a-live-surface wm (list :bar :child window) :title-role
+                    (a-strip-item window window (presented-cell wm)))
+    (setf (seat-pointer-position seat) point)
+    (manage-after-posting
+     wm (lambda () (setf (seat-shell-interaction seat) :title-role)))))

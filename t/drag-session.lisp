@@ -1006,17 +1006,6 @@ a drag of KIND, :resize or :swap, by START-DRAG itself."
      (let ((*style* (test-style :title-bars t :bar-height 20)))
        ,@body)))
 
-(defun title-press-sent (wm name point)
-  "The requests one MANAGE of WM sends when river reports its first seat's press,
-the pointer at POINT, on the title of the window NAME."
-  (let ((seat (first (wm-seats wm)))
-        (window (window-in wm name)))
-    (a-live-surface wm (list :bar :child window) :title-role
-                    (a-strip-item window window (presented-cell wm)))
-    (setf (seat-pointer-position seat) point)
-    (manage-after-posting
-     wm (lambda () (setf (seat-shell-interaction seat) :title-role)))))
-
 (test a-press-on-a-floats-title-focuses-the-float-and-moves-it
   (with-titled-drag-session
     (let* ((wm (grab-ready-wm :floating *middle-float*))

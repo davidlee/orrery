@@ -216,6 +216,10 @@ pointer target).")
                  :documentation "The strips RENDER last drew, an alist from cell to
 DRAWN-STRIP: none for a strip that could not slide, so that the next render draws
 it at rest. Replaced whole by each render, in ADVANCE-STRIPS alone.")
+   (tile-drag-since-render-p :initform nil :accessor wm-tile-drag-since-render-p
+                             :documentation "True when a tile drag (TILE-DRAG-P)
+runs, or has run since the last render and is over: GRAB-SITE sets it, and
+ADVANCE-STRIPS, once it has read it, makes it whether one still runs.")
    (locked-p :initform nil :accessor wm-locked-p
              :documentation "The session lock: set by river's session_locked,
 cleared by session_unlocked. No drag outlives a lock (DEC-130).")
@@ -815,6 +819,9 @@ river announced since the last manage sequence is not adopted and is left out."
 (declaim (ftype (function (t) t) target-tiers))
 (declaim (ftype (function (t t) t) cell-drawn-strip))
 
+;; Whether a tile drag runs is drag.lisp's to say, also after this file.
+(declaim (ftype (function (t) t) tile-drag-running-p))
+
 (defun easing-possible-p (wm tiers)
   "True when WM can slide a strip of TIERS, its display: no tier shows a fullscreen
 window, which hides the strip, and the motion handoff is open. Closed, no ticker
@@ -841,14 +848,18 @@ wait on it. The value is read without the lock, since only this writes it."
   "Replace WM's drawn strips with those of the render under way, each following the
 one last drawn in its cell (STRIP-AFTER) at one reading of the motion clock: the
 one writer of WM-DRAWN-STRIPS. Only a strip that can slide is recorded, so any
-other is at rest, and so is the render after it."
+other is at rest, and so is the render after it. When a tile drag has run since the
+last render (WM-TILE-DRAG-SINCE-RENDER-P) each strip is at rest too, but recorded, so
+that the next scroll slides."
   (let ((instant (motion-instant))
         (tiers (target-tiers wm)))
     (flet ((advanced (tier)
              (let ((cell (tier-cell tier))
                    (plan (tier-plan tier)))
                (multiple-value-bind (strip invalid-p)
-                   (strip-after (cell-drawn-strip wm cell) plan instant)
+                   (strip-after (unless (wm-tile-drag-since-render-p wm)
+                                  (cell-drawn-strip wm cell))
+                                plan instant)
                  (when invalid-p (warn-of-motion-settings plan))
                  (cons cell strip)))))
       (setf (wm-drawn-strips wm)
@@ -856,7 +867,8 @@ other is at rest, and so is the render after it."
               (loop for tier in tiers
                     when (and (eq :tiled (tier-layer tier))
                               (easing-strip-p (tier-plan tier)))
-                      collect (advanced tier))))))
+                      collect (advanced tier)))
+            (wm-tile-drag-since-render-p wm) (tile-drag-running-p wm))))
   (signal-motion wm))
 
 (defun render (wm)
