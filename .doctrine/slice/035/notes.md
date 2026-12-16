@@ -238,19 +238,68 @@ from `6f313de4`.
 
 ## Review passes
 
+### PHASE-01 (charter A, 2026-12-16)
+
+Commit `e6cf98e5`, one for the whole phase. Gate 18262, lint 0; integration 1203. RV-211: nine findings, four fixed,
+five tolerated; no repair to `src/`. Start revision `798089f9`, `.doctrine` only since the gated `6f313de4` (EN-2).
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| red, the fact: bare slots, snapshot fixtures, rows | pi `implement` | $0.04 | right first time; 13 failures, each for its own reason |
+| red, format 6: literals, refusals, demotion, restore | pi `implement` | $0.05 | right; three tests rewritten shorter by hand |
+| green | sub-orchestrator | | smaller than a brief; green at the first run |
+| oracle per clause | pi `judgement` | $0.07 | all met; its "no test" for `context-scalars` is wrong in effect, the codec tests cover what it would hide |
+| review of the diff | pi `judgement` | $0.11 | found the demotion that negates the flag, and the stale line in `docs/session.md` |
+
+Controls, each restored and compared with `cmp`:
+
+| broken | caught by |
+|---|---|
+| the flag out of `context-facts-equal-p` (EX-1) | `snapshots-differing-in-a-saved-fact-are-unequal-under-both-equalities`, `a-change-to-each-saved-fact-is-written`, `each-saved-fact-triggers-a-publish`, `changes-that-send-no-event` |
+| a demoted overlay keeps its flag; the flag negated | `a-demoted-overlay-shows-its-floats` (the negation once the table had a context saved shown) |
+| the decoder takes any value; the key may be missing | `each-context-check-is-made` |
+| a pad with it false accepted | `a-pad-with-hidden-floats-is-a-problem` |
+| the encoder always writes T | `a-context-round-trips-with-its-floats-hidden`, `a-snapshot-rebuilds-from-its-saved-state-to-an-equal-one` |
+| `state-snapshot` leaves it out | `a-snapshot-holds-the-contexts-in-order-by-reference`, `each-saved-fact-triggers-a-publish` |
+| `build-saved-context` ignores it | `a-restore-keeps-hidden-floats-hidden` |
+| a new context hides its floats | `a-new-context-shows-its-floats` and four more |
+| `context-with` drops it | `snapshots-rebuilt-unchanged-keep-their-new-facts` and four more |
+| the live literal drops it | `a-context-round-trips-with-its-floats-hidden` |
+| the format stays at 5 | `the-restart-state-format-is-six`, `a-format-5-file-is-reported-and-starts-fresh` and one more |
+
+For the phases that follow:
+
+- The slot is `context-floats-shown-p`, setf-able, exported from `orrery.wm`. Its only writer is `build-saved-context`.
+  PHASE-03's setter should be the next.
+- Fixtures: `:floats-shown-p` in a snapshot's context literal (`live-context-of`, `context-with`), `:floats-shown` in a
+  saved one (`context-literal`). Both default to T. `restored-contexts` does not report the flag (RV-211 F-5).
+- `docs/session.md` names the current format and the one it refuses: the next bump (SL-036) edits it too.
+- `docs/control-socket.md` § What isn't reported does not name the flag yet; PHASE-04/EX-6 owns that.
+- **CHR-042:** the file's key is `:floats-shown`, after `:visited`, T in every context of a migrated file; the header says 6.
+
 ## Autonomy log
 
 One line per decision: phase, what, why, tier (decided / deferred / escalated).
 
+- PHASE-01: one source commit and not two. The saver's test writes each changed fact and reads it back, so the comparison
+  cannot be green before the format holds the flag. Decided.
+- PHASE-01: the comparison and the silent event are rows in `context-scalar-changes` and `silent-changes`, not tests of
+  their own, which would repeat them. VT-1, VT-2 and VT-3 in `plan.toml` name the rows. Decided.
+- PHASE-01: a context of an unknown role that joins the sequence shows its floats too. The design names the second pin and
+  the nameless pad; its reason, hidden as an overlay, holds for this one, and the path is the same. Decided.
+- PHASE-01: `docs/session.md` gained the format 6 sentence, though the design's list of files omits it. Decided.
+- PHASE-01: the previous-format test of the saver moved from 4 to 5; format 4 has no test of its own. Decided.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · plan approved, slice ready, PHASE-01 not started · the commit that carries this
+fresh-as-of: 2026-12-16 · PHASE-01 completed · the commit that carries this
 
 ### Produced
 - SL-035 — design drafted and repaired four times; ordered after SL-034.
 - DEC-315, DEC-317 to DEC-322 — the inquiry's answers, all accepted.
 - RV-206 — the design review, 19 findings, all verified, concluded.
 - CHR-027, CHR-028 — each gained a task, from the user's remark on WM tests.
+- RV-211 — PHASE-01's review, nine findings, concluded.
 - RV-209, RV-210 — the plan reviews, 20 findings, all verified.
 - IMP-155 — started; this slice completes it. IMP-019 — gained a third trigger.
 
@@ -259,4 +308,4 @@ fresh-as-of: 2026-12-16 · plan approved, slice ready, PHASE-01 not started · t
 
 ### Open
 - CHR-042 — migrate the live restart file before reloading.
-- Next: `/phase-plan` for PHASE-01.
+- Next: charter B, PHASE-02.

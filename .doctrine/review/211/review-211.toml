@@ -1,0 +1,231 @@
+id    = 211
+slug  = "sl-035-phase-01-the-flag-saved"
+title = "SL-035 PHASE-01: the flag, saved"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Two pi judgement passes over the phase's diff (an oracle per clause, and a review of mutations, copies and docs), read and judged by the sub-orchestrator; 13 controls; gate 18262 and integration 1203 green."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-035"
+phase = "PHASE-01"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "A demotion that negates the saved flag passes every test"
+detail = 't/restart-state.lisp, a-demoted-overlay-shows-its-floats: every context was saved hidden, so `(not saved)` gives the same answer as T. EX-5 says "whatever it was saved with". Diff review.'
+disposition = "fix-now"
+response = "A second pinned context saved with its floats shown is in the table. With the negation in place, the test fails on it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A second pinned context saved with its floats shown is in the table. With the negation in place, the test fails on it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "docs/session.md still names format 5 as the current one"
+detail = "docs/session.md:75 said that format 5 refuses a file of format 4. The design's list of files omits the page. Diff review."
+disposition = "fix-now"
+response = "The sentence now says format 6, what it added, and that a format 5 file is refused."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The sentence now says format 6, what it added, and that a format 5 file is refused."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "saved-context-form could drop the flag unseen"
+detail = "Found by the sub-orchestrator before the review: every literal compared through it had its floats shown."
+disposition = "fix-now"
+response = "The second context of a-snapshot-round-trips-through-encode-and-decode is hidden."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The second context of a-snapshot-round-trips-through-encode-and-decode is hidden."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "Two VT rows name tests that do not exist"
+detail = "VT-1 a-hidden-tier-is-a-different-saved-state and VT-3 hidden-floats-give-no-event. Each is a row in an existing table (context-scalar-changes, silent-changes), so a test of its own would repeat one. Oracle."
+disposition = "fix-now"
+response = "plan.toml: VT-1 loses the keyword, VT-2 names the scalar row, VT-3 points to the row in t/fixtures/events.lisp. Logged."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "plan.toml: VT-1 loses the keyword, VT-2 names the scalar row, VT-3 points to the row in t/fixtures/events.lisp. Logged."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "restored-contexts leaves the flag out"
+detail = "t/fixtures/restore.lisp:135 answers id, ordinal, name, policy and visited-p. Diff review."
+disposition = "tolerated"
+response = "It is a reader for tests of the sequence and compares nothing on its own. a-restore-keeps-hidden-floats-hidden reads the flag, and the demotion rule is tested in the model. Adding it would edit three unrelated expectations."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "It is a reader for tests of the sequence and compares nothing on its own. a-restore-keeps-hidden-floats-hidden reads the flag, and the demotion rule is tested in the model. Adding it would edit three unrelated expectations."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "a-context-round-trips-with-its-floats-hidden overlaps the large round trip"
+detail = "Both send a hidden sequence context through the codec. Diff review."
+disposition = "tolerated"
+response = "The small one adds the pinned context, names the rule and fails alone; VT-1 asks for it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The small one adds the pinned context, names the rule and fails alone; VT-1 asks for it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "The default T of the context-facts slot is not tested"
+detail = "Every maker passes the flag, so a default of NIL changes nothing. Diff review."
+disposition = "tolerated"
+response = "True for the other slots too. The default says what a new context has; no caller relies on it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "True for the other slots too. The default says what a new context has; no caller relies on it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "No test fixes the order of the keys in the file"
+detail = "EX-3 puts :floats-shown after :visited. Oracle."
+disposition = "tolerated"
+response = "The decoder reads a plist in any order, so the order is for a human reader (STD-002). The encoder writes it there."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The decoder reads a plist in any order, so the order is for a human reader (STD-002). The encoder writes it there."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "build-saved-context writes a pad's slot"
+detail = "EX-2 says that nothing in src writes it. Oracle."
+disposition = "tolerated"
+response = "The slot is copied from the saved context, and the decoder refuses a pad with it false, so only T is ever written. Design sec-5 asks for this write."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The slot is copied from the saved context, and the decoder refuses a pad with it false, so only T is ever written. Design sec-5 asks for this write."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

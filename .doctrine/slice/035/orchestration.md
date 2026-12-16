@@ -270,3 +270,6 @@ autonomy log; what reconcile owes (PHASE-06 EX-5); CHR-042's steps; VH-1's instr
 ## Run log
 
 One line per phase: commit, gate, oracle, review, repairs, pi cost.
+
+- PHASE-01: `e6cf98e5`; gate 18262, integration 1203; oracle all clauses met; RV-211 nine findings (four fixed, five tolerated);
+  no repair to `src/`; 13 controls; pi $0.26 in four runs, no Claude worker.

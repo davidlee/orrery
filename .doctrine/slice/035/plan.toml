@@ -40,9 +40,9 @@ exit_criteria = [
   { id = "EX-7", text = "`just gate` is green with zero warnings (POL-001)." },
 ]
 verification = [
-  { id = "VT-1", expects = "the round trip, the refusals, the format 5 mismatch, the demotion rule and the comparison", test_file = "t/restart-state.lisp", keywords = ["floats-shown", "a-hidden-tier-is-a-different-saved-state", "the-restart-state-format-is-six", "a-context-round-trips-with-its-floats-hidden", "a-pad-with-hidden-floats-is-a-problem", "a-demoted-overlay-shows-its-floats"], waived = false },
-  { id = "VT-2", expects = "the fixtures carry the fact, with its row among the scalar changes", test_file = "t/fixtures/restart-state.lisp", keywords = ["floats-shown-p"], waived = false },
-  { id = "VT-3", expects = "a snapshot that differs only in the flag gives no event", test_file = "t/events.lisp", keywords = ["hidden-floats-give-no-event"], waived = false },
+  { id = "VT-1", expects = "the round trip, the refusals, the format 5 mismatch, the demotion rule and the comparison", test_file = "t/restart-state.lisp", keywords = ["floats-shown", "the-restart-state-format-is-six", "a-context-round-trips-with-its-floats-hidden", "a-pad-with-hidden-floats-is-a-problem", "a-demoted-overlay-shows-its-floats"], waived = false },
+  { id = "VT-2", expects = "the fixtures carry the fact, with its row among the scalar changes", test_file = "t/fixtures/restart-state.lisp", keywords = ["floats-shown-p", "context floats-shown-p"], waived = false },
+  { id = "VT-3", expects = "a snapshot that differs only in the flag gives no event", test_file = "t/fixtures/events.lisp", keywords = ["a context's floats hidden"], waived = false },
   { id = "VT-4", expects = "a restore brings the flag back for a sequence context and the pins, and a fresh pinned context shows its floats", test_file = "t/restore.lisp", keywords = ["a-restore-keeps-hidden-floats-hidden"], waived = false },
   { id = "VA-1", expects = "`just gate` is green; `just integration`, in a fresh `nix develop`, is green (the saver and restore run live in it). The negative control of EX-1 was run, and its failing test is named in the phase sheet." },
   { id = "VT-5", expects = "a new context, and a new pad, show their floats", test_file = "t/context.lisp", keywords = ["context-floats-shown-p"], waived = false },
