@@ -287,7 +287,7 @@ Read in the diff: no drag code reads the clock or the drawn strips, apart from `
 ### Checkpoint before EX-10 (charter E, 2026-12-17)
 
 RV-230, the source and tests of `7d57bba5` to `666e03a6` against design sections 2 to 6: 15 findings, all verified by Codex on the repaired tree, `c6709839`. Two fixed, one
-deferred (ISS-050), seven tolerated, five refuted. No finding needed what the design does not give. Codex raised nothing about ISS-049, which is open; the user's ruling is awaited.
+deferred (ISS-050), seven tolerated, five refuted. No finding needed what the design does not give. Codex raised nothing about ISS-049, which the user accepted for this slice on 2026-12-17.
 
 | pass | who | cost | outcome |
 |---|---|---|---|
@@ -415,6 +415,26 @@ Found while building, and in neither list:
 - `start` tears down on an error alone, and the WM thread keeps the global `*error-output*`: both in the autonomy log, PHASE-03.
 - ISS-049, accepted for this slice by the user, 2026-12-17; the issue stays open, to be picked up if it shows in normal use. ISS-050, deferred.
 
+## Leads for the audit (2026-12-17)
+
+From a first pass over the whole source diff, `46dd763e` to `be45490b`, against the design and the specs. Not yet findings: no ledger is open. No defect was
+found in the code's behaviour. On that source: gate 20452 of 20452, lint 0, and `verify-vt` 17 of 17, both run again; integration and perturb were not.
+
+- **Stale comments**: `src/model/handoff.lisp`, the file header, and `src/packages.lisp`, the comment above `make-handoff`, still say that the handoff serves
+  the saver alone. The ticker uses it too. A change of source, so EX-3's three runs are owed again after it.
+- **Conformance**: undeclared `src/model/display.lisp` (`tier-with-plan`), `t/arrangement.lisp`, `t/fixtures/drags.lisp`, `t/fixtures/plans.lisp`,
+  `t/fixtures/wm.lisp`, `t/restore.lisp`; undelivered `t/headless.lisp`, since the river test is in `t/arrangement.lisp`. The fix is the selectors, mirrored in
+  the design's section 8. The other undeclared paths are `.doctrine` records, some of them SL-036's, which lie in the recorded ranges.
+- **Design listings that the code departs from**: `motion-offset` (section 2); `warn-of-motion-settings` takes the plan, not the cell (section 4);
+  `run-ticker` calls `send-manage-request` (section 6).
+- **ADR-004**, beyond the list above: section 6 says that the applier is the stored plan's "only production reader", and the diagram in section 7 draws
+  stored plan to applier.
+- **SPEC-002**: the `run-h` row names `:margin` as what the camera step reads; `:duration` and `:easing` are missing, as is the frame plan.
+- **SPEC-003**, § Tiers: "A tier's plan is its cell's stored plan restricted to its layer" is no longer so.
+- **SPEC-001**: § Render sequence (the stored plan's tiers; no motion step), and § Startup and shutdown (no ticker, no `tear-down` on a failed start).
+- **SPEC-004**, § The handoff: not in the design's list; read it for claims that the saver is the handoff's only user.
+- **PRD-002**, not in the design's list: *desired chrome* is what "the stored plan asks for"; target plan, frame plan, held window and slide are not defined.
+
 ## Autonomy log
 
 - PHASE-01, decided (sub-orchestrator): the one check of the settings is `invalid-motion-params`, which answers the bad ones as a plist and nil when both are
@@ -448,7 +468,7 @@ Found while building, and in neither list:
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-17 · PHASE-01 to PHASE-06 completed, VH-1 met; audit next · be45490b
+fresh-as-of: 2026-12-17 · PHASE-01 to PHASE-06 completed, VH-1 met; audit next, its leads listed, no ledger open · source be45490b
 
 ### Produced
 - The slide, on by default: the commits are under § Review passes. Final source `be45490b`, with gate, integration and perturb green.
@@ -464,6 +484,6 @@ fresh-as-of: 2026-12-17 · PHASE-01 to PHASE-06 completed, VH-1 met; audit next 
 ### Open
 - IMP-175 — the camera follows the selection in selection mode; asked for at the live check
 - ISS-049 — accepted for this slice by the user, 2026-12-17; the issue stays open, to be picked up if it shows in normal use
-- What reconcile owes: the list above
+- What reconcile owes, and the leads for the audit: the two lists above
 - DEC-327, DEC-329, DEC-330, DEC-332, DEC-334, DEC-337 to DEC-342 — the design's answers, with their amendments
 - SL-036 — touches the same code; neither slice waits for the other
