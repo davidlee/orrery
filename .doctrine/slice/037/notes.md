@@ -34,13 +34,13 @@ Drafter's choices, not covered by the user's decisions:
 - sec-6: the saver and the subscribers move to a shared `make-reporting-thread`.
 
 The whole design has been run as a throwaway patch over f949d561
-(`research/raw/rv213-prototype-2.patch`, gitignored; the cases in
+(`research/raw/rv213-prototype-3.patch`, gitignored; the cases in
 `rv213-codex-cases.lisp` and `rv213-same-sequence.lisp`). Both suites passed with
 the slide on by default. On a headless river 12 slides ticked every 16 to 17 ms,
 rested at about 168 ms, and sent nothing after; the thread ended at `stop`. The
 patch leaves out `make-reporting-thread`, the `settle-drags` change and the wording
-of the warning. Not run: a ticker failing on a live river, and a tab press in
-mid-slide.
+of the warning. Not run: a ticker failing on a live river.
+
 
 Checked in river's source (`WindowManager.zig`, `Seat.zig`, dba7e0e): a render
 follows every manage before the next one, and river holds input back during a
@@ -65,7 +65,7 @@ fresh-as-of: 2026-12-16 · reviewing · bf6504f1
 - CHR-043 — what the wake sources cost and how even they are
 
 ### Open
-- RV-213 — the second round of repairs awaits Codex's verdict
+- RV-213 — the last three repairs await Codex's verdict
 - DEC-327, DEC-329, DEC-330, DEC-332, DEC-334 — the first five answers, each
   with amendment notes
 - DEC-337, DEC-338, DEC-339, DEC-340, DEC-341, DEC-342 — the answers that amend
