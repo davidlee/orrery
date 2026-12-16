@@ -1,5 +1,6 @@
 ;;;; A strip that slides, on a hand-built WM with its clock rebound: what each
-;;;; render draws, what the motion handoff holds, and what puts the strip at rest.
+;;;; render draws, what the motion handoff holds, and what puts the strip at rest. The
+;;;; step under test is advance-strips, which render runs first.
 
 (in-package #:orrery/tests)
 
