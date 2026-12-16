@@ -1,0 +1,231 @@
+id    = 225
+slug  = "sl-037-phase-01-the-motion-layer-the-frame-plan-and-the-settings"
+title = "SL-037 PHASE-01: the motion layer, the frame plan and the settings"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The diff of src and t by one pi judgement run; every clause of EX-1 to EX-9, VT-1 to VT-5 and the 69 design quotes by another; 26 negative controls in a copy of the tree, all caught; gate and integration on the final source."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-037"
+phase = "PHASE-01"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "No test that a slide uses the duration and the easing its strip has"
+detail = "From the oracle and the review: every slide the tests started was linear over 100 ms, so either could be a literal."
+disposition = "fix-now"
+response = "a-slide-runs-by-the-settings-its-strip-has-when-it-starts; controls 23 and 24 fail there."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "a-slide-runs-by-the-settings-its-strip-has-when-it-starts; controls 23 and 24 fail there."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "No test that a scroll which leaves the held window in place ends a live slide"
+detail = "From the oracle: the row 'the camera changed, and the starting offset is 0' was tested from rest only."
+disposition = "fix-now"
+response = "a-scroll-that-leaves-the-held-window-in-place-ends-the-slide; control 25 fails there."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "a-scroll-that-leaves-the-held-window-in-place-ends-the-slide; control 25 fails there."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "No test that bad settings go unreported with no strip before or no held window"
+detail = "From the oracle."
+disposition = "fix-now"
+response = "A row in two tests; control 26 fails in both."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A row in two tests; control 26 fails in both."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "STRIP-AFTER signals for a plan with no tree, also where it should only be at rest"
+detail = "From the review: it read the root's params before it asked for a held window."
+disposition = "fix-now"
+response = "STRIP-AFTER asks the design's rows in the design's order, so a plan without a tree, which holds no window, is at rest."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "STRIP-AFTER asks the design's rows in the design's order, so a plan without a tree, which holds no window, is at rest."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "An infinite :duration is a slide that never ends"
+detail = "From the review: double-float infinity is a REAL, so it passes the check, and the offset never changes."
+disposition = "tolerated"
+response = "The design takes any real number, 0 or more. A very long finite duration does the same. Only the user sets it, by hand, and the restart state leaves an infinity out."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The design takes any real number, 0 or more. A very long finite duration does the same. Only the user sets it, by hand, and the restart state leaves an infinity out."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "A half-pixel tile gives an offset that is no whole number"
+detail = "From the review, over hand-built plans."
+disposition = "tolerated"
+response = "Evaluation rounds every tile and an integer camera moves it by whole pixels (design sec-2)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Evaluation rounds every tile and an integer camera moves it by whole pixels (design sec-2)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "MOTION-OFFSET before its start, or over a duration of 0, is outside the easing"
+detail = "From the review."
+disposition = "tolerated"
+response = "The clock is monotonic and STRIP-AFTER makes no motion of duration 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The clock is monotonic and STRIP-AFTER makes no motion of duration 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "An existing test repeats what SLID-BAR-LEFT does"
+detail = "From the review: bar-camera-translation-moves-both-bar-rects-with-the-tiles."
+disposition = "tolerated"
+response = "The phase edits no test that stood in t/plan.lisp (EX-2)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The phase edits no test that stood in t/plan.lisp (EX-2)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "MOVED-WINDOW-ENTRY could use MOVED-RECT; two camera tests check a camera and what it shows"
+detail = "From the review."
+disposition = "tolerated"
+response = "MOVED-RECT is for rects that may be absent; a placement always has one. The second check says what the number means."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "MOVED-RECT is for rects that may be absent; a placement always has one. The second check says what the number means."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

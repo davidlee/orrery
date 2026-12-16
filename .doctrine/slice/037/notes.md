@@ -98,8 +98,50 @@ Seat: `/super-orchestrator`, started 2026-12-16, for charters A to E (PHASE-01 t
 
 ## Review passes
 
+### PHASE-01 (charter A, 2026-12-16)
+
+Commits `004a46a0` (camera, frame plan), `e15a55ee` (settings), `859a2ae6` (motion layer). Gate 19579, lint 0; integration 1217. RV-225: nine
+findings, four fixed, five tolerated. SL-036's `.doctrine` commits lie between the second and the third, and in the recorded range.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| red: cameras, frame plan, settings | pi `implement` | $0.05 | right first time; 8 tests, each red for its own reason; one repeated shift folded |
+| red: the motion layer | pi `implement` | $0.12 | every number right; 396 lines, rewritten by hand to 240 |
+| green | sub-orchestrator | | smaller than a brief; green at the first run |
+| oracle per clause and quote | pi `judgement` | $0.05 | three gaps that mattered: settings never varied, a live slide ended by offset 0, bad settings with nothing held |
+| review of the diff | pi `judgement` | $0.13 | the same first gap; `strip-after` signalled for a plan with no tree |
+
+Controls, each in a copy of the tree, all caught:
+
+| broken | caught by |
+|---|---|
+| the offset's sign turned | `offset-camera-shows-a-rect-its-offset-to-the-right` and nine more |
+| floats moved too | `a-frame-plan-leaves-floats-and-their-titles` |
+| `camera-then` without the plan's own camera | `a-frame-plan-records-the-camera-its-tiles-are-seen-from` |
+| containers, or bars, left where they are | `a-frame-plan-draws-the-tiles-its-offset-to-the-right` |
+| a retarget without the offset last drawn | `a-retarget-starts-from-where-the-held-window-was-drawn` |
+| the old history | `the-held-window-comes-from-the-new-history` |
+| an inactive tab held: in either plan, in both | `an-inactive-tab-is-not-the-held-window` |
+| only the focused window can be held | `opening-a-window-eases-from-the-window-that-had-the-focus` |
+| an unchanged camera drops the motion | `an-edit-that-keeps-the-camera-keeps-the-slide` and seven more |
+| a motion kept when every tile is replaced | `replacing-every-tile-drops-the-slide` |
+| a motion kept when the held window stays in place | `a-scroll-that-leaves-the-held-window-in-place-ends-the-slide` |
+| a setting reported: though nothing moves; with nothing held | `closing-an-off-screen-column-starts-no-slide`; `a-strip-with-none-before-it-is-drawn-at-rest` |
+| the easing always linear; the duration always 100 | `a-slide-runs-by-the-settings-its-strip-has-when-it-starts` |
+| no end to a motion; an ended one kept; a late start | `motion-offset-is-the-share-of-the-distance-its-easing-leaves`; `a-slide-advances-with-the-instant-and-ends-on-the-target` |
+| `next-tick` counts from now each time; never starts again | `next-tick-keeps-its-cadence-and-starts-again-after-a-pause` |
+| a zoomed tile, or any rule, slides | `easing-strip-p-is-true-for-a-strip-without-a-zoomed-tile` |
+| the default is 180 | `run-duration-and-run-easing-read-the-params` |
+
+VA-1, read in the diff: `animation.lisp` reads no clock, does no I/O and names no WM; no file but `camera.lisp` reads or negates a camera's x; no standing
+expectation in `t/plan.lisp`, `t/camera.lisp` or `t/properties.lisp` is edited.
+
 ## Autonomy log
 
+- PHASE-01, decided (sub-orchestrator): the one check of the settings is `invalid-motion-params`, which answers the bad ones as a plist and nil when both are
+  valid, so PHASE-04's warning can name the param and the value without a second check.
+- PHASE-01, decided: `strip-after` and `easing-strip-p` take a plan of tiles (`layer-plan`) and do not look for floats; their docstrings say so.
+- PHASE-01, decided: an infinite `:duration` passes the check (RV-225 F-5); the design takes any real number.
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-16 · plan reviewed, ready · 4ed35bf9
