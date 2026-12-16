@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · reconciled (REV-039); ready for close · source f22f3853
+fresh-as-of: 2026-12-16 · closed · source f22f3853
 
 ### Produced
 - SL-034 — design relocked at revision 70 in `578d8ba0`; plan and commitment
@@ -27,9 +27,11 @@ fresh-as-of: 2026-12-16 · reconciled (REV-039); ready for close · source f22f3
 ### Learned
 - DEC-306–313 — width ownership, edit routing, config and overflow policy.
 - `config/` is a gitignored symlink to `~/.config/orrery` (RV-190 F-2).
+- mem.fact.orrery.asdf-mtime-negative-controls — a restored source must get a new modification time.
 
 ### Open
-- IMP-160 — this slice's origin; settle at close, with RFC-006's harvest.
+- IMP-168 — resize of a column by pointer, which DEC-311 left out.
+- IMP-167 — the box of a window floated from a wide column.
 - The two config edits offered with VH-1: no answer yet, and nothing depends on them.
 
 ## Plan review, first reading of the findings (2026-12-16)

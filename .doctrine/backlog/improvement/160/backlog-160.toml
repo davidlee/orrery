@@ -5,10 +5,10 @@ id = 160
 slug = "run-h-column-widths-per-column-width-width-presets-and-resize-on-the-run-axis"
 title = "run-h column widths: per-column width, width presets, and resize on the run axis"
 kind = "improvement"
-status = "triaged"
-resolution = ""
+status = "resolved"
+resolution = "fixed"
 created = "2026-12-15"
-updated = "2026-12-15"
+updated = "2026-12-16"
 tags = ["area:plan", "area:rules", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

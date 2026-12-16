@@ -93,3 +93,12 @@ trades.
 through `*strip-widths*` (1/5, 1/4, 1/3, 1/2, 2/3): all columns resize
 together. Promote the command and retire the config copy when per-column
 widths land.
+
+## Outcome (2026-12-16)
+
+Delivered by SL-034; RV-207 has the evidence, and REQ-013 is `active`. What differs from the text above:
+
+- The default presets are `*column-width-presets*`, which a root's `:widths` overrides (DEC-310).
+- A column is shown at most 2 viewports wide (DEC-308).
+- The config was not changed, so `strip-width-cycle` stays until the user replaces it (DEC-314).
+- Resize by pointer is IMP-168.
