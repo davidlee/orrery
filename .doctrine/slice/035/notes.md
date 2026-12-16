@@ -467,6 +467,130 @@ For PHASE-05:
 - `docs/control-socket.md` describes the query and names the three commands; `docs/contexts.md` is still to do (EX-11).
 - `line-field` now takes a `:boolean`.
 
+### PHASE-05 (charter E, 2026-12-16)
+
+One source commit, `952e3cbe`. Gate 19422, lint 0; integration 1203. RV-218: ten findings, five fixed, four tolerated, and
+**F-1 open: it is the user's to decide** (below).
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| stubs, the green, the documents | sub-orchestrator | | |
+| red, `t/commands.lisp` | pi `implement` | $0.19 | stopped at its context cap, its file unbalanced; rewritten by hand round the fixture `placed-window-wm` |
+| red, `pin`, `unpin`, pads | pi `implement` | $0.16 | right, but long; replaced by shorter tests. Run against the green, both runs' tests passed but for three wrong assertions on their own fixtures |
+| oracle per clause | pi `judgement` | $0.04 | no clause unmet; three weak spots, each given a test |
+| review of the diff | pi `judgement` | $0.14 | no wrong behaviour; two mutations that no test saw |
+
+Red: 128 failures in 16 tests, against stubs. Controls, 23, in copies of the tree:
+
+| broken | caught by |
+|---|---|
+| `move-to-context` or the first calls writing the flag | `each-first-call-alone-shows-no-tier`, `sending-to-a-pad-leaves-the-floats-hidden` and others |
+| the reveal gone from `move-window`, the carry, `focus-window`, `pin`, `unpin`; made for another context | the test of each |
+| the reveal made after a refusal | `a-refused-toggle-floating-shows-nothing`, `a-refused-pin-changes-nothing`; `move-window`'s by nothing at first, now `a-move-into-view-shows-the-floats` |
+| the eligibility check after the float lift, after the pad is made, or gone | `a-refused-pin-changes-nothing`, the two `send-to-pad-refuses-…` |
+| `with-overlay-focus` gone from `transfer-window` | nothing at first; now `transferring-a-window-out-of-an-overlay-takes-the-keyboard-along` |
+| the reveal after `unpin` left without the focus; the messages | `unpinning-into-hidden-floats-keeps-the-keyboard-on-the-window`; `unpin-says-what-the-move-did` |
+| only one window of a run revealed | nothing: equivalent, as the flag is the context's |
+
+**RV-218 F-1, for the user.** A window switch is pending and previews the window that a command then moves. What happens to the
+preview depends on whether the destination tier is shown:
+
+| the command | destination tier shown | destination tier hidden |
+|---|---|---|
+| `pin`, `unpin`, `move-window` | the preview stays on the window | the switch goes on and previews the next window; a commit raises that one |
+| `toggle-floating` | the preview stays on the window | the switch ends; the keyboard is on the last focused window |
+
+Both seats behave alike. The design does not say. It takes the control socket, the REPL or a second seat to see it, since the
+switcher's keymap takes the first seat's other keys. Ways: leave it; end the switch; or keep the preview on the window, as when
+the tier is shown. Only the case with the pins shown has a test (`pinning-a-previewed-window-into-shown-pins-keeps-the-preview`).
+
+### PHASE-06 (charter E, 2026-12-16)
+
+One source commit, `c7ef5cfc`: a test and its line in `orrery.asd`. `src` is as PHASE-05 left it. RV-219: five findings, four fixed, one
+tolerated; all on CHR-042, VH-1 or a document, none on the test. The review and oracle were one pi `judgement` run, $0.16.
+
+The three closing runs, one after another on the tree of `c7ef5cfc`, each in a fresh `nix develop`, exit codes read:
+
+| run | result |
+|---|---|
+| `just gate` | 19422 checks, 0 failed; lint 0 warnings |
+| `just integration` | 184 tests, 1213 checks, 0 failed, 16.7 s |
+| `just perturb` | `all: pass` (POL-002) |
+
+`hidden-pins-stay-hidden-across-a-restart` asks river itself: a click in the middle of a tile lands on the pin that covers it, or on
+the tile when the pin is hidden. It toggles three times, saves, restarts orrery under the same river, and clicks again. Five more
+runs passed. It was written after the code it tests, so its controls are its red, in a copy of the tree:
+
+| broken | caught |
+|---|---|
+| the restore ignores the saved flag | "the restart showed the pin" |
+| `cell-layers` without the filter | "not hidden", twice, and "the restart showed the pin" |
+
+| criterion | state |
+|---|---|
+| EN-2 | met: CHR-042 has the steps, tried on a synthetic file; the live file was neither read nor written |
+| EX-1, VT-1 | met |
+| EX-2, VA-1 | met |
+| EX-5, VA-2 | met: the list below |
+| EX-3, EX-4, VH-1 | **open: the user's** |
+
+## For the user: VH-1, the live check
+
+The order:
+
+1. **CHR-042** (`doctrine show CHR-042`). Its steps include the promotion (`just promote`) and the restart, so that the arrangement
+   survives. Without them orrery starts fresh: the windows are there, their arrangement is not.
+2. Bind keys for the check, in the init file or from the REPL. Nothing is bound by default. Choose any free keys:
+
+   ```lisp
+   (orrery:bind "Super+F1" 'orrery:toggle-show-floats)
+   (orrery:bind "Super+F2" 'orrery:toggle-show-pinned)
+   (orrery:bind "Super+F3" 'orrery:toggle-show-pad-tier)
+   ```
+3. The checks of EX-3:
+
+| do | it should |
+|---|---|
+| float a window over a tile; Super+F1 twice | go, and come back in the same place and size |
+| the same with the float focused | when hidden, give the keyboard to the window last used among the rest; when shown again, the float has it back, if you focused nothing meanwhile |
+| hide the floats, change to another context | still show that context's own floats |
+| pin a window; Super+F2, change context, Super+F2 | be hidden in both contexts, then be shown |
+| show a pad; Super+F3 twice | go and come back, with the same windows |
+| drag a floating window (Super and the left mouse button) and press Super+F1 while you hold it | end the drag; after Super+F1 the window is where it was when hidden |
+| drag a tile (Super and the left mouse button), with a float over another tile, and press Super+F1 while you hold it; drop it on another tile | keep the drag going, and swap the tiles, also where the float was |
+| resize a tile (Super and the right mouse button) and press Super+F1 while you hold it | keep the resize going |
+| focus an app's window that floats or is pinned, hide its tier, press that app's key (`raise-or-run`) | show the tier, with the keyboard on the window |
+| hide the pins and restart orrery once more | still be hidden; Super+F2 shows them |
+
+4. **The edit offered (EX-4).** IMP-155 says that the config defines its own `pin` and `unpin` in `~/.config/orrery/commands.lisp`.
+   They load after orrery and replace the shipped ones, and they don't show the tier. To retire them, delete those two
+   `defcommand`s and keep the key bindings, which name the same commands, then restart orrery. Keep `pin-context-titles` if it is
+   used. To pin without showing the pins, bind `orrery:pin-window`. Nobody has read or changed the config in this slice, and
+   step 3 does not depend on the answer; until the edit is made, `pin` leaves hidden pins hidden.
+
+## What reconcile owes (PHASE-06 EX-5)
+
+The design's § Reconcile owes, item by item, with where each stands:
+
+| item | state |
+|---|---|
+| SPEC-003: the flag for each tier, the filter, departures on any visibility write, `wm-rendered-layers` for `wm-rendered-cells` | built (PHASE-01 to PHASE-03); the spec is to be written |
+| SPEC-004: format 6 and the new key | built (PHASE-01): `:floats-shown`, required in each context, true for a pad |
+| SPEC-003 and SPEC-005: `pin` and `unpin` are in `src`, which closes SPEC-003's open question; IMP-155 resolved | built (PHASE-05), in `src/commands/tiers.lisp`. IMP-155 is left `started`: its last step is the config's copies, EX-4 |
+| SPEC-005: `tier-shown-p` and `reveal-float` among the curated exports | exported |
+| SPEC-001: the `tiers` query | built (PHASE-04) |
+| IMP-019: the three stand-in commands exist, to be removed with it (DEC-320) | `toggle-show-floats`, `toggle-show-pinned`, `toggle-show-pad-tier` |
+| QUE-009: a note that a float's zoom now ends a tile drag | to be written |
+| DEC-284: a note that its rules now run on every visibility write | to be written |
+| a chore to move the live restart file from format 5 to 6 | CHR-042, steps written, not run |
+
+Found while building, and not in the design's list:
+
+- Section 3's sentence on `drag-target` was corrected in `design.md` itself, by the user's ruling on RV-216 F-3. The file
+  therefore differs from its locked run. Do not `design materialise` over it.
+- The design's line in the key tests on "a float of the grab plan" is older than that ruling: a drop reads the stored plan.
+- RV-218 F-1: if the user rules, section 3 or 4 gains a sentence.
+
 ## Autonomy log
 
 One line per decision: phase, what, why, tier (decided / deferred / escalated).
@@ -501,9 +625,17 @@ One line per decision: phase, what, why, tier (decided / deferred / escalated).
   not by counting calls, which would test shape (STD-002). Decided.
 - Checkpoint: the blank-context test no longer closes a context first. That part asserted nothing about the flag; VA-2 covers closing. Decided.
 
+- PHASE-05: one source commit and not the sketch's several: the fixtures must go with the export, and the moves share `transfer-window`. Decided.
+- PHASE-05: pi's red tests replaced by shorter ones written here, then run against the green as a second check. Decided.
+- PHASE-05: `send-to-pad` checks the name, then the window, then makes the pad; the refusal of a window that is gone has the shared words. Decided.
+- PHASE-05: a switch that previews the window a command moves into a hidden tier: RV-218 F-1. Escalated.
+- PHASE-06: CHR-042's script checks its result with the new orrery's own decoder, and refuses when orrery loads from another tree. Decided.
+- PHASE-06: IMP-155 stays `started` until the user answers EX-4: its text ends with retiring the config's copies. Deferred.
+- PHASE-06: left `in_progress`, with EX-3, EX-4 and VH-1 open. SL-033 and SL-034 were flipped with theirs open; the charter says not to. Decided.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · PHASE-04 completed · the commit that carries this
+fresh-as-of: 2026-12-16 · PHASE-05 completed, PHASE-06 built · the commit that carries this
 
 ### Produced
 - SL-035 — design drafted and repaired four times; ordered after SL-034.
@@ -515,6 +647,8 @@ fresh-as-of: 2026-12-16 · PHASE-04 completed · the commit that carries this
 - RV-215 — PHASE-03's review, eleven findings, concluded.
 - RV-216 — the checkpoint review, six findings, concluded.
 - RV-217 — PHASE-04's review, six findings, concluded.
+- RV-218 — PHASE-05's review, ten findings; F-1 is open for the user.
+- RV-219 — PHASE-06's review, five findings, concluded.
 - RV-209, RV-210 — the plan reviews, 20 findings, all verified.
 - IMP-155 — started; this slice completes it. IMP-019 — gained a third trigger.
 
@@ -522,5 +656,6 @@ fresh-as-of: 2026-12-16 · PHASE-04 completed · the commit that carries this
 - DEC-321, RV-206 F-1 — a tile drag depends on the focus history, floats included.
 
 ### Open
-- CHR-042 — migrate the live restart file before reloading.
-- Next: charter E, PHASE-05.
+- CHR-042 — migrate the live restart file before reloading; its steps are written.
+- RV-218 F-1 — the user's ruling on a preview.
+- VH-1, EX-3, EX-4 — the user's live check; then audit.

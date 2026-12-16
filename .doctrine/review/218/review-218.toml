@@ -1,0 +1,242 @@
+id    = 218
+slug  = "sl-035-phase-05-moves-that-show-their-tier-pin-and-unpin"
+title = "SL-035 PHASE-05: moves that show their tier, pin and unpin"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The diff of src, t and docs by one pi judgement run; every clause of EX-1 to EX-13 and VT-1 to VT-4 by another; 23 negative controls in copies of the tree, of which 22 are caught and one is equivalent; pi's own tests, written without sight of the code, run against it; gate and integration on the final source. F-1 is open for the user."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-035"
+phase = "PHASE-05"
+
+[[finding]]
+id = "F-1"
+status = "open"
+severity = "minor"
+title = "A window switch that previews the window moved behaves differently when the destination tier is hidden"
+detail = "Run in a copy of the tree, for the primary seat and for a second one, with the window previewed and also the command's window. Destination tier SHOWN: `pin`, `unpin` and `toggle-floating` keep the switch and the preview on the window. HIDDEN: after `pin` or `unpin` the switch goes on and previews the next window offered, since the transfer drops a window no shown cell holds (FORGET-OCCURRENCES) before the second call shows the tier; a commit then raises that other window. After `toggle-floating` the switch ends and the keyboard is on the last focused window. Design section 3 rules on the setter's own write, and section 4 gives `pin`, `unpin` no preview rule, so it names none of these. The primary seat reaches it from the control socket only, as the switcher's keymap eats other keys; a second seat's preview is reached by the first seat's key."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "No test that a refused move shows nothing when the current context floats the window already"
+detail = "From the review and control 08: MOVE-WINDOW revealing after a refusal passed every test."
+disposition = "fix-now"
+response = "A row in a-move-into-view-shows-the-floats; control 08 fails there."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A row in a-move-into-view-shows-the-floats; control 08 fails there."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "TRANSFER-WINDOW could lose WITH-OVERLAY-FOCUS and no test would fail"
+detail = "From the review and control 22: where the base already tiles the window, the move takes no focus and the keyboard falls back."
+disposition = "fix-now"
+response = "transferring-a-window-out-of-an-overlay-takes-the-keyboard-along now has the base tile the window too; control 22 fails there."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "transferring-a-window-out-of-an-overlay-takes-the-keyboard-along now has the base tile the window too; control 22 fails there."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "RAISE-OR-RUN is not tested for a window in a hidden tier"
+detail = "From the oracle."
+disposition = "fix-now"
+response = "raise-or-run-brings-back-a-window-in-a-hidden-tier, for a pin and a float."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "raise-or-run-brings-back-a-window-in-a-hidden-tier, for a pin and a float."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "A move elsewhere was tested with both flags hidden only"
+detail = "From the oracle: a write that hides would pass."
+disposition = "fix-now"
+response = "a-move-elsewhere-leaves-that-contexts-flag runs with each flag hidden in turn."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "a-move-elsewhere-leaves-that-contexts-flag runs with each flag hidden in turn."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "Two docstrings leave out a case"
+detail = "From the review: focus-window also refuses a tile of the pinned context; placed-window-wm runs :PIN and :PINNED-TILE together."
+disposition = "fix-now"
+response = "Both reworded."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Both reworded."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "SEND-TO-PAD refuses in other words, and checks the name first"
+detail = "From the review: a window closed before the reap 'cannot be sent now', not 'cannot go into a pad now', since pin-window shares the check; with a bad name too, the name is refused first."
+disposition = "tolerated"
+response = "Either way nothing changes and one refusal is given. No test or document quotes the words."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Either way nothing changes and one refusal is given. No test or document quotes the words."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "CHECK-SENDABLE runs twice in a pad send, and resembles CHECK-ATTACHABLE"
+detail = "From the review."
+disposition = "tolerated"
+response = "send-to-pad must ask before it makes a pad, and send-to-overlay must be safe for pin-window alone. The cost is one plan on a key press. CHECK-ATTACHABLE is not exported and says nothing of a window no cell shows."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "send-to-pad must ask before it makes a pad, and send-to-overlay must be safe for pin-window alone. The cost is one plan on a key press. CHECK-ATTACHABLE is not exported and says nothing of a window no cell shows."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "SEND-TO-OVERLAY with a NIL overlay floats the tile, then signals"
+detail = "From the review."
+disposition = "tolerated"
+response = "Its docstring takes the pinned context or a pad. Both callers pass one; NIL is CHECK-SENDABLE's alone."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Its docstring takes the pinned context or a pad. Both callers pass one; NIL is CHECK-SENDABLE's alone."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "TOGGLE-FLOATING could reveal one window of a run only"
+detail = "Control 07, which passed."
+disposition = "tolerated"
+response = "Equivalent: the flag is the context's, and a toggle leaves every window of the run a float or every one a tile. The design asks for each."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Equivalent: the flag is the context's, and a toggle leaves every window of the run a float or every one a tile. The design asks for each."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

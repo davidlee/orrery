@@ -1,0 +1,139 @@
+id    = 219
+slug  = "sl-035-phase-06-river-the-closing-runs-chr-042s-steps"
+title = "SL-035 PHASE-06: river, the closing runs, CHR-042's steps"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The headless test, CHR-042 with its script, VH-1 and the reconcile list, by one pi judgement run against the code and the design; two controls of the test in copies of the tree; the script on a synthetic format 5 file that the old decoder accepts, with six refusals."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-035"
+phase = "PHASE-06"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "CHR-042's way back names a backup that a refusal never made"
+detail = "The script copied the old file only after every check, so after most refusals FILE.format-5 did not exist, and the next save of the new orrery lost the arrangement."
+disposition = "fix-now"
+response = "The copy is now made as soon as the file is read as format 5; run on a synthetic file that the decoder refuses, the copy is there and equal. The steps also say where else to look."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The copy is now made as soon as the file is read as format 5; run on a synthetic file that the decoder refuses, the copy is there and equal. The steps also say where else to look."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "VH-1's table names keys that focus, not drag"
+detail = "Super+left and Super+right read as the arrow keys; the drags are on the mouse buttons."
+disposition = "fix-now"
+response = "The rows name the mouse buttons."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The rows name the mouse buttons."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "CHR-042 says the rewrite always comes before the new orrery reads the file"
+detail = "Nothing enforces it: the new orrery loads about a second after the old one exits."
+disposition = "fix-now"
+response = "The step now says that it should, and that step 5 is the check. A way to enforce it would be a change to the user's session loop."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The step now says that it should, and that step 5 is the check. A way to enforce it would be a change to the user's session loop."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "VH-1's row on a focused float says nothing of showing it again"
+detail = "From the review."
+disposition = "fix-now"
+response = "Added: the float has the keyboard back, if nothing was focused meanwhile."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Added: the float has the keyboard back, if nothing was focused meanwhile."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "docs/session.md: a new orrery starts within a second, and the first start after the update is a fresh one"
+detail = "From the review."
+disposition = "tolerated"
+response = "The first is older than the slice and loose, not misleading. The second is true of every reader who does not run CHR-042, which is one user's chore."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The first is older than the slice and loose, not misleading. The second is true of every reader who does not run CHR-042, which is one user's chore."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

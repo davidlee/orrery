@@ -301,3 +301,7 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
   aligned); Codex two turns, pi $0.38 in two runs, one Opus sub-orchestrator.
 - PHASE-04: `e2c057c0`; gate 19008, integration 1203; oracle no clause unmet; RV-217 six nits (one fixed, five tolerated); 13 controls, in
   copies of the tree; pi $0.27 in three runs, no Claude worker.
+- PHASE-05: `952e3cbe`; gate 19422, integration 1203; RV-218 ten findings (five fixed, four tolerated, F-1 open for the user); 23 controls,
+  one equivalent; pi $0.53 in four runs (one spent at the context cap), no Claude worker.
+- PHASE-06: `c7ef5cfc`; gate 19422, integration 1213, perturb `all: pass`; RV-219 five findings (four fixed, one tolerated); two controls;
+  pi $0.16 in one run. EX-3, EX-4 and VH-1 are open, so the phase stays `in_progress`.
