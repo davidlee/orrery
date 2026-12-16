@@ -132,29 +132,33 @@ starter's. What FUNCTION signals is FUNCTION's to handle."
 ;;; stopped dispatching and torn down. The river handlers read *WM*, so only
 ;;; the WM thread's last step, or a stop that has joined it, clears it.
 
+(defun tear-down (wm)
+  "Release WM's connection once nothing dispatches it, and clear *WM* unless
+another WM has taken its place. No other thread sends once the gate is closed."
+  (close-gate (wm-gate wm))
+  ;; The chrome before the globals it was made from; the disconnect and
+  ;; clearing *WM* even when a release fails.
+  (unwind-protect
+       (progn (destroy-all-chrome wm)
+              (mapc #'release-global (remove nil (list (wm-viewporter wm)
+                                                       (wm-single-pixel-buffers wm)
+                                                       (wm-compositor wm) (wm-shm wm)
+                                                       (wm-layer-shell wm)
+                                                       (wm-workspace-manager wm)
+                                                       (wm-xkb-bindings wm)
+                                                       (wm-manager wm)))))
+    (wl-display-disconnect (wm-display wm))
+    (sb-ext:compare-and-swap (symbol-value '*wm*) wm nil)))
+
 (defun run (wm)
-  "The WM thread: dispatch events until river finishes with us, then release
-the connection, and clear *WM* unless another WM has taken its place. Errors
-in event handlers are skipped when *SKIP-WM-ERRORS*."
+  "The WM thread: dispatch events until river finishes with us, then tear down.
+Errors in event handlers are skipped when *SKIP-WM-ERRORS*."
   (call-with-wm-errors-skipped
    (lambda ()
      (unwind-protect
           (loop until (wm-finished-p wm)
                 do (wl-display-dispatch (wm-display wm)))
-       (close-gate (wm-gate wm))
-       ;; The chrome before the globals it was made from; the disconnect and
-       ;; clearing *WM* even when a release fails.
-       (unwind-protect
-            (progn (destroy-all-chrome wm)
-                   (mapc #'release-global (remove nil (list (wm-viewporter wm)
-                                                            (wm-single-pixel-buffers wm)
-                                                            (wm-compositor wm) (wm-shm wm)
-                                                            (wm-layer-shell wm)
-                                                            (wm-workspace-manager wm)
-                                                            (wm-xkb-bindings wm)
-                                                            (wm-manager wm)))))
-         (wl-display-disconnect (wm-display wm))
-         (sb-ext:compare-and-swap (symbol-value '*wm*) wm nil))))))
+       (tear-down wm)))))
 
 (defun start (&key (display (uiop:getenv "WAYLAND_DISPLAY"))
                 restore hold subscribers on-restore-failed)
