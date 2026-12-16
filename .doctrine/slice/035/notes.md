@@ -121,7 +121,8 @@ disposed, and nobody has checked the repairs.
 Not yet confirmed by the user:
 
 - F-5: showing pins moves the keyboard off a focused window that is also pinned.
-- F-1: focusing a float during a tile drag no longer ends the drag.
+- F-1's drag rule: settled, see below. New with it: showing or hiding pins ends a
+  tile drag when a pin is also a tile there.
 - From the draft: `unpin` takes the keyboard with the window, unlike the config's;
   carrying a float into a context shows that context's floats;
   `toggle-pinned-focus` does nothing while pins are hidden.
@@ -130,33 +131,39 @@ The pi passes can be continued by session: code `02d35a97f1fda6409ce0cee500c8e61
 gaps `eb56348bd1aa6eb890f80db0723e505d`. The user was offered a Codex review
 (`gpt-6.2-sol`) and asked for pi first; Codex is neither agreed nor refused.
 
-## RV-206: repairs checked (2026-12-16)
+## RV-206: repairs checked and repaired again (2026-12-16)
 
-Three pi runs read the repaired design (run revision 40) against the code; the
-main points were then checked by hand. No code was run. The design is not yet
-changed and nothing is disposed. "Hold up" was about the agent's context size,
-not the design.
+pi checked the first repairs and found F-1 and F-4 to F-8 only partly done. The
+design was repaired a second time, at run revisions 41 to 44, and both pi
+sessions rechecked that. They agree on every finding except F-1, where three
+points were answered as below; that last wording has not been rechecked. No code
+was run. Nothing is disposed on the ledger.
 
-| Finding | Repair |
-|---|---|
-| F-2, F-3, F-10, F-11 | Hold. F-3's rejection is confirmed in `arrange` and `show-zoom`. |
-| F-1 | Partial. Hiding own floats is fixed. Two gaps: a resize goes on when a fullscreen float is focused, under a zoom that hides the tiles (QUE-009); and a window both pinned and tiled in the context re-enters the tiles' history when pins hide, which ends the drag. |
-| F-5 | Partial. "Hide any other tier: stays" is false when a window is both pinned and tiled: show pins moves the keyboard off it, hide pins gives it back. "Or none" is missing from the show-pins row, and `enter-context` skips a seat whose keyboard is in an overlay. |
-| F-4 | Partial. Missing: answers of the tier commands, of `unpin`, and of `reveal-window` when nothing is hidden; `unpin` on a window that is not pinned. |
-| F-6 | Partial. The export `wm-rendered-cells` must become `wm-rendered-layers`. |
-| F-7 | Partial. `t/events.lisp` and `t/restart-headless.lisp` use the context fixtures and are not listed. |
-| F-8 | Partial. No test for a preview ended by showing a tier, for returning to a context whose last focus is a hidden float, or for the flag of an empty tier. |
-| F-9 | Holds for what was raised; add IMP-019's cleanup, and SPEC-003's text on `wm-rendered-cells`. |
+"Hold up" was about the agent's context size, not the design.
 
-Sessions: gaps as above; code (fresh) `65050e1bed63e310e366b2397b8fc9a4`. The old
-code session is over its context ceiling; it answers only if told to use no tools.
+User's ruling on F-1 (2026-12-16): a tile drag goes on when an ordinary float is
+focused, and ends when that float is fullscreen or maximised. QUE-009's answer
+for a tile whose client asks for a zoom is kept.
+
+Answers to the recheck:
+
+- "A hide and a drag step in one batch end the drag on a stale zoom": wrong. The
+  drag would have ended when the zoom was first arranged.
+- "A swap drops under a float zoomed in the same batch": true and accepted. It
+  acts on the tiles the user saw. The design says so.
+- Which pinned tile ends a drag when pins show or hide: the wording was too
+  narrow, and is corrected.
+
+F-3 stays rejected: confirmed in `arrange` and `show-zoom`.
+
+Sessions: gaps as above; code `65050e1bed63e310e366b2397b8fc9a4`.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · design, reviewing (run revision 40) · e63c27cd plus the commit that carries this
+fresh-as-of: 2026-12-16 · design, reviewing (run revision 44) · the commit that carries this
 
 ### Produced
-- SL-035 — design drafted and once repaired; ordered after SL-034.
+- SL-035 — design drafted and twice repaired; ordered after SL-034.
 - DEC-315, DEC-317 to DEC-322 — the inquiry's answers, all accepted.
 - RV-206 — the design review, 11 findings, awaiting answers.
 - IMP-155 — started; this slice completes it. IMP-019 — gained a third trigger.
@@ -165,5 +172,5 @@ fresh-as-of: 2026-12-16 · design, reviewing (run revision 40) · e63c27cd plus 
 - DEC-321, RV-206 F-1 — a tile drag depends on the focus history, floats included.
 
 ### Open
-- RV-206 — every finding to dispose, and the repairs to verify.
+- RV-206 — every finding to dispose.
 - A chore for the live restart file, format 5 to 6, is not yet created (CHR-041 precedent).
