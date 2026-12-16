@@ -323,29 +323,29 @@ refusal leaves no unnamed pad behind."
           pad))))
 
 ;;; Every pad operation is a departure (DEC-284): what follows is the one place
-;;; that settles seats after one. A seat whose focus left what the display draws
-;;; drops its stored pointer, and a preview of a window the operation moved or
-;;; hid is discarded. The writers below run their writes inside
-;;; WITH-PAD-DEPARTURES, and MOVE-TO-CONTEXT runs it for a pad at either end.
+;;; that settles seats after a write to what the display shows. A seat whose
+;;; focus left what the display draws drops its stored pointer, and a preview of
+;;; a window the write moved or hid is discarded. The writers below run inside
+;;; WITH-DEPARTURES, and MOVE-TO-CONTEXT runs it for a pad at either end.
 ;;; LEAVE-MODE is defined in mode.lisp, after this file; declaring it here keeps
 ;;; the calls below free of undefined-function warnings.
 (declaim (ftype (function (t &key (:commit t)) t) leave-mode))
 
-(defmacro with-pad-departures ((wm) &body body)
-  "Run BODY, a pad operation that writes WM's display, then settle every live
+(defmacro with-departures ((wm) &body body)
+  "Run BODY, a write to what WM's display shows, then settle every live
 seat against the stack BODY left (DEC-284). Each seat's pending candidate, its
 window and the cell that window resolves to, is captured before BODY and
 compared after it."
   (let ((w (gensym "WM"))
         (captured (gensym "CAPTURED")))
     `(let* ((,w ,wm)
-            (,captured (capture-pad-departures ,w)))
+            (,captured (capture-departures ,w)))
        (multiple-value-prog1 (progn ,@body)
-         (settle-pad-departures ,w ,captured)))))
+         (settle-departures ,w ,captured)))))
 
-(defun capture-pad-departures (wm)
-  "What every live seat of WM previews now, for SETTLE-PAD-DEPARTURES to compare
-with what it previews once a pad operation has written the display: an alist of
+(defun capture-departures (wm)
+  "What every live seat of WM previews now, for SETTLE-DEPARTURES to compare
+with what it previews once the display has been written: an alist of
 \(SEAT WINDOW CELL), WINDOW being the one its switch's candidate names and CELL
 the cell WM shows that window in, NIL when it shows it in none. A seat with no
 pending switch captures nothing (DEC-284)."
@@ -357,8 +357,8 @@ pending switch captures nothing (DEC-284)."
                         (list window
                               (occurrence-cell (pending-candidate seat wm))))))
 
-(defun pad-departed-cell-p (wm seat cell)
-  "True when SEAT's stored pointer to CELL must go after a pad operation
+(defun departed-cell-p (wm seat cell)
+  "True when SEAT's stored pointer to CELL must go after a write to the display
 \(DEC-284): WM no longer shows CELL, or CELL is an overlay cell owning none of
 the windows SEAT's stored history remembers focusing there. Membership only,
 read against no plan, so a fullscreen window drawn over an overlay leaves the
@@ -369,16 +369,16 @@ pointer; the history is kept."
                               (owned-windows wm cell)
                               :test #'eq)))))
 
-(defun settle-pad-departures (wm captured)
-  "Settle every live seat of WM against the display a pad operation left
-\(DEC-284). Each seat drops its stored pointer when PAD-DEPARTED-CELL-P holds of
+(defun settle-departures (wm captured)
+  "Settle every live seat of WM against the display a write left
+\(DEC-284). Each seat drops its stored pointer when DEPARTED-CELL-P holds of
 the cell it names: the pointer rule. A seat in CAPTURED, the alist
-CAPTURE-PAD-DEPARTURES returned, also ends its gesture uncommitted when the
+CAPTURE-DEPARTURES returned, also ends its gesture uncommitted when the
 switch is gone, previews another window than the captured one, or the captured
 window resolves to another cell or to none: the preview rule. A preview whose
 window survives where it was is kept. Returns NIL."
   (dolist (seat (live-seats wm))
-    (forget-active-cell seat (lambda (cell) (pad-departed-cell-p wm seat cell)))
+    (forget-active-cell seat (lambda (cell) (departed-cell-p wm seat cell)))
     (let ((preview (cdr (assoc seat captured))))
       (when preview
         (destructuring-bind (window cell) preview
@@ -423,14 +423,14 @@ is only previewed."
 
 (defun summon-pad (pad seat &optional (wm *wm*))
   "Make PAD, a :PAD member of WM's overlays, WM's current pad and show it, and
-return PAD, running the pad departures over the display the summon leaves
+return PAD, running the departures over the display the summon leaves
 \(design § Focus, DEC-284). After them, focus PAD's window for SEAT, one request
 for that seat only, and record the seat and where its keyboard then is in
 WM-PAD-SUMMONER (DEC-283). Summoning the pad already shown focuses it again.
 Signals an error, changing nothing, for a context that is not a pad of WM
 \(design § The shown pad)."
   (check-pad-context wm pad)
-  (with-pad-departures (wm)
+  (with-departures (wm)
     (setf (wm-current-pad wm) pad
           (wm-pad-shown-p wm) t))
   (let ((target (and seat (summon-target pad seat wm))))
@@ -446,11 +446,11 @@ Signals an error, changing nothing, for a context that is not a pad of WM
 
 (defun (setf pad-shown-p) (shown-p &optional (wm *wm*))
   "Show WM's current pad when SHOWN-P is true, without a focus request, or hide
-it, keeping it current and clearing WM-PAD-SUMMONER; either way run the pad
+it, keeping it current and clearing WM-PAD-SUMMONER; either way run the
 departures over the display the write leaves (DEC-284, DEC-283). Showing with no
 current pad is refused."
   (if (or (not shown-p) (wm-current-pad wm))
-      (with-pad-departures (wm)
+      (with-departures (wm)
         (unless shown-p
           (setf (wm-pad-summoner wm) nil))
         (setf (wm-pad-shown-p wm) (and shown-p t)))
@@ -462,13 +462,13 @@ reads."
   (and (pad-shown-p wm) (wm-current-pad wm)))
 
 (defun pad-arrival (pad window &optional (wm *wm*))
-  "Settle WINDOW's arrival in PAD as a pad operation (WITH-PAD-DEPARTURES): when
+  "Settle WINDOW's arrival in PAD as a pad operation (WITH-DEPARTURES): when
 PAD is still the shown pad, WM-PAD-SUMMONER's seat is live, and that seat's
 keyboard is still on the window and cell the summon left it on, focus WINDOW
 for that seat; otherwise request nothing. The claim records the launch and the
 focus belongs to the latest summon, so a late window takes no keyboard the user
 has moved or hidden away (design § A pad's claim, DEC-283). Returns NIL."
-  (with-pad-departures (wm)
+  (with-departures (wm)
     (let* ((summoner (wm-pad-summoner wm))
            (seat (first summoner))
            (summoned-window (second summoner))
@@ -785,14 +785,14 @@ Return what it did: :MOVED when WINDOW left SOURCE and arrived in DESTINATION;
 command acting on a pin meets (DEC-266); and NIL when a refusal changed
 nothing (DEC-269). Every outcome is true and only a refusal answers NIL, so a
 caller asking whether the window arrived tests for :MOVED, never for truth. A
-pad at either end makes the move a pad operation: the pad departures settle
+pad at either end makes the move a pad operation: the departures settle
 every seat when it did :MOVED or :DETACHED, while :UNCHANGED and a refusal
 settle nothing (DEC-284)."
   (check-context-member wm destination)
   (check-context-member wm source)
   (let* ((pad-op (or (pad-context-p wm source)
                      (pad-context-p wm destination)))
-         (departures (and pad-op (capture-pad-departures wm)))
+         (departures (and pad-op (capture-departures wm)))
          (result
            ;; DEC-104: attaching to and detaching from one context would remove
            ;; WINDOW.
@@ -830,7 +830,7 @@ settle nothing (DEC-284)."
                     (detach-from-context wm (list window) source)
                     :moved)))))
     (when (and pad-op (member result '(:moved :detached)))
-      (settle-pad-departures wm departures))
+      (settle-departures wm departures))
     result))
 
 (defun move-items-to-context (wm seat items destination source)

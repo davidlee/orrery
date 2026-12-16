@@ -197,7 +197,7 @@
         (is (eq pad (shown-pad wm))
             "shown-pad is not the pad a fullscreen window covers")))))
 
-;;; The pad departures: with-pad-departures (design § Focus)
+;;; The departures: with-departures (design § Focus)
 
 (test with-pad-departures-hiding-a-pad-under-a-seats-focus-clears-the-pointer
   (destructuring-bind (a p) (adopted-windows :a :p)
@@ -436,7 +436,7 @@
       (is (eq '*test-release-keymap* (seat-keymap seat))
           "fixture: the switch is not a mode of the seat")
       (is (not (null (seat-switch seat))) "fixture: no switch is pending")
-      (orrery.wm::with-pad-departures (wm)
+      (orrery.wm::with-departures (wm)
         (setf (orrery.wm::seat-gesture seat) nil))
       (is (null (seat-switch seat)) "fixture: the operation left no switch")
       (is (eq '*root-keymap* (seat-keymap seat))
