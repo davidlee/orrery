@@ -10,6 +10,12 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Design review of SL-036 over all nine sections and the code and river sources they name: two pi reviews, a Codex pass, a pi check of the repairs, and a fresh Codex thread (gpt-6.2-sol, high) that verified the 27 outstanding answers, contested F-32 and F-36 until repaired, and raised F-40. 40 findings, all verified. The last 30 verify turns only record routes; they and this conclusion were recorded by the responder's agent on the user's instruction."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-036"
@@ -22,6 +28,7 @@ title = "A rule's placements must be in child order; master-stack emits the mast
 detail = "§3. The evaluator pairs children and placements by position (src/model/plan.lisp, evaluation loop) and valid-placements-p checks only the length. master-stack appends the master's placement first. With a bar before the master, the master's rect would go to the bar. Found by both pi reviewers."
 disposition = "fix-now"
 response = "Section 3 states that placements are in child order and that master-stack puts each back at its child's position. Section 9 tests it."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -40,14 +47,32 @@ note = """
 Design lines 139 and 190 explicitly put every placement back in child order. The positional pairing at src/model/plan.lisp:713–724 otherwise sends the first placement to the leading bar, and the assertion at design line 557 exercises that case.
 """
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Section 3 states that placements are in child order and that master-stack puts each back at its child's position. Section 9 tests it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Subtracting bars from owner-extent is wrong where the edge moves a ratio or a width"
 detail = "§3. Only a weight split divides the space the bars leave. The master divider moves :ratio and a run-h edge moves :width, both fractions of the whole width (src/model/builtin-rules.lisp, src/model/resize.lisp). With one 50 px bar in 960, a 91 px drag would move a run-h edge 96 px. The design also did not say which bars count in a master-stack column."
 disposition = "fix-now"
 response = "Accepted. Bars are subtracted, and open weights totalled, only under a rule that declares the new :collapses trait. Any other rule keeps the whole content and the whole weight (§3 table)."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -72,6 +97,28 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. Bars are subtracted, and open weights totalled, only under a rule that declares the new :collapses trait. Any other rule keeps the whole content and the whole weight (§3 table)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design §3 lines 233–243 distinguishes weight edges from :ratio and :width, and uses the laid-out side column for weight sharing. src/model/resize.lisp:40–58,70–125,138–155 and src/model/drag.lisp:156–181 confirm the separate fraction consumers. A 91 px run-h drag uses 91/960 even with a 50 px bar."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted. Bars are subtracted, and open weights totalled, only under a rule that declares the new :collapses trait. Any other rule keeps the whole content and the whole weight (§3 table)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-3"
 status = "verified"
@@ -80,6 +127,7 @@ title = "master-stack-beside, master-stack-refit and column-top take the first c
 detail = "§3. src/model/direction.lisp:156,164 and src/model/builtin-rules.lisp:88-92. With bars before the master they act on the wrong child, and for some counts no child position puts an arrival in the left column. The design also said wrongly that with-left-count reads master-columns."
 disposition = "fix-now"
 response = "Section 3 names the readers that change, gives column-top's positions for m bars before the master, and says what happens when the position does not exist (the arrival becomes the master, at the left edge). The with-left-count claim is corrected: its count is right as it stands."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -98,14 +146,32 @@ note = """
 src/model/builtin-rules.lisp:52–92 and src/model/direction.lisp:145–181 confirm the first-child assumptions and the unchanged left-count arithmetic. With an existing master at index m, the new left side can take a newcomer immediately after it iff the post-insert left count exceeds m. On the right, the predecessor index max(left count,m) is in range iff left count < n. Design lines 187–212 state these repairs and the arrival fallback.
 """
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Section 3 names the readers that change, gives column-top's positions for m bars before the master, and says what happens when the position does not exist (the arrival becomes the master, at the left edge). The with-left-count claim is corrected: its count is right as it stands."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The bar of a container with every window minimised has no press region"
 detail = "§4, §5, against DEC-331. bar-press-regions (src/model/chrome.lisp) makes no region when item-active-window is NIL, and the design lets active-leaf answer NIL. The container could not be opened by a press. The second reviewer also asked that caption and press share one meaning of 'open'."
 disposition = "fix-now"
 response = "Accepted. The press on a container's bar focuses an owned window open inside it, or nothing. It no longer falls back to the window the region names (§5). Tested with a pad that shows the window open."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -130,6 +196,28 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. The press on a container's bar focuses an owned window open inside it, or nothing. It no longer falls back to the window the region names (§5). Tested with a pad that shows the window open."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design lines 290–296 make the caption supply a press-region window even when active-leaf is nil, and lines 351–368 restore the container while selecting focus only among its open owned descendants. src/model/chrome.lisp:1015–1038 keeps the subject distinct from the window, and src/wm/seat.lisp:252–285 validates region membership without requiring it to be focusable."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted. The press on a container's bar focuses an owned window open inside it, or nothing. It no longer falls back to the window the region names (§5). Tested with a pad that shows the window open."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-5"
 status = "verified"
@@ -138,6 +226,7 @@ title = "Four readers of the focus history bypass the filter"
 detail = "§2 said the history is filtered at one point. pending-candidate, switch-occurrences, summon-target with front-float, and next-tier-window/cell-window read the stored history (src/wm/seat.lisp, src/wm/context.lisp, src/commands/commands.lisp). arrival-order, also cited, only orders arriving windows and chooses no focus, so it stands."
 disposition = "fix-now"
 response = "Section 2 lists the four readers and the change to each. arrival-order is not changed."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -156,6 +245,23 @@ note = """
 Design lines 90–99 cover the original named bypasses in src/wm/seat.lisp:48–96, src/wm/context.lisp:404–432 and src/model/display.lisp:166–195, including the tier layout fallback as well as history. arrival-order (src/wm/context.lisp:685–693) orders a supplied arrival batch, rather than returning a focus candidate.
 """
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Section 2 lists the four readers and the change to each. arrival-order is not changed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-6"
 status = "verified"
@@ -164,6 +270,7 @@ title = "take-focus is not the only writer of the focus, and a claimed window is
 detail = "§5, §7. enter-context and window-arrived write (setf seat-focus) directly (src/wm/context.lisp). admit-claimed-window has no seat and writes no history, against what §7 said."
 disposition = "fix-now"
 response = "Section 5 names the two writers and why each is safe: one is already filtered, the other remembers a window placed minimised instead of focusing it. Section 7 says that a claimed window gets no history entry."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -182,6 +289,23 @@ note = """
 Design lines 320–324 and 460–462 account for the direct writes at src/wm/context.lisp:599–613,674–683. Ordinary early-minimised adoption can use the existing non-focusing remember path; src/wm/claims.lisp:129–137 has neither a seat nor a history write, which the repaired text preserves.
 """
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Section 5 names the two writers and why each is safe: one is already filtered, the other remembers a window placed minimised instead of focusing it. Section 7 says that a claimed window gets no history entry."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-7"
 status = "verified"
@@ -190,6 +314,7 @@ title = "No path for the stacking order or the bar's orientation; two files miss
 detail = "§4, §9. plan-inputs answers four values, read positionally by evaluate-cell and replan in src/wm/cell.lisp. paint is called from src/wm/chrome.lisp:107. Neither file was listed."
 disposition = "fix-now"
 response = "Section 4 carries stacking as a fifth value of plan-inputs through evaluate-cell and replan to show-floating, and passes the orientation to paint. Both files are in section 9 and in the selectors."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -208,6 +333,23 @@ note = """
 Design lines 251–253 and 291–297 route orientation to the actual paint call at src/wm/chrome.lisp:107 and pass stacking through the src/wm/wm.lisp:580–587 plan inputs and src/wm/cell.lisp:246–294 evaluate/replan path. Both formerly missing files are listed in the code impact (lines 537–539).
 """
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Section 4 carries stacking as a fifth value of plan-inputs through evaluate-cell and replan to show-floating, and passes the orientation to paint. Both files are in section 9 and in the selectors."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-8"
 status = "verified"
@@ -216,6 +358,7 @@ title = "The time during which presses are ignored counts from the wrong event"
 detail = "§6. A float restores on release. After a press held for longer than 220 ms, an interval counted from the press has already ended when the window is restored. The reviewer also asked for the button to be compared; river's shell_surface_interaction carries none, so that part does not apply."
 disposition = "fix-now"
 response = "The interval counts from the event that restored, and the release time is read as it arrives. This also removes the rule for a pair whose first press was on a minimised window."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -234,14 +377,32 @@ note = """
 Design lines 410–414,444–446 start the interval on the restoring tile press or float release. In the original long-hold case, press t=0 and release t=400 yields a deadline at 620, so t=401 is ignored. src/river/river.lisp:191,207 separates shell-surface interaction and op-release, and the former receives no button argument.
 """
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "The interval counts from the event that restored, and the release time is read as it arrives. This also removes the rule for a pair whose first press was on a minimised window."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Hidden layers are not considered, and restore-last can repeat one window for ever"
 detail = "§2, §7. SL-035 hides floats and pins, and the design said nothing of a minimised float in a hidden layer. Found while checking this: when the pins or a shown pad also hold the window, focus-window focuses it there and leaves the mark in the current context, so restore-last picks it again each time."
 disposition = "fix-now"
 response = "Accepted. restore-last restores the current context's occurrence only, reveals its floats, then uses user-focus, which never restores. A covering occurrence that is also minimised keeps its mark (§7)."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -265,6 +426,28 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Accepted. restore-last restores the current context's occurrence only, reveals its floats, then uses user-focus, which never restores. A covering occurrence that is also minimised keeps its mark (§7)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design §§5,7 lines 340–342,364,505 restore the selected current-context occurrence directly, reveal its float layer, and then focus the presented occurrence only if eligible. src/wm/context.lisp:498–505 and src/wm/seat.lisp:213–232 confirm the reveal and presented-focus seams. Clearing the current-context suppression removes the candidate even when a higher occurrence takes or refuses focus."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted. restore-last restores the current context's occurrence only, reveals its floats, then uses user-focus, which never restores. A covering occurrence that is also minimised keeps its mark (§7)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
 
 [[finding]]
 id = "F-10"
@@ -300,6 +483,7 @@ title = "What the design said of SL-037 is out of date"
 detail = "§3, §6. SL-037's locked design relies on grab-site focusing even when no drag follows, and does not change run-h. The design moved the focusing out of grab-site."
 disposition = "fix-now"
 response = "grab-site no longer changes: take-focus refuses a suppressed window, which is all the shaded bar needs. Section 3 says what SL-037 does and expects it to land first."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -317,6 +501,23 @@ role = "raiser"
 note = """
 Design lines 233–235,443 preserve grab-site's focus-before-start role (src/wm/drag.lisp:114–145), as required by locked SL-037 design lines 222–236, and place width accounting in SL-036. SL-037's frame-plan rule translates tiled bars by the subject's layer (lines 102–107), independent of orientation.
 """
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "grab-site no longer changes: take-focus refuses a suppressed window, which is all the shaded bar needs. Section 3 says what SL-037 does and expects it to land first."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
 
 [[finding]]
 id = "F-12"
@@ -424,7 +625,7 @@ Design lines 416–436 already scope the diagram to the float release path. Its 
 
 [[finding]]
 id = "F-16"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A held bar release can act after its occurrence has closed or changed shade"
 detail = """
@@ -433,6 +634,7 @@ Suggested repair: define a release-time validity contract and cancellation on in
 """
 disposition = "fix-now"
 response = "Accepted. A hold is lost when its window closes or changes shade before the release, and the release checks this itself. A drag already begun goes on if only the mark changed (§6, §9)."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -444,9 +646,31 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. A hold is lost when its window closes or changes shade before the release, and the release checks this itself. A drag already begun goes on if only the mark changed (§6, §9)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design lines 448,458,609 cancel a held gesture after close or shade invalidation and explicitly check again on release before applying a click. That closes the same-drain ordering at src/river/river.lisp:63,207–210, src/wm/wm.lisp:375–393 and src/wm/drag.lisp:196–221. A committed move has a separate shade-change policy."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted. A hold is lost when its window closes or changes shade before the release, and the release checks this itself. A drag already begun goes on if only the mark changed (§6, §9)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-17"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Overlay departure keeps a seat attached using only suppressed history"
 detail = """
@@ -455,6 +679,7 @@ Suggested repair: make overlay departure/active-cell retention use the eligible 
 """
 disposition = "fix-now"
 response = "Accepted. departed-cell-p counts open windows only, and minimising the last one in a pad or the pins makes the seat forget the cell (§2, §5)."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -466,9 +691,31 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. departed-cell-p counts open windows only, and minimising the last one in a pad or the pins makes the seat forget the cell (§2, §5)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design lines 98 and 340 require both the departed-cell eligibility check and immediate active-cell removal after minimising the last eligible overlay focus. This closes the stale pin pointer at src/wm/context.lisp:370–391 and src/wm/seat.lisp:166–191."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted. departed-cell-p counts open windows only, and minimising the last one in a pad or the pins makes the seat forget the cell (§2, §5)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-18"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The strip cap can leave every minimised child without a pressable bar"
 detail = """
@@ -477,6 +724,7 @@ Suggested repair: define constrained geometry and interaction when inset or pixe
 """
 disposition = "fix-now"
 response = "Policy stated (§3): bar-height 0 gives no bar and takes no space; a slot smaller than its insets draws no bar, as for any tile today. Commands still reach the window. Invariant 3 is limited to the bars shown. No minimum size is enforced: it would push open windows below their share."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -488,9 +736,31 @@ role = "responder"
 disposition = "fix-now"
 response = "Policy stated (§3): bar-height 0 gives no bar and takes no space; a slot smaller than its insets draws no bar, as for any tile today. Commands still reach the window. Invariant 3 is limited to the bars shown. No minimum size is enforced: it would push open windows below their share."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design lines 114,123–140 explicitly allow no handle when bar height is zero or the cap leaves no inset area, retaining command access. This matches the inset and area checks at src/model/plan.lisp:338–346 and src/model/chrome.lisp:1026–1053."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Policy stated (§3): bar-height 0 gives no bar and takes no space; a slot smaller than its insets draws no bar, as for any tile today. Commands still reach the window. Invariant 3 is limited to the bars shown. No minimum size is enforced: it would push open windows below their share."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-19"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Next and previous can stop on a minimised neighbour instead of skipping it"
 detail = """
@@ -499,6 +769,7 @@ Suggested repair: apply occurrence eligibility to the layer order before selecti
 """
 disposition = "fix-now"
 response = "Accepted. focus-in-layer-order leaves out suppressed windows before it takes the neighbour (§5, §9)."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -510,9 +781,31 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. focus-in-layer-order leaves out suppressed windows before it takes the neighbour (§5, §9)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design line 393 filters suppression before choosing a neighbour, at the current layer-order lookup in src/commands/commands.lisp:131–143. Both directions skip the intervening minimised occurrence."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted. focus-in-layer-order leaves out suppressed windows before it takes the neighbour (§5, §9)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-20"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "An unmarked group with no eligible descendant can displace open tab content"
 detail = """
@@ -521,6 +814,7 @@ Suggested repair: make fallback eligibility derive from open descendants, and sp
 """
 disposition = "fix-now"
 response = "Accepted. The fallback is the first child with an open window in it, then the first unmarked child, then none (§2). suppressed-p on the placement already says when an ancestor is minimised."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -532,9 +826,31 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. The fallback is the first child with an open window in it, then the first unmarked child, then none (§2). suppressed-p on the placement already says when an ancestor is minimised."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design lines 102–105 prefer an unmarked child with an open descendant before considering an unmarked empty-of-open-windows group. With G containing only suppressed X and open sibling W, W wins the history-free choice used by src/model/builtin-rules.lisp:232–245. Lines 317–325 define suppression from the ancestor path, independently of the visibility propagated at src/model/plan.lisp:674–748."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted. The fallback is the first child with an open window in it, then the first unmarked child, then none (§2). suppressed-p on the placement already says when an ancestor is minimised."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-21"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The specified drop path cannot target a minimised tile or container"
 detail = """
@@ -543,6 +859,7 @@ Suggested repair: supply eligible displayed strip targets with their real item i
 """
 disposition = "fix-now"
 response = "Observation accepted, other repair taken. The promise of drops on bars is withdrawn: a drop does not land on a bar, as today it does not land on a folded strip (§3). Movement onto minimised windows is IMP-166's."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -554,9 +871,31 @@ role = "responder"
 disposition = "fix-now"
 response = "Observation accepted, other repair taken. The promise of drops on bars is withdrawn: a drop does not land on a bar, as today it does not land on a folded strip (§3). Movement onto minimised windows is IMP-166's."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design line 247 explicitly limits bar swaps to the commands and retains the existing visible-tile drag/drop target. src/model/drag.lisp:84–107 and src/model/plan.lisp:1167–1187 therefore need no minimised strip target or container representative for a drop."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Observation accepted, other repair taken. The promise of drops on bars is withdrawn: a drop does not land on a bar, as today it does not land on a folded strip (§3). Movement onto minimised windows is IMP-166's."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-22"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A shaded float bar drawn over a maximised tile cannot restore on release"
 detail = """
@@ -565,6 +904,7 @@ Suggested repair: decide how a valid float bar click gets its release while drag
 """
 disposition = "fix-now"
 response = "Accepted. Where grab-site starts no drag, a float's bar acts on the press, as a tile's does (§6, §9). The rule against dragging under a zoom is unchanged."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -576,9 +916,31 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. Where grab-site starts no drag, a float's bar acts on the press, as a tile's does (§6, §9). The rule against dragging under a zoom is unchanged."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design lines 440–459,609 specify press-time activation when there is no pointer operation. Under a maximised tile the guard at src/wm/drag.lisp:69–82 prevents starting the operation at 135–145, so a valid shaded bar restores without waiting for a release River will not send."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted. Where grab-site starts no drag, a float's bar acts on the press, as a tile's does (§6, §9). The rule against dragging under a zoom is unchanged."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-23"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Master-stack's rebuild leaves the masterless case undefined and loses latent order on a double mirror"
 detail = """
@@ -587,6 +949,7 @@ Suggested repair: give the no-master case an explicit edit contract, and decide 
 """
 disposition = "fix-now"
 response = "With no master, the step, edge-move and mirror handlers change nothing (§3). The change of latent order on a double mirror is real and is now stated and accepted: child order says both who is master and who stands where, and the visible layout is kept."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -598,9 +961,31 @@ role = "responder"
 disposition = "fix-now"
 response = "With no master, the step, edge-move and mirror handlers change nothing (§3). The change of latent order on a double mirror is real and is now stated and accepted: child order says both who is master and who stands where, and the visible layout is kept."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design lines 190–212 give a no-op contract to masterless step, edge and mirror handlers, covering the nil master rebuild in src/model/direction.lisp:183–199. The prior double-mirror example still changes latent order by the stated insertion rule, and the design explicitly accepts that tradeoff."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "With no master, the step, edge-move and mirror handlers change nothing (§3). The change of latent order on a double mirror is real and is now stated and accepted: child order says both who is master and who stands where, and the visible layout is kept."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-24"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Run-h's camera and placement read different parameters for shelved widths"
 detail = """
@@ -609,6 +994,7 @@ Suggested repair: use precisely the same effective parameters and canvas-width c
 """
 disposition = "fix-now"
 response = "Accepted. show-camera gives run-extent the parameters the rule was called with (§3, §9)."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -620,9 +1006,31 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. show-camera gives run-extent the parameters the rule was called with (§3, §9)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design lines 152,251 give the camera the same effective rule parameters as placement, replacing raw params at src/model/plan.lisp:842–854 with the merged params from 471–496. run-h is root-only with no child-insets trait (src/model/builtin-rules.lisp:404–406), so its canvas and the camera use the same padded viewport."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted. show-camera gives run-extent the parameters the rule was called with (§3, §9)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-25"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Parking a new River window before its first proposal also defers initialisation and close"
 detail = """
@@ -631,6 +1039,7 @@ Suggested repair: decide explicitly how this deferred-init state interacts with 
 """
 disposition = "fix-now"
 response = "Confirmed in River's Window.zig. A window never proposed a size is proposed 0 x 0 once, even when suppressed; the protocol lets the client choose its size. It is started, can be closed, and stays hidden (§4). This is an exception to DEC-326, and the user is asked to accept it before the lock. A river test covers it."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -642,9 +1051,31 @@ role = "responder"
 disposition = "fix-now"
 response = "Confirmed in River's Window.zig. A window never proposed a size is proposed 0 x 0 once, even when suppressed; the protocol lets the client choose its size. It is started, can be closed, and stays hidden (§4). This is an exception to DEC-326, and the user is asked to accept it before the lock. A river test covers it."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design lines 315–329 and 617–624 specify one 0 × 0 bootstrap and a headless initialise-and-close check. River Window.zig:793–817,846–869 shows a supplied dimensions request passes the readiness gate and enables close and configure; river-window-management-v1.xml:444–450 explicitly accepts zero."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Confirmed in River's Window.zig. A window never proposed a size is proposed 0 x 0 once, even when suppressed; the protocol lets the client choose its size. It is started, can be closed, and stays hidden (§4). This is an exception to DEC-326, and the user is asked to accept it before the lock. A river test covers it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-26"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Floating a selected run can silently unpark the descendants of a minimised group"
 detail = """
@@ -653,6 +1084,7 @@ Suggested repair: define the treatment of ancestor-suppressed members and the un
 """
 disposition = "fix-now"
 response = "Accepted. toggle-floating-in-context leaves minimised members in the tiles, so no group is emptied into view and no bar's size is stored as a box (§7, §9)."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -664,9 +1096,31 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. toggle-floating-in-context leaves minimised members in the tiles, so no group is emptied into view and no bar's size is stored as a box (§7, §9)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design line 509 filters suppressed members at toggle-floating-in-context, before lift-boxes and float-window at src/wm/context.lisp:721–764. In the worked run the open A floats; X under parked G never loses its ancestor and no collapsed slot becomes a floating box."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted. toggle-floating-in-context leaves minimised members in the tiles, so no group is emptied into view and no bar's size is stored as a box (§7, §9)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-27"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The generic fallback mistakes custom rule hiding for a collapse decision"
 detail = """
@@ -675,6 +1129,7 @@ Suggested repair: preserve the agreed explicit rule ownership contract or obtain
 """
 disposition = "fix-now"
 response = "Accepted. The trait DEC-316 asks for is back, as :collapses. Under a rule without it, a minimised child always gets a bar in its slot, even one the rule had hidden (§3, §9)."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -686,9 +1141,31 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. The trait DEC-316 asks for is back, as :collapses. Under a rule without it, a minimised child always gets a bar in its slot, even one the rule had hidden (§3, §9)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design lines 142–159 select the generic fold by absence of :collapses even for a hidden placement. The existing placement visibility flag is independent of the request at src/model/rule.lisp:35–45. A custom overlay-like rule now gets its generic bar."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted. The trait DEC-316 asks for is back, as :collapses. Under a rule without it, a minimised child always gets a bar in its slot, even one the rule had hidden (§3, §9)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-28"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Starting a shaded drag can change keyboard focus by cancelling an MRU preview"
 detail = """
@@ -697,6 +1174,7 @@ Suggested repair: leave the ordinary grab-site path used by SL-037 intact, but g
 """
 disposition = "fix-now"
 response = "Accepted. user-focus checks for a suppressed window before it ends a pending switch, so grab-site stays as it is (§5, §6, §9)."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -708,9 +1186,31 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. user-focus checks for a suppressed window before it ends a pending switch, so grab-site stays as it is (§5, §6, §9)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design lines 342,466 require user-focus to reject suppression before ending the pending gesture. This moves the check ahead of the side effect in src/wm/seat.lisp:226–238, reached by the existing grab-site at src/wm/drag.lisp:130–145."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted. user-focus checks for a suppressed window before it ends a pending switch, so grab-site stays as it is (§5, §6, §9)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-29"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "River's sampled motion cannot guarantee the specified drag threshold"
 detail = """
@@ -719,6 +1219,7 @@ Suggested repair: define the threshold on observed samples and obtain assent to 
 """
 disposition = "fix-now"
 response = "Accepted as a limit and stated (§6): a move out and back between two of River's reports is not seen and counts as a click. Reports come once per manage sequence, so the gesture would have to fit between two of them."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -730,9 +1231,31 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted as a limit and stated (§6): a move out and back between two of River's reports is not seen and counts as a click. Reports come once per manage sequence, so the gesture would have to fit between two of them."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design lines 457 and 465 explicitly make commitment sticky after a reported threshold crossing and allow unsampled out-and-back to count as a click. River Seat.zig:898–907 sends one total displacement before release, and Cursor.zig:402,558–562 schedules the reports."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted as a limit and stated (§6): a move out and back between two of River's reports is not seen and counts as a click. Reports come once per manage sequence, so the gesture would have to fit between two of them."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-30"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A closed parked window can veto detaching the remaining live group"
 detail = """
@@ -741,6 +1264,7 @@ Suggested repair: collect the live attachable suppressed members at the command 
 """
 disposition = "fix-now"
 response = "Accepted. detach-minimised leaves out windows that are not attachable (§7, §9)."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -752,9 +1276,31 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. detach-minimised leaves out windows that are not attachable (§7, §9)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design lines 507 and 616 filter attachable-p before collecting the single batch. With a close and command in one drain, live suppressed B can detach without closed A tripping the refusal at src/wm/context.lisp:790–804."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted. detach-minimised leaves out windows that are not attachable (§7, §9)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-31"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A directional master-stack move can enter a parked group and hide the moving window"
 detail = """
@@ -763,6 +1309,7 @@ Suggested repair: make directional step and entry policies use eligible destinat
 """
 disposition = "fix-now"
 response = "Accepted. take-step never enters a minimised container, and entry-predecessor chooses among open children (§3, §9)."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -774,9 +1321,31 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. take-step never enters a minimised container, and entry-predecessor chooses among open children (§3, §9)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design lines 225–227 place a suppression guard at the container-entry decision in src/model/direction.lisp:217–230 and choose an open master trade through its entry-predecessor at lines 31–39,74–79. A right step no longer enters or selects the minimised G in the worked example."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted. take-step never enters a minimised container, and entry-predecessor chooses among open children (§3, §9)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-32"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A leftward move out of the master can leave the moving window in the centre"
 detail = """
@@ -784,7 +1353,10 @@ Observation: §3's column-top table predicts the arrival with the old master sti
 Suggested repair: define and test directional exit beside a master against the post-vacate tree, including when the old master disappears or becomes a strip.
 """
 disposition = "fix-now"
-response = "Stated and accepted (§3): when the group's other windows are all minimised, no master remains beside the leaver, so it is the first open child and becomes the master. The alternative would promote a window from a side column that the user did not touch."
+response = """
+Accepted. The row for a surviving group now includes the case with no position on the side the window was sent to: the window goes before the group and becomes the master, which is what master-stack-beside does today. Otherwise the group stays the master. The test in section 9 names the case too.
+"""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -796,9 +1368,42 @@ role = "responder"
 disposition = "fix-now"
 response = "Stated and accepted (§3): when the group's other windows are all minimised, no master remains beside the leaver, so it is the first open child and becomes the master. The alternative would promote a window from a side column that the user did not touch."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The accepted promotion at design.md:223 works for the original singleton collapse, but the rule states it for any group with only minimised children left. With :left-max 2 and root [G,L1,L2,R], let G be share-v [X,Y*,Z*], with X the last open window. Moving X left plants X after the old master and vacates G (design.md:214–221; src/model/direction.lisp:145–168,251–267,310–323). G still has two children and survives normalisation (src/model/tree.lisp:1023–1049). G is unmarked, so design.md:37–39,161,165 still select G as master. Inference: [G,X,L1,L2,R] places X in the left column, contrary to line 223's specified promotion, or an implementer must add an unstated exception to the master rule. State the two post-vacate outcomes separately."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted. Section 3 now separates the two outcomes by what stays behind. A group that collapses into its one minimised child is a bar, and the leaver takes its place and becomes the master. A group that is still a container stays the master, and the leaver goes to its side by the column-top table. Checking this showed a sibling fault: the old sentence was also wrong for a window sent right when the left column holds windows, since column-top puts it beyond them and a left column window would become the master. The collapse case therefore places the leaver just after the bar for either side, and climb-beside tells the beside handler which child leaves. Tested in section 9.
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The single-bar branch is now implementable for both directions, including bars before G, but design.md:223–230 says a surviving G stays master while referring to a table whose no-slot fallback promotes X (design.md:214–221). For a concrete right exit, start with root master-stack [P*,G,L] and :left-max :all, with G a share-v [X,Y*,Z*]. Vacating X leaves the unmarked two-child G (src/model/direction.lisp:251–267,310–323; src/model/tree.lisp:1023–1049). There is no right slot because all others are dealt left. Applying :first as prescribed produces [X,P*,G,L], with X as master and G in the left stack, contrary to the new survivor row. Keeping G as master under the unchanged split cannot send X right. The mirror case is a left exit with :left-max 0, or with the left count exhausted by leading bars. Specify the no-slot outcome for a surviving group in both directions, including whether that exit uses promotion or changes the column split."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted. The row for a surviving group now includes the case with no position on the side the window was sent to: the window goes before the group and becomes the master, which is what master-stack-beside does today. Otherwise the group stays the master. The test in section 9 names the case too.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design.md:214–230 and 593 now explicitly make the no-position case promote the leaver, even when the old group survives. With [P*,G,L] and :left-max :all, a right exit inserts X before G, making X the first open child; the left case with left count exhausted by leading bars does the same. With a slot, the placement stays after G and G remains master. When G collapses into a bar, inserting directly after that bar still makes X master for either side. This agrees with the place-before/after seam in src/model/direction.lisp:145–168,251–267 and normalisation at src/model/tree.lisp:1023–1049."
+
 [[finding]]
 id = "F-33"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Reusing the current marks edit can collapse an unrelated restored container"
 detail = """
@@ -807,6 +1412,7 @@ Suggested repair: define minimise and restore as non-normalising lineage mark ed
 """
 disposition = "fix-now"
 response = "Accepted. The mark is written by replant-child, which does not normalise the tree (§2, §9)."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -818,14 +1424,37 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. The mark is written by replant-child, which does not normalise the tree (§2, §9)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design line 113 and the path list at 551 make tree-set-marks itself non-normalising, using replant-child (src/model/tree.lisp:217–235). That removes the tree-update-child/edit-lineage route at 441–462,926–932 and leaves an unrelated restored singleton and its width alone."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted. The mark is written by replant-child, which does not normalise the tree (§2, §9)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-34"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The :collapses trait is described as returning a strip, but tabbed and overlay do not"
 detail = "§3: the trait sentence contradicts the rule table. Found by pi while checking the repairs."
 disposition = "fix-now"
 response = "The trait says that the rule places its minimised children itself. tabbed and overlay answer with a hidden placement (§3)."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -837,14 +1466,37 @@ role = "responder"
 disposition = "fix-now"
 response = "The trait says that the rule places its minimised children itself. tabbed and overlay answer with a hidden placement (§3)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design lines 142–155 define :collapses as ownership of placement. The strip path and the explicit hidden placements of tabbed and overlay are both valid under the independent request and visibility fields at src/model/rule.lisp:35–45."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "The trait says that the rule places its minimised children itself. tabbed and overlay answer with a hidden placement (§3)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-35"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The 0 x 0 proposal does not reach a window in a hidden pad or layer"
 detail = "§4: arrange walks only shown cells (src/wm/wm.lisp), so such a window is not started."
 disposition = "fix-now"
-response = "Stated as a limit (§4). An open window that arrives there is not started either today, so this is not specific to minimising. It is started when the pad or layer is shown."
+response = "Superseded. The limit first accepted here is gone: section 4 now proposes 0 x 0 once to every adopted window that has had no proposal, in a hidden pad or layer too, minimised or not. A headless probe confirmed that such a window then starts, stays hidden and closes. Section 9 tests it, and ISS-048 records the fault as it is today."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -856,14 +1508,39 @@ role = "responder"
 disposition = "fix-now"
 response = "Stated as a limit (§4). An open window that arrives there is not started either today, so this is not specific to minimising. It is started when the pad or layer is shown."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design line 329 defines the display boundary explicitly: a client adopted in a hidden pad or layer starts when shown. This aligns with the shown-cells and tier-plan traversal at src/wm/wm.lisp:644–662. F-36 separately addresses persistent proposal state across a restart."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Superseded. The limit first accepted here is gone: section 4 now proposes 0 x 0 once to every adopted window that has had no proposal, in a hidden pad or layer too, minimised or not. A headless probe confirmed that such a window then starts, stays hidden and closes. Section 9 tests it, and ISS-048 records the fault as it is today."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Recorded by the responder's agent on the user's instruction (2026-12-16), not judged by Codex under this id. The new response rests on the section 4 sweep over every adopted window, which Codex examined under F-36 and found to cover new hidden adoptions, and on a headless probe of a window in a hidden pad."
+
 [[finding]]
 id = "F-36"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "proposed-p has no writer, and a restart loses it"
 detail = "§4: after a restart, a minimised window that already has a size would be proposed 0 x 0."
 disposition = "fix-now"
-response = "arrange sets it with every proposal, and a window matched by a restored session starts with it set (§4, §9)."
+response = """
+Accepted. The upgrade step in section 8 now tests the property itself: before the old process is stopped, no window may have window-width 0. Width starts at 0 and only a dimensions event sets it (src/river/river.lisp:65-68), which river sends only after a window has started. So the check can report a started window needlessly, after a restart of the old process, but cannot pass an unstarted one. A window it reports is shown until it has a size.
+"""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -875,14 +1552,62 @@ role = "responder"
 disposition = "fix-now"
 response = "arrange sets it with every proposal, and a window matched by a restored session starts with it set (§4, §9)."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Design.md:329 treats every matched window as already proposed, while the same line allows a minimised arrival in a hidden pad to receive no proposal. Claim X into a hidden pad with early minimise, save and restart before showing it, then show the pad. The snapshot and restore match X by identifier without checking dimensions (src/wm/restore.lisp:71–88,339–361); River announces and identifies even .ready windows (river/Window.zig:431–481). Inference: X matches and receives proposed-p=true, so showing it skips its sole bootstrap. X stays .ready and a close request does not pass manageFinish's readiness guard (river/Window.zig:803–817). Distinguish already-proposed matches from unstarted matches."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted. River does not repeat dimensions to a restarted window manager (Window.zig, rendering_sent survives handleDestroy), so orrery cannot tell an unstarted match from a started one afterwards. The repair removes the unstarted state at its source: arrange now proposes 0 x 0 once to every adopted window that has had no proposal, minimised or in a hidden pad or layer (section 4). So every window saved was started, and a match may start with proposed-p set. This replaces the limit accepted under F-35 and resolves ISS-048. A headless probe confirmed both halves: a foot window in a hidden pad gets no proposal and ignores close today; after one 0 x 0 proposal it reports a size, stays hidden and closes. The second headless test in section 9 is now that case.
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The post-tier sweep fixes ordinary new adoptions, but its premise is false on the supported first upgrade. Design.md:527–529 converts format 6 to 7 by changing only the header, while 334–338 sets proposed-p on every match. Before upgrading, let X be adopted into a hidden pad and never show it. The old arrange never visits it (src/wm/wm.lisp:644–662; ISS-048), but state-windows saves identified adopted X, and restore matches it by identifier regardless of dimensions (src/wm/restore.lisp:71–88,339–361). River announces and identifies .ready windows (river/Window.zig:431–481). Inference: after the header-only conversion, X matches with proposed-p=true, the tiers and sweep both skip it, and close while the pad remains hidden still does not reach River's close check (river/Window.zig:803–817). The upgrade contract must distinguish a converted, possibly unstarted match from one known to have received a proposal, or ensure the old session starts those windows before saving."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted. The gap is only in the one-off upgrade, whose file comes from a process without the 0 x 0 rule. Section 8 now makes showing each pad and hidden layer once a step of that upgrade, so the old process sizes every window before it saves. No code is added for a file that is converted once.
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Showing each pad once (design.md:529) is not a barrier that ensures every encoded window got a proposal. The upgrade itself can reproduce ISS-048: show an empty configured pad once, which starts its app and registers a claim (src/commands/pads.lisp:91–109,144–150). Hide the pad while the app is launching, for example to check the next pad. Let X arrive before the final old-process save. The pending claim still adopts X into the hidden pad (src/wm/claims.lisp:110–137), and the old arrange skips it (src/wm/wm.lisp:644–662), although the snapshot includes it (src/wm/restore.lisp:339–361). Every pad has been shown, yet the converted match sets proposed-p and skips the sweep (design.md:338), so River still ignores close while X is hidden (river/Window.zig:803–817). Require successful proposals for the windows in the final converted snapshot, including arrivals during the walkthrough, before reheading it. Also account for the old arrange-operations area check (src/model/plan.lisp:1382–1388), which makes visibility alone insufficient evidence of a proposal."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted. The upgrade step in section 8 now tests the property itself: before the old process is stopped, no window may have window-width 0. Width starts at 0 and only a dimensions event sets it (src/river/river.lisp:65-68), which river sends only after a window has started. So the check can report a started window needlessly, after a restart of the old process, but cannot pass an unstarted one. A window it reports is shown until it has a size.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design.md:529 now checks the old process's windows for a reported width before stopping the process and converting its save. Orrery starts width at zero (src/wm/wm.lisp:12); the dimensions event sets it (src/river/river.lisp:65–68), and River sends dimensions only for mapped windows (river/Window.zig:927–938). An unstarted late pad arrival present at the final check therefore fails it, even if its pad was shown earlier. Showing it until it reports a size is a practical prerequisite for the one-off conversion, after which the matched-window assumption at design.md:338 is justified."
+
 [[finding]]
 id = "F-37"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "recent-child's fallback can choose a minimised container"
 detail = "§2: open-windows ignores the item's own mark, so 'a child with an open window in it' includes a minimised group."
 disposition = "fix-now"
 response = "The child itself must not be minimised (§2, §9)."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -894,9 +1619,31 @@ role = "responder"
 disposition = "fix-now"
 response = "The child itself must not be minimised (§2, §9)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design line 104 tests the enclosing child's own mark before its open descendants, and again for the fallback without open descendants. That closes the distinction in line 296, at the existing first-child fallback in src/model/plan.lisp:271–281."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route only: the repair stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "The child itself must not be minimised (§2, §9)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route only. Reopened to record its route; the response is unchanged and Codex's earlier verification stands. Recorded by the responder's agent on the user's instruction (2026-12-16), to save a Codex turn."
+
 [[finding]]
 id = "F-38"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Section 6's table says that a container's bar always focuses"
 detail = "§6 against §5, which allows no focus. It was also unclear whether presses are then ignored."
@@ -913,9 +1660,14 @@ role = "responder"
 disposition = "fix-now"
 response = "A row of its own in §6. Presses are ignored after any restore, with or without a focus."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design lines 368,411,434 explicitly allow restoring a container with no focus destination, and attach the cooldown to the restore event itself. This replaces the unconditional subject/window fallback in src/wm/seat.lisp:286–294 for that case."
+
 [[finding]]
 id = "F-39"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Two ways to write a mark, one of them normalising"
 detail = "§2: the zoom marks would keep the path that normalises the whole tree."
@@ -931,6 +1683,41 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "tree-set-marks itself stops normalising, so all marks share one path (§2, §9)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design lines 113,551 replace the normalising implementation of tree-set-marks itself, so tiled zooms through with-occurrence-marks (src/model/tree.lisp:926–932,989–995) and minimise use the same local edit."
+
+[[finding]]
+id = "F-40"
+status = "verified"
+severity = "major"
+title = "A minimised container's tab is drawn as a restore handle but falls through to ordinary focus"
+detail = "Design.md:148–155 keeps a minimised child as a tab, including a container child. Lines 359–368 say activating a minimised container opens that occurrence and preserves its descendant marks. But the gesture table at lines 405–413 names only a minimised window's tab for restoration and assigns any other tab to today's behavior. Inference from src/model/chrome.lisp:1015–1038 and src/wm/seat.lisp:286–294: in a tabbed parent with open sibling A and minimised G containing B, G's tab is published with G as subject and B as its caption window. Applying the table's ordinary-tab fallback calls click-focus on B. The new focus guard at design.md:342 refuses suppressed B, so G stays minimised despite the visible tab. State that a minimised container's tab activates the container through the same restore path as its strip, including when all its descendants remain minimised."
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted. Sections 5 and 6 now give the tab of a minimised container the same act as its bar: restore the container, then focus its most recent open window, if any. The same fault reached one step further, to an open container with no open window, whose tab or bar would focus the caption window, possibly on a pad. It now does nothing. Section 5 also says that a container opened by its tab stays behind a sibling that has an open window, when nothing in it can take the focus. Tested in section 9.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted. Sections 5 and 6 now give the tab of a minimised container the same act as its bar: restore the container, then focus its most recent open window, if any. The same fault reached one step further, to an open container with no open window, whose tab or bar would focus the caption window, possibly on a pad. It now does nothing. Section 5 also says that a container opened by its tab stays behind a sibling that has an open window, when nothing in it can take the focus. Tested in section 9.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design.md:368–377,414–422 now dispatch a minimised container's strip and tab by their container subject: clear that occurrence's mark, then use open-windows and ownership for focus, preserving descendant marks. An already open container with no open descendant leaves focus alone even when its captioned client is open on a pad. src/model/chrome.lisp:1015–1038 carries the child item as the subject for both region kinds; src/wm/seat.lisp:252–294 shows where the old caption fallback is replaced. The unchanged sibling remains active when there is no descendant to focus, consistent with design.md:104 and the active-child placement paths in src/model/builtin-rules.lisp:232–242,310–320."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

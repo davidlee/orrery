@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · design, reviewing · 4ed35bf9
+fresh-as-of: 2026-12-16 · design, reviewing · run revision 84
 
 ### Produced
 - Inquiry: 13 questions, accepted by the user as sufficient to draft
@@ -17,20 +17,21 @@ fresh-as-of: 2026-12-16 · design, reviewing · 4ed35bf9
 - minted: IMP-171 — float titles by default, and their missing initial display
 - minted: ISS-048 — a window that opens into a hidden pad does not start until
   the pad is shown; confirmed on a headless river
-- design.md, drafted and in review; RV-214 holds the pass: two pi reviews, one
-  Codex pass, one pi check of the repairs
+- design.md, reviewed on RV-214 (concluded, 40 findings, all verified)
 
 ### Learned
 - Code findings the draft carries: § Critical re-read, below
 - river starts a window only once a size or fullscreen is requested
   (`river/Window.zig`, `manageFinish`, the `.ready` state); until then it has no
-  configure and a close request waits
+  configure and a close request waits. It does not repeat a window's size to a
+  restarted window manager
+- Probed on a headless river (2026-12-16): one 0 × 0 proposal starts a window in
+  a hidden pad, which stays hidden and can then be closed
 
 ### Open
-- RV-214: Codex has not yet verified its three contests (F-2, F-4, F-9), its
-  findings F-16 to F-33, or pi's F-34 to F-39. All are answered; pi holds that
-  the repairs of the first 21 work. Codex thread
-  `01a27e5d-e302-7d92-9af8-830e917aaec1` (gpt-6.2-sol, high effort) raised them
+- The design waits for the user: disposition of RV-214, the nine sections, the
+  design as a whole
+- ISS-048 is fixed by § Size proposals (design section 4); resolve it when the slice closes
 - SL-037 is expected to land first; design § "Where this meets SL-037"
 
 ## Design surface triage (exploring, 2026-12-16)

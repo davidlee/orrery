@@ -111,7 +111,7 @@ Invariants:
 
 1. No suppressed window is ever a seat's keyboard focus, a container's active content or a zoom subject.
 2. Minimising and restoring a window leaves the tree, weights, widths, floating box, zoom marks and stored history as they were. Today `tree-set-marks` normalises the whole tree, which could collapse a container elsewhere that a restored session had kept. It is changed to write through `replant-child`, which rebuilds only the path to the child. The zoom marks use the same function and gain the same property.
-3. A context in which every window is minimised has no focus, and every bar it shows can still be pressed, a container's included. A window with no bar, under `overlay` or where there is no room for one (section 3), is reached by command. When that context is a pad or the pins, the keyboard returns to the current context, as it does today for one with no focus.
+3. A context in which every window is minimised has no focus, and a press on the bar or tab of any minimised child it shows still opens it, a container's included. A window with no bar, under `overlay` or where there is no room for one (section 3), is reached by command. When that context is a pad or the pins, the keyboard returns to the current context, as it does today for one with no focus.
 
 <!-- doctrine:section sec-3 -->
 ## How tiles make room
@@ -220,7 +220,14 @@ A mirror keeps the master and the columns the user sees. When bars stood before 
 
 With *m* = 0 this is today's rule. When the position does not exist, the arrival goes in `:first`, as today: it is open and first, so it becomes the master. This happens on the left when bars before the master already fill the left column. That column is not laid out, so the arrival still appears at the left edge, where it was sent.
 
-The table describes a master that stays. A window that leaves a group standing in the master's place, when the group's other windows are all minimised, finds no master left beside it. It is then the first open child and becomes the master itself.
+The table describes a master that stays. When the last open window leaves a group that stands as the master, what stays behind decides:
+
+| The group left behind | The window that left |
+|---|---|
+| collapses into its one minimised child, which is then a bar | takes the group's place, just after that bar, and becomes the master, whichever side it was sent to |
+| is still a container, and so an open child | arrives by the table above. The group stays the master, showing its bars, unless that side has no position: the window then goes before the group and becomes the master, as today |
+
+In the first case the table would put a window sent right beyond the left column, and a window of that column, which nobody moved, would become the master. `climb-beside` therefore tells the beside handler which child is leaving, and `master-stack-beside` asks whether the master will be minimised without it.
 
 ### Moving past a bar
 
@@ -314,7 +321,7 @@ Stacking uses the owned history before suppressed windows are dropped, as sectio
 
 ### Size proposals
 
-River is sent a size for every placed window, hidden ones included, so that switching tabs never resizes a client (DEC-034). A suppressed window is the exception: it is sent none (DEC-326), apart from one case below. Its slot is a strip and no size for the client. The placement says so:
+River is sent a size for every placed window, hidden ones included, so that switching tabs never resizes a client (DEC-034). A suppressed window is the exception: it is sent none (DEC-326), apart from a first one, below. Its slot is a strip and no size for the client. The placement says so:
 
 ```lisp
 (defstruct (placement ...)
@@ -324,9 +331,11 @@ River is sent a size for every placed window, hidden ones included, so that swit
 
 `arrange-operations` skips these. The client keeps the size it last had, and gets a new one when restored if its slot has changed.
 
-**A window minimised before its first size.** River does not start a window until the WM proposes a size for it. Until then the client gets no configure event, does not learn what orrery supports, and cannot be closed. So a window that has never been proposed a size is proposed 0 × 0 once, even when suppressed. In river's protocol that means the client chooses its own size. It starts, stays hidden, and gets its slot's size when it is restored. DEC-326 records this exception.
+**A window that has no size yet.** River does not start a window until the WM proposes a size for it. Until then the client gets no configure event, does not learn what orrery supports, and cannot be closed. So an adopted window that has never been proposed a size is proposed 0 × 0 once. In river's protocol that means the client chooses its own size. It starts, stays hidden, and gets its slot's size when it is shown or restored (DEC-326).
 
-A window slot, `proposed-p`, records that a size was sent. `arrange` sets it with every proposal it sends, and `arrange-operations` takes it as a predicate. A window matched by a restored session starts with it set, because it normally had a size from the process before. `arrange` covers only what is on display, so a window that arrives in a hidden pad or layer is not started until that is shown, minimised or not, as today.
+This happens to a window minimised before its first size, and to one that arrives in a hidden pad or layer, minimised or not. The second kind is not started today until its pad or layer is shown (ISS-048). One rule covers both, and a narrower one would not be safe: river does not tell a restarted orrery whether a window was ever started, so a window saved unstarted could not be told from the others.
+
+A window slot, `proposed-p`, records that a size was sent. `arrange` sets it with every proposal. After the tiers it goes once through the adopted windows that river has not closed, and proposes 0 × 0 to each that still lacks it. A window matched by a restored session starts with it set, since the process before sent one when it adopted the window.
 
 ### Zoom
 
@@ -358,14 +367,14 @@ Only the named occurrence changes. The same window minimised in another context 
 
 | Act | Restores | Then focuses |
 |---|---|---|
-| press a minimised window's bar | the window | the window |
-| press a minimised container's bar | the container | its most recent open window, or nothing |
+| press a minimised window's bar or tab | the window | the window |
+| press a minimised container's bar or tab | the container | its most recent open window, or nothing |
 | `focus-window`, and what is built on it | the window and every container above it | the window |
 | `restore-last` | the window in the current context, and every container above it there | the window, where it is shown (section 7) |
 
-A container whose windows are each minimised as well opens with its bars in view, and nothing in it takes the focus.
+A container whose windows are each minimised as well opens, and nothing in it takes the focus. Its bars come into view, except in a tabbed container or an accordion where another child has an open window: that child stays in front, since no focus moved. The windows behind it are reached by command.
 
-For a container's bar, the press focuses the most recent of the windows that the cell owns and that are open inside it (`open-windows`, section 4). When there are none it focuses nothing, and the focus stays where it was. It must not fall back to the window the region names, as `strip-focus-window` does for other bars: a pad or the pins may show that window open, and the press would send the keyboard there.
+For a container's bar or tab, the press focuses the most recent of the windows that the cell owns and that are open inside it (`open-windows`, section 4). When there are none it focuses nothing, and the focus stays where it was. It must not fall back to the window the region names, as `strip-focus-window` does for other bars: a pad or the pins may show that window open, and the press would send the keyboard there. A press on the bar or tab of an open container chooses in the same way among its open windows, and does nothing when it has none. Only when a higher layer covers every open window does it focus the one the region names, as today.
 
 ### Focusing a window by name
 
@@ -408,9 +417,9 @@ A window that opens, is attached or is moved in lands open. It is placed by the 
 | a shaded float's bar | restores and focuses | ends restored and focused | moves it, still shaded; the focus stays |
 | a tile's own title, an accordion's open child included | focuses | minimises | nothing, as today |
 | a minimised tile's bar | restores and focuses | the same; the second press is ignored | nothing |
-| a minimised container's bar | restores the container, and focuses its most recent open window if it has one | the same; the second press is ignored | nothing |
+| a minimised container's bar or tab | restores the container, and focuses its most recent open window if it has one | the same; the second press is ignored | nothing |
 | a minimised window's tab | restores and focuses | the same | nothing |
-| any other tab or container bar | as today | no special meaning | nothing |
+| any other tab, or an open container's bar | focuses, as today; nothing when the container has no open window | no special meaning | nothing |
 
 A single click never waits to see whether a second follows (DEC-333).
 
@@ -517,7 +526,7 @@ There is no toggle. A minimised window never has the focus, so a toggle on the f
 
 The mark is saved in the marks field that every saved child and floating entry already has, container children included. The shapes do not change. The restart format still goes from 6 to 7, because an older orrery refuses a marks list with a key it does not know (DEC-325).
 
-A file of another format starts fresh, by the existing path (DEC-194), and there is no migration framework. The user's live arrangement is kept through the upgrade by a one-off conversion, as was done for SL-035. Since no shape changes, it only has to write 7 for 6 in the header. A file with format 6 cannot hold the new mark.
+A file of another format starts fresh, by the existing path (DEC-194), and there is no migration framework. The user's live arrangement is kept through the upgrade by a one-off conversion, as was done for SL-035. Since no shape changes, it only has to write 7 for 6 in the header. A file with format 6 cannot hold the new mark. The orrery that writes the file does not yet start windows in hidden pads and layers (section 4), and the new one takes every matched window as started. So the upgrade checks first, from the REPL, that no window of the old process has `window-width` 0, which means that it has reported no size. One that has is shown until it reports one, and the old process is stopped, which saves the file, only when the check passes.
 
 On restore:
 
@@ -551,7 +560,7 @@ A window's facts, in events and in the `windows` and `orphans` queries, gain `mi
 | `src/model/tree.lisp` | `mark-key`; container marks kept by `reitem` and passed on by `normalise-child`; `suppressed-windows`, `open-windows`; `tree-set-marks` for a container too, without normalising |
 | `src/model/rule.lisp` | the `:collapses` trait; bar orientation; the placement's `suppressed-p` |
 | `src/model/builtin-rules.lisp` | the split with bars; placements in child order; each rule's minimised child; `master-stack-columns`, `with-master`; bar parameters through `:style-params` |
-| `src/model/plan.lisp` | open-child fallbacks; the generic fold; shaded floats; the stacking order; the camera's extent from the rule's parameters; proposals for suppressed windows |
+| `src/model/plan.lisp` | open-child fallbacks; the generic fold; shaded floats; the stacking order; the camera's extent from the rule's parameters; no proposals for suppressed windows |
 | `src/model/chrome.lisp` | vertical bars; the minimised colour; caption apart from press target; raising shaded floats |
 | `src/model/direction.lisp`, `src/model/resize.lisp`, `src/model/drag.lisp` | edits through laid-out columns and `with-master`; nearest open neighbour; space less bars; the extent an edge's fraction is of; the drag threshold |
 | `src/model/neighbour.lisp`, `src/model/display.lisp` | suppressed windows passed over |
@@ -581,6 +590,7 @@ Layout:
 - Minimise then restore gives the same tree and the same plan.
 - Master-stack gives each of the layouts drawn in section 3, and each child gets its own placement when a bar stands before the master.
 - A window entering a master-stack lands in the column it was sent to, or becomes the master, for each count of bars before the master.
+- The last open window that leaves the master's group becomes the master when the group collapses into a bar, sent left or right, and goes to its side when the group remains, or becomes the master where that side has no position.
 - A resize or a mirror with a minimised child before the master keeps the same master; a resize also keeps the order. With every child minimised, a step, a resize and a mirror change nothing.
 - A moved window passes a bar and never enters a minimised container, under every rule and entry policy.
 - A strip's camera reaches a minimised column at its end.
@@ -595,7 +605,8 @@ Focus:
 - A minimised container stays minimised through an edit inside it.
 - `focus-window` opens the window and its containers, and leaves its siblings and other contexts alone.
 - A refused focus changes no mark.
-- With everything minimised there is no focus, and a press on any bar restores, a container's whose windows are all minimised included. That press moves no focus, even when a pad shows one of the windows open.
+- In a tabbed container, a press on the tab of a minimised group opens the group and focuses its most recent open window. A press on the tab of an open group with no open window changes nothing, even when a pad shows one of its windows open.
+- With everything minimised there is no focus, and a press on the bar or tab of any minimised child opens it, a container's whose windows are all minimised included. That press moves no focus, even when a pad shows one of the windows open.
 - Next and previous pass a minimised window.
 - Minimising the last open window of a pad or the pins returns the keyboard, and a window pinned later does not take it.
 
@@ -615,13 +626,13 @@ Requests and state:
 - A request marks the occurrence in view only, and is ignored when there is none, a float in a hidden layer included.
 - `minimise` marks a window, each item of a run, or a container, and refuses the root. `restore-last` works through every minimised window in turn, under `overlay`, and when a shown pad holds the window too, whose mark it keeps. `detach-minimised` leaves other contexts' attachments alone, and works when one of the windows has just closed. `toggle-floating` leaves minimised members in the tiles.
 - An early request marks the new occurrence before its first size proposal, with and without a claim.
-- A minimised client is sent no size, and a hidden tab still is. One never sent a size is sent 0 × 0, once, and one matched by a restored session is not.
+- A minimised client is sent no size, and a hidden tab still is. An adopted window never sent a size is sent 0 × 0, once, whether it is minimised or in a hidden pad or layer. One matched by a restored session is not.
 - Moving to another context lands open; attaching leaves the first occurrence minimised.
 - After a restart whose saved focus is suppressed, the keyboard is on the most recent open window.
 - The mark survives the codec on windows, floats and containers; a format 6 file starts fresh.
 - Events and queries report a container's windows one by one.
 
-Two headless tests run against river, for what only river and a real client can show (STD-005). In the first, a real window is minimised, river hides it, a press on its bar is delivered, and the window returns. It waits for the events the WM sends (STD-004). That no size is proposed is left to the pure test of the operations. An early request needs no river test for its order: river announces a window and reports its pending request in one sequence, in that order, so a WM test can send the same two events. That river starts a hidden window from a 0 × 0 proposal is something only river can show, so a second headless test covers it: a window is claimed and minimised on adoption, and the test waits for its dimensions and then closes it.
+Two headless tests run against river, for what only river and a real client can show (STD-005). In the first, a real window is minimised, river hides it, a press on its bar is delivered, and the window returns. It waits for the events the WM sends (STD-004). That no size is proposed is left to the pure test of the operations. An early request needs no river test for its order: river announces a window and reports its pending request in one sequence, in that order, so a WM test can send the same two events. That river starts a hidden window from a 0 × 0 proposal is something only river can show, so a second headless test covers it: a window is claimed by a hidden pad, and the test waits for its dimensions and then closes it, with the pad still hidden.
 
 The user checks vertical labels and the gestures on their own screen.
 
@@ -634,7 +645,7 @@ The user checks vertical labels and the gestures on their own screen.
 
 - PRD-002's glossary: minimised, shade, fold, shelve, suppressed.
 - DEC-156: minimise is now advertised. DEC-154: marks are no longer only zooms. DEC-193 and DEC-194: the new mark, and format 7.
-- DEC-034: hidden tabs are still sent sizes; suppressed windows are not. DEC-326: a window never sent a size is sent 0 × 0 once, so that river starts it.
+- DEC-034: hidden tabs are still sent sizes; suppressed windows are not. DEC-326: a window never sent a size is sent 0 × 0 once, so that river starts it, in a hidden pad or layer too. ISS-048 is resolved by this.
 - DEC-250 names functions that have since been renamed: `bar-activation` is `strip-focus-window`, and `bar-window` is `bar-destination`.
 - The specs that cover bars, the plan and the restart state.
 

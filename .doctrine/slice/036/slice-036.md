@@ -74,7 +74,8 @@ Agreed bones (2026-12-15):
   size proposals, including descendant clients of a minimised container.
   Preserve zoom intent and child marks. Restoring and focusing applies the
   then-current zoom state. Ordinary hidden tabs still receive their full-size
-  proposals under DEC-034. A window never sent a size is sent 0 × 0 once, so that
+  proposals under DEC-034. A window never sent a size, minimised or in a hidden
+  pad or layer (ISS-048), is sent 0 × 0 once, so that
   river starts it (DEC-326).
 - **Client request** — mark only the currently presented owning occurrence,
   including a pin or shown pad when it owns the window; ignore an attached
