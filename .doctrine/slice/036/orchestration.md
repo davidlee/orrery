@@ -124,6 +124,9 @@ Promotion is the user's. The run never promotes, never restarts the user's orrer
 - pi sees only the repo, and no pictures. Hand it diffs and specs under `.doctrine/state/slice/036/`.
 - **pi's habits**: right first time on green, and on red when the sub-orchestrator has put the stubs and exports in place; tests twice
   as long as needed, to be folded by hand. Where the green is smaller than its brief, the sub-orchestrator writes it.
+- **Learnt in PHASE-01**: check every expected value of a red test by hand before the green (two of pi's were wrong, and red hides that). A `judgement` run can run `just test`
+  too: forbid it in the brief, as host gates and controls compete. Do not edit `src` while `controls.py` runs: it reads the working tree. A wait in the foreground goes
+  to the background after 180 s, so start `waitrun.sh` there at once. Trees in tests: `(:minimised ITEM-FORM)`.
 - **All test files share one package**, which also uses `orrery.commands`. A helper named like one in another file, or like a new
   command (`minimise`, `restore-last`, `detach-minimised`), breaks tests elsewhere. `rg` the name first, and tell pi to.
 - **`pi_agent_wait`**: always name your run ids, or it answers other sessions' runs.
@@ -376,3 +379,5 @@ of the upgrade and of the live check.
 ## Run log
 
 One line per phase: commit, gate, oracle, review, repairs, pi cost.
+
+- PHASE-01: `df27c030` · gate 20632, integration 1223 · oracle 3 gaps, closed · RV-232, 7 of 9 fixed · 21 controls caught · pi $0.39

@@ -1,0 +1,231 @@
+id    = 232
+slug  = "sl-036-phase-01-the-mark-and-who-is-suppressed"
+title = "SL-036 PHASE-01: the mark, and who is suppressed"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The diff by one pi judgement run; every clause of EX-1 to EX-6 and of the 24 ledger quotes that bind the phase by another; 21 negative controls in a copy of the tree, all caught by the final tests; VA-1 read in the diff by the sub-orchestrator; gate and integration on the final source."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-036"
+phase = "PHASE-01"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "No test moved a minimised window in a run to another context"
+detail = "From both runs, by mutation: MOVE-ITEMS-TO-CONTEXT that opens containers only passed the whole suite."
+disposition = "fix-now"
+response = "a-container-moved-to-another-context-opens-what-it-holds moves a run of a window and a container. Control 19 fails there."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "a-container-moved-to-another-context-opens-what-it-holds moves a run of a window and a container. Control 19 fails there."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "No test showed that a window behind another tab is not suppressed"
+detail = "From the oracle, for C-025."
+disposition = "fix-now"
+response = "The tree of the SUPPRESSED-WINDOWS test holds its open windows in a tabbed container."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The tree of the SUPPRESSED-WINDOWS test holds its open windows in a tabbed container."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "The grouping test marked the incumbent only, with its sibling"
+detail = "From the oracle, for C-018: a member from another container enters by another branch."
+disposition = "fix-now"
+response = "The test groups a minimised member from another container too. Control 21 fails there."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The test groups a minimised member from another container too. Control 21 fails there."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "REITEM kept :minimised :off on a container child"
+detail = "From the review. The design says that orrery writes :on or removes the key."
+disposition = "fix-now"
+response = "REITEM writes :on or nothing. Control 22 fails in the test."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "REITEM writes :on or nothing. Control 22 fails in the test."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "TREE-SET-MARKS took :root and NIL without a word"
+detail = "From the review: before, TREE-UPDATE-CHILD signalled a type error for both."
+disposition = "fix-now"
+response = "The check of the type is back."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The check of the type is back."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "IS-EACH-EDIT copied the loop of the test of widths"
+detail = "From the review (STD-003)."
+disposition = "fix-now"
+response = "One helper, which both use; a second test of a float and back, which the tree's own test covers, is gone."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "One helper, which both use; a second test of a float and back, which the tree's own test covers, is gone."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "Comments and MARKS-ONLY-ON-WINDOWS-P say a container child has no marks"
+detail = "From the review. Its two callers use trees with zooms only."
+disposition = "fix-now"
+response = "The comment says zooms. The helper's own words are still true."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The comment says zooms. The helper's own words are still true."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "WITH-MARK has no test that it rejects a key of another type"
+detail = "From the oracle."
+disposition = "tolerated"
+response = "It has: with-mark-rejects-a-zoom-or-mark-outside-its-type."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "It has: with-mark-rejects-a-zoom-or-mark-outside-its-type."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "Only a container at the first level is marked in a test"
+detail = "From the oracle, for C-039."
+disposition = "tolerated"
+response = "TREE-SET-MARKS finds its item through LINEAGE, whose own tests cover depth; the test marks a window two levels down."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "TREE-SET-MARKS finds its item through LINEAGE, whose own tests cover depth; the test marks a window two levels down."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

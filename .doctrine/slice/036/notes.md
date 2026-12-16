@@ -34,7 +34,44 @@ Seat: `/super-orchestrator`, started 2026-12-17, for charters A to I (PHASE-01 t
 
 ## Review passes
 
+### PHASE-01 (charter A, 2026-12-17)
+
+Commit `df27c030`. Gate 20632, lint 0; integration 1223. RV-232: nine findings, seven fixed, two tolerated.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| the mark's type, the literal, stubs and exports | sub-orchestrator | | its tests red first (5 checks) |
+| red: the rest | pi `implement` | $0.18 | 14 tests, 9 red, 5 green already; two expected values wrong and one case left out, all mended by hand |
+| green | sub-orchestrator | | smaller than a brief; the only failure was one of pi's wrong values |
+| oracle per clause and quote | pi `judgement` | $0.06 | gaps that mattered: a tab that hides without suppressing, a group member from elsewhere, a window in a moved run |
+| review of the diff | pi `judgement` | $0.14 | the same window in a run; `reitem` wrote `:off`; a dropped type check |
+
+Controls, each in a copy of the tree, all 21 caught by the final tests:
+
+| broken | caught by |
+|---|---|
+| `reitem` drops the mark; keeps zooms; writes `:off` | `an-edit-inside-a-minimised-container-keeps-its-mark`; `a-container-child-that-is-edited-loses-its-zooms-and-stays-minimised` (both others) |
+| the mark not passed on at a collapse; it replaces the child's own marks | `a-collapsing-minimised-container-passes-its-mark-on` |
+| the drop put in `fresh-child` | `moves-and-swaps-carry-the-minimised-mark` and two more |
+| the drop for the moved container alone; for what it holds alone; zooms dropped too | `a-container-moved-to-another-context-opens-what-it-holds` |
+| a moved tile, float, container, or window in a run keeps the mark | `a-window-moved-to-another-context-lands-open`; `a-container-moved-to-another-context-opens-what-it-holds` |
+| `tree-set-marks` normalises; looks for a child that holds the root | `setting-a-mark-leaves-a-one-child-container-alone` |
+| `suppressed-windows` without ancestors; without floats; with every float; `:off` counted | `suppressed-windows-are-the-minimised-and-those-under-a-minimised-container` |
+| `:minimised` made a zoom | `a-mark-key-is-a-zoom-or-minimised-which-is-no-zoom` |
+| a group drops the marks of a member from elsewhere | `a-new-group-is-open-and-its-members-keep-their-marks` |
+
+VA-1, read in the diff: `src` writes `:minimised` in `reitem` and `normalise-child` only, and only for a child that had it. `suppressed-windows` alone decides suppression;
+it subtracts `open-windows` from all the windows, and neither recurses, as `tree-windows` must not.
+
+For later phases: a test tree takes `(:minimised ITEM-FORM)` as an item, and `tree-form`, `is-tree` and `cell-proxy-form` print it. `minimised-p` asks one child. `opened-child` opens a
+child and all it holds.
+
 ## Autonomy log
+
+- PHASE-01, decided (sub-orchestrator): `minimised-p` and `opened-child` in `tree.lisp`, beside what the design names; `tree-windows` takes `:unless`, so the two new queries share its walk.
+- PHASE-01, decided: a window that the destination holds already keeps its own mark there when the window is moved to it: it does not arrive, and `move-to-context` has always left that
+  occurrence its own marks.
+- PHASE-01, decided: the tree literal takes `(:minimised ITEM-FORM)`, for this phase and those after it.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
