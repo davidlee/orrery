@@ -1,0 +1,42 @@
+memory_uid = "mem_01a27fd86ea074a096edc83efac0af60"
+memory_key = "mem.fact.orrery.perturb-needs-short-tmpdir"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "just perturb and the integration suite hang under a long TMPDIR"
+summary = "Four integration workers hung when TMPDIR was 79 characters deep; the same run passed under a short one"
+created = "2026-12-16"
+updated = "2026-12-16"
+
+[scope]
+paths = []
+globs = []
+commands = ["just perturb", "just integration"]
+tags = ["testing"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "c2889bc4d89a9ed2697b1a797d243c1ee350b604"
+ref_name = ""
+checkout_state_id = "be20f64e464c80e184cae1a775effd7168d0377fa2e65c6d72107b9a287dc214"
+base_commit = "be45490bbd23f32596b9bb5c207ed31ba231d83e"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "medium"
+weight = 0
+

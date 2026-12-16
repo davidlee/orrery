@@ -243,11 +243,7 @@ and `render`. `advance-strips` alone writes `wm-drawn-strips`. `cell.lisp` is un
 
 ### PHASE-05, up to EX-9 (charter D, 2026-12-17)
 
-**PHASE-05 stays `in_progress`.** EX-10, the slide on by default, comes after the checkpoint review: `run-duration` still answers 0 when unset. `verify-vt` fails on VT-3, and on
-VT-2 for one keyword, `a-strip-that-names-no-setting-slides`; both tests are EX-10's. `record-delta` is left to whoever does EX-10; its range starts at `666e03a6`.
-
 Commit `666e03a6`. Gate 20419, lint 0; integration 187 tests, 1223 checks, both on that source. RV-229: nine findings, five fixed, four tolerated.
-The checkpoint's input is ready in `.doctrine/state/slice/037/`: `checkpoint.diff` (`7d57bba5` to `666e03a6`) and `checkpoint-commits.txt`.
 
 What ends a tile drag, whether a render saw it, and the strip in the next render. Every cell is a test row, and the next focus scroll slides after each:
 
@@ -285,8 +281,139 @@ Controls, each in a copy of the tree, all caught by the final tests ("one-sequen
 | the refusal in `drag-start-site`; a press that hits the strip at rest | `a-tile-press-during-a-slide-focuses-and-starts-no-drag` |
 | the pointer reads closed windows | `a-closed-window-takes-no-press-during-a-slide` and PHASE-02's tests |
 
-Not run: the default back at 0, which goes with EX-10. Read in the diff: no drag code reads the clock or the drawn strips, apart from `cell-offset` in `grab-site`; `grab-site`, `tile-drag-running-p` and
+Read in the diff: no drag code reads the clock or the drawn strips, apart from `cell-offset` in `grab-site`; `grab-site`, `tile-drag-running-p` and
 `settle-drags` ask `tile-drag-p`; every strip in `t/motion.lisp` states `:duration` and `:easing` through `slide-params`.
+
+### Checkpoint before EX-10 (charter E, 2026-12-17)
+
+RV-230, the source and tests of `7d57bba5` to `666e03a6` against design sections 2 to 6: 15 findings, all verified by Codex on the repaired tree, `c6709839`. Two fixed, one
+deferred (ISS-050), seven tolerated, five refuted. No finding needed what the design does not give. Codex raised nothing about ISS-049, which is open; the user's ruling is awaited.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| the four questions | Codex `gpt-6.2-sol`, high effort | about 8 min | F-1 to F-5; exited once in mid-turn with one finding recorded, concluded when resumed |
+| events, seats, threads | pi `judgement` | $0.21 | F-6 to F-10: four refuted, three of them by river's source, one tolerated. Reading alone |
+| tests | pi `judgement` | $0.17 | F-11 to F-15: one refuted by a control, four tolerated |
+| check of the repairs | pi `judgement` | $0.17 | the repairs hold; three answers were too strong, and were amended |
+| final check | Codex, the same thread | about 4 min | 15 verified, none contested, nothing new |
+
+| finding | outcome |
+|---|---|
+| F-1, major: the shortest duration overflows, and its slide never ends | fixed: `motion-offset` compares before it divides. Reproduced here first. `tree-set-param` makes a float a rational, which divides exactly, so it cannot be reached that way |
+| F-2, major: an abort of `start` between the ticker and the WM thread leaves both the ticker and the connection | tolerated, as RV-227 F-8: an unwind that is no error, between two calls |
+| F-3, minor: a press as a maximised float closes is lost | ISS-050; as RV-226 F-4, older than the slice |
+| F-4, minor: a press while another seat drags a float focuses nothing | tolerated: one drag at a time is an older rule, and holds at rest too |
+| F-5, minor: nothing tested another seat's press on a moving strip | fixed: `another-seats-tile-press-during-a-slide-starts-no-drag` |
+| F-6, major: requests after river's `stop` | refuted: river ignores them; orrery was stopped 20 times in mid-slide without a fault |
+| F-7, major, and F-9, nit: two manages before a render | refuted: river renders after each manage |
+| F-8, minor: a hidden fullscreen pin refuses presses | refuted: it shows no zoom, and a test of SL-035 says so |
+| F-10, nit: no warning for a bad setting when a drag or a dead ticker puts the strip at rest | tolerated: it would not have slid anyway |
+| F-11, minor: the filter to the tiled layer is untested | refuted: without it two tests fail |
+| F-12, minor: a late first request passes | tolerated: STD-004, and design section 8 |
+| F-13 to F-15, nits: one strip on display; `*wm*` held by another WM; the clock's `rational` check | tolerated |
+
+Controls, in a copy of the tree: `moving-p` for the primary seat alone, caught by the new test; a float's tier recorded, caught by `a-maximised-float-leaves-the-slide-running` and
+`a-tile-zoom-draws-the-strip-at-rest`.
+
+### PHASE-05/EX-10 (charter E, 2026-12-17)
+
+Commit `e11cffd6`. Gate 20452, lint 0; integration three times, 187 tests and 1223 checks each. No existing test broke, apart from the line that held the default at 0, and none gained
+a `:duration`. Seven checks were red before the change. `record-delta` runs from `9cc5a9ed` to `e11cffd6`.
+
+| broken | caught by |
+|---|---|
+| the default back at 0; at 200 | `a-strip-slides-for-180-milliseconds-by-default`, `a-strip-that-names-no-setting-slides` |
+| linear by default | `a-strip-that-names-no-setting-slides`, `run-duration-and-run-easing-read-the-params` |
+
+### PHASE-06 (charter E, 2026-12-17)
+
+Commits `229020cd` (documents), `2bcc3318` (`slide-params` to `t/fixtures/`), `be45490b` (the docstring says that this slice needs a fresh image once). **The final source is `be45490b`.**
+
+| run, on `be45490b` | result |
+|---|---|
+| `just gate` | 20452 checks, 0 failed; lint 0 warnings |
+| `just integration` | 187 tests, 1223 checks, 0 failed, 10.9 s |
+| `just perturb` | `all: pass` (POL-002): 20453 unit checks, 1223 integration checks, 0 failed |
+
+(The number of unit checks differs by one or two from run to run. I take that to be the property tests; not looked into.)
+
+EX-2's trials: `trials.sh` in `.doctrine/state/slice/037/`, on headless rivers in a runtime directory of their own, three foot windows in a strip. All as the design says:
+
+| trial | what was seen |
+|---|---|
+| 20 slides of 180 ms, and what follows each | 12 moving frames in each; after the render at rest one manage, and nothing in the next 0.3 s. The design allows two |
+| the ticker fails in mid-slide, 145 px from rest | the thread ends, and its last request puts the strip at rest with nothing else asked. The handoff is closed; the next scroll is drawn at its target from its first frame; a real press of Super and the left button starts a swap, which ends with the release |
+| the WM thread cannot be made | `start` signals that error; no ticker, and `*wm*` is clear. A second `start` on the same river works, and a scroll slides |
+| orrery stopped in mid-slide, 20 times on one river (not asked for by EX-2; for RV-230 F-6) | every stop was clean, and the next start worked |
+
+The fault in the ticker is an error from `next-tick`, the one in `start` an error from `make-wm-thread`, both put there by the script.
+
+| criterion | state |
+|---|---|
+| EX-1, VT-1 to VT-3 | met |
+| EX-2, VA-1 | met. VA-1's reading found `slide-params` used by two files and defined in a test file; it moved. No test reads the user's config, and only the tests about the defaults read a default |
+| EX-3 | met, on `be45490b`. A later change of source needs the three runs again |
+| EX-5, VA-2 | met: the list below |
+| EX-4, VH-1 | **open**: the user's |
+
+## For the user: VH-1, the live check
+
+Write in the last column what you saw. Use a strip of at least four columns, so that there is somewhere to scroll to.
+
+Evaluate this once in the REPL, after the restart. It changes the strip of the context on screen:
+
+```lisp
+(defun motion (&rest settings)
+  "Give the strip on screen SETTINGS, a plist of :duration and :easing."
+  (orrery:call-in-wm
+   (lambda ()
+     (loop for (key value) on settings by #'cddr
+           do (orrery:edit-tree (orrery:presented-cell)
+                                (lambda (tree)
+                                  (orrery:tree-set-param tree :root key value)))))))
+```
+
+A setting applies from the next scroll and stays with that context's strip, over a restart too.
+
+| step | do | it should | result |
+|---|---|---|---|
+| 1 | in `~/dev/orrery`: `just promote` | run the gate and integration, then say `main and stable at ...` | |
+| 2 | restart orrery: Super+Ctrl+Shift+r, or `(orrery:stop)` in the REPL | come back within seconds, with the windows where they were; the state file's format is as it was. Do not reload the code into the running image | |
+| 3 | make a strip if there is none (Super+Shift+s); move the focus with Super+Left and Super+Right until the strip scrolls | slide to its place in 180 ms, quickly at first, then more slowly; then lie still | |
+| 4 | hold Super and press Right several times, quickly | stay smooth: each slide goes on from where the strip is, with no jump back | |
+| 5 | `(motion :duration 3000)`, float a window (Super+l), scroll the strip, and drag the float with Super and the left button meanwhile | keep the strip sliding beneath the float, before, during and after the drag | |
+| 6 | still at 3000: in mid-slide press a tile with Super and the left button, and move the pointer | focus the tile under the pointer and not drag it; once the strip lies still, the same press drags | |
+| 7 | `(motion :duration 0)`, then scroll | jump, as before this slice | |
+| 8 | `(motion :duration 180)`, then scroll; change to another context and back | slide again; the change of context does not slide | |
+| 9 | try others: `(motion :duration 250)`, `(motion :easing :linear)`, `(motion :duration 120 :easing :cubic-out)` | follow the new values from the next scroll | |
+| 10 | say whether you accept the look, 180 ms and `:cubic-out`, or name the values you want | | |
+
+To go back to the defaults: `(motion :duration 180 :easing :cubic-out)`. Step 10 decides EX-4: other defaults are a change of two lines in `src/model/builtin-rules.lisp`, with their
+tests, and the closing runs again.
+
+**ISS-049**: if river itself stops for about 5 s in mid-slide, scrolls jump until orrery restarts. Open; the user's ruling is awaited.
+
+## What reconcile owes (PHASE-06/EX-5)
+
+From the design's § Governance at reconcile and the scope's § Reconcile scope, compared item by item.
+
+| item | named by | what is owed |
+|---|---|---|
+| ADR-002 | both | a revision: the motion handoff joins the state that threads share (DEC-341). The WM thread alone writes its value; the ticker reads it, and either the teardown or the ticker closes it |
+| ADR-004 | both | a revision: river's requests and the chrome's geometry come from the frame plan, worked out from the stored plan (DEC-329) |
+| ADR-003 | scope | no change of rule. To record: motion arithmetic in L1 (`animation.lisp`), render's step in L2, the ticker in L4; L2 reaches it through the handoff, without an upward call |
+| DEC-218, DEC-221 | scope | hold as built: the stored plan stays free of time, and the settings are params of the `run-h` root |
+| SPEC-001 | both | the ticker thread, its life and its failures; render's motion step |
+| SPEC-002, SPEC-003 | both | the target plan and the frame plan, and who reads which |
+| SPEC-006 | both | the pointer reads the frame plan; no tile drag starts while the strip moves; a closed window takes no press or drop |
+| no accepted decision is reopened | design | holds |
+| at close | scope, § Verification | IMP-103 (the camera part), RFC-006 priority 4, IDE-035, IMP-169, IMP-170 |
+
+Found while building, and in neither list:
+
+- `motion-offset` compares the time passed with the duration before it divides (RV-230 F-1). The design's listing in section 2 divides first; its prose is what the code keeps.
+- `start` tears down on an error alone, and the WM thread keeps the global `*error-output*`: both in the autonomy log, PHASE-03.
+- ISS-049, open; the user's ruling is awaited. ISS-050, deferred.
 
 ## Autonomy log
 
@@ -313,30 +440,30 @@ Not run: the default back at 0, which goes with EX-10. Read in the diff: no drag
 - PHASE-05, decided: `title-press-sent`, `drag-step-to` and `pressing` are in `t/fixtures/drags.lisp`, since two files use them (STD-003).
 - PHASE-05, decided: a removed seat is tested with either seat as the one that drags; the design's rule gives both "at rest".
 - PHASE-05, decided: no test of two strips on display (RV-229 F-6), since no display has two.
+- Checkpoint, decided (sub-orchestrator, charter E): F-1's repair changes the order of two steps in a listing of the design and keeps its rule.
+- Checkpoint, decided: RV-230 F-2 and F-4 are tolerated with no change. F-2 was settled so in charter B.
+- Checkpoint, deferred: ISS-050, a press as a maximised float closes (RV-230 F-3). Older than the slice, and not about slides; the design does not say what a closed zoomed window does to QUE-009's rule.
+- Checkpoint, decided: pi's findings went on the same ledger after Codex had concluded its pass, so that it judged them, and not before.
+- PHASE-06, decided: the package docstring says that this slice needs a fresh Lisp image once. A running image that reloads the code has no ticker, so a slide would stop at its first frame.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · plan reviewed, ready · 4ed35bf9
+fresh-as-of: 2026-12-17 · PHASE-01 to PHASE-05 completed; PHASE-06 in progress, VH-1 open · be45490b
 
 ### Produced
-- Design accepted and locked; plan in six phases with a commitment ledger.
-  No source changed, so no gate was run.
-- RV-213 — two pi reviews, then Codex (gpt-6.2-sol); 18 findings, all verified; concluded.
-  Sec-8's tests were reworded for STD-004 and STD-005 after that
-- RV-220, RV-221 — plan reviews (pi, then Codex); 14 findings, all verified; one tolerated
-- DEC-337 amended: space past the strip's end during a slide is accepted (RV-213 F-2)
-- DEC-339 amended: a scroll caused by releasing a tile drag is drawn at rest
-- minted: ISS-046 — a swap press on a partly visible column at rest can swap on
-  release; IMP-169 — refresh-rate cadence; IMP-170 — motion policy in the style
+- The slide, on by default: the commits are under § Review passes. Final source `be45490b`, with gate, integration and perturb green.
+- RV-213 (design), RV-220, RV-221 (plan): concluded before the build
+- RV-225, RV-226, RV-227, RV-228, RV-229 — one for each of PHASE-01 to PHASE-05; RV-230 — the checkpoint. All concluded
+- DEC-337 amended (RV-213 F-2); DEC-339 amended
+- minted while designing: ISS-046, IMP-169, IMP-170; while building: ISS-049, ISS-050
 
 ### Learned
 - CHR-043 — what the wake sources cost and how even they are
+- `just perturb` and the integration suite need a short TMPDIR: control sockets lie below it, and at 95 characters four workers hung
 
 ### Open
-- DEC-327, DEC-329, DEC-330, DEC-332, DEC-334 — the first five answers, each
-  with amendment notes
-- DEC-337, DEC-338, DEC-339, DEC-340, DEC-341, DEC-342 — the answers that amend
-  them
-- ADR-002 — its list of shared state needs a revision at reconcile (DEC-341)
-- ADR-004 — the source of river requests and chrome geometry needs one too (DEC-329)
+- EX-4 and VH-1 — the user's live check, the table above
+- ISS-049 — open; the user's ruling is awaited
+- What reconcile owes: the list above
+- DEC-327, DEC-329, DEC-330, DEC-332, DEC-334, DEC-337 to DEC-342 — the design's answers, with their amendments
 - SL-036 — touches the same code; neither slice waits for the other

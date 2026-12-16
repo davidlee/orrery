@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a27fd8-579e-71c3-8861-0e5b157f0e06"
+recorded_at = "2026-12-16T17:13:34.366889846Z"
+kind = "friction"
+summary = "Codex ended its turn after one finding"
+detail = "SL-037 checkpoint: codex:ask returned status 1 in mid-turn with F-1 alone on the ledger. Resuming the thread with a short prompt finished the pass. The brief's rule to record each finding at once kept the finding."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

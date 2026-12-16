@@ -281,4 +281,7 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
 - PHASE-02: `a5e62846` · gate 19608, integration 1217 · oracle 1 gap, closed · RV-226, 3 of 6 fixed · 10 controls caught, one after a new test row · pi $0.22
 - PHASE-03: `721ab69a`, `fba62216`, `0e8589e1`, `a6b99f6c`, `3f92d508` · gate 19688, integration 1217 · oracle 4 gaps, closed · RV-227, 6 of 12 fixed, ISS-049 deferred · 27 controls caught, two after the harness was mended · pi $0.28, one Opus review
 - PHASE-04: `e18ec4da`, `67094dbc`, `e3f4b4b9`, `3f650a61`, `b1917caa`, `ce1ac907` · gate 20062, integration 1223 · oracle 5 gaps, closed · RV-228, 7 of 12 fixed · 25 controls and the river one caught, two after new checks · pi $0.66
-- PHASE-05 to EX-9: `666e03a6` · gate 20419, integration 1223 · oracle 2 gaps, closed · RV-229, 5 of 9 fixed · 26 controls caught, one after a new check · pi $0.50 · EX-10 open, after the checkpoint
+- PHASE-05 to EX-9: `666e03a6` · gate 20419, integration 1223 · oracle 2 gaps, closed · RV-229, 5 of 9 fixed · 26 controls caught, one after a new check · pi $0.50
+- Checkpoint: RV-230, Codex and two pi threads · 2 of 15 fixed (`c6709839`), ISS-050 deferred, 5 refuted · all verified by Codex on the repaired tree · 2 controls caught · pi $0.55
+- PHASE-05/EX-10: `e11cffd6` · gate 20452, integration 1223 three times · 3 controls caught · no pi
+- PHASE-06: `229020cd`, `2bcc3318`, `be45490b` · gate 20452, integration 1223, perturb `all: pass` · four river trials as the design says · EX-4 and VH-1 open, the user's · no pi
