@@ -1,0 +1,114 @@
+id    = 216
+slug  = "sl-035-checkpoint-phase-01-to-phase-03-as-one-diff"
+title = "SL-035 checkpoint: PHASE-01 to PHASE-03 as one diff"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "codex"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = false
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Reviewed SL-035 PHASE-01 through PHASE-03 against design §§2–5 and the seven checkpoint notes, with review deduplication against RV-211, RV-212 and RV-215. Raised F-1 through F-3. Ran probes.lisp and checkpoints.lisp in .doctrine/state/slice/035/cp-codex against orrery/tests. F-3 reproduces a wrong swap across hide, arrange/render, and release with unchanged stored history. The original implementation passes the F-2 control: a focus-plus-release in one manage swaps against what was drawn, while a separate focus manage ends the operation for both zoom kinds. The F-2 mutation was reasoned from source and test cases, not applied. F-1 also reproduced against the existing toggle command.
+
+RV-215 F-7 verdict: fix now, with no duplicate raise. Reproduced tile preview B surviving the hide, a step advancing to hidden F while the keyboard jumps back to A, and commit leaving the history identical. Make the WM step skip candidates whose window resolves to no showing cell, bounded by one pass of the frozen order in either direction. If none resolve, leave the mode uncommitted. Keep the setter's rule that hiding the actual preview ends the switch. The current behavior consumes an input and can turn a release into a silent no-op just as hide becomes a public command.
+
+Ran focus-history retention, same-batch pin hide/show with and without intermediate motion, secondary-seat drag liveness against primary/secondary focus changes, hidden float zoom, stale pad zoom before arrange, and a buffered chrome press with and without a same-batch reshow. Ran background re-entry/replan and targeted decoder partition and saved keyboard fallback tests. The nameless-pad visibility row is synthetic; the production decoder refuses false on pads. The sandbox full suite failed in temp/socket-dependent tests and was not pursued at the user's direction. Host green was supplied by the user.
+
+Read reader census across src. cell-layers directly drives cell-tiers and shown-layers. Membership/ownership drives showing-cell, keyboard/previous/use of history on context entry, focus-next, directional focus, chrome presses, arrangement zoom/size and drag liveness. The composed tiers drive render, chrome/raise, drag hit/target/zoom and focus-other-layer/toggle-pinned-focus. Static role capability, membership queries, move/source checks, saved state and stored selection identity intentionally inspect raw data. The frozen switch steps without re-filtering and the grab plan freezes hit precedence. The remaining direct zoom check on shown cells at drag start reads stored plans after the rendered layer check and currentness guards; after arrange hidden pins have no zoom. The pad summon reads raw floats after showing that pad.
+
+Read §4 seams. Extract transfer-window over move-to-context and with-overlay-focus, reuse send-float-first-p and the attachable/lift/transfer logic shared by pad send and pin, preserve outcome distinctions, and keep the new-pad preflight ahead of pad creation. Keep unpin on move-window, with an outer with-overlay-focus spanning transfer plus reveal; invoke reveal-float using destination membership only in the presented context. Split toggle-selection-floating away from the public revealing move-window, and keep carry's reveal after enter-context in focus-in-context. Keep visibility writes out of low-level float and placement operations; pin reveals only :pinned after a non-NIL outcome. The existing pad move path captures departures, but a pin-only transfer does not. Capture before an entire pin operation if preview cancellation is intended to span the move and reveal together; a setter invoked afterward cannot reconstruct the old preview.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-035"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "minor"
+title = "The overlay toggle treats hidden membership as coverage"
+detail = """
+Read: src/commands/commands.lisp:80-87 looks for any other overlay membership and says that overlay draws the window over the base. Its only caller, toggle-floating (lines 336-356), refuses on that basis. With X focused in a shown pad and also in hidden pins, cell-layers/held-windows omit pins (src/wm/context.lisp:216-249) and showing-cell would resolve X to the base after the move and tile. The current command still refuses and names pins. This is a concrete census exception and §4 seam: section 4 lines 235 and 239 preserve today's refusals, while the existing refusal's coverage rationale is false under visibility. Make that policy explicit before extracting toggle-selection-floating. If the guard is meant to detect a shown competing overlay, derive it from the other shown cell's held-windows, preserving a refusal for actually shown coverage. No §4 command absence is asserted here.
+"""
+disposition = "aligned"
+response = "Section 4 keeps the refusal by name: toggle-selection-floating does what toggle-floating does today, with the same refusals, and PHASE-05/EX-3 and EX-7 name a window another overlay holds too. No visibility test is added: with the pins hidden, the new tile would be covered as soon as they are shown. The docstring's reason (its tier draws WINDOW) is true of a shown overlay only; PHASE-05 corrects it when it extracts the function."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "Section 4 keeps the refusal by name: toggle-selection-floating does what toggle-floating does today, with the same refusals, and PHASE-05/EX-3 and EX-7 name a window another overlay holds too. No visibility test is added: with the pins hidden, the new tile would be covered as soon as they are shown. The docstring's reason (its tier draws WINDOW) is true of a shown overlay only; PHASE-05 corrects it when it extracts the function."
+
+[[finding]]
+id = "F-2"
+status = "open"
+severity = "minor"
+title = "No drop test holds the pre-arrange boundary when float focus changes"
+detail = """
+Read and inferred, mutation not run per brief. At src/wm/drag.lisp:209-215 insert (cell-plan-current-p *wm* (drag-cell drag)) as one more AND condition. That guard compares the stored plan's entire old focus history with the filtered history now (lines 48-54 and src/model/plan.lisp:1127-1138). It would wrongly reject a drop after focus was given to a maximized or fullscreen float in the same drain, although the tile-only history, tiles and shown layer identities still match and the user saw the pre-arrange tiles (SL-035 design lines 140-145,168,172). The existing same-batch hide test changes layer identity already (t/tier-visibility.lisp:506-521); the stale pad test steps a resize rather than dropping a swap (598-631); the ordinary float focus then drop test puts focus and release in separate manages (t/drag-session.lisp:694-711); the zoom cases check settling, with no release ahead of arrange (713-721). Add a fixture with a marked float initially outside the drop point, and post focus plus release for a running swap in one drain. The companion case with focus and release in separate drains should already have ended the swap. Existing behavior is inferred to pass. No mutation was written or run.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "open"
+severity = "major"
+title = "A surviving swap uses the grab-time overlap winner after a hide and render"
+detail = """
+Ran .doctrine/state/slice/035/cp-codex/probes.lisp. Lay out A, B, C in share-h at 1000x600 with overlapping 12px unreserved rings. Float F out of the way; seat one has effective history (F C), seat two grabs a swap of A. Next manage hides :floats; no op_end, seat one falls to C, and its stored history is EQ to its previous value. Render. Now at (655 . 300) the newly rendered tiled plan's hit-tile says C, and the grab-time tiled plan says B, while same-tiles-p says T. The next step/release actually swaps A and B, producing (SHARE-H NIL B A C). The focused tile and its ring also get the focused raise in src/model/chrome.lisp:1103-1129. This disagrees with the requirement that the target be what is drawn now (design 145,168,172), at the seam of the otherwise valid grab-geometry rule. src/model/drag.lisp:100-103 retains grab-time hit precedence, src/model/plan.lisp:1188-1198 uses the first history item to break overlaps, layer-plan preserves that history (src/model/display.lisp:62-76), and same-tiles-p checks only windows, rectangles and visibility (src/model/plan.lisp:1200-1214). The outline and drop share the wrong target. Reuse validated grab geometry and supply the relevant rendered tiled plan's hit precedence to both target readers. In the drop path use the pre-arrange/rendered precedence, so focus or a zoom posted in the release batch still acts on what the user saw.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "open"
+severity = "minor"
+title = "No test reads tier-shown-p :pad while a pad is shown"
+detail = "pi (tests). Mutation: (:pad nil) in tier-shown-p, src/wm/context.lisp:482. The pad test uses the setter and pad-shown-p; the only read of :pad has no current pad. PHASE-04's toggle and query rest on this answer. Mutation not run."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "open"
+severity = "minor"
+title = "The blank-context test passes for another reason"
+detail = "pi (tests). t/tier-visibility.lisp:670-681, a-blank-context-the-sequence-opens-shows-its-floats: the trailing blank exists before the hide, and the hide is not asserted, so the sequence never opens one after a context with hidden floats. Mutation it misses: tidy-contexts gives a new context the flag of the current one. PHASE-03/EX-14. Not run."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "open"
+severity = "minor"
+title = "Four more mutations that no test may catch"
+detail = "pi (tests), inferred, none run. (a) context-shown-layers answers '(:tiled) while hidden: every hidden overlay in the tests has an empty tree. (b) settle-drags asks zoomed-float-drawn-p of drawn-tiers: no WM test has two fullscreen tiers. (c) display-as-rendered-p compares the layers and not their cells. (d) shown-layers counts the current pad while it is hidden."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

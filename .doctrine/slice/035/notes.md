@@ -388,6 +388,22 @@ For the checkpoint review, what I am least sure of, PHASE-01 to PHASE-03:
 6. The demotion of PHASE-01 (a second pin or nameless pad joins the sequence with its floats shown) rests on synthetic files only.
 7. `press-chrome` reads `held-windows` after the batch, so hide and show in one batch lets an old press through. Harmless by reading.
 
+### Checkpoint, PHASE-01 to PHASE-03 (second seat, 2026-12-16)
+
+Ledger RV-216. Codex `gpt-6.2-sol` (thread `01a27d39-f68b-71f2-9c4a-87c59879b158`) raised F-1 to F-3; two pi
+`judgement` threads ran beside it ($0.16, $0.22). The one on events and seats found no wrong outcome, by reading. The one
+on tests gave F-4 to F-6. Codex's first turn was cut off with nothing on the ledger and was resumed.
+
+- **F-3, major, run by Codex and confirmed in the code.** A swap that goes on after the floats hide, or after a float takes
+  or loses the focus, can drop on the wrong tile of two whose rings overlap: `drag-target` reads the grab's plan, whose history
+  decides the overlap, and the last render used the history of now. The design names the grab's plan (section 3), and
+  also says the target is found among what is drawn now. Escalated.
+- F-1: the refusal of a window another overlay holds stays, hidden or not. The design names it.
+- RV-215 F-7 has its final answer: IMP-172, not this slice.
+- Codex's advice for PHASE-05, by reading: `send-to-overlay` shares the pad send's eligibility check, float lift and
+  transfer, and the check stays before a pad is made. `pin` writes the flag after the transfer, so its departures are captured
+  after the window has left its cell; a pad send captures before. Test a preview of the pinned window across a `pin`.
+
 ## Autonomy log
 
 One line per decision: phase, what, why, tier (decided / deferred / escalated).
@@ -410,6 +426,9 @@ One line per decision: phase, what, why, tier (decided / deferred / escalated).
 - PHASE-03: red 4 was written after the green, its first run having produced nothing; its one rule has a control. Decided.
 - PHASE-03: a pi run folded the new tests, and the controls ran again on the result. Decided.
 - PHASE-03: the stale offer of a switch is tolerated, not a backlog item, until the checkpoint review has looked at it. Deferred.
+- Checkpoint: RV-215 F-7 becomes IMP-172, against Codex's advice to fix it now: harmless, older than the slice, and no
+  outcome in the design. Deferred.
+- Checkpoint: RV-216 F-3 asks for a line of the locked design to change. Escalated.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
