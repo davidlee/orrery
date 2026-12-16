@@ -23,14 +23,27 @@ phase = "PHASE-05"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "A window switch that previews the window moved behaves differently when the destination tier is hidden"
 detail = "Run in a copy of the tree, for the primary seat and for a second one, with the window previewed and also the command's window. Destination tier SHOWN: `pin`, `unpin` and `toggle-floating` keep the switch and the preview on the window. HIDDEN: after `pin` or `unpin` the switch goes on and previews the next window offered, since the transfer drops a window no shown cell holds (FORGET-OCCURRENCES) before the second call shows the tier; a commit then raises that other window. After `toggle-floating` the switch ends and the keyboard is on the last focused window. Design section 3 rules on the setter's own write, and section 4 gives `pin`, `unpin` no preview rule, so it names none of these. The primary seat reaches it from the control socket only, as the switcher's keymap eats other keys; a second seat's preview is reached by the first seat's key."
+disposition = "follow-up"
+response = "The user ruled on 2026-12-16: leave the behaviour as it is and put it in the backlog. Captured as IMP-174, beside IMP-172."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "The user ruled on 2026-12-16: leave the behaviour as it is and put it in the backlog. Captured as IMP-174, beside IMP-172."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted on the user's ruling of 2026-12-16; IMP-174 holds the case."
 
 [[finding]]
 id = "F-2"

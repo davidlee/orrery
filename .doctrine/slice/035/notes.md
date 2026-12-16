@@ -540,7 +540,8 @@ The order:
 
 1. **CHR-042** (`doctrine show CHR-042`). Its steps include the promotion (`just promote`) and the restart, so that the arrangement
    survives. Without them orrery starts fresh: the windows are there, their arrangement is not.
-2. Bind keys for the check, in the init file or from the REPL. Nothing is bound by default. Choose any free keys:
+2. Bind keys for the check. Done on 2026-12-16 at the user's request, in `~/.config/orrery/init.lisp`; evaluate the three forms
+   in the REPL to have them without a restart:
 
    ```lisp
    (orrery:bind "Super+F1" 'orrery:toggle-show-floats)
@@ -589,7 +590,7 @@ Found while building, and not in the design's list:
 - Section 3's sentence on `drag-target` was corrected in `design.md` itself, by the user's ruling on RV-216 F-3. The file
   therefore differs from its locked run. Do not `design materialise` over it.
 - The design's line in the key tests on "a float of the grab plan" is older than that ruling: a drop reads the stored plan.
-- RV-218 F-1: if the user rules, section 3 or 4 gains a sentence.
+- RV-218 F-1: the user ruled on 2026-12-16 to leave the behaviour as it is; IMP-174 holds it. The design gains no rule.
 
 ## Autonomy log
 
