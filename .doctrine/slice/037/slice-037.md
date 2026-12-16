@@ -33,12 +33,14 @@ camera and the target camera without changing the stored plan.
    the sampling rate. No clock, I/O or WM state in this module.
 2. **When and from where a strip eases (DEC-334, DEC-337, DEC-340).** A changed
    target camera starts a motion, whatever changed it, when the last render drew
-   the cell's tiles as a `run-h` strip with no zoom hiding them and the new target
-   plan is one too. Otherwise the strip is drawn at rest and any motion is
-   dropped. The starting offset keeps the *held window* where it was last drawn:
-   the most recently focused window that is a tile in both layouts. With no such
-   window the strip is drawn at rest. An unchanged camera starts no motion. When
-   the held window itself moves far along the strip, space past the strip's end
+   the cell's tiles as a `run-h` strip with no zoom hiding them and the new
+   target plan is one too. Otherwise the strip is drawn at rest and any motion
+   is dropped. The starting offset keeps the *held window* where it was last
+   drawn: the most recently focused window that is a tile in both layouts as
+   displayed. With no such window the strip is drawn at rest, as it is under a
+   fullscreen window anywhere on the display. An unchanged camera starts no
+   motion, and continues one only while some window is in both layouts. When the
+   held window itself moves far along the strip, space past the strip's end
    shows until the slide ends; that is accepted.
 3. **Settings (DEC-330, DEC-342).** `run-h` root params: `:duration` in
    milliseconds, 0 or more (default 180, 0 for off), and `:easing`, `:cubic-out`
@@ -54,22 +56,22 @@ camera and the target camera without changing the stored plan.
    motions and ended with the session. Render fills a handoff while a motion is
    live and empties it after. While it is full, the ticker requests a manage
    sequence every 1/60 s through the gate, posting no closure. A tick runs the
-   full manage and render path. No `wl_output` binding or frame-callback surface;
-   refresh-rate cadence is IMP-169.
+   full manage and render path. If the ticker cannot start or fails, strips are
+   drawn at rest from then on and the session goes on. No `wl_output` binding or
+   frame-callback surface; refresh-rate cadence is IMP-169.
 6. **Frame plan is presentation only (DEC-329).** The stored `cell-plan` stays
    the time-free target. A pure function shifts its tiles, container entries and
    their bars by the offset; floats and their title bars stay put. It is derived
-   when read and never stored, so it needs no pruning of its own. Render and
-   chrome read it.
+   when read and never stored. Render, chrome and hit-testing read it.
 7. **Pointer reads and drags (DEC-332, DEC-339).** Hit-testing reads the frame
    plan at the offset last drawn: what is drawn is what is hit. Chrome presses
-   already use the drawn chrome. A swap or resize press on a tile of a moving
-   strip focuses the tile and starts no drag. Float drags start and run at any
-   time and do not affect motion. A running tile drag suppresses motion, and
-   nothing resumes when it ends; this is one predicate, in render. A scroll
-   caused by releasing a tile drag is drawn at rest too. Layout state,
-   `plan-current-p`, drag tree comparisons and the `camera` query stay on the
-   target.
+   already use the drawn chrome. A press on a tile that has closed does nothing,
+   which fixes a fault in today's code (DEC-332). A swap or resize press on a
+   tile of a moving strip focuses the tile and starts no drag. Float drags start
+   and run at any time and do not affect motion. A tile drag suppresses motion
+   from the press that starts it, and nothing resumes when it ends: a scroll
+   caused by its release is drawn at rest too. Layout state, `plan-current-p`,
+   drag tree comparisons and the `camera` query stay on the target.
 8. **Tests.** See Verification.
 
 ## Non-Goals
@@ -99,8 +101,8 @@ camera and the target camera without changing the stored plan.
   pointer.
 - `src/wm/wm.lisp` — the record of drawn strips, the motion clock and render's
   step.
-- `src/model/drag.lisp`, `src/wm/drag.lisp` — the drag-start refusal and the
-  suppression predicate.
+- `src/model/drag.lisp`, `src/wm/drag.lisp`, `src/wm/seat.lisp` — the drag-start
+  refusal, the suppression predicate, and the drag that just ended.
 - `src/session/` — the ticker thread and its lifecycle.
 - `src/packages.lisp`, `orrery.asd` — wiring.
 - `t/` and `t/fixtures/` — motion, frame-plan, render-step and ticker tests.
@@ -135,9 +137,12 @@ camera and the target camera without changing the stored plan.
   motion is live and empty after; the stored plan is unchanged.
 - Drags: a tile press mid-scroll focuses and starts no drag; a float drag runs
   mid-scroll; a resize that scrolls the camera does not animate, nor does a scroll
-  caused by releasing a swap or a resize.
+  caused by releasing a swap or a resize, also when the press and the release
+  arrive together. The next focus scroll eases. A press on a closed window does
+  nothing.
 - Ticker: it requests manages while the handoff is full, none once empty, and
-  ends when closed. One headless run shows a real scroll settle and go quiet.
+  ends when closed. A ticker that fails leaves scrolls at rest and tile drags
+  working. One headless run shows a real scroll settle and go quiet.
 - Both settings survive a restart.
 - Existing suites green; POL-001, POL-002, STD-001, STD-002 and STD-003 hold.
 - Harvest at close: IMP-103 (camera part), RFC-006 priority 4, IDE-035, IMP-169,
@@ -148,8 +153,10 @@ camera and the target camera without changing the stored plan.
 - ADR-002: its list of shared state gains the ticker's handoff, by revision.
 - ADR-003: motion arithmetic in L1, render's step in L2, the ticker in L4; the
   handoff is how L2 reaches it without an upward call.
-- ADR-004/DEC-218/DEC-221: the stored plan stays time-free; the settings follow
-  the `run-h` root-param pattern.
+- ADR-004: river requests and chrome geometry come from the frame plan, which is
+  worked out from the stored plan, by revision.
+- DEC-218/DEC-221: the stored plan stays time-free; the settings follow the
+  `run-h` root-param pattern.
 - SPEC-001: the ticker thread and render's motion step; SPEC-002/SPEC-003: target
   plan and frame plan; SPEC-006: hit-testing reads the frame plan, and no tile
   drag starts mid-scroll.

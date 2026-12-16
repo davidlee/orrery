@@ -10,13 +10,27 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Final design pass as raiser. Compared SL-037 scope and design secs 1–8 with DEC-327, DEC-329, DEC-330, DEC-332, DEC-334, DEC-337–342, ADR-002–005, POL-001/002 and STD-001–003. Traced model camera/plan/display/drag/rules, WM arrange/render/context/cell/seat/drag and the command and chrome tier readers. The production wm-tiers readers are accounted for; wm-desired-chrome is an extra test-facing reader at src/wm/wm.lisp:776–784. Traced session startup, the saver/subscriber thread-reporting paths, guarded errors, the handoff/gate, and River manage/resize/configure/render ordering, request coalescing, pointer operation ordering and fullscreen composition. Read the sec-8 tests against plausible wrong implementations. No motion-specific conflict found with the layering direction, the cell-owned target or STD-001–003. The proposed handoff amendment to ADR-002 is explicit; F-12 records the missing ADR-004 update. POL-001 and POL-002 remain implementation closure checks.
+
+Independently reopened F-1 and verified F-2. Left F-3 verified because tiled rings have no floating focus box and the design's revised account matches chrome's tier-local geometry. Left F-4 verified on the six submitted corrections: off switch, real cadence, both pointer requests, new-plan history, nonzero-offset precondition, and allowance for a late request. F-9 records the separate queue-versus-send race in the amended headless assertion. Left F-5 verified because the draft identifies the prototype run and lists the shared clock fixture. Left F-6 verified because the docstring now describes current target geometry plus the last drawn offset, including the arrange/render gap. F-1 and F-7–F-15 should be answered before design lock.
+
+Ran the throwaway patch against 615f3c89 only in a new temporary source copy. Replayed supplied release, reorder and motion probes. Ordinary swap drop and resize step+release settled at offset 0, and the next focus scroll eased. A two-seat replay of a previously rendered swap cancelled by closing its window ended at rest. In the start+adopt replay, the swap sent one op-start and one op-end before render, and the first frame still had offset 216 and a full handoff (F-1). A pinned fullscreen overlay left the base offset live (1000 to 422) with a full handoff (F-7). Detaching an overlay float while focusing its base occurrence anchored to the phantom old base x=1500 rather than its visible floating x=250 (F-10). The closed-tile hit replay reproduced F-13. Replacing all four tiles at camera 960 inherited a live offset, from 960 to 405 at 45 ms (F-14). Based on source and a controlled ordering argument for F-8, F-9 and F-11, without fault or race injection.
+
+Ran nix develop path:. -c just gate in the temporary copy: unit suite 18,391 checks passed, then lint failed on prototype-only dynamic package exports during clean recompilation. Ran nix develop path:. -c just integration with an isolated XDG_RUNTIME_DIR: 183 tests, 1,203 checks, zero failed in 16.1 s. Ran the supplied ticker probe on headless River with an isolated runtime directory: 12 slides settled around 168 ms with no post-rest manage observed, and the ticker exited on shutdown. That normal run does not exercise F-9's schedule. The prototype omits make-reporting-thread, the settle-drags refactor and final warning wording. No claim of final implementation, POL-001 or perturbation proof.
+"""
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-037"
 
 [[finding]]
 id = "F-1"
-status = "verified"
+status = "answered"
 severity = "major"
 title = "Releasing a tile drag starts a slide, and after a swap drop the strip jumps the wrong way first"
 detail = """
@@ -41,7 +55,7 @@ A lead, not a decision: the seat's slot still holds :ending at that render (clea
 disposition = "fix-now"
 route = "review"
 response = """
-The user ruled that a scroll caused by releasing a tile drag is drawn at rest, for swap and resize; recorded as an amendment to DEC-339. Sec-4 now keeps no drawn strips while a tile drag runs, so the first render after the release has nothing to ease from. It needs no new state and does not read the ending slot, so the end of a float drag does not stop a slide. Sec-4 (code, table, state diagram, Drags), sec-5 and the sec-8 drag test are changed. Run in the prototype: the swap drop and the resize release both draw at offset 0, and the next focus scroll eases.
+Confirmed, and by a commoner route than the one given: a press and its release in one manage sequence also eased (offset 216). Render now ignores the earlier strip while tile-drag-in-sequence-p is true, that is while a swap or resize runs or when one ended in this manage sequence. The kind of the ended drag is kept by end-drag in a new seat slot, ended-drag, which clear-ended-drags empties when the next manage begins. The predicate stays in render and no drag code calls motion (DEC-334). Run in a prototype of the repaired design: press with release, with a new window, with a closing window and with a lock, each in one sequence, draw at offset 0; so do a swap drop and a resize step with its release; a focus scroll in the very next sequence eases; a float drag ending in mid-slide does not stop the slide. Sec-4, sec-5 and sec-8 changed.
 """
 
 [[finding.turn]]
@@ -61,9 +75,25 @@ The user ruled that a scroll caused by releasing a tile drag is drawn at rest, f
 act = "verify"
 role = "raiser"
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = """
+The ordinary release paths are covered when a previous render saw the drag. Sec-4 lines 154–171 and 190–192 infer that such a render always exists. Source counterexample (inference): a swap press on a partly visible tile takes focus, starts the drag, and snapshots its fresh plan during the mailbox drain (src/wm/drag.lisp:126–145). A tile announced in the same River sequence can then be adopted after that drain (src/wm/wm.lisp:376–393), changing the tiles before arrange and settle (lines 402–405). settle-drags ends the now-invalid swap before its very first render (src/wm/drag.lisp:11–33, 189–194, 222–235). That render sees :ending, not a running tile drag, and still has the old drawn-strip entry, so it can ease the press's camera scroll. This breaks sec-5's partly visible press contract and demonstrates that a render-only snapshot of running drags cannot establish the premise behind the repair. Cover a start plus cancellation before the first render alongside the already-covered release paths, while keeping float endings harmless.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed, and by a commoner route than the one given: a press and its release in one manage sequence also eased (offset 216). Render now ignores the earlier strip while tile-drag-in-sequence-p is true, that is while a swap or resize runs or when one ended in this manage sequence. The kind of the ended drag is kept by end-drag in a new seat slot, ended-drag, which clear-ended-drags empties when the next manage begins. The predicate stays in render and no drag code calls motion (DEC-334). Run in a prototype of the repaired design: press with release, with a new window, with a closing window and with a lock, each in one sequence, draw at offset 0; so do a swap drop and a resize step with its release; a focus scroll in the very next sequence eases; a float drag ending in mid-slide does not stop the slide. Sec-4, sec-5 and sec-8 changed.
+"""
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Moving the focused column past several others draws the strip beyond its end"
 detail = """
@@ -95,6 +125,11 @@ route = "review"
 response = """
 The user ruled that the gap is accepted and the starting offset is not limited; recorded as an amendment to DEC-337. Sec-2 now states the behaviour, with the demote case as its example, and names promote, the wrapping swaps and closing the last column. Sec-8 gains a pure test: moving the focused column to the far end draws it first where it was, with space past the strip's end, and ends with none. The slice scope says the same.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Independently checked against the DEC-337 amendment. Design sec-2 lines 86–92 and scope lines 38–42 explicitly allow the gap without limiting the starting offset. Sec-8 lines 324–330 asserts the first-frame held x and the gap, then no gap at rest, so clamping the initial offset or snapping would fail it."
 
 [[finding]]
 id = "F-3"
@@ -237,6 +272,263 @@ The docstring in sec-3 now reads: CELL's target plan shifted by the offset its s
 [[finding.turn]]
 act = "verify"
 role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "major"
+title = "Fullscreen in an overlay leaves the covered strip eligible to ease"
+detail = """
+DEC-340 requires that the last render actually drew the cell's tiles as a strip, and that hiding and revealing the tiles are pops. Design sec-2 line 96 tests only the candidate cell's plan; sec-4 lines 154–162 treats a :tiled entry in shown-layers as proof the tiles were drawn. The presented cell remains in shown-layers when a pinned or pad float is fullscreen (src/wm/context.lisp:223–240, 299–308, 529–532). Its plan contains no zoom for that separate cell. Orrery already searches the composed display for the topmost fullscreen window when settling a tile drag (src/model/display.lisp:117–129); River reparents fullscreen windows to the fullscreen scene layer (river/WindowManager.zig:497–525).
+ 
+Inference: fullscreen a pinned float over a moving base run-h strip. The base keeps its history and wakes River while obscured. A base camera change on the manage that uncovers it can ease from the recorded positions of a strip the user was not shown. Check eligibility against what the composed display can actually show, and exercise a fullscreen float in another cell, including a camera change on reveal.
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed (offset 216 under a fullscreen pinned float, and minus 216 on reveal). Render now reads target-tiers, the composed display over the stored plans, and keeps no strips while any tier shows a fullscreen window. In the prototype both cases now draw at offset 0 with the handoff empty. A maximised float, in this context or the pinned one, still leaves the slide alone, as DEC-340 says. Sec-2, sec-3, sec-4 and sec-8 changed.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed (offset 216 under a fullscreen pinned float, and minus 216 on reveal). Render now reads target-tiers, the composed display over the stored plans, and keeps no strips while any tier shows a fullscreen window. In the prototype both cases now draw at offset 0 with the handoff empty. A maximised float, in this context or the pinned one, still leaves the slide alone, as DEC-340 says. Sec-2, sec-3, sec-4 and sec-8 changed.
+"""
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "Every idle render wakes the ticker through the empty handoff"
+detail = """
+DEC-341 requires no ticker wakes while nothing moves. Sec-4 lines 147–159 calls signal-motion on every render; sec-6 lines 218–232 says it writes the handoff's live/empty value and reuses the saver primitive. handoff-put always broadcasts, including a NIL-to-NIL write (src/model/handoff.lisp:24–31, 61–66). An idle ticker waiting for :full therefore wakes, takes the mutex and goes back to sleep on every unrelated render, including pointer-rate float drag frames, even though it sends no manage request. The sec-8 request-count tests cannot detect that. Publish a change of state, or use an equivalent conditional wake, and check that repeated at-rest renders leave a parked ticker asleep.
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed. signal-motion writes the slot only when its value changes; the primitive and the saver are left as they are. The WM thread is the only writer of the value, so it compares without the lock. In the prototype a render at rest makes no put. Sec-8 gains a test that renders at rest wake nothing that waits on the handoff.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed. signal-motion writes the slot only when its value changes; the primitive and the saver are left as they are. The WM thread is the only writer of the value, so it compares without the lock. In the prototype a render at rest makes no put. Sec-8 gains a test that renders at rest wake nothing that waits on the handoff.
+"""
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "minor"
+title = "A late ticker request can cause a second manage after settlement"
+detail = """
+Sec-6 lines 223–229 and 255–257 allow one request that has passed the :full check to run late. Sec-8 line 352 turns that into a ceiling of one post-rest manage. Those bounds differ. Inference from River's lazy dirty bit (river/WindowManager.zig:185–187, 287–302, 385–394, 559–561): during a slow manage/render, request A already set dirty_lazy. The next ticker iteration passes the :full check and is descheduled before send. The WM settles and clears the handoff, River consumes A and starts the first post-rest manage, then the ticker resumes and sends B. B sets dirty_lazy again and can produce a second post-rest manage. No ongoing series of ticks is needed. Either enforce the asserted bound through the request/settlement protocol, or test separately for one stale send, already queued work, and eventual quiescence.
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed by reasoning over river's dirty bit; not reproduced. Two sequences can follow the resting render, one already asked for and one from the late request, and three cannot. The bound is restated in sec-6 and in the headless test of sec-8. Enforcing one would need the slot change and the send to be atomic, for an empty manage that costs about 0.3 ms.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed by reasoning over river's dirty bit; not reproduced. Two sequences can follow the resting render, one already asked for and one from the late request, and three cannot. The bound is restated in sec-6 and in the headless test of sec-8. Enforcing one would need the slot change and the send to be atomic, for an empty manage that costs about 0.3 ms.
+"""
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "major"
+title = "An uncomposed target plan can hold a tile that was only drawn as an overlay float"
+detail = """
+Sec-2 lines 86–88 computes the old x from the raw cell plan retained by sec-4 lines 149–157. A window can belong to the base tree and to pins as a float (ADR-005 and current tier composition). The higher occurrence wins by membership, and compose-display removes the base tile without changing its source plan (src/model/display.lisp:28–32, 78–97; src/wm/context.lisp:257–277, 529–532). If the pins are hidden and that window is focused in the same manage, its base tile can now scroll into view. It can be first in the new history and a tile of both raw plans, yet its old base x never reached River. Inference: the new frame anchors to the covered tile's phantom x, potentially starting the newly focused tile offscreen even though its visible float was elsewhere. The scope promises to keep a window where it was last drawn, and sec-8 line 360 assumes a change of layer excludes it by plan membership. Define the held-window test against composed tiled occurrences, or explicitly settle with the user whether DEC-337 should preserve the raw-layout anchor in this case. Add a test that makes the old raw, composed and floating positions differ.
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed. The plans compared are now those of the tiles as displayed (target-tiers), so a window drawn only as a pinned or pad float is no tile of the strip's plan and cannot be the held window. DEC-337 asks for a tile of the layout last drawn, so this applies the ruling. In the plain case both rules give the same offset, so the test in sec-8 also reorders the columns in that sequence: in the prototype the old rule gives 1000 and the new one minus 200.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed. The plans compared are now those of the tiles as displayed (target-tiers), so a window drawn only as a pinned or pad float is no tile of the strip's plan and cannot be the held window. DEC-337 asks for a tile of the layout last drawn, so this applies the ruling. In the plain case both rules give the same offset, so the test in sec-8 also reorders the columns in that sequence: in the prototype the old rule gives 1000 and the new one minus 200.
+"""
+
+[[finding]]
+id = "F-11"
+status = "answered"
+severity = "major"
+title = "Ticker failure can strand startup or leave later scrolls and tile grabs stalled"
+detail = """
+Sec-6 lines 260–266 starts a reporting ticker after the WM thread, without a stated failure path for thread creation, and catches loop failure only to end the ticker. These are two paths through the same optional service's lifecycle. Inference: if make-thread signals, start has already published *wm* and launched the WM (src/session/session.lisp:146–165). start-restored stops only the saver on that unwinding path (src/session/main.lisp:61–82); MAIN has not reached release-restore-hold (lines 96–110). A caller that survives the error can be left with a held WM and a retry rejected as already running. If the ticker instead dies after startup, a later ordinary render can settle the current slide, but each subsequent scroll still creates a fresh offset and fills the now-unread handoff (design sec-2 lines 73–84 and sec-4 lines 147–159). A user can be left looking at the start position indefinitely and tile grabs keep taking the moving-strip refusal path (sec-5 lines 201–207). This goes beyond the one interrupted slide described in sec-6. Define a safe startup failure outcome and a durable failure outcome for later scrolls, such as disabling easing on the WM thread after a terminal ticker failure. Inject both failures and assert session/drag behavior rather than just a logged condition.
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed for a ticker that dies; partly for start-up. In production a failed thread creation would unwind out of main and end orrery rather than leave it held, which is worse for the user and has the same repair. A closed handoff now means that nothing eases. The thread closes it however its loop ends and then asks for one last manage; start-ticker reports a failed creation, closes it, and start goes on. In the prototype, after the handoff closes in mid-slide the strip goes to rest, later scrolls are drawn at rest and a tile drag starts. Sec-4, sec-6, a new invariant and three tests in sec-8.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed for a ticker that dies; partly for start-up. In production a failed thread creation would unwind out of main and end orrery rather than leave it held, which is worse for the user and has the same repair. A closed handoff now means that nothing eases. The thread closes it however its loop ends and then asks for one last manage; start-ticker reports a failed creation, closes it, and start goes on. In the prototype, after the handoff closes in mid-slide the strip goes to rest, later scrolls are drawn at rest and a tile drag starts. Sec-4, sec-6, a new invariant and three tests in sec-8.
+"""
+
+[[finding]]
+id = "F-12"
+status = "answered"
+severity = "minor"
+title = "Reconcile leaves ADR-004's published geometry contract at the stored plan"
+detail = """
+ADR-004 lines 150–155 (.doctrine/adr/004/adr-004.md) explicitly says the L2 applier sends River requests from the stored plan and derives chrome geometry from it. Design sec-3 lines 119–139 intentionally changes both to read positions through a time-dependent frame plan when the offset is nonzero. The stored target still satisfies the architectural intent of time-free layout. The literal accepted ADR would nevertheless tell later maintainers to bypass the new display seam: sec-8 lines 362–364 names only an ADR-002 revision plus spec reconciliation, and scope lines 146–155 lists ADR-004 as unchanged on the strength of target-plan storage. Record the ADR-004 text change in reconcile scope and obtain the user's assent through the ADR revision path. No change to DEC-329's accepted design is needed.
+"""
+disposition = "fix-now"
+route = "refresh"
+response = """
+Right: the ADR text lags the accepted DEC-329. Sec-8 and the slice's reconcile scope now list a revision of ADR-004: river requests and chrome geometry come from the frame plan, which is worked out from the stored plan. Swept: the ADR names the stored plan as the source in two places, the plan contract (lines 151 and 155) and the diagram at line 188; the revision covers both.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = """
+Right: the ADR text lags the accepted DEC-329. Sec-8 and the slice's reconcile scope now list a revision of ADR-004: river requests and chrome geometry come from the frame plan, which is worked out from the stored plan. Swept: the ADR's plan contract is the only place in it that names the stored plan as the source.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "the first answer missed the diagram at line 188"
+disposition = "fix-now"
+route = "refresh"
+response = """
+Right: the ADR text lags the accepted DEC-329. Sec-8 and the slice's reconcile scope now list a revision of ADR-004: river requests and chrome geometry come from the frame plan, which is worked out from the stored plan. Swept: the ADR names the stored plan as the source in two places, the plan contract (lines 151 and 155) and the diagram at line 188; the revision covers both.
+"""
+
+[[finding]]
+id = "F-13"
+status = "answered"
+severity = "major"
+title = "A press during motion can select a tile River already closed"
+detail = """
+DEC-332 explicitly requires frame plans used for hits to be pruned against live windows. Scope lines 59–66 and design sec-3 lines 127–139 assume using the stored plan's entries is sufficient. River marks closed immediately (src/river/river.lisp:59–63), but manage drains button bindings before reaping (src/wm/wm.lisp:376–393). drag-start-site uses wm-tiers and a freshness check that compares area, history, tree, style, floating and camera without testing the close flag (src/wm/drag.lisp:48–82; src/model/plan.lisp:1127–1138); display composition excludes tier-covered entries, not closed ones (src/model/display.lisp:78–97). The refusal of a moving-tile drag still requests click-focus on the hit (design sec-5 lines 201–207); showing-cell uses membership, so it also still finds the closing window (src/wm/seat.lisp:213–238; src/wm/context.lisp:78–90).
+ 
+Reproduced with the supplied prototype plus a hand-built WM: 1000 px viewport, four half-width tiles a–d, focus d and render the first frame at camera 1000/offset 1000. Mark a closed before manage as the River handler does, then press swap at (250,300). drag-start-site still selects a. After the press and reap, camera becomes 500 but the moving frame places b at x=500, c=1000, d=1500. The bogus focus lost the user's d focus before the camera retargeted. This stale plan window predates the slice, but it breaks the explicit new pointer contract. Add a close-before-press replay with a live-window oracle during motion.
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed, and present in today's code as well: the same press starts an operation on the closed window there. The claimed loss of focus was not reproduced; the history ends on the right window. DEC-332 requires that a closed window cannot be hit, so the repair belongs here: drag-start-site answers nil when the window it hits has closed, so the press neither focuses nor drags. Run at rest and in mid-slide in the prototype: no focus change, no pointer operation, and the slide goes on. Sec-3, sec-5 and sec-8 changed.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed, and present in today's code as well: the same press starts an operation on the closed window there. The claimed loss of focus was not reproduced; the history ends on the right window. DEC-332 requires that a closed window cannot be hit, so the repair belongs here: drag-start-site answers nil when the window it hits has closed, so the press neither focuses nor drags. Run at rest and in mid-slide in the prototype: no focus change, no pointer operation, and the slide goes on. Sec-3, sec-5 and sec-8 changed.
+"""
+
+[[finding]]
+id = "F-14"
+status = "answered"
+severity = "minor"
+title = "A live offset carries over to a wholly replaced strip at the same camera"
+detail = """
+Sec-2 lines 75–88 checks for a common held tile only on a camera change. With an unchanged camera it advances the old motion over any edited plan. Inference: during a four-column slide, move the old windows out of that context and move in four different tiles of the same widths and focus the corresponding end tile, all in one manage. The target camera can be identical, with no tile in common. The new windows then pop into existence at the old offset and slide for the remaining time of an unrelated layout. DEC-337's no-common-tile rule and slice scope lines 38–42 say to draw at rest when there is no held tile. Sec-8 line 330 only checks that no slide starts, which can pass while an existing one is inherited. Specify that this case drops the motion, or obtain the user's decision if camera equality should take precedence over loss of every tile. Exercise an already-moving strip separately from a rest-to-rest replacement.
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed (offset 422 carried to four new tiles). A held window is now needed for a slide to go on as well as to start, which is DEC-337's rule for no common window applied to both. In the prototype the replaced strip draws at offset 0. Sec-2 and sec-8 changed.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed (offset 422 carried to four new tiles). A held window is now needed for a slide to go on as well as to start, which is DEC-337's rule for no common window applied to both. In the prototype the replaced strip draws at offset 0. Sec-2 and sec-8 changed.
+"""
+
+[[finding]]
+id = "F-15"
+status = "answered"
+severity = "minor"
+title = "Sec-8 does not exercise moved chrome or the frame camera at a nonzero offset"
+detail = """
+Sec-1 lines 4–6, sec-3 lines 101–106 and sec-5 lines 201–209 promise chrome and hit regions follow the frame, and that the frame plan's camera describes the shifted placements. Sec-8 line 331 checks transformed plan entries but does not read the frame camera; the WM checks at lines 336–344 observe window positions and pointer-to-tile focus, not the chrome sent or a press via a moved chrome surface. Two plausible faults pass the listed oracles: moved-plan keeps the target's camera while translating all geometry, or render shifts client positions but feeds target tiers to tier-chrome (src/wm/wm.lisp:801–809). The latter puts tabs/rings at the destination while the client is still moving and can misroute a tab press. Assert the composed camera in the pure nonzero-offset case, and observe one tiled bar or ring follow a moving window without a redraw. For a tab, check hit routing against the drawn surface.
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed. Sec-8 now checks the camera that the frame plan records when the target camera is not the origin, and that the bar and the ring of a tile are sent where the tile is drawn at an offset checked not to be 0, without a redraw. Tab presses are routed by river to the surface that was pressed, so a separate hit test for them would test river.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed. Sec-8 now checks the camera that the frame plan records when the target camera is not the origin, and that the bar and the ring of a tile are sent where the tile is drawn at an offset checked not to be 0, without a redraw. Tab presses are routed by river to the surface that was pressed, so a separate hit test for them would test river.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

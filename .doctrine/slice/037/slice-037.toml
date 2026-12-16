@@ -118,6 +118,10 @@ intent = "design-target"
 selector = "t/fixtures/waiting.lisp"
 intent = "design-target"
 
+[[selector]]
+selector = "src/wm/seat.lisp"
+intent = "design-target"
+
 [[relation]]
 label = "governed_by"
 target = "ADR-002"
