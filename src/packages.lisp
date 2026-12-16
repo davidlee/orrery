@@ -132,7 +132,8 @@ caller-owned memory, shared memory, and statx."))
    #:active-occurrence
    ;; the display: tiers composed from the cells' plans
    #:tier #:make-tier #:tier-cell #:tier-layer #:tier-plan #:tier-windows
-   #:plan-without #:owned-only #:owned-plan #:layer-plan #:compose-display #:covering-windows #:tiers-above #:drawn-tiers
+   #:plan-without #:owned-only #:owned-plan #:layer-plan #:compose-display
+   #:covering-windows #:tiers-above #:drawn-tiers #:zoomed-float-drawn-p
    #:tier-focus #:display-render-operations
    #:owned-tiers #:next-tier-window #:cell-window
    #:container-entry #:container-entry-container #:container-entry-rect

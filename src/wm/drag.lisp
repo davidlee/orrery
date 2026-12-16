@@ -220,13 +220,19 @@ same. Focus stays where it was."
       (end-drag seat))))
 
 (defun settle-drags (wm)
-  "End each running drag of WM whose premises no longer hold. MANAGE runs it right
-after ARRANGE, so a drag ends in the sequence that broke it: a context switch, a
-lock, a closed window or any other edit of its tree."
+  "End each running drag of WM whose premises no longer hold, and each :resize
+and :swap while a zoomed float is drawn over the tiles (ZOOMED-FLOAT-DRAWN-P),
+where none could start (QUE-009). MANAGE runs it right after ARRANGE, so a drag
+ends in the sequence that broke it: a context switch, a lock, a closed window or
+any other edit of its tree. The zoom is asked about only here, where every plan is
+current: a step or a drop earlier in the sequence acts on the tiles the user saw."
   (dolist (seat (wm-seats wm))
-    (when (and (drag-running-p seat)
-               (not (drag-live-in-p wm (seat-drag seat))))
-      (end-drag seat))))
+    (when (drag-running-p seat)
+      (let ((drag (seat-drag seat)))
+        (unless (and (drag-live-in-p wm drag)
+                     (not (and (member (drag-kind drag) '(:resize :swap))
+                               (zoomed-float-drawn-p (wm-tiers wm)))))
+          (end-drag seat))))))
 
 (defun clear-ended-drags (wm)
   "Give each seat of WM whose slot holds :ending a NIL slot. MANAGE runs it before

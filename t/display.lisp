@@ -231,6 +231,32 @@
     (is (equal '(:base :middle) (mapcar #'tier-cell (drawn-tiers tiers)))
         "a maximised tier stopped the tiers above it")))
 
+(test zoomed-float-drawn-p-answers-for-each-display
+  ;; Each tier, bottom to top, is (LAYER ZOOM): one window, showing ZOOM.
+  (loop for (name drawn-p . tiers)
+          in '(("no zoom" nil (:tiled nil) (:floating nil))
+               ("a fullscreen float" t (:tiled nil) (:floating :fullscreen))
+               ("a maximised float" t (:tiled nil) (:floating :maximized))
+               ("a fullscreen tile" nil (:tiled :fullscreen) (:floating nil))
+               ("a maximised tile" nil (:tiled :maximized) (:floating nil))
+               ("a maximised float over a maximised tile" t
+                (:tiled :maximized) (:floating :maximized))
+               ("a maximised float behind a fullscreen tile" nil
+                (:tiled :fullscreen) (:floating :maximized))
+               ("a maximised pin behind a fullscreen tile" nil
+                (:tiled :fullscreen) (:floating nil) (:floating :maximized))
+               ("a tile and a pin both fullscreen" t
+                (:tiled :fullscreen) (:floating nil) (:floating :fullscreen))
+               ("a fullscreen float in a tier below a fullscreen tile" nil
+                (:floating :fullscreen) (:tiled :fullscreen))
+               ("a maximised pin over an ordinary float" t
+                (:tiled nil) (:floating nil) (:floating :maximized)))
+        for display = (loop for (layer zoom) in tiers
+                            collect (a-tier (tiled-plan '((a 0 0 10 10))
+                                                        :zoom (and zoom (cons 'a zoom)))
+                                            :layer layer))
+        do (is (eq drawn-p (and (zoomed-float-drawn-p display) t)) "~A" name)))
+
 ;;; Which zoom a tier may show
 
 (test show-zoom-shows-only-a-subject-the-cells-tiers-own

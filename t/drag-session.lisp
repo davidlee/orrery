@@ -736,6 +736,64 @@ current cell."
         (drop-sent wm (first (wm-seats wm)) *over-b*)
         (is (equal '(share-h () b a) (proxy-form wm)) "the swap did not drop")))))
 
+(test a-zoomed-float-drawn-over-the-tiles-ends-a-tile-drag
+  ;; A float's mark shows no zoom until the float has the cell's focus.
+  (with-drag-session
+    (dolist (zoom '(:fullscreen :maximized))
+      (dolist (command '(drag-resize drag-under-pointer))
+        (loop for (name answer) in '((a :running) (f :ended))
+              for wm = (grab-ready-wm :floating `((f (0 0 1/10 1/10) (,zoom :on))))
+              do (is (eq answer (drag-after wm command (focuses wm name)))
+                     "~S, with ~A focused and f marked ~S" command name zoom))))))
+
+(test a-zoomed-float-drawn-without-the-focus-ends-a-tile-drag
+  (with-drag-session
+    (dolist (command '(drag-resize drag-under-pointer))
+      (loop for (mark answer) in '((nil :running) (:on :ended))
+            for wm = (pinned-grab-wm :pinned '((p (0 0 1/10 1/10))) :pinned-focus '(p))
+            for pin = (pinned-window-in wm 'p)
+            do (is (eq answer
+                       (drag-after wm command
+                                   (lambda ()
+                                     (mark-in-cell (pinned-cell wm) pin :maximized mark))))
+                   "~S, with the pin's mark ~S" command mark)
+               (is (eq (window-in wm 'a) (keyboard-focus (first (wm-seats wm)) wm))
+                   "fixture: the keyboard left a")))))
+
+(test a-zoomed-float-leaves-a-floats-drag-running
+  (with-drag-session
+    (loop for (command kind) in '((drag-under-pointer :move) (drag-resize :grow))
+          for wm = (pinned-grab-wm :floating '((f (1/4 1/4 1/2 1/2) (:maximized :on)))
+                                   :focus '(a f))
+          for seat = (first (wm-seats wm))
+          do (is (eq :running (drag-after wm command (constantly nil))))
+             (is (eq kind (drag-kind (seat-drag seat))))
+             (is-true (zoomed-float-drawn-p (wm-tiers wm)) "fixture: no float is zoomed"))))
+
+(test a-tiles-own-zoom-ends-a-swap-and-leaves-a-resize
+  (with-drag-session
+    (loop for (command answer) in '((drag-resize :running) (drag-under-pointer :ended))
+          for wm = (grab-ready-wm)
+          for a = (window-in wm 'a)
+          do (is (eq answer
+                     (drag-after wm command
+                                 (lambda ()
+                                   (orrery.wm::client-requests wm a :fullscreen t))))
+                 "~S under its own tile's zoom" command)
+             (is (eq :fullscreen (plan-zoom-of (cell-plan (presented-cell wm)) a))
+                 "fixture: the tile shows no zoom"))))
+
+(test a-floats-drag-ends-when-a-tier-above-takes-the-float
+  (with-drag-session
+    (loop for (name answer) in '((f :ended) (a :running))
+          for wm = (grab-ready-wm :floating *middle-float*)
+          for pad = (ensure-pad "pad" wm)
+          do (add-floats (context-cell pad) (floats-in-box (window-in wm name)))
+             (is (eq answer
+                     (drag-after wm 'drag-under-pointer
+                                 (lambda () (summon-pad pad (first (wm-seats wm)) wm))))
+                 "a shown pad holds ~A" name))))
+
 ;;; Floats under the pointer (SL-016 PHASE-07, design § The pointer; IMP-109,
 ;;; IMP-111): the float blocks the tile beneath it, a :swap drag over one moves it,
 ;;; and a :resize over one grows it by its own sides. In GRAB-READY-WM the float f

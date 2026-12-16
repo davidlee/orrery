@@ -114,6 +114,20 @@ on screen without it."
                                  tiers)))
     (if fullscreen (subseq tiers 0 (1+ fullscreen)) tiers)))
 
+(defun zoomed-float-drawn-p (tiers)
+  "True when a zoomed float of TIERS, bottom to top, is drawn over the tiles:
+the topmost fullscreen window is a float or, with none fullscreen, a float is
+maximised. River shows only the topmost fullscreen window, where DRAWN-TIERS
+stops at the lowest."
+  (let ((fullscreen (find-if #'plan-fullscreen-p tiers
+                             :key #'tier-plan :from-end t)))
+    (if fullscreen
+        (eq :floating (tier-layer fullscreen))
+        (some (lambda (tier)
+                (and (eq :floating (tier-layer tier))
+                     (plan-zooms (tier-plan tier))))
+              tiers))))
+
 (defun owned-tiers (tiers)
   "Each of TIERS, bottom to top, paired with the windows it owns, in its order:
 its windows less those COVERING-WINDOWS gives, (TIER . OWNED) each."
