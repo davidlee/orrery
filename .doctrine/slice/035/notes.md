@@ -652,7 +652,7 @@ One line per decision: phase, what, why, tier (decided / deferred / escalated).
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · reconciled · the commit that carries this
+fresh-as-of: 2026-12-16 · closed · the commit that carries this
 
 ### Produced
 - SL-035 — design drafted and repaired four times; ordered after SL-034.
@@ -670,7 +670,7 @@ fresh-as-of: 2026-12-16 · reconciled · the commit that carries this
 - REV-040 — the specs and requirements brought up to the code, done.
 - IMP-172, IMP-174 — two gaps in a window switch, left for later.
 - RV-209, RV-210 — the plan reviews, 20 findings, all verified.
-- IMP-155 — started; this slice completes it. IMP-019 — gained a third trigger.
+- IMP-127, IMP-155 — resolved by this slice. IMP-019 — gained a third trigger.
 
 ### Learned
 - DEC-321, RV-206 F-1 — a tile drag depends on the focus history, floats included.
@@ -680,4 +680,5 @@ fresh-as-of: 2026-12-16 · reconciled · the commit that carries this
 ### Open
 - CHR-042 — closed, obsolete: the user restarted without it and rebuilt the layout by hand. The script is untried on a live file.
 - RV-218 F-1 — ruled: left as it is; IMP-174.
-- VH-1, EX-3, EX-4: done, 2026-12-16. Next: `/close`; it resolves IMP-127 and IMP-155.
+- VH-1, EX-3, EX-4: done, 2026-12-16. Closed 2026-12-16 with the gate green: 19422 checks, lint 0. No new memory: the two process lessons above are near
+  `mem_01a250a8f2d97863a0f9ff29a146685e` (re-check a recorded delta), and the rest is in the specs.

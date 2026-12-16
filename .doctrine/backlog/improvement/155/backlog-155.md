@@ -13,3 +13,8 @@ DEC-289 left them in config when the pad commands moved into `src`. Nothing in
 Promote per PRD-003 ("prototype in config, promote what works"): move them into
 `src/commands/`, unbound like the pad commands, with tests (STD-001: tests
 supply their own state), then retire the config copies.
+
+## Outcome (2026-12-16)
+
+Delivered by SL-035: `pin` and `unpin` are in `src/commands/tiers.lisp`, unbound and tested, and the config's copies are
+retired. `pin` also shows the pins (DEC-318), and the keyboard follows a window that `unpin` moves out.

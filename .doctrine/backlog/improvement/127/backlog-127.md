@@ -68,3 +68,14 @@ this one, which makes the flag settable, persisted and bindable.
 and a pad does not suppress the current context's own. `QUE-016`'s remaining
 half — how a pad's floats are told apart on screen — is the companion question
 here, since hiding and telling apart are the same surface.
+
+## Outcome (2026-12-16)
+
+Delivered by SL-035; RV-222 has the evidence. What differs from the text above:
+
+- A hidden tier is left out of the display, not marked in the plan, so `placement-visible-p` has no third outcome (DEC-315).
+- The flag of own floats and of the pins belongs to the context; the pad's stays with the pad position (DEC-317).
+- The commands take the tier. Three that name one tier each stand in until a key can bind arguments (DEC-320, IMP-019).
+
+Still open elsewhere: a flag for each output (IMP-004), telling the groups apart (QUE-016), and events for a show or a hide
+(IMP-159).
