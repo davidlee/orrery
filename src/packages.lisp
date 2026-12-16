@@ -123,6 +123,9 @@ caller-owned memory, shared memory, and statx."))
    #:bar-request-kind #:bar-request-height
    #:plan-current-p #:origin-camera #:camera-rect #:camera-following #:camera-within #:camera-x
    #:camera-then #:offset-camera #:frame-plan
+   ;; the motion layer
+   #:make-motion #:motion-offset #:easing-strip-p #:next-tick
+   #:strip-after #:drawn-strip-plan #:drawn-strip-motion #:drawn-strip-offset
    #:plan-tiles #:padded-area #:item-entries #:leaf-insets #:leaf-outset
    #:lifted-box #:lift-placement #:floating-tile #:moved-box
    #:resized-tile #:resized-box #:stretched-box #:nudged-box #:side-extent
