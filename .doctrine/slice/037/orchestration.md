@@ -113,6 +113,9 @@ hours here.
 - **A wait can end early or look twice**: `get-internal-real-time` moves in steps (1 ms here). Compare `action-runs`, not raw logs.
 - **Stubs first, by the sub-orchestrator**: with the stubs and exports in place pi edits test files only. Its reds were right first time, three of three.
 - **`record-delta`**: a completed phase records every commit since it began, others' included. Name the range, or `--commit S --force` for a single commit.
+- **Tests of a moving strip**: `t/motion.lisp` opens with the fixture. `with-slide` is a strip 480 px from rest, checked; `frame-after` and `next-frame` render; `is-drawn-at` checks what was sent and the handoff. PHASE-05
+  can use them with `grabbed`, `press-work` and the rest of `t/fixtures/drags.lisp`. `river20.sh RUNS on|off SECONDS` repeats the river test; `p4copy.sh` runs the unit suite with a green patch in a copy.
+- **All test files share one package**: a helper whose name another file has breaks that file's tests. `rg` the name first, and tell pi to.
 - **New ids**: let the CLI allocate; other sessions create records too.
 
 ## Per-phase loop (inside a charter)
@@ -277,3 +280,4 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
 - PHASE-01: `004a46a0`, `e15a55ee`, `859a2ae6` · gate 19579, integration 1217 · oracle 3 gaps, closed · RV-225, 4 of 9 fixed · 26 controls caught · pi $0.35
 - PHASE-02: `a5e62846` · gate 19608, integration 1217 · oracle 1 gap, closed · RV-226, 3 of 6 fixed · 10 controls caught, one after a new test row · pi $0.22
 - PHASE-03: `721ab69a`, `fba62216`, `0e8589e1`, `a6b99f6c`, `3f92d508` · gate 19688, integration 1217 · oracle 4 gaps, closed · RV-227, 6 of 12 fixed, ISS-049 deferred · 27 controls caught, two after the harness was mended · pi $0.28, one Opus review
+- PHASE-04: `e18ec4da`, `67094dbc`, `e3f4b4b9`, `3f650a61`, `b1917caa` · gate 20062, integration 1223 · oracle 5 gaps, closed · RV-228, 7 of 12 fixed · 25 controls and the river one caught, two after new checks · pi $0.66

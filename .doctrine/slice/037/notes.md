@@ -199,6 +199,48 @@ Controls, each in a copy of the tree, bounded at 300 s, all caught:
 
 VA-1, read in the diff: the thread shape of EX-7 exists once; `stop` and `main` do not mention the ticker; `tear-down` is the old cleanup moved whole, inner `unwind-protect` included, with `handoff-close` added after `close-gate`.
 
+### PHASE-04 (charter C, 2026-12-16)
+
+Commits `e18ec4da` (the readers of a plan), `67094dbc` (render moves the strip), `e3f4b4b9` (chrome and presses), `3f650a61` (tighter tests, a docstring), `b1917caa` (the river test).
+Gate 20062, lint 0; integration 187 tests, 1223 checks, both on the final source. RV-228: twelve findings, seven fixed, five tolerated.
+
+**The ticker's requests bring frames.** On a headless river, with nothing asked for after the focus change, the strip is drawn about every 17 ms and settles on its target:
+a 640 px slide of 600 ms goes 1280, 1261, 1244, 1226, 1208 ... 640. The test passed 20 times in a row, and 20 more beside 64 busy loops. With the ticker's requests off it fails: nothing is
+drawn after the first frame, where the strip already was.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| the fixture of `t/motion.lisp` | sub-orchestrator | | a first version used names that other test files define; 48 checks of other suites broke |
+| red: the slide, its record and handoff, the layout | pi `implement` | $0.11 | right first time, 7 tests; found that directional focus cannot tell the two plans apart |
+| red: at rest, the held window, the warnings | pi `implement` | $0.21 | right first time, 9 tests; shortened by hand from 240 lines to 190 |
+| green, chrome and river tests | sub-orchestrator | | green at the first run |
+| oracle per clause and quote, readers of a plan | pi `judgement` | $0.21 | every reader as in design section 3; five gaps closed |
+| review of the diff | pi `judgement` | $0.12 | no wrong order of events found; stopped at its request limit, answered when continued |
+
+Controls, each in a copy of the tree, all caught by the final tests ("many" is ten tests or more):
+
+| broken | caught by |
+|---|---|
+| the stored plan is the frame plan; the `tree` query gives the frame's camera | `the-layout-is-the-same-during-a-slide` |
+| `fresh-plan` gives a frame plan | `a-command-in-mid-slide-reads-the-layout-at-rest` |
+| the step reads frame plans; the tiers give target plans; the tiers read before the step; the windows drawn at rest | many |
+| a put on every render; the handoff never emptied | `a-render-at-rest-writes-nothing-to-the-handoff` |
+| a fullscreen float ignored: of the own cell, the pinned one, the pad | `a-fullscreen-float-draws-the-strip-at-rest`; the first only after its check of the record |
+| a maximised float counted too; a tier of floats recorded | `a-maximised-float-leaves-the-slide-running`; the second only after its check of the record |
+| a closed handoff ignored | `a-closed-handoff-draws-the-strip-at-rest` |
+| the record merged, not replaced | many, `a-removed-context-leaves-no-drawn-strip` among them |
+| any tiled tier recorded | `a-rule-change-draws-the-strip-at-rest`, `a-tile-zoom-draws-the-strip-at-rest` |
+| the warning on every render; without the value; for the first bad setting alone | `an-invalid-setting-warns-once` |
+| the pinned float held | `a-pinned-float-is-not-the-held-window` |
+| two readings of the clock | `a-render-reads-the-motion-clock-once` |
+| the chrome drawn at rest, on every frame or on the first | `the-chrome-of-a-sliding-strip-is-moved-and-not-redrawn` |
+| each frame published | `the-renders-of-a-slide-publish-nothing` |
+| the ticker's requests off, on river | `a-focus-scroll-is-drawn-in-between-and-settles` |
+
+VA-1, read in the diff and by `rg` over `src`: `plan-current-p`, the drag comparisons and the `tree` query read the stored plan or camera; directional focus and the box of a floated tile read `fresh-plan`.
+Frame plans reach `render`, `wm-desired-chrome`, `pointer-tiers`, `arrange` (sizes, zooms), `settle-drags` (zooms), `focus-other-layer` and `toggle-pinned-focus` (windows, the active leaf). Nothing reads a position between `arrange`
+and `render`. `advance-strips` alone writes `wm-drawn-strips`. `cell.lisp` is unchanged. The river test takes `in-wm-settled` only before the focus change.
+
 ## Autonomy log
 
 - PHASE-01, decided (sub-orchestrator): the one check of the settings is `invalid-motion-params`, which answers the bad ones as a plist and nil when both are
@@ -215,6 +257,11 @@ VA-1, read in the diff: the thread shape of EX-7 exists once; `stop` and `main` 
 - PHASE-03, decided: `send-manage-request` holds the request that `request-manage`, `post-to-manage` and the ticker each sent.
 - PHASE-03, decided: the lower bound in the test of the wait allows 10 ms, one step of the coarse clock that a timed wait reads. A missing period is 16.7 ms.
 - PHASE-03, deferred: ISS-049, a river that stops reading for about 5 s in mid-slide ends animation until a restart. The design gives that outcome, so no code was changed. It can happen from PHASE-04 on.
+- PHASE-04, decided: a reader of plans, as `cell-tiers` takes it, is given the WM and the cell; `cell-target-plan` is `cell-plan` in that form. `display-tiers` takes keys.
+- PHASE-04, decided: the warning reads the settings from the plan that `strip-after` judged, not from the cell, and names every bad one.
+- PHASE-04, decided: the river test is in `t/arrangement.lisp`, since `t/headless.lisp` holds helpers and no test; VT-2's path in `plan.toml` follows.
+- PHASE-04, decided: the river test's slide lasts 600 ms, so that a loaded machine still draws a frame in between.
+- PHASE-04, decided: `advance-strips` is without the two lines about tile drags in the design's text; they are PHASE-05/EX-3.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->

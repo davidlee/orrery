@@ -1,0 +1,300 @@
+id    = 228
+slug  = "sl-037-phase-04-render-moves-the-strip-its-chrome-and-a-press-on-it-and-the-river-test"
+title = "SL-037 PHASE-04: render moves the strip, its chrome and a press on it, and the river test"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The diff by one pi judgement run; every clause of EX-1 to EX-10 and of the 63 design quotes by another, with each reader of a plan against design section 3; 25 negative controls in a copy of the tree, all caught by the final tests; the river test 20 times idle and 20 under load, and failing with the ticker's requests off; gate and integration on the final source."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-037"
+phase = "PHASE-04"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "No test saw that a strip under its own cell's fullscreen float is left out of the record, or that a tier of floats is"
+detail = "Controls 08 and 22, and the oracle. The float hides its cell's tiles, so STRIP-AFTER finds no held window and the strip rests either way: only the record differs."
+disposition = "fix-now"
+response = "IS-RESTING checks that the last render recorded no strip, and a-maximised-float-leaves-the-slide-running that it recorded one. Both controls now fail."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "IS-RESTING checks that the last render recorded no strip, and a-maximised-float-leaves-the-slide-running that it recorded one. Both controls now fail."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Two settings at fault at once were never tested"
+detail = "From the review: a warning that names only the first passed."
+disposition = "fix-now"
+response = "A row of an-invalid-setting-warns-once; control 24 fails there."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A row of an-invalid-setting-warns-once; control 24 fails there."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "An invalid scroll was checked to be at rest on its last render only"
+detail = "From the oracle."
+disposition = "fix-now"
+response = "The same test checks each render."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The same test checks each render."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Nothing looked at the chrome of a slide's first frame"
+detail = "From the oracle."
+disposition = "fix-now"
+response = "A row at 960 px in the-chrome-of-a-sliding-strip-is-moved-and-not-redrawn; control 25 fails there."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A row at 960 px in the-chrome-of-a-sliding-strip-is-moved-and-not-redrawn; control 25 fails there."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "The river test did not check that the strip was at rest before the focus change"
+detail = "From the oracle."
+disposition = "fix-now"
+response = "It does, inside the manage that ends the set-up."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "It does, inside the manage that ends the set-up."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "The docstring of DRAWN-STRIPS said that a strip it could not ease has no entry"
+detail = "From the review: a strip moved at once by a bad setting or a duration of 0 has one, at rest."
+disposition = "fix-now"
+response = "Reworded."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Reworded."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "LAYOUT-READINGS repeated WINDOWS-LITERAL"
+detail = "From the review."
+disposition = "fix-now"
+response = "It uses it, so the names are compared too."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "It uses it, so the names are compared too."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "No test presses a tile in mid-slide"
+detail = "From the oracle, for C-52 and C-85."
+disposition = "tolerated"
+response = "PHASE-05/EX-1, EX-2 and EX-7 test it, with the refusal of the drag. A press on a moving bar is tested here."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "PHASE-05/EX-1, EX-2 and EX-7 test it, with the refusal of the drag. A press on a moving bar is tested here."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "A press on a moving title, as against a tab, has no test"
+detail = "From the oracle, for C-90."
+disposition = "tolerated"
+response = "A title and a tab bar are placed, moved and hit by the same code, and a title has one press region, which takes a press wherever the pointer is (DEC-234)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "A title and a tab bar are placed, moved and hit by the same code, and a title has one press region, which takes a press wherever the pointer is (DEC-234)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "Directional focus answers the same from a target plan and a frame plan, so its test cannot tell them apart"
+detail = "From the first test author and the oracle: PLAN-NEIGHBOUR compares windows of one layer, and all the tiles shift alike."
+disposition = "tolerated"
+response = "Read in the source: it takes FRESH-PLAN. The box of a floated tile, in the same test, does tell them apart (control 03)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Read in the source: it takes FRESH-PLAN. The box of a floated tile, in the same test, does tell them apart (control 03)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "The reader CELL-TIERS takes by default is never used"
+detail = "From the oracle: each caller names one."
+disposition = "tolerated"
+response = "EX-1 and the design give both functions the default."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "EX-1 and the design give both functions the default."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "nit"
+title = "River merging requests for a slow WM has no test"
+detail = "From the oracle, for C-100."
+disposition = "tolerated"
+response = "PHASE-06/EX-2 tries it on a headless river."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "PHASE-06/EX-2 tries it on a headless river."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
