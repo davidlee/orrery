@@ -275,3 +275,5 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
   no repair to `src/`; 13 controls; pi $0.26 in four runs, no Claude worker.
 - PHASE-02: `6dbd51ea`, `71101ccc`, `1e9ee4d0`, `b425819e`, repairs `d3cc4d04`; gate 18380, integration 1203; oracle all clauses met;
   RV-212 eight findings (five fixed, three tolerated); 17 controls; pi $0.42 in five runs, no Claude worker.
+- PHASE-03: `abb74e2a`, `84158fd4`, `08338091`, repairs `524d71b4`; gate 18809, integration 1203; oracle's weak spots repaired or tolerated;
+  RV-215 eleven findings (six fixed, one aligned, four tolerated); 19 controls, run twice; pi $1.10 in nine runs (two spent at the context cap), no Claude worker.

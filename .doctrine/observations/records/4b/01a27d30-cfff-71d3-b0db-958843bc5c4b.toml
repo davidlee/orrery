@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a27d30-cfff-71d3-b0db-958843bc5c4b"
+recorded_at = "2026-12-16T04:51:20.703584153Z"
+kind = "friction"
+summary = "pi runs on deepseek-flash spend the 280k context cap reading whole test files"
+detail = "SL-035 PHASE-03: an implement and a judgement run each stopped at the cap with no answer. Briefs that name sed ranges of at most 80 to 100 lines and a point to start writing finished in a third of the context."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

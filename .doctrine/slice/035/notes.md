@@ -325,6 +325,67 @@ For the phases that follow:
 - CHR-044's `40d1aff7` (the headless fixture) landed between this phase's commits, from another session. It shares no file
   with it, but the recorded delta (`28814c98` to `d3cc4d04`) holds it, and audit's conformance will show its three files.
 
+### PHASE-03 (charter C, 2026-12-16)
+
+Four commits: `abb74e2a` the departures renamed, `84158fd4` the check in `press-chrome`, `08338091` the filter, the setter, the
+seats and `reveal-float`, `524d71b4` repairs. Gate 18809, lint 0; integration 1203. RV-215: eleven findings, six fixed, one
+aligned, four tolerated. No test contradicted the design: every row of the keyboard table and every drag case held at the first
+run of the green, but for a fixture that knew one seat's name only.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| the rename, the check, the stubs, the green | sub-orchestrator | | each smaller than a brief |
+| red 1, tiers and ownership | pi `implement` | $0.12 | right, and twice too long |
+| red 2, the keyboard | pi `implement` | $0.18 | the table exact; one list passed where windows were wanted |
+| red 3, drags | pi `implement` | $0.16 | right; `drag-after` expected the first seat's op_end from any seat |
+| red 4, press, restore, cases without code | pi `implement`, twice | $0.14, $0.08 | the first read whole files up to the context cap and wrote nothing; the second, told to read by ranges, was right. Written after the green, so its tests were never seen red; control 07 breaks the press |
+| oracle per clause | pi `judgement` | $0.07 | seven weak spots, four worth a check |
+| review of the diff | pi `judgement`, twice | $0.11, $0.05 | the first hit the context cap with no answer; the second, on events and seats alone, found the stale offer of a switch |
+| the tests folded | pi `implement` | $0.19 | 949 lines to 697; it dropped two checks of the pad's flag, put back by hand, and left a temporary file |
+
+Controls, 19, run twice (before and after the fold), each caught, restored and compared:
+
+| broken | caught by |
+|---|---|
+| the filter in `context-layers` | `tiles-may-be-placed-where-the-floats-are-hidden`, its check of the layers only |
+| the pinned cell out of `shown-cells` while hidden | `hidden-pins-are-still-planned` |
+| no departures when hiding; when showing; when the value is unchanged | the preview test and row 14; the preview test and `reveal-float`'s contrast; that contrast |
+| departures for the primary seat only | the preview test, row 14 and a pad's preview test |
+| `press-chrome` without its check; asking for an owned window | `a-press-on-a-hidden-pins-title-does-nothing`; the two tests of a covered strip |
+| `reveal-float` asking whether the window is in view; always writing; taking a tile too | `reveal-float-shows-the-floats-a-window-is-among` |
+| `:pinned` writing the current context; `:floats` writing every context | nearly all; `hiding-a-contexts-floats-leaves-the-others` |
+| `:pad` writing the flag without its setter; hiding the pad doing nothing | `the-pad-tier-is-the-pad-position` |
+| the value stored as given | `the-setter-answers-the-value-stored` |
+| PHASE-02's rules, now with hidden tiers: `:owned` ignored, `drag-target` over the whole plan, the zoom not asked | the drag tests of this phase as well as PHASE-02's |
+
+For the phases that follow:
+
+- `(tier-shown-p NAME &optional wm)` and its setter; the setter answers the value stored, NIL for a refusal, and runs the departures
+  always. So PHASE-04's `hide-tier` must ask before it writes, if a hidden tier is to run none.
+- `reveal-float` takes a window, answers T when the current context floats it, and writes only when the floats are hidden.
+- `context-shown-layers` is not exported: `cell-layers` is its one caller.
+- `t/tier-visibility.lisp`: `tier-wm` builds two seats, tiles a and b, floats, pins and a further context; `seat-keyboards` answers both
+  keyboards. `drag-after` (any seat), `focuses`, `grabbed` and `moved-sent` are now in `t/fixtures/drags.lisp`.
+- The tests named `with-pad-departures-…` keep their names: they are about pads, and SL-030's VT-3 looks for them.
+- A running switch still offers a window whose tier was hidden after it began. Stepping onto it leaves the keyboard on the presented
+  cell and a commit raises nothing (run by hand, and what a pad's window does today). RV-215 F-7.
+- The recorded delta, `db6dfc39` to `524d71b4`, also holds `dedfb530` (CHR-028, integration split over processes), from
+  another session. It adds lines to `orrery.asd` beside this phase's one; its other files are not this slice's.
+
+For the checkpoint review, what I am least sure of, PHASE-01 to PHASE-03:
+
+1. The switch above: a hide leaves a stale offer in the candidates, and the design speaks of the previewed window only.
+2. Hide and show in one batch. The keyboard leaves a pin, since each write settles the seats; the pin's drag goes on, since drags
+   settle once after `arrange`. Both follow the design's text, and no test covers the pair.
+3. Two seats and a drag: the filtered history of `drag-live-p` is the primary seat's. A second seat's focus of a tile in the dragged
+   tree ends nothing. Read, not tested beyond the pinned tile.
+4. `settle-drags` asks about a zoom on the plans as `arrange` left them, hidden pins' plans among them but not their tiers. A pin zoomed
+   while hidden is tested only through the hide, the grab and the show.
+5. The stored plan of a context that is not current while its flag changes: only `build-saved-context` and the setter on a current
+   context write it today. PHASE-05's carries may write it just after `enter-context`.
+6. The demotion of PHASE-01 (a second pin or nameless pad joins the sequence with its floats shown) rests on synthetic files only.
+7. `press-chrome` reads `held-windows` after the batch, so hide and show in one batch lets an old press through. Harmless by reading.
+
 ## Autonomy log
 
 One line per decision: phase, what, why, tier (decided / deferred / escalated).
@@ -341,10 +402,16 @@ One line per decision: phase, what, why, tier (decided / deferred / escalated).
 - PHASE-02: three WM tests beyond VT-4: a pin zoomed without the focus, a float's drag under a zoomed float, and a tile's own
   zoom. EX-6 names each and no test covered it. A fourth shows `drag-live-in-p` passing the owned windows. Decided.
 - PHASE-02: a fifth commit for the review's repairs. Decided.
+- PHASE-03: `reveal-float` landed with the setter it calls, not before it as the sketch has it. Decided.
+- PHASE-03: the tests named `with-pad-departures-…` keep their names (VA-1 allows it; SL-030's VT-3 finds them). Decided.
+- PHASE-03: no Sonnet. pi transcribed the keyboard table and the drag cases exactly from a table in its brief. Decided.
+- PHASE-03: red 4 was written after the green, its first run having produced nothing; its one rule has a control. Decided.
+- PHASE-03: a pi run folded the new tests, and the controls ran again on the result. Decided.
+- PHASE-03: the stale offer of a switch is tolerated, not a backlog item, until the checkpoint review has looked at it. Deferred.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · PHASE-02 completed · the commit that carries this
+fresh-as-of: 2026-12-16 · PHASE-03 completed · the commit that carries this
 
 ### Produced
 - SL-035 — design drafted and repaired four times; ordered after SL-034.
@@ -353,6 +420,7 @@ fresh-as-of: 2026-12-16 · PHASE-02 completed · the commit that carries this
 - CHR-027, CHR-028 — each gained a task, from the user's remark on WM tests.
 - RV-211 — PHASE-01's review, nine findings, concluded.
 - RV-212 — PHASE-02's review, eight findings, concluded.
+- RV-215 — PHASE-03's review, eleven findings, concluded.
 - RV-209, RV-210 — the plan reviews, 20 findings, all verified.
 - IMP-155 — started; this slice completes it. IMP-019 — gained a third trigger.
 
@@ -361,4 +429,4 @@ fresh-as-of: 2026-12-16 · PHASE-02 completed · the commit that carries this
 
 ### Open
 - CHR-042 — migrate the live restart file before reloading.
-- Next: charter C, PHASE-03.
+- Next: the checkpoint review, then charter D, PHASE-04.

@@ -1,0 +1,277 @@
+id    = 215
+slug  = "sl-035-phase-03-a-tier-can-be-hidden"
+title = "SL-035 PHASE-03: a tier can be hidden"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The diff db6dfc39 to the final source, src and t, by two pi judgement runs (one ran out of context with no answer; the second read events and seats) and a reading of every reader of a cell's floats; every clause of EX-1 to EX-14, the VTs and VAs by another; 19 negative controls, run on the final files."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-035"
+phase = "PHASE-03"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "No test showed that render asks nothing more of a hidden window"
+detail = "The test of a hidden tier checked that render hides its window, not that it sends no raise, position or clip. From the oracle."
+disposition = "fix-now"
+response = "The test now wants the hide and nothing else among the requests that name the window."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The test now wants the hide and nothing else among the requests that name the window."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "The pins' plan was not checked after they are shown again"
+detail = "EX-12's clause on the plan being current when shown again was implied only. From the oracle."
+disposition = "fix-now"
+response = "hidden-pins-are-still-planned shows them and asks again."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "hidden-pins-are-still-planned shows them and asks again."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "No case of a window that another context floats"
+detail = "reveal-float's table had a tile, pins and a pad's window, not a float of another context of the sequence. From the oracle."
+disposition = "fix-now"
+response = "A row for it: NIL, and the floats stay hidden."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A row for it: NIL, and the floats stay hidden."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "The query was not held to answer exactly T"
+detail = "Tests asked for true, and the design says T or NIL. From the oracle."
+disposition = "fix-now"
+response = "One assertion on the query after a true value that is not T; control 14 stores the value as given and fails."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "One assertion on the query after a true value that is not T; control 14 stores the value as given and fails."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "Departures with an unchanged value are tested for one tier and one direction"
+detail = "reveal-float's contrast shows them for showing shown floats, not for hiding hidden ones or for the pins. From the oracle."
+disposition = "tolerated"
+response = "Both tiers and both directions are one flet in the setter; control 05 skips the unchanged value and fails."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Both tiers and both directions are one flet in the setter; control 05 skips the unchanged value and fails."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "Closing a context with hidden floats has no test of its own"
+detail = "Only the collection of one and the blank that follows are tested. From the oracle."
+disposition = "tolerated"
+response = "The flag is a slot of the context, and no path of closing reads it (VA-2)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The flag is a slot of the context, and no path of closing reads it (VA-2)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "A switch can step onto a window whose tier was hidden after it began"
+detail = "A switch that previews a tile survives the hide of the floats, by design, and still offers a float. Stepping onto it resolves to no cell: the keyboard stays in the presented cell, and a commit raises nothing. From the second review, by reading."
+disposition = "tolerated"
+response = "Harmless, and what a pad's window does in a switch today: pending-candidate answers NIL for a window no shown cell holds. The design speaks of the previewed window only. Listed for the checkpoint review."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Harmless, and what a pad's window does in a switch today: pending-candidate answers NIL for a window no shown cell holds. The design speaks of the previewed window only. Listed for the checkpoint review."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "Docstrings did not say what hiding does to them"
+detail = "held-windows named only a tile in a context that draws none, and display-cells did not say why the hidden pinned cell stays in it."
+disposition = "fix-now"
+response = "Both say it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Both say it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "Claim: press-chrome could ask the presented cell's windows and no test would fail"
+detail = "From the second review, which did not read t/seat.lisp."
+disposition = "tolerated"
+response = "Wrong: a-press-on-a-hidden-pins-title-does-nothing presses a pin that is also a tile of the base, so that mutation lets the press through and the test fails. Control 07 is the near case."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Wrong: a-press-on-a-hidden-pins-title-does-nothing presses a pin that is also a tile of the base, so that mutation lets the press through and the test fails. Control 07 is the near case."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "The tests of the phase are far longer than what they say"
+detail = "About 950 lines, with fixture checks of defaults, the same WM built in ten tests, and two event tests that were copies."
+disposition = "fix-now"
+response = "Folded over one builder; every row, seat, test and behaviour kept, and the controls run again, 19 on the folded file."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Folded over one builder; every row, seat, test and behaviour kept, and the controls run again, 19 on the folded file."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "A hide and a show in one batch leave a drag running, but drop the keyboard from a pin"
+detail = "Each write settles the seats at once, while settle-drags runs once, on the state left. From the second review, by reading."
+disposition = "aligned"
+response = "Both as the design says: departures run on every write (C-050), and a drag is settled after arrange, when nothing on the screen changed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "Both as the design says: departures run on every write (C-050), and a drag is settled after arrange, when nothing on the screen changed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
