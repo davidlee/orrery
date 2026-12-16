@@ -136,7 +136,7 @@ caller-owned memory, shared memory, and statx."))
    #:show-zoom #:zoom-operations
    #:active-occurrence
    ;; the display: tiers composed from the cells' plans
-   #:tier #:make-tier #:tier-cell #:tier-layer #:tier-plan #:tier-windows
+   #:tier #:make-tier #:tier-with-plan #:tier-cell #:tier-layer #:tier-plan #:tier-windows
    #:plan-without #:owned-only #:owned-plan #:layer-plan #:compose-display
    #:covering-windows #:tiers-above #:drawn-tiers #:zoomed-float-drawn-p
    #:tier-focus #:display-render-operations
@@ -146,7 +146,7 @@ caller-owned memory, shared memory, and statx."))
    #:container-entry-visible-p
    #:container-entry-active #:hidden-entry
    ;; the drag
-   #:drag #:drag-p #:make-drag #:drag-kind #:drag-cell #:drag-window #:drag-start
+   #:drag #:drag-p #:make-drag #:tile-drag-p #:drag-kind #:drag-cell #:drag-window #:drag-start
    #:drag-plan #:drag-edges #:drag-last-tree #:drag-point #:drag-target
    #:drag-edge #:make-drag-edge #:drag-edge-edge #:drag-edge-extent
    #:drag-live-p #:drag-moved #:drag-wrote #:resize-edges #:resize-tree

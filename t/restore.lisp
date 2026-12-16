@@ -687,12 +687,6 @@ to WM's seat, in order. The seat gets a layer-shell seat when it has none."
   "A mailbox item that switches WM to CONTEXT."
   (lambda () (switch-to-context wm context)))
 
-(defun closing-item (&rest windows)
-  "A mailbox item that has river close WINDOWS."
-  (lambda ()
-    (dolist (window windows)
-      (setf (orrery.wm::window-closed-p window) t))))
-
 (defparameter *keyboard-context-rows*
   (list
    (list :what "focus moves to A, same context"

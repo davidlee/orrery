@@ -700,6 +700,12 @@ NAMES. Read one window back from a WM with WINDOW-IN."
   "The window of WM's current cell, tiled or floating, whose proxy is NAME."
   (find name (cell-windows (presented-cell wm)) :key #'window-proxy))
 
+(defun closing-item (&rest windows)
+  "A mailbox item that has river close WINDOWS."
+  (lambda ()
+    (dolist (window windows)
+      (setf (window-closed-p window) t))))
+
 (defun membership-state (wm)
   "What a membership operation may change in WM, as data: for each cell, in the
 WM's list order, its tree literal, its floating literal, the primary seat's

@@ -534,9 +534,86 @@ FORM, steps to POINT and is released; and, second, the tree before."
     (let* ((wm (grab-ready-wm :form '(share-h () (a 3) b (c 2))))
            (seat (first (wm-seats wm))))
       (grabbed wm seat #'drag-under-pointer)
-      (drop-sent wm seat '(580 . 300)
-                 (lambda () (setf (window-closed-p (window-in wm 'b)) t)))
+      (drop-sent wm seat '(580 . 300) (closing-item (window-in wm 'b)))
       (is (equal '(share-h () (a 3) (c 2)) (proxy-form wm))))))
+
+;;; A window that closed leaves the stored plans when it is reaped, after the mailbox
+;;; that holds the presses and the drops of its sequence. They go through it.
+
+(test a-press-on-a-closed-tile-focuses-nothing
+  (with-drag-session
+    (dolist (command (list #'drag-resize #'drag-under-pointer))
+      (let* ((wm (grab-ready-wm :focus '(b)))
+             (seat (first (wm-seats wm)))
+             (focused nil)
+             (sent (manage-after-posting
+                    wm (closing-item (window-in wm 'a))
+                    (press-work seat *grab-button* command)
+                    ;; before the reap takes a's focus away again
+                    (lambda () (setf focused (primary-focus wm))))))
+        (is (eq (window-in wm 'b) focused) "~S focused a" command)
+        (is (null (calls-named :op-start-pointer sent)) "~S started a drag" command)
+        (is (null (seat-drag seat)) "~S started a drag" command)))))
+
+(test a-press-on-a-closed-float-focuses-the-tile-beneath
+  ;; a float of the tiles' own cell, and a pin
+  (with-drag-session
+    (loop for (wm float) in (let ((own (grab-ready-wm :floating *middle-float* :focus '(b)))
+                                  (pinned (pinned-grab-wm :focus '(b))))
+                              (list (list own (window-in own 'f))
+                                    (list pinned (pinned-window-in pinned 'p))))
+          do (is (eq (window-in wm 'b) (primary-focus wm)) "fixture: b has not the focus")
+             (manage-after-posting wm (closing-item float)
+                                   (press-work (first (wm-seats wm)) *grab-button*))
+             (is (eq (window-in wm 'a) (primary-focus wm))
+                 "~A took the press" (window-proxy float)))))
+
+(test a-tile-drag-pressed-through-a-closed-float-ends-in-that-sequence
+  ;; as a tile drag does whenever a float leaves the layout
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float* :focus '(b)))
+           (seat (first (wm-seats wm)))
+           (dragged nil)
+           (sent (manage-after-posting
+                  wm (closing-item (window-in wm 'f))
+                  (press-work seat *grab-button* #'drag-under-pointer)
+                  (lambda () (setf dragged (drag-window (seat-drag seat)))))))
+      (is (eq (window-in wm 'a) dragged) "the press did not drag a")
+      (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
+      (is (eq :ending (seat-drag seat))))))
+
+(test a-drop-on-a-closed-float-lands-on-the-tile-beneath
+  ;; a, pressed left of the float, is dropped where the float covers b: a pin, and
+  ;; a float of the drag's own cell, which ends the drag, but after the drop
+  (with-drag-session
+    (flet ((form-after (wm window closed-p)
+             (let ((seat (first (wm-seats wm))))
+               (setf (seat-pointer-position seat) '(100 . 300))
+               (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no drag")
+               (apply #'drop-sent wm seat *over-b-beneath-the-float*
+                      (when closed-p (list (closing-item window))))
+               (proxy-form wm))))
+      (loop for (closed-p form) in '((nil (share-h () a b)) (t (share-h () b a)))
+            do (let ((pinned (pinned-grab-wm))
+                     (own (grab-ready-wm :floating *middle-float*)))
+                 (is (equal form (form-after pinned (pinned-window-in pinned 'p) closed-p))
+                     "a pin, closed: ~A" closed-p)
+                 (is (equal form (form-after own (window-in own 'f) closed-p))
+                     "a float, closed: ~A" closed-p))))))
+
+(test a-drop-where-a-closed-tile-overlaps-a-live-one
+  ;; a 12 px ring over each edge: at x 655, on the line between b and c, both are
+  ;; hit, and b, the earlier, wins while it is open
+  (with-drag-session
+    (let ((*style* (test-style :rings '((12 #xffffffff #xaaaaaaaa nil)))))
+      (loop for (closed-p form) in '((nil (share-h () b a c)) (t (share-h () c a)))
+            do (let* ((wm (grab-ready-wm :form '(share-h () a b c)))
+                      (seat (first (wm-seats wm))))
+                 (setf (seat-pointer-position seat) '(180 . 300))
+                 (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no drag")
+                 (apply #'drop-sent wm seat '(655 . 300)
+                        (when closed-p (list (closing-item (window-in wm 'b)))))
+                 (is (equal form (proxy-form wm)) "with b closed: ~A" closed-p))))))
 
 (defmacro with-live-rule ((rule) &body body)
   "Run BODY with RULE bound to a fresh rule that lays out as share-h until BODY

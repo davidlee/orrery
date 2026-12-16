@@ -15,6 +15,11 @@ holds, drawn or not. A tier's plan is its cell's plan restricted to its layer
   plan
   windows)
 
+(defun tier-with-plan (tier plan)
+  "TIER drawing PLAN; its cell, layer and windows are kept."
+  (make-tier :cell (tier-cell tier) :layer (tier-layer tier)
+             :windows (tier-windows tier) :plan plan))
+
 (defun tier-focus (tier window cell)
   "WINDOW when TIER's cell is CELL and TIER's windows include WINDOW, else NIL:
 the one tier that holds WINDOW and is the tier of CELL, and so the only one that
@@ -91,10 +96,7 @@ tier holds (COVERING-WINDOWS); the cell, layer and windows are kept, and a plan
 with nothing omitted is the plan itself."
   (loop for tier in tiers
         for covered in (covering-windows tiers)
-        collect (make-tier :cell (tier-cell tier)
-                           :layer (tier-layer tier)
-                           :windows (tier-windows tier)
-                           :plan (plan-without (tier-plan tier) covered))))
+        collect (tier-with-plan tier (plan-without (tier-plan tier) covered))))
 
 (defun tiers-above (tiers cell layer)
   "The tiers of TIERS, bottom to top, above the one of CELL and LAYER, the first

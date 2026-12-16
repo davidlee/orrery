@@ -58,12 +58,26 @@ PLAN-INPUTS answers for CELL."
 EQUAL to SHOWN-LAYERS. A summon or a hide since then makes it false."
   (equal (wm-rendered-layers wm) (shown-layers wm)))
 
+(defun open-plan (plan)
+  "PLAN less its closed windows (PLAN-WITHOUT). A stored plan keeps a window that
+closed until REAP-CLOSED-WINDOWS, after the presses and the releases of the same
+manage sequence."
+  (plan-without plan (remove-if-not #'window-closed-p
+                                    (mapcar #'car (plan-windows plan)))))
+
+(defun pointer-tiers (wm)
+  "WM's tiers as the pointer hits them: each with its OPEN-PLAN, so that a press or
+a drop goes through a closed window to the open one beneath."
+  (loop for tier in (wm-tiers wm)
+        collect (tier-with-plan tier (open-plan (tier-plan tier)))))
+
 (defun drag-start-site (wm seat)
   "Where a press of SEAT could start a drag in WM: (values WINDOW CELL PLAN
 POSITION) of the topmost tier of the display whose plan's HIT-TILE holds SEAT's
-pointer, walking WM's tiers top down. NIL when the seat has no pointer position;
-when the display is not as the last render drew it (DISPLAY-AS-RENDERED-P); when a shown cell's stored plan shows a fullscreen window; when a tier
-looked through, the one hit included, has a stale stored plan
+pointer, walking WM's POINTER-TIERS top down. NIL when the seat has no pointer
+position; when the display is not as the last render drew it
+(DISPLAY-AS-RENDERED-P); when a shown cell's stored plan shows a fullscreen
+window; when a tier looked through, the one hit included, has a stale stored plan
 (CELL-PLAN-CURRENT-P); when the cell whose tier was hit shows a zoom (QUE-009:
 no drag under a zoom); or when no tile is under the pointer."
   (let ((position (seat-pointer-position seat)))
@@ -71,7 +85,7 @@ no drag under a zoom); or when no tile is under the pointer."
                (display-as-rendered-p wm)
                (notany (lambda (cell) (plan-fullscreen-p (cell-plan cell)))
                        (shown-cells wm)))
-      (loop for tier in (reverse (wm-tiers wm))
+      (loop for tier in (reverse (pointer-tiers wm))
             for cell = (tier-cell tier)
             do (unless (cell-plan-current-p wm cell)
                  (return nil))
@@ -200,10 +214,11 @@ nothing otherwise. A resize has written its last step already, so ending needs
 no liveness check (C-150); a swap drops only when the display is as the last
 render drew it (DISPLAY-AS-RENDERED-P, so a summon or a hide in the same drain
 abandons the drop), when it is live against the plan of the tree as it is now,
-onto a target that is open, exchanging the two with TREE-SWAP-ITEMS. The target
-is DRAG-TARGET's in the cell's stored plan, the one last drawn, with the tiers
-above the drag's tiles tier, as the outlines' is, so it is none the user cannot
-see. An abandoned drop ends the drag all the same. Focus stays where it was."
+exchanging its window and the target with TREE-SWAP-ITEMS. The target is
+DRAG-TARGET's in the cell's stored plan, the one last drawn, with the tiers above
+the drag's tiles tier, as the outlines' is, so it is none the user cannot see.
+Both are read less their closed windows (OPEN-PLAN, POINTER-TIERS). An abandoned
+drop ends the drag all the same. Focus stays where it was."
   (let ((drag (seat-drag seat)))
     (when (drag-p drag)
       (when (and (eq :swap (drag-kind drag))
@@ -211,10 +226,10 @@ see. An abandoned drop ends the drag all the same. Focus stays where it was."
                  (drag-live-in-p *wm* drag)
                  (same-tiles-p (drag-plan drag)
                                (fresh-plan *wm* (drag-cell drag))))
-        (let ((target (drag-target drag (cell-plan (drag-cell drag))
-                                   (tiers-above (wm-tiers *wm*)
+        (let ((target (drag-target drag (open-plan (cell-plan (drag-cell drag)))
+                                   (tiers-above (pointer-tiers *wm*)
                                                 (drag-cell drag) :tiled))))
-          (when (and target (not (window-closed-p target)))
+          (when target
             (edit-tree (drag-cell drag)
                        (lambda (tree)
                          (tree-swap-items tree (drag-window drag) target))))))
@@ -231,7 +246,7 @@ current: a step or a drop earlier in the sequence acts on the tiles the user saw
     (when (drag-running-p seat)
       (let ((drag (seat-drag seat)))
         (unless (and (drag-live-in-p wm drag)
-                     (not (and (member (drag-kind drag) '(:resize :swap))
+                     (not (and (tile-drag-p drag)
                                (zoomed-float-drawn-p (wm-tiers wm)))))
           (end-drag seat))))))
 

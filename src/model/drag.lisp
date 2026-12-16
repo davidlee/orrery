@@ -51,6 +51,10 @@ is its start plus that delta."
   "DRAG after writing TREE: a new drag whose last tree is TREE."
   (drag-updated drag :last-tree tree))
 
+(defun tile-drag-p (drag)
+  "True when DRAG acts on a tile, as a :swap and a :resize do, and not on a float."
+  (and (member (drag-kind drag) '(:swap :resize)) t))
+
 (defun drag-live-p (drag &key cell owned tree floating area history style camera
                                  locked-p window-closed-p)
   "True when DRAG may still act: CELL is DRAG's cell, the WM is not LOCKED-P and

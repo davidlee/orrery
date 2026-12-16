@@ -482,6 +482,11 @@ tile in PLAN."
              (is-false (drag-live-under drag :owned (remove window windows))
                        "~A stayed live though its window is not owned" kind))))
 
+(test tile-drag-p-is-true-for-a-swap-and-a-resize-only
+  (loop for (kind tile-p) in '((:swap t) (:resize t) (:move nil) (:grow nil))
+        do (is (eq tile-p (tile-drag-p (make-drag :kind kind :plan (make-plan))))
+               "~S" kind)))
+
 ;;; Updates return new values
 
 (test moving-a-drag-sets-its-point-to-the-start-plus-the-latest-delta
