@@ -8,9 +8,296 @@ title = "design review of SL-036"
 facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "raiser"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-036"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "A rule's placements must be in child order; master-stack emits the master first"
+detail = "§3. The evaluator pairs children and placements by position (src/model/plan.lisp, evaluation loop) and valid-placements-p checks only the length. master-stack appends the master's placement first. With a bar before the master, the master's rect would go to the bar. Found by both pi reviewers."
+disposition = "fix-now"
+response = "Section 3 states that placements are in child order and that master-stack puts each back at its child's position. Section 9 tests it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Section 3 states that placements are in child order and that master-stack puts each back at its child's position. Section 9 tests it."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "Subtracting bars from owner-extent is wrong where the edge moves a ratio or a width"
+detail = "§3. Only a weight split divides the space the bars leave. The master divider moves :ratio and a run-h edge moves :width, both fractions of the whole width (src/model/builtin-rules.lisp, src/model/resize.lisp). With one 50 px bar in 960, a 91 px drag would move a run-h edge 96 px. The design also did not say which bars count in a master-stack column."
+disposition = "fix-now"
+response = "Section 3 has a table of the extent for each kind of edge, and weight-sharers names the children whose bars are subtracted."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Section 3 has a table of the extent for each kind of edge, and weight-sharers names the children whose bars are subtracted."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "master-stack-beside, master-stack-refit and column-top take the first child for the master"
+detail = "§3. src/model/direction.lisp:156,164 and src/model/builtin-rules.lisp:88-92. With bars before the master they act on the wrong child, and for some counts no child position puts an arrival in the left column. The design also said wrongly that with-left-count reads master-columns."
+disposition = "fix-now"
+response = "Section 3 names the readers that change, gives column-top's positions for m bars before the master, and says what happens when the position does not exist (the arrival becomes the master, at the left edge). The with-left-count claim is corrected: its count is right as it stands."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Section 3 names the readers that change, gives column-top's positions for m bars before the master, and says what happens when the position does not exist (the arrival becomes the master, at the left edge). The with-left-count claim is corrected: its count is right as it stands."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "The bar of a container with every window minimised has no press region"
+detail = "§4, §5, against DEC-331. bar-press-regions (src/model/chrome.lisp) makes no region when item-active-window is NIL, and the design lets active-leaf answer NIL. The container could not be opened by a press. The second reviewer also asked that caption and press share one meaning of 'open'."
+disposition = "fix-now"
+response = "The region takes its window from bar-caption-window, which always finds one. open-windows is the one shared meaning of open for caption and press. Section 9 tests the press."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The region takes its window from bar-caption-window, which always finds one. open-windows is the one shared meaning of open for caption and press. Section 9 tests the press."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "major"
+title = "Four readers of the focus history bypass the filter"
+detail = "§2 said the history is filtered at one point. pending-candidate, switch-occurrences, summon-target with front-float, and next-tier-window/cell-window read the stored history (src/wm/seat.lisp, src/wm/context.lisp, src/commands/commands.lisp). arrival-order, also cited, only orders arriving windows and chooses no focus, so it stands."
+disposition = "fix-now"
+response = "Section 2 lists the four readers and the change to each. arrival-order is not changed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Section 2 lists the four readers and the change to each. arrival-order is not changed."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "major"
+title = "take-focus is not the only writer of the focus, and a claimed window is not remembered"
+detail = "§5, §7. enter-context and window-arrived write (setf seat-focus) directly (src/wm/context.lisp). admit-claimed-window has no seat and writes no history, against what §7 said."
+disposition = "fix-now"
+response = "Section 5 names the two writers and why each is safe: one is already filtered, the other remembers a window placed minimised instead of focusing it. Section 7 says that a claimed window gets no history entry."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Section 5 names the two writers and why each is safe: one is already filtered, the other remembers a window placed minimised instead of focusing it. Section 7 says that a claimed window gets no history entry."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "major"
+title = "No path for the stacking order or the bar's orientation; two files missing from the code impact"
+detail = "§4, §9. plan-inputs answers four values, read positionally by evaluate-cell and replan in src/wm/cell.lisp. paint is called from src/wm/chrome.lisp:107. Neither file was listed."
+disposition = "fix-now"
+response = "Section 4 carries stacking as a fifth value of plan-inputs through evaluate-cell and replan to show-floating, and passes the orientation to paint. Both files are in section 9 and in the selectors."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Section 4 carries stacking as a fifth value of plan-inputs through evaluate-cell and replan to show-floating, and passes the orientation to paint. Both files are in section 9 and in the selectors."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "major"
+title = "The time during which presses are ignored counts from the wrong event"
+detail = "§6. A float restores on release. After a press held for longer than 220 ms, an interval counted from the press has already ended when the window is restored. The reviewer also asked for the button to be compared; river's shell_surface_interaction carries none, so that part does not apply."
+disposition = "fix-now"
+response = "The interval counts from the event that restored, and the release time is read as it arrives. This also removes the rule for a pair whose first press was on a minimised window."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The interval counts from the event that restored, and the release time is read as it arrives. This also removes the rule for a pair whose first press was on a minimised window."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "major"
+title = "Hidden layers are not considered, and restore-last can repeat one window for ever"
+detail = "§2, §7. SL-035 hides floats and pins, and the design said nothing of a minimised float in a hidden layer. Found while checking this: when the pins or a shown pad also hold the window, focus-window focuses it there and leaves the mark in the current context, so restore-last picks it again each time."
+disposition = "fix-now"
+response = "Suppression does not depend on hidden layers. A client request goes through showing-cell and is ignored when it answers none. restore-last opens the current context's occurrence itself before it calls focus-window. detach-minimised includes hidden layers."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Suppression does not depend on hidden layers. A client request goes through showing-cell and is ignored when it answers none. restore-last opens the current context's occurrence itself before it calls focus-window. detach-minimised includes hidden layers."
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "minor"
+title = "focus-window has three routes to the focus, not one last step"
+detail = "§5. src/commands/commands.lisp: shown cell, focus-in-context, hidden pins. Each calls user-focus itself."
+disposition = "fix-now"
+response = "All three end in one helper that restores and then focuses."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "All three end in one helper that restores and then focuses."
+
+[[finding]]
+id = "F-11"
+status = "answered"
+severity = "major"
+title = "What the design said of SL-037 is out of date"
+detail = "§3, §6. SL-037's locked design relies on grab-site focusing even when no drag follows, and does not change run-h. The design moved the focusing out of grab-site."
+disposition = "fix-now"
+response = "grab-site no longer changes: take-focus refuses a suppressed window, which is all the shaded bar needs. Section 3 says what SL-037 does and expects it to land first."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "grab-site no longer changes: take-focus refuses a suppressed window, which is all the shaded bar needs. Section 3 says what SL-037 does and expects it to land first."
+
+[[finding]]
+id = "F-12"
+status = "answered"
+severity = "minor"
+title = "Behaviour without a test, and the river test without its reason"
+detail = "§9, against STD-004 and STD-005. The commands, colours, captions, all-minimised layouts and requests on attached windows had no test. 'Each is as thick as the bar' is untrue at the cap."
+disposition = "fix-now"
+response = "Section 9 gains these tests, words the cap correctly and gives the reason for the one river test. Early requests need none: river's source sends the window and its request in one sequence, in that order."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Section 9 gains these tests, words the cap correctly and gives the reason for the one river test. Early requests need none: river's source sends the window and its request in one sequence, in that order."
+
+[[finding]]
+id = "F-13"
+status = "answered"
+severity = "minor"
+title = "A subscriber cannot tell that a minimised window left the context"
+detail = "§8. A move between contexts sends no window_restored."
+disposition = "fix-now"
+response = "Window_detached and window_closed already end the window's state in a context, and a move sends window_detached. Section 8 now says so."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Window_detached and window_closed already end the window's state in a context, and a move sends window_detached. Section 8 now says so."
+
+[[finding]]
+id = "F-14"
+status = "answered"
+severity = "minor"
+title = "A lower context could hide a window that a pad shows"
+detail = "§4. The reviewer read plans-render-operations as given every cell's plan whole."
+disposition = "aligned"
+response = "It is not. wm-tiers composes the tiers, and compose-display takes every window a higher tier holds out of the plans below. A lower occurrence sends neither a hide nor a size."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "It is not. wm-tiers composes the tiers, and compose-display takes every window a higher tier holds out of the plans below. A lower occurrence sends neither a hide nor a size."
+
+[[finding]]
+id = "F-15"
+status = "answered"
+severity = "minor"
+title = "The gesture diagram and its text describe different machines"
+detail = "§6. The reviewer applied the diagram to tiles."
+disposition = "aligned"
+response = "The text introduces the diagram as the float's, and its first transition is 'press on a float's bar'. A tile acts on the press and has no states to draw."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "The text introduces the diagram as the float's, and its first transition is 'press on a float's bar'. A tile acts on the press and has no states to draw."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

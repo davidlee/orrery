@@ -138,6 +138,14 @@ intent = "design-target"
 selector = "orrery.asd"
 intent = "design-target"
 
+[[selector]]
+selector = "src/wm/cell.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/chrome.lisp"
+intent = "design-target"
+
 [[relation]]
 label = "references"
 role = "originates_from"
