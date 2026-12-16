@@ -1244,10 +1244,11 @@ third, the tile being (250 150 500 300)."
            (setf (floating-box (pinned-cell wm) pin) (rect 0 0 1/5 1/5))
            wm))
     (with-drag-session
-      ;; A display RENDER did not draw, though it holds the pressed cell.
+      ;; A layer RENDER did not draw, though it drew every shown cell.
       (let* ((wm (pinned-grab-wm))
              (seat (first (wm-seats wm))))
-        (setf (wm-rendered-layers wm) (reverse (shown-layers wm)))
+        (setf (wm-rendered-layers wm) (remove (cons (presented-cell wm) :floating)
+                                              (shown-layers wm) :test #'equal))
         (is (null (calls-named :op-start-pointer (grab-sent wm seat)))
             "a press started on a display render did not draw")
         (is (null (seat-drag seat))))

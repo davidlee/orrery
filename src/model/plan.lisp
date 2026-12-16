@@ -1157,9 +1157,11 @@ between it and its tile's edge is drawn by nothing, and hits nothing."
         rect
         (grown-rect rect ring))))
 
-;; chrome.lisp, compiled after this file, owns the frame and bar readers used
-;; here; declare them so the forward calls compile without a warning.
+;; chrome.lisp and display.lisp, compiled after this file, own the frame, bar and
+;; layer readers used here; declare them so the forward calls compile without a
+;; warning.
 (declaim (ftype (function (t) list) placed-bars)
+         (ftype (function (t t) t) layer-plan)
          (ftype (function (t t) list) plan-item-frames))
 
 (defun plan-hit-rects (plan)
@@ -1199,20 +1201,17 @@ Hidden entries never hit."
   "True when PLAN and OTHER give the same tiles, whatever floats each has: the
 same windows in the same order (EQ), each with a rect that is EQUALP and the same
 visibility."
-  (flet ((tiled (plan)
-           (remove :floating (plan-tiles plan)
-                   :key (lambda (tile) (plan-layer plan (first tile))))))
-    (let ((tiles (tiled plan))
-          (others (tiled other)))
-      (and (= (length tiles) (length others))
-           (every (lambda (tile other-tile)
-                    (destructuring-bind (window rect visible-p) tile
-                      (destructuring-bind (other-window other-rect other-visible-p)
-                          other-tile
-                        (and (eq window other-window)
-                             (equalp rect other-rect)
-                             (eq (not visible-p) (not other-visible-p))))))
-                  tiles others)))))
+  (let ((tiles (plan-tiles (layer-plan plan :tiled)))
+        (others (plan-tiles (layer-plan other :tiled))))
+    (and (= (length tiles) (length others))
+         (every (lambda (tile other-tile)
+                  (destructuring-bind (window rect visible-p) tile
+                    (destructuring-bind (other-window other-rect other-visible-p)
+                        other-tile
+                      (and (eq window other-window)
+                           (equalp rect other-rect)
+                           (eq (not visible-p) (not other-visible-p))))))
+                tiles others))))
 
 ;;; The shown plan
 

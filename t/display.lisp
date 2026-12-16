@@ -250,7 +250,9 @@
                ("a fullscreen float in a tier below a fullscreen tile" nil
                 (:floating :fullscreen) (:tiled :fullscreen))
                ("a maximised pin over an ordinary float" t
-                (:tiled nil) (:floating nil) (:floating :maximized)))
+                (:tiled nil) (:floating nil) (:floating :maximized))
+               ("a maximised float under an ordinary pin" t
+                (:tiled nil) (:floating :maximized) (:floating nil)))
         for display = (loop for (layer zoom) in tiers
                             collect (a-tier (tiled-plan '((a 0 0 10 10))
                                                         :zoom (and zoom (cons 'a zoom)))

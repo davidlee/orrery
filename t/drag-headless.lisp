@@ -129,7 +129,8 @@ measured from its own start."
                 (await-divider-near left (+ second-divider (- x3 x0*)))))))))))
 
 (defun drag-target-window ()
-  "The window the primary seat's drag is over, read on the WM thread, or NIL."
+  "The tile the primary seat's drag is over, whatever floats above it, read
+on the WM thread, or NIL."
   (in-wm (let ((drag (seat-drag (current-seat))))
            (and (drag-p drag) (drag-target drag)))))
 
