@@ -229,6 +229,22 @@ Codex `gpt-6.2-sol` through `codex:ask`, beside two pi `judgement` threads with 
 (events and seats; tests). If Codex is unavailable, the pi threads and one Opus `capsule-worker`
 replace it: log that and go on. Repairs to correctness land before charter D.
 
+State when it starts (2026-12-16): PHASE-01 to PHASE-03 completed, last source commit `524d71b4`,
+baseline gate 18809, lint 0, integration 1203.
+
+- **The diff**: `798089f9` to `524d71b4`, over `src`, `t`, `docs`. Leave out what other sessions
+  committed between: `40d1aff7` (CHR-044: `t/headless.lisp`, `t/directories.lisp`,
+  `t/fixtures/directories.lisp`) and `dedfb530` (CHR-028: the integration run split over six
+  processes, with lines in `orrery.asd`).
+- **Attack first**: `notes.md`, "For the checkpoint review" under PHASE-03, seven items. RV-215 F-7
+  (a running window switch still offers a float hidden since it began) waits for this review's word:
+  tolerate, fix, or a backlog item.
+- **Weakest evidence**, so give it to the pi thread on tests: nobody has reviewed PHASE-03's whole
+  diff for copied helpers or tests that cannot fail, since that run hit its context cap. The tests for
+  the restored focus (EX-10) and the cases without code (EX-14) were written after the green and have
+  no control of their own.
+- Briefs need line ranges: two of PHASE-03's nine pi runs were lost to whole-file reads.
+
 ## Negative controls
 
 Break the rule, see the named test fail, restore, record it in the notes.
