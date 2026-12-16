@@ -77,6 +77,7 @@
                 :serial t
                 :components ((:file "skipping")
                              (:file "session")
+                             (:file "ticker")
                              (:file "command-table")
                              (:file "runtime-files")
                              (:file "control")
@@ -196,6 +197,7 @@
                (:file "saver")
                (:file "reconcile")
                (:file "session")
+               (:file "ticker")
                (:file "skipping")
                (:file "init-file")
                (:file "slynk")

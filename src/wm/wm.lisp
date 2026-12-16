@@ -118,6 +118,10 @@ difference of two has a meaning."
    (gate :initform (make-gate) :reader wm-gate
          :documentation "Other threads send requests through it; it closes
 before the WM thread destroys the proxies and the display.")
+   (motion-handoff :initform (make-handoff) :reader wm-motion-handoff
+                   :documentation "Full while a drawn strip slides, so that the
+ticker keeps asking for frames, and empty otherwise. Closed, it means that no
+ticker runs. The ticker never takes the value.")
    (finished-p :initform nil :accessor wm-finished-p)
    (stopping :initform nil :accessor wm-stopping
              :documentation "How far the stop has gone: NIL while running;

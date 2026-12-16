@@ -305,6 +305,7 @@ mailbox and gate locks."))
    #:wm-published-state #:wm-state-subscribers
    #:wm-display
    #:wm-display-name #:wm-manager #:wm-mailbox #:wm-gate #:wm-seats #:wm-outputs
+   #:wm-motion-handoff
    #:wm-xkb-bindings #:wm-layer-shell #:wm-workspace-manager #:wm-viewporter
    #:wm-single-pixel-buffers #:wm-compositor #:wm-shm
    ;; chrome: buffer release (river) and teardown (session)

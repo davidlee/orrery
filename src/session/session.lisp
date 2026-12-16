@@ -111,7 +111,8 @@ WM. If a global cannot be bound, release those bound, and the connection."
         (mapc #'release-global bound)
         (wl-display-disconnect display)))))
 
-;;; The threads beside the WM thread: the saver, the event subscribers.
+;;; The threads beside the WM thread: the ticker, the saver, the event
+;;; subscribers.
 
 (defun make-reporting-thread (name function)
   "Start a thread called NAME that calls FUNCTION and reports to the stream that
@@ -130,12 +131,15 @@ starter's. What FUNCTION signals is FUNCTION's to handle."
 ;;;
 ;;; orrery is running while *WM* is set: from start until the WM thread has
 ;;; stopped dispatching and torn down. The river handlers read *WM*, so only
-;;; the WM thread's last step, or a stop that has joined it, clears it.
+;;; the WM thread's last step, a stop that has joined it, or a start that could
+;;; not make one, clears it.
 
 (defun tear-down (wm)
   "Release WM's connection once nothing dispatches it, and clear *WM* unless
-another WM has taken its place. No other thread sends once the gate is closed."
+another WM has taken its place. No other thread sends once the gate is closed,
+and the ticker ends."
   (close-gate (wm-gate wm))
+  (handoff-close (wm-motion-handoff wm))
   ;; The chrome before the globals it was made from; the disconnect and
   ;; clearing *WM* even when a release fails.
   (unwind-protect
@@ -160,6 +164,13 @@ Errors in event handlers are skipped when *SKIP-WM-ERRORS*."
                 do (wl-display-dispatch (wm-display wm)))
        (tear-down wm)))))
 
+;; START-TICKER is defined in ticker.lisp, after this file.
+(declaim (ftype (function (t) t) start-ticker))
+
+(defun make-wm-thread (wm)
+  "Start the WM thread of WM."
+  (sb-thread:make-thread #'run :name "orrery" :arguments (list wm)))
+
 (defun start (&key (display (uiop:getenv "WAYLAND_DISPLAY"))
                 restore hold subscribers on-restore-failed)
   "Manage the river session on Wayland DISPLAY from a new thread. RESTORE, a
@@ -168,7 +179,9 @@ until RELEASE-RESTORE-HOLD, so no window is adopted meanwhile. SUBSCRIBERS are
 the state subscribers to start with, and ON-RESTORE-FAILED is called when the
 restore fails. The minter is seeded with the saved state's ids, so no id made
 now can collide with a restored one. No file is read here, and no saver
-starts."
+starts. The ticker starts before the WM thread, so before anything is drawn; a
+session can do without it. When the WM thread cannot be made, the WM is torn down
+before the error goes on, and START can be called again."
   (when *wm*
     (error "orrery is already running on ~A." (wm-display-name *wm*)))
   (let ((wm (connect display
@@ -177,8 +190,14 @@ starts."
                      :subscribers subscribers
                      :on-restore-failed on-restore-failed
                      :minter (restored-minter restore))))
-    (setf *wm* wm
-          (wm-thread wm) (sb-thread:make-thread #'run :name "orrery" :arguments (list wm)))
+    (setf *wm* wm)
+    (start-ticker wm)
+    ;; On an error alone, not on any unwind: an interrupt can leave MAKE-WM-THREAD
+    ;; with the thread running, and then the connection is the thread's to release.
+    (handler-bind ((error (lambda (condition)
+                            (declare (ignore condition))
+                            (tear-down wm))))
+      (setf (wm-thread wm) (make-wm-thread wm)))
     wm))
 
 (defun running-wm ()
@@ -192,8 +211,13 @@ if the WM has stopped dispatching."
                   (funcall request)
                   (wl-display-flush (wm-display wm)))))
 
+(defun send-manage-request (wm)
+  "Ask river for one more manage sequence of WM. Return NIL, as SEND does, when WM
+has stopped dispatching."
+  (send wm (lambda () (send-manage-dirty wm))))
+
 (defun request-manage (wm)
-  (unless (send wm (lambda () (river-window-manager-v1-manage-dirty (wm-manager wm))))
+  (unless (send-manage-request wm)
     (error 'not-running)))
 
 (defun post-to-manage (wm item)
@@ -203,7 +227,7 @@ the item must never be dropped. When WM has stopped, post and send nothing,
 and signal nothing. Answers NIL."
   (when (gate-open-p (wm-gate wm))
     (post (wm-mailbox wm) item)
-    (send wm (lambda () (send-manage-dirty wm))))
+    (send-manage-request wm))
   nil)
 
 (defun release-restore-hold (wm)
