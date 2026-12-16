@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · plan drafted and revised twice after 619c5515's reviews; RV-224 awaits its raiser; no phase sheets yet · design locked at run revision 86
+fresh-as-of: 2026-12-16 · plan reviewed and agreed by both reviewers, phase sheets made, ready; no phase started · design locked at run revision 86
 
 ### Produced
 - Inquiry: 13 questions, accepted by the user as sufficient to draft
@@ -20,8 +20,8 @@ fresh-as-of: 2026-12-16 · plan drafted and revised twice after 619c5515's revie
 - design.md, reviewed on RV-214 (concluded, 40 findings, all verified)
 - plan.toml, plan.md, commitment-ledger.toml (one variance, on C-058)
 - RV-223, plan review of commitments (pi): 11 findings, all verified
-- RV-224, plan review of sequencing (Codex): 13 findings, 9 verified; F-1, F-11,
-  F-12 and F-13 answered and awaiting the raiser
+- RV-224, plan review of sequencing (Codex): concluded, 13 findings,
+  all verified
 - SL-036 is sequenced after SL-037
 
 ### Learned
@@ -35,7 +35,6 @@ fresh-as-of: 2026-12-16 · plan drafted and revised twice after 619c5515's revie
 
 ### Open
 - ISS-048 is fixed by § Size proposals (design section 4); resolve it when the slice closes
-- RV-224: the raiser's third round, on F-1, F-11, F-12 and F-13
 - SL-037 lands first: PHASE-02/EN-2 and PHASE-10/EN-3 hold the gates. PHASE-01
   does not wait for it
 - The live session's upgrade is placed: script, rehearsal and chore in PHASE-08,

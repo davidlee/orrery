@@ -26,12 +26,19 @@ note = """
 Replayed all eleven responses against the revised SL-036 plan, its commitment ledger and the affected call sites and harnesses. Verified F-2 through F-10, including the tolerated phase size with separate green commit groups. Contested F-1 and F-11 because a failed conversion still boots the format-7 reader on the old file, and a late client still passes the revised rehearsal without being started. Raised only two new revision defects: PHASE-07's moved visual smoke requires PHASE-06, and the new temporary master-stack test needs a PHASE-04 transition. This establishes plan-level findings and verdicts from static inspection. The tests and the live cutover were not run. The responder has the round.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Third sequencing round for SL-036. Replayed F-1 and F-11 against the revised PHASE-08 cutover and rehearsal criteria, the actual promotion and session entry points, and the final snapshot window set. Replayed F-12 against PHASE-07's painter dependency and diagram, and F-13 against the explicit interim test lifecycle and slice-wide VT checker. All four responses verified at plan level. No new finding. Static source inspection only.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-036"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-08 needs a restart interlock before deploying format 7"
 detail = """
@@ -64,6 +71,13 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "PHASE-08/EX-7 now has the failure branch: the script starts before the promotion and holds the loop, and on a crash, a refused file or an unchecked window it leaves the format 6 file as it was, puts the stable checkout back to the commit it had, and resumes the loop, so the old build reads its own file. VA-1 rehearses the success and three failures. EX-8 and plan.md make the promotion a step of the script's run."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified at plan level. PHASE-08/EX-7 and EX-8 and plan.md:73–81 hold the init-loop shell before promotion, and release it only after a successful conversion or after restoring the old checkout with its format-6 file. This addresses the actual deployment boundary: scripts/promote:58–65 and 89–98 track the checkout independently and can redeploy the selected revision after rollback. scripts/session:6–7 and scripts/session.lisp:12–20 load code from the checkout on the next loop iteration. The failure path now resumes a compatible reader instead of triggering docs/session.md:68–74. VA-1 requires the real loop and checks restoration on both success and the failure rehearsals.
+"""
 
 [[finding]]
 id = "F-2"
@@ -337,7 +351,7 @@ Tolerated is reasonable. PHASE-08/VA-1 is a nested or headless rehearsal; the us
 
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Verify the old process started every window in the final file, not only those in an earlier REPL check"
 detail = """
@@ -371,9 +385,16 @@ role = "responder"
 disposition = "fix-now"
 response = "An unchecked window in the final file now stops the conversion: the old build comes back with the old file and the user tries again (PHASE-08/EX-7). VA-1 rehearses a late arrival in a hidden pad. This agrees with PHASE-11/EX-4, which expects no window left at width 0."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified at plan level. src/wm/wm.lisp:375–409 still permits an adoption after check-and-stop, and src/wm/restore.lisp:339–350 can save its identifier without evidence of dimensions. PHASE-08/EX-7 now rejects the conversion if even one final-file window was unchecked, so such a client cannot reach the format-7 matched-window assumption in EX-3 on that attempt. VA-1 exercises a late hidden-pad arrival and requires the format-6 build to come back on its own arrangement.
+"""
+
 [[finding]]
 id = "F-12"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The moved visual smoke makes PHASE-07 depend on the PHASE-06 painter"
 detail = """
@@ -394,9 +415,16 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-07 has a new entry criterion, EN-4: PHASE-06 is completed. plan.md's diagram now puts PHASE-07 after PHASE-06 in one branch."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified. PHASE-07/EN-4 requires PHASE-06 completion before the live check for turned bars in PHASE-07/VA-1. The plan.md:22–33 diagram agrees, so neither the rule-placement phase nor a parallel focus implementation can be mistaken for the completed painter prerequisite.
+"""
+
 [[finding]]
 id = "F-13"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The temporary master-stack test needs a retirement point in PHASE-04"
 detail = """
@@ -416,6 +444,13 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "The interim test is no longer a VT keyword of PHASE-02. PHASE-02/VA-1 has it run green and named in the phase sheet, and PHASE-04/EX-3 removes it with master-stack's own path through share."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified. PHASE-02/EX-5 and VA-1 still require a green interim weighted-slot test and record it by name in the phase sheet. PHASE-02/VT-1 no longer requires its name in the final source, so the slice-wide verify-vt gate does not retain that temporary obligation. PHASE-04/EX-3 explicitly removes the test with the legacy splitter path and extends the permanent property to master-stack.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
