@@ -111,3 +111,29 @@ REPL's, cannot fork and runs the suite in one process.
 
 Open: the standard on timed waits (above). `just test` is 9-10 s against its
 5 s budget, which is CHR-027.
+
+## Starting points for the standard on timed waits
+
+From a grep of `t/` on 2026-12-16, not a full audit:
+
+- **A guessed span taken as an event:** `await-manage-quiet` (t/headless.lisp),
+  under `call-in-wm-settled`, `in-wm-settled` and `tile-two-windows` (46 uses),
+  and `(sleep *manage-quiet*)` (t/arrangement.lisp). Shortening the span is not
+  a repair: river waits up to 100 ms for clients to answer a configure
+  (`manageFinish`, river's WindowManager.zig), so a quiet spell under that can
+  fall inside a sequence. What event says that the WM is idle is open.
+- **Proof that nothing happens:** a check that an event does not come has no
+  event to wait for. Candidate answer: cause a later event that must come after
+  it, and check the order.
+- **A bounded poll for a condition:** `wait-for` and `is-eventually`
+  (t/fixtures/waiting.lisp), 162 uses, every 0.05 s. They end when the condition
+  holds, so they do not guess; whether the standard allows them is open.
+- **Time as the subject:** deadline tests in t/control-headless.lisp,
+  t/saver.lisp and t/subscribers.lisp. `with-clock` (t/fixtures/waiting.lisp)
+  replaces the clock for WM code; the socket and saver deadlines wait on real
+  time.
+- **Guard for a tool's defect:** `gesture` has wtype sleep 100 ms first, or
+  river drops the first key (memory: wtype drops the first key).
+
+Every other `(sleep` in `t/` is unclassified. STD-001 to STD-003 are the models
+for form and level.

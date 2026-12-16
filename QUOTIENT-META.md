@@ -188,3 +188,8 @@ Kept per `quotient help leash`. Tune later briefs from these.
   useful constructor and fixture map. The report inferred backward codec
   compatibility from a source excerpt. Put settled format policy in the
   brief before asking a worker to infer implications from excerpts.
+- 2026-12-16, CHR-028 census of 183 integration tests via `research`
+  (179 s): five fixed classes, "by what the assertions depend on, not the
+  setup", one row per test. Every name joined to the measured timings with none
+  missing or extra. Asking for the tests it was unsure of marked the soft
+  edges. The classes themselves were not spot-checked.
