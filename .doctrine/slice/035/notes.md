@@ -213,9 +213,11 @@ with ISS-045's fix in. `just integration` was not run.
 DEC-325 (SL-036) bumps the restart format after this slice and reserves no number,
 so format 6 is free.
 
+The user approved the plan on 2026-12-16 ("approved"). Nothing is built yet.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · plan reviewed, ready for PHASE-01 · the commit that carries this
+fresh-as-of: 2026-12-16 · plan approved, slice ready, PHASE-01 not started · the commit that carries this
 
 ### Produced
 - SL-035 — design drafted and repaired four times; ordered after SL-034.
