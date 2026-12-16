@@ -488,8 +488,8 @@ kind = "explicit"
 source = { section = "sec-2", heading = "Suppression" }
 quote = '''
 3. A context in which every window is minimised has no focus, and a press on the bar or tab of any minimised child it shows still opens it, a container's included. A window with no bar, under `overlay` or where there is no room for one (section 3), is reached by command. When that context is a pad or the pins, the keyboard returns to the current context, as it does today for one with no focus.'''
-satisfied_by = ["PHASE-10/EX-4", "PHASE-10/EX-5", "PHASE-07/EX-4", "PHASE-02/EX-8"]
-how = "a press on a minimised bar or tab opens it; a pad or the pins return the keyboard; no error with all minimised"
+satisfied_by = ["PHASE-07/EX-4", "PHASE-10/EX-4", "PHASE-10/EX-5", "PHASE-09/EX-4"]
+how = "no focus and the overlay's return (P7); presses open (P10); a window with no bar is reached by command (P9)"
 verdict = "proportionate"
 note = ""
 
@@ -540,8 +540,8 @@ kind = "explicit"
 source = { section = "sec-3", heading = "One split, used by every sharing rule" }
 quote = '''
 Two cases leave a minimised window without a bar. A style with `:bar-height` 0 asks for none, so the child takes no space. And where the cap leaves less than the room around a bar, nothing is left to draw, as happens today to any tile too small for its insets. Commands and queries still reach the window.'''
-satisfied_by = ["PHASE-02/EX-2"]
-how = "both cases without a bar, height 0 and no room, evaluate and draw none"
+satisfied_by = ["PHASE-02/EX-2", "PHASE-09/EX-4"]
+how = "no bar is drawn and the plan evaluates (P2); commands and queries reach the window (P9)"
 verdict = "proportionate"
 note = ""
 
@@ -2875,8 +2875,8 @@ kind = "explicit"
 source = { section = "sec-8", heading = "Events" }
 quote = '''
 A window that arrives minimised is described by its opening event.'''
-satisfied_by = ["PHASE-08/EX-6"]
-how = "minimised facts in events, windows, orphans and tree"
+satisfied_by = ["PHASE-08/EX-5"]
+how = "an arrival gives no minimise event; its opening event carries the fact"
 verdict = "proportionate"
 note = ""
 
@@ -2963,8 +2963,8 @@ kind = "explicit"
 source = { section = "sec-9", heading = "Key tests" }
 quote = '''
 - For every sharing rule, the placements are in child order and cover the rect exactly while any child is open, and each minimised child takes the bar's extent.'''
-satisfied_by = ["PHASE-02/EX-2"]
-how = "exact cover, bars at the start, every open child keeps some space"
+satisfied_by = ["PHASE-02/EX-2", "PHASE-04/EX-3"]
+how = "child order, cover and the bar's extent; master-stack joins in PHASE-04"
 verdict = "proportionate"
 note = ""
 
@@ -3096,7 +3096,7 @@ source = { section = "sec-9", heading = "Key tests" }
 quote = '''
 - A rule from a user's config shows a bar for a minimised child, also one it would have hidden.'''
 satisfied_by = ["PHASE-02/EX-5"]
-how = "a user's rule gets a bar for a minimised child"
+how = "the generic bar, also for a hidden child and with nothing open"
 verdict = "proportionate"
 note = ""
 
@@ -3805,3 +3805,28 @@ proves = ["PHASE-11/EX-4"]
 [[proof]]
 criterion = "PHASE-11/VH-2"
 proves = ["PHASE-11/EX-5"]
+
+[[proof]]
+criterion = "PHASE-02/VT-5"
+proves = ["PHASE-02/EX-8"]
+
+[[proof]]
+criterion = "PHASE-05/VT-4"
+proves = ["PHASE-05/EX-2"]
+
+[[proof]]
+criterion = "PHASE-07/VT-8"
+proves = ["PHASE-07/EX-1", "PHASE-07/EX-2"]
+
+[[proof]]
+criterion = "PHASE-10/VT-5"
+proves = ["PHASE-10/EX-13"]
+
+[[variance]]
+commitment = "C-058"
+class = "realisation"
+change = "A rule without :collapses is given its first child as the active one when nothing is open, where section 2 lets the active child be NIL. The container entry still records none. Without this, a user's rule that reads its active child would fail, against 'works without change'."
+basis = "RV-224 F-3"
+phase = "plan"
+retires = false
+successor = ""

@@ -1,0 +1,279 @@
+id    = 224
+slug  = "sl-036-plan-review-sequencing"
+title = "SL-036 plan review: sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "codex"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Reviewed the sequencing of SL-036's eleven phases against the locked design, plan criteria and the shared checkout's model, WM, river adapters and test fixtures. Traced the transitional master-stack and NIL-active paths, the fifth plan input through direct and multiple-value callers, focus-history and stacking consumers, format-7 restore and first proposals against scripts/promote, docs/session.md and CHR-042, and SL-037's frame, closed-window and drag seams. Checked the reach of pure, stubbed-WM, Cairo and headless river tests and identified independent phase cuts. Findings distinguish current source evidence from predicted intermediate behavior. This was static review with the checkout changing concurrently. The responder has the open findings.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-036"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "PHASE-08 needs a restart interlock before deploying format 7"
+detail = """
+PHASE-08/EX-7–EX-8 and VA-1 rely on rehearsing the converter on a saved file and warning the user. The converter waits for the old process to exit. scripts/promote:78–98 updates the stable checkout after ordinary tests and leaves the running process alone. docs/session.md:5–20 shows the loop starts the promoted process automatically after one second. CHR-042 steps 3–5 explicitly acknowledge the same exit-watcher race, and its Outcome records that the migration was skipped on the actual restart and the layout was rebuilt. docs/session.md:68–74 describes the format-mismatch fresh start and next save.
+
+Inference: after even a successful copy rehearsal, the successor can read format 6 before the converter renames the file, or read it after an unexpected old-process exit during the window between promotion and conversion. A successful rename after the read cannot recover that boot and competes with the new saver. PHASE-11/EN-2 also keys on the format being 6 or migration already done, so it cannot close the window opened when PHASE-08 is first promoted. Gate the first format-7 deployment on a rehearsed same-river cutover which holds the successor until the final save has been checked and converted, with failure keeping the load blocked and a documented rollback or explicit fresh start. Rehearse the stop/convert/start ordering as well as decoding a copy.
+"""
+disposition = "fix-now"
+response = "The cutover now holds the successor: the script loads first, pauses the restart loop of river's init (SIGSTOP on its shell), converts after the old process exits, and always resumes the loop. EX-7, EX-8 and VA-1 of PHASE-08 and PHASE-11/EN-2 and EX-4 carry it, and the whole order is rehearsed with the session loop, a failing conversion included. One departure from the finding: a failure does not keep the successor blocked, since river without a window manager takes no key. It starts fresh, and the kept copy allows a retry. Not closed: a crash between the promotion and the conversion. plan.md says so."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The cutover now holds the successor: the script loads first, pauses the restart loop of river's init (SIGSTOP on its shell), converts after the old process exits, and always resumes the loop. EX-7, EX-8 and VA-1 of PHASE-08 and PHASE-11/EN-2 and EX-4 carry it, and the whole order is rehearsed with the session loop, a failing conversion included. One departure from the finding: a failure does not keep the successor blocked, since river without a window manager takes no key. It starts fresh, and the kept copy allows a retry. Not closed: a crash between the promotion and the conversion. plan.md says so."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "PHASE-02 changes the splitter that master-stack already calls"
+detail = """
+PHASE-02/EX-2 changes share to give marked children fixed bar extents and EX-5 promises master-stack keeps its existing slots until PHASE-04. But src/model/builtin-rules.lisp:116–140 has master-stack call that same share for both side columns, with no rule params in its current signature. PHASE-03/EX-3 uses all weights for a rule without :collapses and EX-5 leaves master-stack's own rows until PHASE-04. Its side-edge handler already calls the shared trade-edge at src/model/resize.lisp:87–103.
+
+Inference: calling the new mark-aware split from the legacy layout would already give up a marked side child's weight share under master-stack. With missing bar params it can get a zero-height slot, so the evaluator's generic bar has no slot in which to draw. Making the common edge helper skip it without an explicit legacy path also changes master-stack earlier than intended. Make the temporary non-collapsing call path explicit for layout and edit handling, or move the shared migration boundary. End PHASE-02 with a marked side child between two open ones and assert its old weighted slot and generic bar, then keep a PHASE-03 witness for the intended intermediate resize semantics.
+"""
+disposition = "fix-now"
+response = "Confirmed: master-stack calls share. PHASE-02/EX-5 gives it a path of its own that splits by weight alone until PHASE-04, with the witness you describe; PHASE-03/EX-2 says what the edge handler does meanwhile, and PHASE-04/EX-3 removes the path."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed: master-stack calls share. PHASE-02/EX-5 gives it a path of its own that splits by weight alone until PHASE-04, with the witness you describe; PHASE-03/EX-2 says what the edge handler does meanwhile, and PHASE-04/EX-3 removes the path."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "PHASE-02 needs an all-minimised end-to-end model witness for the NIL active child"
+detail = """
+PHASE-02/EX-8 promises evaluation, chrome, hit-testing and neighbour search with a NIL active child. VT-2 in t/plan.lisp only names evaluation on a fully marked tree, and VA-1 calls for a reader audit. src/model/plan.lisp:292–300 dereferences the child, and the shared plan serializer in t/tree-literal.lisp:203 does the same. There is also a second consumer path: a nonempty container passes that NIL to its rule at src/model/plan.lisp:684–720. The four-argument custom-rule contract describes an active child in docs/layout.md:134–137, and PHASE-02/EX-5 promises user rules need no changes. Guarded chrome readers such as src/model/chrome.lisp:491–497 are already safe, but they do not exercise the rule or serializer paths.
+
+Inference: a custom rule that reads the active child's item can fail before the evaluator gets to the generic bar, leaving the empty plan via src/wm/cell.lisp:258–261. A new test that just compares the existing plan literal may also fail in the printer. Give PHASE-02 an explicit interim custom-rule compatibility case under the locked generic-fold requirement, and add runnable witnesses that build chrome, hit-test and query neighbours on an all-marked plan as well as evaluate it. If using the plan literal for the witness, make its shared helper NIL-safe in the same phase.
+"""
+disposition = "fix-now"
+response = "A rule without :collapses is given its first child when nothing is open, so a user's rule never sees NIL; the entry still records none. Recorded as a realisation variance on C-058. EX-8 adds the neighbour search and the literal printer, with a runnable witness in t/chrome.lisp (VT-5)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A rule without :collapses is given its first child when nothing is open, so a user's rule never sees NIL; the entry still records none. Recorded as a realisation variance on C-058. EX-8 adds the neighbour search and the literal printer, with a runnable witness in t/chrome.lisp (VT-5)."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "PHASE-05 needs to migrate the consumers of the widened plan signatures in the same phase"
+detail = """
+PHASE-05/EX-2 and VA-1 inventory producers and consumers of plan-inputs. The widened signatures have direct callers too: t/tiers.lisp:612–620, t/chrome-applier.lisp:1165–1166 and t/fixtures/wm.lisp:801 call replan with the old positional arity. t/cell.lisp:531 calls evaluate-cell directly. src/model/drag.lisp:75–81 calls plan-current-p as a liveness guard, while src/wm/drag.lisp:48–54 is the press freshness guard. These need distinct decisions: the press must compare the current stacking input, while tile drag liveness today deliberately ignores a history change confined to floats (t/drag.lisp:452–463). Appending an optional positional value before replan's &key would also consume :zoom on any old call with that keyword.
+
+Inference: the implementation can pass the new plan-inputs value around and still break either the gate through old arities or grabs through a mismatched plan comparison. Extend the PHASE-05 caller sweep and exit to the callees' direct users. Prove the real cell-plan-current-p guard changes for stacking alone and retain the existing tile-drag liveness behavior. Make the phase state its compatibility choice for direct callers.
+"""
+disposition = "fix-now"
+response = "PHASE-05/EX-2 now covers the direct callers of evaluate-cell, replan and plan-current-p in src and t, makes the argument required, and separates the press guard, which compares stacking, from a tile drag's liveness, which does not (VT-4)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EX-2 now covers the direct callers of evaluate-cell, replan and plan-current-p in src and t, makes the argument required, and separates the press guard, which compares stacking, from a tile drag's liveness, which does not (VT-4)."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "major"
+title = "PHASE-07 needs a production-path witness that the focus filter preserves stacking and previews"
+detail = """
+PHASE-05/VT-1 proves float ordering in t/plan.lisp before PHASE-07 changes the WM source of plan history. PHASE-07/EX-1 requires stacking before suppression and VT-1/VT-3 cover focus filtering and summon, with no test of both values going through arrange after that change. Today plan-inputs takes seat-focus-history (src/wm/wm.lisp:580–587), which uses effective seat-history, keeping a switch preview while applying the ownership rules (src/wm/seat.lisp:64–72,143–159). The latter also deliberately keeps stale entries with no current cell, so it is not simply the stored MRU list intersected with ownership. front-float consumes the same ordering separately in src/wm/context.lisp:404–432.
+
+Inference: a fifth value taken from the newly filtered list loses a shaded float's stack position. Taking it from stored history or indiscriminately replacing seat-history with filtered history can instead lose the preview's ordinary raise or alter existing recency semantics. A pure test with stacking supplied and a summon that skips the shaded float can both pass. At the PHASE-07 exit, require a WM-without-river witness with overlapping floats and a pending preview: arrange must keep a shaded float at its rank while keyboard choice skips it, and an open preview must retain its existing ordering behavior. State which readers keep stored order and which use the effective owned input.
+"""
+disposition = "fix-now"
+response = "PHASE-07/EX-1 says where stacking comes from: the effective history less what the cell does not own, stale windows kept, before suppressed ones are dropped. VT-8 is the witness through arrange, for rank, keyboard and preview."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-07/EX-1 says where stacking comes from: the effective history less what the cell does not own, stale windows kept, before suppressed ones are dropped. VT-8 is the witness through arrange, for rank, keyboard and preview."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "major"
+title = "PHASE-10 must gate on and test the SL-037 pointer baseline it will extend"
+detail = """
+PHASE-02/EN-2 permits an SL-036-first order and otherwise checks SL-037 at PHASE-02. PHASE-10/EN-3 only rereads four functions, yet SL-037 PHASE-02/EX-1–EX-3 changes the hit and drop inputs via open-plan and pointer-tiers, PHASE-03/EX-1 provides motion-instant, PHASE-04/EX-1 and EX-5 make frame geometry authoritative for pointer hits and bar presses, and PHASE-05/EX-1–EX-7 guards tile drags and keeps float drags independent of sliding. In the inspected source, press-chrome routes float bars through grab-site (src/wm/seat.lisp:268–294), and the drop goes separately through drag-finish (src/wm/drag.lisp:196–221). PHASE-10/EX-7–EX-10 changes both ends, but its only headless criterion, EX-11/VT-4, is a tile restore on a bar.
+
+Inference: the SL-036-first branch can enter without the clock EN-3 tells it to reuse. A merge can also keep a passing at-rest restore while a release reads the wrong frame or bypasses the closed-window filter. Require PHASE-10's actual integrated baseline, or specify which phase owns the clock and the later merge witness under the alternative order. Pair the existing headless restore with WM tests on a nonzero frame offset, covering a shaded float hold over a sliding strip and a tile press or swap around a closed window; preserve the SL-037 pointer checks when the adapters change.
+"""
+disposition = "fix-now"
+response = "PHASE-10/EN-3 requires SL-037's PHASE-02 to PHASE-05 on main, and PHASE-02/EN-2 no longer offers the other order without a revised plan. New EX-13 and VT-5 cover presses and a float's hold at a frame offset that is not 0, and keep SL-037's pointer tests unedited."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-10/EN-3 requires SL-037's PHASE-02 to PHASE-05 on main, and PHASE-02/EN-2 no longer offers the other order without a revised plan. New EX-13 and VT-5 cover presses and a float's hold at a frame offset that is not 0, and keep SL-037's pointer tests unedited."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "major"
+title = "PHASE-09 can enter before supported marked layouts are ready"
+detail = """
+plan.md:48–50 allows PHASE-03 and PHASE-04 to run separately from PHASE-05 through PHASE-08, with a prose deadline before PHASE-09. PHASE-09/EN-1–EN-3 does not gate either phase. PHASE-02/EX-1 and EX-5 explicitly leave master-stack on generic bars until PHASE-04; its original implementation uses the first child as master (src/model/builtin-rules.lisp:71–77,116–140), and the live directional path enters its target when that child holds a container (src/model/direction.lisp:217–230). PHASE-09/EX-3 enables marking windows and containers on those paths from the user's keyboard. PHASE-09 also lacks an entry for PHASE-07/EX-6 even though an early client request is incorporated on the same arrival path in PHASE-09/EX-8.
+
+Inference: following the optional branch order and the structured gates alone can enable the command with a minimised child staying in the master slot, or allow entry into a minimised container. Make PHASE-03 and PHASE-04 completion explicit gates before the first setting path, along with the arrival prerequisite. For the same reason explicitly gate PHASE-08 restore on the seat fallback choices it exercises (PHASE-07/EX-2–EX-4 as applicable), beyond the list filter named by its EN-1.
+"""
+disposition = "fix-now"
+response = "PHASE-09 is gated on PHASE-03 and PHASE-04 (EN-4) and on PHASE-07/EX-6 (EN-1). PHASE-08/EN-1 names PHASE-07/EX-1 to EX-4."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-09 is gated on PHASE-03 and PHASE-04 (EN-4) and on PHASE-07/EX-6 (EN-1). PHASE-08/EN-1 names PHASE-07/EX-1 to EX-4."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "major"
+title = "PHASE-06 live smoke uses marked histories before the WM can filter them"
+detail = """
+PHASE-02 says pure tests give a history without suppressed windows. Its EX-7 only specifies fallback behavior, while src/model/plan.lisp:271–277 first takes the history match before falling back and :310–323 and :1291–1300 also use recent plan entries before the fallback. The real arrange still takes the primary seat's existing history (src/wm/wm.lisp:580–587,644–654) until PHASE-07/EX-1. Yet PHASE-06/VA-1 asks for marking a column in a running nested river from the REPL and then evaluating its bar and camera. A live test normally has the window in focus history, and the phase has no documented fixture path that keeps it out.
+
+Inference: a marked current tile can still win active-child or zoom selection during the PHASE-06 smoke. With a zoomed tile this can rebuild a visible fullscreen placement over an otherwise suppressed tile, since src/model/plan.lisp:1302–1343 applies the selected zoom after the rule plan. A pure test with prefiltered history cannot detect it. State the supported intermediate path explicitly: move the live marked-history smoke behind the production filter, or move the requisite selection guard earlier and test the real arrange path with suppressed MRU input there.
+"""
+disposition = "fix-now"
+response = "The look on a live river moved from PHASE-06/VA-1 to PHASE-07/VA-1, behind the filter. PHASE-06/EX-6 is now shown by a pure test."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The look on a live river moved from PHASE-06/VA-1 to PHASE-07/VA-1, behind the filter. PHASE-06/EX-6 is now shown by a pure test."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "major"
+title = "Validate PHASE-08 restart behavior through the restore and manage harnesses"
+detail = """
+PHASE-08/VT-1 assigns the restored-container case to t/restart-state.lisp along with the round trip. The missing-window branch that decides whether to normalise actually lives in build-saved-context (src/wm/restore.lisp:96–111), after matching live windows (src/wm/restore.lisp:71–88), and t/fixtures/restore.lisp:92 already exposes the in-process restore harness used in t/restore.lisp. PHASE-08/VT-2 does name that file for the matched-window no-zero test, but proving absence of a request requires the fallback loop in arrange to have run while the matched window was eligible for the scan: install-restore only clears new-p and greets it (src/wm/restore.lisp:249–263). t/cell.lisp:756–786 already records arrange's real proposal calls with a stubbed river. The headless dimensions observer at t/headless.lisp:355–358 can prove client startup, separately from either of those tests.
+
+Inference: a codec round trip can pass while restart drops the inherited mark upon collapse, and a test that stops at restore installation can report no 0 × 0 even with the arrange guard missing. Put the dropped-window and collapse cases in the restore harness, and require the no-zero case to run through arrange with a saved matched window that has no placement proposal, plus an eligible unmatched control that does get 0 × 0. Keep the codec-only cases and the actual hidden-client dimensions/close check at their respective layers.
+"""
+disposition = "fix-now"
+response = "The restored container and the matched window are tested in t/restore.lisp; the second runs through arrange with a control window that is sent 0 x 0 (PHASE-08/EX-3, VT-1, VT-2)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The restored container and the matched window are tested in t/restore.lisp; the second runs through arrange with a control window that is sent 0 x 0 (PHASE-08/EX-3, VT-1, VT-2)."
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "minor"
+title = "Split the PHASE-08 cutover from event and query publication"
+detail = """
+PHASE-08/EX-1–EX-4 and EX-7–EX-8 already form an independently verifiable checkpoint: codec and matched restore, proposal fallback, real hidden client, conversion and first release. EX-5–EX-6 add independent snapshot differencing and query formatting across three further test files. PHASE-09 starts using the mark and depends on the codec and proposal fallback in EN-2. The saver takes its snapshot in src/wm/restore.lisp:391–431, while arrange sends proposals in src/wm/wm.lisp:644–662. The publication witness can use fixture snapshots with the mark and requires neither a live conversion nor river.
+
+Inference: this is an overlarge phase for a single handoff, because a deployment rehearsal with an external lifecycle can hold up independent model/query changes, or vice versa. Make a separately gated publication checkpoint before PHASE-09 while keeping the format bump, first proposal, and live deployment procedure together. For the other large phase, a natural green boundary is PHASE-07/EX-1–EX-4 (filter, refusal, fallback, switch handling) before EX-5–EX-8 (navigation, arrivals and the cross-reader invariant), while keeping every path that can change focus internally consistent within the first checkpoint.
+"""
+disposition = "tolerated"
+response = "PHASE-08 stays whole. It rehearses the cutover and performs none, so nothing outside can hold it up. plan.md has its sheet order events and queries first, as commits of their own, and records your cut of PHASE-07 at EX-1 to EX-4."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "PHASE-08 stays whole. It rehearses the cutover and performs none, so nothing outside can hold it up. plan.md has its sheet order events and queries first, as commits of their own, and records your cut of PHASE-07 at EX-1 to EX-4."
+
+[[finding]]
+id = "F-11"
+status = "answered"
+severity = "major"
+title = "Verify the old process started every window in the final file, not only those in an earlier REPL check"
+detail = """
+PHASE-08/EX-3 treats every matched restart window as already proposed, and EX-7 checks window-width from the REPL before a separate stop. In the old process stop posts end-session (src/session/session.lisp:205–219), and the stopping manage still drains messages and adopts new windows before publishing state (src/wm/wm.lisp:375–409). Identified live windows can then enter the saver independently of dimensions (src/wm/restore.lisp:339–361). The converter's new decoder cannot recover that bit from a format-6 file.
+
+Inference: an identified client can be adopted into a still-hidden pad after the successful check and appear in the final old save with no size ever sent. The new process matches it and suppresses its only first proposal, so ISS-048 remains for that client even after a successful file conversion. Extend the cutover acceptance case to tie startup evidence to the actual final saved window identifiers, or prevent arrivals from intervening in the last check and save. A late hidden-pad arrival during rehearsal should require recovery before releasing the successor.
+"""
+disposition = "fix-now"
+response = "The check and the stop are one form, which writes down the windows it checked, and the script names each window of the final file that was not among them. Such a window is matched as started, so it gets no 0 x 0, but showing its pad or layer proposes its real size and starts it, as today; the steps tell the user to do that. The rehearsal includes a late arrival (PHASE-08/EX-7, VA-1)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The check and the stop are one form, which writes down the windows it checked, and the script names each window of the final file that was not among them. Such a window is matched as started, so it gets no 0 x 0, but showing its pad or layer proposes its real size and starts it, as today; the steps tell the user to do that. The rehearsal includes a late arrival (PHASE-08/EX-7, VA-1)."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

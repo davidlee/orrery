@@ -46,8 +46,8 @@ PHASE-04 master-stack              +----------------+
   design section 3. Leaving out its `:collapses` trait until PHASE-04 gives it
   the generic bar in the meantime, so PHASE-02 and PHASE-03 end green without it.
 - **Nothing in PHASE-05 to PHASE-08 needs PHASE-03 or PHASE-04.** Those two can
-  move later, or run beside them in a workspace of their own, as long as they
-  land before PHASE-09. One after the other is the default.
+  move later, or run beside them in a workspace of their own. PHASE-09 is gated
+  on both. One after the other is the default.
 - **Stacking before the filter.** PHASE-07 takes suppressed windows out of the
   history that floats are stacked by today. In the other order a shaded float
   would drop beneath the others for a phase.
@@ -72,8 +72,15 @@ restarted before it was run and rebuilt the layout by hand.
   user told.
 - The steps are carried out at the first restart onto a build that has
   PHASE-08, whenever that is. PHASE-11 is the latest point.
-- The order matters: check from the REPL that no window has `window-width` 0,
-  stop the old process, which saves a last time, then convert, then start.
+- The order matters: promote, then check from the REPL that no window has
+  `window-width` 0 and stop in the same form. The old process saves a last time,
+  the script converts, and only then does the successor start.
+- The loop in river's init starts a new orrery one second after the old one
+  exits. The script pauses that loop while it converts, and resumes it whatever
+  happens. CHR-042 relied on being faster.
+- What stays open: if the old process crashes between the promotion and the
+  conversion, the successor starts fresh. The rehearsal's copy of the file is
+  then the way back.
 - It only helps a restart inside the running river. After a new login there is
   no arrangement to keep.
 
@@ -90,12 +97,18 @@ restarted before it was run and rebuilt the layout by hand.
   lists and the callers change in one commit.
 - **The test package uses `orrery.commands`.** A helper in `t/` named like a new
   command redefines it, and every test then tests the helper (SL-035 PHASE-05).
+- **A rule without `:collapses` is given the first child when nothing is open.**
+  The design lets the active child be NIL, and also says that a rule in a user's
+  config works without change. Such a rule may read its active child, so it never
+  sees the NIL. Recorded as a variance in the commitment ledger.
 - **The sentences "no expectation that stood is edited" are the regression
   check** for trees without the mark. An expectation that breaks is news.
-- **PHASE-02, PHASE-07 and PHASE-10 are the large ones.** Their sheets should
+- **PHASE-02, PHASE-07, PHASE-08 and PHASE-10 are the large ones.** Their sheets should
   order the work as commits of their own: in PHASE-02 the split, the evaluator,
-  then each rule; in PHASE-07 the filter with the refusal, the readers, then
-  navigation; in PHASE-10 the pure value, tiles and containers, then floats.
+  then each rule; in PHASE-07 EX-1 to EX-4 first (the filter, the readers, the
+  refusal and the fallback), green by themselves, then navigation and arrivals;
+  in PHASE-08 events and queries first, since they need no river and no
+  rehearsal, then the format, the first proposal and the cutover; in PHASE-10 the pure value, tiles and containers, then floats.
 - **The vertical bar has a spike** in `.doctrine/state/slice/036/spike/`. It shows
   that the turn works and reads well; it is not a draft of the code.
 - **Other sessions share this working copy.** Commit by path.
