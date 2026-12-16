@@ -66,6 +66,31 @@ columns have their widths again. They also survive a
 back to `:width`. Floating its only window and tiling it again does, as a window
 that enters the strip has no width.
 
+**Sliding.** When the strip scrolls, it slides to its new place. Two params of
+the root say how:
+
+| param | values | when unset |
+|---|---|---|
+| `:duration` | milliseconds, 0 or more; 0 turns the slide off | 180 |
+| `:easing` | `:cubic-out`, which slows down towards the end, or `:linear` | `:cubic-out` |
+
+```lisp
+(orrery:call-in-wm
+ (lambda ()
+   (orrery:edit-tree (orrery:presented-cell)
+                     (lambda (tree)
+                       (orrery:tree-set-param tree :root :duration 120)))))
+```
+
+A change applies from the next scroll, to that context's strip alone, and survives
+a restart. With any other value the strip jumps, and orrery warns at each such
+scroll. Moving the focus during a slide starts the next one from where the strip is.
+
+You can drag a float while the strip slides. A tile can't be dragged until the
+strip is at rest: the press focuses the tile and no more. The strip also jumps, and
+doesn't slide, when a drag of a tile scrolls it, when you switch to another context,
+and while a window is fullscreen or a tile is maximised.
+
 **Resizing.** The grow and shrink commands (Super+r, then an arrow) move an edge
 of the selected column by `orrery:*resize-step*` of the screen area's width, not
 of the strip's length. A press never makes a column narrower than 1/20 of the

@@ -59,6 +59,12 @@ do. river answers with `manage_start`, the WM thread wakes, and the closure
 runs. `call-in-wm` is that, plus waiting for the result. An error in the
 closure is signalled again in the caller, so a REPL mistake stays in the REPL.
 
+One thread asks for frames. While a strip slides, the ticker sends river
+`manage_dirty` sixty times a second; the rest of the time it waits on a handoff
+that render fills when a slide starts and empties when it ends. It posts no
+closure: render reads the clock and works out where the strip is. If the ticker
+fails, strips jump to their place and nothing else changes.
+
 Keys work the same way. Each seat's keymap is reconciled with river's binding
 objects on every manage step, and a press runs its command on the WM thread,
 acting on the seat that pressed it.
@@ -85,6 +91,11 @@ what makes live editing work: redefine the function, call `(orrery:refresh)`,
 and every container using it lays out again. See [layout](layout.md) for
 writing one.
 
+While a [strip slides](layout.md#scrolling-strips), the stored plan already has
+it at its new place. What is drawn, and what the pointer hits, is the *frame
+plan*: the stored plan with its tiles shifted by what is left of the slide. It is
+worked out when read, and never stored.
+
 The tree, its rectangles and the plan are immutable values. An edit builds a
 new tree.
 
@@ -107,6 +118,7 @@ new tree.
 | `model/builtin-rules.lisp` | the built-in rules and their traits |
 | `model/plan.lisp` | evaluates a tree into a plan |
 | `model/camera.lisp` | where a scrolling strip is seen from |
+| `model/animation.lisp` | how a strip slides: an offset that eases to 0, and when the next tick is due |
 | `model/selection.lisp` | the selection: a level above the focus, and a run of siblings |
 | `model/direction.lisp` | directional moves through the tree |
 | `model/neighbour.lisp` | directional focus: the nearest visible window on a side |
@@ -126,7 +138,7 @@ new tree.
 | `model/restart-state.lisp` | encoding and decoding the saved state |
 | `model/events.lisp` | the event stream: its vocabulary, the events between two snapshots, and an event as a line of JSON |
 | `model/mailbox.lisp` | the mailbox other threads post to |
-| `model/handoff.lisp` | what one thread waits for from another: the newest snapshot, for the saver, and a subscriber's queue of changes |
+| `model/handoff.lisp` | what one thread waits for from another: the newest snapshot, for the saver; whether a strip slides, for the ticker; and a subscriber's queue of changes |
 | `model/gate.lisp` | guards a resource one thread tears down while others use it |
 | **wm** (L2) | |
 | `wm/cell.lisp` | the cell (tree and plan), `edit-tree`, `*rules*`, `*style*`, `*new-window-policy*` |
@@ -145,6 +157,7 @@ new tree.
 | **session** (L4) | |
 | `session/session.lisp` | connecting, the WM thread, `start`, `stop`, `refresh`, `call-in-wm`, `spawn` |
 | `session/main.lisp` | the entry point as session WM: slynk, the init file |
+| `session/ticker.lisp` | the ticker: the thread that asks river for each frame of a slide |
 | `session/skipping.lisp` | the debugger hook that keeps the WM thread out of the debugger |
 | `session/keymaps.lisp` | `bind`, `unbind`, `defkeymap` |
 | `session/command-table.lisp` | `defcommand`, `defquery`, `define-parameter-type` |

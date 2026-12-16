@@ -655,6 +655,10 @@ the viewport's edge) are params of the root:
   (edit-tree (presented-cell)
              (lambda (tree) (tree-set-param tree :root :width 1/3)))
 
+When the strip scrolls to follow the focus, it slides. Two more params of the root,
+set the same way, say how: :duration, in milliseconds (180 when unset, 0 for no
+slide), and :easing, :cubic-out (when unset) or :linear.
+
 The resize commands, such as grow-right, change a column's width.
 cycle-column-width steps the focused column through *column-width-presets*, or
 through the root's :widths when it has them. A :widths of nil turns the command
