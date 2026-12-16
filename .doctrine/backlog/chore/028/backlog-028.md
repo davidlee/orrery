@@ -73,3 +73,18 @@ river.
   for each `manage_dirty`. It sends no events back and never renders.
 - A Wayland server on a socket: rejected. It needs a server-side protocol
   binding, and real clients would need xdg-shell, shm and seats as well.
+
+## Agreed (user, 2026-12-16)
+
+1. `just integration` compiles once, then splits the tests over processes, with
+   one combined report.
+2. `just perturb` uses the same runner, once its memory use is measured.
+3. Fix the race in `release-restore-hold-requests-a-sequence-of-an-idle-wm`.
+
+The simulator is left to CHR-027's audit.
+
+Also needed: a standard (STD) that outlaws waiting in tests for a guessed span
+of time to lapse, by polling or sleeping, rather than for an event. Known case:
+`await-manage-quiet`, which takes 0.25 s without a manage sequence to mean that
+the WM is idle. To settle when writing it: tests whose subject is a deadline,
+and `wait-for`, which polls for a condition.
