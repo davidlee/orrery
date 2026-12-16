@@ -3421,3 +3421,227 @@ context's otherwise."
     (is (equal '(share-h () d a c) (cell-proxy-form (context-cell n)))
         "the run did not arrive as one run in the next context")
     (is (eq home (current-context wm)) "the user followed the run")))
+
+;;; Moves that show their tier (SL-035 PHASE-05)
+
+(test each-first-call-alone-shows-no-tier
+  ;; (name places keyboard tier context command first-call). The keyboard is on
+  ;; window X or on the tile A; CONTEXT is where the window ends as a float.
+  (with-zero-style
+    (dolist (row `(("pin" (:tile) t :pinned ,#'pinned-context
+                    ,(lambda (x other) (declare (ignore x other)) (pin))
+                    ,(lambda (x other) (declare (ignore x other)) (pin-window)))
+                   ("toggle-floating" (:tile) t :floats ,#'current-context
+                    ,(lambda (x other) (declare (ignore x other)) (toggle-floating))
+                    ,(lambda (x other) (declare (ignore x other)) (toggle-selection-floating)))
+                   ("move-window" (:other-float) nil :floats ,#'current-context
+                    ,(lambda (x other) (move-window x (current-context) other))
+                    ,(lambda (x other) (transfer-window x (current-context) other)))
+                   ("unpin" (:pin) t :floats ,#'current-context
+                    ,(lambda (x other) (declare (ignore x other)) (unpin))
+                    ,(lambda (x other)
+                       (declare (ignore other))
+                       (transfer-window x (current-context) (pinned-context))))))
+      (destructuring-bind (name places focused-p tier context command first-call) row
+        (flet ((outcome-of (call shown-p)
+                 (multiple-value-bind (wm a x other)
+                     (placed-window-wm places :hidden (list tier) :focused-p focused-p)
+                   (is (eq (if focused-p x a) (primary-focus wm)) "~A: fixture: keyboard" name)
+                   (multiple-value-bind (warnings outcome)
+                       (warnings-from (lambda () (run-command wm call x other)))
+                     (declare (ignore warnings))
+                     (let ((arrival (funcall context wm)))
+                       (is-true (floating-in-p arrival x) "~A: no float where it goes" name)
+                       (is (eq shown-p (tier-shown-p tier wm))
+                           "~A: tier shown is not ~A" name shown-p)
+                       (is (eq (and shown-p (context-cell arrival)) (showing-cell x wm))
+                           "~A: shown ~A, but the window is not as its tier" name shown-p))
+                     outcome))))
+          (let ((alone (outcome-of first-call nil)))
+            (is-true alone "~A: the first call was refused" name)
+            (is (eq alone (outcome-of command t)) "~A: not the first call's answer" name)))))))
+
+(test transfer-window-answers-what-the-move-did
+  (loop for (places source outcome) in '(((:other-float) :other :moved)
+                                         ((:other-float :float) :other :detached)
+                                         ((:float) :current :unchanged))
+        do (multiple-value-bind (wm a x other) (placed-window-wm places)
+             (declare (ignore a))
+             (let ((home (current-context wm)))
+               (is (eq outcome (run-command wm #'transfer-window x home
+                                            (if (eq source :other) other home)))
+                   "~A: wrong answer" outcome)
+               (is (equal (list home) (window-contexts wm x)) "~A: contexts" outcome))))
+  (multiple-value-bind (wm a x other) (placed-window-wm '(:tile))
+    (declare (ignore a))
+    (is-refused-unchanged wm "not in the source" #'transfer-window x
+                          (current-context wm) other)))
+
+(test transferring-a-window-out-of-an-overlay-takes-the-keyboard-along
+  ;; Into the base, and where the base already tiles it, which takes no focus.
+  (dolist (places '((:pin) (:pad) (:pin :tile) (:pad :tile)))
+    (multiple-value-bind (wm a x) (placed-window-wm places :focused-p t)
+      (declare (ignore a))
+      (run-command wm #'transfer-window x (current-context wm) (keyboard-context wm))
+      (is (equal (list x (presented-cell wm))
+                 (multiple-value-list (keyboard-focus (wm-seat wm) wm)))
+          "~A: the keyboard did not follow" places))))
+
+(test a-move-into-view-shows-the-floats
+  ;; (places source outcome shown-p): moved into the current context, whose floats
+  ;; are hidden. A shown pin that holds the window too makes no difference.
+  (loop for (places source outcome shown-p) in '(((:other-float :pin) :other :moved t)
+                                                 ((:other-tile :float) :other :detached t)
+                                                 ((:float) :current :unchanged t)
+                                                 ((:other-tile) :other :moved nil)
+                                                 ((:other-float) :closed nil nil)
+                                                 ((:float) :other nil nil))
+        do (multiple-value-bind (wm a x other) (placed-window-wm places :hidden '(:floats))
+             (declare (ignore a))
+             (when (eq source :closed)
+               (setf (window-closed-p x) t))
+             (multiple-value-bind (warnings answer)
+                 (warnings-from
+                  (lambda ()
+                    (run-command wm #'move-window x (current-context wm)
+                                 (if (eq source :current) (current-context wm) other))))
+               (is (= (if outcome 0 1) (length warnings)) "~A: warned ~S" places warnings)
+               (is (eq outcome answer) "~A: answered ~S" places answer))
+             (is (eq shown-p (tier-shown-p :floats wm)) "~A: floats" places))))
+
+(test a-move-elsewhere-leaves-that-contexts-flag
+  (dolist (hidden '((:floats) (:other)))
+    (dolist (command (list (lambda (x other) (move-window x other))
+                           (lambda (x other)
+                             (declare (ignore x other))
+                             (move-to-next-context))))
+      (multiple-value-bind (wm a x other)
+          (placed-window-wm '(:pin) :hidden hidden :focused-p t)
+        (declare (ignore a))
+        (is (null (command-warnings wm command x other)) "warned")
+        (is-true (floating-in-p other x) "not moved")
+        (is (eq (null (member :floats hidden)) (tier-shown-p :floats wm))
+            "~A: the current context's floats" hidden)
+        (is (eq (null (member :other hidden)) (context-floats-shown-p other))
+            "~A: its floats" hidden)))))
+
+(test toggling-a-selected-run-shows-the-floats
+  (with-zero-style
+    (let* ((wm (pin-next-wm :base-focus 'a :pinned-focus nil))
+           (seat (wm-seat wm))
+           (run (list (window-in wm 'a) (window-in wm 'c))))
+      (setf (wm-outputs wm) (list (sized-output 100 100))
+            (tier-shown-p :floats wm) nil)
+      (run-command-as wm seat #'start-span)
+      (run-command-as wm seat #'span-forward)
+      (is (equal run (run-command wm #'orrery.commands::selected-run-windows)) "fixture: run")
+      (is-true (run-command wm #'toggle-floating) "refused")
+      (dolist (window run)
+        (is-true (floating-in-p (current-context wm) window) "a tile still")
+        (is (eq (presented-cell wm) (showing-cell window wm)) "not in view")))))
+
+(test a-refused-toggle-floating-shows-nothing
+  ;; An output without an area: no box can be lifted.
+  (with-zero-style
+    (multiple-value-bind (wm a x) (placed-window-wm '(:tile) :hidden '(:floats) :focused-p t
+                                                             :area '(0 0 0 0))
+      (declare (ignore a))
+      (is (null (run-command wm #'toggle-floating)) "not refused")
+      (is-true (tree-child (cell-tree (presented-cell wm)) x) "no tile now")
+      (is-false (tier-shown-p :floats wm) "floats shown"))
+    ;; A window another overlay holds too.
+    (dolist (command (list #'toggle-floating #'toggle-selection-floating))
+      (multiple-value-bind (wm) (placed-window-wm '(:float :pin :pad) :hidden '(:floats)
+                                                                      :focused-p t)
+        (is (equal "pad" (context-name (keyboard-context wm))) "fixture: keyboard not in the pad")
+        (is-refused-unchanged wm "the pinned context" command)
+        (is-false (tier-shown-p :floats wm) "floats shown")))))
+
+(test toggling-an-overlays-window-leaves-the-floats-hidden
+  (dolist (overlay '(:pin :pad))
+    (dolist (places '((:tile) (:float) ()))
+      (dolist (command (list #'toggle-floating #'toggle-selection-floating))
+        (multiple-value-bind (wm a x)
+            (placed-window-wm (cons overlay places) :hidden '(:floats) :focused-p t)
+          (declare (ignore a))
+          (is-true (overlay-context-p (keyboard-context wm)) "fixture: keyboard")
+          (is (null (command-warnings wm command)) "~A ~A: warned" overlay places)
+          (is (equal (list (current-context wm)) (window-contexts wm x))
+              "~A ~A: contexts" overlay places)
+          (is-true (tree-child (cell-tree (presented-cell wm)) x) "~A ~A: no tile" overlay places)
+          (is (eq x (primary-focus wm)) "~A ~A: keyboard" overlay places)
+          (is-false (tier-shown-p :floats wm) "~A ~A: floats shown" overlay places))))))
+
+(test toggle-pinned-focus-passes-over-hidden-pins
+  ;; (hidden tiers, command, the trail of the focus from the tile a)
+  (loop for (hidden command trail) in '((() toggle-pinned-focus (p a p))
+                                        ((:pinned) toggle-pinned-focus (a a a))
+                                        ((:pinned) focus-other-layer (f a f))
+                                        ((:pinned :floats) focus-other-layer (a a a)))
+        do (let ((wm (tiers-wm :floats '(f) :pins '(p))))
+             (dolist (tier hidden)
+               (setf (tier-shown-p tier wm) nil))
+             (is (eq 'a (focused-name wm)) "fixture: keyboard")
+             (is (equal trail (focus-trail wm command 3)) "~A ~A" hidden command)
+             (dolist (tier hidden)
+               (is-false (tier-shown-p tier wm) "~A shown by ~A" tier command)))))
+
+(test focus-window-shows-the-hidden-pins
+  ;; (places hidden current cell shown): what is hidden before; then the current
+  ;; context, the context whose cell has the keyboard, and the tiers shown after.
+  (loop for (places hidden current keyboard shown) in
+        '(((:pin) (:pinned :floats) :home :pin (:pinned :other))
+          ((:pin :float) (:pinned :floats) :home :home (:floats :other))
+          ((:pin :other-tile) (:pinned :other) :other :other (:floats))
+          ((:other-float) (:floats :other) :other :other (:pinned :other))
+          ((:pin :float) (:floats) :home :pin (:pinned :other)))
+        do (multiple-value-bind (wm a x other) (placed-window-wm places :hidden hidden)
+             (is (eq a (primary-focus wm)) "fixture: keyboard")
+             (let ((contexts (list :home (current-context wm) :other other
+                                   :pin (pinned-context wm))))
+               (is (null (command-warnings wm #'focus-window x)) "~A ~A: warned" places hidden)
+               (is (eq (getf contexts current) (current-context wm))
+                   "~A ~A: current context" places hidden)
+               (is (equal (list x (context-cell (getf contexts keyboard)))
+                          (multiple-value-list (keyboard-focus (wm-seat wm) wm)))
+                   "~A ~A: keyboard" places hidden)
+               (is (equal shown
+                          (loop for (tier context) in '((:pinned :pin) (:floats :home)
+                                                        (:other :other))
+                                when (context-floats-shown-p (getf contexts context))
+                                  collect tier))
+                   "~A ~A: shown" places hidden)))))
+
+(test raise-or-run-brings-back-a-window-in-a-hidden-tier
+  (loop for (place tier) in '((:pin :pinned) (:float :floats))
+        do (multiple-value-bind (wm a x) (placed-window-wm (list place) :hidden (list tier))
+             (declare (ignore a))
+             (setf (window-app-id x) "app")
+             (run-command wm #'raise-or-run "app" "false")
+             (is-true (tier-shown-p tier wm) "~A: hidden" tier)
+             (is (eq x (primary-focus wm)) "~A: keyboard" tier))))
+
+(test focus-window-refuses-what-no-tier-can-show
+  ;; A tile of the pinned context comes from a restart file only, and is not drawn.
+  (dolist (place '(:pad :pinned-tile))
+    (multiple-value-bind (wm a x) (placed-window-wm (list place) :hidden '(:pinned :floats))
+      (declare (ignore a))
+      (is-refused-unchanged wm "outside the sequence" #'focus-window x)
+      (is-false (tier-shown-p :pinned wm) "~A: pins shown" place)
+      (is-false (tier-shown-p :floats wm) "~A: floats shown" place))))
+
+(test a-carried-float-shows-the-floats-it-arrives-among
+  ;; The last still has a pin that shows the window after the carry.
+  (dolist (places '((:float) (:float :other-float) (:pin :pad)))
+    (loop for (command before-p) in '((carry-to-next-context nil)
+                                      (carry-to-previous-context t))
+          do (multiple-value-bind (wm a x other)
+                 (placed-window-wm places :hidden '(:other) :focused-p t)
+               (declare (ignore a))
+               (when before-p
+                 (swap-contexts wm (current-context wm) other))
+               (is (null (command-warnings wm command)) "~A: warned" places)
+               (is (eq other (current-context wm)) "~A: not carried" places)
+               (is-true (floating-in-p other x) "~A: no float there" places)
+               (is-true (tier-shown-p :floats wm) "~A: floats hidden" places)
+               (is (eq x (primary-focus wm)) "~A: keyboard" places)))))

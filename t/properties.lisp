@@ -2717,16 +2717,6 @@ window W, with the token check off: only the oracle's survivor check can fail."
 in (KEYBOARD-FOCUS). Read, never stored: no step sets a seat's focus directly."
   (keyboard-focus (first (wm-seats wm)) wm))
 
-(defun pin-step ()
-  "The pin step: PIN-WINDOW on the focused window, as the user's `pin' does."
-  (pin-window *wm* (current-seat) (focused *wm*)))
-
-(defun unpin-step ()
-  "The unpin step: UNPIN-WINDOW on the focused window, as the user's `unpin'
-does."
-  (multiple-value-bind (window) (focused *wm*)
-    (unpin-window *wm* (current-seat) window)))
-
 (defparameter *context-steps*
   '((:open nil)
     (:close nil :live-window)
@@ -2750,8 +2740,8 @@ does."
     (:focus focus-window :window)
     (:float toggle-floating)
     (:maximise toggle-maximized)
-    (:pin pin-step)
-    (:unpin unpin-step)
+    (:pin pin)
+    (:unpin unpin)
     (:pin-attach attach-window :window :pinned)
     (:toggle-pinned-focus toggle-pinned-focus))
   "Each step kind: its command (NIL for river's two window events) and the kind

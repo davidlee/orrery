@@ -508,6 +508,7 @@ mailbox and gate locks."))
    #:focus #:focus-left #:focus-right #:focus-up #:focus-down
    ;; the toggles, and focus across the layers
    #:toggle-fullscreen #:toggle-maximized #:toggle-floating
+   #:toggle-selection-floating
    #:focus-other-layer #:toggle-pinned-focus
    ;; tree edits
    #:swap-next #:swap-previous #:promote #:demote #:unwrap #:cycle-rule #:set-rule
@@ -525,7 +526,8 @@ mailbox and gate locks."))
    #:drag-resize #:drag-under-pointer #:swap-last
    ;; contexts
    #:switch-context #:rename-context #:close-context
-   #:attach-window #:detach-window #:move-window #:focus-window
+   #:attach-window #:detach-window #:move-window #:transfer-window
+   #:focus-window
    #:raise-or-run
    #:previous-context #:next-context
    #:move-to-previous-context #:move-to-next-context
@@ -538,6 +540,7 @@ mailbox and gate locks."))
    ;; tiers
    #:show-tier #:hide-tier #:toggle-show-tier
    #:toggle-show-floats #:toggle-show-pinned #:toggle-show-pad-tier
+   #:pin #:unpin #:pin-window
    ;; pads
    #:pad-definition #:*pads* #:*default-pad-box* #:define-pad
    #:send-to-pad #:show-pad #:hide-pad #:toggle-show-pad

@@ -2161,6 +2161,21 @@ ARGUMENTS are further MAKE-PINNED-WM keywords. Return the WM and A."
           (is (drawn-p (rendered wm) a)
               "the window in the shown pad is not drawn"))))))
 
+(test sending-to-a-pad-leaves-the-floats-hidden
+  (with-zero-style
+    (loop for (places outcome) in '(((:tile) :moved) ((:tile :pad) :detached))
+          do (multiple-value-bind (wm a x) (placed-window-wm places :hidden '(:floats :pinned))
+               (run-command wm #'focus-window x)
+               (is (eq x (primary-focus wm)) "fixture: keyboard")
+               (multiple-value-bind (warnings answer)
+                   (warnings-from (lambda () (run-command wm #'send-to-pad "pad")))
+                 (is (= 1 (length warnings)) "~A: said ~S" places warnings)
+                 (is (eq outcome answer) "~A: answered ~S" places answer))
+               (is (equal (list (find-context wm "pad")) (window-contexts wm x)) "~A: contexts" places)
+               (is (eq a (primary-focus wm)) "~A: keyboard" places)
+               (is-false (tier-shown-p :floats wm) "~A: floats shown" places)
+               (is-false (tier-shown-p :pinned wm) "~A: pins shown" places)))))
+
 (test send-to-pad-refuses-a-window-closed-before-the-reap-and-changes-nothing
   ;; RV-164 F-4: the lift would mutate the source cell before MOVE-TO-CONTEXT
   ;; refused, so everything is checked first. Nothing is lifted, no pad is made.
@@ -2388,6 +2403,19 @@ ARGUMENTS are further MAKE-PINNED-WM keywords. Return the WM and A."
               (funcall launches))
           (is (orrery.wm:window-claim-pending-p pad wm)
               "the launch left no claim pending"))))))
+
+(test a-launch-into-a-pad-leaves-the-floats-hidden
+  (let ((*pads* '()) (wm (pad-command-wm)))
+    (define-pad "term" :app-id "pad-term" :spawn (constantly nil))
+    (setf (tier-shown-p :floats wm) nil
+          (tier-shown-p :pinned wm) nil)
+    (run-command wm #'show-pad "term")
+    (let ((window (arriving-window wm "pad-term")))
+      (adopt-windows wm)
+      (is (eq (context-cell (find-context wm "term")) (showing-cell window wm))
+          "the arrival is not in view in its pad")
+      (is-false (tier-shown-p :floats wm) "floats shown")
+      (is-false (tier-shown-p :pinned wm) "pins shown"))))
 
 (test toggle-show-pad-of-a-pad-whose-spawn-signals-re-signals-and-leaves-no-claim
   ;; EX-3, DEC-287: the spawn's error is the toggle's, and the pad is not left

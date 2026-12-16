@@ -798,3 +798,120 @@ ONE and TWO, names, most recent last; and the name of the second seat's keyboard
                        (format nil "pad~Ctrue" #\Tab))
                  lines)
           "~S" lines))))
+
+;;; pin and unpin (SL-035 PHASE-05). PLACED-WINDOW-WM has the keyboard on its
+;;; window x.
+
+(test pinning-shows-the-pins
+  ;; (places hidden outcome): PIN-WINDOW moves and shows nothing; PIN shows the pins
+  ;; too, and never the floats the window leaves.
+  (with-zero-style
+    (loop for (places hidden outcome) in '(((:tile) (:pinned :floats) :moved)
+                                           ((:float) (:pinned) :moved)
+                                           ((:tile :pin) (:pinned :floats) :detached)
+                                           ((:pin) (:floats) :unchanged))
+          do (loop for (command pins-shown-p) in `((pin-window ,(not (member :pinned hidden)))
+                                                   (pin t))
+                   do (multiple-value-bind (wm a x)
+                          (placed-window-wm places :hidden hidden :focused-p t)
+                        (declare (ignore a))
+                        (multiple-value-bind (warnings answer)
+                            (warnings-from (lambda () (run-command wm command)))
+                          (is (null warnings) "~A ~A: said ~S" command places warnings)
+                          (is (eq outcome answer) "~A ~A: answered ~S" command places answer))
+                        (is (equal (list (pinned-context wm)) (window-contexts wm x))
+                            "~A ~A: not in the pins alone" command places)
+                        (is-true (floating-in-p (pinned-context wm) x) "~A ~A: no float" command places)
+                        (is (eq pins-shown-p (tier-shown-p :pinned wm)) "~A ~A: pins" command places)
+                        (is (eq (and pins-shown-p (pinned-cell wm)) (showing-cell x wm))
+                            "~A ~A: in view or not" command places)
+                        (is (eq (null (member :floats hidden)) (tier-shown-p :floats wm))
+                            "~A ~A: floats" command places))))))
+
+(test a-pinned-window-keeps-its-box
+  (multiple-value-bind (wm a x) (placed-window-wm '(:float) :focused-p t)
+    (declare (ignore a))
+    (let ((box (rect 1/10 1/10 1/5 1/5)))
+      (setf (floating-box (presented-cell wm) x) box)
+      (run-command wm #'pin-window)
+      (is (equalp box (floating-box (pinned-cell wm) x))))))
+
+(test a-refused-pin-changes-nothing
+  ;; Closed before the reap; then an output without an area: no box can be lifted.
+  (with-zero-style
+    (loop for (closed-p area message) in '((t (0 0 100 100) "nothing moved")
+                                           (nil (0 0 0 0) "could not be floated"))
+          do (dolist (command (list #'pin-window #'pin))
+               (multiple-value-bind (wm a x)
+                   (placed-window-wm '(:tile) :hidden '(:pinned :floats) :focused-p t :area area)
+                 (declare (ignore a))
+                 (setf (window-closed-p x) closed-p)
+                 (is-refused-unchanged wm message command)
+                 (is-true (tree-child (cell-tree (presented-cell wm)) x) "no tile now")
+                 (is-false (tier-shown-p :pinned wm) "pins shown")
+                 (is-false (tier-shown-p :floats wm) "floats shown"))))))
+
+(test pinning-nothing-does-nothing
+  (multiple-value-bind (wm a x) (placed-window-wm '(:other-float) :hidden '(:pinned))
+    (is (equal '(() nil)
+               (multiple-value-list (warnings-from (lambda () (run-command wm #'pin-window x)))))
+        "a window no shown cell holds")
+    (is (equal (list (find-context wm "other")) (window-contexts wm x)) "it moved")
+    (run-command wm #'detach-window a)
+    (dolist (command (list #'pin-window #'pin #'unpin))
+      (is (equal '(() nil)
+                 (multiple-value-list (warnings-from (lambda () (run-command wm command)))))
+          "~A without a focused window" command))
+    (is-false (tier-shown-p :pinned wm) "pins shown")))
+
+(test unpin-says-what-the-move-did
+  (loop for (places outcome message) in
+        '(((:pin) :moved "unpin: moved window ~A into the current context.")
+          ((:pin :tile) :detached
+           "unpin: the current context already held window ~A; only unpinned it.")
+          ((:pin :float) :detached
+           "unpin: the current context already held window ~A; only unpinned it."))
+        do (multiple-value-bind (wm a x) (placed-window-wm places :focused-p t)
+             (declare (ignore a))
+             (is (equal (list (list (format nil message (window-id x))) outcome)
+                        (multiple-value-list
+                         (warnings-from (lambda () (run-command wm #'unpin)))))
+                 "~A: message and answer" places)
+             (is (equal (list (current-context wm)) (window-contexts wm x)) "~A: contexts" places)))
+  (dolist (hidden '(() (:pinned)))
+    (let ((wm (placed-window-wm '(:tile) :hidden (cons :floats hidden) :focused-p t)))
+      (is-refused-unchanged wm "not in the source" #'unpin)
+      (is-false (tier-shown-p :floats wm) "floats shown"))))
+
+(test unpinning-into-hidden-floats-keeps-the-keyboard-on-the-window
+  ;; a comes first in the base's history, so a fallback would show.
+  (dolist (seats-before '(() (:other)))
+    (dolist (places '((:pin) (:pin :float)))
+      (dolist (command (list #'unpin #'move-window))
+        (let ((seat (make-seat :commanding)))
+          (multiple-value-bind (wm a x)
+              (placed-window-wm places :hidden '(:floats) :focused-p t
+                                       :seats (append (mapcar #'make-seat seats-before)
+                                                      (list seat)))
+            (declare (ignore a))
+            (warnings-from (lambda () (run-command-as wm seat command)))
+            (is-true (tier-shown-p :floats wm) "~A: floats hidden" places)
+            (is (equal (list x (presented-cell wm)) (multiple-value-list (keyboard-focus seat wm)))
+                "~A: the keyboard left the window" places)))))))
+
+(test pinning-a-previewed-window-into-shown-pins-keeps-the-preview
+  ;; Either seat previews x while the first pins it.
+  (dolist (seats '(1 2))
+    (let ((previewing (make-seat :previewing)))
+      (multiple-value-bind (wm a x)
+          (placed-window-wm '(:tile) :focused-p t
+                                     :seats (append (when (= seats 2) (list (make-seat :one)))
+                                                    (list previewing)))
+        (take-focus previewing a wm)
+        (start-switching previewing (presented-cell wm))
+        (is (eq x (keyboard-focus previewing wm)) "fixture: no preview")
+        (is (eq :moved (run-command wm #'pin-window x)) "not pinned")
+        (run-command wm #'show-tier :pinned)
+        (is-true (seat-switch previewing) "~A seats: the switch ended" seats)
+        (is (equal (list x (pinned-cell wm)) (multiple-value-list (keyboard-focus previewing wm)))
+            "~A seats: the preview left the window" seats)))))

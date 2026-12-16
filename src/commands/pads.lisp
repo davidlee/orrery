@@ -72,7 +72,7 @@ so a config binds one through a closure:
                       :command ,command :spawn ,spawn))
 
 ;;; What the commands share: a definition found by name, the box it launches at,
-;;; whether a pad is empty, one launch, and one send.
+;;; whether a pad is empty, one launch, and one send (SEND-TO-OVERLAY).
 
 (defun find-pad-definition (name)
   "The definition of the pad NAME in *PADS*, or NIL."
@@ -108,37 +108,18 @@ next show launches again (DEC-287)."
           (when (eq (window-claim-by-key pad) claim)
             (remove-window-claim pad)))))))
 
-(defun send-float-first-p (window source pad)
-  "True when sending WINDOW, which SOURCE shows, into PAD must float it in SOURCE
-first: it tiles there, and PAD is another context that does not hold it yet.
-PAD NIL, a pad not yet made, holds nothing."
-  (and (not (eq pad source))
-       (not (floating-entry (cell-floating (context-cell source)) window))
-       (or (null pad)
-           (not (cell-holds-window-p (context-cell pad) window)))))
-
 (defun send-window-to-pad (window source pad)
-  "Send WINDOW, which SOURCE shows, into PAD for the current seat: float it
-first when SEND-FLOAT-FIRST-P says so, then move it with the box it was lifted
-with, as `pin` does. A lift that makes no box is refused before the move, so
-nothing half happens (RV-164 F-4). Report :MOVED and :DETACHED as `unpin` does,
-and answer MOVE-TO-CONTEXT's outcome."
-  (let* ((seat (current-seat))
-         (outcome
-           (if (and (send-float-first-p window source pad)
-                    (not (toggle-floating-in-context *wm* seat (list window)
-                                                     source)))
-               (refuse "orrery: window ~A could not be floated; nothing moved."
-                       (window-id window))
-               (move-to-context *wm* seat window pad source))))
-    (let ((pad-name (context-name pad)))
-      (case outcome
-        (:moved
-         (warn "send-to-pad: moved window ~A into pad ~S."
-               (window-id window) pad-name))
-        (:detached
-         (warn "send-to-pad: pad ~S already held window ~A; only detached it."
-               pad-name (window-id window)))))
+  "SEND-TO-OVERLAY of WINDOW, which SOURCE shows, into PAD, reporting :MOVED and
+:DETACHED as `unpin` does. Answers the outcome."
+  (let ((outcome (send-to-overlay window source pad))
+        (pad-name (context-name pad)))
+    (case outcome
+      (:moved
+       (warn "send-to-pad: moved window ~A into pad ~S."
+             (window-id window) pad-name))
+      (:detached
+       (warn "send-to-pad: pad ~S already held window ~A; only detached it."
+             pad-name (window-id window))))
     outcome))
 
 ;;; The commands. Each is unbound by default, and a key runs a function of no
@@ -152,22 +133,13 @@ with the box it was lifted with, as `pin` does. Answers :moved, or :detached
 when the pad already held the window, as `unpin` does; never shows or hides a
 pad (DEC-282). Unbound by default: bind a key through a closure,
 \(bind \"Super+n\" (lambda () (send-to-pad \"notes\")))."
-  (let ((window (focused-window)))
-    (when window
-      (let ((source (showing-context window)))
-        (if (or (null source) (null (attachable-p *wm* window)))
-            (refuse "orrery: window ~A cannot go into a pad now; nothing moved."
-                    (window-id window))
-            (when (check-pad-name *wm* name)
-              (let ((existing (find-context *wm* name)))
-                (if (and (send-float-first-p window source existing)
-                         (some #'null (lift-boxes *wm* (context-cell source)
-                                                  (list window))))
-                    (refuse "orrery: window ~A could not be floated; nothing moved."
-                            (window-id window))
-                    (let ((pad (ensure-pad name)))
-                      (when pad
-                        (send-window-to-pad window source pad)))))))))))
+  (when-let ((window (focused-window)))
+    (let ((source (showing-context window)))
+      ;; asked before ENSURE-PAD, so a refusal makes no pad
+      (when (and (check-pad-name *wm* name)
+                 (check-sendable window source (find-context *wm* name)))
+        (when-let ((pad (ensure-pad name)))
+          (send-window-to-pad window source pad))))))
 
 (defcommand show-pad ((name string))
   "Show the pad NAME for the current seat, making the pad when there is none.

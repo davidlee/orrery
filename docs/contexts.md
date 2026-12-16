@@ -24,6 +24,54 @@ Get orphans back with `attach-orphans` (Super+Ctrl+o), which brings all of
 them into the current context, or with `pick-orphan` (`o` in shape-mode),
 which lets you choose one in noctalia's picker.
 
+## Hiding and showing tiers
+
+Above the tiles, the screen has up to three more *tiers*: the current
+context's floating windows (`floats`), the pinned windows, which stay in view
+in every context (`pinned`), and the current pad (`pad`). Each can be hidden
+and shown again. A hidden window stays where it is and keeps its place and
+size, and a restart remembers what you hid. Each context remembers for itself
+whether its floats are shown. The tiles can't be hidden.
+
+| function | does |
+|---|---|
+| `(orrery:show-tier tier)` | show a tier: `:floats`, `:pinned` or `:pad` |
+| `(orrery:hide-tier tier)` | hide it |
+| `(orrery:toggle-show-tier tier)` | hide it, or show it when it's hidden |
+| `orrery:toggle-show-floats`, `orrery:toggle-show-pinned`, `orrery:toggle-show-pad-tier` | the same for one tier, with no argument, for a key |
+| `(orrery:pin)` | pin the focused window, floating it first if it's a tile, and show the pins |
+| `(orrery:unpin)` | move the focused window from the pins into the current context |
+
+None of them has a key to begin with:
+
+```lisp
+(orrery:bind "Super+backslash" 'orrery:toggle-show-pinned)
+(orrery:bind "Super+Shift+p" 'orrery:pin)
+```
+
+Hiding the tier that has the keyboard gives the keyboard to the window you
+last used among the rest. `orrery tiers`, on the
+[control socket](control-socket.md), says which tiers are shown.
+
+A command that puts a window in view shows its tier too. `pin` shows the pins.
+`toggle-floating`, `move-window`, `unpin` and the commands that carry a window
+to another context show the floats of the context it floats in.
+`focus-window` and `raise-or-run` show the tier they find the window in, except
+a pad. `send-to-pad` shows nothing, nor does moving a window to a context you
+aren't in.
+
+To do the same and leave the tier hidden, bind the first half of the command:
+
+| function | is |
+|---|---|
+| `(orrery:pin-window [window])` | `pin`, without showing the pins |
+| `(orrery:toggle-selection-floating)` | `toggle-floating`, without showing the floats |
+| `(orrery:transfer-window window destination source)` | `move-window`, without showing the floats; it takes contexts themselves, not names or positions |
+
+```lisp
+(orrery:bind "Super+v" 'orrery:toggle-selection-floating)
+```
+
 ## From Lisp
 
 Most context commands take no arguments and are bound to keys. These take

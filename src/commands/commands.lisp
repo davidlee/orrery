@@ -78,9 +78,9 @@ replace the stored history and void a selected run (DEC-083)."
            (take-focus (current-seat) ,window))))))
 
 (defun other-overlay-holding (window)
-  "The overlay other than the keyboard's whose cell holds WINDOW, or NIL: its
-tier draws WINDOW above the base, so moving the keyboard's occurrence would
-leave this one covering the arrival (F-14)."
+  "The overlay other than the keyboard's whose cell holds WINDOW, or NIL. Moving
+the keyboard's occurrence would leave this one, which covers the arrival while
+its tier is shown, and would cover it as soon as a hidden one is (F-14)."
   (let ((here (focused-context)))
     (find-if (lambda (context)
                (and (not (eq context here)) (overlay-context-p context)))
@@ -333,12 +333,13 @@ its tile or its box."
 tile or its box."
   (toggle-zoom :maximized))
 
-(defcommand toggle-floating ()
-  "Float every window selected, or tile it again. An overlay's press moves it
-into the current context, tiles it there and focuses it (DEC-278): a pad's
-window as a pin's. A window another overlay also holds is refused, naming that
-overlay, and nothing changes: moving this occurrence would leave the other one
-covering the new tile (F-14). A refused move changes nothing else."
+(defun toggle-selection-floating ()
+  "Float every window selected, or tile it again, and show no tier: the first call
+of TOGGLE-FLOATING, to bind where the floats are to stay as they are. An overlay's
+press moves its window into the current context, tiles it there and focuses it
+\(DEC-278): a pad's window as a pin's. A window another overlay also holds is
+refused, naming that overlay, and nothing changes (OTHER-OVERLAY-HOLDING). A
+refused move changes nothing else."
   (if (not (keyboard-on-overlay-p))
       (toggle-floating-in-context *wm* (current-seat) (selected-run-windows)
                                   (current-context))
@@ -349,11 +350,19 @@ covering the new tile (F-14). A refused move changes nothing else."
         (cond (also
                (refuse "orrery: window ~A is also in ~A; nothing changed."
                        (window-id window) (overlay-description also)))
-              ((move-window)
+              ((transfer-window window current (showing-context window))
                (when (floating-entry (cell-floating (context-cell current))
                                      window)
                  (toggle-floating-in-context *wm* seat (list window) current))
                (take-focus seat window))))))
+
+(defcommand toggle-floating ()
+  "Float every window selected, showing the current context's floats, or tile it
+again. With the keyboard on a pin or a pad's window, tile that window in the
+current context and focus it, and show nothing more (TOGGLE-SELECTION-FLOATING)."
+  (let ((windows (unless (keyboard-on-overlay-p) (selected-run-windows))))
+    (prog1 (toggle-selection-floating)
+      (mapc #'reveal-float windows))))
 
 (defun change-selection (function &rest arguments)
   "Store in the current seat the selection FUNCTION returns from what
@@ -917,6 +926,14 @@ longer does."
       (with-overlay-focus
         (detach-from-context *wm* windows target)))))
 
+(defun transfer-window (window destination source)
+  "Move WINDOW from the context SOURCE to the context DESTINATION and show no tier:
+the first call of MOVE-WINDOW. Answers what MOVE-TO-CONTEXT did. An overlay keeps
+the keyboard when it still shows the window, and the keyboard follows the window
+out into the base when the overlay no longer does."
+  (with-overlay-focus
+    (move-to-context *wm* (current-seat) window destination source)))
+
 (defcommand move-window (&optional (window window (focused-window))
                                    (destination context (current-context))
                                    (source context
@@ -925,23 +942,28 @@ longer does."
   "Move WINDOW from the context SOURCE to the context DESTINATION: by default
 the focused window, out of the context that shows it, into the current one; a
 window no shown cell holds falls back to the current context, which then refuses
-it. Answers what MOVE-TO-CONTEXT did. An overlay keeps the keyboard when it still
-shows the window, and the keyboard follows the window out into the base when the
-overlay no longer does."
+it. A float that moves into the current context, or that it already held, is
+brought into view: its floats are shown (REVEAL-FLOAT). Answers what
+TRANSFER-WINDOW did, and leaves the keyboard as it does."
   (when window
     (with-contexts ((to destination) (from source))
+      ;; TRANSFER-WINDOW looks for the keyboard's window before the floats are
+      ;; shown; this one looks after.
       (with-overlay-focus
-        (move-to-context *wm* (current-seat) window to from)))))
+        (let ((outcome (transfer-window window to from)))
+          (when (and outcome (eq to (current-context)))
+            (reveal-float window))
+          outcome)))))
 
 (defcommand focus-window ((window window))
   "Focus WINDOW where a shown cell shows it, the pinned cell as readily as the
 base, so the current context stays current: the focus a pin takes without
 entering its context. Otherwise in the current context when it holds WINDOW,
 else in the most recently used context of the sequence that does, which becomes
-current (DEC-179). A window in no context is refused, and so is one only a
-context outside the sequence holds, a hidden pad's as readily as the pin's:
-entering that context would put it in the sequence, and this does not summon the
-pad, which is the user's act. Discards a pending switch, as a click does."
+current (DEC-179) and shows its floats when WINDOW is one. Otherwise, when the
+hidden pins float it, show them and focus it there (DEC-322). A window in no
+context is refused, and so is one only a pad holds: this does not summon the pad,
+which is the user's act. So is a tile of the pinned context, which draws none. Discards a pending switch, as a click does."
   (if (showing-cell window)
       (when-let ((seat (current-seat)))
         (user-focus seat window))
@@ -949,6 +971,12 @@ pad, which is the user's act. Discards a pending switch, as a click does."
              (context (find-if (lambda (context) (sequence-context-p *wm* context))
                                holding)))
         (cond (context (focus-in-context window context))
+              ;; No shown cell holds it, so pins that float it are hidden.
+              ((floating-entry (cell-floating (context-cell (pinned-context *wm*)))
+                               window)
+               (when-let ((seat (current-seat)))
+                 (setf (tier-shown-p :pinned) t)
+                 (user-focus seat window)))
               (holding
                (refuse "orrery: window ~A is only in a context outside the sequence; nothing changed."
                        (window-id window)))
@@ -956,10 +984,11 @@ pad, which is the user's act. Discards a pending switch, as a click does."
                (refuse "orrery: window ~A is in no context." (window-id window)))))))
 
 (defun focus-in-context (window context)
-  "Make CONTEXT current and focus WINDOW, which it holds, there. Without a seat
-it does nothing."
+  "Make CONTEXT current and focus WINDOW, which it holds, there, showing its
+floats when WINDOW is one of them. Without a seat it does nothing."
   (when-let ((seat (current-seat)))
     (switch-to-context *wm* context)
+    (reveal-float window)
     (user-focus seat window)))
 
 ;;; Raise or run (IMP-071)

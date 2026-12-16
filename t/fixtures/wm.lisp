@@ -271,6 +271,49 @@ Every window of every context of the WM is registered, once each."
                                                  (all-contexts wm)))
                                  :test #'eq))))
 
+(defun placed-window-wm (places &key hidden focused-p (seats (list (make-seat :seat)))
+                                  (area '(0 0 100 100)))
+  "A WM whose current context tiles a window a, with a window x in each of PLACES:
+:TILE or :FLOAT, in the current context; :OTHER-TILE or :OTHER-FLOAT, in the
+context \"other\"; :PIN, a float of the pinned context; :PINNED-TILE, a tile of it, which
+is never drawn; :PAD, in the pad \"pad\". HIDDEN are the tiers hidden: :FLOATS,
+:PINNED and :OTHER, the other context's floats. Every one of SEATS has its
+keyboard on a, or with FOCUSED-P the last has it on x where the display shows x;
+the pad is shown only then. An error when that seat's is not there. Returns the
+WM, a, x and the other context."
+  (destructuring-bind (a x) (adopted-windows :a :x)
+    (flet ((in (place) (and (member place places) (list x)))
+           (floated (place) (and (member place places) (floats-in-box x))))
+      (let* ((wm (make-pad-wm :seats seats :area area
+                              :tree (list* 'share-h nil a (in :tile))
+                              :floating (floated :float)
+                              :pinned (floated :pin) :pads (floated :pad)
+                              :contexts (list (list :name "other"
+                                                    :tree (list* 'share-h nil (in :other-tile))
+                                                    :floating (floated :other-float)))))
+             (other (find-context wm "other"))
+             (seat (car (last seats))))
+        (when (in :pinned-tile)
+          (edit-tree (pinned-cell wm) (constantly (tree-of (list 'share-h nil x))))
+          (register-also wm x))
+        (dolist (tier hidden)
+          (if (eq tier :other)
+              (setf (context-floats-shown-p other) nil)
+              (setf (tier-shown-p tier wm) nil)))
+        (dolist (each seats)
+          (take-focus each a wm))
+        (when focused-p
+          (when (in :pad)
+            (summon-pad (find-context wm "pad") seat wm))
+          (take-focus seat x wm))
+        (unless (eq (if focused-p x a) (keyboard-focus seat wm))
+          (error "The keyboard is not on ~:[a~;x~]." focused-p))
+        (values wm a x other)))))
+
+(defun keyboard-context (wm &optional (seat (wm-seat wm)))
+  "The context of the cell that has SEAT's keyboard, the primary seat's by default."
+  (cell-context wm (nth-value 1 (keyboard-focus seat wm))))
+
 (defun base-pad-wm (base pad &key pin (shown t))
   "A WM for a command on a pad's window. BASE, a list of windows, tiles in the
 current context, the first of them focused; PAD, a list, floats in its pad, a
@@ -360,26 +403,6 @@ way the base remembers a, not the pin, before the pin takes the keyboard."
     (:tiled (pin-next-wm :form '(share-h () a p c)))
     (:floating (pin-next-wm :floating (list (list 'p *float-box*))))
     (:absent (pin-next-wm))))
-
-(defun pin-window (wm seat window)
-  "Pin WINDOW as the user's prototype `pin' does, which no test may read
-(STD-001): float it first in the context that shows it when it is a tile there,
-then move it into WM's pinned context. Answers what MOVE-TO-CONTEXT did; NIL
-when no shown cell holds WINDOW."
-  (let ((cell (and window (showing-cell window wm))))
-    (when cell
-      (let ((source (cell-context wm cell)))
-        (when (tree-child (cell-tree cell) window)
-          (toggle-floating-in-context wm seat (list window) source))
-        (move-to-context wm seat window (pinned-context wm) source)))))
-
-(defun unpin-window (wm seat window)
-  "Unpin WINDOW as the user's prototype `unpin' does, which no test may read
-(STD-001): move it out of WM's pinned context into the current one, carrying its
-occurrence, its marks and its layer. Answers what MOVE-TO-CONTEXT did; NIL when
-WINDOW is NIL or a refusal changed nothing."
-  (when window
-    (move-to-context wm seat window (current-context wm) (pinned-context wm))))
 
 ;;; A window a higher tier holds is passed over: the base never takes the
 ;;; keyboard to it, for that would hand it to the pin (EX-3).

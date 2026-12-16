@@ -101,7 +101,7 @@ float in."
 (defun pin-centred (window)
   "On the WM thread: pin WINDOW (PIN-WINDOW), in a centred box."
   (centre-box window)
-  (pin-window *wm* (current-seat) window))
+  (pin-window window))
 
 ;;; A switch.
 
@@ -432,7 +432,7 @@ switch the same click lands on it, and text typed reaches it and not the tile."
              (press-and-settle display "F5")
              (click-lands-on tile)
              (press-and-settle display "F6")
-             (in-wm-settled (pin-window *wm* (current-seat) pin)
+             (in-wm-settled (pin-window pin)
                             (focus-window pin))
              (press-and-settle display "F5")
              (type-line display "p")

@@ -1,6 +1,7 @@
-;;;; The tier commands (SL-035): show, hide or toggle one tier of the display: the
-;;;; current context's floats, the pinned windows or the current pad. All are
-;;;; unbound by default. See design § The tier commands.
+;;;; The tier commands (SL-035): show, hide or toggle one tier of the display, the
+;;;; current context's floats, the pinned windows or the current pad; send a window
+;;;; into an overlay; pin and unpin. All are unbound by default. See design
+;;;; §§ The tier commands, pin and unpin.
 
 (in-package #:orrery.commands)
 
@@ -35,3 +36,77 @@ whether TIER is shown."
                              (toggle-show-pad-tier :pad))
                        "Hide the ~A tier, or show it when it is hidden."
   (toggle-show-tier tier))
+
+;;; Sending a window into an overlay, the pins or a pad, which draws no tiles.
+;;; Nothing here shows a tier.
+
+(defun send-float-first-p (window source overlay)
+  "True when sending WINDOW, which SOURCE shows, into OVERLAY must float it in SOURCE
+first: it tiles there, and OVERLAY is another context that does not hold it
+yet. OVERLAY NIL, a pad not yet made, holds nothing."
+  (and (not (eq overlay source))
+       (not (floating-entry (cell-floating (context-cell source)) window))
+       (or (null overlay)
+           (not (cell-holds-window-p (context-cell overlay) window)))))
+
+(defun check-sendable (window source overlay)
+  "True when WINDOW, which SOURCE shows, can go into OVERLAY, NIL being a pad not
+yet made: it is attachable, and a box can be lifted for it when it must float
+first (SEND-FLOAT-FIRST-P). Otherwise refuse and return NIL, so nothing half
+happens (RV-164 F-4)."
+  (cond ((not (and source (attachable-p *wm* window)))
+         (refuse "orrery: window ~A cannot be sent now; nothing moved."
+                 (window-id window)))
+        ((and (send-float-first-p window source overlay)
+              (some #'null (lift-boxes *wm* (context-cell source) (list window))))
+         (refuse "orrery: window ~A could not be floated; nothing moved."
+                 (window-id window)))
+        (t t)))
+
+(defun send-to-overlay (window source overlay)
+  "Send WINDOW, which SOURCE shows, into OVERLAY, the pinned context or a pad, for
+the current seat: float it first when SEND-FLOAT-FIRST-P says so, then move it
+with the box it was lifted with. Answers MOVE-TO-CONTEXT's outcome, NIL after a
+refusal, which changes nothing (CHECK-SENDABLE)."
+  (when (check-sendable window source overlay)
+    (let ((seat (current-seat)))
+      (when (send-float-first-p window source overlay)
+        (toggle-floating-in-context *wm* seat (list window) source))
+      (move-to-context *wm* seat window overlay source))))
+
+;;; pin and unpin (DEC-318)
+
+(defun pin-window (&optional (window (focused-window)))
+  "Move WINDOW, by default the focused one, into the pinned context, floating it
+first when it is a tile, and show no tier: the first call of PIN. Answers what
+SEND-TO-OVERLAY did, or NIL, silently, without a window or when no shown cell
+holds it."
+  (when-let* ((window window)
+              (source (showing-context window)))
+    (send-to-overlay window source (pinned-context *wm*))))
+
+(defcommand pin ()
+  "Pin the focused window, so that it stays in view in every context, floating it
+first when it is a tile, and show the pins. Answers what PIN-WINDOW did; after a
+refusal, or without a window, the pins stay as they were. Unbound by default."
+  (let ((outcome (pin-window)))
+    (when outcome
+      (show-tier :pinned))
+    outcome))
+
+(defcommand unpin ()
+  "Move the focused window out of the pinned context into the current one, as
+MOVE-WINDOW does: the keyboard follows it, and a float is brought into view. Says
+whether the window moved or the current context held it already, and answers what
+MOVE-WINDOW did. Nothing without a focused window; one that is not pinned is
+refused. Unbound by default."
+  (when-let ((window (focused-window)))
+    (let ((outcome (move-window window (current-context) (pinned-context *wm*))))
+      (case outcome
+        (:moved
+         (warn "unpin: moved window ~A into the current context."
+               (window-id window)))
+        (:detached
+         (warn "unpin: the current context already held window ~A; only unpinned it."
+               (window-id window))))
+      outcome)))
