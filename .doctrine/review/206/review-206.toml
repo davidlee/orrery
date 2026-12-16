@@ -27,6 +27,11 @@ act = "conclude"
 role = "raiser"
 note = "Third independent static pass on SL-035 design SHA-256 5bdd6fb17b943391303c03ba3c6fc685ce33a9d1dbb93644ecd45bf607b9d801. Read §§1, 3, 4 and 6 in full. Verified F-15–F-18 against the current Lisp source and local River fullscreen ordering. Replayed F-1 via the shared tiled grab-plan target for outlines and release, F-12 via membership-only live ownership on steps and release, F-13 via destination-membership reveal inside nested overlay focus, and F-14 via the pinned cell's empty held membership before either chrome press branch. Reviewed the listed zoom, carry, ownership, swap, stale pad and chrome tests against those traces. Pre-arrange swap release may still be declined when a focus-by-name action also changes the layer stack, as the existing display freshness contract requires; an old float title may focus the same window after it is tiled. The new finding concerns refusal leaving a saved visibility flag changed in a stable configuration, independent of event ordering. Source evidence only; no suite or live compositor run."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Fourth source-only pass on SL-035 design SHA-256 4ba2187ed83e8dde6158cb6635ad4b441f0a7bf2ef59a3a02e6862e24936e624. Re-read §§3, 4 and 6 and verified F-19 against the actual overlay refusal and tiling paths. F-12 is preserved by design: drag-live-in-p still checks shown-cells before forwarding the membership-only owned-windows of the drag cell as :owned, and both deltas and swap release still call it; drag-live-p rejects each kind even with equal histories. Existing positive model fixtures must supply ownership if :owned is mandatory (t/fixtures/drags.lisp:49–60). Mapped F-1–F-19 to planned cases and existing tests. Pure drag, target and zoom cases cover their decisions, alongside settle/arrange wiring. Command/restore cases retain unpin, reveal, carry and refusal checks. Coverage precision lost in the rewrite: design.md:345,352,358 combine pure ownership, tier ownership and an end-to-end hide, but none distinguishes forwarding OWNED-WINDOWS from HELD-WINDOWS for the still-held secondary-seat tile of F-12. Likewise the named sole-occurrence fixture at t/seat.lisp:1602–1613 can pass after a hide without the new chrome guard because the window is no longer shown anywhere; use a shared base occurrence in design.md:362's planned case to preserve F-14's oracle. F-8's focus-other-layer decision and hidden chrome are covered compositionally by the absence of the tier plus existing command and chrome wiring (t/commands.lisp:2302–2321; t/tiers.lisp:755–834); the old explicit empty-tier saved flag check and show-pins/hide-pins after an intervening explicit focus no longer appear. These are verification coverage observations, not new implementation defects. No suite, live compositor, or SL-035 implementation exercised."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-035"
 
@@ -619,7 +624,7 @@ note = "Verified the clarified contract at design.md:178–180. A title identifi
 
 [[finding]]
 id = "F-19"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A refused toggle-floating can still show and persist the current context's floats"
 detail = "Design.md:230,239,243 preserves the existing refusal but tells the wrapper to capture the focused window and call reveal-float after the primitive, with no success guard. Inference: extend the supported pad-and-pin overlap case in t/pads.lisp:926–969 so W also has a float occurrence in the current context, whose floats are hidden. W is focused in the shown pad. The preserved other-overlay-holding branch refuses because the pin also holds W (src/commands/commands.lisp:80–87,336–356), and REFUSE returns NIL to the caller (src/model/control.lisp:9–15). If the wrapper still runs reveal-float for captured W as design.md:243 says, the current context's pre-existing occurrence satisfies that primitive's new membership-only rule (design.md:218–225), showing all its floats and changing the saved flag despite the refusal. Run reveal-float only when the primitive succeeds; keep its original return value. Extend a shared-overlay refusal test to assert the hidden flag and other floats remain unchanged."
@@ -641,6 +646,11 @@ route = "review"
 response = """
 Accepted. With the keyboard in an overlay toggle-floating now reveals nothing: the window ends as a tile or the command is refused, so there is never a float to show. From the base it reveals for the selected windows, and one that a refusal left as a tile shows nothing, so no success guard is needed. The refusal with two overlays is a listed test. Also changed since the last pass, at the user's remark that the list had too many WM tests: the ownership check moved into the pure drag-live-p as an :owned argument, and most WM tests became rows of pure ones.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified design.md:223–239,373 against src/commands/commands.lisp:80–87,336–356 and t/pads.lisp:926–969. In the original three-occurrence inference, the issuing seat starts in an overlay, so the wrapper never reveals even though W also floats in the hidden base and the other-overlay refusal returns. A successful overlay toggle ends tiled and needs no reveal either. A base refusal that leaves a tile cannot satisfy reveal-float; an already visible own float cannot cause a hidden tier to be shown. The refusal test should use the original hidden base float occurrence alongside the pad and pin so it detects an accidental reveal."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

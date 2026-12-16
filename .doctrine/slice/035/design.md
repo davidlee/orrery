@@ -349,17 +349,17 @@ Model, pure:
 
 WM, over a WM without river:
 
-- for `:floats` and `:pinned`: hidden, its windows are in no tier and unowned, still in their cell and its stored plan, and one that is also a tile of the base goes back to it; shown again, the tiers are as before; another context's floats are not affected, and `check-tiles-drawn` answers the same
+- for `:floats` and `:pinned`: hidden, its windows are in no tier and unowned, still in their cell and its stored plan, and one that is also a tile of the base goes back to it; shown again, the tiers are as before; another context's floats are not affected, and `check-tiles-drawn` answers the same; an empty tier keeps its flag
 - `:pad` through the tier primitives does what `pad-shown-p` does, the refusal included
-- the keyboard, for each of two seats: hiding the tier that has it gives it to the most recent window, or to none; a window both pinned and in the current context loses it when pins are shown and regains it when they are hidden; own floats get it back when one is first in the stored history
+- the keyboard, for each of two seats: hiding the tier that has it gives it to the most recent window, or to none; a window both pinned and in the current context loses it when pins are shown and regains it when they are hidden, unless the seat has focused another since; own floats get it back when one is first in the stored history
 - a context whose last focus is a float, hidden while another context was current, gives the keyboard to its next window when it becomes current
 - hiding a previewed window's tier ends the switch, and so does showing pins that take the previewed window
 - a hidden fullscreen float shows no zoom, and a tile under it can be dragged once the hide is rendered, not before
-- `settle-drags`: hiding the floats ends a float's drag, its box at the last step, and leaves a tile's swap running, which then drops on a tile the float had covered; showing pins with a maximised float ends a tile's resize
+- `settle-drags`: hiding the floats ends a float's drag, its box at the last step, and leaves a tile's swap running, which then drops on a tile the float had covered; showing pins with a maximised float ends a tile's resize, and showing pins ends a second seat's drag of a tile that is also pinned and that the base still holds
 - a pad shown again after its window left fullscreen unseen leaves a resize running, with a step in the same batch as the show
 - `reveal-float` shows the floats for a window the context floats, also when a pin shows it, and writes nothing for a tile or for a window only an overlay holds
 
-The present test in `t/seat.lisp` that a press on a float's title focuses the float while the cell holds it gains a case: the tier was hidden first, and the press does nothing.
+The present test in `t/seat.lisp` that a press on a float's title focuses the float while the cell holds it gains a case: the title is a pin's, the window is also a tile of the base, and pins were hidden first. The press does nothing.
 
 Restore:
 
@@ -370,7 +370,7 @@ Commands:
 
 - each row of the "Moving and showing" table: the command shows the tier, and its first call alone does not
 - `show-tier`, `hide-tier` and `toggle-show-tier` answer whether the tier is shown; `hide-tier` of a hidden tier runs no departures
-- `send-to-pad`, a launch into a pad, and `pin` from a tile leave the current context's floats hidden; so does `toggle-floating` on an overlay's window, when it ends as a tile and when it is refused because another overlay holds it too
+- `send-to-pad`, a launch into a pad, and `pin` from a tile leave the current context's floats hidden; so does `toggle-floating` on an overlay's window, when it ends as a tile and when it is refused because another overlay holds it too, the window being also a hidden float of the current context
 - `toggle-pinned-focus` does nothing from the tiles while pins are hidden
 - a move into a context that is not current leaves that context's flag
 - a move into the current context of a float that is also a shown pin shows that context's floats
