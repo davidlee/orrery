@@ -184,6 +184,17 @@ Seen on the way: the generated `wl-callback-destroy` calls an undefined
    decides when to fail. A condition that measures time ("nothing changed since
    the last look") is not. A signal (semaphore, thread join) is preferred where
    one exists.
+2. To show that something does not happen, wait for an event that proves the
+   chance has passed: a later event on the same path, or proof that the code is
+   blocked (`waiting-thread`). This is the expected way, not an absolute rule: a
+   weaker check is allowed when a comment beside it says why it is sufficient, or
+   preferable for another reason (complexity, upkeep, run time). Evidence is not
+   given up without good cause.
+3. Where time is the subject, in order of preference: test the decision with a
+   supplied time (`with-clock`); let a short real timer run, wait for what it
+   does, and check only that it was not too early (an upper limit is a generous
+   guard against a hang); a short sleep may play a slow participant. Anything
+   else needs a stated reason.
 
 Also asked for: test with river, end to end, only what pure functions or unit
 tests cannot show. Test plans heavy on end-to-end tests have given no reason
