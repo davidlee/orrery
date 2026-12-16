@@ -5,8 +5,10 @@ each frame while something moves? The slice's research recommends a timer thread
 at the output's refresh rate. The alternative is a 1x1 transparent surface of
 ours that asks for a `wl_surface.frame` callback while a motion is live.
 
-Status: the headless half is done. **The run on a real monitor is not, and it
-decides the question** (see Limits).
+**Answer: no.** On a real monitor the timer is at least as even as the callback,
+and the user saw no difference between them. Recommendation for `inq-2`: the timer
+thread, at a fixed 60 Hz to start with (see Recommendation). The choice itself
+belongs to SL-037's design run.
 
 ## Run it
 
@@ -21,8 +23,7 @@ first output for about 35 s, then the table is printed:
     (clock-spike:compare)
 
 `clock-spike.lisp` is throwaway. It wraps `manage` and `render` while it runs,
-and removes the wrappers and its surfaces at the end. Not yet run in a live
-session.
+and removes the wrappers and its surfaces at the end.
 
 ## What it measures
 
@@ -31,6 +32,20 @@ each of its callbacks marks one output frame. Every wake asks for a full manage,
 and every render reads the motion clock once. For each output frame the probe
 finds the newest reading, and compares how far it moved with the frame period.
 `repeat`: it did not move. `skip`: it moved more than 1.5 periods.
+
+## Results, real monitor, 2026-12-16
+
+Run by the user in the live session: frame period 16.661 ms, 22 windows, 8 trials
+of 1 s per row. Their verdict on the bar: the sources look the same.
+
+| wake source | frames | renders | repeat | skip | mean error | p95 error |
+|---|---|---|---|---|---|---|
+| frame callback | 444 | 484 | 0% | 0.2% | 0.42 ms | 0.50 ms |
+| timer, measured period | 445 | 480 | 0% | 0% | 0.15 ms | 0.30 ms |
+| timer, half period | 445 | 960 | 0% | 0.2% | 0.19 ms | 0.34 ms |
+| timer, fixed 60 Hz | 446 | 480 | 1.1% | 1.1% | 0.49 ms | 0.37 ms |
+
+Median manage 0.16 to 0.21 ms, median render 0.06 to 0.09 ms.
 
 ## Results, headless, 2026-12-16
 
@@ -78,21 +93,26 @@ Shown by the runs:
 - `get-internal-real-time` steps by 1 ms on this machine (measured), so the probe
   reads `CLOCK_MONOTONIC` itself.
 
+## Recommendation
+
+The callback's case was evenness, and the real monitor does not bear it out. It
+also needs a timer anyway, as the fallback for a covered pixel, so it costs the
+timer's parts and its own. Hence:
+
+- A timer thread that posts to the mailbox and asks for a manage, alive only while
+  a motion is.
+- A fixed 60 Hz period to start with. It repeated and skipped about 1% of frames
+  each, which did not show. That leaves out the `wl_output` binding, mode changes
+  and the zero-refresh case. On a faster monitor it would move things only 60 times
+  a second; read the output's rate when that matters.
+- One function that starts the wakes, so the source can change without touching the
+  motion code.
+
 ## Limits
 
-- The headless output has no real vblank. Its measured period grows with load
-  (16.01 to 16.03 ms), which suggests that it paces itself on what it is sent. If
-  so, it hides the drift between a timer and a monitor, the main argument against
-  the timer. Only a real output can show it.
-- The timer arm was given the measured period. A real one would use the rate
-  `wl_output` reports.
+- One monitor at 60 Hz, and 8 s per row: a difference of a few frames between rows
+  is noise. A timer that happens to fire close to the vblank can be uneven for a
+  whole scroll; 8 random phases may not have met the worst one.
 - An output frame is timed when the WM thread handles the callback, not by
   presentation feedback.
-- Not run: several outputs, variable refresh, a locked session.
-
-## To finish
-
-1. Run `compare` on the real monitor and add its table here.
-2. Choose, and record the choice in SL-037's design run. If the timer is as even
-   there, the choice rests on cost: a thread, its shutdown, a wake signal and a
-   `wl_output` binding, against a pixel and its stall fallback.
+- Not run: several outputs, higher or variable refresh, a locked session.
