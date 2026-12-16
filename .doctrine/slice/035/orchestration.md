@@ -282,6 +282,8 @@ autonomy log; what reconcile owes (PHASE-06 EX-5); CHR-042's steps; VH-1's instr
   Codex checkpoint.
 - One seat drives charters A to C and hands over. A fresh session runs the checkpoint, then D and
   E (user, 2026-12-16).
+- RV-216 F-3 is fixed: a swap's target is looked up in the cell's stored plan, the one last drawn, and not in the
+  grab's. Design section 3 is corrected (user, 2026-12-16: "i'll take the recommended fix for F-3").
 
 ## Run log
 
