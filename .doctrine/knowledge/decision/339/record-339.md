@@ -1,0 +1,8 @@
+inq-8 for SL-037: what a drag press does while the strip is moving, and which drags suppress motion. Narrows DEC-334 from any drag to a tile drag.
+
+- A swap or resize press on a tile while its strip is moving focuses the tile under the pointer, as drawn (DEC-332), and starts no drag. The focus may retarget the motion.
+- A float can be moved or resized at any time. The strip keeps easing beneath it.
+- A running tile drag (:swap or :resize) suppresses motion: camera changes during it are drawn at rest, and nothing resumes when it ends.
+- A press on a partly visible tile of a strip at rest behaves as before this slice: it focuses, the strip scrolls at once, and the drag starts. Its accidental swap is ISS-046.
+
+Evidence (model code, 2026-12-16): half-width columns a b e, focus moved from a to e. A swap press at x 700 on the first frame grabs b; after the snap the pointer is over e, and a release without moving swaps b and e.

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 342
+slug = "motion-params-keyword-easing-bad-value-rests"
+title = "Motion params: an easing keyword and a duration in milliseconds; a bad value means no animation and one warning"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-037 inq-11: DEC-330 makes :easing a plain symbol, which restart state cannot save, and does not say what an invalid :duration or :easing does. TREE-SET-PARAM accepts any value."
+choice = ":easing is the keyword :cubic-out (default) or :linear. :duration is a real number of milliseconds, 0 or more, default 180, 0 for off. Any other value of either: the strip moves at once, with one warning for that scroll. Both are read when a motion starts."
+alternatives = ["A bad value falls back to the default (rejected: the strip still eases, so a typo is easier to miss)", "Also accept a user's own easing function (rejected: a function cannot be saved across a restart, and it would be a new kind of extension point, which DEC-223 says needs its own decision)"]
+rationale = "Keywords survive a restart. Resting on a bad value is visible and harmless. :linear has a halfway point that tests can state by hand."
+consequences = ["Amends DEC-330: keywords, not plain symbols", "Two easings ship; the slice's third curve is dropped", "Tests cover each invalid kind (strip at rest, one warning) and both settings surviving a restart"]
+decided_by = "user"
+decided_on = "2026-12-16"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-037"

@@ -5,10 +5,10 @@ id = 103
 slug = "animation-a-pure-motion-layer-over-the-plan-time-in-a-frames-operations-out"
 title = "Animation: a pure motion layer over the plan — time in, a frame's operations out"
 kind = "improvement"
-status = "triaged"
+status = "started"
 resolution = ""
 created = "2026-12-07"
-updated = "2026-12-07"
+updated = "2026-12-16"
 tags = ["area:chrome", "area:plan", "area:protocol"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

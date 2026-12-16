@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 327
+slug = "camera-animation-hardcoded-60hz-timer-thread"
+title = "Camera animation wakes on a hardcoded 60 Hz timer thread alive only while a motion is live"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-037 camera animation: what wakes the WM for each frame while a motion is live, and what clock motion reads."
+choice = "A session-level timer thread at a fixed, hardcoded 60 Hz, alive only while a motion is live, posting a closure into the WM mailbox and sending manage_dirty; one function starts the wakes so the source can change. Motion samples a sub-millisecond monotonic clock (sb-unix:clock-gettime clock-monotonic) behind one rebindable function. No wl_output binding and no frame-callback surface in this slice."
+alternatives = ["wl_surface.frame callback on a 1x1 surface (rejected: no more even on a real monitor, needs raising above all windows and a covered-pixel fallback, and still needs a timer)", "Refresh-aware timer via wl_output.mode.refresh (deferred to IMP-169: fixed 60 Hz skips the binding, mode changes and zero-refresh fallback; read output rate when higher-refresh displays matter)", "Fixed 60 Hz timer using GET-INTERNAL-REAL-TIME for motion time (rejected: measured 1 ms steps)"]
+rationale = "CHR-043 measured the wake sources on a real 60 Hz monitor and headless: the callback offered no evenness advantage, while the timer is simple and has no surface lifecycle. Fixed 60 Hz repeated and skipped about 1% of frames each, which did not show. A full manage and render costs about 0.3 ms of WM time, so no lean tick path is warranted. Hardcoding 60 Hz keeps this slice small; faster displays are tracked in IMP-169."
+consequences = ["The ticker is a session runtime thread owned and stopped with the session, like the saver", "No wakes and no manages once the last motion settles", "No wl_output handling or mode-change path is needed for this slice; IMP-169 covers reading the output refresh rate", "Tests rebind the motion clock function; wall-clock clock-instant keeps its event-timestamp role", "A future wake source can replace the ticker behind the single start function without touching motion arithmetic"]
+decided_by = "user"
+decided_on = "2026-12-16"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-037"

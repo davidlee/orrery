@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 340
+slug = "strip-eases-only-between-drawn-unzoomed-strips"
+title = "A strip eases only between two unzoomed run-h layouts whose tiles the last render drew"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-037 inq-9: DEC-334 animates any camera change. Easing is misleading when the user was not just looking at the same strip: newly shown tiles, a changed root rule, or a tile zoom that hid the others."
+choice = "Ease only when the last render drew the cell's tiles as an unzoomed run-h strip and the new target plan is an unzoomed run-h strip. Otherwise draw at rest and drop any motion in progress."
+alternatives = ["The same, but ease when leaving a zoom (rejected: needs the column's position from before the zoom, for an effect that starts with a pop anyway)"]
+rationale = "One rule covers every case and matches the slice's non-goals, which keep context switches and zooms as pops."
+consequences = ["Narrows DEC-334", "Render's record of what it drew must tell whether the cell's tiles were drawn, as a strip, unzoomed", "The frame plan never shifts a plan with a zoomed tile, so the shift needs no exception for tile zooms", "Tests cover a context switch, a rule change and a tile zoom, each also in mid-motion"]
+decided_by = "user"
+decided_on = "2026-12-16"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-037"

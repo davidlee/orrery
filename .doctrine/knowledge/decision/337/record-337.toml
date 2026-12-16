@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 337
+slug = "camera-motion-starts-from-a-held-window"
+title = "A camera motion starts from where a held window was drawn, not from the camera difference"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-037 inq-6: DEC-329 and DEC-334 start a motion at the camera difference. A tree edit can move the columns and the camera together, so the difference displaces windows whose screen position did not change."
+choice = "When the target camera changes, start the motion from the offset that keeps the held window where it was last drawn, and ease that offset to 0. The held window is the most recently focused window that is a tile in both the layout last drawn and the new target plan. No such window: draw at rest."
+alternatives = ["Keep the camera difference but animate only when the columns have not moved (rejected: opening a window or changing a column's width would still teleport the strip)", "Keep the camera difference always (rejected: closing an off-screen column to the left throws the strip a column sideways and slides it back)"]
+rationale = "What the user watches is a window, not the camera. Holding one continuous covers focus scrolls and tree edits with one rule and no inspection of why the camera moved."
+consequences = ["Amends the starting offset in DEC-329 and DEC-334; the rest of both stands", "A motion's value is an offset that eases to 0, not a pair of cameras", "The last drawn position of the held window must be known when a motion starts", "Tests cover closing an off-screen column to the left (no motion), opening a window, and a plain focus scroll"]
+decided_by = "user"
+decided_on = "2026-12-16"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-037"

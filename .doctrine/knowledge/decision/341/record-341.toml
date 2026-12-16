@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 341
+slug = "ticker-parked-thread-woken-through-a-handoff"
+title = "The ticker is one parked session thread that render wakes through a handoff"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-037 inq-10: DEC-327 puts the timer thread in the session layer, alive only while a motion is live, posting a closure. Render, in the WM layer, knows when a motion is live but cannot call upward (ADR-003), and ADR-002 lists all shared state."
+choice = "One ticker thread for the session, asleep between motions. Render fills a handoff while a motion is live and empties it after; the ticker requests a manage sequence every 1/60 s while it is full. Closing the handoff ends the thread. No closure is posted."
+alternatives = ["A thread per scroll, started through a function the session gives the WM (rejected: each retarget starts another, so a held focus key has several ticking at once)", "No thread: the WM thread waits for river with a timeout (rejected: the Wayland bindings lack the calls, and it reopens DEC-327 and the event loop ADR-002 describes)"]
+rationale = "It reuses an existing, tested primitive and the saver's lifecycle pattern, adds no locking code, and keeps the layers one-way."
+consequences = ["Amends DEC-327: the thread sleeps between motions instead of ending, and posts no closure", "ADR-002's list of shared state gains the ticker's handoff, by revision at reconcile", "No wakes and no manages while nothing moves, as DEC-327 requires", "The slice's claim of no new shared state is wrong and must be corrected"]
+decided_by = "user"
+decided_on = "2026-12-16"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-037"

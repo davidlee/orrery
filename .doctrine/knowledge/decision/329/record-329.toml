@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 329
+slug = "frame-plan-stage-derived-from-stored-target-plan"
+title = "The frame plan is a general presentation stage derived from the stored target plan"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-037 inq-1: how the displayed frame plan relates to the stored time-free target plan, now that evaluate-cell already bakes the target camera into stored entry rects."
+choice = "Add a general frame-plan stage: a pure function takes the stored target plan and current motion/frame state and returns the frame plan display consumers use. The cell keeps its stored target plan and target camera unchanged. For camera motion, shift only the entries the camera moved (tiled windows, containers and their bars) by target-camera minus frame-camera and record the frame camera on the returned plan; floats, title bars and zoom placements stay put because they are camera-independent. Render and chrome consume frame plans; cell-plan remains authoritative for plan-current-p, drag and arrange. Hit-testing semantics remain inq-4."
+alternatives = ["Store the plan in canvas coordinates and apply the camera when composing the display (rejected: mixed coordinate spaces for floats/zoom, broad contract changes across plan-current-p, drag, hit-test and render, and reverses DEC-218)", "Re-evaluate the cell at the frame camera each tick (rejected: double evaluation and two plans from the same inputs; cheaper fallback if the delta rule becomes awkward)"]
+rationale = "The stored plan stays the time-free target and every existing stored-plan invariant survives. The camera delta uses the existing camera semantics, with floats and zooms explicitly left alone. The user confirmed the larger intent: the frame-plan stage is the general presentation seam, of which camera scroll is the first motion."
+consequences = ["frame-plan is the single seam display readers use; future motions plug into the stage rather than adding one-off render paths", "The camera transform must know which entries the camera moved: tiled windows, containers and bars, not floats or zoom placements", "Stored cell plan and camera semantics are unchanged", "Tests assert the stored plan is unchanged and the frame plan shifts tiled entries while leaving floats and zooms alone"]
+decided_by = "user"
+decided_on = "2026-12-16"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-037"

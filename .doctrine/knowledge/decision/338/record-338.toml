@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 338
+slug = "render-alone-advances-camera-motion"
+title = "Render alone reads the motion clock and moves the strip"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-037 inq-7: a motion's clock could start in arrange or in render. River can hold render for up to 100 ms after a manage that resizes a client. DEC-329, DEC-332 and DEC-334 rely on the offset currently shown without saying which step sets it."
+choice = "Render alone starts, retargets and advances motions. It reads the clock once per pass and records the offset it drew; retargeting and pointer reads use that record."
+alternatives = ["Arrange starts and advances motions (rejected: opening a window resizes clients and scrolls, so most of the motion could pass before its first frame, and the recorded offset might never have been drawn)"]
+rationale = "The motion always plays in full and the recorded offset is what is on screen. Render already records the layers it drew for the same reason."
+consequences = ["DEC-334's suppression predicate sits in render, not at the arrange boundary", "Movement starts about one frame after the target changes", "Arrange and the stored plan stay free of time", "Consecutive renders without a manage also advance the motion"]
+decided_by = "user"
+decided_on = "2026-12-16"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-037"

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 330
+slug = "camera-scroll-180ms-cubic-out-root-params"
+title = "Camera scroll eases over 180 ms with cubic-out, configured on the run-h root"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-037 inq-3: default duration and easing for camera scroll, and whether they are configurable (root param vs shipped special)."
+choice = "Default duration 180 ms and easing cubic-out, configured as params on the run-h root: :duration in milliseconds (0 disables motion) and :easing as a symbol naming a closed-form easing, read through the same root-param path as :width and :margin. No style slot, shipped special or perturbation row; tests pass both explicitly. Syntax-level style policy is deferred."
+alternatives = ["Shipped specials as global defaults (rejected: perturbation rows and test bindings, and splits scrolling knobs from the root)", "Root params plus shipped-special defaults (rejected for now: two homes and extra configuration semantics)", "Hardcoded 180 ms / cubic-out (rejected: no tuning or off switch without a rebuild)"]
+rationale = "180 ms is about 11 frames at 60 Hz and reads as eased without sluggishness; cubic-out departs quickly and settles gently. Root params match DEC-221 one-home rule for scrolling knobs and avoid a perturbation row. The user accepted this for now and noted a style-level motion policy is wanted later."
+consequences = ["Camera scroll animates by default; existing tests asserting an immediate settled camera pass :duration 0 or wait for settle", "Tests exercising motion pass duration and easing explicitly (STD-001)", "No new perturbation row for the root-param defaults", "A style-level motion policy is a follow-up card"]
+decided_by = "user"
+decided_on = "2026-12-16"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-037"

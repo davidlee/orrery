@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 332
+slug = "pointer-hit-testing-during-scroll-reads-frame-plan"
+title = "Pointer hit-testing during a camera scroll reads the frame plan"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-037 inq-4: during an animated camera scroll, whether hit-testing and pointer reads follow the stored target plan or the displayed frame plan."
+choice = "All pointer-facing reads use the frame plan: hit-tile, drag-start-site, swap destination and above-tier lookups, and chrome press regions. The stored target plan remains authoritative for layout state, plan-current-p, drag tree comparisons and plan mutation; motion does not enter those. Camera query and control reads stay on the target camera unless a later reason appears."
+alternatives = ["Target plan for pointer reads (rejected: disagrees with river client-surface hit testing and drawn chrome, puts drag edges and grids on target geometry while windows are visibly offset, and needs a separate target-tier read)", "Split by interaction (rejected: two pointer rules without a concrete mismatch)"]
+rationale = "What is drawn is what is hit. River routes client pointers against the drawn scene, and chrome surfaces are rendered from the frame plan, so frame-plan hit-testing keeps drags, chrome presses and client clicks consistent. The stored target plan keeps its time-free layout role."
+consequences = ["drag-start-site, swap dragging and chrome presses read frame tiers plans", "Frame plans used for hit-testing are pruned against live windows like render, so closed windows cannot be hit", "Freshness and drag-liveness checks continue reading stored target plans and target camera"]
+decided_by = "user"
+decided_on = "2026-12-16"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-037"

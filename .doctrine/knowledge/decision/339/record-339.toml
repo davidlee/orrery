@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 339
+slug = "no-tile-drag-while-the-strip-moves"
+title = "A tile drag cannot start while the strip is moving; only a running tile drag suppresses motion"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-037 inq-8: DEC-332 hit-tests the drawn strip and DEC-334 snaps it when any drag starts, so a tile grabbed mid-scroll leaves the pointer over another tile and an unmoved release swaps the two. Float drags do not depend on the camera."
+choice = "While a strip is moving, a swap or resize press on one of its tiles focuses that tile and starts no drag. Float drags start and run at any time and do not affect motion. Only a running tile drag suppresses motion."
+alternatives = ["Allow the grab and snap, but require pointer movement before a swap has a target (rejected: the strip jumps under the pointer, and a small twitch swaps the wrong tile without a distance threshold)", "Keep DEC-334's suppression for every drag (rejected: keeps the accidental swap and snaps the strip for float drags that do not need it)"]
+rationale = "A tile drag's geometry is only sound on a strip at rest. Refusing it for the length of a scroll is simpler than reconciling two positions, and floats have no such dependency."
+consequences = ["Narrows DEC-334: the suppression predicate tests for a running :swap or :resize drag", "A tile drag pressed within about 180 ms of a scroll must be pressed again", "A tile drag never cancels a live motion, because it cannot start during one", "Tests cover a tile press mid-scroll (focus, no drag), a float drag mid-scroll, and a resize that scrolls the camera"]
+decided_by = "user"
+decided_on = "2026-12-16"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-037"

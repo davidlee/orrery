@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 334
+slug = "camera-changes-animate-except-active-drag-snaps"
+title = "Any camera change animates except while a drag is active, where it snaps"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-037 inq-5: which camera changes animate — any change or only focus-driven scroll — and the drag-authoritative rule."
+choice = "Any target camera change animates through the frame-plan stage (focus, root params, style, tree edits, output). While a drag is active, camera motion is suppressed: a live motion cancels by snapping the frame camera to target, changes during the drag snap, and nothing deferred resumes when the drag ends. Suppression is one predicate at the arrange/motion boundary; drag code never calls motion. Drag hit-testing and outlines still read the frame-plan helper per DEC-332."
+alternatives = ["Animate during active drags now (rejected: camera tween can lag or overshoot the pointer-streamed resize edge)", "Only focus-driven camera changes animate (rejected: cause classification is ambiguous for mixed causes such as closing the focused window, adds branches, and likely converges on the drag exception)"]
+rationale = "A uniform camera-delta rule needs no provenance inspection and covers all layout changes. Snapping during drags keeps pointer-streamed geometry authoritative and avoids deferred catch-up motion after release. Keeping suppression in one predicate and sourcing drag geometry through the frame-plan helper keeps a later switch to animating during drags small to moderate, with only behavioural risk (edge lag/overshoot)."
+consequences = ["Drag start cancels any live camera motion", "Tests cover suppression during a drag and normal animation after it ends", "Drag hit-testing and outlines use the frame-plan reader, keeping a later switch to A local"]
+decided_by = "user"
+decided_on = "2026-12-16"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-037"
