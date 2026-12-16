@@ -167,8 +167,8 @@ config-first follow-ups, and IMP-171 is separate.
 - `src/model/events.lisp` and the publish-point snapshot
   (`src/wm/restore.lisp`, `state-snapshot` / `publish-state`) for the
   minimise and restore events.
-- `src/commands/commands.lisp` (`minimise`, `restore-last`, detach-minimised command,
-  binding).
+- `src/commands/commands.lisp` (`focus-window` and navigation) and a new
+  `src/commands/minimise.lisp` (`minimise`, `restore-last`, `detach-minimised`).
 
 ## Verification
 
@@ -193,7 +193,7 @@ integration and default perturbation.
 
 ## Summary
 
-Inquiry complete and accepted as sufficient; the design is being drafted.
+Inquiry complete and accepted as sufficient; the design is drafted and in review (RV-214).
 
 ## Follow-Ups
 

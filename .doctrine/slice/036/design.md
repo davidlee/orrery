@@ -8,10 +8,10 @@ What the user sees depends on where the window is:
 | Where | Name | Result |
 |---|---|---|
 | a float | shade | only its title bar stays, at the same place |
-| a tile | fold | a strip of fixed thickness stays in its container, and the open siblings share the space it gave up |
-| many at once | shelve | one command detaches every minimised window of the current context |
+| a tile whose siblings lie above and below it | fold | a horizontal bar stays in its place, and the open siblings share the height it gave up |
+| a tile whose siblings lie to its left and right | shelve | a vertical bar stays in its place, and the open siblings share the width it gave up |
 
-A container can be minimised too. It becomes one bar for everything inside it.
+A container can be minimised too. It becomes one bar for everything inside it. One command detaches every minimised window of the current context at once.
 
 Minimising is a mark on one occurrence of a window or container, in one context. The same window can be minimised in one context and open in another.
 
@@ -435,13 +435,13 @@ A new file, `src/commands/minimise.lisp`. No keys are bound in `src` (PRD-003).
 |---|---|
 | `minimise` | marks what the selection covers: the selected container, each item of a run, or the focused window, float or tile |
 | `restore-last` | restores and focuses the most recently used suppressed window of the current context |
-| `shelve` | detaches every suppressed window of the current context |
+| `detach-minimised` | detaches every suppressed window of the current context |
 
 **`minimise`** works in whichever cell the keyboard is in, an overlay's included. It refuses the root, which has no slot for a bar, with a message. Minimising a run marks each item by itself and makes no group.
 
 **`restore-last`** goes through `focus-window`, so containers above the window open too. It reads the stored history of the current context, then takes suppressed windows with no history in tree order. Pressed again, it restores the next one. This is the way back from under `overlay`, where a minimised window has no bar. With nothing suppressed it does nothing.
 
-**`shelve`** collects `suppressed-windows` of the current context and makes one call of `detach-from-context` with the whole list. It ignores the selection, closes no client and restores nothing. A minimised container gives up every window in it, so its grouping is lost. Attachments to other contexts stay. A window attached nowhere else becomes an orphan, which the `orphans` query lists and `attach-window` brings back.
+**`detach-minimised`** collects `suppressed-windows` of the current context and makes one call of `detach-from-context` with the whole list. It ignores the selection, closes no client and restores nothing. A minimised container gives up every window in it, so its grouping is lost. Attachments to other contexts stay. A window attached nowhere else becomes an orphan, which the `orphans` query lists and `attach-window` brings back.
 
 There is no toggle. A minimised window never has the focus, so a toggle on the focused window could only ever minimise.
 
