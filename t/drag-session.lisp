@@ -486,6 +486,22 @@ FORM, steps to POINT and is released; and, second, the tree before."
       (is (= 600 (a-width wm)) "the column's edge did not follow the pointer")
       (is (= 250 (tile-width wm 'b)) "the next column moved"))))
 
+(test a-strip-resize-outlives-the-camera-scroll-it-causes
+  ;; ISS-045: b's right edge leaves the screen, and the camera follows b.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :form '(run-h () (a 1 1/2) (b 1 1/2)) :focus '(b)))
+           (seat (first (wm-seats wm))))
+      (setf (seat-pointer-position seat) '(950 . 300))
+      (let ((grab-camera (plan-camera (drag-plan (grabbed wm seat #'drag-resize)))))
+        (flet ((step-to (dx)
+                 (manage-after-posting wm (lambda () (drag-step seat dx 0)))))
+          (is (null (calls-named :op-end (step-to 100))) "the scroll ended the drag")
+          (is (not (equalp grab-camera (plan-camera (cell-plan (presented-cell wm)))))
+              "fixture: the step did not scroll the camera")
+          (is (= 600 (tile-width wm 'b)))
+          (step-to 150)
+          (is (= 650 (tile-width wm 'b)) "the step after the scroll did nothing"))))))
+
 (test a-drop-on-another-window-swaps-places-and-keeps-each-places-weight
   (is (equal '(share-h () (b 3) a) (dropped-form *over-b* :form '(share-h () (a 3) b)))))
 

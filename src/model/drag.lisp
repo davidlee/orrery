@@ -57,8 +57,10 @@ is its start plus that delta."
 its window is neither WINDOW-CLOSED-P nor gone. A move's and a grow's premise is
 their float, whose box they rewrite on every step, so they read FLOATING alone; a
 resize's and a swap's is the plan they were evaluated with: TREE is EQ the tree
-they last wrote, FLOATING, AREA, HISTORY, STYLE and CAMERA equal the plan's, and
-its window is in that tree."
+they last wrote, FLOATING, AREA, HISTORY and STYLE equal the plan's, and its
+window is in that tree. A swap needs CAMERA to equal the plan's too, since it
+hit-tests tiles where the user saw them; a resize ignores it, since its own step
+may scroll the camera."
   (and (not locked-p)
        (not window-closed-p)
        (eq cell (drag-cell drag))
@@ -68,7 +70,10 @@ its window is in that tree."
           (let ((plan (drag-plan drag)))
             (and (eq tree (drag-last-tree drag))
                  (plan-current-p plan (plan-tree plan) floating area history
-                                 style camera)
+                                 style
+                                 (if (eq :swap (drag-kind drag))
+                                     camera
+                                     (plan-camera plan)))
                  (lineage tree (drag-window drag))))))))
 
 (defun drag-target (drag &optional above)
