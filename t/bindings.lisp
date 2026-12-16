@@ -329,7 +329,7 @@ own, bound inside WITH-SAVED-ROOT-KEYMAP: the shipped keymap is not read."
             ;; Type only once the press's manage sequence has sent the focus.
             (let ((count (observed-manage-count)))
               (press display "Super+Right")
-              (is-true (await-manage-quiet count)
+              (is-true (await-idle-after count)
                        "no manage sequence followed the press"))
             (type-line display "m")
             (await-text (leaf 'd files) "m")

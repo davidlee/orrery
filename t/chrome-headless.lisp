@@ -747,7 +747,7 @@ holding b and a nested container of c and d, beside a, with b focused."
   `(call-with-chrome-session (lambda (,leaves) ,@body)))
 
 (defun focus-leaf (name leaves)
-  "Focus the window LEAVES names NAME; return once the WM is quiet."
+  "Focus the window LEAVES names NAME; return once the WM is idle."
   (in-wm-settled (setf (seat-focus (current-seat) (presented-cell))
                        (leaf name leaves))))
 
@@ -1175,10 +1175,16 @@ emit is a null attach."
         (flet ((focus-on (name) (lambda () (focus-leaf name leaves))))
           ;; Step 3.
           (inject :prepare :paint (focus-on 'c))
-          (let ((removed (fifth (fault-mark :prepare (observed-requests)))))
-            (is (not (member removed (live-chrome-keys) :test #'equal))
+          ;; The keys are read in the sequence whose render creates again what
+          ;; :prepare removed: a sequence only to read them would render first,
+          ;; and could leave :create-attach nothing to create.
+          (let ((removed (fifth (fault-mark :prepare (observed-requests))))
+                (live '()))
+            (inject :create-attach :attach
+                    (lambda () (setf live (in-wm-settled (live-chrome-keys))))
+                    :operation :create)
+            (is (not (member removed live :test #'equal))
                 "an extra render recreated ~S after the :prepare fault removed it" removed))
-          (inject :create-attach :attach (lambda () (in-wm-settled nil)) :operation :create)
           (inject :ring-redraw-attach :attach (focus-on 'a) :operation :draw :kind :ring)
           (inject :bar-redraw-record :record (focus-on 'c) :operation :draw :kind :bar))
         ;; Step 4. A render recreates the bar on a new surface; a tab switch

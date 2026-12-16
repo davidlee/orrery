@@ -95,12 +95,12 @@ START calls."
         (is-eventually (not (wm-held-p wm)) "the hold was never released")))))
 
 (test release-restore-hold-requests-a-sequence-of-an-idle-wm
-  "Nothing else drives the WM once it is quiet: only the release's own request
+  "Nothing else drives the WM once it is idle: only the release's own request
 runs the sequence that drains it."
   (with-headless-river (display)
     (with-observer
       (with-restored-orrery ((wm saver) display nil)
-        (is-true (await-manage-quiet 0) "the WM never went quiet")
+        (is-true (await-idle-after 0) "the WM never went idle")
         (let ((sequences (observed-manage-count)))
           (is-true (wm-held-p wm))
           (release-restore-hold wm)
@@ -180,7 +180,7 @@ Leaves \"mail\" current."
                     (in-wm (focus-window pad-window)
                            (send-to-pad "term")
                            (show-pad "term"))
-                    (is-true (await-manage-quiet 0) "the WM never went quiet")
+                    (is-true (await-idle-after 0) "the WM never went idle")
                     (setf recorded (recorded-arrangement wm))
                     (is (equal (in-wm (list (window-identifier pad-window)
                                             (context-id (find-context *wm* "term"))))

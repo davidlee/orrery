@@ -332,6 +332,8 @@ show it."
   (lock (sb-thread:make-mutex :name "orrery test observer"))
   (sizes (make-hash-table :test 'eq))   ; window proxy -> (width height), latest
   (manage-count 0)                      ; manage sequences finished
+  (sequences 0)                         ; manage and render sequences seen
+  (settling nil)                        ; semaphore to signal once river is idle
   (modifiers '())                       ; NEW bits of each modifiers_update, newest first
   (eaten-count 0)                       ; ate_unbound_key events
   (interactions '())                    ; window proxies, newest first
@@ -467,42 +469,92 @@ out."
              (push event current)))
        (reverse sequences)))))
 
-(defparameter *manage-quiet* 0.25
-  "Seconds without a finished manage sequence that count as the WM being quiet.")
+;;; Knowing that river is idle. river starts a sequence only as the next step of
+;;; an open one, or from an idle callback of its event loop, which runs at the
+;;; end of the pass that read the request; its replies go out after that. So once
+;;; a render sequence has ended, send a sync, and a second when the first is
+;;; answered: river reads the second only after any sequence it owed has started,
+;;; and that start reaches orrery before the second answer (CHR-028). This says
+;;; nothing of what a client may yet do.
 
-(defun await-manage-quiet (count &key (quiet *manage-quiet*))
-  "Wait passively until more than COUNT manage sequences have finished and
-then none for QUIET seconds; true if that happened before WAIT-FOR's timeout."
-  (let ((last -1))
-    (wait-for (lambda ()
-                (let ((now (observed-manage-count)))
-                  (prog1 (and (> now count) (= now last))
-                    (setf last now))))
-              :interval quiet)))
+(defclass test-sync (wl:wl-callback)
+  ((then :initarg :then :reader sync-then))
+  (:documentation "A wl_display.sync that calls THEN once river answers."))
+
+(defmethod wl:wl-callback-done ((sync test-sync) serial)
+  (declare (ignore serial))
+  (wl:wayland-destroy sync)             ; wl-callback-destroy is broken (ISS-047)
+  (funcall (sync-then sync)))
+
+(defun call-after-syncs (count observer function)
+  "Call FUNCTION after COUNT syncs, each sent once the one before is answered, or
+never, if OBSERVER sees a sequence first. On the WM thread only: the bindings'
+table of proxies has no lock."
+  (let ((sequences (observer-sequences observer)))
+    (labels ((next (left)
+               (when (= sequences (observer-sequences observer))
+                 (if (zerop left)
+                     (funcall function)
+                     (wl:wl-display-sync
+                      (wm-display *wm*)
+                      (make-instance 'test-sync :then (lambda () (next (1- left)))))))))
+      (next count))))
+
+(defmethod rwm:river-window-manager-v1-manage-start :before
+    ((manager rwm:river-window-manager-v1))
+  (call-observing *observer* (lambda (observer) (incf (observer-sequences observer)))))
+
+(defmethod rwm:river-window-manager-v1-render-start :after
+    ((manager rwm:river-window-manager-v1))
+  ;; After orrery's method, which has sent render_finish: the sequence is over.
+  (let* ((observer *observer*)
+         (settling (and observer (observer-settling observer))))
+    (when observer
+      (incf (observer-sequences observer)))
+    (when settling
+      (call-after-syncs 2 observer (lambda ()
+                                     (setf (observer-settling observer) nil)
+                                     (sb-thread:signal-semaphore settling))))))
 
 (defun call-in-wm-settled (function)
-  "Call FUNCTION as CALL-IN-WM does, then wait passively until the WM is
-quiet, and return FUNCTION's values. Needs an observer.
+  "Call FUNCTION on the WM thread, as CALL-IN-WM does, and answer as it did once
+river is idle: no sequence is open and none is owed. Needs an observer.
 
 The last IN-WM before an F-4 step needs this. IN-WM returns once its thunk
 ran, but the same manage sequence then runs ARRANGE: a rule redefined at once
-could be used by that sequence, and a test would pass without REFRESH. Waiting
-for that sequence to finish is not quite enough either: when river started
-the sequence for its own reasons, the manage_dirty CALL-IN-WM sent asks for
-one more. So wait until a sequence after the thunk's count has finished and
-then none for a while."
-  (destructuring-bind (count . values)
-      (call-in-wm (lambda ()
-                    (cons (observed-manage-count)
-                          (multiple-value-list (funcall function)))))
-    (unless (await-manage-quiet count)
-      (error "The WM never went quiet after ~D manage sequences." count))
-    (values-list values)))
+could be used by that sequence, and a test would pass without REFRESH.
+
+FUNCTION waits until its sequence has been asked for: when river had already
+started one, the request could otherwise come after river was found idle. No
+other sequence is asked for, so a test may count the ones it causes."
+  (let ((observer (or *observer* (error "No observer is installed.")))
+        (asked (sb-thread:make-semaphore :name "orrery test asked"))
+        (idle (sb-thread:make-semaphore :name "orrery test idle"))
+        (answer nil))
+    (orrery.session::post-to-manage
+     (or *wm* (error 'not-running))
+     (lambda ()
+       (sb-thread:wait-on-semaphore asked :timeout 10)
+       (setf answer (handler-case (let ((values (multiple-value-list (funcall function))))
+                                    (lambda () (values-list values)))
+                      (serious-condition (condition) (lambda () (error condition))))
+             (observer-settling observer) idle)))
+    (sb-thread:signal-semaphore asked)
+    (unless (sb-thread:wait-on-semaphore idle :timeout 10)
+      (error "The WM never went idle."))
+    (funcall answer)))
 
 (defmacro in-wm-settled (&body body)
-  "Run BODY on the WM thread as IN-WM does; return once the WM is quiet. See
+  "Run BODY on the WM thread as IN-WM does; return once the WM is idle. See
 CALL-IN-WM-SETTLED."
   `(call-in-wm-settled (lambda () ,@body)))
+
+(defun await-idle-after (count)
+  "Wait until more than COUNT manage sequences have finished, then until the WM
+is idle, which takes a sequence of its own; true if they finished in time."
+  (when (wait-for (lambda () (> (observed-manage-count) count)))
+    (in-wm-settled nil)
+    t))
 
 (defun tile-two-windows (&key (focus 'a))
   "Spawn two foot windows, tile them as (share-h () a b), focus the one named

@@ -317,7 +317,7 @@ each a boolean but the context."
               (before (shown-rect a))
               (count (observed-manage-count)))
           (set-style :padding '(20 30 40 50))
-          (is-true (await-manage-quiet count) "the WM never went quiet")
+          (is-true (await-idle-after count) "the WM never went idle")
           (await-plan-sizes)
           (is (equalp box (in-wm (floating-box (presented-cell) a))) "the box was changed")
           (is (equal (in-wm (rect-form (floating-tile box (wm-area *wm*) *style*)))
@@ -405,7 +405,7 @@ third filling the output; there they are shown, the one above the other."
 river has drawn their result: a wait on river's own events, not a check."
   (let ((count (observed-manage-count)))
     (press display key-string)
-    (await-manage-quiet count)))
+    (await-idle-after count)))
 
 (defun click-lands-on (window)
   "Click the centre of the output and wait until river reports an interaction

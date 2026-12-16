@@ -78,7 +78,7 @@ render-finish before the next render-start."
 (defun check-redefinition-applies (rule new-rule)
   "Redefine RULE, the root's rule, as NEW-RULE's function, call REFRESH, and
 check that the windows report the sizes NEW-RULE gives them. Needs an
-observer. The sizes are computed first, from what the WM held once quiet;
+observer. The sizes are computed first, from what the WM held once idle;
 then nothing but REFRESH can start a manage sequence (RV-007 F-4)."
   (multiple-value-bind (tree area)
       (in-wm-settled (values (current-tree) (wm-area *wm*)))
@@ -89,7 +89,8 @@ then nothing but REFRESH can start a manage sequence (RV-007 F-4)."
       ;; holds only the redefinition, the passive checks, REFRESH and the
       ;; passive wait.
       (with-rule-functions ((rule (fdefinition new-rule)))
-        (sleep *manage-quiet*)
+        ;; No wait before these two checks: the WM was idle, and a redefinition
+        ;; sends river nothing, so there is no later event to wait for.
         (is (= manage-count (observed-manage-count))
             "a manage sequence ran before REFRESH")
         (is-false (observed-sizes-p expected) "a manage sequence ran before REFRESH")
@@ -139,7 +140,7 @@ that changes them (RV-007 F-4)."
           (check-redefinition-applies rule 'share-v))))))
 
 ;;; Directional commands: the tree they leave reaches the clients. Each test
-;;; sets up with IN-WM, waits for the WM to go quiet, then acts and watches
+;;; sets up with IN-WM, waits for the WM to go idle, then acts and watches
 ;;; only the observer, so no manage sequence of its own can stand in for the
 ;;; path under test.
 
@@ -256,6 +257,30 @@ skipped through river.lisp's skip-event restart (WITH-SKIPPED-WM-ERRORS)."
           (is-true (only-injected-errors-p)
                    "errors while orrery stopped were not the injected one: ~S"
                    (skipped-errors)))))))
+
+;;; Settling itself (IN-WM-SETTLED, t/headless.lisp).
+
+(test settling-outlasts-every-sequence-river-owes
+  "Each of five sequences asks for the next, so river owes one whenever one
+ends: settling returns only after the last."
+  (with-session ()
+    (with-observer
+      (let ((ran 0))
+        (labels ((run-and-ask-for-the-next ()
+                   (when (< (incf ran) 5)
+                     (post (wm-mailbox *wm*) #'run-and-ask-for-the-next)
+                     (send-manage-dirty *wm*))))
+          (in-wm-settled (run-and-ask-for-the-next))
+          (is (= 5 ran)))))))
+
+(test settling-answers-as-its-body-does-and-adds-no-sequence
+  (with-session ()
+    (with-observer
+      (is (equal '(1 2) (multiple-value-list (in-wm-settled (values 1 2)))))
+      (signals not-running (in-wm-settled (error 'not-running)))
+      (let ((count (observed-manage-count)))
+        (in-wm-settled nil)
+        (is (= (1+ count) (observed-manage-count)))))))
 
 ;;; The request observer itself (t/headless.lisp). No river: a stub stands in
 ;;; for a generated request, so nothing is sent.
