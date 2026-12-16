@@ -16,7 +16,7 @@ ref   = "SL-036"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A rule's placements must be in child order; master-stack emits the master first"
 detail = "§3. The evaluator pairs children and placements by position (src/model/plan.lisp, evaluation loop) and valid-placements-p checks only the length. master-stack appends the master's placement first. With a bar before the master, the master's rect would go to the bar. Found by both pi reviewers."
@@ -33,6 +33,13 @@ role = "responder"
 disposition = "fix-now"
 response = "Section 3 states that placements are in child order and that master-stack puts each back at its child's position. Section 9 tests it."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Design lines 139 and 190 explicitly put every placement back in child order. The positional pairing at src/model/plan.lisp:713–724 otherwise sends the first placement to the leading bar, and the assertion at design line 557 exercises that case.
+"""
+
 [[finding]]
 id = "F-2"
 status = "answered"
@@ -40,7 +47,7 @@ severity = "major"
 title = "Subtracting bars from owner-extent is wrong where the edge moves a ratio or a width"
 detail = "§3. Only a weight split divides the space the bars leave. The master divider moves :ratio and a run-h edge moves :width, both fractions of the whole width (src/model/builtin-rules.lisp, src/model/resize.lisp). With one 50 px bar in 960, a 91 px drag would move a run-h edge 96 px. The design also did not say which bars count in a master-stack column."
 disposition = "fix-now"
-response = "Section 3 has a table of the extent for each kind of edge, and weight-sharers names the children whose bars are subtracted."
+response = "Accepted. Bars are subtracted, and open weights totalled, only under a rule that declares the new :collapses trait. Any other rule keeps the whole content and the whole weight (§3 table)."
 
 [[finding.turn]]
 act = "raise"
@@ -52,9 +59,22 @@ role = "responder"
 disposition = "fix-now"
 response = "Section 3 has a table of the extent for each kind of edge, and weight-sharers names the children whose bars are subtracted."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The ratio and run-h denominator repairs are sound, and §3 now scopes side-column bars correctly. But table row 1 (design lines 220–223) also subtracts bars for any rule without its own edge handler, including custom rules that keep their slots under §3 lines 152–154. Example: a custom vertical weighted rule assigns two 150 px slots in 300 px; a minimised child gets a 20 px strip over the first slot, without reclaiming any height. With two open siblings and one minimised sibling in a 300 px three-way split, a 28 px drag using 280 px as its denominator moves the weighted boundary 30 px. src/model/resize.lisp:40–58,62–68 applies the delta to the weight split. The denominator needs to follow the actual allocation rule; a post-placement strip does not shrink its weight budget.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Bars are subtracted, and open weights totalled, only under a rule that declares the new :collapses trait. Any other rule keeps the whole content and the whole weight (§3 table)."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "master-stack-beside, master-stack-refit and column-top take the first child for the master"
 detail = "§3. src/model/direction.lisp:156,164 and src/model/builtin-rules.lisp:88-92. With bars before the master they act on the wrong child, and for some counts no child position puts an arrival in the left column. The design also said wrongly that with-left-count reads master-columns."
@@ -71,6 +91,13 @@ role = "responder"
 disposition = "fix-now"
 response = "Section 3 names the readers that change, gives column-top's positions for m bars before the master, and says what happens when the position does not exist (the arrival becomes the master, at the left edge). The with-left-count claim is corrected: its count is right as it stands."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+src/model/builtin-rules.lisp:52–92 and src/model/direction.lisp:145–181 confirm the first-child assumptions and the unchanged left-count arithmetic. With an existing master at index m, the new left side can take a newcomer immediately after it iff the post-insert left count exceeds m. On the right, the predecessor index max(left count,m) is in range iff left count < n. Design lines 187–212 state these repairs and the arrival fallback.
+"""
+
 [[finding]]
 id = "F-4"
 status = "answered"
@@ -78,7 +105,7 @@ severity = "major"
 title = "The bar of a container with every window minimised has no press region"
 detail = "§4, §5, against DEC-331. bar-press-regions (src/model/chrome.lisp) makes no region when item-active-window is NIL, and the design lets active-leaf answer NIL. The container could not be opened by a press. The second reviewer also asked that caption and press share one meaning of 'open'."
 disposition = "fix-now"
-response = "The region takes its window from bar-caption-window, which always finds one. open-windows is the one shared meaning of open for caption and press. Section 9 tests the press."
+response = "Accepted. The press on a container's bar focuses an owned window open inside it, or nothing. It no longer falls back to the window the region names (§5). Tested with a pad that shows the window open."
 
 [[finding.turn]]
 act = "raise"
@@ -90,9 +117,22 @@ role = "responder"
 disposition = "fix-now"
 response = "The region takes its window from bar-caption-window, which always finds one. open-windows is the one shared meaning of open for caption and press. Section 9 tests the press."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The caption fallback fixes the NIL region in isolation, but the proposed activation via the representative window fails across occurrences. Design lines 278–280,348 say that after opening a container whose descendants all remain minimised, strip-focus-window returns the caption window and take-focus refuses it. Example: A is individually minimised inside the parked base container and open as a pin; B is individually minimised inside the same container. With no owned recency for either, A can be the tree-first caption. The chrome press guard checks held, not owned (src/wm/seat.lisp:281–285), and take-focus resolves A through showing-cell (src/wm/seat.lisp:213–224), which selects the open pin (src/wm/context.lisp:78–90). The press therefore switches keyboard focus to the pin instead of retaining it per §5 and DEC-331. The region can name the container independently of any focus destination; if that container supplies none, perform no focus operation.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. The press on a container's bar focuses an owned window open inside it, or nothing. It no longer falls back to the window the region names (§5). Tested with a pad that shows the window open."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Four readers of the focus history bypass the filter"
 detail = "§2 said the history is filtered at one point. pending-candidate, switch-occurrences, summon-target with front-float, and next-tier-window/cell-window read the stored history (src/wm/seat.lisp, src/wm/context.lisp, src/commands/commands.lisp). arrival-order, also cited, only orders arriving windows and chooses no focus, so it stands."
@@ -109,9 +149,16 @@ role = "responder"
 disposition = "fix-now"
 response = "Section 2 lists the four readers and the change to each. arrival-order is not changed."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Design lines 90–99 cover the original named bypasses in src/wm/seat.lisp:48–96, src/wm/context.lisp:404–432 and src/model/display.lisp:166–195, including the tier layout fallback as well as history. arrival-order (src/wm/context.lisp:685–693) orders a supplied arrival batch, rather than returning a focus candidate.
+"""
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "take-focus is not the only writer of the focus, and a claimed window is not remembered"
 detail = "§5, §7. enter-context and window-arrived write (setf seat-focus) directly (src/wm/context.lisp). admit-claimed-window has no seat and writes no history, against what §7 said."
@@ -128,9 +175,16 @@ role = "responder"
 disposition = "fix-now"
 response = "Section 5 names the two writers and why each is safe: one is already filtered, the other remembers a window placed minimised instead of focusing it. Section 7 says that a claimed window gets no history entry."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Design lines 320–324 and 460–462 account for the direct writes at src/wm/context.lisp:599–613,674–683. Ordinary early-minimised adoption can use the existing non-focusing remember path; src/wm/claims.lisp:129–137 has neither a seat nor a history write, which the repaired text preserves.
+"""
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "No path for the stacking order or the bar's orientation; two files missing from the code impact"
 detail = "§4, §9. plan-inputs answers four values, read positionally by evaluate-cell and replan in src/wm/cell.lisp. paint is called from src/wm/chrome.lisp:107. Neither file was listed."
@@ -147,9 +201,16 @@ role = "responder"
 disposition = "fix-now"
 response = "Section 4 carries stacking as a fifth value of plan-inputs through evaluate-cell and replan to show-floating, and passes the orientation to paint. Both files are in section 9 and in the selectors."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Design lines 251–253 and 291–297 route orientation to the actual paint call at src/wm/chrome.lisp:107 and pass stacking through the src/wm/wm.lisp:580–587 plan inputs and src/wm/cell.lisp:246–294 evaluate/replan path. Both formerly missing files are listed in the code impact (lines 537–539).
+"""
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The time during which presses are ignored counts from the wrong event"
 detail = "§6. A float restores on release. After a press held for longer than 220 ms, an interval counted from the press has already ended when the window is restored. The reviewer also asked for the button to be compared; river's shell_surface_interaction carries none, so that part does not apply."
@@ -166,6 +227,13 @@ role = "responder"
 disposition = "fix-now"
 response = "The interval counts from the event that restored, and the release time is read as it arrives. This also removes the rule for a pair whose first press was on a minimised window."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Design lines 410–414,444–446 start the interval on the restoring tile press or float release. In the original long-hold case, press t=0 and release t=400 yields a deadline at 620, so t=401 is ignored. src/river/river.lisp:191,207 separates shell-surface interaction and op-release, and the former receives no button argument.
+"""
+
 [[finding]]
 id = "F-9"
 status = "answered"
@@ -173,7 +241,7 @@ severity = "major"
 title = "Hidden layers are not considered, and restore-last can repeat one window for ever"
 detail = "§2, §7. SL-035 hides floats and pins, and the design said nothing of a minimised float in a hidden layer. Found while checking this: when the pins or a shown pad also hold the window, focus-window focuses it there and leaves the mark in the current context, so restore-last picks it again each time."
 disposition = "fix-now"
-response = "Suppression does not depend on hidden layers. A client request goes through showing-cell and is ignored when it answers none. restore-last opens the current context's occurrence itself before it calls focus-window. detach-minimised includes hidden layers."
+response = "Accepted. restore-last restores the current context's occurrence only, reveals its floats, then uses user-focus, which never restores. A covering occurrence that is also minimised keeps its mark (§7)."
 
 [[finding.turn]]
 act = "raise"
@@ -185,9 +253,22 @@ role = "responder"
 disposition = "fix-now"
 response = "Suppression does not depend on hidden layers. A client request goes through showing-cell and is ignored when it answers none. restore-last opens the current context's occurrence itself before it calls focus-window. detach-minimised includes hidden layers."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The loop is fixed, and hidden layers now participate in suppression/detach. But design line 482 promises that restoring a float in the hidden current-context layer shows those floats, while the stated restore-item then focus-window algorithm does not do so when a shown pad or pin also holds it. src/commands/commands.lisp:958–979 takes the shown occurrence and never calls reveal-float on the current context in that branch. If the shown duplicate is also minimised, §5's new focus helper clears its independent mark as well. This conflicts with DEC-328 and the named current-context target in DEC-345. Specify which occurrence gets focus when the current occurrence remains covered, and preserve the other mark.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. restore-last restores the current context's occurrence only, reveals its floats, then uses user-focus, which never restores. A covering occurrence that is also minimised keeps its mark (§7)."
+
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "focus-window has three routes to the focus, not one last step"
 detail = "§5. src/commands/commands.lisp: shown cell, focus-in-context, hidden pins. Each calls user-focus itself."
@@ -204,9 +285,16 @@ role = "responder"
 disposition = "fix-now"
 response = "All three end in one helper that restores and then focuses."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+The common helper in design lines 352–365 covers the shown-cell branch, focus-in-context and hidden pins, matching the user-focus call sites at src/commands/commands.lisp:967–992. The hidden-pad refusal stays outside the helper.
+"""
+
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "What the design said of SL-037 is out of date"
 detail = "§3, §6. SL-037's locked design relies on grab-site focusing even when no drag follows, and does not change run-h. The design moved the focusing out of grab-site."
@@ -223,9 +311,16 @@ role = "responder"
 disposition = "fix-now"
 response = "grab-site no longer changes: take-focus refuses a suppressed window, which is all the shaded bar needs. Section 3 says what SL-037 does and expects it to land first."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Design lines 233–235,443 preserve grab-site's focus-before-start role (src/wm/drag.lisp:114–145), as required by locked SL-037 design lines 222–236, and place width accounting in SL-036. SL-037's frame-plan rule translates tiled bars by the subject's layer (lines 102–107), independent of orientation.
+"""
+
 [[finding]]
 id = "F-12"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Behaviour without a test, and the river test without its reason"
 detail = "§9, against STD-004 and STD-005. The commands, colours, captions, all-minimised layouts and requests on attached windows had no test. 'Each is as thick as the bar' is untrue at the cap."
@@ -242,9 +337,16 @@ role = "responder"
 disposition = "fix-now"
 response = "Section 9 gains these tests, words the cap correctly and gives the reason for the one river test. Early requests need none: river's source sends the window and its request in one sequence, in that order."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Design lines 553–555 and 574–591 add the named layouts including the cap, colours, caption, attached requests and commands, and explain the event-waited protocol round-trip. Local River Window.zig:431–441,525–528 sends window announcement then a pending minimise request, before WindowManager.zig:335–348 sends manage_start, so a WM-level early-request sequence can model that ordering.
+"""
+
 [[finding]]
 id = "F-13"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "A subscriber cannot tell that a minimised window left the context"
 detail = "§8. A move between contexts sends no window_restored."
@@ -261,9 +363,16 @@ role = "responder"
 disposition = "fix-now"
 response = "Window_detached and window_closed already end the window's state in a context, and a move sends window_detached. Section 8 now says so."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+src/model/events.lisp:268–297 emits window_detached for a surviving window that loses a context membership, including a move; lines 349–352 emit window_closed for one that leaves the live set. The repaired rule at design line 511 makes these the membership-ending events, so a restore event is unnecessary.
+"""
+
 [[finding]]
 id = "F-14"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "A lower context could hide a window that a pad shows"
 detail = "§4. The reviewer read plans-render-operations as given every cell's plan whole."
@@ -280,9 +389,16 @@ role = "responder"
 disposition = "aligned"
 response = "It is not. wm-tiers composes the tiers, and compose-display takes every window a higher tier holds out of the plans below. A lower occurrence sends neither a hide nor a size."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Confirmed both request paths use composed tiers: src/wm/wm.lisp:650–659,800–804 use wm-tiers (src/wm/context.lisp:529–532). src/model/display.lisp:28–41,78–97 removes the lower placement when the pad holds the window. The pad placement supplies the show and prevents the no-placement hide in src/model/plan.lisp:1422–1433. A lower suppressed occurrence supplies neither hide nor proposal.
+"""
+
 [[finding]]
 id = "F-15"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The gesture diagram and its text describe different machines"
 detail = "§6. The reviewer applied the diagram to tiles."
@@ -298,6 +414,409 @@ act = "dispose"
 role = "responder"
 disposition = "aligned"
 response = "The text introduces the diagram as the float's, and its first transition is 'press on a float's bar'. A tile acts on the press and has no states to draw."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Design lines 416–436 already scope the diagram to the float release path. Its first transition explicitly names a float, and the preceding sentence and gesture table put tile activation on press. src/wm/seat.lisp:268–294 already distinguishes float pointer operations from immediate non-float activation.
+"""
+
+[[finding]]
+id = "F-16"
+status = "answered"
+severity = "major"
+title = "A held bar release can act after its occurrence has closed or changed shade"
+detail = """
+Observation: §6 lines 418–436 and 444 require a release to act only on a still-valid held float, including cancellation when it closes. Current src/river/river.lisp:207–210 posts drag-finish; src/wm/wm.lisp:375–393 drains before reaping, and src/wm/drag.lisp:207–221 checks liveness only for swaps. Inference from this ordering: press the open float's title twice, then receive window_closed before the second op_release, in the same manage. The :move still occupies seat-drag at release, so the proposed finish dispatch can minimise that closed occurrence. Likewise if focus-window restores a shaded occurrence during the hold, the captured shaded-p (design lines 400–404) still triggers a restore/focus and installs a cooldown on release, potentially stealing focus back from a subsequent command. Existing move liveness checks floating box/ownership, not the captured shade state.
+Suggested repair: define a release-time validity contract and cancellation on invalidation of the held occurrence or gesture premise. Consume the hold with no click/cooldown when invalidated. Specify the restore-during-hold policy and test both orderings in a single drain.
+"""
+disposition = "fix-now"
+response = "Accepted. A hold is lost when its window closes or changes shade before the release, and the release checks this itself. A drag already begun goes on if only the mark changed (§6, §9)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. A hold is lost when its window closes or changes shade before the release, and the release checks this itself. A drag already begun goes on if only the mark changed (§6, §9)."
+
+[[finding]]
+id = "F-17"
+status = "answered"
+severity = "major"
+title = "Overlay departure keeps a seat attached using only suppressed history"
+detail = """
+Observation: §2 lines 90–99 omits departed-cell-p, which intersects raw stored history with owned windows (src/wm/context.lisp:370–390), and §5 line 320 says minimising writes nothing else about focus. Inference: focus the single pin A, minimise it, so keyboard-focus falls back to current-context B but the stored active cell is still the pins (src/wm/seat.lisp:166–191). Then detach a different window from a shown pad without hiding the pins; the departures pass keeps the pins pointer because it finds suppressed A in raw history. Restoring A through a non-focusing path can silently take the keyboard back to the pins. This is the active-cell decision the reader makes even though it does not return a window, and contradicts the existing departure intent (src/wm/seat.lisp:338–358) of preventing a vacated overlay from retaking the keyboard.
+Suggested repair: make overlay departure/active-cell retention use the eligible history and state whether minimisation of its last eligible occurrence itself triggers departure settlement.
+"""
+disposition = "fix-now"
+response = "Accepted. departed-cell-p counts open windows only, and minimising the last one in a pad or the pins makes the seat forget the cell (§2, §5)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. departed-cell-p counts open windows only, and minimising the last one in a pad or the pins makes the seat forget the cell (§2, §5)."
+
+[[finding]]
+id = "F-18"
+status = "answered"
+severity = "major"
+title = "The strip cap can leave every minimised child without a pressable bar"
+detail = """
+Observation: Design lines 123–135 cap the slot before applying normal leaf insets; lines 137 and 113 promise a pressable bar. For a 120 px vertical extent, 12 children, and 12 px combined top/bottom insets, each nominal bar slot is at most 10 px. src/model/plan.lisp:338–346 applies those insets, and src/model/chrome.lisp:1040–1053 creates bars only for reserves with area. Thus the cap can make every strip have no press target even without a zero bar-height. Zero is separately supported and is the default of make-style (src/model/style.lisp:34,198); when thickness is zero an un-titled shaded float also has no defined handle. This breaks §2 invariant 3 and the scope's minimise-in-place handle when the rule supplies one.
+Suggested repair: define constrained geometry and interaction when inset or pixel rounding exhausts a bar, and make the zero-height policy explicit. Exercise actual published press-region area, not just rational slot extent.
+"""
+disposition = "fix-now"
+response = "Policy stated (§3): bar-height 0 gives no bar and takes no space; a slot smaller than its insets draws no bar, as for any tile today. Commands still reach the window. Invariant 3 is limited to the bars shown. No minimum size is enforced: it would push open windows below their share."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Policy stated (§3): bar-height 0 gives no bar and takes no space; a slot smaller than its insets draws no bar, as for any tile today. Commands still reach the window. Invariant 3 is limited to the bars shown. No minimum size is enforced: it would push open windows below their share."
+
+[[finding]]
+id = "F-19"
+status = "answered"
+severity = "major"
+title = "Next and previous can stop on a minimised neighbour instead of skipping it"
+detail = """
+Observation: design lines 369–373 promise next/previous skips suppressed windows, but the listed integrations cover siblings, direction, and tier/cell focus only. focus-next/previous actually call focus-in-layer-order (src/commands/commands.lisp:131–143,273–276), which uses cell-layer-windows filtered by ownership and takes exactly one neighbour. In a layer ordered [A open/focused, B minimised, C open], next picks B and the new take-focus guard refuses it, leaving A focused indefinitely on repeated next presses. The current history filter never runs on that candidate list.
+Suggested repair: apply occurrence eligibility to the layer order before selecting the neighbour, and test both directions with an intervening suppressed occurrence.
+"""
+disposition = "fix-now"
+response = "Accepted. focus-in-layer-order leaves out suppressed windows before it takes the neighbour (§5, §9)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. focus-in-layer-order leaves out suppressed windows before it takes the neighbour (§5, §9)."
+
+[[finding]]
+id = "F-20"
+status = "answered"
+severity = "major"
+title = "An unmarked group with no eligible descendant can displace open tab content"
+detail = """
+Observation: design lines 37–39 and 103–105 define the history-free fallback as first child without its own mark. An open container of only minimised children still has no eligible descendant (§3 line 156). For a tabbed parent with children [G open containing X minimised, W open], no eligible history, the fallback chooses G, whose active leaf is NIL. src/model/builtin-rules.lisp:232–242 gives the full content only to the chosen child, so W is hidden although DEC-326 calls for the next eligible child. In addition an ordinary hidden child can contain a marked descendant and needs its suppression carried independently of placement visibility (src/model/plan.lisp:674–692,716–748).
+Suggested repair: make fallback eligibility derive from open descendants, and specify what active-child data is produced inside a suppressed ancestor. Cover nested tabs/overlay as well as a direct all-minimised sibling list.
+"""
+disposition = "fix-now"
+response = "Accepted. The fallback is the first child with an open window in it, then the first unmarked child, then none (§2). suppressed-p on the placement already says when an ancestor is minimised."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. The fallback is the first child with an open window in it, then the first unmarked child, then none (§2). suppressed-p on the placement already says when an ancestor is minimised."
+
+[[finding]]
+id = "F-21"
+status = "answered"
+severity = "major"
+title = "The specified drop path cannot target a minimised tile or container"
+detail = """
+Observation: §3 line 231 says drops can trade with a minimised tile. §4 lines 291–295 only changes hit-tile to find shaded floats. src/model/drag.lisp:84–107 uses hit-tile for the actual drop and outline target; src/model/plan.lisp:1167–1187 excludes hidden placements. Thus a drop on a folded/shelved strip finds no target under the specified changes. For a minimised container a window representative is also the wrong swap subject: tree-swap-items accepts the container itself (src/model/tree.lisp:806–817), while drag-target currently returns a window. SL-037 lines 134–140,380 share the drop path and require closed hits to be removed.
+Suggested repair: supply eligible displayed strip targets with their real item identity and use that same reader for outlines and drops. Keep this distinct from starting a tile drag on a strip and from navigating by focus.
+"""
+disposition = "fix-now"
+response = "Observation accepted, other repair taken. The promise of drops on bars is withdrawn: a drop does not land on a bar, as today it does not land on a folded strip (§3). Movement onto minimised windows is IMP-166's."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Observation accepted, other repair taken. The promise of drops on bars is withdrawn: a drop does not land on a bar, as today it does not land on a folded strip (§3). Movement onto minimised windows is IMP-166's."
+
+[[finding]]
+id = "F-22"
+status = "answered"
+severity = "major"
+title = "A shaded float bar drawn over a maximised tile cannot restore on release"
+detail = """
+Observation: §4 lines 291–295 and §6 lines 433–445 rely on making shaded bars hittable while leaving grab-site's guards intact. A maximised tile retains the floats' placements and bars (src/model/plan.lisp:1291–1302), but drag-start-site refuses any hit in a cell with PLAN-ZOOMS (src/wm/drag.lisp:69–82). Example: current cell has maximised tile A and shaded float B drawn above it. Press B's bar; grab-site gets no site, so no pointer operation is started and no op_release can drive the promised restore or drag (src/wm/seat.lisp:286–294, src/wm/drag.lisp:126–145). The old fallback focus cannot restore B. Locked SL-037 only adds a moving-strip guard to tile drag eligibility (§5 lines 222–230), leaving this case unsolved.
+Suggested repair: decide how a valid float bar click gets its release while dragging is refused, or explicitly make the zoom guard layer-specific and reconcile the existing zoom policy. Cover a maximised tile with a shaded float on top.
+"""
+disposition = "fix-now"
+response = "Accepted. Where grab-site starts no drag, a float's bar acts on the press, as a tile's does (§6, §9). The rule against dragging under a zoom is unchanged."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Where grab-site starts no drag, a float's bar acts on the press, as a tile's does (§6, §9). The rule against dragging under a zoom is unchanged."
+
+[[finding]]
+id = "F-23"
+status = "answered"
+severity = "major"
+title = "Master-stack's rebuild leaves the masterless case undefined and loses latent order on a double mirror"
+detail = """
+Observation: §3 lines 185–212 makes the dealt view select the first open master and replaces rebuilds with with-master, but specifies only the case with a master index. In [A*, B*, C*] under :left-max 1, there is no master to pass, yet the one full-width painted column still has three ordered items (DEC-343). The existing mirror branch runs whenever either dealt side is nonempty and constructs a list with MASTER (src/model/direction.lisp:183–199); inserting a missing master yields an invalid child or an undefined index. There is also a latent-order change with a master: with :left-max 2 and [A*, B*, M, C, D], the helper mirrors to [M, C, D, A*, B*], then back to [M, A*, B*, C, D], because the second mirror receives index 0. The shaded geometry returns to its initial columns, but restoring A afterward leaves M master, whereas restoring A before either mirror makes A master. This follows directly from the specified clamp, and redefines the existing mirror's reversibility.
+Suggested repair: give the no-master case an explicit edit contract, and decide whether mirror is allowed to change restored order. Prefer specifying edits on the child sequence and derived columns directly over a universal reconstruction helper that silently changes latent order.
+"""
+disposition = "fix-now"
+response = "With no master, the step, edge-move and mirror handlers change nothing (§3). The change of latent order on a double mirror is real and is now stated and accepted: child order says both who is master and who stands where, and the visible layout is kept."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "With no master, the step, edge-move and mirror handlers change nothing (§3). The change of latent order on a double mirror is real and is now stated and accepted: child order says both who is master and who stands where, and the visible layout is kept."
+
+[[finding]]
+id = "F-24"
+status = "answered"
+severity = "major"
+title = "Run-h's camera and placement read different parameters for shelved widths"
+detail = """
+Observation: §3 lines 132–147 says run-h gets style-derived :bar-height and :bar-room and run-extent sums its real columns. The evaluator uses rule-call-params with style (src/model/plan.lisp:471–496), but show-camera calls run-extent using raw rule-params (src/model/plan.lisp:842–854). With a 600 px viewport, two 300 px open columns and a 30 px shelved column (24 px style bar plus 6 px insets), the rule lays out 630 px. With no container overrides, the raw params give 0 px for the same bar under the proposed defaults. The camera's bound would report 600 px, hiding the far 30 px and possibly the only restore handle at the end. SL-037 §3 composes its animation with that target camera and cannot recover the omitted range.
+Suggested repair: use precisely the same effective parameters and canvas-width calculation for placement and camera extent, or use the evaluated extent instead of recalculating it.
+"""
+disposition = "fix-now"
+response = "Accepted. show-camera gives run-extent the parameters the rule was called with (§3, §9)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. show-camera gives run-extent the parameters the rule was called with (§3, §9)."
+
+[[finding]]
+id = "F-25"
+status = "answered"
+severity = "major"
+title = "Parking a new River window before its first proposal also defers initialisation and close"
+detail = """
+Observation: design lines 301–309,460–468 and 584–591 require no first size proposal for a pre-adoption minimised client, advertise capability on adoption, and exempt early requests from protocol testing based on event order alone. In local River river/Window.zig:793–817, a newly announced .ready window stays .ready and returns before even the close check unless the WM proposes dimensions or fullscreen. Lines 854–867 and river/XdgToplevel.zig:156 deliver the client capability through configure. Consequence from source: a ready client parked by its first request gets no initial configure/capability and a close queued while parked is not handled until it is made initialisable. Ordering of the announce/request events does not test those effects.
+Suggested repair: decide explicitly how this deferred-init state interacts with capabilities and close under DEC-326 and DEC-336. Use a protocol-level example of early adoption through restore, including the initial configure; any bootstrap proposal would require reconciling the accepted no-proposal rule.
+"""
+disposition = "fix-now"
+response = "Confirmed in River's Window.zig. A window never proposed a size is proposed 0 x 0 once, even when suppressed; the protocol lets the client choose its size. It is started, can be closed, and stays hidden (§4). This is an exception to DEC-326, and the user is asked to accept it before the lock. A river test covers it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed in River's Window.zig. A window never proposed a size is proposed 0 x 0 once, even when suppressed; the protocol lets the client choose its size. It is started, can be closed, and stays hidden (§4). This is an exception to DEC-326, and the user is asked to accept it before the lock. A river test covers it."
+
+[[finding]]
+id = "F-26"
+status = "answered"
+severity = "major"
+title = "Floating a selected run can silently unpark the descendants of a minimised group"
+detail = """
+Observation: the same-context float/tile row of §2 lines 58–69 says the mark travels with the item. Normal toggle-floating flattens the selected run to windows (src/commands/commands.lisp:336–365, src/model/selection.lisp:148–173,188–192). src/wm/context.lisp:728–764 can lift their boxes from a nearby visible tile; src/model/tree.lisp:961–969 then copies only each leaf's marks. For a run [A open/focused, G minimised holding unmarked B and C], the leaves can get boxes from A, lose their only suppression ancestor as G is emptied, and immediately show as open floats without a restore. An individually marked leaf is also passed through lift-placement, which uses its own rect whenever that has area (src/model/plan.lisp:865–900), so taking that rect from a collapsed/hidden placeholder risks storing the collapsed dimensions as its restored box.
+Suggested repair: define the treatment of ancestor-suppressed members and the uncropped box used for a parked tile that can become a float. Test a mixed run including a group and distinguish moving a whole marked group from extracting its leaves.
+"""
+disposition = "fix-now"
+response = "Accepted. toggle-floating-in-context leaves minimised members in the tiles, so no group is emptied into view and no bar's size is stored as a box (§7, §9)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. toggle-floating-in-context leaves minimised members in the tiles, so no group is emptied into view and no bar's size is stored as a box (§7, §9)."
+
+[[finding]]
+id = "F-27"
+status = "answered"
+severity = "major"
+title = "The generic fallback mistakes custom rule hiding for a collapse decision"
+detail = """
+Observation: DEC-316 explicitly distinguishes rules that own collapse by a trait and requires a generic strip for a custom rule. §3 lines 150–154 replaces the distinction with a visibility heuristic. A custom rule with the documented overlay-like behavior `(placement rect (eq child active))` still returns an ordinary slot for every child but makes the marked one hidden once active selection skips it. The evaluator then sees a hidden placement and leaves it alone. Its parked child has no bar, even though only the built-in overlay has been given that exception and §3 promises the custom fallback. The current rule API independently exposes visibility and request (src/model/rule.lisp:35–45); they do not indicate ownership of collapse.
+Suggested repair: preserve the agreed explicit rule ownership contract or obtain assent to a changed contract, and exercise a custom hidden-placement case. An explicit contract also eliminates guessing whether a hidden placement was caused by minimisation.
+"""
+disposition = "fix-now"
+response = "Accepted. The trait DEC-316 asks for is back, as :collapses. Under a rule without it, a minimised child always gets a bar in its slot, even one the rule had hidden (§3, §9)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. The trait DEC-316 asks for is back, as :collapses. Under a rule without it, a minimised child always gets a bar in its slot, even one the rule had hidden (§3, §9)."
+
+[[finding]]
+id = "F-28"
+status = "answered"
+severity = "major"
+title = "Starting a shaded drag can change keyboard focus by cancelling an MRU preview"
+detail = """
+Observation: §6 lines 387,433–443 relies on take-focus refusing a shaded float to keep the keyboard where it was. grab-site actually calls click-focus (src/wm/drag.lisp:130–145), which calls user-focus. user-focus calls end-gesture before take-focus whenever the cell is shown (src/wm/seat.lisp:226–238). Example: committed focus is A; an MRU preview temporarily focuses B; press and drag shaded float C. The press cancels the preview and returns keyboard focus to A before the refusal, even though the drag never restores or focuses C. This breaks DEC-333's shaded-drag behavior.
+Suggested repair: leave the ordinary grab-site path used by SL-037 intact, but give the shaded-bar path no focus side effect before a successful release. Test with a pending MRU preview, not just committed focus.
+"""
+disposition = "fix-now"
+response = "Accepted. user-focus checks for a suppressed window before it ends a pending switch, so grab-site stays as it is (§5, §6, §9)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. user-focus checks for a suppressed window before it ends a pending switch, so grab-site stays as it is (§5, §6, §9)."
+
+[[finding]]
+id = "F-29"
+status = "answered"
+severity = "major"
+title = "River's sampled motion cannot guarantee the specified drag threshold"
+detail = """
+Observation: §6 lines 435–442 guarantees that crossing the threshold commits to a drag even when the pointer returns to its start. River only samples total displacement in Seat.zig:898–906 once per manage; Cursor.zig:402 schedules motion lazily, whereas Cursor.zig:558–562 requests a manage on release. Inference: during a held operation, the pointer can go 12 px out, come back to 0, then release before the lazy tick is sent. Orrery may receive only (0,0) and op_release, exactly the same observations as a click. A shaded bar then restores contrary to DEC-333, and the pure test in §9 can pass by supplying a sample real River omitted.
+Suggested repair: define the threshold on observed samples and obtain assent to that limitation, or use an input path that actually reports the complete gesture. The sticky bit only helps after an above-threshold sample is observed.
+"""
+disposition = "fix-now"
+response = "Accepted as a limit and stated (§6): a move out and back between two of River's reports is not seen and counts as a click. Reports come once per manage sequence, so the gesture would have to fit between two of them."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted as a limit and stated (§6): a move out and back between two of River's reports is not seen and counts as a click. Reports come once per manage sequence, so the gesture would have to fit between two of them."
+
+[[finding]]
+id = "F-30"
+status = "answered"
+severity = "major"
+title = "A closed parked window can veto detaching the remaining live group"
+detail = """
+Observation: §7 line 484 passes every suppressed current-context member unchanged to detach-from-context. The batch refuses all inputs if one is not attachable (src/wm/context.lisp:151–158,790–804), and manage drains commands before reaping closed windows (src/wm/wm.lisp:375–393). Example: park A and B (B can be in a hidden float layer); River closes A, then the user invokes detach-minimised in the same manage. A is still in the tree/floating list but marked closed, so the batch refuses and still-live B stays parked after A is reaped. DEC-335 requests detaching all remaining parked occurrences with one invocation.
+Suggested repair: collect the live attachable suppressed members at the command boundary, preserving the existing all-or-nothing contract of detach-from-context for its other callers. Cover close-before-command in one manage and an independently held B in a pin or pad.
+"""
+disposition = "fix-now"
+response = "Accepted. detach-minimised leaves out windows that are not attachable (§7, §9)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. detach-minimised leaves out windows that are not attachable (§7, §9)."
+
+[[finding]]
+id = "F-31"
+status = "answered"
+severity = "major"
+title = "A directional master-stack move can enter a parked group and hide the moving window"
+detail = """
+Observation: the slice scope lines 97–99 leaves movement through minimised occurrences to IMP-166. §3 lines 187–188 changes master-stack-step to use laid-out columns, which still contain bars. With :left-max 0, children [A master, B open, G minimised container] and :entry-policy :last, A's right step selects G: src/model/direction.lisp:31–39 returns the last child unconditionally, and lines 74–79 use it for the step. Lines 217–230 then enter G because its item is a container. A disappears under a minimised ancestor even though B is a valid open neighbour. Allowing an explicit swap/drop onto a bar (§3 line 231) does not specify this directional move behavior.
+Suggested repair: make directional step and entry policies use eligible destinations before resolving :last, :after-recent or adjacent steps, while leaving explicit swap/drop behavior separately defined.
+"""
+disposition = "fix-now"
+response = "Accepted. take-step never enters a minimised container, and entry-predecessor chooses among open children (§3, §9)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. take-step never enters a minimised container, and entry-predecessor chooses among open children (§3, §9)."
+
+[[finding]]
+id = "F-32"
+status = "answered"
+severity = "major"
+title = "A leftward move out of the master can leave the moving window in the centre"
+detail = """
+Observation: §3's column-top table predicts the arrival with the old master still present, yet §3 line 192 also reuses it for master-stack-beside. A directional exit from a master group may remove its last open child. Worked example: :left-max 2, root children [M,L1,L2,R], M is transparent share-v with children [X open,Y minimised]. Move X left. The master group's vertical rule has no left step; climb-beside inserts X immediately after M, then vacates X from M and normalises (src/model/direction.lisp:251–267,310–323; src/model/tree.lisp:1023–1049). The result is [Y*,X,L1,L2,R]. X becomes the master, Y* and L1 fill the left column, and L2 and R fill the right. X has moved from the central master group to the central master position even though an open left column exists. The table's non-fallback branch promised a left-column arrival; unlike cross-container insertion, this operation changes the premise of the table.
+Suggested repair: define and test directional exit beside a master against the post-vacate tree, including when the old master disappears or becomes a strip.
+"""
+disposition = "fix-now"
+response = "Stated and accepted (§3): when the group's other windows are all minimised, no master remains beside the leaver, so it is the first open child and becomes the master. The alternative would promote a window from a side column that the user did not touch."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Stated and accepted (§3): when the group's other windows are all minimised, no master remains beside the leaver, so it is the first open child and becomes the master. The alternative would promote a window from a side column that the user did not touch."
+
+[[finding]]
+id = "F-33"
+status = "answered"
+severity = "major"
+title = "Reusing the current marks edit can collapse an unrelated restored container"
+detail = """
+Observation: §2 line 112 promises a mark edit leaves layout structure and widths as they were. §9 names with-item-mark without specifying whether it bypasses the existing normalising marks path. Current edit-marks uses with-occurrence-marks, then tree-set-marks, tree-update-child and the whole-tree normalise in edit-lineage (src/wm/cell.lisp:213–219; src/model/tree.lisp:432–462,926–932,989–995). A valid rebuilt saved tree can retain a transparent singleton when no window was dropped and no rule fell back (src/wm/restore.lisp:96–111). Example: restored run-h [A, share-v holding only B], with B's own width 1/4 and the group child's width NIL. Minimising unrelated A via that marks path collapses share-v and replaces B's width with NIL under normalise-child (src/model/tree.lisp:1023–1041). Restoring A cannot recover the group or width. This follows from the current helpers even though both the save and the mark are valid.
+Suggested repair: define minimise and restore as non-normalising lineage mark edits and share the mark-only path for leaves and containers. Add a saved/rebuilt singleton fixture with an unrelated window to protect the invariant.
+"""
+disposition = "fix-now"
+response = "Accepted. The mark is written by replant-child, which does not normalise the tree (§2, §9)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. The mark is written by replant-child, which does not normalise the tree (§2, §9)."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
