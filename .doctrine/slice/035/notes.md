@@ -532,7 +532,8 @@ runs passed. It was written after the code it tests, so its controls are its red
 | EX-1, VT-1 | met |
 | EX-2, VA-1 | met |
 | EX-5, VA-2 | met: the list below |
-| EX-3, EX-4, VH-1 | **open: the user's** |
+| EX-3, VH-1 | met: the user, 2026-12-16, on the promoted build `89f37ecc`: "VH - all pass" |
+| EX-4 | met: the user deleted the config's own `pin` and `unpin` on 2026-12-16 and restarted at 21:26; `Super+Ctrl+l` now runs the shipped `pin` |
 
 ## For the user: VH-1, the live check
 
@@ -577,7 +578,7 @@ The design's § Reconcile owes, item by item, with where each stands:
 |---|---|
 | SPEC-003: the flag for each tier, the filter, departures on any visibility write, `wm-rendered-layers` for `wm-rendered-cells` | built (PHASE-01 to PHASE-03); the spec is to be written |
 | SPEC-004: format 6 and the new key | built (PHASE-01): `:floats-shown`, required in each context, true for a pad |
-| SPEC-003 and SPEC-005: `pin` and `unpin` are in `src`, which closes SPEC-003's open question; IMP-155 resolved | built (PHASE-05), in `src/commands/tiers.lisp`. IMP-155 is left `started`: its last step is the config's copies, EX-4 |
+| SPEC-003 and SPEC-005: `pin` and `unpin` are in `src`, which closes SPEC-003's open question; IMP-155 resolved | built (PHASE-05), in `src/commands/tiers.lisp`. IMP-155 is left `started` for reconcile; its last step, retiring the config's copies, was done by the user on 2026-12-16 |
 | SPEC-005: `tier-shown-p` and `reveal-float` among the curated exports | exported |
 | SPEC-001: the `tiers` query | built (PHASE-04) |
 | IMP-019: the three stand-in commands exist, to be removed with it (DEC-320) | `toggle-show-floats`, `toggle-show-pinned`, `toggle-show-pad-tier` |
@@ -657,6 +658,6 @@ fresh-as-of: 2026-12-16 · PHASE-05 completed, PHASE-06 built · the commit that
 - DEC-321, RV-206 F-1 — a tile drag depends on the focus history, floats included.
 
 ### Open
-- CHR-042 — migrate the live restart file before reloading; its steps are written.
-- RV-218 F-1 — the user's ruling on a preview.
-- VH-1, EX-3, EX-4 — the user's live check; then audit.
+- CHR-042 — the live session runs the new build and its file is format 6; whether the steps were run is for the user to say.
+- RV-218 F-1 — ruled: left as it is; IMP-174.
+- VH-1, EX-3, EX-4: done, 2026-12-16. Next: audit.

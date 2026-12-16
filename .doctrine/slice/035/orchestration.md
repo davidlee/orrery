@@ -304,4 +304,4 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
 - PHASE-05: `952e3cbe`; gate 19422, integration 1203; RV-218 ten findings (five fixed, four tolerated, F-1 open for the user); 23 controls,
   one equivalent; pi $0.53 in four runs (one spent at the context cap), no Claude worker.
 - PHASE-06: `c7ef5cfc`; gate 19422, integration 1213, perturb `all: pass`; RV-219 five findings (four fixed, one tolerated); two controls;
-  pi $0.16 in one run. EX-3, EX-4 and VH-1 are open, so the phase stays `in_progress`.
+  pi $0.16 in one run. EX-3, EX-4 and VH-1 met by the user on 2026-12-16; `completed`.
