@@ -5,9 +5,9 @@ id = 315
 slug = "a-hidden-layer-is-omitted-from-the-tier-list-not-marked-in-the-plan"
 title = "A hidden layer is omitted from the tier list, not marked in the plan"
 record_kind = "decision"
-status = "proposed"
+status = "accepted"
 created = "2026-12-15"
-updated = "2026-12-15"
+updated = "2026-12-16"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 321
+slug = "a-drag-ends-when-the-tier-of-its-window-is-hidden-by-the-liveness-check"
+title = "A drag ends when the tier of its window is hidden, by the liveness check"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-035 inq-5: hiding a tier while one of its windows is dragged. The liveness check asks only whether the cell is shown, and the current context's cell stays shown when its floats are hidden."
+choice = "Make the drag liveness check tier-aware, and DISPLAY-AS-RENDERED-P with it."
+alternatives = ["end the drag in the code that hides a tier: explicit, but a second place that ends drags, which every future way of hiding a tier must remember"]
+rationale = "The check already runs after each layout pass and ends a drag whose premises no longer hold, as when a pad is hidden, so it covers every way of hiding a tier."
+consequences = ["the dragged window stays where the last step put it", "a drag of a tile goes on when the floats above it are hidden", "DEC-315's consequence that the departure runner handles running drags is replaced by this decision"]
+decided_by = "user"
+decided_on = "2026-12-16"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-035"

@@ -74,7 +74,12 @@ See `inq-1` … `inq-6`; all blocking, awaiting user review.
 ## Inquiry answers (2026-12-16)
 
 inq-1 and inq-2: DEC-315. inq-3: DEC-317. inq-4: DEC-318. inq-6: DEC-320.
-inq-7 (added on resuming): DEC-319. inq-5 is open.
+inq-5: DEC-321. inq-7 (added on resuming): DEC-319. inq-8 (added in the check
+before sufficiency) is open.
+
+- inq-8, from reading the code: `focus-window` finds no shown cell for a window
+  in a hidden tier, switches to a context that holds it, and then `user-focus`
+  does nothing, silently. `raise-or-run` goes through it.
 
 - The rule that shows the floats lives in the commands. `toggle-floating-in-context`
   must not write visibility: `send-to-pad` and `pin` float a tile through it

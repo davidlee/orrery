@@ -1,0 +1,1 @@
+SL-035 inq-5. DRAG-LIVE-IN-P asks whether the tier of the dragged window is shown, not only its cell. DISPLAY-AS-RENDERED-P compares the tiers shown with those last drawn, so no drag starts on a display that a visibility write has changed.
