@@ -230,14 +230,37 @@ or :FLOATING alone for a cell no context of WM holds."
   "The windows CELL holds in LAYER, as LAYER-WINDOWS answers them."
   (layer-windows (cell-tree cell) (cell-floating cell) layer))
 
-(defun cell-tiers (wm cell &key (plans t))
+(defun cell-drawn-strip (wm cell)
+  "CELL's strip as WM's last render drew it, or NIL when that render left none."
+  (cdr (assoc cell (wm-drawn-strips wm) :test #'eq)))
+
+(defun cell-offset (wm cell)
+  "The whole pixels right of rest CELL's strip was last drawn at: 0 at rest, and
+without a drawn strip."
+  (let ((strip (cell-drawn-strip wm cell)))
+    (if strip (drawn-strip-offset strip) 0)))
+
+(defun cell-frame-plan (wm cell)
+  "CELL's target plan shifted by the offset its strip was last drawn at: what is on
+screen. Worked out when read, never stored."
+  (frame-plan (cell-plan cell) (cell-offset wm cell)))
+
+(defun cell-target-plan (wm cell)
+  "CELL's target plan, where its strip rests: the stored plan, in the form
+CELL-TIERS takes a reader of plans."
+  (declare (ignore wm))
+  (cell-plan cell))
+
+(defun cell-tiers (wm cell &key (plans #'cell-frame-plan))
   "The tiers CELL gives, bottom to top, each with the plan its layer draws and
-the windows it holds. PLANS NIL builds membership-only tiers whose plan is NIL,
-for a reader that wants only the windows."
+the windows it holds. PLANS reads a cell's plan, given WM and the cell; NIL
+builds membership-only tiers whose plan is NIL, for a reader that wants only the
+windows."
   (loop for layer in (cell-layers wm cell)
         collect (make-tier :cell cell
                            :layer layer
-                           :plan (and plans (layer-plan (cell-plan cell) layer))
+                           :plan (and plans
+                                      (layer-plan (funcall plans wm cell) layer))
                            :windows (cell-layer-windows cell layer))))
 
 (defun held-windows (wm cell)
@@ -248,7 +271,7 @@ is not held, nor is a float of a hidden tier (CONTEXT-SHOWN-LAYERS)."
   (loop for tier in (cell-tiers wm cell :plans nil)
         append (tier-windows tier)))
 
-(defun display-tiers (wm &optional (cells (shown-cells wm)) (plans t))
+(defun display-tiers (wm &key (cells (shown-cells wm)) (plans #'cell-frame-plan))
   "The tiers CELLS give in WM, bottom to top: theirs in order, each with the plan
 its layer draws and the windows it holds. The SHOWN-CELLS' by default. PLANS is
 as CELL-TIERS takes it."
@@ -271,7 +294,7 @@ does not own."
                       ((pad-context-p wm context)
                        (display-cells wm :pad context))
                       (t (display-cells wm :presented cell))))
-         (tiers (display-tiers wm cells nil)))
+         (tiers (display-tiers wm :cells cells :plans nil)))
     (loop for (tier . owned) in (owned-tiers tiers)
           when (eq cell (tier-cell tier))
             append owned)))
@@ -528,8 +551,14 @@ has moved or hidden away (design § A pad's claim, DEC-283). Returns NIL."
 
 (defun wm-tiers (wm)
   "The display of WM, bottom to top: the SHOWN-CELLS' tiers composed, each plan
-less the windows a higher tier holds. Composed when read, never stored."
+less the windows a higher tier holds, a strip where it was last drawn. Composed
+when read, never stored."
   (compose-display (display-tiers wm)))
+
+(defun target-tiers (wm)
+  "The display of WM as WM-TIERS composes it, with every strip at rest: what the
+step that works out the strips' offsets reads (ADVANCE-STRIPS)."
+  (compose-display (display-tiers wm :plans #'cell-target-plan)))
 
 (defun check-sequence-member (wm context)
   "Signal an error unless CONTEXT is one of WM's sequence: the shared precondition

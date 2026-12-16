@@ -212,6 +212,10 @@ attach, destroyed at the start of the next render sequence's chrome step.")
 the SHOWN-LAYERS of that render, or NIL before the first. Only RENDER
 writes it: pointer input reaches only a layout the user sees (design § The
 pointer target).")
+   (drawn-strips :initform '() :accessor wm-drawn-strips
+                 :documentation "The strips RENDER last drew, an alist from cell to
+DRAWN-STRIP: none for a strip it could not ease, which the next render draws at
+rest. Replaced whole by each render.")
    (locked-p :initform nil :accessor wm-locked-p
              :documentation "The session lock: set by river's session_locked,
 cleared by session_unlocked. No drag outlives a lock (DEC-130).")
