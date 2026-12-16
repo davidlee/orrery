@@ -4,7 +4,7 @@ schema_version = 1
 memory_type = "fact"
 status = "active"
 title = "just perturb and the integration suite hang under a long TMPDIR"
-summary = "Four integration workers hung when TMPDIR was 79 characters deep; the same run passed under a short one"
+summary = "Four integration workers hung when TMPDIR was 60 characters long; the same run passed under a short one"
 created = "2026-12-16"
 updated = "2026-12-16"
 

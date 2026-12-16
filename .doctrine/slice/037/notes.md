@@ -459,7 +459,7 @@ fresh-as-of: 2026-12-17 · PHASE-01 to PHASE-05 completed; PHASE-06 in progress,
 
 ### Learned
 - CHR-043 — what the wake sources cost and how even they are
-- `just perturb` and the integration suite need a short TMPDIR: control sockets lie below it, and at 95 characters four workers hung
+- `just perturb` and the integration suite need a short TMPDIR: control sockets lie below it, and under one of 60 characters four workers hung
 
 ### Open
 - EX-4 and VH-1 — the user's live check, the table above
