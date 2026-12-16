@@ -1,0 +1,35 @@
+schema = "doctrine.backlog"
+version = 1
+
+id = 168
+slug = "scrolling-column-resize-by-pointer-a-divider-drag-self-resizes-or-trades-width"
+title = "Scrolling column resize by pointer: a divider drag self-resizes or trades width"
+kind = "improvement"
+status = "triaged"
+resolution = ""
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = ["area:input", "area:plan", "scope:v1"]
+
+# outbound-only. Cross-kind structural edges (e.g. references with a role
+# — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
+# uniform `[[relation]]` rows — author them with
+# `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
+# them. The dep/seq axes below stay typed (they carry per-edge payloads).
+[relationships]
+needs    = []                   # item→item hard prerequisite
+after    = [{ to = "SL-034", rank = 0 }]                   # item→item soft sequence: { to, rank? }
+triggers = []                   # watched source globs: { globs, note? }
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "REQ-013"
+
+[[relation]]
+label = "related"
+target = "IMP-160"
+
+[[relation]]
+label = "related"
+target = "RFC-006"
