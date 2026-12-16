@@ -3860,3 +3860,32 @@ does."
                      (list :top 'p))
                operations)
         "the pad dim is not raised first in its tier")))
+
+(test a-tree-with-nothing-open-is-drawn-hit-and-searched
+  ;; every window minimised under barred-style, one nested group: the bars are
+  ;; still drawn, a press on one hits no window, and nothing is active
+  (dolist (rule '(tabbed accordion share-h master-stack))
+    (let* ((style (barred-style))
+           (form `(,rule () (:minimised a)
+                         (:minimised (share-h () (:minimised b)
+                                               (:minimised c)))))
+           (plan (barred-plan form :style style))
+           (bars (plan-bars plan)))
+      (is-true bars "fixture: ~A draws no bar" rule)
+      (is-true (chrome-of-kind :bar (chrome-of plan))
+               "desired-chrome draws no bar under ~A" rule)
+      (dolist (bar bars)
+        (let* ((reserve (bar-reserve bar))
+               (point (cons (+ (rect-x reserve) (floor (rect-width reserve) 2))
+                            (+ (rect-y reserve) (floor (rect-height reserve) 2)))))
+          (is (null (hit-tile plan point)) "~A: a bar press hit a window" rule)))
+      (dolist (folds '(nil t))
+        (is (= 2 (length (multiple-value-list
+                          (plan-neighbour plan '(a) :right :into-folds folds))))))
+      (is (notany (lambda (bar) (orrery.model::bar-destination plan bar)) bars)
+          "~A: a bar leads to a window, though none is open" rule)
+      (when (eq rule 'tabbed)
+        (is (equal (list (style-tab-inactive style) (style-tab-inactive style))
+                   (loop for (fill text) on (step-colours (tab-steps plan))
+                         by #'cddr collect (list fill text)))
+            "a tab bar of a tree with nothing open is not all inactive")))))

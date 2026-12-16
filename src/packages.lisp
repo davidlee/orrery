@@ -52,13 +52,14 @@ caller-owned memory, shared memory, and statx."))
    #:style-nested-gap
    ;; rule form
    #:placement #:placement-rect #:placement-visible-p #:placement-request
-   #:placement-lines
+   #:placement-lines #:placement-suppressed-p
    #:placement-with #:hidden-placement #:title-request #:folded-request
+   #:folded-along
    #:rule-traits #:make-rule-traits #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
    #:rule-traits-beside #:rule-traits-entry #:rule-traits-mirror
    #:rule-traits-reserve #:rule-traits-root-only-p #:rule-traits-style-params
-   #:rule-traits-child-insets
+   #:rule-traits-child-insets #:rule-traits-collapses #:rule-collapses-p
    #:rule-axis #:rule-mirror #:rule-handler #:rule-reserve #:rule-root-only-p
    #:rule-style-params #:rule-child-insets
    ;; sides
@@ -104,7 +105,7 @@ caller-owned memory, shared memory, and statx."))
    ;; built-in rules
    #:share-h #:share-v #:master-stack #:overlay #:tabbed #:tab-reserve
    #:accordion #:accordion-params #:accordion-move-edge #:params-over
-   #:master-columns #:left-count #:left-max-adjusted #:run-h #:run-width #:run-margin #:run-extent
+   #:bar-extent #:bar-params #:master-columns #:left-count #:left-max-adjusted #:run-h #:run-width #:run-margin #:run-extent
    #:run-duration #:run-easing #:invalid-motion-params
    ;; resize
    #:clamp-transfer #:trade-weight #:tree-move-edge #:resize-selection
@@ -121,7 +122,7 @@ caller-owned memory, shared memory, and statx."))
    #:plan #:make-plan #:plan-windows #:plan-containers #:plan-style
    #:plan-tree #:plan-floating #:plan-area #:plan-history #:plan-camera
    #:plan-bars #:bar-kind #:bar-subject #:bar-bounds #:bar-reserve #:bar-active-p
-   #:bar-request-kind #:bar-request-height
+   #:bar-request-kind #:bar-request-height #:bar-request-orientation
    #:plan-current-p #:origin-camera #:camera-rect #:camera-following #:camera-within #:camera-x
    #:camera-then #:offset-camera #:frame-plan
    ;; the motion layer

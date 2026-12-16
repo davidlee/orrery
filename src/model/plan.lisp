@@ -270,14 +270,18 @@ ITEM, a container, holds at any depth; nil when there is none."
 
 (defun recent-child (children history)
   "The child of CHILDREN holding the first window of HISTORY (most recent
-first) found among them, at any depth, else the first child; nil when
-CHILDREN is empty."
+first) found among them, at any depth; else the first that is not minimised,
+passing over a group whose windows all are (ALL-MINIMISED-P) while there is
+another; nil when every child is minimised and when CHILDREN is empty."
   (let ((positions (history-positions history)))
     (or (and positions (most-recent-child children positions))
-        (first children))))
+        (let ((open (remove-if #'minimised-p children)))
+          (or (find-if-not #'all-minimised-p open :key #'child-item)
+              (first open))))))
 
 (defun active-child (container history)
-  "The child of CONTAINER the focus history points at (see RECENT-CHILD)."
+  "The child of CONTAINER the focus history points at, or nil when all are
+minimised (see RECENT-CHILD)."
   (recent-child (container-children container) history))
 
 (defun recent-window (item history)
@@ -292,11 +296,11 @@ window. Nil for an empty container."
 (defun active-leaf (container plan)
   "The child, at any depth, that holds the window reached from CONTAINER by
 following each container's active child through PLAN's container entries; nil
-when CONTAINER has no entry in PLAN."
+when CONTAINER has no entry in PLAN, and where a container has no active child."
   (let ((entry (plan-container-entry plan container)))
     (when entry
       (let* ((child (container-entry-active entry))
-             (item (child-item child)))
+             (item (and child (child-item child))))
         (if (container-p item) (active-leaf item plan) child)))))
 
 (defun recent-entry-window (plan &optional (predicate (constantly t)))
@@ -308,19 +312,22 @@ plan does not show, or one PREDICATE refuses, is skipped."
           return window))
 
 (defun active-occurrence (plan)
-  "The child whose zoom PLAN shows, or nil when PLAN has no window: the child
-of the first window of PLAN's history with an entry in it, whichever layer
-holds it; else the tree's active leaf; else the child of the topmost float,
-the last window entry, since floats follow the tiles. Reads no container entry
-but through ACTIVE-LEAF, so it answers for a plan of an empty tree. It reads
-PLAN-TREE: a hand-built plan with no tree has no tiled occurrence."
+  "The child whose zoom PLAN shows, or nil when PLAN has no window: the child of
+the first window of PLAN's history with an entry in it, whichever layer holds
+it; else the tree's active leaf; else the child of the topmost float that is not
+minimised, the last such window entry, since floats follow the tiles. Reads no
+container entry but through ACTIVE-LEAF, so it answers for a plan of an empty
+tree. It reads PLAN-TREE: a hand-built plan with no tree has no tiled
+occurrence."
   (let* ((floats (mapcar #'car (plan-floating plan)))
          (window (recent-entry-window plan)))
     (or (and window
              (or (tree-child (plan-tree plan) window)
                  (floating-entry floats window)))
         (active-leaf (plan-tree plan) plan)
-        (floating-entry floats (car (first (last (plan-windows plan))))))))
+        (loop with open = (remove-if #'minimised-p floats)
+              for (window) in (reverse (plan-windows plan))
+                thereis (floating-entry open window)))))
 
 ;;; Leaf step
 
@@ -388,17 +395,17 @@ then, inside that, of the container borders' LINES and the inner border."
   (inset-rect rect (- width) (- width) (- width) (- width)))
 
 (defun leaf-placement (rect visible-p style &key (top t) (right t) (bottom t)
-                                        (left t) (lines '(0 0 0 0)))
+                                        (left t) (lines '(0 0 0 0)) suppressed-p)
   "The placement of a window given its tile RECT: rounded by round-rect, then
 inset by the selected edges of CLIENT-IN-TILE, with LINES as there, whole pixels (the floor share left
 and top, the ceiling share right and bottom). A client directly under a bar is
 inset on its right, bottom and left but not its top: the bar already holds it
 below the tile's top edge. The client is visible when VISIBLE-P and its
-placement has area. A hidden client keeps the same rect."
+placement has area. A hidden client keeps the same rect. SUPPRESSED-P is the placement's."
   (let ((inset (client-in-tile (round-rect rect) style
                                :top top :right right :bottom bottom :left left
                                :lines lines)))
-    (placement inset (and visible-p (has-area-p inset)) nil lines)))
+    (placement inset (and visible-p (has-area-p inset)) nil lines suppressed-p)))
 
 (defun box-outset (box style)
   "BOX grown by the four amounts of LEAF-INSETS: the tile an inset BOX was made
@@ -477,15 +484,28 @@ container's stored params are never changed."
         (params-over (rule-params container) (funcall derived style))
         (rule-params container))))
 
+(defun bar-atop (placed params)
+  "A bar at the top of the slot of PLACED, the placement a rule that knows
+nothing of bars gave a minimised child, shown or not: as high as PARAMS ask
+\(BAR-EXTENT)."
+  (let ((slot (placement-rect placed)))
+    (placement (rect (rect-x slot) (rect-y slot) (rect-width slot)
+                     (bar-extent params (rect-height slot) 1))
+               t (folded-request))))
+
 (defun rule-placements (container rect active style)
   "The rule of CONTAINER applied to its children in RECT with ACTIVE as the
 active child, checked as a whole: one sendable placement per child, else
 invalid-placements. The rule is called with the params the evaluator derives for
 it from STYLE, which the container's own override. A rule with child insets is
 given RECT, rounded, less them, and each placement grown by them, so that the leaf step,
-which takes them again, leaves the children as the rule laid them out."
+which takes them again, leaves the children as the rule laid them out. A rule
+without the :collapses trait needs to know nothing of minimised children: ACTIVE
+nil is the first child to it, and each minimised child's slot then holds a bar
+\(BAR-ATOP)."
   (let* ((children (container-children container))
          (rule (container-rule container))
+         (collapses (rule-collapses-p rule))
          (params (rule-call-params container style))
          (insets (and (rule-child-insets rule)
                       (funcall (rule-child-insets rule) params style)))
@@ -493,16 +513,26 @@ which takes them again, leaves the children as the rule laid them out."
                               (if insets
                                   (apply #'inset-rect (round-rect rect) insets)
                                   rect)
-                              active)))
+                              (or active
+                                  (and (not collapses) (first children))))))
     (unless (valid-placements-p placements children)
       (error 'invalid-placements :rule rule))
-    (if insets
-        (loop with outsets = (mapcar #'- insets)
+    (when insets
+      (setf placements
+            (loop with outsets = (mapcar #'- insets)
+                  for placed in placements
+                  collect (placement-with
+                           placed :rect (apply #'inset-rect (placement-rect placed)
+                                               outsets)))))
+    (if collapses
+        placements
+        (loop with bar-params = (params-over (rule-params container)
+                                             (bar-params style))
+              for child in children
               for placed in placements
-              collect (placement-with
-                       placed :rect (apply #'inset-rect (placement-rect placed)
-                                           outsets)))
-        placements)))
+              collect (if (minimised-p child)
+                          (bar-atop placed bar-params)
+                          placed)))))
 
 (defun padded-area (area style)
   "AREA inset by STYLE's padding (top right bottom left), and by the overlap
@@ -596,7 +626,7 @@ NESTED-STYLE when the container around it is nested."
   "Whether RECT starts on RESERVE's lower edge."
   (= (rect-y rect) (+ (rect-y reserve) (rect-height reserve))))
 
-(defun item-entries (item rect visible-p history style &optional request)
+(defun item-entries (item rect visible-p history style &key request suppressed)
   "The plan entries ITEM contributes when laid out in RECT. Answers (values
 WINDOW-ENTRIES CONTAINER-ENTRIES BARS). REQUEST is the bar ITEM itself asks
 for, if any; its bar comes first. A window gives one entry, (item .
@@ -617,7 +647,8 @@ before the nested rule runs, and the rule lays out the remainder; a folded
 strip hides the child's own content, leaf or container, and leaves it
 zero-height content, keeping its entries. Nothing that would paint nothing is published, and nothing inside a
 container that is not visible: the bars of a container's children are
-published only while the container itself is. Signals invalid-placements when
+published only while the container itself is. The placement of each window of
+SUPPRESSED is marked so (PLACEMENT-SUPPRESSED-P). Signals invalid-placements when
 a rule's or a reserve's result cannot be used."
   (let ((windows '())
         (containers '())
@@ -649,6 +680,10 @@ a rule's or a reserve's result cannot be used."
                                                (content-visible-p visible-p
                                                                   request)
                                                style
+                                               :suppressed-p
+                                               (and (member window suppressed
+                                                            :test #'eq)
+                                                    t)
                                                :top (not (or strip reserve
                                                               shared-title))
                                                :lines (if (or reserve
@@ -776,7 +811,8 @@ records; without one an entry's content is its exact tile. The plan's BARS are
 the ones ITEM-ENTRIES publishes. Signals invalid-placements when a rule's or a
 reserve's result cannot be used."
   (multiple-value-bind (windows containers bars)
-      (item-entries tree (padded-area area style) t history style)
+      (item-entries tree (padded-area area style) t history style
+                    :suppressed (suppressed-windows tree '()))
     (make-plan :windows windows
                :containers containers
                :bars bars
@@ -843,7 +879,8 @@ root-only, a strip, the camera follows the recent tile of PLAN's history from
 PREVIOUS (CAMERA-FOLLOWING, in the padded area, with the root's RUN-MARGIN),
 and is PREVIOUS when the tree holds no window of the history; either way it
 then stops at the strip's ends (CAMERA-WITHIN the RUN-EXTENT of the root's
-children), so a strip that fits never scrolls. On any other root it is the
+children under the params its rule was called with), so a strip that fits never
+scrolls. On any other root it is the
 origin camera, and no entry moves."
   (let* ((root (plan-tree plan))
          (strip-p (rule-root-only-p (container-rule root)))
@@ -851,7 +888,7 @@ origin camera, and no entry moves."
     (if (null strip-p)
         (plan-with plan :camera (origin-camera))
         (let ((viewport (padded-area (plan-area plan) (plan-style plan)))
-              (params (rule-params root)))
+              (params (rule-call-params root (plan-style plan))))
           (moved-plan plan
                       (camera-within
                        (if recent
@@ -1097,7 +1134,9 @@ cannot be sent. An empty FLOATING changes no entry."
           do (unless (sendable-rect-p tile)
                (error 'unsendable-float :window window))
              (multiple-value-bind (entries containers titles)
-                 (item-entries window tile t history style title)
+                 (item-entries window tile t history style :request title
+                               :suppressed (and (minimised-p child)
+                                                (list window)))
                (declare (ignore containers))
                (push entries windows)
                (push titles bars)))
@@ -1392,10 +1431,11 @@ turns into requests."
 
 (defun arrange-operations (plan)
   "Operations proposing each window's size: (:propose window width height) in
-plan order, for every entry with area, visible or not."
+plan order, for every entry with area, visible or not, but a suppressed one: its
+slot is a bar's and no size for the client."
   (loop for (window . placed) in (plan-windows plan)
         for rect = (sendable-rect placed)
-        when (has-area-p rect)
+        when (and (has-area-p rect) (not (placement-suppressed-p placed)))
           collect (list :propose window (rect-width rect) (rect-height rect))))
 
 (defun client-origin (window rect size-of)

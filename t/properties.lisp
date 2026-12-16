@@ -3751,3 +3751,121 @@ high as a border WIDTH wide; a lower one cannot hold the line it shares."
                               collect client))
                 "~S in ~S under ~S, ~S" form area border keys))))
       (is (plusp checked)))))
+
+;;; A minimised child, marked at random in a tree literal (SL-036)
+
+(defun mark-some-children-minimised (form)
+  "FORM, a tree literal, with a random third of its children marked :minimised,
+containers too."
+  (labels ((container (form)
+             (destructuring-bind (rule params &rest children) form
+               (list* rule params (mapcar #'child children))))
+           (child (form)
+             (let* ((weighted (weighted-form-p form))
+                    (item (if weighted (first form) form))
+                    (item (if (consp item) (container item) item))
+                    (marked (if (chance-p 3) (list :minimised item) item)))
+               (if weighted (cons marked (rest form)) marked))))
+    (container form)))
+
+(defun rect-span (rule rect)
+  "RECT along RULE's axis, as (START SIZE), then across it, as (START SIZE)."
+  (destructuring-bind (x y width height) (rect-form rect)
+    (ecase (rule-axis rule)
+      (:horizontal (list (list x width) (list y height)))
+      (:vertical (list (list y height) (list x width))))))
+
+(defun placements-defect (rule children params rect placements)
+  "What is wrong with PLACEMENTS, those RULE, called with PARAMS, gives CHILDREN
+in RECT, or nil: each starts where the one before ends and is as wide across as
+RECT; a minimised child of any rule but accordion takes its BAR-EXTENT, an open
+one some space; and while any is open they end where RECT does, or a run where
+its RUN-EXTENT does."
+  (destructuring-bind ((position extent) across) (rect-span rule rect)
+    (or (loop for child in children
+              for placed in placements
+              for (start size) = (first (rect-span rule (placement-rect placed)))
+              unless (and (= start position)
+                          (equal across
+                                 (second (rect-span rule (placement-rect placed))))
+                          (cond ((not (minimised-p child)) (plusp size))
+                                ((eq rule 'accordion) t)
+                                (t (= size (bar-extent params extent
+                                                       (length children))))))
+                return (list :at position (placement-form placed))
+              do (incf position size))
+        (destructuring-bind (start size)
+            (first (rect-span rule (if (eq rule 'run-h)
+                                       (run-extent children params rect)
+                                       rect)))
+          (unless (or (every #'minimised-p children)
+                      (= position (+ start size)))
+            (list :ends-at position))))))
+
+(defun random-open-child (children)
+  "A random child of CHILDREN that is not minimised, or nil, a third of the time."
+  (let ((open (remove-if #'minimised-p children)))
+    (and open (if (chance-p 3) nil (alexandria:random-elt open)))))
+
+(test placements-are-in-child-order-and-cover-the-rect
+  ;; the bars want 0 to 60 of 400 or 300: with up to 8 children the cap binds in
+  ;; some trials, and one of them has an open child to squeeze
+  (with-fixed-random-state
+    (dolist (rule '(share-h share-v run-h accordion))
+      (let ((rect (rect 10 20 400 300))
+            (capped 0))
+        (for-all ((form (gen-tree-literal :root-rule rule :max-depth 1
+                                          :max-children 8 :allow-empty nil))
+                  (bar-height (lambda () (random-between 0 40)))
+                  (bar-room (lambda () (random-between 0 20))))
+          (let* ((tree (tree-of (mark-some-children-minimised form)))
+                 (children (container-children tree))
+                 (params (append (rule-params tree)
+                                 (accordion-params (barred-style))
+                                 (list :bar-height bar-height
+                                       :bar-room bar-room)))
+                 (defect (placements-defect
+                          rule children params rect
+                          (funcall rule children params rect
+                                   (random-open-child children)))))
+            (is (null defect) "~S under ~S: ~S" (tree-form tree) params defect)
+            (when (and (notevery #'minimised-p children)
+                       (plusp bar-height)
+                       (< (/ (second (first (rect-span rule rect)))
+                             (length children))
+                          (+ bar-height bar-room)))
+              (incf capped))))
+        (is (plusp capped) "fixture: no ~S trial reached the cap" rule)))))
+
+(test minimise-then-restore-gives-the-same-plan
+  ;; a random tree, a random non-root item of it minimised then restored to
+  ;; its old marks: the tree and its plan come back, with the history filtered
+  ;; of the suppressed windows
+  (with-fixed-random-state
+    (for-all ((form (gen-tree-literal :max-depth 2 :allow-empty nil))
+              (raw-history (gen-history)))
+      (let* ((literal (mark-some-children-minimised form))
+             (tree (tree-of literal))
+             (child (alexandria:random-elt
+                     (remove-if-not (lambda (c) (item-windows (child-item c)))
+                                    (tree-children tree))))
+             (target (child-item child))
+             (window (first (item-windows target)))
+             (marks (child-marks child))
+             (minimised (tree-set-marks
+                         tree target (constantly (with-mark marks :minimised :on))))
+             (suppressed (suppressed-windows minimised nil))
+             (history (remove-if (lambda (w) (member w suppressed))
+                                 raw-history))
+             (style (make-style))
+             (bad (evaluated-plan minimised :history history :style style))
+             (before (evaluated-plan tree :history history :style style))
+             (restored (tree-set-marks minimised target (constantly marks))))
+        (is (placement-suppressed-p (plan-placement bad window))
+            "~S: minimising ~S left ~S unsuppressed" literal target window)
+        (is (equal (tree-form tree) (tree-form restored))
+            "~S: restoring ~S changed the tree" literal target)
+        (is (equalp (plan-literal before)
+                    (plan-literal (evaluated-plan restored :history history
+                                                  :style style)))
+            "~S: restoring ~S changed the plan" literal target)))))

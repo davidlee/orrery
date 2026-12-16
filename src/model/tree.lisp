@@ -318,6 +318,10 @@ so it does not count."
       (tree-windows item :unless #'minimised-p)
       (list item)))
 
+(defun all-minimised-p (item)
+  "True when ITEM holds windows and none of them is open in it (OPEN-WINDOWS)."
+  (and (item-windows item) (null (open-windows item))))
+
 (defun suppressed-windows (tree floating)
   "The windows of TREE and FLOATING that are minimised or lie under a
 minimised container, in tree order then stored order. A hidden window is not

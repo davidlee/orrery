@@ -215,12 +215,15 @@ from 0 to 1, each spanning RECT across AXIS."
                     (:vertical
                      (list x (+ y (* from height)) width (* (- to from) height)))))))
 
-(defun rule-placements (rule child-forms &key params (rect *tile*) (active 0))
-  "The placements, as data, that RULE gives the children written as
-CHILD-FORMS (tree-literal child forms). ACTIVE indexes the active child."
+(defun placements-of (rule child-forms &key params (rect *tile*) (active 0))
+  "The placements that RULE gives the children written as CHILD-FORMS
+\(tree-literal child forms). ACTIVE indexes the active child."
   (let ((children (container-children (tree-of (list* 'host nil child-forms)))))
-    (mapcar #'placement-form
-            (funcall rule children params rect (nth active children)))))
+    (funcall rule children params rect (nth active children))))
+
+(defun rule-placements (&rest arguments)
+  "The PLACEMENTS-OF ARGUMENTS as data."
+  (mapcar #'placement-form (apply #'placements-of arguments)))
 
 (defun move-edge-form (form window edge delta)
   "The literal of the tree FORM after moving WINDOW's EDGE by DELTA."
@@ -1777,3 +1780,224 @@ DELTA, under the tests' floor of 1/10."
     (let ((tree (tree-of form)))
       (is (eq tree (rule-mirrored tree)) "~S" form)
       (is (eq tree (master-stack-mirror tree)) "~S" form))))
+
+;;; a minimised child (SL-036)
+
+(defun placements-with-requests (&rest arguments)
+  "The PLACEMENTS-OF ARGUMENTS, each as (FORM KIND ORIENTATION), with KIND and
+ORIENTATION NIL when the placement asks for no bar."
+  (loop for placed in (apply #'placements-of arguments)
+        for request = (placement-request placed)
+        collect (list (placement-form placed)
+                      (and request (bar-request-kind request))
+                      (and request (bar-request-orientation request)))))
+
+(test a-bar-lies-flat-unless-its-child-collapsed-sideways
+  (loop for (request orientation) in (list (list (title-request 12) :horizontal)
+                                           (list (folded-request) :horizontal)
+                                           (list (folded-along :vertical) :horizontal)
+                                           (list (folded-along :horizontal) :vertical))
+        do (is (eq orientation (bar-request-orientation request)) "~S" request)))
+
+(test a-copy-of-a-placement-keeps-that-its-window-is-suppressed
+  (let ((placed (placement *tile* t nil '(0 0 0 0) t)))
+    (is-true (placement-suppressed-p (placement-with placed :rect (rect 0 0 1 1))))
+    (is-true (placement-suppressed-p (hidden-placement placed)))
+    (is-false (placement-suppressed-p (placement *tile*)))))
+
+(test the-collapses-trait-is-declared-by-every-built-in-but-master-stack
+  (dolist (rule '(share-h share-v run-h accordion tabbed overlay))
+    (is-true (rule-collapses-p rule) "~S does not declare :collapses" rule))
+  (is-false (rule-collapses-p 'master-stack) "master-stack declares :collapses")
+  (is-false (rule-collapses-p (make-symbol "UNTRAITED")))
+  (with-rules ((ruled :collapses t))
+    (is-true (rule-collapses-p ruled) "a made rule with :collapses"))
+  (loop for (rule params) in '((share-h bar-params) (share-v bar-params)
+                               (run-h bar-params) (accordion accordion-params)
+                               (master-stack nil) (tabbed nil) (overlay nil))
+        do (is (eq params (rule-style-params rule))
+               "~S style params" rule)))
+
+(test bar-extent-is-the-bar-and-its-room-at-most-an-equal-share
+  ;; extent 120 over 3 children caps a bar at 40
+  (dolist (row '(((:bar-height 20 :bar-room 5) 120 3 25 "uncapped")
+                 ((:bar-height 40 :bar-room 5) 120 3 40 "capped")
+                 ((:bar-height 35 :bar-room 5) 120 3 40 "at the cap")
+                 ((:bar-height 0 :bar-room 4) 120 3 0 "height 0")
+                 (() 120 3 0 "no params")
+                 ;; a bar thinner than the border it would share
+                 ((:bar-height 2 :bar-room -3) 120 3 0 "less than no room")
+                 ((:bar-height 20) 120 3 20 "no room")))
+    (destructuring-bind (params extent count expected what) row
+      (is (= expected (bar-extent params extent count)) "~A" what))))
+
+(test bar-params-derive-the-bar-and-the-room-from-the-style
+  ;; barred-style's gap 10 and rings 1+2 leave leaf insets of 5+3 = 8 each
+  ;; side, 16 together; with no gap the inner border 3 makes boxes overlap by
+  ;; 3 (seam-overlap), leaving leaf insets -3 and 0, so the room is -3.
+  (is (equal '(:bar-height 12 :bar-room 0)
+             (bar-params (test-style :bar-height 12))))
+  (is (equal '(:bar-height 20 :bar-room 16)
+             (bar-params (barred-style))))
+  (is (equal '(:bar-height 12 :bar-room -3)
+             (bar-params (test-style :bar-height 12 :inner-gap 0
+                                     :inner-border '(:width 3))))))
+
+(test share-rules-give-a-minimised-child-its-bar-and-the-open-ones-the-rest
+  ;; *tile* is 120 by 60: a bar of 10+2=12 is under the cap 40 across or 20
+  ;; down, and the open weights 1 and 2 split the rest, 36/72 and 16/32.
+  (dolist (row
+           '((share-h (((:minimised m) 9) a (b 2))
+              (((10 20 12 60) :strip :vertical) ((22 20 36 60) nil nil)
+               ((58 20 72 60) nil nil)))
+             (share-h (a ((:minimised m) 9) (b 2))
+              (((10 20 36 60) nil nil) ((46 20 12 60) :strip :vertical)
+               ((58 20 72 60) nil nil)))
+             (share-h (a (b 2) ((:minimised m) 9))
+              (((10 20 36 60) nil nil) ((46 20 72 60) nil nil)
+               ((118 20 12 60) :strip :vertical)))
+             (share-v (((:minimised m) 9) a (b 2))
+              (((10 20 120 12) :strip :horizontal) ((10 32 120 16) nil nil)
+               ((10 48 120 32) nil nil)))
+             (share-v (a ((:minimised m) 9) (b 2))
+              (((10 20 120 16) nil nil) ((10 36 120 12) :strip :horizontal)
+               ((10 48 120 32) nil nil)))
+             (share-v (a (b 2) ((:minimised m) 9))
+              (((10 20 120 16) nil nil) ((10 36 120 32) nil nil)
+               ((10 68 120 12) :strip :horizontal)))))
+    (destructuring-bind (rule children expected) row
+      (is (equal expected
+                 (placements-with-requests
+                  rule children :params '(:bar-height 10 :bar-room 2)
+                  :active 99))
+          "~S ~S" rule children))))
+
+(test every-child-minimised-packs-the-bars-at-the-start
+  ;; bars of 10+2=12 sit at the start; under 50+10 the cap makes three bars
+  ;; fill 120 across or 60 down exactly, with nothing after them.
+  (loop for (rule first second orientation) in
+        '((share-h (10 20 12 60) (22 20 12 60) :vertical)
+          (share-v (10 20 120 12) (10 32 120 12) :horizontal)
+          (run-h (10 20 12 60) (22 20 12 60) :vertical))
+        do (is (equal (list (list first :strip orientation)
+                            (list second :strip orientation))
+                      (placements-with-requests
+                       rule '((:minimised m) (:minimised n))
+                       :params '(:bar-height 10 :bar-room 2) :active 99))))
+  (loop for (rule orientation forms) in
+        '((share-h :vertical ((10 20 40 60) (50 20 40 60) (90 20 40 60)))
+          (share-v :horizontal ((10 20 120 20) (10 40 120 20) (10 60 120 20)))
+          (run-h :vertical ((10 20 40 60) (50 20 40 60) (90 20 40 60))))
+        do (is (equal (loop for form in forms
+                            collect (list form :strip orientation))
+                      (placements-with-requests
+                       rule '((:minimised m) (:minimised n) (:minimised o))
+                       :params '(:bar-height 50 :bar-room 10) :active 99)))))
+
+(test more-bars-than-fit-leave-every-open-child-some-space
+  ;; 8 children of 120 across or 60 down share 1/8 each however much the bars
+  ;; want: seven bars of 50+10 cap at 15 across and 15/2 down, and the one open
+  ;; child, weight 2, gets the same 1/8.
+  (loop for (rule before) in *share-axes*
+        for axis = (edge-axis before)
+        for orientation = (if (eq rule 'share-h) :vertical :horizontal)
+        do (let* ((forms (split-forms axis *tile* 0 1/8 1/4 3/8 1/2
+                                      5/8 3/4 7/8 1))
+                  (expected (loop for form in forms
+                                  for i from 0
+                                  collect (list form (unless (= i 3) :strip)
+                                                (when (/= i 3) orientation))))
+                  (children '((:minimised m1) (:minimised m2) (:minimised m3)
+                              (z 2) (:minimised m4) (:minimised m5)
+                              (:minimised m6) (:minimised m7))))
+             (is (equal expected
+                        (placements-with-requests
+                         rule children :params '(:bar-height 50 :bar-room 10)
+                         :active 3))
+                 "~S" rule))))
+
+(test without-a-bar-height-a-minimised-child-takes-no-space
+  ;; no bar or :bar-height 0: the minimised child takes no extent, so the open
+  ;; children, weights 1 and 2, get the whole rect, 40/80 across, 20/40 down.
+  (dolist (params '(() (:bar-height 0 :bar-room 4)))
+    (dolist (row '((share-h ((10 20 0 60) (10 20 40 60) (50 20 80 60)))
+                   (share-v ((10 20 120 0) (10 20 120 20) (10 40 120 40)))
+                   ;; a run's columns are half its width
+                   (run-h ((10 20 0 60) (10 20 60 60) (70 20 60 60)))))
+      (destructuring-bind (rule expected) row
+        (is (equal expected
+                   (rule-placements rule '((:minimised m) a (b 2))
+                                    :params params :active 99))
+            "~S ~S" rule params)))))
+
+(test run-h-gives-a-minimised-column-a-bar-and-keeps-the-others-widths
+  ;; *strip-rect* is 900 wide from x 100: an open column at :width 1/3 is 300;
+  ;; a bar 20+4=24 ignores the minimised child's own 3/4 width, and 320+10
+  ;; caps at 900/3=300, making every column 300.
+  (dolist (row
+           '(((a ((:minimised m) 1 3/4) (b 1 1/3))
+              (:width 1/3 :bar-height 20 :bar-room 4)
+              (((100 50 300 300) nil nil) ((400 50 24 300) :strip :vertical)
+               ((424 50 300 300) nil nil)) (100 50 624 300))
+             ((a (b 1 1/3) ((:minimised m) 1 3/4))
+              (:width 1/3 :bar-height 20 :bar-room 4)
+              (((100 50 300 300) nil nil) ((400 50 300 300) nil nil)
+               ((700 50 24 300) :strip :vertical)) (100 50 624 300))
+             ((a ((:minimised m) 1 3/4) (b 1 1/3))
+              (:width 1/3 :bar-height 320 :bar-room 10)
+              (((100 50 300 300) nil nil) ((400 50 300 300) :strip :vertical)
+               ((700 50 300 300) nil nil)) (100 50 900 300))))
+    (destructuring-bind (children params expected extent) row
+      (let* ((tree (tree-of (list* 'host nil children)))
+             (run (run-extent (container-children tree) params *strip-rect*))
+             (last-form (first (car (last expected)))))
+        (is (equal expected (placements-with-requests
+                             'run-h children :params params
+                             :rect *strip-rect* :active 99)))
+        (is (equal extent (rect-form run)))
+        (is (= (+ (rect-x run) (rect-width run))
+               (+ (first last-form) (third last-form))))))))
+
+(test an-accordion-never-opens-a-minimised-child
+  ;; 3 children of 60: accordion-strip gives 15, so the open child keeps 30.
+  (let ((params (accordion-params (barred-style))))
+    (dolist (row '((first ((:minimised m) a b) 99
+                     ((10 20 120 15) (10 35 120 30) (10 65 120 15))
+                     (:strip :title :strip))
+                   (between (a (:minimised m) b) 2
+                     ((10 20 120 15) (10 35 120 15) (10 50 120 30))
+                     (:strip :strip :title))
+                   (last (a b (:minimised m)) 99
+                     ((10 20 120 30) (10 50 120 15) (10 65 120 15))
+                     (:title :strip :strip))
+                   (all ((:minimised m) (:minimised n) (:minimised o)) 99
+                     ((10 20 120 15) (10 35 120 15) (10 50 120 15))
+                     (:strip :strip :strip))
+                   (alone ((:minimised m)) 99 ((10 20 120 20)) (:strip))))
+      (destructuring-bind (what children active forms kinds) row
+        (let ((placed (placements-with-requests
+                       'accordion children :params params :active active)))
+          (is (equal forms (mapcar #'first placed)) "~A forms" what)
+          (is (equal kinds (mapcar #'second placed)) "~A kinds" what)
+          (is (every (lambda (p) (eq :horizontal (third p))) placed)
+              "~A orientations" what)))))
+  (let ((params (accordion-params (barred-style))))
+    (is (every (lambda (form) (member :hidden form))
+               (rule-placements 'accordion
+                                '((:minimised m) (:minimised n))
+                                :params params :rect (rect 10 20 120 2)
+                                :active 99))
+        "a low rect hid no child")))
+
+(test overlay-and-tabbed-hide-a-minimised-child
+  (dolist (rule '(overlay tabbed))
+    (is (equal '(((10 20 120 60) nil nil) ((10 20 120 60 :hidden) nil nil)
+                 ((10 20 120 60 :hidden) nil nil))
+               (placements-with-requests
+                rule '(a (:minimised m) b) :params '() :active 0))
+        "~S with an open active child" rule)
+    (is (equal '(((10 20 120 60 :hidden) nil nil)
+                 ((10 20 120 60 :hidden) nil nil))
+               (placements-with-requests
+                rule '((:minimised a) (:minimised b)) :params '() :active 99))
+        "~S with every child minimised" rule)))

@@ -18,7 +18,9 @@
 (in-package #:orrery/tests)
 
 (defun weighted-form-p (form)
-  (and (consp form) (numberp (second form))))
+  (and (consp form) (numberp (second form))
+       ;; (:minimised 0) marks the window 0
+       (not (eq :minimised (first form)))))
 
 (defun item-of (form)
   (if (consp form)
@@ -175,7 +177,7 @@ that forgets x or y.")
 ;;; ...), or full: (:windows W :containers C :style S), W a window-only literal,
 ;;; C container forms (rule x y width height [:hidden] :active ACTIVE
 ;;; [:reserve (x y width height)]) in plan order, ACTIVE the item-form of the
-;;; active child's item, :reserve the space the container's own rule reserved,
+;;; active child's item or nil, :reserve the space the container's own rule reserved,
 ;;; which becomes its shared tab bar's reserve, and S the style object. A full
 ;;; literal may leave any part out; IS-PLAN checks the parts it gives.
 
@@ -203,7 +205,8 @@ visibility, active child and the reserve its shared tab bar publishes."
   (append (list (container-rule (container-entry-container entry)))
           (rect-form (container-entry-rect entry))
           (unless (container-entry-visible-p entry) '(:hidden))
-          (list :active (item-form (child-item (container-entry-active entry))))
+          (let ((active (container-entry-active entry)))
+            (list :active (and active (item-form (child-item active)))))
           (let ((reserve (container-bar-reserve
                           plan (container-entry-container entry))))
             (when reserve (list :reserve (rect-form reserve))))))

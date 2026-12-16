@@ -3828,3 +3828,268 @@ as forms."
             "shown plan at offset ~D" offset)))
     (is (equalp (camera-at -100) (plan-camera (frame-plan rule 100)))
         "rule plan at offset 100")))
+
+;;; minimised children (SL-036)
+
+(defun column-slots (rect count &optional (height (rect-height rect)))
+  "COUNT equal columns of RECT, each HEIGHT high from RECT's top: the slots a
+rule without the collapses trait gives its children."
+  (let ((width (/ (rect-width rect) count)))
+    (loop for index below count
+          collect (placement (rect (+ (rect-x rect) (* index width))
+                                   (rect-y rect) width height)))))
+
+(test a-rule-without-the-trait-gets-a-bar-for-a-minimised-child
+  ;; barred-style insets a tile by 8 a side: a strip tile is 20 + 16 = 36 high
+  ;; (flat-barred-style: 20), its bar box 20 high and the slot less 16 across.
+  ;; The open child keeps its slot through the leaf step.
+  (with-rules ((ruled))
+    (with-rule-functions
+        ((ruled (lambda (children params rect active)
+                  (declare (ignore active))
+                  (column-slots rect (length children)
+                                (getf params :slot-height (rect-height rect))))))
+      (flet ((check (form style bars open)
+               (let ((plan (evaluated-plan form :style style)))
+                 (is (equal bars (bar-forms plan)) "~S: bars" form)
+                 (is (equal open (window-form plan 'b)) "~S: open b" form))))
+        (check `(,ruled () (:minimised a) b) (barred-style)
+               '((:strip a (18 28 44 20) (18 28 44 20) nil)) '(78 28 44 44))
+        (check `(,ruled () (:minimised a) b) (flat-barred-style)
+               '((:strip a (10 20 60 20) (10 20 60 20) nil)) '(70 20 60 60))
+        (check `(,ruled () (:minimised a) b (:minimised c)) (barred-style)
+               '((:strip a (18 28 24 20) (18 28 24 20) nil)
+                 (:strip c (98 28 24 20) (98 28 24 20) nil)) '(58 28 24 44))
+        (check `(,ruled () (:minimised a) b (:minimised c)) (flat-barred-style)
+               '((:strip a (10 20 40 20) (10 20 40 20) nil)
+                 (:strip c (90 20 40 20) (90 20 40 20) nil)) '(50 20 40 60))
+        (check `(,ruled (:slot-height 10) (:minimised a) b) (flat-barred-style)
+               '((:strip a (10 20 60 10) (10 20 60 10) nil)) '(70 20 60 10))
+        (check `(,ruled (:bar-height 5) (:minimised a) b) (barred-style)
+               '((:strip a (18 28 44 5) (18 28 44 5) nil)) '(78 28 44 44))
+        ;; its own room: the tile is 20 + 6 high, its insets still 16
+        (check `(,ruled (:bar-room 6) (:minimised a) b) (barred-style)
+               '((:strip a (18 28 44 10) (18 28 44 10) nil)) '(78 28 44 44)))
+      (let* ((plan (evaluated-plan
+                    `(,ruled () (:minimised (share-h () a b)) c)
+                    :style (flat-barred-style)))
+             (inner (child-item (first (container-children (plan-tree plan))))))
+        (is (equal (list (list :strip inner '(10 20 60 20) '(10 20 60 20) nil))
+                   (bar-forms plan)))
+        (is-false (some (lambda (window)
+                          (placement-visible-p (plan-placement plan window)))
+                        '(a b)))))))
+
+(test a-rule-that-hides-a-minimised-child-still-gets-its-bar
+  ;; the rule shows its active child alone; b's slot is hidden, yet the
+  ;; evaluator folds it into a 20-high strip at the top of the whole tile
+  (with-rules ((ruled))
+    (with-rule-functions
+        ((ruled (lambda (children params rect active)
+                  (declare (ignore params))
+                  (mapcar (lambda (child) (placement rect (eq child active)))
+                          children))))
+      (let ((plan (evaluated-plan `(,ruled () a (:minimised b))
+                                  :history '(a) :style (flat-barred-style))))
+        (is (equal '((:strip b (10 20 120 20) (10 20 120 20) nil))
+                   (bar-forms plan)))
+        (is (equal '(10 20 120 60) (window-form plan 'a)))
+        (is (equal '(10 40 120 0 :hidden) (window-form plan 'b)))
+        (is (equal '(nil :horizontal)
+                   (mapcar (lambda (placed)
+                             (let ((request (placement-request placed)))
+                               (and request (bar-request-orientation request))))
+                           (orrery.model::rule-placements
+                            (plan-tree plan) *tile* nil (flat-barred-style)))))))))
+
+(test a-rule-without-the-trait-is-given-a-child-when-nothing-is-open
+  (with-rules ((spy) (folder :collapses t))
+    (let ((seen :never-called))
+      (flet ((record (children params rect active)
+               (declare (ignore params))
+               (setf seen active)
+               (column-slots rect (length children)))
+             (probe (rule)
+               (setf seen :never-called)
+               (let* ((tree (tree-of `(,rule () (:minimised a) (:minimised b))))
+                      (plan (evaluate tree *tile* '() (make-style))))
+                 (values (container-entry-active (first (plan-containers plan)))
+                         (first (container-children tree))))))
+        (with-rule-functions ((spy #'record) (folder #'record))
+          (multiple-value-bind (active first) (probe spy)
+            (is (null active) "the entry recorded ~S, not NIL" active)
+            (is (eq first seen) "the rule got ~S, not the first child" seen))
+          (multiple-value-bind (active first) (probe folder)
+            (declare (ignore first))
+            (is (null active))
+            (is-false (eq :never-called seen) "the rule was not called")
+            (is (null seen) "a collapsing rule got ~S, not NIL" seen)))))))
+
+(test a-master-stack-still-splits-its-columns-by-weight-alone
+  ;; interim, until PHASE-04 gives master-stack the trait: its rule still
+  ;; counts b's weight 2, so the open children keep their slots and b's bar
+  ;; sits at the top of the 30-high slot its weight won (right column, x 70)
+  (let* ((unmarked (evaluated-plan
+                    '(master-stack (:left-max 0) m (a 1) (b 2) (c 1))
+                    :style (flat-barred-style)))
+         (marked (evaluated-plan
+                  '(master-stack (:left-max 0) m (a 1) ((:minimised b) 2)
+                                 (c 1))
+                  :style (flat-barred-style))))
+    (is (equal (mapcar (lambda (w) (window-form unmarked w)) '(m a c))
+               (mapcar (lambda (w) (window-form marked w)) '(m a c)))
+        "marking b changed an open child's placement")
+    (is (equal '((:strip b (70 35 60 20) (70 35 60 20) nil))
+               (bar-forms marked)))))
+
+(test a-window-is-suppressed-under-any-minimised-container
+  (let ((plan (evaluated-plan
+               '(share-h () (:minimised a)
+                 (:minimised (share-v () (share-h () b c))) d
+                 (tabbed () t1 t2))
+               :history '(t1 d g)
+               :floating (list (list 'f *float-box* '(:minimised :on))
+                               (list 'g *float-box* nil)))))
+    (is-false (placement-visible-p (plan-placement plan 't2))
+              "fixture: the hidden tab is shown")
+    (dolist (row '((a t) (b t) (c t) (d nil) (t2 nil) (t1 nil) (f t) (g nil)))
+      (destructuring-bind (window expected) row
+        (is (eq expected
+                (and (placement-suppressed-p (plan-placement plan window)) t))
+            "~S: suppressed ~S" window
+            (placement-suppressed-p (plan-placement plan window)))))))
+
+(test a-minimised-window-is-proposed-no-size
+  ;; flat-barred-style: bars 20 high, no insets. In *tile* (10 20 120 60),
+  ;; share-h gives the two minimised children 20 wide each (cap 120/4 = 30);
+  ;; the open o and the tabbed group share the 80 left equally: o 40 wide,
+  ;; the group's content 40 high below its 20 bar, showing u. Nothing is
+  ;; proposed for m, k (inside a minimised container) or the minimised tab t.
+  (let ((plan (evaluated-plan
+               '(share-h () (:minimised m) (:minimised (share-v () k)) o
+                 (tabbed () (:minimised t) u))
+               :style (flat-barred-style))))
+    (is-operations '((:propose o 40 60) (:propose u 40 40))
+                   (arrange-operations plan))))
+
+(test a-hidden-tab-is-still-proposed-its-size
+  ;; tabbed reserves its 20-high bar from *tile* (10 20 120 60), leaving each
+  ;; pane (10 40 120 40): b is hidden behind a, yet still proposed that size
+  (let ((plan (evaluated-plan '(tabbed () a b) :history '(a)
+                              :style (flat-barred-style))))
+    (is-false (placement-visible-p (plan-placement plan 'b))
+              "fixture: b is not the hidden tab")
+    (is-operations '((:propose a 120 40) (:propose b 120 40))
+                   (arrange-operations plan))))
+
+(test an-open-tab-shows-before-a-minimised-group
+  ;; empty history: a minimised group, or an open group whose windows are all
+  ;; minimised, must not hide an open tab. With only such a group and a
+  ;; minimised tab left, the group is active; with all minimised, none is.
+  (dolist (rule '(tabbed accordion))
+    (loop for (children history index)
+            in '((((:minimised (share-h () a)) b) () 1)
+                 (((share-h () (:minimised a)) b) () 1)
+                 (((share-h () (:minimised a)) (:minimised b)) () 0)
+                 (((:minimised b) (share-h () (:minimised a))) () 1)
+                 (((:minimised a) (:minimised b)) () nil)
+                 (((share-h () (:minimised a) c) b) (b) 1)
+                 ((c (share-h () (:minimised a) b)) (b) 1))
+          for plan = (evaluated-plan `(,rule () ,@children) :history history
+                                     :style (flat-barred-style))
+          for active = (container-entry-active (first (plan-containers plan)))
+          do (is (eql index (position active (container-children (plan-tree plan))))
+                 "~S ~S, history ~S: active ~S" rule children history active)
+             (when (and (eql 1 index) (placement-visible-p (plan-placement plan 'a)))
+               (fail "~S ~S shows the minimised a" rule children)))))
+
+(test a-tree-with-nothing-open-evaluates
+  ;; every window minimised, by its own mark or its container's: every built-in
+  ;; rule at the root still evaluates, with nothing shown or active
+  (dolist (rule '(share-h share-v run-h master-stack accordion tabbed overlay))
+    (dolist (form (list `(,rule () (:minimised a)
+                                (:minimised (share-h () (:minimised b)
+                                                      (:minimised c))))
+                        `(,rule () (:minimised (share-h () a b c)))))
+      (let* ((plan (evaluated-plan form :style (barred-style)))
+             (windows (mapcar #'cdr (plan-windows plan))))
+        (is-true windows "fixture: ~S holds no window" form)
+        (is-false (some #'placement-visible-p windows) "~S shows a window" form)
+        (is-true (every #'placement-suppressed-p windows) "~S unsuppressed" form)
+        (is (null (container-entry-active (first (plan-containers plan))))
+            "~S has an active child" form)
+        (is (null (orrery.model::active-leaf (plan-tree plan) plan)))
+        (is (null (active-occurrence plan)))
+        (is (null (arrange-operations plan)) "~S proposes a size" form)
+        (is (plan-p (show-zoom plan #'no-requests *output-rect*)))
+        (is (plan-p (show-camera plan (camera-at 0))))
+        (is (listp (render-operations plan nil (sizes-of))))
+        (is (listp (plan-literal plan))))))
+  (let ((marked (evaluated-plan '(share-h () (share-v () (:minimised a)
+                                                      (:minimised b)) c)
+                               :style (flat-barred-style)))
+        (before (evaluated-plan '(share-h () (share-v () a b) c)
+                                :style (flat-barred-style))))
+    (is (equal (window-form before 'c) (window-form marked 'c))
+        "a group whose windows are all minimised lost its space")))
+
+(test with-no-open-tile-the-active-occurrence-is-the-topmost-open-float
+  ;; no open tile; floats stack in stored order with no history, so g is
+  ;; topmost: shading g leaves f, the topmost open float; shading both leaves nil
+  (flet ((active (floats)
+           (active-occurrence
+            (evaluated-plan '(share-h () (:minimised t)) :floating floats))))
+    (is (eq 'f (child-item
+                (active (list (list 'f *float-box* nil)
+                              (list 'g *float-box* '(:minimised :on)))))))
+    (is (eq 'g (child-item (active (list (list 'f *float-box* nil)
+                                         (list 'g *float-box* nil))))))
+    (is (null (active (list (list 'f *float-box* '(:minimised :on))
+                            (list 'g *float-box* '(:minimised :on))))))))
+
+(test a-bar-with-no-room-left-is-not-drawn
+  ;; barred-style's room around a bar is 16 (8 either side); five minimised
+  ;; children share *tile*'s 60 rows, 12 each, less than that room: no strip
+  (let ((plan (evaluated-plan
+               '(share-v () (:minimised a) (:minimised b) (:minimised c)
+                 (:minimised d) (:minimised e))
+               :style (barred-style)))
+        (flat (evaluated-plan '(share-v () (:minimised a) (:minimised b))
+                              :style (barred-style :bar-height 0))))
+    (is (null (plan-bars plan)) "a strip was drawn with less than its room")
+    (is-false (some #'placement-visible-p (mapcar #'cdr (plan-windows plan))))
+    (is (null (plan-bars flat)) "a bar was drawn with bar height 0")
+    (is (plan-p (evaluated-plan '(share-h () (:minimised a) b)
+                                :style (flat-barred-style
+                                        :bar-height 2 :inner-border '(:width 3))))
+        "a bar thinner than the border it shares")
+    (is-false (some #'placement-visible-p (mapcar #'cdr (plan-windows flat))))))
+
+(test a-nested-layout-bars-are-as-thick-as-the-style-asks
+  ;; barred-style insets 8 a side (bar room 16): a strip tile is 36 across the
+  ;; bar and the whole 600 or 1000 along it, so its reserve is 20 x 584 for
+  ;; share-h and run-h and 984 x 20 for share-v. With gap 0 and a 3px inner
+  ;; border the leaf insets are 3 (room 6): 20 x 594 and 994 x 20.
+  ;; Without rings that border is shared: insets 0 and -3, room -3, so the first
+  ;; tile, 17 across from 3, gives a box 20 across from 0.
+  (let ((styles (list (barred-style)
+                      (barred-style :inner-gap 0 :inner-border '(:width 3))
+                      (flat-barred-style :inner-border '(:width 3))))
+        (forms '((share-h () (:minimised a) b)
+                 (share-v () (:minimised a) b)
+                 (run-h (:width 1) (:minimised a) b)))
+        (expected '(((8 8 20 584) (8 8 984 20) (8 8 20 584))
+                    ((3 3 20 594) (3 3 994 20) (3 3 20 594))
+                    ((0 0 20 600) (0 0 1000 20) (0 0 20 600)))))
+    (loop for style in styles
+          for row in expected
+          do (loop for form in forms
+                   for reserve in row
+                   do (let ((plan (evaluated-plan form :area *wide-area*
+                                                       :style style)))
+                        (is (= 1 (length (plan-bars plan)))
+                            "fixture: ~S publishes ~S" form (bar-forms plan))
+                        (is (equal reserve
+                                   (rect-form (bar-reserve
+                                               (first (plan-bars plan)))))
+                            "~S under ~S" form style))))))

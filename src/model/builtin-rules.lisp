@@ -5,31 +5,77 @@
 ;;;; rationals. Their handlers (resize.lisp, direction.lisp) are named here
 ;;;; only as symbols. See design § Rules → Built-in rules.
 
+;;; bars in place of minimised children
+
+(defun bar-params (style)
+  "What a rule that places bars beside tiles derives from STYLE: its bar height,
+and the room around a bar, what the leaf step takes from a tile along an axis."
+  (multiple-value-bind (top right bottom left) (leaf-insets style)
+    (declare (ignore right left))
+    (list :bar-height (style-bar-height style) :bar-room (+ top bottom))))
+
+(defun bar-extent (params extent count)
+  "The extent one minimised child takes of EXTENT shared by COUNT children:
+the bar and the room around it, at most an equal share; 0 without a bar. The
+room is negative where boxes share a border, and a thinner bar then takes 0."
+  (let ((height (getf params :bar-height 0)))
+    (if (plusp height)
+        (max 0 (min (+ height (getf params :bar-room 0)) (/ extent count)))
+        0)))
+
+(defun placed-along (axis rect children extents)
+  "A placement for each of CHILDREN, one after the other along AXIS from RECT's
+start, its own of EXTENTS long and as wide across as RECT: a minimised child's
+is a folded strip."
+  (loop with offset = 0
+        for child in children
+        for extent in extents
+        collect (placement (ecase axis
+                             (:horizontal
+                              (rect (+ (rect-x rect) offset) (rect-y rect)
+                                    extent (rect-height rect)))
+                             (:vertical
+                              (rect (rect-x rect) (+ (rect-y rect) offset)
+                                    (rect-width rect) extent)))
+                           t (and (minimised-p child) (folded-along axis)))
+        do (incf offset extent)))
+
 ;;; share-h, share-v
 
-(defun share (axis children rect)
+(defun weighted-extents (children extent)
+  "EXTENT divided among CHILDREN by weight."
+  (mapcar #'cdr (split-weighted 0 extent (mapcar #'child-weight children))))
+
+(defun shared-extents (children params extent)
+  "How much of EXTENT each of CHILDREN takes: a minimised one its BAR-EXTENT
+under PARAMS, the others the rest by weight."
+  (let* ((open (remove-if #'minimised-p children))
+         (bars (- (length children) (length open)))
+         (bar (if (plusp bars) (bar-extent params extent (length children)) 0))
+         (shares (weighted-extents open (- extent (* bars bar)))))
+    (loop for child in children
+          collect (if (minimised-p child) bar (pop shares)))))
+
+(defun share (axis children params rect)
   "Placements for CHILDREN side by side (AXIS :horizontal) or top to bottom
-(:vertical) in RECT, sized by weight."
-  (let ((weights (mapcar #'child-weight children)))
-    (ecase axis
-      (:horizontal
-       (loop for (x . width) in (split-weighted (rect-x rect) (rect-width rect)
-                                                weights)
-             collect (placement (rect x (rect-y rect) width (rect-height rect)))))
-      (:vertical
-       (loop for (y . height) in (split-weighted (rect-y rect) (rect-height rect)
-                                                 weights)
-             collect (placement (rect (rect-x rect) y (rect-width rect) height)))))))
+\(:vertical) in RECT, sized by SHARED-EXTENTS under PARAMS."
+  (placed-along axis rect children
+                (shared-extents children params
+                                (ecase axis
+                                  (:horizontal (rect-width rect))
+                                  (:vertical (rect-height rect))))))
 
 (defun share-h (children params rect active)
-  "Place CHILDREN side by side, widths by weight."
-  (declare (ignore params active))
-  (share (rule-axis 'share-h) children rect))
+  "Place CHILDREN side by side, widths by weight; a minimised one is a narrow
+column."
+  (declare (ignore active))
+  (share (rule-axis 'share-h) children params rect))
 
 (defun share-v (children params rect active)
-  "Place CHILDREN top to bottom, heights by weight."
-  (declare (ignore params active))
-  (share (rule-axis 'share-v) children rect))
+  "Place CHILDREN top to bottom, heights by weight; a minimised one is a bar's
+row."
+  (declare (ignore active))
+  (share (rule-axis 'share-v) children params rect))
 
 ;;; master-stack
 
@@ -118,8 +164,8 @@ lies in one column."
 window share the width, from one split in screen order: the master at :ratio
 and each side column (1 − :ratio) / 2, so only :all puts the master on the
 right, and a lone master fills RECT. A side column shares its height among its
-windows by weight; the master's own weight is ignored. One placement per child,
-the master first, then the side columns in child order."
+windows by weight, minimised or not; the master's own weight is ignored. One
+placement per child, the master first, then the side columns in child order."
   (declare (ignore active))
   (multiple-value-bind (left master right) (master-columns children params)
     (when master
@@ -135,9 +181,13 @@ the master first, then the side columns in child order."
                           collect (rect x (rect-y rect) width
                                         (rect-height rect)))))
         (destructuring-bind (left-rect master-rect right-rect) rects
-          (append (list (placement master-rect))
-                  (and left (share :vertical left left-rect))
-                  (and right (share :vertical right right-rect))))))))
+          (flet ((column (children rect)
+                   (placed-along :vertical rect children
+                                 (weighted-extents children
+                                                   (rect-height rect)))))
+            (append (list (placement master-rect))
+                    (column left left-rect)
+                    (column right right-rect))))))))
 
 ;;; run-h
 
@@ -179,29 +229,32 @@ beyond.")
 viewport, at most +WIDEST-COLUMN+: CHILD's own width, else RUN-WIDTH."
   (min +widest-column+ (or (child-width child) (run-width params))))
 
+(defun column-extents (children params span)
+  "How wide each of CHILDREN's columns is in a run under PARAMS, shown in a
+viewport SPAN wide: a minimised one its BAR-EXTENT of SPAN, any other its
+EFFECTIVE-RUN-WIDTH of it."
+  (loop for child in children
+        collect (if (minimised-p child)
+                    (bar-extent params span (length children))
+                    (* span (effective-run-width child params)))))
+
 (defun run-extent (children params rect)
-  "The canvas rect CHILDREN, the columns of a run under PARAMS, take in RECT:
-from RECT's left edge, RECT's full height, RECT's width times the sum of their
-EFFECTIVE-RUN-WIDTHs wide."
+  "The canvas rect CHILDREN, the columns of a run called with PARAMS, take in
+RECT: from RECT's left edge, RECT's full height, as wide as their COLUMN-EXTENTS
+together."
   (rect (rect-x rect) (rect-y rect)
-        (* (rect-width rect)
-           (loop for child in children
-                 sum (effective-run-width child params)))
+        (reduce #'+ (column-extents children params (rect-width rect)))
         (rect-height rect)))
 
 (defun run-h (children params rect active)
-  "Place CHILDREN left to right from RECT's left edge, each its
-EFFECTIVE-RUN-WIDTH of RECT's width wide and RECT's full height; weights are
-ignored. The strip may run past RECT's right edge; the camera (SHOW-CAMERA)
-shows the part around the focus. Allowed only at a cell's root (root-only-p).
-New windows join its end when the context's new-window policy is :last."
+  "Place CHILDREN left to right from RECT's left edge, each its COLUMN-EXTENTS
+wide and RECT's full height; weights are ignored. The strip may run past RECT's
+right edge; the camera (SHOW-CAMERA) shows the part around the focus. Allowed
+only at a cell's root (root-only-p). New windows join its end when the context's
+new-window policy is :last."
   (declare (ignore active))
-  (let ((span (rect-width rect))
-        (x (rect-x rect)))
-    (loop for child in children
-          for width = (* span (effective-run-width child params))
-          collect (placement (rect x (rect-y rect) width (rect-height rect)))
-          do (incf x width))))
+  (placed-along (rule-axis 'run-h) rect children
+                (column-extents children params (rect-width rect))))
 
 (defun column-width-presets-p (widths)
   "True when WIDTHS can be a run's presets: a proper list, nil included, of
@@ -315,11 +368,14 @@ for its folded siblings."
        (<= (getf params :open-min 1) (accordion-open-height rect count strip))))
 
 (defun concertina (children index strip rect)
-  "CHILDREN in RECT around the child at INDEX: STRIP-high folded tiles above and
-below it, the open child between them carrying a title STRIP high over the
-rest. The siblings before the open child hang from RECT's top edge and those
-after it from its bottom, so neither end drifts."
+  "CHILDREN in RECT around the open child at INDEX, or from the top with no open
+child and INDEX nil: STRIP-high folded tiles above and below it, the open child
+between them carrying a title STRIP high over the rest. The siblings before the
+open child hang from RECT's top edge and those after it from its bottom, so
+neither end drifts."
   (let* ((count (length children))
+         (index (or index count))
+         (folded (folded-along (rule-axis 'accordion)))
          (x (rect-x rect))
          (top (rect-y rect))
          (across (rect-width rect))
@@ -332,10 +388,10 @@ after it from its bottom, so neither end drifts."
                                     t (title-request strip)))
                         ((< i index)
                          (placement (rect x (+ top (* i strip)) across strip)
-                                    t (folded-request)))
+                                    t folded))
                         (t (placement (rect x (- bottom (* (- count i) strip))
                                             across strip)
-                                      t (folded-request)))))))
+                                      t folded))))))
 
 (defun accordion-single (params rect)
   "The placement of an accordion's only child in RECT: RECT with a title when
@@ -348,12 +404,12 @@ the title leaves the child a client row, else RECT whole."
                  (title-request strip)))))
 
 (defun accordion-whole (children index rect)
-  "Placements when no strip would paint: the open child takes RECT and the
-others are hidden, each still placed so the tree-order focus commands reach
-it."
+  "Placements when no strip would paint: the open child, at INDEX if there is
+one, takes RECT and the others are hidden, each still placed so the tree-order
+focus commands reach it."
   (loop for child in children
         for i from 0
-        collect (if (= i index) (placement rect t) (placement rect nil))))
+        collect (placement rect (eql i index))))
 
 (defun accordion (children params rect active)
   "Place CHILDREN in RECT as a concertina around ACTIVE: a STRIP-high folded
@@ -364,7 +420,9 @@ they share (see ACCORDION-CHILD-INSETS). PARAMS supplies
 otherwise. An explicit :strip-height of zero, or none, shares RECT equally
 and asks for no bars; a height with no room for a strip, or that leaves ACTIVE less
 than OPEN-MIN, gives the whole of RECT to ACTIVE and no bars; a single child takes
-RECT and a title when it fits. The container is kept at one child, so the rule
+RECT and a title when it fits. A minimised child is never the open one: without
+ACTIVE the first other child is, and with every child minimised all are strips,
+from the top. The container is kept at one child, so the rule
 and its identity survive a second child's arrival."
   (when children
     (let* ((request (getf params :strip-height 0))
@@ -373,10 +431,11 @@ and its identity survive a second child's arrival."
            ;; seams shared with the enclosing layout
            (tile (if positive (round-rect rect) rect))
            (count (length children))
-           (index (or (position active children :test #'eq) 0))
+           (index (or (position active children :test #'eq)
+                      (position-if-not #'minimised-p children)))
            (strip (and positive (accordion-strip params tile count))))
       (cond ((not positive) (share-v children params rect active))
-            ((<= count 1) (list (accordion-single params tile)))
+            ((and index (<= count 1)) (list (accordion-single params tile)))
             ((accordion-usable-p params tile count strip)
              (concertina children index strip tile))
             (t (accordion-whole children index rect))))))
@@ -400,9 +459,11 @@ layout, so it passes."
 ;;; traits
 
 (setf (rule-traits 'share-h)
-      (make-rule-traits :axis :horizontal :transparent-p t)
+      (make-rule-traits :axis :horizontal :transparent-p t :collapses t
+                        :style-params 'bar-params)
       (rule-traits 'share-v)
-      (make-rule-traits :axis :vertical :transparent-p t)
+      (make-rule-traits :axis :vertical :transparent-p t :collapses t
+                        :style-params 'bar-params)
       (rule-traits 'master-stack)
       (make-rule-traits :transparent-p t :move-edge 'master-stack-move-edge
                         :step 'master-stack-step :beside 'master-stack-beside
@@ -410,15 +471,16 @@ layout, so it passes."
                         :refit 'master-stack-refit
                         :run-edge 'master-stack-run-edge)
       (rule-traits 'overlay)
-      (make-rule-traits :stacked-p t)
+      (make-rule-traits :stacked-p t :collapses t)
       (rule-traits 'tabbed)
-      (make-rule-traits :stacked-p t :reserve 'tab-reserve)
+      (make-rule-traits :stacked-p t :collapses t :reserve 'tab-reserve)
       (rule-traits 'accordion)
-      (make-rule-traits :axis :vertical
+      (make-rule-traits :axis :vertical :collapses t
                         :step 'accordion-step
                         :move-edge 'accordion-move-edge
                         :style-params 'accordion-params
                         :child-insets 'accordion-child-insets)
       (rule-traits 'run-h)
-      (make-rule-traits :axis :horizontal :root-only-p t
+      (make-rule-traits :axis :horizontal :root-only-p t :collapses t
+                        :style-params 'bar-params
                         :move-edge 'run-move-edge :run-edge 'outer-item))

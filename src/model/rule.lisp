@@ -3,24 +3,33 @@
 ;;;; The rule form: what a rule returns for a child, and what a rule symbol
 ;;;; declares about itself. See design § Rules.
 
-(defstruct (bar-request (:constructor make-bar-request (kind height))
+(defstruct (bar-request (:constructor make-bar-request
+                                      (kind height
+                                       &optional (orientation :horizontal)))
                         (:copier nil))
   "What a placement asks for: a bar of KIND :title, HEIGHT high, or a :strip,
-which takes the whole tile and folds the child away. See design § Rules and
-published bars."
+which takes the whole tile and folds the child away. ORIENTATION says which way
+the bar lies. See design § Rules and published bars."
   (kind nil :type (member :title :strip) :read-only t)
-  (height nil :read-only t))
+  (height nil :read-only t)
+  (orientation :horizontal :type (member :horizontal :vertical) :read-only t))
 
 (defun title-request (height)
   "A request for a title bar HEIGHT high above the child's content. A request
 rides a placement, so a child that is a container asks for one too."
   (make-bar-request :title height))
 
-(defun folded-request ()
-  "A request for a folded strip: the tile's whole inset box as a bar, the child's own
-content invisible. Place the child visible: a placement's VISIBLE-P says whether
-its slot is shown at all, and a strip on an unshown slot publishes nothing."
-  (make-bar-request :strip nil))
+(defun folded-request (&optional (orientation :horizontal))
+  "A request for a folded strip: the tile's whole inset box as a bar lying in
+ORIENTATION, the child's own content invisible. Place the child visible: a
+placement's VISIBLE-P says whether its slot is shown at all, and a strip on an
+unshown slot publishes nothing."
+  (make-bar-request :strip nil orientation))
+
+(defun folded-along (axis)
+  "A request for a folded strip for a child that collapsed along AXIS: its bar
+lies across it."
+  (folded-request (ecase axis (:horizontal :vertical) (:vertical :horizontal))))
 
 (defun valid-request-p (request)
   "True when REQUEST is nil, or a bar request a placement may carry: a title's
@@ -34,24 +43,27 @@ height is non-negative, a folded strip needs none."
 
 (defstruct (placement (:constructor placement
                                     (rect &optional (visible-p t) request
-                                          (lines '(0 0 0 0)))))
+                                          (lines '(0 0 0 0)) suppressed-p)))
   "Where a child goes: its RECT, whether it is shown, and the bar REQUEST it
 carries, if any. A hidden window keeps its rect, ready to be shown. In a plan,
 LINES, (top right bottom left), is the room that the borders of the containers
-around a window take between its box and its inner border."
+around a window take between its box and its inner border, and SUPPRESSED-P says
+that the client is minimised here, or inside a minimised container."
   (rect nil :type rect :read-only t)
   (visible-p t :read-only t)
   (request nil :read-only t)
-  (lines '(0 0 0 0) :read-only t))
+  (lines '(0 0 0 0) :read-only t)
+  (suppressed-p nil :read-only t))
 
 (defun placement-with (placed &key (rect (placement-rect placed))
                              (visible-p (placement-visible-p placed))
                              (request (placement-request placed))
-                             (lines (placement-lines placed)))
+                             (lines (placement-lines placed))
+                             (suppressed-p (placement-suppressed-p placed)))
   "PLACED, a placement, with the slots named in the keyword arguments
 replaced. The one place, with PLACEMENT, that names a placement's slots for a
 copy."
-  (placement rect visible-p request lines))
+  (placement rect visible-p request lines suppressed-p))
 
 (defun hidden-placement (placed)
   "PLACED, a placement, with its visible-p nil and every other slot kept."
@@ -77,7 +89,9 @@ the function (container from) -> container that keeps the windows of CONTAINER
 where FROM shows them, when FROM's children were gathered into one child or one
 was spread out (see RULE-REFITTED), or is nil for none needed. RUN-EDGE names
 the function (container run edge) -> item that says whose EDGE is that of RUN,
-items of the container, or is nil when it is always the run's as one child's."
+items of the container, or is nil when it is always the run's as one child's.
+COLLAPSES: the rule places its minimised children itself; the evaluator puts a
+bar in the slot of each minimised child of any other."
   (axis nil :read-only t)
   (transparent-p nil :read-only t)
   (root-only-p nil :read-only t)
@@ -91,7 +105,8 @@ items of the container, or is nil when it is always the run's as one child's."
   (child-insets nil :read-only t)
   (stacked-p nil :read-only t)
   (refit nil :read-only t)
-  (run-edge nil :read-only t))
+  (run-edge nil :read-only t)
+  (collapses nil :read-only t))
 
 (defun rule-traits (rule)
   "The traits declared for the symbol RULE; the defaults when none were."
@@ -112,6 +127,10 @@ items of the container, or is nil when it is always the run's as one child's."
 (defun rule-stacked-p (rule)
   "True when a container of the symbol RULE shows one child at a time."
   (rule-traits-stacked-p (rule-traits rule)))
+
+(defun rule-collapses-p (rule)
+  "True when the symbol RULE places its minimised children itself."
+  (rule-traits-collapses (rule-traits rule)))
 
 (defun rule-style-params (rule)
   "The name of the function of the symbol RULE that derives its call-local

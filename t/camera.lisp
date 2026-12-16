@@ -157,3 +157,29 @@ as (x y width height)) in VIEWPORT, is the camera at EXPECTED-X."
         (is (equal (list (+ 500 offset) 6 7 8)
                    (rect-form (camera-rect camera (rect 500 6 7 8))))
             "offset ~D" offset)))))
+
+(test a-strips-camera-reaches-a-minimised-column-at-its-end
+  ;; 960 inside 20..980, gap insets 5, so a 20+10 bar is 30 wide; with
+  ;; :bar-height 40 it is 50. Open columns 1440 end at 2900; extents 2940
+  ;; (2980) end 2960 (3000), cameras 2960-980=1980 and 3000-980=2020.
+  (let* ((style (test-style :bar-height 20 :inner-gap 10 :padding '(5 20 5 20)))
+         (area (rect 0 0 1000 800))
+         (padded (padded-area area style))
+         (rows '(((:width 3/2) 1980 (955 10 20 780))
+                 ((:width 3/2 :bar-height 40) 2020 (935 10 40 780)))))
+    (is (equal '(20 5 960 790) (rect-form padded)) "fixture: padded viewport")
+    (dolist (row rows)
+      (destructuring-bind (params camera reserve) row
+        (let* ((form `(run-h ,params a b (:minimised c) (:minimised d)))
+               (plan (show-camera (evaluated-plan form :area area :style style)
+                                  (camera-at 5000)))
+               (bars (plan-bars plan)))
+          (is (equalp (camera-at camera) (plan-camera plan)) "camera")
+          (is (eq 'd (and bars (bar-subject (car (last bars)))))
+              "fixture: d is the last bar")
+          (when bars
+            (is (equal reserve (rect-form (bar-reserve (car (last bars))))))
+            (is (< (+ (rect-x (bar-reserve (car (last bars))))
+                      (rect-width (bar-reserve (car (last bars)))))
+                   (+ (rect-x padded) (rect-width padded)))
+                "the reserve ends inside the padded viewport")))))))
