@@ -70,7 +70,7 @@ the hours one hung control cost it: 70 to 80 rows an hour. The rest is the rehea
 
 `/home/david/dev/orrery`, jj workspace `default`, on the line ahead of `main`.
 
-- **Wait for SL-037's audit repair.** On 2026-12-17 the session `moha` is auditing SL-037 (RV-231) and holds uncommitted
+- **SL-037's audit repair has landed** (`e6601597`, comments only). Before that, on 2026-12-17, the session `moha` was auditing SL-037 (RV-231) and held uncommitted
   comment changes in `src/model/handoff.lisp` and `src/packages.lisp`. PHASE-01 edits `packages.lisp` (its EN-2). Start when
   `jj diff --stat` shows no source file. SL-037's reconcile and close edit specs and records, so they can run beside this.
 - **PHASE-02/EN-2 is met**: SL-037's final source `be45490b` is on `main`. Charter B still reads the four functions EN-2 names again.
@@ -253,7 +253,7 @@ chore (EX-7). Run integration for the third.
 **The cutover.** Start from CHR-042's script, `.doctrine/state/slice/035/chr-042/to-format-6.lisp`. It has run on a synthetic file only.
 Create the chore for this slice first, so that the steps have a home.
 
-- **Rehearse in a clone**, never here. `scripts/promote` moves `main`, `stable` and `.worktrees/stable` of the repo it runs in. A clone in a
+- **Rehearse in a clone** (`git clone`, never `cp -a`: `notes.md`, § Implementation run), never here. `scripts/promote` moves `main`, `stable` and `.worktrees/stable` of the repo it runs in. A clone in a
   scratch directory has its own. Check afterwards that the real bookmarks and the real stable checkout have not moved.
 - **The loop and the process are named by pid**, given to the script. It refuses a pid that is not the parent it expects.
 - **It always resumes the loop**, on every way out, an interrupt of its own included. River without a window manager takes no key.

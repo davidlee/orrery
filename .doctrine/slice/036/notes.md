@@ -4,6 +4,38 @@ Durable per-slice scratchpad — tracked in git. The place to lift anything from
 disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 `rm -rf` before the slice close-out audit harvests it.
 
+## Implementation run
+
+Seat: `/super-orchestrator`, started 2026-12-17, for charters A to I (PHASE-01 to PHASE-11, up to the user's steps). Operating sketch:
+`orchestration.md`. Main copy, jj workspace `default`, from `d1b970ca`.
+
+- **User rulings** (2026-12-17): the sketch is agreed: nine charters, serial; both Codex checkpoints (`gpt-6.2-sol`); one Opus review of PHASE-08's
+  cutover script; the run goes on past PHASE-08 without waiting. Never promote; never restart the user's orrery; never touch its state file, the
+  real stable checkout, the `main` and `stable` bookmarks or `~/.config/orrery`. Rehearse the cutover in a clone only. Never find or stop a process by name:
+  only by a pid recorded at its start. No `git stash`, `git checkout` or bare `jj commit`. Stop before audit, with PHASE-11 in progress and VH-1 and VH-2
+  open, each a table of steps.
+- **Pushes to the user**: the end of charter E, with the last commit that can be promoted without the upgrade; PHASE-08 committed, with the chore's id; any
+  escalation or halt. The seat sends them.
+- **Host gate** (authoritative): `nix develop -c just gate`. Baseline on `d1b970ca`: 20453 checks, 0 failed, lint 0 warnings.
+  `nix develop -c just integration`: 187 tests, 1223 checks, 0 failed, 11.0 s. `.doctrine/state/slice/036/gate.sh LOG [RECIPE]` runs either and prints the counts.
+- **pi forms** (probed): `implement` writes the tree; `just test` there gives the host's count, and `just lint` exits 0, so no sandbox-only failures. (SL-037 saw
+  the first lint of a run fail on an empty cache; not seen today. Only the second lint counts.) `judgement` is read-only. Both have sbcl, just, rg, jj,
+  doctrine, river, foot, jq, socat, shellcheck, cmp, python3, timeout. Neither has nix or grim: pictures are taken on the host.
+- **Policy caps**: 60 requests, 280k context, 900 s, $1 a run.
+- **Scripts**, in `.doctrine/state/slice/036/`: `gate.sh`, `waitrun.sh`, `controls.py`, `rv.py`, `p1-common.md` (rules for test writers), `commit.sh` (refuses to run without
+  paths), `trials-pattern.sh` (a river of one's own).
+- **Codex models**, listed 2026-12-17: `gpt-6.2-sol` is current for its tier; nothing listed supersedes a tier.
+- **Env**: background tasks enabled; `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` unset; session in auto mode.
+- **Other writers**: `slice-026.toml` is dirty and belongs to another session, as do SL-037's records. No source file was dirty at the start. `main` and
+  `stable` moved from `70b908ac` to `d1b970ca` during preflight, by another hand: the user or another session may promote at any time.
+- **A rehearsal's clone** is a `git clone` with its remote removed, then `jj git init --colocate` and a stable worktree of its own. Not `cp -a`: the copied
+  `.worktrees/stable/.git` still names the real repository, and `promote` would reset the real stable checkout.
+- **Operator inputs**: none needed.
+
+## Review passes
+
+## Autonomy log
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-16 · plan reviewed and agreed by both reviewers, phase sheets made, ready; no phase started · design locked at run revision 86
