@@ -195,9 +195,9 @@ chrome-surface showing it. Written only by the chrome applier (chrome.lisp).")
    (unmapped :initform '() :accessor wm-unmapped
              :documentation "Chrome-surfaces taken off screen by a synced null
 attach, destroyed at the start of the next render sequence's chrome step.")
-   (rendered-cells :initform nil :accessor wm-rendered-cells
-                   :documentation "The cells RENDER last drew, bottom to top,
-equal to the SHOWN-CELLS it drew, or NIL before the first render. Only RENDER
+   (rendered-layers :initform nil :accessor wm-rendered-layers
+                    :documentation "The layers RENDER last drew, bottom to top:
+the SHOWN-LAYERS of that render, or NIL before the first. Only RENDER
 writes it: pointer input reaches only a layout the user sees (design § The
 pointer target).")
    (locked-p :initform nil :accessor wm-locked-p
@@ -796,13 +796,13 @@ live window no tier places; then each tier's chrome, first destroying what the
 last render unmapped; then the raise list, which raises each tier's stack bottom
 to top and the interaction outlines once above them all. The tiers and the
 keyboard focus are read once a pass. The chrome functions are in chrome.lisp.
-Records the cells drawn in RENDERED-CELLS."
+Records the layers drawn in RENDERED-LAYERS."
   (let* ((seat (primary-seat wm))
          (tiers (wm-tiers wm)))
     (multiple-value-bind (window cell) (keyboard-focus seat wm)
       (send-operations wm (display-render-operations tiers (live-windows wm)
                                                      #'window-size))
-      (setf (wm-rendered-cells wm) (shown-cells wm))
+      (setf (wm-rendered-layers wm) (shown-layers wm))
       (destroy-unmapped-chrome wm)
       (let ((chrome (tier-chrome wm tiers window cell)))
         (apply-chrome wm (chrome-operations (live-chrome-items wm)

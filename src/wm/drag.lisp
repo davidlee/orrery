@@ -57,9 +57,9 @@ PLAN-INPUTS answers for CELL."
                     area history style camera)))
 
 (defun display-as-rendered-p (wm)
-  "True when the cell stack is the one the last render drew: WM-RENDERED-CELLS
-EQUAL to SHOWN-CELLS. A summon or a hide since then makes it false."
-  (equal (wm-rendered-cells wm) (shown-cells wm)))
+  "True when the layers shown are those the last render drew: WM-RENDERED-LAYERS
+EQUAL to SHOWN-LAYERS. A summon or a hide since then makes it false."
+  (equal (wm-rendered-layers wm) (shown-layers wm)))
 
 (defun drag-start-site (wm seat)
   "Where a press of SEAT could start a drag in WM: (values WINDOW CELL PLAN

@@ -749,9 +749,9 @@ of this file uses symbols: arranging records each window's informed zoom."
 
 (test render-records-the-cell-it-drew-even-with-an-empty-plan
   (let ((wm (make-test-wm :tree '(master-stack () a b))))
-    (is (null (wm-rendered-cells wm)) "nothing has been drawn yet")
+    (is (null (wm-rendered-layers wm)) "nothing has been drawn yet")
     (render wm)
-    (is (eq (presented-cell wm) (first (wm-rendered-cells wm))))))
+    (is (equal (cons (presented-cell wm) :tiled) (first (wm-rendered-layers wm))))))
 
 ;;; The appliers: the river requests arrange and render send
 

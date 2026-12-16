@@ -593,12 +593,14 @@
 
 ;;; What render recorded, and what wm-tiers composes
 
-(test render-records-the-shown-cells
+(test render-records-the-layers-it-drew
   (let ((wm (make-pinned-wm)))
     (rendered wm)
-    (is (equal (list (presented-cell wm) (context-cell (pinned-context wm)))
-               (wm-rendered-cells wm))
-        "render recorded something other than the shown cells")))
+    (is (equal (list (cons (presented-cell wm) :tiled)
+                     (cons (presented-cell wm) :floating)
+                     (cons (pinned-cell wm) :floating))
+               (wm-rendered-layers wm))
+        "render recorded something other than the layers shown")))
 
 (test wm-tiers-composes-a-cells-plan-when-read
   (with-zero-style

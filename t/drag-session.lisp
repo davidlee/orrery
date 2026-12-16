@@ -1138,8 +1138,8 @@ third, the tile being (250 150 500 300)."
           (is (eq (window-in wm 'a) (drag-window drag))))))))
 
 (test a-drag-starts-only-when-every-tier-it-looks-through-is-as-render-drew-it
-  ;; EX-1 (VT-2): drag-start-site answers NIL unless WM-RENDERED-CELLS equals
-  ;; SHOWN-CELLS, and unless the stored plan of every tier it looks through, from
+  ;; EX-1 (VT-2): drag-start-site answers NIL unless WM-RENDERED-LAYERS equals
+  ;; SHOWN-LAYERS, and unless the stored plan of every tier it looks through, from
   ;; the top down to the one it hits, is current. A pinned-context tier is looked
   ;; through even when the press falls past it to the base.
   (flet ((stale-pin (wm pin)
@@ -1150,7 +1150,7 @@ third, the tile being (250 150 500 300)."
       ;; A display RENDER did not draw, though it holds the pressed cell.
       (let* ((wm (pinned-grab-wm))
              (seat (first (wm-seats wm))))
-        (setf (wm-rendered-cells wm) (reverse (shown-cells wm)))
+        (setf (wm-rendered-layers wm) (reverse (shown-layers wm)))
         (is (null (calls-named :op-start-pointer (grab-sent wm seat)))
             "a press started on a display render did not draw")
         (is (null (seat-drag seat))))

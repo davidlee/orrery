@@ -290,7 +290,7 @@ mailbox and gate locks."))
   (:import-from #:com.andrewsoutar.cl-wayland-client/core #:version)
   (:export
    ;; the WM and its state, for the layers above and the REPL
-   #:wm #:*wm* #:wm-minter #:wm-area #:wm-windows #:wm-rendered-cells
+   #:wm #:*wm* #:wm-minter #:wm-area #:wm-windows #:wm-rendered-layers
    #:wm-locked-p #:wm-river-locked-p #:wm-finished-p #:wm-thread
    #:wm-started #:wm-restored-p #:wm-config-loaded #:clock-instant
    #:wm-pending-restore #:wm-held-p #:wm-on-restore-failed
@@ -326,7 +326,7 @@ mailbox and gate locks."))
    ;; the display: the tiers the shown cells give, composed when read
    #:cell-layers #:cell-layer-windows #:cell-tiers #:held-windows #:owned-windows
    #:overlay-context-p #:overlay-cell-p #:overlay-description
-   #:shown-cells #:display-cells #:wm-tiers
+   #:shown-cells #:shown-layers #:display-cells #:wm-tiers
    #:window-contexts #:window-cells #:cell-context #:attachable-p #:orphans
    #:attach-to-context
    #:detach-from-context #:move-to-context #:move-items-to-context

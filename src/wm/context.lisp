@@ -72,7 +72,7 @@ float. The only test the sequence rules need."
 (defun presented-cell (&optional (wm *wm*))
   "The cell the coming pass is for: the cell of WM's current context. Not the
 cell that shows a given window — that is SHOWING-CELL — and not the cell the
-last render drew — that is WM-RENDERED-CELLS. On the WM thread only."
+last render drew — that is WM-RENDERED-LAYERS. On the WM thread only."
   (context-cell (current-context wm)))
 
 (defun showing-cell (window &optional (wm *wm*))
@@ -285,6 +285,13 @@ context's cell, then PAD's cell when PAD is given."
 (defun shown-cells (&optional (wm *wm*))
   "The cells on display, bottom to top: DISPLAY-CELLS of WM as it stands."
   (display-cells wm))
+
+(defun shown-layers (&optional (wm *wm*))
+  "The layers on display, bottom to top, as (CELL . LAYER) pairs: each of the
+SHOWN-CELLS with each of its CELL-LAYERS."
+  (loop for cell in (shown-cells wm)
+        append (loop for layer in (cell-layers wm cell)
+                     collect (cons cell layer))))
 
 ;;; Pads: a named context outside the sequence, one of which the display may
 ;;; show in its pad position. The two fields the display reads are

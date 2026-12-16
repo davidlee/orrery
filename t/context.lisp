@@ -292,12 +292,12 @@ for REQUESTS-SENT."
                            :contexts (list (list :tree '(share-h () b)))))
          (first-cell (presented-cell wm)))
     (render wm)
-    (is (eq first-cell (first (wm-rendered-cells wm))))
+    (is (equal (cons first-cell :tiled) (first (wm-rendered-layers wm))))
     (switch-to-context wm (find-context wm 2))
-    (is (not (member (presented-cell wm) (wm-rendered-cells wm) :test #'eq))
+    (is (not (assoc (presented-cell wm) (wm-rendered-layers wm)))
         "the new current cell has not been drawn")
     (render wm)
-    (is (member (presented-cell wm) (wm-rendered-cells wm) :test #'eq))))
+    (is (assoc (presented-cell wm) (wm-rendered-layers wm)))))
 
 (test render-sends-nothing-for-a-window-river-announced-and-not-adopted
   (with-zero-style
