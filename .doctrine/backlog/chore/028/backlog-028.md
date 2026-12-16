@@ -137,3 +137,42 @@ From a grep of `t/` on 2026-12-16, not a full audit:
 
 Every other `(sleep` in `t/` is unclassified. STD-001 to STD-003 are the models
 for form and level.
+
+## Finding: an event that replaces `await-manage-quiet` (2026-12-16)
+
+Tried as a throwaway override of the test support, not landed.
+
+The WM is idle when, after a render sequence closes, two `wl_display.sync`
+replies come in turn and no sequence began between. Why this is proof, read from
+the sources:
+
+- river starts a sequence only from an idle callback of its event loop, or as
+  the next step of an open one (WindowManager.zig: `dirtyIdle`, `renderFinish`).
+- libwayland-server 1.26 runs idle callbacks at the end of the pass that read
+  the request, and flushes replies after that (`wl_event_loop_dispatch`,
+  `wl_display_run`). So the second sync reaches river after any sequence it owed
+  has started, and `manage_start` comes before the second reply.
+- river's 100 ms wait for a client's configure lies inside an open sequence, so
+  it cannot be taken for idleness.
+
+It does not prove that a client will do nothing later; the quiet spell did not
+either.
+
+Two conditions on the code:
+
+- Send the syncs from the WM thread: the binding's proxy table has no lock.
+- The posted item must wait until the caller's `manage_dirty` is sent, or that
+  request can start a sequence after the proof. `in-wm-settled` must start the
+  proof in the caller's own sequence: one more sequence, hence one more render,
+  fails `chrome-failures-are-contained`.
+
+| | quiet spell | event |
+|---|---|---|
+| suite, serial | 94.0 s | 63.5 s (mean of 2) |
+| suite, 6 processes | 16 s | 10.7-11.7 s (8 runs) |
+| one wait | at least 250 ms | 1.1 ms mean (122 waits) |
+
+All 1203 checks passed in every run.
+
+Seen on the way: the generated `wl-callback-destroy` calls an undefined
+`destroy-proxy` in the generator's package. `wayland-destroy` works. Not filed.
