@@ -118,14 +118,14 @@ disposed, and nobody has checked the repairs.
 | F-6, F-7, F-8 | Accepted. § Code impact, § Key tests. |
 | F-9, F-10, F-11 | Accepted. § Reconcile owes, § Cases that need no code, § The tier commands. IMP-019 already had its note. |
 
-Not yet confirmed by the user:
+Confirmed by the user on 2026-12-16, with the Codex pass:
 
-- F-5: showing pins moves the keyboard off a focused window that is also pinned.
-- F-1's drag rule: settled, see below. New with it: showing or hiding pins ends a
-  tile drag when a pin is also a tile there.
-- From the draft: `unpin` takes the keyboard with the window, unlike the config's;
-  carrying a float into a context shows that context's floats;
-  `toggle-pinned-focus` does nothing while pins are hidden.
+- showing pins moves the keyboard off a window that is also in the current
+  context, and hiding them gives it back unless another was focused since;
+- showing or hiding pins ends a tile drag when a pin is also a tile there;
+- `unpin` takes the keyboard with the window, unlike the config's;
+- carrying a float into a context shows that context's floats;
+- `toggle-pinned-focus` does nothing from the tiles while pins are hidden.
 
 The pi passes can be continued by session: code `02d35a97f1fda6409ce0cee500c8e616`,
 gaps `eb56348bd1aa6eb890f80db0723e505d`. The user was offered a Codex review
@@ -137,7 +137,8 @@ pi checked the first repairs and found F-1 and F-4 to F-8 only partly done. The
 design was repaired a second time, at run revisions 41 to 44, and both pi
 sessions rechecked that. They agree on every finding except F-1, where three
 points were answered as below; that last wording has not been rechecked. No code
-was run. Nothing is disposed on the ledger.
+was run. All eleven findings are answered on the ledger; Codex (`gpt-6.2-sol`)
+verifies them and reviews the design afresh.
 
 "Hold up" was about the agent's context size, not the design.
 
@@ -172,5 +173,5 @@ fresh-as-of: 2026-12-16 · design, reviewing (run revision 44) · the commit tha
 - DEC-321, RV-206 F-1 — a tile drag depends on the focus history, floats included.
 
 ### Open
-- RV-206 — every finding to dispose.
+- RV-206 — answered; awaiting the Codex pass.
 - A chore for the live restart file, format 5 to 6, is not yet created (CHR-041 precedent).

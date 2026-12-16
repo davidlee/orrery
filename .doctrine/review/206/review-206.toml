@@ -16,124 +16,278 @@ ref   = "SL-035"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "answered"
 severity = "blocker"
 title = "Hiding floats ends a tile drag"
 detail = "drag-live-p compares the plan's focus history with the filtered one (plan-current-p), and same-tiles-p compares floats, ordered by that history. So hiding floats during a resize or swap ends it, against DEC-321 and the design's own test. Source: pi code pass. Confirmed in src/model/drag.lisp:68, src/model/plan.lisp:1127 and :1198."
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted, confirmed in drag-live-p, plan-current-p and same-tiles-p. Design section 3, A drag ends with its tier: a resize and a swap compare the two focus histories less every window outside the drag's tree, and same-tiles-p compares the tiled layer alone. The recheck found that this let a resize go on under a focused fullscreen float, so a resize or a swap now also ends when a shown cell's stored plan shows a float's zoom (the user's ruling, 2026-12-16); QUE-009's answer for a tile whose client asks for a zoom is kept. One case still ends a tile drag by design, agreed by the user: showing or hiding pins when a pinned window is also a tile of the dragged tree and in the primary seat's history there.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted, confirmed in drag-live-p, plan-current-p and same-tiles-p. Design section 3, A drag ends with its tier: a resize and a swap compare the two focus histories less every window outside the drag's tree, and same-tiles-p compares the tiled layer alone. The recheck found that this let a resize go on under a focused fullscreen float, so a resize or a swap now also ends when a shown cell's stored plan shows a float's zoom (the user's ruling, 2026-12-16); QUE-009's answer for a tile whose client asks for a zoom is kept. One case still ends a tile drag by design, agreed by the user: showing or hiding pins when a pinned window is also a tile of the dragged tree and in the primary seat's history there.
+"""
 
 [[finding]]
 id = "F-2"
-status = "open"
+status = "answered"
 severity = "major"
 title = "transfer-window's overlay rule and the reveal are stated so that the keyboard is lost"
 detail = "If move-window is transfer-window, with-overlay-focus inside it, and then the reveal, the macro runs before the tier is shown and a window moved out of the pins into hidden floats loses the keyboard. Source: both pi passes."
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. Section 4, Moving and showing are separate: move-window wraps both the transfer and the reveal in its own with-overlay-focus, so the outer one runs after the tier is shown and the keyboard follows the window. A test is listed for unpin into a context with hidden floats.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. Section 4, Moving and showing are separate: move-window wraps both the transfer and the reveal in its own with-overlay-focus, so the outer one runs after the tier is shown and the keyboard follows the window. A test is listed for unpin into a context with hidden floats.
+"""
 
 [[finding]]
 id = "F-3"
-status = "open"
+status = "answered"
 severity = "major"
 title = "A hidden fullscreen float blocks every drag"
 detail = "drag-start-site refuses a press while a shown cell's stored plan has a zoom, and the stored plan keeps the hidden float. Source: pi gaps pass."
+disposition = "aligned"
+route = "review"
+response = """
+Rejected on the code. arrange gives replan the windows the cell owns, and show-zoom shows no zoom for a window outside them, so once the cell is replanned a hidden float has no zoom and plan-fullscreen-p is false, for own floats and for pins. Between the hide and the next render, display-as-rendered-p refuses the press. The design now says this under Cases that need no code, and a test is listed for it.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+route = "review"
+response = """
+Rejected on the code. arrange gives replan the windows the cell owns, and show-zoom shows no zoom for a window outside them, so once the cell is replanned a hidden float has no zoom and plan-fullscreen-p is false, for own floats and for pins. Between the hide and the next render, display-as-rendered-p refuses the press. The design now says this under Cases that need no code, and a test is listed for it.
+"""
 
 [[finding]]
 id = "F-4"
-status = "open"
+status = "answered"
 severity = "major"
 title = "Commands and primitives lack the contracts a first test needs"
 detail = "Arguments, answers, refusals and no-ops are missing for the tier primitives, pin-window, transfer-window, toggle-selection-floating, reveal-window, unpin and the line of the tiers query. Source: pi gaps pass."
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. Sections 2 and 4 state arguments, answers, refusals and no-ops for the tier primitives and commands, reveal-window, transfer-window, toggle-selection-floating, pin-window, send-to-overlay, pin, unpin and the line of the tiers query.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. Sections 2 and 4 state arguments, answers, refusals and no-ops for the tier primitives and commands, reveal-window, transfer-window, toggle-selection-floating, pin-window, send-to-overlay, pin, unpin and the line of the tiers query.
+"""
 
 [[finding]]
 id = "F-5"
-status = "open"
+status = "answered"
 severity = "major"
 title = "The keyboard table is wrong in three cases"
 detail = "Showing pins moves the keyboard when the focused window is also pinned; a context round trip records the fallback window (enter-context), so own floats do not get the keyboard back; the rule applies to every seat, which is not said. Source: both pi passes."
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. The table in section 3 is corrected and speaks for every seat. The behaviour is the present rule and the user agreed to it: showing pins takes the keyboard off a window that is pinned and also in the current context, and hiding them gives it back unless the seat has focused another since. The round trip through enter-context is stated, with its exception for a seat whose keyboard is in an overlay.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. The table in section 3 is corrected and speaks for every seat. The behaviour is the present rule and the user agreed to it: showing pins takes the keyboard off a window that is pinned and also in the current context, and hiding them gives it back unless the seat has focused another since. The round trip through enter-context is stated, with its exception for a seat whose keyboard is in an overlay.
+"""
 
 [[finding]]
 id = "F-6"
-status = "open"
+status = "answered"
 severity = "major"
 title = "Exports and load order are under-specified"
 detail = "The code-impact table omits the model and wm exports the change needs, send-float-first-p would be called before it is defined, and pads does not depend on the new file. Source: pi code pass."
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. Section 6 names the model, wm, commands and facade exports, wm-rendered-layers in place of wm-rendered-cells included. send-float-first-p moves to tiers.lisp, which depends on commands, and pads depends on it.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. Section 6 names the model, wm, commands and facade exports, wm-rendered-layers in place of wm-rendered-cells included. send-float-first-p moves to tiers.lisp, which depends on commands, and pads depends on it.
+"""
 
 [[finding]]
 id = "F-7"
-status = "open"
+status = "answered"
 severity = "major"
 title = "Fixtures and test files are missing from the impact"
 detail = "Six restart fixtures and context-scalar-changes carry a context's facts, not two; t/properties.lisp, t/context-headless.lisp and t/saver.lisp are affected and not listed. Source: both pi passes."
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. Section 6 names the restart fixtures that carry a context's facts and why each must carry the new one, and lists the affected test files, t/events.lisp and t/restart-headless.lisp included.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. Section 6 names the restart fixtures that carry a context's facts and why each must carry the new one, and lists the affected test files, t/events.lisp and t/restart-headless.lisp included.
+"""
 
 [[finding]]
 id = "F-8"
-status = "open"
+status = "answered"
 severity = "major"
 title = "Promises without a test"
 detail = "Restore of hidden floats, context-layers unchanged, focus commands passing over a hidden tier, no chrome for a hidden fullscreen float, and reveal-window's pad case have no listed test. Source: pi gaps pass."
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. Section 6 lists a test for each promise named, and for those the recheck added: a preview ended by showing pins, return to a context whose last focus is a hidden float, and the flag of an empty tier.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. Section 6 lists a test for each promise named, and for those the recheck added: a preview ended by showing pins, return to a context whose last focus is a hidden float, and the flag of an empty tier.
+"""
 
 [[finding]]
 id = "F-9"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "Reconcile list is incomplete"
 detail = "It omits closing IMP-155, SPEC-003's open question on pin commands, and SPEC-005's text on pin and unpin in config. Source: pi gaps pass."
+disposition = "design-wrong"
+route = "refresh"
+response = """
+Accepted. Reconcile owes now names IMP-155, SPEC-003 and its open question, SPEC-004, SPEC-005, SPEC-001, DEC-284, IMP-019 and QUE-009. The design's list is what changes now; the records themselves are edited at reconcile.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "refresh"
+response = """
+Accepted. Reconcile owes now names IMP-155, SPEC-003 and its open question, SPEC-004, SPEC-005, SPEC-001, DEC-284, IMP-019 and QUE-009. The design's list is what changes now; the records themselves are edited at reconcile.
+"""
 
 [[finding]]
 id = "F-10"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "Edge cases and one event claim are unstated or wrong"
 detail = "Empty tiers, new windows, closing a context and the lock screen are not covered, and a hide that moves the keyboard does send a focus event. Source: pi gaps pass."
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. Section 2, Cases that need no code, covers empty tiers, new windows, closing a context and the lock screen. Section 5 says that a hide which moves the keyboard still sends a focus event.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. Section 2, Cases that need no code, covers empty tiers, new windows, closing a context and the lock screen. Section 5 says that a hide which moves the keyboard still sends a focus event.
+"""
 
 [[finding]]
 id = "F-11"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "Names blur a tier with a tier name"
 detail = "shown-tiers answers (cell . layer) pairs, and the parameter type is called tier, beside DEC-270's tier value. Source: pi gaps pass."
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. A tier name is the term for :floats, :pinned and :pad, and the parameter type is tier-name. The list of cell and layer pairs is shown-layers.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. A tier name is the term for :floats, :pinned and :pad, and the parameter type is tier-name. The list of cell and layer pairs is shown-layers.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
