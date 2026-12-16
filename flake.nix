@@ -193,6 +193,11 @@
               mode = "ro";
             }
             {
+              from = "$HOME/.local/src/umbriel";
+              to = "/workspace/umbriel";
+              mode = "ro";
+            }
+            {
               from = "$HOME/.local/src/xmonad-contrib";
               to = "/workspace/xmonad-contrib";
               mode = "ro";
