@@ -1,0 +1,70 @@
+id    = 208
+slug  = "code-review-review-of-imp-168"
+title = "code-review review of IMP-168"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "reviewer"
+responder = "supervisor"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Reviewed jj diff ltppxknt (src/model/{tree,resize,drag}.lisp, t/{drag,drag-session}.lisp, docs/layout.md) and qpuwksyq (DEC-323, DEC-311 superseded, SPEC-002/006, IMP-168 resolved) against DEC-323, DEC-311 (superseded), DEC-308/309/123/120/125, SPEC-002/006, POL-001, STD-001..003 and AGENTS.md. Confirmed the gate removal and climb-answer fold leave no stale references (grep for pointer-resizable-p, climb-answer-if, eligible-p in src/, t/, docs/) and that run-move-edge, clamp-widening, grid-edges, owned-edge and resize-tree satisfy the new drag-value and session expectations, recomputed by hand. Checked the deleted DEC-311 negative tests are replaced by behaviour-level positive coverage and that corners still pin :top/:bottom as unowned. Probed the newly reachable session path for liveness premises and reproduced the camera-follow ending a strip resize drag by running the drag-session fixtures; also found the proposed-status record. Tests green in the worktree before the review: just test, just lint (0 warnings), just integration."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "IMP-168"
+
+[[finding]]
+id = "F-1"
+status = "open"
+severity = "major"
+title = "src/wm/drag.lisp: strip column pointer resize ends the drag when the camera follows the focus"
+detail = """
+Expected: after DEC-323/IMP-168 a Super+MouseRight drag on a strip column keeps acting while the button is held, as for any other container's edge.
+Observed: the press focuses the grabbed window, and show-camera (src/model/plan.lisp:828-851 -> src/model/camera.lisp:23-39 camera-following) follows the focused tile. A strip column resize changes the grabbed tile's width, so the first step that pushes it past the viewport edge moves the camera. arrange replans and stores the new camera (src/wm/wm.lisp:644-654, src/wm/cell.lisp:271-294), then settle-drags runs in the same manage sequence (src/wm/wm.lisp:403-404) and ends the drag: drag-live-in-p (src/wm/drag.lisp:11-36) reads the cell's camera through plan-inputs (src/wm/wm.lisp:580-587), drag-live-p (src/model/drag.lisp:66-69) requires plan-current-p's (plan-camera plan) EQUALP camera (src/model/plan.lisp:1127-1136), and no step rewrites the drag's plan camera (src/wm/drag.lisp:139-148, 152-176); settle-drags (src/wm/drag.lisp:225-232) sends op_end.
+Verified by execution in the worktree (t/fixtures/drags.lisp helpers): WM 1000x600, form (run-h () (a 1 1/2) (b 1 1/2)), pointer in b's right third at (950 . 300), Super+MouseRight grab -> :resize on b, then one op_delta of +100 px. Result: widths a=500 b=600 after the step, and :op-end sent, seat drag :ending (the drag died on the first step). With focus set to a instead of b the same thing happens, because the press itself focuses the grabbed window.
+Repro also shows the units are right: b grew by the pointer's 100 px before the drag ended.
+SPEC-006 § Liveness (spec-006.md:378-379) still binds a resize's premise to the cell's camera; docs/layout.md and DEC-323 say nothing about it. Ordinary share-h/share-v resizes cannot push an edge past the viewport, so the drag premise never broke before a strip could exceed the viewport (DEC-308). The only session test (t/drag-session.lisp:473-487) grabs the first column in a 1/4-width strip (both cannot move the camera) and never asserts the drag is still live after the step.
+Smallest fix: exempt the camera from a :resize drag's premise (a resize reads only the grab plan's tree, window and edges/extents; the camera check is load-bearing for :swap's tile hit-testing) in drag-live-p/drag-live-in-p, or hold the camera for the life of a resize drag; add a drag-session test on a strip whose extent exceeds the viewport, grabbed on a non-first column (or a focused column whose edge passes the viewport edge), asserting the drag is still live after a widening step. Touches SPEC-006 § Liveness, so it is a decision, not just an implementation change.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = ".doctrine/knowledge/decision/323/record-323.toml: DEC-323 is status proposed, not accepted"
+detail = """
+Expected: the decision that supersedes accepted DEC-311, carries decided_by = "user" / decided_on = "2026-12-16", is cited by SPEC-006 (spec-006.md:341) and resolved IMP-168 is accepted authority.
+Observed: record-323.toml:8 has status = "proposed". The authority model (boot.md Authority) makes accepted decisions tier-2 binding; a proposed record is not. DEC-322, created and user-decided the same day, is "accepted" (record-322.toml:8), as is DEC-311 (record-311.toml:8); the only other proposed decisions, DEC-241 and DEC-250, are empty-facet stubs.
+Smallest fix: doctrine knowledge status DEC-323 accepted, committed with the doctrine change.
+"""
+disposition = "fix-now"
+response = "DEC-323 status set to accepted (doctrine knowledge status DEC-323 accepted), matching the other user-decided decisions; committed with the IMP-168 doctrine work."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "DEC-323 status set to accepted (doctrine knowledge status DEC-323 accepted), matching the other user-decided decisions; committed with the IMP-168 doctrine work."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Status now accepted in both twin record files; governance consistent."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
