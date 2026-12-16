@@ -88,3 +88,26 @@ of time to lapse, by polling or sleeping, rather than for an event. Known case:
 `await-manage-quiet`, which takes 0.25 s without a manage sequence to mean that
 the WM is idle. To settle when writing it: tests whose subject is a deadline,
 and `wait-for`, which polls for a condition.
+
+## Done (2026-12-16)
+
+`run-suite` (t/run-suite.lisp) loads once, then forks 6 processes
+(`*suite-workers*`) that each take the next test as they become free
+(t/workers.lisp). Forking, not starting 6 Lisps, means that nothing compiles
+twice, so the fasl trap above is gone. An image with other threads, such as a
+REPL's, cannot fork and runs the suite in one process.
+
+| | before | after |
+|---|---|---|
+| `just integration`, suite | 92 s | 16 s (three runs, all green) |
+| `just integration`, wall | 101 s | 23 s |
+| `just perturb`, wall | about 90 s (IMP-087) | 31.5 s, pass |
+
+- Same 1203 checks, split or serial. A failed check and a worker that dies both
+  fail the run, and the test is named.
+- Peak memory, sampled: 1.8 GB for integration, 1.2 GB for perturb.
+- The budget is now 25 s.
+- The restore-hold race is fixed: the test waits for the count to rise.
+
+Open: the standard on timed waits (above). `just test` is 9-10 s against its
+5 s budget, which is CHR-027.
