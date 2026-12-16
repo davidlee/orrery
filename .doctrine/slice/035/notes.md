@@ -177,9 +177,17 @@ User, 2026-12-16: a tile drag also ends when a fullscreen or maximised float is
 drawn over the tiles without the focus. And the design listed too many WM-level
 tests, so decisions are now tested as pure functions, with few tests over a WM.
 
+### A further pass: none needed (2026-12-16)
+
+Two pi reviewers and four Codex rounds have read the design, the last with no new
+finding. All of it is reading: nothing was run. What is left to doubt is better
+settled by tests during the build: the drag rules of section 3 over a real
+event order, and river's stacking of two fullscreen windows, which was read in its
+source and protocol. The test-list edits after the last round were not reviewed.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · design, reviewing (run revision 54) · the commit that carries this
+fresh-as-of: 2026-12-16 · design, reviewing (run revision 55) · the commit that carries this
 
 ### Produced
 - SL-035 — design drafted and repaired four times; ordered after SL-034.
