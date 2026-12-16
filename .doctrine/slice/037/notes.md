@@ -20,9 +20,30 @@ drag paths (sec-5), the ticker's loop and lifecycle (sec-6).
 The `design-accepted` act recorded before any design existed went stale when the
 first section was declared. The user's acceptance is still to be asked for.
 
+### For review
+
+Drafter's choices, not covered by the user's decisions:
+
+- sec-4: motion state is a record on the WM, replaced by each render, not a slot
+  of the cell. The slice scope still names `src/wm/cell.lisp`; fix it at the
+  run's `review.scope` step.
+- sec-3: `cell-tiers` reads the frame plan for every reader, `arrange` included.
+- sec-2: a motion is live while its offset is not 0, so it ends when the offset
+  rounds to 0, a little before its duration is over.
+- sec-6: the ticker's first request goes out at once, at the cost of one nearly
+  motionless frame per slide.
+- sec-4: a scroll caused by a tile drag's last step eases when the release comes
+  in the same manage sequence. An exception to DEC-334 that the user has been
+  told of and has not ruled on.
+- sec-6: the saver and the subscribers move to a shared `make-reporting-thread`.
+
+Never run: `advance-strips`, the drag refusal, `run-ticker` and its lifecycle.
+Inferred, not checked in river: a render follows every manage before the next
+manage (sec-3 and the pointer rules lean on it).
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · reviewing
+fresh-as-of: 2026-12-16 · reviewing · bbaec150
 
 ### Produced
 - Inquiry done, the slice scope rewritten to match, design drafted and in review.
@@ -34,6 +55,7 @@ fresh-as-of: 2026-12-16 · reviewing
 - CHR-043 — what the wake sources cost and how even they are
 
 ### Open
+- RV-213 — the design review: no pass run yet
 - DEC-327, DEC-329, DEC-330, DEC-332, DEC-334 — the first five answers, each
   with amendment notes
 - DEC-337, DEC-338, DEC-339, DEC-340, DEC-341, DEC-342 — the answers that amend
