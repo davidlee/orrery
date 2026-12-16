@@ -214,8 +214,8 @@ writes it: pointer input reaches only a layout the user sees (design § The
 pointer target).")
    (drawn-strips :initform '() :accessor wm-drawn-strips
                  :documentation "The strips RENDER last drew, an alist from cell to
-DRAWN-STRIP: none for a strip it could not ease, which the next render draws at
-rest. Replaced whole by each render.")
+DRAWN-STRIP: none for a strip that could not slide, so that the next render draws
+it at rest. Replaced whole by each render, in ADVANCE-STRIPS alone.")
    (locked-p :initform nil :accessor wm-locked-p
              :documentation "The session lock: set by river's session_locked,
 cleared by session_unlocked. No drag outlives a lock (DEC-130).")

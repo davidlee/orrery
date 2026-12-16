@@ -84,13 +84,11 @@ without one, and the last one draws it where it would have jumped to."
 ;;; Commands and queries read the target layout, not the drawn strip
 
 (defun layout-readings (wm)
-  "What a reader asks of WM's layout: the placement form of each window of
-SHOWN-PLAN, the current cell's camera, and the TREE query."
-  (let ((plan (shown-plan wm)))
-    (list (loop for (window) in (plan-windows plan)
-                collect (window-form plan window))
-          (cell-camera (presented-cell wm))
-          (run-command wm #'orrery.commands::tree))))
+  "What a reader learns of WM's layout: the stored plan's windows, the camera and the
+TREE query."
+  (list (windows-literal (shown-plan wm))
+        (cell-camera (presented-cell wm))
+        (run-command wm #'orrery.commands::tree)))
 
 (test the-layout-is-the-same-during-a-slide
   "The stored plan's window forms, the camera and the TREE query answer alike in
@@ -206,9 +204,9 @@ next scroll back to a slides from -960."
   (lambda () (switch-to-context wm context)))
 
 (defun is-resting (wm)
-  "Check that WM's current cell has no offset and that the motion handoff is empty,
-where the cell's tiles are hidden."
-  (is (zerop (cell-offset wm (presented-cell wm))))
+  "Check that WM's last render, which did not show the strip, recorded none and left
+the motion handoff empty."
+  (is (null (wm-drawn-strips wm)))
   (is (null (handoff-value (wm-motion-handoff wm)))))
 
 (test a-context-switch-draws-the-strip-at-rest
@@ -299,6 +297,7 @@ focused float: the strip's own CELL, the pinned context's and a pad's."
                      wm (lambda () (mark-in-cell cell float :maximized :on)))))
       (is-true (some-tier-p #'plan-zooms wm) "fixture: nothing is maximised")
       (is-drawn-at 480 wm requests)
+      (is (= 1 (length (wm-drawn-strips wm))) "a tier of floats was recorded as a strip")
       (setf now 1075)
       (is-drawn-at 240 wm (next-frame wm)))))
 
@@ -334,10 +333,12 @@ strip never drew, it would start at 1467 - 507 = 960."
 
 ;;; Invalid settings
 
-(defun setting (wm key value)
-  "Work that sets the param KEY of the root of WM's current cell to VALUE."
+(defun setting (wm &rest settings)
+  "Work that gives the root of WM's current cell SETTINGS, a plist of params."
   (lambda ()
-    (edit-tree (presented-cell wm) (lambda (tree) (tree-set-param tree :root key value)))))
+    (loop for (key value) on settings by #'cddr
+          do (edit-tree (presented-cell wm)
+                        (lambda (tree) (tree-set-param tree :root key value))))))
 
 (defun motion-warnings (requests)
   "The text of each warning of REQUESTS but those of the chrome, which a hand-built WM
@@ -347,29 +348,31 @@ cannot draw."
 
 (test an-invalid-setting-warns-once
   "Setting it warns of nothing. Each scroll is drawn at rest, and the first of its
-renders names the param and the value."
-  (loop for (key value) in '((:duration -5) (:duration "fast") (:easing :bounce))
+renders names each bad param and its value."
+  (loop for settings in '((:duration -5) (:easing :bounce)
+                          (:duration "fast" :easing "slow"))
         do (with-strip (wm now)
-             (is (null (motion-warnings (frame-after wm (setting wm key value)))))
-             (let ((renders (list (frame-after wm (focusing wm 'd)) (frame-after wm)
-                                  (next-frame wm) (frame-after wm (focusing wm 'a)))))
-               (is-drawn-at 0 wm (first (last renders)))
-               (destructuring-bind (first second third back)
-                   (mapcar #'motion-warnings renders)
-                 (is (equal '(1 0 0 1) (mapcar #'length (list first second third back)))
-                     "~S ~S: ~S" key value (list first second third back))
-                 (dolist (part (list key value))
-                   (is (search (format nil "~(~S~)" part) (string-downcase (first first)))
-                       "~S does not name ~S" first part)))))))
+             (flet ((warnings (requests)
+                      (is-drawn-at 0 wm requests)
+                      (motion-warnings requests)))
+               (is (null (warnings (frame-after wm (apply #'setting wm settings)))))
+               (let ((scroll (warnings (frame-after wm (focusing wm 'd)))))
+                 (is (= 1 (length scroll)) "~S" scroll)
+                 (dolist (part settings)
+                   (is (search (format nil "~S" part) (first scroll) :test #'char-equal)
+                       "~S does not name ~S" scroll part)))
+               (is (null (warnings (frame-after wm))))
+               (is (null (warnings (next-frame wm))))
+               (is (= 1 (length (warnings (frame-after wm (focusing wm 'a))))))))))
 
 (test a-setting-is-not-reported-when-the-held-window-stays
   "Removing a moves the camera from 960 to 480 and leaves d where it was."
   (with-strip (wm now :focus '(d))
     (frame-after wm (setting wm :easing :bounce))
     (let* ((a (window-in wm 'a))
-           (requests (frame-after wm (lambda ()
-                                       (cell-remove-windows (presented-cell wm) (list a))))))
-      (is (= 480 (camera-slide (cell-camera (presented-cell wm))))
+           (cell (presented-cell wm))
+           (requests (frame-after wm (lambda () (cell-remove-windows cell (list a))))))
+      (is (= 480 (camera-slide (cell-camera cell)))
           "fixture: the camera did not move")
       (is-drawn-at 0 wm requests)
       (is (null (motion-warnings requests))))))
@@ -418,10 +421,11 @@ rings and 20 px bars whose last column is tabbed, d and e. The bar is 464 wide, 
                    for (nil x y) = (chrome-item-origin item)
                    collect (list (chrome-item-key item) x y))))
       (frame-after wm (focusing wm 'd))
-      (let ((frames (loop for (instant offset) in '((1050 480) (1075 240) (1100 0))
+      (let ((frames (loop for (instant offset) in '((1000 960) (1050 480) (1075 240)
+                                                    (1100 0))
                           do (setf now instant)
                              (is-drawn-at offset wm (next-frame wm))
-                             (is (equal '(:move) (remove-duplicates (kinds operations))))
+                             (is (subsetp (kinds operations) '(:move)))
                           collect (cons offset (places)))))
         (is (equal '(:bar :ring)
                    (sort (remove-duplicates (mapcar #'chrome-key-kind
