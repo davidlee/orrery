@@ -720,6 +720,18 @@ it has no mark to clear: it sets the request flag only."
               do (is (eq answer (drag-after wm command (focuses wm name)))
                      "~S, with ~A focused and f marked ~S" command name zoom))))))
 
+(test a-drop-in-the-batch-of-a-floats-zoom-acts-on-the-tiles-the-user-saw
+  ;; In a batch of its own, the focus that shows the zoom ends the swap: the test above.
+  (with-drag-session
+    (dolist (zoom '(:fullscreen :maximized))
+      (let* ((wm (grab-ready-wm :floating `((f (0 0 1/10 1/10) (,zoom :on)))))
+             (seat (first (wm-seats wm))))
+        (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no swap drag")
+        (let ((sent (drop-sent wm seat *over-b* (focuses wm 'f))))
+          (is-true (zoomed-float-drawn-p (wm-tiers wm)) "fixture: no float is zoomed")
+          (is (equal '(share-h () b a) (proxy-form wm)) "~A: the swap did not drop" zoom)
+          (is (equal '((:op-end :seat)) (calls-named :op-end sent)) "~A: op_end" zoom))))))
+
 (test a-zoomed-float-drawn-without-the-focus-ends-a-tile-drag
   (with-drag-session
     (dolist (command '(drag-resize drag-under-pointer))
@@ -733,6 +745,22 @@ it has no mark to clear: it sets the request flag only."
                    "~S, with the pin's mark ~S" command mark)
                (is (eq (window-in wm 'a) (keyboard-focus (first (wm-seats wm)) wm))
                    "fixture: the keyboard left a")))))
+
+(test a-fullscreen-pin-over-a-fullscreen-tile-ends-a-resize
+  ;; The tile's own zoom leaves the resize running; river draws the pin over both.
+  (with-drag-session
+    (loop for (mark answer) in '((nil :running) (:on :ended))
+          for wm = (pinned-grab-wm :pinned '((p (0 0 1/10 1/10))) :pinned-focus '(p))
+          for a = (window-in wm 'a)
+          for pin = (pinned-window-in wm 'p)
+          do (is (eq answer
+                     (drag-after wm 'drag-resize
+                                 (lambda ()
+                                   (orrery.wm::client-requests wm a :fullscreen t)
+                                   (mark-in-cell (pinned-cell wm) pin :fullscreen mark))))
+                 "with the pin's mark ~S" mark)
+             (is (eq :fullscreen (plan-zoom-of (cell-plan (presented-cell wm)) a))
+                 "fixture: the tile shows no zoom"))))
 
 (test a-zoomed-float-leaves-a-floats-drag-running
   (with-drag-session
@@ -1297,28 +1325,35 @@ third, the tile being (250 150 500 300)."
 (test a-swap-drag-released-after-a-summon-pad-in-the-same-drain-is-abandoned
   ;; VT-4, EX-6: DRAG-FINISH drops only when the cell stack is the one the last
   ;; render drew, so a summon that lands first in the same drain abandons the
-  ;; drop, and the drag ends all the same.
+  ;; drop, and the drag ends all the same, whatever pad that render knew.
   (with-drag-session
-    (let* ((wm (pinned-grab-wm))
-           (seat (first (wm-seats wm)))
-           (pad (ensure-pad "pad" wm))
-           (before (proxy-form wm)))
-      (setf (seat-pointer-position seat) '(100 . 300))  ; over a
-      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no swap drag")
-      (manage-after-posting
-       wm (lambda ()
-            (multiple-value-call #'drag-step seat
-              (total-motion-to (seat-drag seat) *over-b*))))
-      (is (drag-p (seat-drag seat)) "fixture: the drag ended on its step")
-      (is (member :target (swap-outline-roles wm))
-          "fixture: the drag names no target to swap with")
-      (let ((sent (manage-after-posting wm
-                                        (lambda () (summon-pad pad seat wm))
-                                        (lambda () (drag-finish seat)))))
-        (is (equal before (proxy-form wm)) "the drop swapped after a summon-pad")
-        (is (equal '((:op-end :seat)) (calls-named :op-end sent))
-            "the abandoned drop sent no op_end")
-        (is (eq :ending (seat-drag seat)) "the abandoned drop left the drag running")))))
+    (dolist (rendered '(:no-pad :the-pad-hidden :another-pad))
+      (let* ((wm (pinned-grab-wm))
+             (seat (first (wm-seats wm)))
+             (pad (ensure-pad "pad" wm))
+             (before (proxy-form wm)))
+        (ecase rendered
+          (:no-pad)
+          (:the-pad-hidden (summon-pad pad seat wm)
+                           (setf (pad-shown-p wm) nil))
+          (:another-pad (summon-pad (ensure-pad "other" wm) seat wm)))
+        (let ((*wm* wm)) (manage-sent wm) (rendered wm))
+        (setf (seat-pointer-position seat) '(100 . 300))  ; over a
+        (is (drag-p (grabbed wm seat #'drag-under-pointer))
+            "~A: fixture: no swap drag" rendered)
+        (moved-sent wm seat *over-b*)
+        (is (drag-p (seat-drag seat)) "~A: fixture: the drag ended on its step" rendered)
+        (is (member :target (swap-outline-roles wm))
+            "~A: fixture: the drag names no target to swap with" rendered)
+        (let ((sent (manage-after-posting wm
+                                          (lambda () (summon-pad pad seat wm))
+                                          (lambda () (drag-finish seat)))))
+          (is (equal before (proxy-form wm))
+              "~A: the drop swapped after a summon-pad" rendered)
+          (is (equal '((:op-end :seat)) (calls-named :op-end sent))
+              "~A: the abandoned drop sent no op_end" rendered)
+          (is (eq :ending (seat-drag seat))
+              "~A: the abandoned drop left the drag running" rendered))))))
 
 (test no-drag-starts-while-a-shown-cell-shows-a-fullscreen-window
   ;; EX-2: no drag starts while any shown cell shows a fullscreen window, the

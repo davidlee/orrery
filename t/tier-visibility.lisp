@@ -73,6 +73,16 @@ CONTEXTS further, on a 100 by 100 area; every window it holds is registered."
       (is-true (member b (owned-windows wm base) :test #'eq) "base owns b")
       (is (eq base (showing-cell b wm)) "base shows b"))))
 
+(test hiding-the-pins-draws-no-tile-of-their-context
+  ;; Only a restart file puts a tile there; no command does.
+  (destructuring-bind (a p x) (adopted-windows :a :p :x)
+    (let ((wm (make-pinned-wm :tree (list 'share-h nil a) :focus (list a)
+                              :pinned (floats-in-box p) :area '(0 0 100 100))))
+      (edit-tree (pinned-cell wm) (constantly (tree-of (list 'share-h nil x))))
+      (loop for shown in '(t nil)
+            do (setf (tier-shown-p :pinned wm) shown)
+               (is-false (showing-cell x wm) "pins shown ~A: the tile is drawn" shown)))))
+
 (test hidden-pins-are-still-planned
   (with-zero-style
     (destructuring-bind (a p) (adopted-windows :a :p)
@@ -165,8 +175,10 @@ CONTEXTS further, on a 100 by 100 area; every window it holds is registered."
          (lambda (shown) (setf result (setf (tier-shown-p :pad wm) shown))) t)
         (is (null result) "no current pad answered"))
       (summon-pad pad seat wm)
+      (is-true (tier-shown-p :pad wm) "a summoned pad is not shown")
       (is (null (setf (tier-shown-p :pad wm) nil)) "hiding the pad answered true")
       (is-false (pad-shown-p wm) "the pad is still shown")
+      (is-false (tier-shown-p :pad wm) "a hidden pad is shown")
       (let ((keyboard (multiple-value-list (keyboard-focus seat wm))))
         (is (eq t (setf (tier-shown-p :pad wm) t)) "showing the pad answered not T")
         (is-true (pad-shown-p wm) "the pad is still hidden")
@@ -668,17 +680,17 @@ ONE and TWO, names, most recent last; and the name of the second seat's keyboard
         (is-false (tier-shown-p :pinned wm) "arrival wrote pinned")))))
 
 (test a-blank-context-the-sequence-opens-shows-its-floats
-  (destructuring-bind (a b) (adopted-windows :a :b)
-    (let* ((wm (contexts-wm (list a) (list :windows (list b) :name "web")))
-           (home (current-context wm))
-           (web (find-context wm "web")))
+  (destructuring-bind (a) (adopted-windows :a)
+    (let* ((wm (contexts-wm (list a)))
+           (filled (trailing-context wm)))
+      (switch-to-context wm filled)
       (setf (tier-shown-p :floats wm) nil)
-      (switch-to-context wm web)
-      (detach-from-context wm (list a) home)
-      (is-false (member home (context-sequence wm)) "fixture: home not collected")
+      (is-false (tier-shown-p :floats wm) "fixture: floats shown")
+      (attach-to-context wm (current-seat wm) (list a) filled)
       (let ((blank (trailing-context wm)))
+        (is (not (eq filled blank)) "fixture: the sequence opened no context")
         (switch-to-context wm blank)
-        (is-true (context-floats-shown-p (current-context wm)) "blank hides floats")))))
+        (is-true (tier-shown-p :floats wm) "blank hides floats")))))
 
 (test the-lock-does-not-read-the-flag
   (destructuring-bind (a f) (adopted-windows :a :f)
