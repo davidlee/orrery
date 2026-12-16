@@ -201,7 +201,7 @@ VA-1, read in the diff: the thread shape of EX-7 exists once; `stop` and `main` 
 
 ### PHASE-04 (charter C, 2026-12-16)
 
-Commits `e18ec4da` (the readers of a plan), `67094dbc` (render moves the strip), `e3f4b4b9` (chrome and presses), `3f650a61` (tighter tests, a docstring), `b1917caa` (the river test).
+Commits `e18ec4da` (the readers of a plan), `67094dbc` (render moves the strip), `e3f4b4b9` (chrome and presses), `3f650a61` (tighter tests, a docstring), `b1917caa` (the river test), `ce1ac907` (a comment, after the recorded range).
 Gate 20062, lint 0; integration 187 tests, 1223 checks, both on the final source. RV-228: twelve findings, seven fixed, five tolerated.
 
 **The ticker's requests bring frames.** On a headless river, with nothing asked for after the focus change, the strip is drawn about every 17 ms and settles on its target:
