@@ -28,3 +28,5 @@ this was raised):
 - SL-013's design says no command is disabled or ends the zoom (§ Commands
   and focus → Other commands while a zoom is shown); whether that extends to
   pointer drags is the decision asked.
+
+Note 2026-12-16 (SL-035 reconcile, RV-222 F-1): a fullscreen or maximised float drawn over the tiles now ends a running resize or swap, whether it was focused or its tier was shown (`zoomed-float-drawn-p`, read by `settle-drags`). A tile's own zoom keeps the answer above.

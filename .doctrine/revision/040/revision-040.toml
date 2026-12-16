@@ -1,8 +1,8 @@
 id      = 40
 slug    = "reconcile-sl-035"
 title   = "reconcile SL-035"
-status = "started"
-approval = "none"      # SEPARATE axis, orthogonal to status: none | requested | approved | rejected
+status = "done"
+approval = "approved"
 updated = "2026-12-16"
 tags    = []
 

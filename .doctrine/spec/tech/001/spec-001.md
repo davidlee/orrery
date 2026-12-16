@@ -295,7 +295,10 @@ events: no eval, and no text run as code or passed to a shell.
   `refused`, `failed`, `no-answer`, `not-running`, `internal`. `ok` means the
   function ran on the WM thread and did not refuse; it does not acknowledge
   what river does later.
-- **Queries.** `contexts` (`id`, `position`, `name`, `current`, `windows`),
+- **Queries.** `tiers` (`tier`, `shown`), an item for each of `floats`,
+  `pinned` and `pad`, bottom to top (SPEC-003 § Hidden tiers), whose line is
+  those two fields and carries no `@id`,
+  `contexts` (`id`, `position`, `name`, `current`, `windows`),
   `windows` (`id`, `app_id`, `title`, `focused`, `contexts`, `attributes`),
   `commands` (`name`, `kind`, `parameters`, `doc`, the whole docstring, and
   `summary`, its first line), `tree` (`depth`, `kind` — `context`,

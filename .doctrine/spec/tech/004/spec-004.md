@@ -39,7 +39,8 @@ stop-saver ───────────────────────
 ## What is saved
 
 Per context: its id, role, ordinal, name, new-window policy, whether it has
-been visited, and its place in the most-recently-used order. The first
+been visited, whether its floats are shown (SPEC-003 § Hidden tiers), and
+its place in the most-recently-used order. The first
 sequence context is the current one. Per cell: the tree (each container's
 id, rule and params; each child's weight, marks and width; each leaf's window) and
 the floating list (each entry's window, weight and marks). Per window: river's
@@ -74,12 +75,12 @@ Two forms, each on its own line (the body is wrapped here), under
 `$XDG_RUNTIME_DIR`:
 
 ```
-(:orrery-restart-state :format 5 :session (DEVICE INODE CTIME-S CTIME-NS))
+(:orrery-restart-state :format 6 :session (DEVICE INODE CTIME-S CTIME-NS))
 (:contexts (CONTEXT ...) :windows (WINDOW ...)
  :focus ((CONTEXT-ID . IDENTIFIER) ...) :pad PAD)
 
 PAD       (:id CONTEXT-ID :shown BOOLEAN :keyboard BOOLEAN) | nil
-CONTEXT   (:id :role :ordinal :name :policy :visited :tree :floating)
+CONTEXT   (:id :role :ordinal :name :policy :visited :floats-shown :tree :floating)
 WINDOW    (:identifier :id :box :attributes :fullscreen-requested :maximize-requested)
 tree      (:container ID (PACKAGE-NAME SYMBOL-NAME) PARAMS (CHILD ...))
 CHILD     (WEIGHT MARKS WIDTH ITEM)      WIDTH: ratio | integer | nil
@@ -106,14 +107,15 @@ note. A leaf whose window has no facts is written `:gone`, and a floating or
 focus entry whose window has no facts is left out, without a note. The
 encoder neither prunes nor normalises.
 
-**Format.** `+restart-state-format+` is 5. Every change to a saved shape
+**Format.** `+restart-state-format+` is 6. Every change to a saved shape
 bumps it (DEC-194). A file of another format is reported, with both
 numbers, and orrery starts fresh. No migration exists. If a change is ever
 worth carrying across, it is written as a pure function from format N to
 N+1. History: 1 at SL-017; 2 when params became one entry per rule and
 `:first-in-focused` joined the policies (REV-024, DEC-206); 3 when a context
 gained its role (DEC-262); 4 when the body gained `:pad` (DEC-290); 5 when
-every tree child gained its width (DEC-306). A width above 2 is valid, since
+every tree child gained its width (DEC-306); 6 when a context gained
+`:floats-shown` (SL-035, DEC-317). A width above 2 is valid, since
 only its display is capped (SPEC-002). A floating entry has no width. The
 role is the only field a saved context may leave out; it reads as `:sequence`.
 
@@ -175,7 +177,9 @@ in the file (contexts, containers and windows share one id space); a
 window identifier twice in the windows or twice in one context; a tree or
 floating leaf with no window facts; a float with no box; no context; two
 sequence contexts with one ordinal; two contexts with one name; a `:pad` that
-is neither `nil` nor exactly a minted id and two booleans (DEC-291). The
+is neither `nil` nor exactly a minted id and two booleans (DEC-291); a
+`:floats-shown` that is not a boolean, or is false for a `:pad` context, whose
+flag is always true (SPEC-003). The
 `:pad` id is a reference, so it does not count as a second use of its id.
 
 Repaired:
@@ -184,9 +188,11 @@ Repaired:
   into the sequence, the pin and the pads (DEC-262, DEC-285). The pin is
   the first `:pinned` anywhere in the file. A pad is a `:pad` with a
   non-empty name. A second `:pinned`, a nameless pad or an unknown role
-  joins the end of the sequence with a fresh ordinal past the largest. The
+  joins the end of the sequence with a fresh ordinal past the largest. Its
+  floats are shown whatever the file says: it was hidden as an overlay, not
+  as a context. The
   build then makes a blank visited sequence context when none is left, and
-  an empty pin when there is none.
+  an empty pin, its floats shown, when there is none.
   Tiles saved in an overlay are reported and stay hidden (DEC-257).
 - **Windows.** A saved window river no longer has, and a `:gone` leaf, is
   dropped. One line counts the saved windows that did not come back.
@@ -352,7 +358,8 @@ tests use a private runtime directory (ISS-022).
 - Contents and values: DEC-193, DEC-201, DEC-220.
 - Codec and format: DEC-194, DEC-206 (format 2), DEC-262 (format 3, role,
   partition), DEC-290 and DEC-291 (format 4, the pad), DEC-306 (format 5, the
-  width of a tree child), DEC-085 and DEC-090
+  width of a tree child), DEC-317 (format 6, the flag of a context's floats),
+  DEC-085 and DEC-090
   (ids in the file).
 - Restore: DEC-195, DEC-199, DEC-200, DEC-257, DEC-258, DEC-261, DEC-285,
   DEC-295, DEC-296.
@@ -363,7 +370,7 @@ tests use a private runtime directory (ISS-022).
 
 - **Restore writes SPEC-003's state directly.** The install sets
   `wm-contexts` and `wm-overlays` without `add-overlay`, writes the pad
-  slot, flag and summoner without the pad departure rules, and drops every
+  slot, flag and summoner without the departure rules, and drops every
   claim (`src/wm/restore.lisp`, `install-restore`). Each of those slots is
   single-writer in SPEC-003 with the restore as its one exception. The
   install is sound because it runs before any window is adopted or

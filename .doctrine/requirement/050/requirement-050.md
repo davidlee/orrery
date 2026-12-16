@@ -1,4 +1,4 @@
-# REQ-050: A seat whose focus stops being drawn falls back by what is drawn, and every pad operation runs the departure rules
+# REQ-050: A seat whose focus stops being drawn falls back by what is drawn, and every visibility write and pad operation runs the departure rules
 
 ## Statement
 

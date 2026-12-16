@@ -101,3 +101,38 @@ All from F-1.
   QUE-009 (a float's zoom drawn over the tiles ends a tile's drag); IMP-019 has its note already.
 
 At `/close`: IMP-127 and IMP-155 are resolved by this slice.
+
+## Reconciliation Outcome
+
+2026-12-16. Every item of the brief is written or accounted for. The user approved REV-040 and the direct edits ("yes"),
+having been shown what each changes. No requirement's status moved.
+
+### Direct edits applied
+
+- **F-2**, `design.md` § Key tests: `drag-target` reads the cell's stored plan. § Code impact: rows for `chrome.lisp`,
+  `docs/architecture.md` and `docs/session.md`. § Reconcile owes: SPEC-006, the five requirements and DEC-246 added, and the
+  restart-file chore replaced by a line that says it is not owed. Edited by hand; `design materialise` was not run.
+- **F-3**: three selectors, `design-target`. `slice conformance`: 0 undelivered; outside `.doctrine`, the undeclared paths
+  are `QUOTIENT-META.md`, `justfile` and `scripts/time-tests.lisp`, all other sessions'.
+- **F-5**, `commitment-ledger.toml`: C-103 retired for C-280, C-239 for C-281, C-276 withdrawn; C-282 to C-286 added for the
+  new design text; C-268 to C-275 marked satisfied; the fingerprints of sections 3 and 6 stamped again. Every governing
+  quote from the design is in `design.md`.
+- **F-1**, SPEC-005 § The exports, without a revision, as that spec allows: `tier-shown-p` and `reveal-float`. Beyond the
+  brief: `pin-window`, `transfer-window` and `toggle-selection-floating`.
+
+### REVs completed
+
+- REV-040 (`reconcile-sl-035`): done. SPEC-001, SPEC-003, SPEC-004, SPEC-005, SPEC-006, REQ-048, REQ-050, REQ-054, REQ-055
+  and REQ-068 (F-1). It holds each passage before and after. Beyond the brief: REQ-050 criterion 1; SPEC-003's departures
+  list and its statement on reachable windows that are not drawn; "pad" dropped from the departure rules' name in SPEC-004
+  and SPEC-006.
+
+### Records noted
+
+- DEC-246, DEC-284, QUE-009 (F-1). IMP-019 had its note.
+
+### No write needed
+
+- F-4 and F-6: fixed at audit. F-7: tolerated.
+
+Left for `/close`: IMP-127 and IMP-155.

@@ -7,3 +7,5 @@ Folding the drawn fact into the presented one is not cheap. `drag-start-site` (`
 `press-strip` (`src/wm/seat.lisp:129`) guards the same mismatch by a different mechanism and does not read `wm-rendered-cell`: each strip records the cell it was drawn from, and a press is dropped unless that recorded cell is still the presented cell. The research note that listed it as a reader of the drawn fact is corrected.
 
 Under IMP-114 the drawn fact becomes the composed display, and the guard reads as: is what I see what I am about to act on.
+
+Note 2026-12-16 (SL-035 reconcile, RV-222 F-1): the drawn fact is now `wm-rendered-layers`, the `(cell . layer)` pairs the last render drew, compared with `shown-layers`. A comparison of cells alone would miss a tier hidden or shown. The decision stands: the drawn display and the one the coming pass presents are two facts.

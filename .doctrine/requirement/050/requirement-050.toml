@@ -3,7 +3,7 @@ version = 1
 
 id = 50
 slug = "departure-fallback"
-title = "A seat whose focus stops being drawn falls back by what is drawn, and every pad operation runs the departure rules"
+title = "A seat whose focus stops being drawn falls back by what is drawn, and every visibility write and pad operation runs the departure rules"
 status = "pending"
 kind = "functional"
 
@@ -11,12 +11,12 @@ kind = "functional"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "When a seat's focus stops being drawn, the seat falls back to the next window it remembers drawn in its active tier, else returns to the base and takes the first window it remembers drawn there, else clears focus. Every completed pad operation resets each live seat's active-cell pointer when its cell left the shown cells or owns no live window in the seat's committed history, and discards a pending switch whose candidate's cell changed or went (DEC-263, DEC-284)."
+description = "When a seat's focus stops being drawn, the seat falls back to the next window it remembers drawn in its active tier, else returns to the base and takes the first window it remembers drawn there, else clears focus. Every write that shows or hides a tier, and every other completed pad operation, resets each live seat's active-cell pointer when its cell left the shown cells or owns no live window in the seat's committed history, and discards a pending switch whose candidate's cell changed or went (DEC-263, DEC-284)."
 tags = []
 acceptance_criteria = [
-  "Closing, moving, pinning or unpinning the focused window, and hiding or replacing a pad, each leave the primary seat focused on a drawn window or with focus cleared.",
+  "Closing, moving, pinning or unpinning the focused window, showing or hiding a tier, and replacing a pad, each leave the primary seat focused on a drawn window or with focus cleared.",
   "The keyboard follows a window into the base when the base presents it, and never into another overlay.",
-  "After summon, hide, replace, send and a claimed arrival, a seat whose active cell is no longer shown points at the presented cell.",
+  "After a tier is shown or hidden, and after a summon, replace, send and a claimed arrival, a seat whose active cell is no longer shown, or is an overlay that owns no live window in the seat's committed history, points at the presented cell.",
   "The pointer rule reads membership and committed history, not plans; history is kept.",
-  "A pending switch survives a pad operation exactly when its candidate's resolved cell is unchanged.",
+  "A pending switch survives a visibility write or a pad operation exactly when its candidate's resolved cell is unchanged.",
 ]

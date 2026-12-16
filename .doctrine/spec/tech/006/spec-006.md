@@ -319,7 +319,8 @@ Super.
   follows the candidate. When none is left, the switch ends and the mode
   stays up until Super is released.
 
-SPEC-003 § Focus across tiers states when a pad operation discards a switch.
+SPEC-003 § Focus across tiers states when showing or hiding a tier, or a pad
+operation, discards a switch.
 
 ## Pointer drags
 
@@ -372,19 +373,29 @@ writes the float's box, and a swap writes nothing (DEC-120, DEC-122). A move
 or a grow reads the area and style as they are now.
 
 **Liveness.** A drag may act only while its premise holds. Every kind needs
-its cell shown, its window open and the session unlocked. Beyond that:
+its cell shown, that cell to own the window (SPEC-003 § Ownership), the window
+open and the session unlocked. So hiding the window's tier ends its drag, and
+so does showing a higher tier that holds the window (DEC-321). Beyond that:
 
 - A move or a grow needs its window to be still a float of the cell.
 - A resize or a swap needs the tree the drag last wrote, and the floats,
-  area, focus history and style its plan was made with.
+  area and style its plan was made with. It also needs the focus history to
+  name that tree's tiles in the same order. Floats in the history do not
+  count, so hiding the floats leaves a tile's drag running.
 - A swap also needs the camera its plan was made with, and the cell's stored
-  plan to show the same tiles. A resize ignores the camera: widening a strip's
+  plan to show the same tiles, whatever floats it has. A resize ignores the
+  camera: widening a strip's
   column can scroll it, and each step is computed from the grab's plan.
 
 **Ending.** `op_release` ends a drag. A swap first exchanges the two windows,
 if it is still live, the display is as last drawn, and the release is over
-another open tile that no higher tier covers. `settle-drags` runs right
-after `arrange` and ends any drag whose premise broke in that sequence.
+another open tile that no higher tier covers. The tile is read in the cell's
+stored plan, the one last drawn, and not in the grab's: where the rings of two
+tiles overlap the focused one wins, and the focus may have moved since.
+`settle-drags` runs right
+after `arrange` and ends any drag whose premise broke in that sequence. It
+also ends a resize or a swap while a fullscreen or maximised float is drawn
+over the tiles, where no drag could start (QUE-009).
 Either way, `op_end` is sent and the slot is `:ending` until the next
 sequence begins, so a new drag cannot replace an `op_end` that river has
 yet to apply. A removed seat's drag is dropped with no `op_end`, as there
@@ -433,7 +444,7 @@ differ, this spec follows the note and the code.
 - Focus: DEC-008, DEC-095, DEC-104, DEC-106, DEC-115, DEC-129, DEC-132.
 - The switcher: DEC-058, DEC-155, DEC-264.
 - Drags: DEC-120, DEC-122 to DEC-124, DEC-126 to DEC-128, DEC-130, DEC-131,
-  DEC-133, DEC-134, DEC-323.
+  DEC-133, DEC-134, DEC-321, DEC-323.
 
 Scope decisions by the user, 2026-12-15: SPEC-003 owns the focus rules that
 depend on the display. Pointer drags belong here. The selection belongs to

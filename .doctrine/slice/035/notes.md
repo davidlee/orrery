@@ -652,7 +652,7 @@ One line per decision: phase, what, why, tier (decided / deferred / escalated).
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · audited · the commit that carries this
+fresh-as-of: 2026-12-16 · reconciled · the commit that carries this
 
 ### Produced
 - SL-035 — design drafted and repaired four times; ordered after SL-034.
@@ -666,7 +666,8 @@ fresh-as-of: 2026-12-16 · audited · the commit that carries this
 - RV-217 — PHASE-04's review, six findings, concluded.
 - RV-218 — PHASE-05's review, ten findings, concluded.
 - RV-219 — PHASE-06's review, five findings, concluded.
-- RV-222 — the audit, seven findings, concluded.
+- RV-222 — the audit, seven findings, concluded; its Reconciliation Outcome is written.
+- REV-040 — the specs and requirements brought up to the code, done.
 - IMP-172, IMP-174 — two gaps in a window switch, left for later.
 - RV-209, RV-210 — the plan reviews, 20 findings, all verified.
 - IMP-155 — started; this slice completes it. IMP-019 — gained a third trigger.
@@ -679,4 +680,4 @@ fresh-as-of: 2026-12-16 · audited · the commit that carries this
 ### Open
 - CHR-042 — closed, obsolete: the user restarted without it and rebuilt the layout by hand. The script is untried on a live file.
 - RV-218 F-1 — ruled: left as it is; IMP-174.
-- VH-1, EX-3, EX-4: done, 2026-12-16. Next: `/reconcile`, from RV-222's brief.
+- VH-1, EX-3, EX-4: done, 2026-12-16. Next: `/close`; it resolves IMP-127 and IMP-155.

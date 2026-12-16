@@ -91,14 +91,15 @@ The curated list, by group, as `src/packages.lisp` has it.
 | The cell | `presented-cell` `showing-cell` `cell-tree` `cell-plan` `edit-tree` `*rules*` `*new-window-policy*` |
 | Tree edits | `container` `child` `tree-windows` `tree-set-rule` `tree-set-param` |
 | WM state, read-only | `wm-windows` `wm-area` `window-width` `window-height` |
-| Contexts, pads, claims | `current-context` `find-context` `context-new-window-policy` `pinned-context` `ensure-pad` `summon-pad` `pad-shown-p` `shown-pad` `add-window-claim` `window-claim-pending-p` `remove-window-claim` |
+| Contexts, pads, claims | `current-context` `find-context` `context-new-window-policy` `pinned-context` `ensure-pad` `summon-pad` `pad-shown-p` `shown-pad` `tier-shown-p` `reveal-float` `add-window-claim` `window-claim-pending-p` `remove-window-claim` |
 
 The commands layer's exports join the facade whole. Beside its commands they
 include the defining forms and defaults `define-pad`, `pad-definition`,
 `define-shell-commands`, `*pads*`, `*default-pad-box*`, `*entry-policy*`,
 `*resize-step*`, `*column-width-presets*`, `*switcher-keymap*`,
 `*passthrough-keymap*` and the mode
-keymaps, and the functions `set-rule` and `set-style`. The commands
+keymaps, and the functions `set-rule`, `set-style`, `pin-window`,
+`transfer-window` and `toggle-selection-floating`. The commands
 themselves are listed by the command table, not here.
 
 **Changing this list.** A name not marked stable may be added, renamed or
@@ -203,7 +204,9 @@ Redefining a command republishes it.
 has a query and a setter as its primitives; a toggle or a cycle, where
 wanted, is composed from them, and a setter over several choices takes the
 value. DEC-282 is the pad case: setters and `pad-shown-p`, with
-`toggle-show-pad` as exported sugar. `toggle-floating`,
+`toggle-show-pad` as exported sugar. The tiers are a second case:
+`tier-shown-p` and its setter, with `toggle-show-tier` as sugar (SPEC-003
+§ Hidden tiers). `toggle-floating`,
 `toggle-floating-in-context`, `toggle-maximized` and `cycle-rule` are
 primitives today; each is a candidate for demotion, case by case (IMP-129 for
 the overlay commands, IMP-130 for the rest). A primitive that reports what it
@@ -290,10 +293,11 @@ User documentation: `docs/session.md` (the init file), `docs/layout.md`
 
 - **Reaches are invisible today.** The user's config files are
   `(in-package #:orrery)`, so a reach past the facade needs no `::` and cannot
-  be seen. The pin and unpin commands there call `move-to-context`,
-  `toggle-floating-in-context` and `current-seat`, which no facade name
-  covers. CHR-030 moves config into its own package and makes each reach
-  visible; IMP-129 and IMP-155 are where the known ones are pushed down.
+  be seen. The `pin` and `unpin` it had were such reaches: they called
+  `move-to-context`, `toggle-floating-in-context` and `current-seat`, which no
+  facade name covers. SL-035 moved both commands into `src` (IMP-155). CHR-030
+  moves config into its own package and makes each reach that is left
+  visible; IMP-129 is where the known ones are pushed down.
 - **No REPL listing of commands.** The command table is listed only through
   the socket's `commands` query. A user at the REPL has to call the socket's
   handler or read the table.

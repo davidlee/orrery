@@ -1,6 +1,7 @@
 schema = "commitment-ledger/1"
 
-# Extracted from the locked design (design run, SL-035, RV-206 concluded), 2026-12-16.
+# Extracted from the locked design (design run, SL-035, RV-206 concluded), 2026-12-16; sections 3 and 6 stamped
+# again at reconcile from design.md, which the locked run does not match there.
 # Quotes are verbatim; change is recorded as a variance, never as an edit.
 
 [[extracted]]
@@ -13,7 +14,7 @@ fingerprint = "57076d1ad502"
 
 [[extracted]]
 section = "sec-3"
-fingerprint = "5d54c7fa30a2"
+fingerprint = "bcee8da5e0d3"
 
 [[extracted]]
 section = "sec-4"
@@ -25,7 +26,7 @@ fingerprint = "d6b61185dfc9"
 
 [[extracted]]
 section = "sec-6"
-fingerprint = "832756663324"
+fingerprint = "27a05502aec0"
 [[commitment]]
 id = "C-001"
 kind = "explicit"
@@ -3130,6 +3131,83 @@ how = "the six fixtures carry the fact"
 verdict = "proportionate"
 note = ""
 
+[[commitment]]
+id = "C-280"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+It hit-tests the tiled layer of the cell's stored plan instead, `(layer-plan plan :tiled)`, the plan last drawn. The grab's plan has the same tiles, since `same-tiles-p` is asked first, but where two tiles' rings overlap the focused one wins, and the focus may have changed since the grab (RV-216 F-3; user, 2026-12-16).'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "hit-tests (layer-plan plan :tiled) of the cell's stored plan"
+verdict = "proportionate"
+note = "RV-216 F-3 changed the plan read; the criterion still names the grab's plan"
+
+[[commitment]]
+id = "C-281"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+`drag-target` reads the plan it is given, the cell's stored one and not the grab's: it answers the tile under a float of that plan, and nothing where a tier above now has a float; its present test that a float of its own plan is no target changes to that'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "drag-target under a float of its plan; nothing where a tier above has a float"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-282"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+| `src/model/chrome.lisp` | `swap-outlines` and `desired-chrome` take the plan being drawn, so the outline and the drop read one plan (RV-216 F-3) |'''
+satisfied_by = []
+how = ""
+verdict = "proportionate"
+note = "the checkpoint's repair, 5b01a157; no criterion"
+
+[[commitment]]
+id = "C-283"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+| `docs/architecture.md`, `docs/session.md` | the table of files; format 6 |'''
+satisfied_by = []
+how = ""
+verdict = "proportionate"
+note = "documentation; no criterion"
+
+[[commitment]]
+id = "C-284"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+SPEC-006: what a drag needs, and when it ends'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "done at reconcile, 2026-12-16 (REV-040)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-285"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+REQ-048, REQ-050, REQ-054, REQ-055 and REQ-068: the same rules, in their criteria'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "done at reconcile, 2026-12-16 (REV-040)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-286"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+DEC-246: a note that the drawn fact is now `wm-rendered-layers`'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "noted at reconcile, 2026-12-16"
+verdict = "proportionate"
+note = ""
+
 [[proof]]
 criterion = "PHASE-01/VT-1"
 proves = ["PHASE-01/EX-3", "PHASE-01/EX-5"]
@@ -3261,3 +3339,102 @@ proves = ["PHASE-06/EX-5"]
 [[proof]]
 criterion = "PHASE-06/VH-1"
 proves = ["PHASE-06/EX-3", "PHASE-06/EX-4"]
+
+[[variance]]
+commitment = "C-103"
+class = "intent"
+change = "a swap's target is read in the cell's stored plan, the one last drawn, and not in the grab's"
+basis = "RV-216 F-3, the user's ruling, 2026-12-16; RV-222 F-5"
+phase = "reconcile"
+retires = true
+successor = "C-280"
+
+[[variance]]
+commitment = "C-239"
+class = "intent"
+change = "the test follows the stored plan, not the grab's"
+basis = "RV-222 F-2; the user's assent, 2026-12-16; design.md edited at reconcile"
+phase = "reconcile"
+retires = true
+successor = "C-281"
+
+[[variance]]
+commitment = "C-276"
+class = "intent"
+change = "the user restarted without moving the file; CHR-042 is obsolete"
+basis = "RV-222 F-2, F-7; the user's assent, 2026-12-16; design.md edited at reconcile"
+phase = "reconcile"
+retires = true
+successor = ""
+
+[[variance]]
+commitment = "C-268"
+class = "realisation"
+change = "satisfied at reconcile: SPEC-003 (REV-040)"
+basis = "RV-222 F-1; the user's assent, 2026-12-16; REV-040"
+phase = "reconcile"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-269"
+class = "realisation"
+change = "satisfied at reconcile: SPEC-004 (REV-040)"
+basis = "RV-222 F-1; the user's assent, 2026-12-16; REV-040"
+phase = "reconcile"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-270"
+class = "realisation"
+change = "satisfied at reconcile: SPEC-003 and SPEC-005 (REV-040); IMP-155 is resolved at close"
+basis = "RV-222 F-1; the user's assent, 2026-12-16; REV-040"
+phase = "reconcile"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-271"
+class = "realisation"
+change = "satisfied at reconcile: SPEC-005's list of exports, edited directly"
+basis = "RV-222 F-1; the user's assent, 2026-12-16; REV-040"
+phase = "reconcile"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-272"
+class = "realisation"
+change = "satisfied at reconcile: SPEC-001 (REV-040)"
+basis = "RV-222 F-1; the user's assent, 2026-12-16; REV-040"
+phase = "reconcile"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-273"
+class = "realisation"
+change = "satisfied at reconcile: IMP-019 had its note already"
+basis = "RV-222 F-1; the user's assent, 2026-12-16; REV-040"
+phase = "reconcile"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-274"
+class = "realisation"
+change = "satisfied at reconcile: the note on QUE-009"
+basis = "RV-222 F-1; the user's assent, 2026-12-16; REV-040"
+phase = "reconcile"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-275"
+class = "realisation"
+change = "satisfied at reconcile: the note on DEC-284"
+basis = "RV-222 F-1; the user's assent, 2026-12-16; REV-040"
+phase = "reconcile"
+retires = false
+successor = ""

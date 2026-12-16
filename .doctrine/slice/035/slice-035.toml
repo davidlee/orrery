@@ -20,7 +20,7 @@ intent = "design-target"
 
 [[selector]]
 selector = "src/model/chrome.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/drag.lisp"
@@ -96,6 +96,14 @@ intent = "design-target"
 
 [[selector]]
 selector = "docs/control-socket.md"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/architecture.md"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/session.md"
 intent = "design-target"
 
 [[relation]]

@@ -314,6 +314,7 @@ The pad's flag stays in the top-level `:pad` key.
 | `src/wm/drag.lisp`, `src/wm/wm.lisp` | the two drag checks; `wm-rendered-layers` in place of `wm-rendered-cells` |
 | `src/model/drag.lisp`, `src/model/plan.lisp` | `drag-live-p`: the history it compares and `:owned`; `drag-target`; `same-tiles-p` |
 | `src/model/display.lisp` | `zoomed-float-drawn-p` |
+| `src/model/chrome.lisp` | `swap-outlines` and `desired-chrome` take the plan being drawn, so the outline and the drop read one plan (RV-216 F-3) |
 | `src/wm/seat.lisp` | the check in `press-chrome` |
 | `src/wm/restore.lisp` | the slot in the snapshot and in `build-saved-context` |
 | `src/model/restart-state.lisp` | format 6: the fact, its check, encoder, comparison, and the demotion rule |
@@ -324,6 +325,7 @@ The pad's flag stays in the top-level `:pad` key.
 | `src/commands/queries.lisp` | the `tiers` query |
 | `src/packages.lisp`, `t/layers.lisp` | from `orrery.model`: `*tier-names*`, `parse-tier-name`, `zoomed-float-drawn-p`, and the `floats-shown-p` readers of `context-facts`, `live-context` and `saved-context`; from `orrery.wm`: `context-floats-shown-p`, `shown-layers`, `tier-shown-p`, `reveal-float`, and `wm-rendered-layers` in place of `wm-rendered-cells`; from `orrery.commands`: the commands, `pin-window`, `transfer-window` and `toggle-selection-floating`, which the facade takes whole; in the curated facade: `tier-shown-p` and `reveal-float` |
 | `docs/contexts.md`, `docs/control-socket.md` | hiding and showing tiers; the query; show and hide of any tier under "What isn't reported" |
+| `docs/architecture.md`, `docs/session.md` | the table of files; format 6 |
 | `t/tier-visibility.lisp` (new), `t/tiers.lisp`, `t/plan.lisp`, `t/drag.lisp`, `t/drag-session.lisp`, `t/commands.lisp`, `t/pads.lisp`, `t/context.lisp`, `t/cell.lisp`, `t/seat.lisp`, `t/restart-state.lisp`, `t/restart-headless.lisp`, `t/events.lisp`, `t/restore.lisp`, `t/saver.lisp`, `t/properties.lisp`, `t/context-headless.lisp`, `t/pads-headless.lisp`, `t/fixtures/**` | the tests below; readers of `wm-rendered-cells`; the context fixtures |
 
 There is no new shipped default variable, so no perturbation row.
@@ -344,7 +346,7 @@ Model, pure:
 - the parser takes the three names and nothing else
 - `drag-live-p`, for a resize and a swap: live when the histories differ only by floats; ended when a tile of the tree enters or leaves the history, first or not, and when a float is added, removed or moved; for every kind, ended when `:owned` lacks the window
 - `same-tiles-p` is not changed by a float
-- `drag-target` answers the tile under a float of the grab plan, and nothing where a tier above now has a float; its present test that a float of its own plan is no target changes to that
+- `drag-target` reads the plan it is given, the cell's stored one and not the grab's: it answers the tile under a float of that plan, and nothing where a tier above now has a float; its present test that a float of its own plan is no target changes to that
 - `zoomed-float-drawn-p`: true for a fullscreen and for a maximised float; false for an ordinary float, for a zoomed tile, and for a float maximised behind a fullscreen tile; true with a tile and a pin both fullscreen
 
 WM, over a WM without river:
@@ -397,5 +399,9 @@ The user checks live: each toggle on a key, a hide during a drag, and an app key
 - IMP-019: the three stand-in commands exist and are to be removed with it (DEC-320)
 - QUE-009: a note that a float's zoom now ends a tile drag
 - DEC-284: a note that its rules now run on every visibility write
-- a chore to move the live restart file from format 5 to 6 before the user reloads, as CHR-041 did
+- SPEC-006: what a drag needs, and when it ends
+- REQ-048, REQ-050, REQ-054, REQ-055 and REQ-068: the same rules, in their criteria
+- DEC-246: a note that the drawn fact is now `wm-rendered-layers`
+
+No chore is owed for the live restart file: the user restarted without moving it, and CHR-042 is closed as obsolete.
 

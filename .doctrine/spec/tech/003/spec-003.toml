@@ -16,6 +16,7 @@ responsibilities = [
   "Derive membership from cells: attach, detach and move windows and containers between contexts, and answer orphans.",
   "State the display: the shown cells, their tiers bottom to top, and which tier owns a window.",
   "Resolve which cell a command or a seat's keyboard acts in, and apply the focus rules that depend on what is drawn: active cell, departures and summon.",
+  "Show and hide each tier above the tiles: the flag a context holds for its floats, the primitives and commands over the three tier names, and pin and unpin.",
   "Provide pads: named overlay contexts, the pad slot and flag, their primitives, define-pad and the four pad commands.",
   "Admit a new window by a one-shot window claim at adoption.",
   "Publish the context sequence to bars as workspaces.",
@@ -27,7 +28,8 @@ responsibilities = [
 # spec (SPEC-006); this spec states the cross-tier focus rules
 # and cites seat.lisp (user, 2026-12-15). src/commands/commands.lisp is cited,
 # not anchored; a command file that belongs to one component is anchored by
-# that component's spec, hence src/commands/pads.lisp (user, 2026-12-15).
+# that component's spec, hence src/commands/pads.lisp (user, 2026-12-15) and
+# src/commands/tiers.lisp.
 # Restart state is SPEC-004's; chrome mechanism is CHR-039's.
 
 [[source]]
@@ -53,4 +55,9 @@ module = "orrery.wm"
 [[source]]
 language = "lisp"
 identifier = "src/commands/pads.lisp"
+module = "orrery.commands"
+
+[[source]]
+language = "lisp"
+identifier = "src/commands/tiers.lisp"
 module = "orrery.commands"

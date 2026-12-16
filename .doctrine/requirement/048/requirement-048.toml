@@ -11,11 +11,11 @@ kind = "functional"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "The display is a stack of cells, bottom to top: the presented cell, the pinned context's cell, then the shown pad's cell while a pad is shown. Each cell gives one tier per layer it draws. The topmost tier that holds a window owns it, by membership and not by plan, and the window is drawn only there (DEC-267, DEC-270, DEC-281)."
+description = "The display is a stack of cells, bottom to top: the presented cell, the pinned context's cell, then the shown pad's cell while a pad is shown. Each cell gives one tier per layer it draws now: a context whose floats are hidden gives no floats tier. The topmost tier that holds a window owns it, by membership and not by plan, and the window is drawn only there (DEC-267, DEC-270, DEC-281, DEC-315)."
 tags = []
 acceptance_criteria = [
   "display-cells answers (presented pinned) with no pad shown and (presented pinned pad) with one shown; a hidden pad's cell is absent and its windows are hidden.",
-  "A sequence context's cell gives a tiles tier then a floats tier; an overlay's cell gives a floats tier only.",
+  "A sequence context's cell gives a tiles tier then a floats tier; an overlay's cell gives a floats tier only; a context whose floats are hidden gives no floats tier, and its cell and stored plan keep its windows.",
   "A window held by two shown cells is drawn once, in the topmost tier that holds it, even when that tier's plan is empty; the lower cell's stored plan keeps its entry.",
   "owned-windows of a cell that is not shown reckons it in the place it would take: a pad's cell in the pad position, any other in the presented position.",
   "showing-cell answers the topmost shown cell holding a window, reading no plan, and NIL when no shown cell holds it.",
