@@ -5,7 +5,7 @@ A working note for the seat that drives this slice to audit. **Not a contract.**
 Durable lessons go to `notes.md`, not here.
 
 Written 2026-12-17 at `06c74a2e`: design locked (revision 86), plan reviewed (RV-223, RV-224), slice `ready`,
-0/11 phases. **Not yet agreed by the user**; see Rulings.
+0/11 phases. Agreed by the user the same day; see Rulings.
 
 | | |
 |---|---|
@@ -370,8 +370,8 @@ of the upgrade and of the live check.
 
 ## Rulings
 
-- None yet. To be agreed: `/super-orchestrator` in the main copy, nine charters, two Codex checkpoints, one Opus review of the
-  cutover script, and a run that goes past PHASE-08 without waiting for the user.
+- Agreed (user, 2026-12-17): `/super-orchestrator`, the main copy, the nine charters, both Codex checkpoints, one Opus review of the
+  cutover script, and a run that goes on past PHASE-08 without waiting for the user.
 
 ## Run log
 
