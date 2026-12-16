@@ -963,7 +963,8 @@ else in the most recently used context of the sequence that does, which becomes
 current (DEC-179) and shows its floats when WINDOW is one. Otherwise, when the
 hidden pins float it, show them and focus it there (DEC-322). A window in no
 context is refused, and so is one only a pad holds: this does not summon the pad,
-which is the user's act. So is a tile of the pinned context, which draws none. Discards a pending switch, as a click does."
+which is the user's act. So is a tile of the pinned context, which draws none.
+Discards a pending switch, as a click does."
   (if (showing-cell window)
       (when-let ((seat (current-seat)))
         (user-focus seat window))

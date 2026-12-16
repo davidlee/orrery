@@ -96,9 +96,9 @@ when every one did. Below protocol 4 this is the restore's one report."
 (defun build-saved-context (wm saved-context resolve-window)
   "The new context SAVED-CONTEXT describes: a new cell of WM's minter holding
 its saved tree and floating list, and its saved id, role, ordinal (none outside
-the sequence), name, policy, visited-p and floats-shown-p. The tree is normalised only when its
-rebuild dropped a window or a rule fell back, and each of the rebuild's notes is
-reported."
+the sequence), name, policy, visited-p and floats-shown-p. The tree is normalised
+only when its rebuild dropped a window or a rule fell back, and each of the
+rebuild's notes is reported."
   (multiple-value-bind (tree notes changed-p)
       (tree-from-saved (saved-context-tree saved-context)
                        #'resolve-rule resolve-window)
