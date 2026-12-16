@@ -51,26 +51,31 @@ is its start plus that delta."
   "DRAG after writing TREE: a new drag whose last tree is TREE."
   (drag-updated drag :last-tree tree))
 
-(defun drag-live-p (drag &key cell tree floating area history style camera
+(defun drag-live-p (drag &key cell owned tree floating area history style camera
                                  locked-p window-closed-p)
   "True when DRAG may still act: CELL is DRAG's cell, the WM is not LOCKED-P and
-its window is neither WINDOW-CLOSED-P nor gone. A move's and a grow's premise is
-their float, whose box they rewrite on every step, so they read FLOATING alone; a
-resize's and a swap's is the plan they were evaluated with: TREE is EQ the tree
-they last wrote, FLOATING, AREA, HISTORY and STYLE equal the plan's, and its
-window is in that tree. A swap needs CAMERA to equal the plan's too, since it
-hit-tests tiles where the user saw them; a resize ignores it, since its own step
-may scroll the camera."
+its window is not WINDOW-CLOSED-P and is in OWNED, the windows the cell owns on
+the display. A move's and a grow's premise is their float, whose box they rewrite
+on every step, so beyond that they read FLOATING alone. A resize's and a swap's
+is the plan they were evaluated with: TREE is EQ the tree they last wrote and
+holds their window; FLOATING, AREA and STYLE equal the plan's; and HISTORY names
+the tiles of TREE in the plan's order, whatever floats are among them. A swap
+needs CAMERA to equal the plan's too, since it hit-tests tiles where the user saw
+them; a resize ignores it, since its own step may scroll the camera."
   (and (not locked-p)
        (not window-closed-p)
        (eq cell (drag-cell drag))
+       (member (drag-window drag) owned :test #'eq)
        (ecase (drag-kind drag)
          ((:move :grow) (and (floating-input-entry floating (drag-window drag)) t))
          ((:resize :swap)
-          (let ((plan (drag-plan drag)))
+          (let ((plan (drag-plan drag))
+                (tiles (tree-windows tree)))
             (and (eq tree (drag-last-tree drag))
-                 (plan-current-p plan (plan-tree plan) floating area history
-                                 style
+                 (equal (owned-only (plan-history plan) tiles)
+                        (owned-only history tiles))
+                 (plan-current-p plan (plan-tree plan) floating area
+                                 (plan-history plan) style
                                  (if (eq :swap (drag-kind drag))
                                      camera
                                      (plan-camera plan)))

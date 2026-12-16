@@ -10,19 +10,16 @@
 
 (defun drag-live-in-p (wm drag)
   "True when DRAG may still act in WM: its cell is one of SHOWN-CELLS, the WM is
-unlocked, its window is open, and its kind's premise holds (DRAG-LIVE-P): a
-move needs its float still in the cell's floating input, while a resize and a
-swap need the cell to hold the tree the drag last wrote, the floating input its
-plan was shown with, and the plan inputs that its plan was evaluated with, the
-cell's camera among them for a swap alone, read by PLAN-INPUTS of the drag's own
-cell and not the presented one. A :swap drag also needs the cell's stored plan to
-give the tiles its plan gave: its outlines and its drop may act only on what the
-user saw."
+unlocked, its window is open and the cell owns it (OWNED-WINDOWS), and its kind's
+premise holds (DRAG-LIVE-P), read with the PLAN-INPUTS of the drag's own cell and
+not the presented one. A :swap drag also needs the cell's stored plan to give the
+tiles its plan gave: its outlines and its drop may act only on what the user saw."
   (let ((cell (drag-cell drag)))
     (and (member cell (shown-cells wm) :test #'eq)
          (multiple-value-bind (area history style camera) (plan-inputs wm cell)
            (and (drag-live-p drag
                              :cell cell
+                             :owned (owned-windows wm cell)
                              :tree (cell-tree cell)
                              :floating (floating-input cell)
                              :area area

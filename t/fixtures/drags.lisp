@@ -49,15 +49,17 @@ the step, and holding the tree its resize gave."
           steps :initial-value drag))
 
 (defun drag-live-under (drag &rest premises)
-  "DRAG-LIVE-P of DRAG under the premises it was made in (its cell, last tree,
-and its plan's floating input, area, history, style and camera, WM unlocked,
-window open) except PREMISES, keywords of DRAG-LIVE-P that replace them. The
-camera is the one DRAG's plan records, NIL for the plans the drag fixtures
-evaluate."
+  "DRAG-LIVE-P of DRAG under the premises it was made in (its cell, that owns its
+plan's windows, its last tree, and its plan's floating input, area, history,
+style and camera, WM unlocked, window open) except PREMISES, keywords of
+DRAG-LIVE-P that replace them. The camera is the one DRAG's plan records, NIL
+for the plans the drag fixtures evaluate."
   (let ((plan (drag-plan drag)))
     (apply #'drag-live-p drag
            (append premises
-                   (list :cell (drag-cell drag) :tree (drag-last-tree drag)
+                   (list :cell (drag-cell drag)
+                         :owned (mapcar #'car (plan-windows plan))
+                         :tree (drag-last-tree drag)
                          :floating (plan-floating plan)
                          :area (plan-area plan) :history (plan-history plan)
                          :style (plan-style plan) :camera (plan-camera plan)

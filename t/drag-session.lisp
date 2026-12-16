@@ -697,6 +697,45 @@ it has no mark to clear: it sets the request flag only."
       (is (equal '(share-h () b a) (proxy-form wm)) "the drop did not swap")
       (is (equal '((:op-end :seat)) (calls-named :op-end sent))))))
 
+;;; What a focus or a zoom among the floats does to a running drag of a tile
+;;; (SL-035, design § A drag ends with its tier).
+
+(defun drag-after (wm command work)
+  "What becomes of the drag WM's first seat starts by COMMAND when WORK, a mailbox
+message, runs in the next sequence: :ENDED, with one op_end sent, or :RUNNING,
+with none; NIL for anything else."
+  (let ((seat (first (wm-seats wm))))
+    (is (drag-p (grabbed wm seat command)) "fixture: ~S started no drag" command)
+    (let ((ends (calls-named :op-end (manage-after-posting wm work))))
+      (cond ((and (equal '((:op-end :seat)) ends) (eq :ending (seat-drag seat)))
+             :ended)
+            ((and (null ends) (drag-p (seat-drag seat)))
+             :running)))))
+
+(defun focuses (wm name)
+  "A mailbox message in which WM's first seat clicks the window NAME of the
+current cell."
+  (lambda () (click-focus (first (wm-seats wm)) (window-in wm name))))
+
+(test focusing-an-ordinary-float-leaves-a-tile-drag-running
+  ;; The same drags with the other tile focused end.
+  (flet ((a-wm () (grab-ready-wm :floating '((f (0 0 1/10 1/10))))))
+    (with-drag-session
+      (dolist (command '(drag-resize drag-under-pointer))
+        (let ((wm (a-wm)))
+          (is (eq :ended (drag-after wm command (focuses wm 'b)))
+              "~S outlived the focus of another tile" command)))
+      (let* ((wm (a-wm))
+             (before (a-width wm)))
+        (is (eq :running (drag-after wm 'drag-resize (focuses wm 'f))))
+        (is (eq (window-in wm 'f) (primary-focus wm)) "fixture: f has no focus")
+        (moved-sent wm (first (wm-seats wm)) '(550 . 300))
+        (is (< before (a-width wm)) "the resize took no further step"))
+      (let ((wm (a-wm)))
+        (is (eq :running (drag-after wm 'drag-under-pointer (focuses wm 'f))))
+        (drop-sent wm (first (wm-seats wm)) *over-b*)
+        (is (equal '(share-h () b a) (proxy-form wm)) "the swap did not drop")))))
+
 ;;; Floats under the pointer (SL-016 PHASE-07, design § The pointer; IMP-109,
 ;;; IMP-111): the float blocks the tile beneath it, a :swap drag over one moves it,
 ;;; and a :resize over one grows it by its own sides. In GRAB-READY-WM the float f

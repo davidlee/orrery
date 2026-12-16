@@ -386,9 +386,10 @@ tile in PLAN."
 
 ;;; Liveness
 
-(defun row-drag-of (kind &key history)
-  "A drag of KIND on a in a row of a and b."
-  (grabbed-drag kind '(share-h () a b) 'a '(100 . 100) :history history))
+(defun row-drag-of (kind &key history floating)
+  "A drag of KIND on a in a row of a and b, with HISTORY and FLOATING."
+  (grabbed-drag kind '(share-h () a b) 'a '(100 . 100)
+                :history history :floating floating))
 
 (test a-drag-is-live-under-the-premises-it-was-made-in
   (is-true (drag-live-under (row-drag-of :resize)))
@@ -447,6 +448,39 @@ tile in PLAN."
             "the history alone resizes the owner of the edge")
         (is-false (drag-live-under drag :history '(c)))
         (is-true (drag-live-under drag :history (list 'a)))))))
+
+(test a-tile-drag-outlives-a-history-that-differs-by-floats
+  ;; f floats; z is in no layer of the cell, as a window no cell holds any more.
+  (dolist (kind '(:resize :swap))
+    (let ((drag (row-drag-of kind :history '(a b) :floating *middle-float*)))
+      (dolist (history '((f a b) (a f b) (a b f) (z a b) (a z b)))
+        (is-true (drag-live-under drag :history history)
+                 "~A ended on history ~S" kind history)))
+    (is-true (drag-live-under (row-drag-of kind :history '(f a z b)
+                                                :floating *middle-float*)
+                              :history '(a b))
+             "~A ended when the windows that are no tiles left its history" kind)))
+
+(test a-drag-ends-when-a-tile-enters-or-leaves-its-history
+  (loop for (grabbed . later) in '(((a b) (b a) (a) (b) (a f) (f b a))
+                                   ((a) (a b) (f a b)))
+        do (dolist (kind '(:resize :swap))
+             (dolist (history later)
+               (is-false (drag-live-under (row-drag-of kind :history grabbed
+                                                            :floating *middle-float*)
+                                          :history history)
+                         "~A from ~S stayed live on ~S" kind grabbed history)))))
+
+(test a-drag-ends-when-its-cell-no-longer-owns-the-window
+  (let* ((plan (drag-plan (row-drag-of :swap :floating *middle-float*)))
+         (windows (mapcar #'car (plan-windows plan))))
+    (loop for (kind window) in '((:resize a) (:swap a) (:move f) (:grow f))
+          for drag = (make-drag :kind kind :cell :cell :window window
+                                :start '(100 . 100) :plan plan)
+          do (is-true (drag-live-under drag :owned (list window))
+                      "~A ended though its window is owned" kind)
+             (is-false (drag-live-under drag :owned (remove window windows))
+                       "~A stayed live though its window is not owned" kind))))
 
 ;;; Updates return new values
 
