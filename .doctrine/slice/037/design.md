@@ -1,0 +1,359 @@
+<!-- doctrine:section sec-1 -->
+## What changes, and where the boundary sits
+
+A scrolling strip is a cell whose root container uses the `run-h` rule. Today, when focus moves to a column that is out of view, the strip jumps to its new place in one step. With this change it slides there over 180 ms. Moving focus again during the slide starts a new slide from where the strip is drawn at that moment. When a slide ends, the strip rests exactly where it would have jumped to, and nothing wakes the compositor any more.
+
+The layout does not learn about time. A cell still stores one plan, the *target plan*, evaluated at the target camera (ADR-004, DEC-218). The new state is a whole number of pixels, the strip's *offset*: how far right of its target the strip is drawn. An offset eases to 0. What is drawn is the *frame plan*: the target plan with its tiles, containers and their bars shifted by the offset, and its floats left alone (DEC-329).
+
+The diagram shows which part owns what, and which way data flows.
+
+```mermaid
+flowchart LR
+  subgraph wmthread["WM thread"]
+    arrange["arrange: evaluate the layout"] --> target["target plan, stored in the cell"]
+    target --> render["render: read the clock once, work out each strip's offset"]
+    render --> record["drawn strips: what the last render drew"]
+    record --> render
+    target --> frame["frame plan: target plan shifted by the offset"]
+    record --> frame
+    frame --> screen["window positions and chrome"]
+    frame --> pointer["hit-testing"]
+  end
+  render -- "full while a strip moves" --> handoff["motion handoff"]
+  handoff --> ticker["ticker thread"]
+  ticker -- "manage_dirty, every 1/60 s" --> river["river"]
+  river -- "manage, then render" --> arrange
+```
+
+The loop through river is the only thing that repeats. Each tick runs the ordinary manage and render path, which costs about 0.3 ms with 8 windows (CHR-043). There is no second drawing path.
+
+| Layer (ADR-003) | What it gains |
+|---|---|
+| L1 model | `animation.lisp`: the motion, the drawn strip and the step between two renders. `plan.lisp`: the frame plan. `builtin-rules.lisp`: two parameter readers. All pure. |
+| L2 wm | The motion clock, the record of drawn strips, the step in `render`, the refusal of tile drags, and the handoff. |
+| L4 session | The ticker thread. |
+
+Out of scope: animating anything but the camera, window sizes, a motion policy in the style (IMP-170), a cadence that follows the display's refresh rate (IMP-169), and the accidental swap of ISS-046.
+
+<!-- doctrine:section sec-2 -->
+## The motion layer
+
+`src/model/animation.lisp` is new and pure. It is loaded after `plan`, whose readers it uses. It is given the time as an *instant*, a real number of milliseconds on a monotonic clock. It never reads a clock and never counts ticks, so a late or merged tick changes how often the strip is drawn and not where it is.
+
+```lisp
+(defstruct motion
+  "An offset easing to 0: FROM pixels at the instant START, over DURATION
+milliseconds, along EASING."
+  from start duration easing)
+
+(defun motion-offset (motion instant)
+  "The whole pixels MOTION is from rest at INSTANT: 0 once its duration is over."
+  (let ((progress (/ (- instant (motion-start motion)) (motion-duration motion))))
+    (if (>= progress 1)
+        0
+        (values (round (* (motion-from motion)
+                          (easing-remaining (motion-easing motion) progress)))))))
+```
+
+`easing-remaining` is the share of the distance still to go at a progress from 0 to 1: `1 - p` for `:linear` and `(1 - p)^3` for `:cubic-out`. Both only ever fall, so once an offset rounds to 0 it stays 0. That gives one test for a live motion: its offset is not 0. At the defaults a 480 pixel scroll is drawn at offsets 480, 202, 60, 8 and 0 after 0, 45, 90, 135 and 170 ms. It ends a little before the 180 ms are over, when less than half a pixel is left. An easing that overshoots would cross 0 in mid-motion and would need a different test, so none is offered.
+
+### The drawn strip
+
+Render keeps one value for each strip it draws:
+
+```lisp
+(defstruct drawn-strip
+  "A strip as a render drew it: the target PLAN, the MOTION still live after that
+render or nil, and the OFFSET it was drawn at, 0 exactly when MOTION is nil."
+  plan motion (offset 0))
+```
+
+One pure function makes the next one:
+
+`strip-after (strip plan instant)` answers the drawn strip that follows `strip` when `plan` is the target at `instant`. `strip` is nil when there is nothing to ease from. The second value is true when the strip should have eased and its settings are invalid.
+
+| Situation | Answer |
+|---|---|
+| `strip` is nil | At rest. |
+| The camera of `plan` equals the camera of the plan last drawn | The same motion, advanced to `instant`; at rest when there is none or it has ended. |
+| The camera changed, and the starting offset is 0 | At rest. Any motion is dropped. |
+| The camera changed, and the settings are invalid | At rest, with the second value true. |
+| The camera changed, and `:duration` is 0 | At rest. |
+| The camera changed otherwise | A new motion from the starting offset, starting at `instant`. |
+
+The second row covers a layout edit during a slide that leaves the target camera alone: the slide goes on over the edited layout. The last row covers a retarget as well as a first scroll. It needs no case of its own, because the starting offset already includes the offset last drawn.
+
+### The starting offset
+
+The *held window* is the first window in the focus history of the new plan that is a tile of both plans (DEC-337). The starting offset is its x in the plan last drawn, plus the offset last drawn, less its x in the new plan. With no such window the offset is 0, so the strip is drawn at rest. Plans hold whole-pixel tiles, so the offset is a whole number.
+
+Holding a window, and not the camera, matters when an edit moves the columns and the camera together. Take half-width columns a, b, e and f in a 960 pixel viewport, with f focused. Closing a moves the camera from 960 to 480, but f stays where it is on screen. Its starting offset is 0, so nothing moves.
+
+### Which plans are strips
+
+`easing-strip-p (plan)` is true when the plan has a tree, the root's rule is root-only (the test `show-camera` uses for a strip), and no zoom in the plan hides the tiles (DEC-340). The zoom test is the existing `zoom-hides-p` asked of the `:tiled` layer. A maximised or fullscreen tile hides them, and so does a fullscreen float. A maximised float does not. The empty plan of a failed evaluation has no tree, so it is no strip.
+
+<!-- doctrine:section sec-3 -->
+## The frame plan
+
+`frame-plan (plan offset)`, in `src/model/plan.lisp`, answers `plan` drawn `offset` pixels right of rest. At offset 0 it answers `plan` itself.
+
+The shift already exists. `moved-plan` moves a plan's tiles, container entries and bars by a camera, and `show-camera` is its only caller. Two changes let it serve both:
+
+1. **It moves the tiled layer only.** A window entry moves when `plan-layer` says its window is tiled, and a bar when its subject is. Containers are always tiled. `show-camera` runs before floats are added, so its result is the same as today. The stored plan does hold floats, and they and their title bars now stay put.
+2. **It composes cameras.** The camera recorded is the plan's own followed by the one applied, through a new function in `camera.lisp`, `camera-then`. A rule plan has no camera, which counts as the origin, so `show-camera` records what it records today. A frame plan records the camera its tiles are seen from (DEC-329).
+
+An offset becomes a camera through a second new function in `camera.lisp`, so the sign convention stays inside the module that owns cameras (DEC-218):
+
+```lisp
+(defun frame-plan (plan offset)
+  (if (zerop offset) plan (moved-plan plan (offset-camera offset))))
+```
+
+`frame-plan` needs no exception for a zoomed tile, because a plan with one is never a strip and so has offset 0.
+
+### One reader of the display
+
+`cell-tiers` (`src/wm/context.lisp`) builds each tier from its cell's stored plan. It will build it from the cell's frame plan:
+
+```lisp
+(defun cell-frame-plan (wm cell)
+  "CELL's target plan as the last render drew it: shifted by its strip's offset."
+  (frame-plan (cell-plan cell) (cell-offset wm cell)))
+```
+
+`cell-offset` is the offset in the cell's drawn strip, or 0 without one. Every reader of `wm-tiers` then gets frame plans, and there is no second tier reader to choose between:
+
+| Reader | What it takes from a tier's plan | Effect of the shift |
+|---|---|---|
+| `render` | positions | wanted: this is what is drawn |
+| `drag-start-site` | hit rects | wanted: what is drawn is what is hit (DEC-332) |
+| `drag-finish` | hit rects of the tiers above the tiles | none: those tiers hold floats |
+| `arrange` | sizes and zooms | none: a shift changes neither |
+| `settle-drags`, `focus-other-layer`, `toggle-pinned-focus` | zooms, window lists, the active leaf | none |
+
+Everything that asks about the layout reads `cell-plan`, `cell-camera` or `fresh-plan`, and stays on the target: `plan-current-p`, the drag comparisons, directional focus, the box of a tile that is floated, and the `tree` query. Nothing stores a frame plan, so a closed window leaves it when it leaves the target plan.
+
+Between `arrange` and the render that follows it, the offset belongs to the plan drawn before. Nothing reads positions from the tiers in that gap: presses are handled before `arrange`, and the drag check after it reads zooms only.
+
+<!-- doctrine:section sec-4 -->
+## Render moves the strip
+
+Render alone starts, advances and ends motions (DEC-338). Before it reads the tiers, it replaces the record of drawn strips:
+
+```lisp
+(defun advance-strips (wm)
+  (let ((instant (motion-instant))
+        (held-still (tile-drag-running-p wm)))
+    (flet ((advanced (cell)
+             (multiple-value-bind (strip invalid-p)
+                 (strip-after (unless held-still (cell-drawn-strip wm cell))
+                              (cell-plan cell) instant)
+               (when invalid-p (warn-of-motion-settings cell))
+               (cons cell strip))))
+      (setf (wm-drawn-strips wm)
+            (loop for (cell . layer) in (shown-layers wm)
+                  when (and (eq :tiled layer) (easing-strip-p (cell-plan cell)))
+                    collect (advanced cell)))))
+  (signal-motion wm))
+```
+
+`wm-drawn-strips` is a new slot of the WM: an association list from cell to drawn strip, written only here. It sits beside `wm-rendered-layers`, the other record of what the last render did. Keeping it out of the cell keeps the cell free of time. Because it is replaced whole, it holds exactly the strips the last render drew, and DEC-340 needs no further code:
+
+| Event | Why the strip is drawn at rest |
+|---|---|
+| Switching to another context, or back | The cell was not drawn by the last render, so it has no entry. |
+| The first render after a start or a restart | The list is empty. Nothing about motion is saved. |
+| The root's rule changes to or from `run-h` | One of the two plans is no strip, so one of the two renders leaves no entry. |
+| A tile is maximised or made fullscreen, or stops being so | The same. |
+| A context is removed during a slide | Its entry goes with the next render. |
+
+The states of one strip, as render sees them:
+
+```mermaid
+stateDiagram-v2
+  state "No entry" as none
+  state "At rest" as rest
+  state "Moving" as moving
+  [*] --> none
+  none --> rest: drawn as a strip
+  rest --> moving: camera changed, offset not 0
+  moving --> moving: tick, or camera changed again
+  moving --> rest: offset reaches 0
+  moving --> rest: tile drag running, or invalid settings
+  rest --> none: hidden, zoomed or another rule
+  moving --> none: hidden, zoomed or another rule
+```
+
+**Drags.** A running tile drag makes render pass nil for the previous strip, so every camera change during the drag is drawn at rest (DEC-334, DEC-339). This is the only place motion asks about drags, and no drag code calls motion. Nothing resumes afterwards: the strip was last drawn at its target. `tile-drag-running-p` is true when any seat holds a running `:resize` or `:swap` drag. When a drag's last step and its release arrive in one manage sequence, the drag is over by the render, so a scroll caused by that step eases.
+
+**The first frame.** The first render of a slide draws the held window where it already was, so movement is seen about a frame later. It costs one extra render and avoids losing the start of a slide: river may hold the render back for up to 100 ms while clients resize.
+
+**The clock.** `motion-instant`, beside `clock-instant` in `src/wm/wm.lisp`, answers milliseconds as an exact rational from `sb-unix:clock-gettime` on `sb-unix:clock-monotonic`. Render reads it once a pass. Tests rebind it. `clock-instant` stays the wall clock for event timestamps.
+
+**What each frame sends.** A shift changes only origins, so chrome surfaces are moved and not redrawn. One case does redraw: while a float has the focus, the rings of unfocused tiles are cut around it, so a ring passing it changes shape. That is rare, since a strip scrolls by focusing a tile, and it draws correctly. An unchanged state publishes nothing to subscribers, so ticks add no events to the stream.
+
+<!-- doctrine:section sec-5 -->
+## The pointer during a slide
+
+A press hits what is drawn, because `drag-start-site` reads frame plans. A tile drag cannot start while its strip moves (DEC-339). The press still focuses the tile under the pointer, which may start the next slide.
+
+The refusal belongs in `site-drag`, the pure function that decides what a request makes of a site. `drag-start-site` must not refuse, since `grab-site` also uses its answer to focus. `site-drag` gains an argument, `moving-p`, and answers nil for a tile when it is true. `grab-site` then does what it already does for a press with nothing to drag: it focuses and starts nothing. `grab-site` passes whether `cell-offset` of the hit cell is not 0.
+
+| Press during a slide | Result |
+|---|---|
+| Swap or resize on a tile | Focuses the tile as drawn. No drag. |
+| Move or resize on a float, or a press on its title | The drag starts and runs. The strip goes on sliding beneath it. |
+| A tab or title in the strip | Focuses, as today. River names the surface that was pressed, and the surface is where it is drawn. |
+
+A press on a partly visible tile of a strip at rest is unchanged. It focuses, the drag starts, and the scroll that follows is drawn at once, because the drag is running by the time of the render. The drag's own plan is a fresh target plan, and the strip stays at rest until the drag ends, so a running tile drag never meets an offset.
+
+`settle-drags` already names the two kinds of tile drag in a literal list. `tile-drag-p`, in `src/model/drag.lisp`, replaces it and serves `tile-drag-running-p` too.
+
+<!-- doctrine:section sec-6 -->
+## The ticker
+
+Something must wake the WM for each frame. The WM holds a handoff, `wm-motion-handoff`: the locked slot that already passes snapshots to the restart-state saver. `signal-motion`, the last step of `advance-strips`, puts `t` in it when a drawn strip has an offset and empties it otherwise. A WM without a ticker, as in unit tests, fills a slot nobody reads.
+
+`src/session/ticker.lisp` holds the thread's loop:
+
+```lisp
+(defun run-ticker (wm)
+  (loop with handoff = (wm-motion-handoff wm)
+        with due = 0
+        while (and (eq :full (handoff-wait handoff))
+                   (send wm (lambda () (send-manage-dirty wm))))
+        do (setf due (next-tick due (motion-instant)))
+        until (handoff-wait-closed handoff (/ (- due (motion-instant)) 1000))))
+```
+
+`handoff-wait` leaves the value in the slot, so it does two jobs. While the slot is empty it is the sleep between slides, with no timeout. While the slot is full it answers at once, and is the check before each request. `handoff-wait-closed` sleeps until the next tick and ends early only for a close.
+
+`next-tick (due now)` is pure and lives in `animation.lisp`. It answers one period, 1/60 s, after `due`. When that has already passed, after a pause between slides or a late wake, it answers one period after `now`. Deadlines are absolute, so the error of one sleep does not add to the next.
+
+```mermaid
+sequenceDiagram
+  participant R as render (WM thread)
+  participant H as handoff
+  participant T as ticker
+  participant V as river
+  Note over T: asleep on an empty slot
+  R->>H: put t (the camera changed)
+  H-->>T: full
+  loop every 1/60 s while full
+    T->>V: manage_dirty, through the gate
+    V->>R: manage, then render
+    R->>H: put t
+  end
+  V->>R: the last render: offset 0
+  R->>H: empty
+  Note over T: asleep again
+```
+
+- **Requests do not pile up.** River merges `manage_dirty` requests into one sequence, so a slow WM gets fewer frames and the same motion.
+- **The first request comes at once.** It goes out as soon as the slot fills and draws the strip almost where it was. That costs one manage and render per slide, and keeps the loop to a single check.
+- **At most one late request.** When the slot empties just after the check, one more manage runs and changes nothing.
+- **No closure is posted** (DEC-341). Render works everything out from the clock.
+
+### Lifecycle
+
+`start` starts the ticker after the WM thread. `run` closes the handoff in its teardown, beside `close-gate`, so the ticker ends however the WM thread ends: a stop, river closing the connection, or an error. If the handoff is closed before the ticker starts, its first wait answers `:closed`. A request already under way holds the gate, and `close-gate` waits for it, so nothing is sent on a freed display. Neither `stop` nor `main` needs to know about the ticker.
+
+A condition in the loop is reported and ends the thread, through the existing `call-guarded`. The strip would then stop wherever it was until something else caused a manage sequence, and the first render after the slide's time had passed would put it at rest. Focus, layout and input do not depend on the ticker.
+
+The saver and the event subscribers each start a thread that reports to the `*error-output*` of whoever started it. The ticker would be a third copy of that, so a small helper in `session.lisp`, `make-reporting-thread (name function)`, takes over the shared part in all three.
+
+The handoff is state shared between threads, and ADR-002 lists all such state. Reconcile adds it there by a revision (DEC-341).
+
+<!-- doctrine:section sec-7 -->
+## Settings
+
+Both settings are parameters of the `run-h` root, beside `:width` and `:margin` (DEC-221, DEC-330, DEC-342).
+
+| Parameter | Values | Default |
+|---|---|---|
+| `:duration` | a real number of milliseconds, 0 or more; 0 turns the slide off | 180 |
+| `:easing` | `:cubic-out` or `:linear` | `:cubic-out` |
+
+`run-duration` and `run-easing`, in `builtin-rules.lisp`, read them as `run-margin` reads its own. `tree-set-param` changes them at the REPL. They are read when a slide starts, so a change applies from the next scroll.
+
+Any other value of either means the strip moves at once, and orrery warns once for that scroll. The warning names the parameter and the value. It cannot repeat for the same scroll, because the next render sees an unchanged camera. A bad value is not reported when it is set, since `tree-set-param` accepts any value for any rule, nor when a camera change leaves the held window in place, since nothing would have moved.
+
+Both values are numbers or keywords, which the restart state already saves. Neither is a shipped variable, so the default-perturbation run (POL-002) gains no row.
+
+<!-- doctrine:section sec-8 -->
+## Code impact and verification
+
+| Path | Change |
+|---|---|
+| `src/model/animation.lisp` (new) | `motion`, `motion-offset`, `easing-remaining`, `drawn-strip`, `strip-after`, `easing-strip-p`, `next-tick` |
+| `src/model/camera.lisp` | `camera-then`, `offset-camera` |
+| `src/model/plan.lisp` | `moved-plan` moves the tiled layer and composes cameras; `frame-plan` |
+| `src/model/builtin-rules.lisp` | `run-duration`, `run-easing`, and the check on their values |
+| `src/model/drag.lisp` | `tile-drag-p` |
+| `src/wm/wm.lisp` | `motion-instant`; slots `drawn-strips` and `motion-handoff`; `advance-strips`, called by `render` |
+| `src/wm/context.lisp` | `cell-offset`, `cell-frame-plan`; `cell-tiers` reads the frame plan |
+| `src/wm/drag.lisp` | `site-drag` takes `moving-p`; `tile-drag-running-p`; `settle-drags` uses `tile-drag-p` |
+| `src/session/ticker.lisp` (new) | `run-ticker`, `start-ticker` |
+| `src/session/session.lisp` | `start` starts the ticker, `run` closes the handoff, `make-reporting-thread` |
+| `src/session/saver.lisp`, `src/session/subscribers.lisp` | use `make-reporting-thread` |
+| `src/packages.lisp`, `orrery.asd` | exports and files |
+| `docs/architecture.md` | the file map, and the ticker among the threads |
+
+`src/wm/cell.lisp` does not change, contrary to the slice's first estimate: motion state belongs to the record of what was drawn.
+
+### Invariants
+
+1. The stored plan and the cell's camera are the same with and without animation.
+2. After a slide, the frame plan is the target plan itself.
+3. The handoff is full exactly when the last render drew a strip at an offset other than 0.
+4. A tile drag runs only over a strip at rest.
+5. No pure function reads a clock.
+
+### Tests
+
+Every motion test states `:duration` and `:easing` itself (STD-001). `with-clock`, the fixture that rebinds `clock-instant`, takes the name of the clock to rebind, so it serves `motion-instant` too (STD-003).
+
+**Pure** (`t/animation.lisp`, `t/plan.lisp`, `t/camera.lisp`, `t/drag.lisp`)
+
+- A linear motion is at its start, half way and 0 at 0, half and all of its duration; a cubic-out one has an eighth left at half time.
+- An instant long after the end gives 0.
+- A focus scroll's first frame draws every column where the render before drew it.
+- A retarget in mid-slide draws the held window where it was last drawn.
+- Opening a window that scrolls the strip eases from the window that had the focus.
+- Closing an off-screen column to the left starts no slide.
+- With no window in common, or an unchanged camera, no slide starts. An edit that leaves the camera alone does not stop a slide.
+- The frame plan at offset 0 is the target plan. At another it moves tiles, containers and their bars, and leaves a float and its title.
+- A plan with a maximised tile, a fullscreen tile or a fullscreen float is no easing strip; one with a maximised float is.
+- `site-drag` refuses a tile while its strip moves, and not a float.
+- `next-tick` keeps its cadence, and starts again after a pause or a late wake.
+
+**On a hand-built WM, with the clock rebound** (`t/motion.lisp`)
+
+- A focus scroll sends changing positions over several renders and ends on the target's. The handoff is full during it and empty after.
+- The stored plan, the camera and the `tree` query answer the same during a slide as after it.
+- Consecutive renders with no manage between them advance the slide.
+- A context switch, a rule change and a tile zoom each draw the strip at rest, from rest and in mid-slide.
+- Each invalid setting draws at rest and warns once over several renders.
+- During a slide, a swap press on a tile focuses the tile as drawn and starts no drag; a press on a float starts one, and the strip goes on sliding.
+- A resize drag that scrolls the strip draws it at rest. A scroll after the drag ends eases.
+
+**Ticker** (`t/ticker.lisp`, real time, no compositor)
+
+- It requests manages while the handoff is full and stops once it is empty.
+- It ends when the handoff is closed, both asleep and between ticks, and when the gate is closed.
+
+**Headless, one test**: on a real river, a focus scroll draws at least one position between start and target, settles on the target, and then no more manage sequences arrive.
+
+**Restart**: the existing round-trip of a strip's parameters also carries `:duration` and `:easing`.
+
+A survey of the suites found no existing test that renders a strip twice around a camera change and then checks positions, so none is expected to need `:duration 0`. That was by reading; the suites decide. The shape of `strip-after` and `frame-plan` was tried against the real model code on 2026-12-16, and gave the numbers quoted above.
+
+### Order of work
+
+SL-035 is in progress and changes `context.lisp`, `packages.lisp` and `orrery.asd`; this slice should start after it lands. It touches `cell-tiers` in one line and does not depend on which tiers are shown. SL-036 changes what a strip lays out. Neither slice needs the other. This slice shifts whatever the strip lays out, and a window that leaves or enters the tiles is a tile of only one of the two plans, so it is never the held window.
+
+### Governance at reconcile
+
+ADR-002 gains the motion handoff by a revision. SPEC-001 gains the ticker and render's step, SPEC-002 and SPEC-003 the distinction between target plan and frame plan, and SPEC-006 the pointer rules. No accepted decision is reopened.
+

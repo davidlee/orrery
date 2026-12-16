@@ -73,6 +73,12 @@ Kept per `quotient help leash`. Tune later briefs from these.
   record governs" surfaced the wider dark region. Anchor liveness and the
   boundary call stayed with me.
 
+- **Pre-drafting surveys (SL-037, 2026-12-16).** Two parallel `judgement` runs,
+  `requests: 30`: existing tests at risk from a planned change, and readers and
+  cost of a planned data shift. 15 and 10 requests, under 60 s each, $0.06 in all.
+  Describing the change that is not written yet, then asking which readers use
+  positions and which only sizes, settled a design choice outright.
+
 ## Traps
 
 - **`research` and `judgement` mount the repo read-only (2026-12-15).** A
