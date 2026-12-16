@@ -235,6 +235,8 @@ from `6f313de4`.
 - **Other writers**: sessions on SL-026, SL-036 and SL-037 hold uncommitted `.doctrine`
   files here, and add more. None had changed `src` or `t` at the start.
 - **Operator inputs**: none needed. No promotion from this line during the run.
+- **Second seat** (2026-12-16): a fresh session, for the checkpoint (RV-216), then charters D and E. Env as above;
+  Codex models listed again, `gpt-6.2-sol` still current for its tier. `src` and `t` unchanged since `524d71b4`.
 
 ## Review passes
 
