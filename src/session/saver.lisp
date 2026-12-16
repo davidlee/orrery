@@ -93,16 +93,14 @@ set changes."
 seconds: the saver. Its reports go to the stream that is *ERROR-OUTPUT* now,
 not to whatever a later caller binds, so a session or a test chooses the
 destination. No condition escapes the thread."
-  (let ((saver (make-saver :path path :session session :delay delay))
-        (error-output *error-output*))
+  (let ((saver (make-saver :path path :session session :delay delay)))
     (setf (saver-thread saver)
-          (sb-thread:make-thread
+          (make-reporting-thread
+           "orrery saver"
            (lambda ()
-             (let ((*error-output* error-output))
-               (handler-case (saver-loop saver)
-                 (serious-condition (condition)
-                   (report-restart-state "the saver stopped: ~A" condition)))))
-           :name "orrery saver"))
+             (handler-case (saver-loop saver)
+               (serious-condition (condition)
+                 (report-restart-state "the saver stopped: ~A" condition))))))
     saver))
 
 (defun stop-saver (saver &key (timeout 2))

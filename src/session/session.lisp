@@ -111,6 +111,19 @@ WM. If a global cannot be bound, release those bound, and the connection."
         (mapc #'release-global bound)
         (wl-display-disconnect display)))))
 
+;;; The threads beside the WM thread: the saver, the event subscribers.
+
+(defun make-reporting-thread (name function)
+  "Start a thread called NAME that calls FUNCTION and reports to the stream that
+is *ERROR-OUTPUT* now: a new thread would see the global value, not its
+starter's. What FUNCTION signals is FUNCTION's to handle."
+  (let ((error-output *error-output*))
+    (sb-thread:make-thread
+     (lambda ()
+       (let ((*error-output* error-output))
+         (funcall function)))
+     :name name)))
+
 ;;; Other threads send to river through the WM's gate. The WM thread closes it
 ;;; when it stops dispatching, before it destroys the proxies and disconnects
 ;;; the display, so no send can use them after they are freed.

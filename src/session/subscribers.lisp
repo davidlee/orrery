@@ -110,17 +110,15 @@ The caller holds the server's lock, so the thread cannot leave the list before i
 is on it. A thread that cannot be started leaves the list as it was. From here
 only the thread closes the stream and the socket. It reports to the stream that is
 *ERROR-OUTPUT* now."
-  (let ((error-output *error-output*))
-    (setf (subscriber-thread subscriber)
-          (sb-thread:make-thread
-           (lambda ()
-             (let ((*error-output* error-output))
-               (unwind-protect
-                    (call-guarded "an event stream"
-                                  (lambda () (write-changes subscriber)))
-                 (release-subscriber subscriber))))
-           :name "orrery subscriber"))
-    (push subscriber (control-server-subscribers (subscriber-server subscriber))))
+  (setf (subscriber-thread subscriber)
+        (make-reporting-thread
+         "orrery subscriber"
+         (lambda ()
+           (unwind-protect
+                (call-guarded "an event stream"
+                              (lambda () (write-changes subscriber)))
+             (release-subscriber subscriber)))))
+  (push subscriber (control-server-subscribers (subscriber-server subscriber)))
   subscriber)
 
 ;;; The stop
