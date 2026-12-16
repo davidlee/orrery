@@ -223,3 +223,9 @@ with one sync, or none, fails), and it adds no sequence.
 Trap: `in-wm` returns before its sequence has rendered. A test that reads
 through it and then depends on there being no render must use `in-wm-settled`, or
 read in a sequence it needs anyway.
+
+## Closed (2026-12-16)
+
+The user accepted STD-004 and STD-005 at `default`. Left open elsewhere: the
+other sleeps (IMP-173), the binding's destroy functions (ISS-047), the unit
+suite's time and the audit of tests that could be pure (CHR-027).
