@@ -86,6 +86,23 @@ before sufficiency): DEC-322.
   before moving it.
 - SL-034 takes restart format 5, so this slice takes 6 and is built after it.
 
+## For the design to state (2026-12-16)
+
+From an outside assessment of the inquiry, checked against the code.
+
+- **Departures**: widen the pad-only runner (`with-pad-departures`,
+  `capture-` and `settle-pad-departures`) to every visibility write, and rename
+  it. The preview rule must run when own floats hide; the pointer rule when pins
+  do. Hiding own floats needs no pointer reset: the presented cell stays shown.
+- **`show-tier` for the pad** shows the current pad without a focus request and
+  refuses when there is none, as `(setf pad-shown-p)` does. `show-pad NAME`
+  stays the summon (DEC-282, DEC-283). Put to the user with the sign-off.
+- **One implementation**: the pad tier's predicate and setter are `pad-shown-p`
+  and its SETF, and `hide-pad` goes through `hide-tier`.
+- **Vocabulary**: a `tier` value is one layer of one cell (DEC-270). The commands
+  take a tier's name, `:floats`, `:pinned` or `:pad`. State the mapping once and
+  name the parameter so the two cannot be confused.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>
