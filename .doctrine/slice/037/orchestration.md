@@ -5,7 +5,7 @@ A working note for the seat that drives this slice to audit. **Not a contract.**
 something. Durable lessons go to `notes.md`, not here.
 
 Written 2026-12-16 at `14461330`: design locked (revision 65), plan reviewed, slice `ready`,
-0/6 phases. Proposed, not yet agreed; see Rulings.
+0/6 phases. Agreed by the user the same day; see Rulings.
 
 | | |
 |---|---|
@@ -255,7 +255,8 @@ run; the checkpoint ledger concluded; the autonomy log; what reconcile owes (PHA
 
 ## Rulings
 
-None yet.
+- Agreed (user, 2026-12-16): `/super-orchestrator`, the main copy, the five charters, one Codex checkpoint before the
+  slide is switched on, one Opus review of PHASE-03's threads.
 
 ## Run log
 
