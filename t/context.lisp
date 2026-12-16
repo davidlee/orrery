@@ -2542,6 +2542,15 @@ order: a window as its proxy, a container built of its windows' proxies."
     (is (= (1+ highest) (orrery.wm::context-ordinal new))
         "a context outside the sequence moved the next ordinal")))
 
+(test a-new-context-shows-its-floats
+  (let* ((wm (make-pinned-wm))
+         (context (add-context wm)))
+    (is (context-floats-shown-p context) "an added context hides its floats")
+    (is (context-floats-shown-p (ensure-pad "notes" wm))
+        "a pad hides its floats")
+    (is (context-floats-shown-p (pinned-context wm))
+        "the pinned context hides its floats")))
+
 (test the-contexts-query-has-no-entry-for-the-pinned-context
   (let* ((wm (make-pinned-wm :contexts '((:name "web"))))
          (pinned (pinned-context wm))

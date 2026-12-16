@@ -8,9 +8,9 @@
 
 ;;; Bounds and the format number
 
-(defconstant +restart-state-format+ 5
-  "The format number a restart-state header carries: 5 since every tree child
-carries its width. Every change to the saved shapes bumps it.")
+(defconstant +restart-state-format+ 6
+  "The format number a restart-state header carries: 6 since every context says
+whether its floats are shown. Every change to the saved shapes bumps it.")
 
 (defconstant +restart-state-max-bytes+ (* 16 1024 1024)
   "The most bytes of text a restart-state file may hold: 16 MiB.")
@@ -29,14 +29,15 @@ and a reader the file's own size."
 (defstruct (context-facts (:copier nil))
   "Facts that mean the same in a snapshot and in a saved state: the context's
 ID, its ROLE (:SEQUENCE, or :PINNED or :PAD outside the sequence), its ORDINAL,
-NAME (a string or nil), new-window POLICY (nil or a NEW-WINDOW-POLICY) and
-VISITED-P."
+NAME (a string or nil), new-window POLICY (nil or a NEW-WINDOW-POLICY),
+VISITED-P and FLOATS-SHOWN-P (whether its floats are shown)."
   (id nil :read-only t)
   (role :sequence :read-only t)
   (ordinal 1 :read-only t)
   (name nil :read-only t)
   (policy nil :read-only t)
-  (visited-p nil :read-only t))
+  (visited-p nil :read-only t)
+  (floats-shown-p t :read-only t))
 
 (defstruct (window-facts (:copier nil))
   "One window's saved facts: river's IDENTIFIER, orrery's ID, its floating BOX
@@ -464,8 +465,8 @@ any other, since an overlay has no place in the sequence; nil when it is."
 A context without a :ROLE, the only field it may leave out, is a :SEQUENCE one."
   (let ((problem
           (fields-problem form
-                          '(:id :role :ordinal :name :policy :visited :tree
-                            :floating)
+                          '(:id :role :ordinal :name :policy :visited
+                            :floats-shown :tree :floating)
                           "context"
                           :optional '(:role))))
     (if problem
@@ -476,6 +477,7 @@ A context without a :ROLE, the only field it may leave out, is a :SEQUENCE one."
                (name (getf form :name))
                (policy (getf form :policy))
                (visited (getf form :visited))
+               (floats-shown (getf form :floats-shown))
                (tree (getf form :tree))
                (floating (getf form :floating)))
           (setf problem
@@ -490,6 +492,10 @@ A context without a :ROLE, the only field it may leave out, is a :SEQUENCE one."
                                policy))
                       ((not (boolean-p visited))
                        "a context's visited flag is not a boolean")
+                      ((not (boolean-p floats-shown))
+                       "a context's floats-shown flag is not a boolean")
+                      ((and (eq role :pad) (not floats-shown))
+                       "a pad is saved with its floats hidden")
                       (t (or (register-id id ids "context")
                              (saved-tree-problem tree ids 1)
                              (floating-problem floating)
@@ -503,6 +509,7 @@ A context without a :ROLE, the only field it may leave out, is a :SEQUENCE one."
                       :name name
                       :policy policy
                       :visited-p visited
+                      :floats-shown-p floats-shown
                       :tree tree
                       :floating floating)
                       nil))))))
@@ -556,8 +563,9 @@ pads notes). PIN is the first context of role :PINNED, wherever it sits in the
 file, or NIL. PADS is every context of role :PAD whose NAME is a non-empty
 string, in file order. A later :PINNED, a :PAD whose name is NIL or empty (a
 pad is found only by its name, so a nameless one could never be reached), or a
-context of any other role joins the end of the sequence with a fresh ordinal;
-NOTES says so for each, naming its id. The genuine sequence contexts keep their
+context of any other role joins the end of the sequence with a fresh ordinal and
+its floats shown, since it was hidden as an overlay and not as a context; NOTES
+says so for each, naming its id. The genuine sequence contexts keep their
 order and come first, then the demoted ones in file order. Does not touch
 CONTEXTS."
   (let ((sequence '())
@@ -597,6 +605,7 @@ CONTEXTS."
                                      :name (saved-context-name context)
                                      :policy (saved-context-policy context)
                                      :visited-p (saved-context-visited-p context)
+                                     :floats-shown-p t
                                      :tree (saved-context-tree context)
                                      :floating (saved-context-floating context))))
               pin
@@ -866,6 +875,7 @@ leaving out entries whose window has no facts."
                   :name (live-context-name context)
                   :policy (live-context-policy context)
                   :visited (live-context-visited-p context)
+                  :floats-shown (live-context-floats-shown-p context)
                   :tree tree
                   :floating (encode-floating (live-context-floating context)
                                              facts))
@@ -1015,14 +1025,16 @@ compares by slot, EQUAL on a structure being EQ."
 
 (defun context-facts-equal-p (left right)
   "True when contexts LEFT and RIGHT, live or saved, share every fact by value:
-id, role, ordinal, name, policy and visited-p, strings compared
+id, role, ordinal, name, policy, visited-p and floats-shown-p, strings compared
 case-sensitively."
   (and (equal (context-facts-id left) (context-facts-id right))
        (eq (context-facts-role left) (context-facts-role right))
        (eql (context-facts-ordinal left) (context-facts-ordinal right))
        (equal (context-facts-name left) (context-facts-name right))
        (eq (context-facts-policy left) (context-facts-policy right))
-       (eql (context-facts-visited-p left) (context-facts-visited-p right))))
+       (eql (context-facts-visited-p left) (context-facts-visited-p right))
+       (eql (context-facts-floats-shown-p left)
+            (context-facts-floats-shown-p right))))
 
 (defun live-context-equal-p (left right)
   "True when live-contexts LEFT and RIGHT have the same facts, and the same tree

@@ -241,6 +241,7 @@ caller-owned memory, shared memory, and statx."))
    #:context-facts #:make-context-facts #:context-facts-p
    #:context-facts-id #:context-facts-role #:context-facts-ordinal
    #:context-facts-name #:context-facts-policy #:context-facts-visited-p
+   #:context-facts-floats-shown-p
    #:window-facts #:make-window-facts #:window-facts-p
    #:window-facts-identifier #:window-facts-id #:window-facts-box
    #:window-facts-attributes #:window-facts-fullscreen-requested-p
@@ -251,7 +252,7 @@ caller-owned memory, shared memory, and statx."))
    #:live-context #:make-live-context #:live-context-p
    #:live-context-id #:live-context-role #:live-context-ordinal
    #:live-context-name
-   #:live-context-policy #:live-context-visited-p
+   #:live-context-policy #:live-context-visited-p #:live-context-floats-shown-p
    #:live-context-tree #:live-context-floating
    #:live-window-facts #:make-live-window-facts #:live-window-facts-p
    #:live-window-facts-title #:live-window-facts-app-id
@@ -261,7 +262,7 @@ caller-owned memory, shared memory, and statx."))
    #:saved-context #:make-saved-context #:saved-context-p
    #:saved-context-id #:saved-context-role #:saved-context-ordinal
    #:saved-context-name
-   #:saved-context-policy #:saved-context-visited-p
+   #:saved-context-policy #:saved-context-visited-p #:saved-context-floats-shown-p
    #:saved-context-tree #:saved-context-floating
    #:restart-datum-p #:param-entry-p
    #:encode-restart-state #:read-restart-header #:decode-restart-state
@@ -312,6 +313,7 @@ mailbox and gate locks."))
    ;; and its names
    #:context #:context-id #:context-name #:context-cell #:context-policy
    #:context-new-window-policy #:context-blank-p #:context-role
+   #:context-floats-shown-p
    #:current-context #:context-sequence #:trailing-context #:context-cells
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
    #:check-pad-name #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad

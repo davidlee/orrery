@@ -31,6 +31,7 @@ container: by default at weight 1 without marks or width."
 window, no floating entries, of role :SEQUENCE."
   (literal-with
    (list :id "k3m9q2x" :role :sequence :ordinal 1 :name nil :policy nil :visited t
+         :floats-shown t
          :tree (list :container "p7w4n8d" '("ORRERY.MODEL" "MASTER-STACK") ()
                      (list (saved-child-literal "a1b2c3d4e5f6")))
          :floating ())
@@ -134,9 +135,12 @@ holding the default window. The root is depth 1."
 
 (defun saved-context-from-literal (literal)
   "The saved-context of the context literal LITERAL."
-  (destructuring-bind (&key id role ordinal name policy visited tree floating) literal
+  (destructuring-bind (&key id role ordinal name policy visited floats-shown
+                         tree floating)
+      literal
     (make-saved-context :id id :role role :ordinal ordinal :name name
-                        :policy policy :visited-p visited :tree tree
+                        :policy policy :visited-p visited
+                        :floats-shown-p floats-shown :tree tree
                         :floating floating)))
 
 (defun saved-contexts-of (&rest literals)
@@ -172,6 +176,7 @@ holding the default window. The root is depth 1."
    :ordinal (saved-context-ordinal context)
    :name (saved-context-name context) :policy (saved-context-policy context)
    :visited (saved-context-visited-p context)
+   :floats-shown (saved-context-floats-shown-p context)
    :tree (saved-context-tree context)
    :floating (saved-context-floating context)))
 
@@ -208,19 +213,20 @@ windows come sorted by identifier, since the design fixes no order for them."
 
 (defun live-context-of (literal position mint)
   "The live-context of the context LITERAL, a plist (:tree :floating :name
-:policy :visited-p :id :role :ordinal), at POSITION. :tree is a tree-of form, or
-a container; its containers get ids from MINT. :floating is a list of (window
-[weight [marks]]). :role is :SEQUENCE unless the literal says otherwise, and
-:ordinal overrides POSITION, as an overlay's saved state says 0. The id
-defaults to ctxa for the first context, ctxb for the second and so on: a valid
-minted id, which c1 would not be."
+:policy :visited-p :floats-shown-p :id :role :ordinal), at POSITION. :tree is a
+tree-of form, or a container; its containers get ids from MINT. :floating is a
+list of (window [weight [marks]]). :role is :SEQUENCE unless the literal says
+otherwise, and :ordinal overrides POSITION, as an overlay's saved state says 0.
+The id defaults to ctxa for the first context, ctxb for the second and so on: a
+valid minted id, which c1 would not be. :floats-shown-p defaults to T."
   (destructuring-bind (&key (tree '(master-stack ())) floating name policy
-                         (visited-p t) (role :sequence) (ordinal position)
+                         (visited-p t) (floats-shown-p t) (role :sequence)
+                         (ordinal position)
                          (id (format nil "ctx~A" (char "abcdefghijk" (1- position)))))
       literal
     (make-live-context
      :id id :role role :ordinal ordinal :name name :policy policy
-     :visited-p visited-p
+     :visited-p visited-p :floats-shown-p floats-shown-p
      :tree (if (container-p tree) (stamp-ids tree mint) (stamped tree mint))
      :floating (loop for entry in floating
                      collect (destructuring-bind (window &optional (weight 1) marks)
@@ -344,7 +350,8 @@ child form is what DETAILED-CHILD-FORM gives."
 share, as a list."
   (list (context-facts-id context) (context-facts-role context)
         (context-facts-ordinal context) (context-facts-name context)
-        (context-facts-policy context) (context-facts-visited-p context)))
+        (context-facts-policy context) (context-facts-visited-p context)
+        (context-facts-floats-shown-p context)))
 
 (defun window-facts-forms (facts-list)
   "FACTS-LIST as window literals, in identifier order."
@@ -355,15 +362,15 @@ share, as a list."
   "A snapshot with every shape the codec keeps: all five built-in rules,
 nesting, ratio and float params, ratio weights, explicit widths on a window
 child and on a container child, marks on tiles and on a float, a named context
-and two unnamed, a policy and visited-p both ways, window facts of each kind,
-and focus in more than one context."
+and two unnamed, a policy, visited-p and floats-shown-p both ways, window facts
+of each kind, and focus in more than one context."
   (snapshot-of
    :contexts
    (list (list :name "mail" :policy :last
                :tree '(master-stack (:ratio 3/5 :scale 0.25d0)
                        (a 2/3 1/4) ((share-v () b (c 1/2)) 3 1/3) d)
                :floating '((f 3/2 (:fullscreen :off))))
-         (list :visited-p nil
+         (list :visited-p nil :floats-shown-p nil
                :tree (container 'overlay :params '(:overlay (:flag t :none nil))
                                 :children (list (child 'e 1 '(:maximized :on))
                                                 (child (container
@@ -381,18 +388,20 @@ and focus in more than one context."
 
 (defun context-with (context &rest overrides)
   "A new live-context like CONTEXT with OVERRIDES (:id :role :ordinal :name
-:policy :visited-p :tree :floating)."
+:policy :visited-p :floats-shown-p :tree :floating)."
   (destructuring-bind (&key (id (live-context-id context))
                          (role (live-context-role context))
                          (ordinal (live-context-ordinal context))
                          (name (live-context-name context))
                          (policy (live-context-policy context))
                          (visited-p (live-context-visited-p context))
+                         (floats-shown-p (live-context-floats-shown-p context))
                          (tree (live-context-tree context))
                          (floating (live-context-floating context)))
       overrides
     (make-live-context :id id :role role :ordinal ordinal :name name
-                       :policy policy :visited-p visited-p :tree tree
+                       :policy policy :visited-p visited-p
+                       :floats-shown-p floats-shown-p :tree tree
                        :floating floating)))
 
 (defun facts-with (facts &rest overrides)
@@ -483,10 +492,11 @@ keyboard."
   "A snapshot with two sequence contexts, a pad context and current pad, a
 floating window, attributes, a keyboard and a run: every part SNAPSHOT-EQUAL
 and SAME-SAVED-STATE-P compare has something to compare. The first context is
-unfocused, so changing or dropping it alters one fact."
+unfocused, so changing or dropping it alters one fact; the second hides its
+floats."
   (snapshot-of
    :contexts '((:name "mail" :policy :last :tree (share-h () a b) :floating (f))
-               (:tree (tabbed () a b c))
+               (:tree (tabbed () a b c) :floats-shown-p nil)
                (:name "term" :role :pad :id "k3m9q2x"))
    :windows '((a :attributes (("role" . "scratch")))
               (f :box (1/4 1/4 1/2 1/2)))
@@ -513,7 +523,8 @@ not EQ to it."
    (list "context name case" (with-first-context base :name "Mail"))
    (list "no context name" (with-first-context base :name nil))
    (list "context policy" (with-first-context base :policy :after-focused))
-   (list "context visited-p" (with-first-context base :visited-p nil))))
+   (list "context visited-p" (with-first-context base :visited-p nil))
+   (list "context floats-shown-p" (with-first-context base :floats-shown-p nil))))
 
 (defun tree-and-floating-changes (base)
   "Each change to BASE that gives a context a new tree or floating list of the

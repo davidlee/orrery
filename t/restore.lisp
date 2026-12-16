@@ -323,6 +323,10 @@ changes just it: an alist of the name and a function of (WM A B)."
            (lambda (wm a b)
              (declare (ignore a b))
              (setf (context-new-window-policy (current-context wm)) :after-focused)))
+     (edit "whether a context's floats are shown"
+           (lambda (wm a b)
+             (declare (ignore a b))
+             (setf (context-floats-shown-p (current-context wm)) nil)))
      (edit "the current context"
            (lambda (wm a b)
              (declare (ignore a b))
@@ -1447,7 +1451,9 @@ fact the row names. Then a complete sequence leaves the :COMPLETE fact."
 
 (test a-snapshot-holds-the-contexts-in-order-by-reference
   (with-saved-wm (wm a b calls)
-    (setf (context-new-window-policy (find-context wm "other")) :after-focused)
+    (setf (context-new-window-policy (find-context wm "other")) :after-focused
+          (context-floats-shown-p (find-context wm "other")) nil
+          (context-floats-shown-p (pinned-context wm)) nil)
     (let* ((snapshot (let ((*new-window-policy* :a-global-policy))
                        (state-snapshot wm)))
            (contexts (snapshot-contexts snapshot))
@@ -1459,6 +1465,8 @@ fact the row names. Then a complete sequence leaves the :COMPLETE fact."
                  (mapcar #'live-context-policy contexts))
           "a context without a policy of its own did not keep NIL")
       (is (equal (list t nil nil nil) (mapcar #'live-context-visited-p contexts)))
+      (is (equal (list t nil t nil)
+                 (mapcar #'live-context-floats-shown-p contexts)))
       (is (equal (mapcar (lambda (context)
                            (or (orrery.wm::context-ordinal context) 0))
                          live)
@@ -1691,6 +1699,24 @@ handles never gets here."
           "the sequence does not follow the saved ordinals")
       (is (equal "cxa" (context-id (current-context wm))))
       (is (null (wm-pending-restore wm))))))
+
+(test a-restore-keeps-hidden-floats-hidden
+  (let ((hidden (context-literal :id "cxa" :ordinal 1 :floats-shown nil
+                                 :tree (container-literal "ka2" '())))
+        (shown (context-literal :id "cxb" :ordinal 2
+                                :tree (container-literal "kb2" '())))
+        (hidden-pin (context-literal :id "cxp" :role :pinned :ordinal 0
+                                     :floats-shown nil
+                                     :tree (container-literal "kp2" '()))))
+    (loop for (description contexts expected)
+            in (list (list "a saved pin" (list hidden shown hidden-pin) '(nil t nil))
+                     (list "no saved pin" (list hidden) '(nil t)))
+          do (is (equal expected
+                        (mapcar #'context-floats-shown-p
+                                (all-contexts
+                                 (restored-wm (saved-state-named contexts '()) '()))))
+                 "~A: a context lost its choice, or a fresh pin hides its floats"
+                 description))))
 
 (test matched-windows-return-to-their-leaves-and-floats-in-every-context
   (let ((saved (saved-state-named

@@ -39,6 +39,7 @@
   (name nil)                    ; nil, or a string no other context has
   (new-window-policy nil)       ; nil: use *new-window-policy* (DEC-097)
   (visited-p nil)               ; true once it has been current; never reset
+  (floats-shown-p t)            ; whether its floats are drawn; a pad's is always true
   (cell nil :read-only t)       ; its one cell (DEC-093)
   (role :sequence :read-only t)) ; :SEQUENCE, or :PINNED or :PAD outside it
 

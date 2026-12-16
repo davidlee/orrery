@@ -359,6 +359,8 @@ no event."
               (with-event-context base "ctxa" :policy :last))
         (list "a context's visited flag"
               (with-event-context base "ctxa" :visited-p nil))
+        (list "a context's floats hidden"
+              (with-event-context base "ctxa" :floats-shown-p nil))
         (list "a float moved"
               (with-event-window base 'f :box (rect 20 30 100 100)))
         (list "a float resized"

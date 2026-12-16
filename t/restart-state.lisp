@@ -220,7 +220,8 @@ OVERRIDES: only the window checks can fail it."
 
 (test a-snapshot-round-trips-through-encode-and-decode
   ;; nested containers, ratio and float params, ratio weights, marks on tiles
-  ;; and floats, a named context and two unnamed, a policy, visited both ways
+  ;; and floats, a named context and two unnamed, a policy, visited and floats shown
+  ;; both ways
   (let ((snapshot
            (snapshot-of
             :contexts
@@ -231,7 +232,7 @@ OVERRIDES: only the window checks can fail it."
                   (list :tree (container 'overlay :params '(:overlay (:flag t :none nil))
                                          :children (list (child 'a 1 '(:maximized :on))
                                                          (child 'e 2)))
-                        :visited-p nil)
+                        :visited-p nil :floats-shown-p nil)
                   (list :tree '(tabbed () a) :policy :after-focused))
             :windows '((f :box (1/4 1/4 1/2 1/2)))
             :focus '((0 . d) (0 . f) (2 . a)))))
@@ -250,7 +251,7 @@ OVERRIDES: only the window checks can fail it."
                             (1 () nil "d")))
                    :floating '((1 (:fullscreen :off) "f")))
                   (context-literal
-                   :id "ctxb" :ordinal 2 :visited nil
+                   :id "ctxb" :ordinal 2 :visited nil :floats-shown nil
                    :tree '(:container "224" ("ORRERY.MODEL" "OVERLAY")
                            (:overlay (:flag t :none nil))
                            ((1 (:maximized :on) nil "a") (2 () nil "e"))))
@@ -267,6 +268,18 @@ OVERRIDES: only the window checks can fail it."
                              '(a b c d e f))
             :focus '(("ctxa" . "d") ("ctxa" . "f") ("ctxc" . "a")))
            (saved-state-form saved))))))
+
+(test a-context-round-trips-with-its-floats-hidden
+  (let ((saved (round-trip
+                (snapshot-of
+                 :contexts '((:floats-shown-p nil)
+                             ()
+                             (:role :pinned :ordinal 0 :floats-shown-p nil))))))
+    (is (saved-state-p saved) "the text did not decode")
+    (when saved
+      (is (equal '(nil t nil)
+                 (mapcar #'saved-context-floats-shown-p
+                         (saved-state-contexts saved)))))))
 
 (test a-child-width-round-trips
   ;; explicit and implicit widths on window and container children, at the root
@@ -439,7 +452,7 @@ and reads them back."
     (is (note-mentions-p "hook" notes) "notes: ~S" notes)))
 
 (test a-file-of-the-previous-format-is-not-the-current-one
-  (with-input-from-string (stream (restart-file-text (body-literal) (header-for :format 4)))
+  (with-input-from-string (stream (restart-file-text (body-literal) (header-for :format 5)))
     (is (not (eql +restart-state-format+ (read-restart-header stream))))))
 
 (defun params-after-round-trip (params)
@@ -609,6 +622,10 @@ decode fails the calling test."
     ("a policy that is no policy" (in-context :policy :middle))
     ("a policy that is a string" (in-context :policy "last"))
     ("a visited flag that is not a boolean" (in-context :visited 1))
+    ("a floats-shown flag that is not a boolean" (in-context :floats-shown 1))
+    ("a context with no floats-shown flag"
+     (body-literal :contexts (list (alexandria:remove-from-plist
+                                    (context-literal) :floats-shown))))
     ("two contexts with one id"
      (body-literal :contexts (list (context-literal)
                                    (other-context :id "k3m9q2x"))))
@@ -1368,6 +1385,15 @@ back as data, as the codec reads it, not scanned for its print."
     ("a role that is a string" (in-context :role "pinned"))
     ("a role that is a number" (in-context :role 7))))
 
+(test a-pad-with-hidden-floats-is-a-problem
+  ;; whether a pad is drawn is the current pad's own flag, so its context never
+  ;; says otherwise
+  (flet ((pad-body (shown)
+           (in-context :role :pad :name "term" :ordinal 0 :floats-shown shown)))
+    (is (saved-state-p (decode-body (pad-body t)))
+        "a pad with its floats shown was refused")
+    (is-problem "a pad with its floats hidden" (pad-body nil))))
+
 (test a-pinned-contexts-ordinal-may-be-zero-but-not-negative
   ;; an overlay has no place in the sequence, so its ordinal need only be
   ;; non-negative: zero is sound (A-PINNED-ROLE-SURVIVES-BEING-WRITTEN-AND-READ)
@@ -1573,6 +1599,23 @@ back as data, as the codec reads it, not scanned for its print."
       (is (note-mentions-p "cx4" notes) "notes: ~S" notes)
       (is (not (note-mentions-p "cp1" notes)) "the named pad was noted: ~S" notes))))
 
+(test a-demoted-overlay-shows-its-floats
+  ;; it was hidden as an overlay, not as a context; the genuine sequence and the
+  ;; pin keep their choice
+  (multiple-value-bind (sequence pin)
+      (partitioned-contexts
+       (loop for (id role shown) in '(("cx1" :sequence nil) ("cx2" :pinned nil)
+                                      ("cx3" :pinned nil) ("cx4" :pad nil)
+                                      ("cx5" :scratch nil) ("cx6" :pinned t))
+             append (saved-contexts-of
+                     (context-literal :id id :role role :floats-shown shown))))
+    (is (equal '(("cx1" nil) ("cx3" t) ("cx4" t) ("cx5" t) ("cx6" t))
+               (mapcar (lambda (context)
+                         (list (saved-context-id context)
+                               (saved-context-floats-shown-p context)))
+                       sequence)))
+    (is-false (saved-context-floats-shown-p pin))))
+
 (test restored-pad-honours-only-a-restored-pad
   (let ((contexts (saved-contexts-of
                    (context-literal :id "cxa" :ordinal 1)
@@ -1592,10 +1635,10 @@ back as data, as the codec reads it, not scanned for its print."
                  (is (null pad) "~A came back as the current pad" description)
                  (is (and note (search id note)) "~A: the note is ~S" description note))))))
 
-(test the-restart-state-format-is-five
-  ;; a format 4 file is reported and discarded, so the first start after the
+(test the-restart-state-format-is-six
+  ;; a format 5 file is reported and discarded, so the first start after the
   ;; change begins fresh: no migration code reads it
-  (is (= 5 +restart-state-format+))
+  (is (= 6 +restart-state-format+))
   (with-input-from-string (stream (encode-snapshot (snapshot-of)))
-    (is (= 5 (nth-value 0 (read-restart-header stream)))
-        "the header the encoder writes is not format 5")))
+    (is (= 6 (nth-value 0 (read-restart-header stream)))
+        "the header the encoder writes is not format 6")))
