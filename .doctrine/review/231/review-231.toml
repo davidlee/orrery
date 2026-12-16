@@ -1,0 +1,247 @@
+id    = 231
+slug  = "reconciliation-review-of-sl-037"
+title = "reconciliation review of SL-037"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The source diff 46dd763e..be45490b and e6601597 against design sections 2 to 6; gate, integration, perturb and verify-vt; slice conformance; the deferred commitments; what RV-225 to RV-230 tolerated; the ADRs, specs, PRDs and 13 decisions for text the slice makes untrue."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-037"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "design.md's listings of motion-offset, warn-of-motion-settings and run-ticker differ from the code"
+detail = """
+Expected: the listings in design sections 2, 4 and 6 are what was built.
+Observed, read in the source: `motion-offset` compares the time passed with the duration before it divides (RV-230 F-1: the shortest duration overflowed and its slide never ended). `warn-of-motion-settings` takes the plan, not the cell. `run-ticker` calls `send-manage-request`, a function `start-ticker`, `request-manage` and `post-to-manage` share. The behaviour the prose describes is the code's in all three.
+"""
+disposition = "design-wrong"
+response = """
+The code is right, for the reasons in the finding. Brief, per-slice: the three listings in design.md sections 2, 4 and 6.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The code is right, for the reasons in the finding. Brief, per-slice: the three listings in design.md sections 2, 4 and 6.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Conformance: six source and test files are in no selector, and t/headless.lisp was never edited"
+detail = """
+Expected: `doctrine slice conformance 37` shows no undeclared source and nothing undelivered.
+Observed: undeclared src/model/display.lisp (`tier-with-plan`, which `compose-display` now uses too), t/arrangement.lisp (the river test), t/fixtures/drags.lisp, t/fixtures/plans.lisp (`slide-params`), t/fixtures/wm.lisp and t/restore.lisp (`closing-item` moved between them; the test of `motion-instant`). Undelivered: t/headless.lisp, where the design expected the river test. Each edit serves the design; none is extra scope. The remaining undeclared paths are `.doctrine` records of this slice and of SL-036, which lie inside the recorded ranges.
+"""
+disposition = "design-wrong"
+response = """
+Brief, per-slice: `slice selector add` for the six files and `selector rm` for t/headless.lisp, mirrored in the table of design.md section 8, where the headless test is to name t/arrangement.lisp. The `.doctrine` paths are records, not source; no selector is owed for them.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Brief, per-slice: `slice selector add` for the six files and `selector rm` for t/headless.lisp, mirrored in the table of design.md section 8, where the headless test is to name t/arrangement.lisp. The `.doctrine` paths are records, not source; no selector is owed for them.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "ADRs and specs still say that the stored plan is what is drawn and hit, and do not know the ticker"
+detail = """
+Expected: accepted governance describes the system as built.
+Observed: ADR-002's closed list of shared state lacks the motion handoff ("Nothing else is shared"). ADR-004 section 6 calls the applier the stored plan's "only production reader" and derives chrome from the stored plan; its section 7 diagram draws stored plan to applier. SPEC-001 (render sequence, startup, failure), SPEC-002 (`run-h` row, frame plan), SPEC-003 (a tier's plan) and SPEC-006 (starting and ending a drag) have the same gap. All but the last sentence of ADR-004 section 6 was foreseen by the design's § Governance at reconcile; this finding carries it to the brief. ADR-003 needs no change: motion arithmetic is in L1, render's step in L2, the ticker in L4, and L2 reaches it through the handoff.
+"""
+disposition = "design-wrong"
+response = """
+Brief, governance: one REV with ADR-002, ADR-004, SPEC-001, SPEC-002, SPEC-003, SPEC-006 and REQ-068; and short notes on DEC-041, DEC-094, DEC-128 and DEC-270, whose text says that the stored plan is drawn or hit. ADR-003 is aligned. Not taken from the sweep: DEC-197, DEC-246 and DEC-256, which record what was so when they were decided, and SPEC-004, whose text on the handoff is about the saver and still true.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Brief, governance: one REV with ADR-002, ADR-004, SPEC-001, SPEC-002, SPEC-003 and SPEC-006. ADR-003 is aligned.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "A sweep by pi of the ADRs, specs and 13 decisions, its surprising claims read again here"
+disposition = "design-wrong"
+response = """
+Brief, governance: one REV with ADR-002, ADR-004, SPEC-001, SPEC-002, SPEC-003, SPEC-006 and REQ-068; and short notes on DEC-041, DEC-094, DEC-128 and DEC-270, whose text says that the stored plan is drawn or hit. ADR-003 is aligned. Not taken from the sweep: DEC-197, DEC-246 and DEC-256, which record what was so when they were decided, and SPEC-004, whose text on the handoff is about the saver and still true.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "PRD-002 lacks the terms the slice introduced, and defines desired chrome by the stored plan"
+detail = """
+Expected: PRD-002 defines the project's terms.
+Observed: no entry for target plan, frame plan, slide, held window or ticker, all used in docs, docstrings and specs-to-be. "Live chrome, desired chrome" says "the chrome items the stored plan asks for"; they come from the frame plan. Not in the design's list for reconcile.
+"""
+disposition = "design-wrong"
+response = """
+Brief, governance: PRD-002 in the same REV, with its "mailbox" entry, which calls the mailbox the only WM state shared between threads (untrue since REV-023), and its "plan" entry. PRD-001's sentence "No drag starts while a zoom is shown" gains the sliding strip.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Brief, governance: PRD-002 in the same REV.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "The sweep found two more places"
+disposition = "design-wrong"
+response = """
+Brief, governance: PRD-002 in the same REV, with its "mailbox" entry, which calls the mailbox the only WM state shared between threads (untrue since REV-023), and its "plan" entry. PRD-001's sentence "No drag starts while a zoom is shown" gains the sliding strip.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "Two comments say that the handoff serves the saver alone"
+detail = """
+Expected: comments name what uses the handoff.
+Observed: the header of src/model/handoff.lisp and the export comment in src/packages.lisp named the saver only; the ticker waits on one too.
+"""
+disposition = "fix-now"
+response = "Fixed in e6601597: comments alone. On that source: gate 20452 of 20452, lint 0; integration exit 0; perturb 'all: pass' (POL-002)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in e6601597: comments alone. On that source: gate 20452 of 20452, lint 0; integration exit 0; perturb 'all: pass' (POL-002)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "A river that stalls for about 5 s in mid-slide ends animation for the session (ISS-049)"
+detail = """
+Expected: the ticker's failure costs no more than it must.
+Observed: a flush onto a full socket buffer signals, so the ticker ends and closes the handoff; scrolls jump until orrery restarts. This is the design's rule for any condition in the loop, met by a cause that passes. Reproduced in PHASE-03's race review with SIGSTOP (RV-227). That the errno is EAGAIN is inferred.
+"""
+disposition = "tolerated"
+response = """
+Accepted for this slice by the user, 2026-12-17: "accept ISS-049 - I haven't experienced it. if it comes up under normal use I'll pick it up." The session goes on, with scrolls that jump. ISS-049 stays open with two ways out.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Accepted for this slice by the user, 2026-12-17: "accept ISS-049 - I haven't experienced it. if it comes up under normal use I'll pick it up." The session goes on, with scrolls that jump. ISS-049 stays open with two ways out.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "RV-230 F-2: an abort of start between the ticker and the WM thread leaves both the ticker and the connection"
+detail = """
+Carried from the checkpoint so that closure sees it. Read again in `start`: `handler-bind` covers errors from `make-wm-thread` only, so a non-error unwind (an interrupt, a thread abort) after `start-ticker` leaves `*wm*` set. Expected by the design: teardown when the WM thread cannot be created, which an error signals.
+"""
+disposition = "tolerated"
+response = """
+As RV-230 F-2 and RV-227 F-8. The window is between two calls, and nothing in orrery aborts the thread that runs `start`. Tearing down on every unwind is worse: an interrupt can leave `make-wm-thread` with the WM thread running, and the connection is then that thread's to release.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+As RV-230 F-2 and RV-227 F-8. The window is between two calls, and nothing in orrery aborts the thread that runs `start`. Tearing down on every unwind is worse: an interrupt can leave `make-wm-thread` with the WM thread running, and the connection is then that thread's to release.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
