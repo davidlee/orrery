@@ -72,6 +72,34 @@ What is left shows better in code than in the text, so phase reviews should prob
 - PHASE-03's start failures can be tested without a compositor, by stubbing the
   display operations (probed by Codex). `t/fixtures/running-wm.lisp` bypasses `start`.
 
+## Implementation run
+
+Seat: `/super-orchestrator`, started 2026-12-16, for charters A to E (PHASE-01 to PHASE-06). Operating sketch:
+`orchestration.md`. Main copy, jj workspace `default`, from `46dd763e`.
+
+- **User rulings** (2026-12-16): the sketch is agreed: five charters; one Codex checkpoint (`gpt-6.2-sol`) before
+  PHASE-05/EX-10; one Opus review of PHASE-03's thread code. Push the user one line when PHASE-04 ends. Never promote;
+  never edit `~/.config/orrery`. If the river test shows that the ticker's requests bring no frames, stop and tell the
+  user. Stop before audit, with PHASE-06 in progress and VH-1 open.
+- **Host gate** (authoritative): `nix develop -c just gate`. Baseline 19422/19422, lint 0 warnings.
+  `nix develop -c just integration`: 186 tests, 1217 checks. Send output to a file and read the exit code.
+- **pi forms** (probed): `implement` writes the tree and `just test` exits 0 there with the host's count, so no
+  sandbox-only test failures. `judgement` is read-only. Both have sbcl, just, rg, jj, doctrine; `implement` also has
+  river, foot, jq, socat, shellcheck, cmp; neither has nix.
+- **pi lint: run it twice.** The sandbox starts every run with an empty fasl cache, so a run's first `just lint` exits 1
+  with 2 or 3 warnings (ISS-040: `context-cell`, `destroy-proxy`) and the second exits 0. Only the second counts. Every
+  `implement` brief says so, or the worker tries to mend them.
+- **Policy caps**: 280k context, 900 s, $1 a run.
+- **Env**: background tasks enabled; `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` unset; session in auto mode. Codex models
+  listed 2026-12-16: `gpt-6.2-sol` is current for its tier.
+- **Other writers**: sessions on SL-026 and SL-036 hold uncommitted `.doctrine` files here. None had changed `src` or
+  `t` at the start.
+- **Operator inputs**: none needed.
+
+## Review passes
+
+## Autonomy log
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-16 · plan reviewed, ready · 4ed35bf9

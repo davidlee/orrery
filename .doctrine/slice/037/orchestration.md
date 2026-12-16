@@ -83,8 +83,9 @@ hours here.
   (`mem.fact.orrery.asdf-mtime-negative-controls`).
 - A `let` of a special that has no `defvar` yet binds it lexically (memory `mem_01a244663f2670819a8f94f25d8801c3`): land the bare slots and
   stubs with the red tests.
-- **pi**: not probed for this sketch; the seat probes at preflight. In SL-035 `implement` ran `just test` and `just lint` with no
-  sandbox-only failure, and `judgement` was read-only. Policy caps then: 60 requests, 280k context, 900 s.
+- **pi**: probed at preflight; results in `notes.md` § Implementation run. `implement` runs `just test` and `just lint`, but
+  each run starts with an empty fasl cache: its first lint fails (ISS-040) and only the second counts. `judgement` is
+  read-only. Policy caps: 280k context, 900 s; 60 requests in SL-035.
 - **Every `implement` brief** names the recipes it may run; forbids `integration`, `perturb`, `style-independence` and
   all VCS commands; asks for an answer by request 40; gives line ranges. Over 3700 lines: `t/plan.lisp`,
   `t/properties.lisp`. Over 1200: `t/rules.lisp`, `t/restart-state.lisp`, `t/drag-session.lisp`, `t/headless.lisp`,
