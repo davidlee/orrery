@@ -62,12 +62,9 @@ hours here.
 - **Before each phase**, `jj diff --stat` (the plan's last EN). Others' uncommitted `.doctrine` files are normal:
   `slice/026/slice-026.toml` is one now. If another session has changed a source file the phase edits, stop and
   escalate. Do not move to a workspace unasked.
-- **SL-035's audit is live in this copy** (RV-222, opened 2026-12-16). As of writing it holds uncommitted edits to
-  `src/commands/commands.lisp` and `src/wm/restore.lisp`. No phase here edits those two, but the gate builds the whole tree,
-  so half-made edits can turn it red, and later repairs can touch `context.lisp`, `drag.lisp` or `packages.lisp`.
-  **Start charter A when that audit has no source left uncommitted**, then run the gate afresh for a baseline. If it opens up again
-  during the run, wait for its commit between phases. The alternative, a jj workspace of its own as SL-034 had, is
-  the user's choice: see Rulings. SL-036 is still in design.
+- **SL-035 is audited** (RV-222, concluded 2026-12-16); its source repairs are committed (`5365b3bf`, two docstrings). Its
+  reconcile and close edit specs and records, not source. SL-036 is still in design. Other sessions' commits that land
+  between phases are fine: run the gate again and go on.
 - **Promotion is the user's, and is safe after any phase** (`plan.md` § Sequencing), since the slide is off by default
   until EX-10. The exception, between PHASE-04 and PHASE-05: a strip whose root sets `:duration` by hand can drop a swap
   on the wrong tile. **Tell the user when PHASE-04 ends** (push notification, one line).
