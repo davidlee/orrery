@@ -404,6 +404,34 @@ on tests gave F-4 to F-6. Codex's first turn was cut off with nothing on the led
   transfer, and the check stays before a pad is made. `pin` writes the flag after the transfer, so its departures are captured
   after the window has left its cell; a pad send captures before. Test a preview of the pinned window across a `pin`.
 
+Repairs (a sub-orchestrator, no pi run and no Claude worker; each change was shorter than its brief). Controls ran in copies of the
+tree outside the repository, so nothing here was broken and restored. All seven mutations of F-2, F-4, F-5 and F-6 passed the 18809
+checks of the tests as they were, and none is equivalent. Each now fails, in one test:
+
+| broken | caught by |
+|---|---|
+| F-2: `drag-finish` asks `cell-plan-current-p` too | `a-drop-in-the-batch-of-a-floats-zoom-acts-on-the-tiles-the-user-saw`; since F-3's repair, the test of the rings too |
+| F-4: `tier-shown-p :pad` answers NIL | `the-pad-tier-is-the-pad-position` |
+| F-5: a new context takes the current one's flag | `a-blank-context-the-sequence-opens-shows-its-floats`, rewritten |
+| F-6 (a): `context-shown-layers` answers `(:tiled)` while hidden | `hiding-the-pins-draws-no-tile-of-their-context` |
+| F-6 (b): `settle-drags` asks about `drawn-tiers` | `a-fullscreen-pin-over-a-fullscreen-tile-ends-a-resize` |
+| F-6 (c): `display-as-rendered-p` compares layers, not cells | `a-swap-drag-released-after-a-summon-pad-…`, another pad shown |
+| F-6 (d): `shown-layers` counts the current pad while hidden | the same test, the pad hidden |
+
+F-3, fixed as the user ruled: `drag-target` and `swap-outlines` take the plan. The drop passes the cell's stored plan, the outline the plan
+being drawn, which is the tiles layer of the same one. Only `replan` in `arrange` stores a plan, and a window's departure empties it, which
+`same-tiles-p` refuses; so while the mailbox drains it is still the one last drawn. `fresh-plan` stays a check.
+
+| broken | caught by |
+|---|---|
+| the target read in the grab's plan, for both | `a-swap-targets-the-tile-last-drawn-in-front-where-two-rings-overlap` and the pure `a-swap-targets-the-focused-of-two-overlapping-tiles-in-the-plan-it-is-given` |
+| the same for the outline alone; for the drop alone | the first of these, in its outline or its drop checks |
+| the drop reads `fresh-plan` | the first, its rows of the release batch |
+| `drag-target` over the whole plan (PHASE-02's and PHASE-03's) | the two pure tests of a float over a tile, and two of `t/tier-visibility.lisp` |
+
+Tests rewritten: the blank context's, and the summon's, which now runs over three displays. The callers of `drag-target` and
+`swap-outlines` in `t/drag.lisp`, `t/chrome.lisp` and `t/drag-headless.lisp` pass a plan; their expectations are unchanged.
+
 ## Autonomy log
 
 One line per decision: phase, what, why, tier (decided / deferred / escalated).
@@ -429,6 +457,9 @@ One line per decision: phase, what, why, tier (decided / deferred / escalated).
 - Checkpoint: RV-215 F-7 becomes IMP-172, against Codex's advice to fix it now: harmless, older than the slice, and no
   outcome in the design. Deferred.
 - Checkpoint: RV-216 F-3 asks for a line of the locked design to change. Escalated.
+- Checkpoint: RV-216 F-3 fixed: a swap's target is read in the stored plan, the one last drawn. Decided by the user (2026-12-16).
+- Checkpoint: F-6 (a) gets a test and not a tolerance: a restart file can put a tile in the pinned context, and restore keeps it. Decided.
+- Checkpoint: the blank-context test no longer closes a context first. That part asserted nothing about the flag; VA-2 covers closing. Decided.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
