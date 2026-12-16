@@ -10,7 +10,7 @@ raiser    = "codex"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
-concluded = false
+concluded = true
 
 [[review.turn]]
 act = "conclude"
@@ -27,12 +27,17 @@ Read reader census across src. cell-layers directly drives cell-tiers and shown-
 Read §4 seams. Extract transfer-window over move-to-context and with-overlay-focus, reuse send-float-first-p and the attachable/lift/transfer logic shared by pad send and pin, preserve outcome distinctions, and keep the new-pad preflight ahead of pad creation. Keep unpin on move-window, with an outer with-overlay-focus spanning transfer plus reveal; invoke reveal-float using destination membership only in the presented context. Split toggle-selection-floating away from the public revealing move-window, and keep carry's reveal after enter-context in focus-in-context. Keep visibility writes out of low-level float and placement operations; pin reveals only :pinned after a non-NIL outcome. The existing pad move path captures departures, but a pin-only transfer does not. Capture before an entire pin operation if preview cancellation is intended to span the move and reveal together; a setter invoked afterward cannot reconstruct the old preview.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "PHASE-01 to PHASE-03 as one diff: Codex (events, readers, rules, the way to PHASE-05; run and read) and two pi threads (events and seats; tests). Six findings, all verified. F-3's repair ran its controls, the gate (18859) and integration (1203)."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-035"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The overlay toggle treats hidden membership as coverage"
 detail = """
@@ -50,6 +55,10 @@ act = "dispose"
 role = "responder"
 disposition = "aligned"
 response = "Section 4 keeps the refusal by name: toggle-selection-floating does what toggle-floating does today, with the same refusals, and PHASE-05/EX-3 and EX-7 name a window another overlay holds too. No visibility test is added: with the pins hidden, the new tile would be covered as soon as they are shown. The docstring's reason (its tier draws WINDOW) is true of a shown overlay only; PHASE-05 corrects it when it extracts the function."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
 
 [[finding]]
 id = "F-2"
