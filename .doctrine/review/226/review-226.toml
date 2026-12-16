@@ -1,0 +1,162 @@
+id    = 226
+slug  = "sl-037-phase-02-a-closed-window-takes-no-press-and-no-drop"
+title = "SL-037 PHASE-02: a closed window takes no press and no drop"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The diff of src and t by one pi judgement run; every clause of EX-1 to EX-4, VT-1 and VT-2 by another; 10 negative controls in a copy of the tree, all caught; each new test seen to fail on the host before the filter; gate and integration on the final source."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-037"
+phase = "PHASE-02"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "No test that a drop goes through a closed float of the drag's own cell, or that the live check keeps such a float"
+detail = "From the oracle and control 06: with the floats of the live check read less the closed ones, every test passed, though a drop in the sequence where a float closes would be refused."
+disposition = "fix-now"
+response = "a-drop-on-a-closed-float-lands-on-the-tile-beneath drops through a pin and through a float of the drag's own cell; control 06 fails there."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "a-drop-on-a-closed-float-lands-on-the-tile-beneath drops through a pin and through a float of the drag's own cell; control 06 fails there."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "OPEN-PLAN said a plan keeps a closed window until the next ARRANGE"
+detail = "From the review: REAP-CLOSED-WINDOWS empties the plan earlier in the sequence."
+disposition = "fix-now"
+response = "The docstring and the test's comment name the reap."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The docstring and the test's comment name the reap."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "The test helper CLOSES repeated CLOSING-ITEM of t/restore.lisp"
+detail = "From the review."
+disposition = "fix-now"
+response = "CLOSING-ITEM moved to t/fixtures/wm.lisp (STD-003), and both files use it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "CLOSING-ITEM moved to t/fixtures/wm.lisp (STD-003), and both files use it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "A press in the sequence where a zoomed window closes still does nothing"
+detail = "From the review: the cell's stored plan still shows the zoom, so DRAG-START-SITE refuses, and the tiles under it are still hidden in the plan."
+disposition = "tolerated"
+response = "As before this phase, and no wrong window is hit. The user saw only the zoomed window there. The design takes closed windows out of the hit test and leaves the rule against drags under a zoom (QUE-009) on the stored plan."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "As before this phase, and no wrong window is hit. The user saw only the zoomed window there. The design takes closed windows out of the hit test and leaves the rule against drags under a zoom (QUE-009) on the stored plan."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "A resize pressed on an edge it shares with a tile that closed in that sequence starts and ends at once"
+detail = "From the review: the container entry in the plan still has the old extent."
+disposition = "tolerated"
+response = "As before this phase: the drag ends in SETTLE-DRAGS of the same sequence and writes nothing (EX-3)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "As before this phase: the drag ends in SETTLE-DRAGS of the same sequence and writes nothing (EX-3)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "OPEN-PLAN could remove one closed window only, and no test would fail"
+detail = "From the review: each test closes one."
+disposition = "tolerated"
+response = "It is one REMOVE-IF-NOT over the plan's windows."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "It is one REMOVE-IF-NOT over the plan's windows."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -133,8 +133,32 @@ Controls, each in a copy of the tree, all caught:
 | a zoomed tile, or any rule, slides | `easing-strip-p-is-true-for-a-strip-without-a-zoomed-tile` |
 | the default is 180 | `run-duration-and-run-easing-read-the-params` |
 
-VA-1, read in the diff: `animation.lisp` reads no clock, does no I/O and names no WM; no file but `camera.lisp` reads or negates a camera's x; no standing
-expectation in `t/plan.lisp`, `t/camera.lisp` or `t/properties.lisp` is edited.
+VA-1, read in the diff: `animation.lisp` reads no clock, does no I/O and names no WM; no file but `camera.lisp` adds or negates a camera's x (the `tree`
+query reports it, as before); no standing expectation in `t/plan.lisp`, `t/camera.lisp` or `t/properties.lisp` is edited.
+
+### PHASE-02 (charter A, 2026-12-16)
+
+Commit `a5e62846`. Gate 19608, lint 0; integration 1217. RV-226: six findings, three fixed, three tolerated.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| red: four presses and drops, the drag that ends at once, `tile-drag-p` | pi `implement` | $0.07 | right first time; shortened by hand; every test seen red on the host before the filter (VA-1) |
+| green | sub-orchestrator | | green at the first run |
+| oracle per clause | pi `judgement` | $0.05 | found that a drop tested a closed pin only |
+| review of the diff | pi `judgement` | $0.10 | a docstring that named the wrong step, a repeated helper, the closed zoomed window (F-4) |
+
+Controls, each in a copy of the tree:
+
+| broken | caught by |
+|---|---|
+| the filter out of `drag-start-site` | `a-press-on-a-closed-tile-focuses-nothing`, `a-press-on-a-closed-float-focuses-the-tile-beneath`, `a-tile-drag-pressed-through-a-closed-float-ends-in-that-sequence` |
+| out of the drop's tiers above | `a-drop-on-a-closed-float-lands-on-the-tile-beneath` |
+| out of the drop's own plan | `a-drop-where-a-closed-tile-overlaps-a-live-one` |
+| the live checks filtered too: the tiles last drawn; the fresh plan | `a-drop-where-a-closed-tile-overlaps-a-live-one` |
+| the live check's floats filtered too | none at first; now `a-drop-on-a-closed-float-lands-on-the-tile-beneath`, with a float of the drag's own cell |
+| the currency check's floats filtered too | `a-press-on-a-closed-float-focuses-the-tile-beneath` |
+| a closed window takes no press but hides what is beneath | the same |
+| `tile-drag-p` true for a swap only; for every kind | `tile-drag-p-is-true-for-a-swap-and-a-resize-only`, and the zoom tests of `settle-drags` |
 
 ## Autonomy log
 
@@ -142,6 +166,11 @@ expectation in `t/plan.lisp`, `t/camera.lisp` or `t/properties.lisp` is edited.
   valid, so PHASE-04's warning can name the param and the value without a second check.
 - PHASE-01, decided: `strip-after` and `easing-strip-p` take a plan of tiles (`layer-plan`) and do not look for floats; their docstrings say so.
 - PHASE-01, decided: an infinite `:duration` passes the check (RV-225 F-5); the design takes any real number.
+- PHASE-02, decided: `tier-with-plan`, in `display.lisp`, makes a tier over another plan, for `compose-display` and `pointer-tiers`.
+- PHASE-02, decided: `drag-finish` no longer asks whether its target is closed; the target comes from a plan without closed windows.
+- PHASE-02, decided: a press in the sequence where a zoomed window closes still does nothing, as before (RV-226 F-4); the design keeps the rule against drags
+  under a zoom on the stored plan.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-16 · plan reviewed, ready · 4ed35bf9

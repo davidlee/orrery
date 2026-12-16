@@ -102,6 +102,12 @@ hours here.
 - **Background tasks** are enabled: a spawn wakes its parent when it ends. Spawn depth is unset.
 - **VCS**: jj. `jj st`, then `jj commit -m … <paths>`, source first and `.doctrine` separately. Never bare `jj commit`,
   `git stash` or `git checkout`. This replaces the skills' `git commit`.
+- **Scripts**, in `.doctrine/state/slice/037/` (gitignored), from charter A: `gate.sh LOG [RECIPE]` runs a host recipe and prints the counts and failures;
+  `waitrun.sh RUNID...` waits for pi runs; `controls.py COPYDIR pN [NN...]` runs the table in `pN_controls.py` in a copy of the tree, so that pi can read
+  the tree meanwhile; `rv.py` writes a whole review ledger; `p1-common.md` holds the rules for pi's tests. Foreground commands move to the background
+  after 120 to 180 s.
+- **Stubs first, by the sub-orchestrator**: with the stubs and exports in place pi edits test files only. Its reds were right first time, three of three.
+- **`record-delta`**: a completed phase records every commit since it began, others' included. Name the range, or `--commit S --force` for a single commit.
 - **New ids**: let the CLI allocate; other sessions create records too.
 
 ## Per-phase loop (inside a charter)
@@ -262,3 +268,6 @@ run; the checkpoint ledger concluded; the autonomy log; what reconcile owes (PHA
 ## Run log
 
 One line per phase: commit, gate, oracle, review, repairs, pi cost.
+
+- PHASE-01: `004a46a0`, `e15a55ee`, `859a2ae6` · gate 19579, integration 1217 · oracle 3 gaps, closed · RV-225, 4 of 9 fixed · 26 controls caught · pi $0.35
+- PHASE-02: `a5e62846` · gate 19608, integration 1217 · oracle 1 gap, closed · RV-226, 3 of 6 fixed · 10 controls caught, one after a new test row · pi $0.22
