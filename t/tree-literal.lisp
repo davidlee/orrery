@@ -5,6 +5,7 @@
 ;;;;   window                             a bare child, weight 1, no width
 ;;;;   (item-form weight)                 a child with a number weight, no width
 ;;;;   (item-form weight width)           a child with a number weight and width
+;;;;   (:minimised item-form)             in place of an item-form: a minimised child
 ;;;;
 ;;;; A list whose second element is a number is a weighted child; any other
 ;;;; list is a container form, whose second element is the current rule's own
@@ -12,7 +13,7 @@
 ;;;; place a flat plist is wrapped; an empty one stores no entry. A child with
 ;;;; an explicit width prints all three elements, weight 1 included.
 ;;;; Example: (master-stack (:ratio 3/5) a (b 2) ((share-v () c d) 1/2)
-;;;;                          (e 1 1/3))
+;;;;                          (e 1 1/3) (:minimised f) ((:minimised g) 2))
 
 (in-package #:orrery/tests)
 
@@ -30,10 +31,11 @@
       form))
 
 (defun child-of (form)
-  (if (weighted-form-p form)
-      (destructuring-bind (item weight &optional width) form
-        (child (item-of item) weight nil width))
-      (child (item-of form))))
+  (destructuring-bind (item &optional (weight 1) width)
+      (if (weighted-form-p form) form (list form))
+    (if (and (consp item) (eq :minimised (first item)))
+        (child (item-of (second item)) weight '(:minimised :on) width)
+        (child (item-of item) weight nil width))))
 
 (defun tree-of (form)
   "Build a tree from the container FORM."
@@ -55,7 +57,8 @@ bare at weight 1 without a width, (ITEM-FORM WEIGHT) without a width, else
         (t (list item-form weight))))
 
 (defun child-form (child)
-  (child-literal (item-form (child-item child))
+  (child-literal (let ((form (item-form (child-item child))))
+                   (if (minimised-p child) (list :minimised form) form))
                  (child-weight child)
                  (child-width child)))
 

@@ -840,10 +840,10 @@ over."
 
 (defun move-to-context (wm seat window destination source)
   "Move WINDOW from SOURCE to DESTINATION carrying its whole occurrence: its
-marks and whether it floats. When DESTINATION already holds WINDOW, only detach
-from SOURCE; that occurrence keeps its own layer and marks. A floating
-occurrence enters DESTINATION's floating list with the source's marks, a tile
-enters its tree through ENTRY-POSITION and takes the source's marks; either
+zoom marks and whether it floats. It lands open (OPENED-CHILD). When DESTINATION
+already holds WINDOW, only detach from SOURCE; that occurrence keeps its own
+layer and marks. A floating occurrence enters DESTINATION's floating list with
+those marks, a tile enters its tree through ENTRY-POSITION and takes them; either
 leaves SOURCE only after the arrival returns. Every check runs before either
 cell changes: an unattachable window and one SOURCE does not hold change
 nothing, each with a refusal, and the same context twice changes nothing before
@@ -883,22 +883,23 @@ settle nothing (DEC-284)."
                            (check-tiles-drawn destination)))
                   nil)
                  (t
-                  ;; DEC-153: the new occurrence carries the source's marks; the
-                  ;; arrival leaves it unmarked.
+                  ;; DEC-153: the new occurrence carries the source's zoom marks;
+                  ;; the arrival leaves it unmarked.
                   (let* ((source-cell (context-cell source))
                          (destination-cell (context-cell destination))
                          (float (floating-entry (cell-floating source-cell)
                                                 window))
-                         (marks (child-marks (or float
-                                                 (tree-child (cell-tree source-cell)
-                                                             window)))))
+                         (arriving (opened-child
+                                    (or float
+                                        (tree-child (cell-tree source-cell)
+                                                    window)))))
                     (cond (float
-                           (add-floating destination-cell (fresh-child float))
+                           (add-floating destination-cell (fresh-child arriving))
                            (window-arrived wm seat window destination))
                           (t
                            (attach-to-context wm seat (list window) destination)
                            (edit-marks destination-cell window
-                                       (constantly marks))))
+                                       (constantly (child-marks arriving)))))
                     (detach-from-context wm (list window) source)
                     :moved)))))
     (when (and pad-op (member result '(:moved :detached)))
@@ -909,9 +910,9 @@ settle nothing (DEC-284)."
   "Move ITEMS, siblings in SOURCE's tree, none its root, with every window in them to DESTINATION. Returns the windows that arrived there.
 
 The arrivals enter DESTINATION's tree together, in their order, through
-TREE-INSERT-RUN, so their marks survive, each at weight 1; a window DESTINATION
-already holds stays where it is. SEAT is the commanding seat, or NIL; only its
-focus history gains the arrivals, and every seat loses its occurrences of the
+TREE-INSERT-RUN, so their zoom marks survive, each at weight 1 and with nothing
+in it minimised (OPENED-CHILD); a window DESTINATION already holds stays where it
+is. SEAT is the commanding seat, or NIL; only its focus history gains the arrivals, and every seat loses its occurrences of the
 moved windows in SOURCE. The destination's tree is stored, and the arrivals
 remembered, before SOURCE's occurrences go, so a pending switch previewing one
 of the moved windows keeps it. Moving to SOURCE itself, an item SOURCE does not
@@ -935,12 +936,13 @@ return NIL, the last with a refusal."
                                     (member window held :test #'eq))
                                   windows))
              ;; the children SOURCE holds for ITEMS, less the windows
-             ;; DESTINATION keeps: an OVERLAY, which NORMALISE keeps whole
+             ;; DESTINATION keeps, opened: an OVERLAY, which NORMALISE keeps whole
              (children (container-children
                         (tree-remove-windows
                          (container 'overlay
                                     :children (mapcar (lambda (item)
-                                                        (tree-child source-tree item))
+                                                        (opened-child
+                                                         (tree-child source-tree item)))
                                                       items))
                          held)))
              (ordered (recent-first arriving

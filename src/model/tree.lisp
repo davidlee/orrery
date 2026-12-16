@@ -65,9 +65,14 @@ entry."
       (documentation 'container-children 'function)
       "The children of CONTAINER: shared with the tree, never to be modified.")
 
-;;; Marks: what the user asked for one occurrence of an item, per zoom
+;;; Marks: what the user asked for one occurrence of an item, per zoom, and
+;;; whether it is minimised
 
 (deftype zoom () '(member :maximized :fullscreen))
+
+(deftype mark-key ()
+  "What a mark may be about: a zoom, or :minimised, which is not one."
+  '(or zoom (eql :minimised)))
 
 (deftype zoom-mark () '(member :on :off))
 
@@ -76,16 +81,16 @@ entry."
 ;; resolved then, not at load).
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defun marks-p (marks)
-    "True when MARKS is a marks plist: a zoom to a zoom mark, each zoom at most
-once. '() is no marks."
-    (let ((zooms '()))
+    "True when MARKS is a marks plist: a mark key to a zoom mark, each key at
+most once. '() is no marks."
+    (let ((keys '()))
       (loop for tail = marks then (cddr tail)
             until (null tail)
             always (and (consp tail) (consp (rest tail))
-                        (typep (first tail) 'zoom)
+                        (typep (first tail) 'mark-key)
                         (typep (second tail) 'zoom-mark)
-                        (not (member (first tail) zooms))
-                        (push (first tail) zooms))))))
+                        (not (member (first tail) keys))
+                        (push (first tail) keys))))))
 
 (deftype marks () '(satisfies marks-p))
 
@@ -99,8 +104,9 @@ once. '() is no marks."
 MARKS, what the user asked of this occurrence of ITEM (see MARKS-P), and WIDTH,
 nil or a positive rational fraction of the padded viewport, the child's explicit
 width as a column of a run-h root; nil follows the root's default. A child
-holding a container has no marks. The weight and width belong to the place in
-the parent, not to the item; the marks belong to the occurrence."
+holding a container has no zooms, but may be minimised. The weight and width
+belong to the place in the parent, not to the item; the marks belong to the
+occurrence."
   (item nil :read-only t)
   (weight 1 :read-only t)
   (marks '() :type marks :read-only t)
@@ -119,18 +125,19 @@ The one place, with CHILD, that names the child's slots."
       child
       (child item weight marks width)))
 
-(defun with-mark (marks zoom mark)
-  "MARKS with ZOOM's mark set to MARK, a zoom-mark, or removed for nil; MARKS
-itself when ZOOM already has that mark."
-  (check-type zoom zoom)
+(defun minimised-p (child)
+  "True when CHILD's occurrence of its item is minimised."
+  (eq :on (getf (child-marks child) :minimised)))
+
+(defun with-mark (marks key mark)
+  "MARKS with the mark of KEY, a mark-key, set to MARK, a zoom-mark, or removed
+for nil; MARKS itself when KEY already has that mark."
+  (check-type key mark-key)
   (check-type mark (or null zoom-mark))
-  (let ((current (getf marks zoom)))
-    (if (eq current mark)
-        marks
-        (let ((others (loop for (key value) on marks by #'cddr
-                            unless (eq key zoom)
-                              append (list key value))))
-          (if mark (list* zoom mark others) others)))))
+  (if (eq mark (getf marks key))
+      marks
+      (let ((others (alexandria:remove-from-plist marks key)))
+        (if mark (list* key mark others) others))))
 
 (defun toggled-marks (marks shown toggle)
   "MARKS after the user's TOGGLE, :fullscreen or :maximized, while the
@@ -153,14 +160,25 @@ The dimension the toggle does not set keeps its mark."
   (find window children :key #'child-item :test #'eq))
 
 (defun reitem (child item)
-  "CHILD holding ITEM, with its weight and width and, unless ITEM is a
-container, its marks; CHILD itself when ITEM is unchanged."
+  "CHILD holding ITEM, with its weight, width and marks, but no zooms when ITEM
+is a container; CHILD itself when ITEM is unchanged."
   (if (eq item (child-item child))
       child
-      (child-with child :item item
-                        :marks (if (container-p item)
-                                   '()
-                                   (child-marks child)))))
+      (child-with child
+                  :item item
+                  :marks (cond ((not (container-p item)) (child-marks child))
+                               ((minimised-p child) '(:minimised :on))))))
+
+(defun opened-child (child)
+  "CHILD with nothing minimised: neither its own occurrence nor, when it holds a
+container, any inside it. Zoom marks stay."
+  (let ((item (child-item child)))
+    (child-with child
+                :item (if (container-p item)
+                          (replace-children item (mapcar #'opened-child
+                                                         (container-children item)))
+                          item)
+                :marks (with-mark (child-marks child) :minimised nil))))
 
 (defun with-item (children child item)
   "CHILDREN with their member CHILD holding ITEM, at CHILD's weight and width."
@@ -262,17 +280,19 @@ nil."
 
 ;;; Queries
 
-(defun tree-windows (tree)
-  "The windows of TREE, depth first, in order. The children still to visit are
-an explicit list, and nothing here recurses: it runs in PUBLISH-STATE, in
+(defun tree-windows (tree &key (unless (constantly nil)))
+  "The windows of TREE, depth first, in order, passing over each child that
+answers true to UNLESS, with all it holds. The children still to visit are an
+explicit list, and nothing here recurses: it runs in PUBLISH-STATE, in
 MANAGE's cleanup, where a second deep recursion after the stack was exhausted
 would be fatal."
   (loop with pending = (container-children tree)
         for child = (pop pending)
         while child
-        if (container-p (child-item child))
-          do (setf pending (append (container-children (child-item child)) pending))
-        else collect (child-item child)))
+        unless (funcall unless child)
+          if (container-p (child-item child))
+            do (setf pending (append (container-children (child-item child)) pending))
+          else collect (child-item child)))
 
 (defun tree-containers (tree)
   "The containers of TREE, root first, depth first, children in order."
@@ -289,6 +309,23 @@ would be fatal."
   "The windows ITEM stands for: itself when it is a window, its tree's when it
 is a container."
   (if (container-p item) (tree-windows item) (list item)))
+
+(defun open-windows (item)
+  "The windows of ITEM, in tree order, that are neither minimised nor inside a
+minimised container within it. ITEM's own mark is on the child that holds it,
+so it does not count."
+  (if (container-p item)
+      (tree-windows item :unless #'minimised-p)
+      (list item)))
+
+(defun suppressed-windows (tree floating)
+  "The windows of TREE and FLOATING that are minimised or lie under a
+minimised container, in tree order then stored order. A hidden window is not
+suppressed for that, and a suppressed one may have its bar in view."
+  (let ((open (open-windows tree)))
+    (append (remove-if (lambda (window) (member window open :test #'eq))
+                       (tree-windows tree))
+            (floating-windows (remove-if-not #'minimised-p floating)))))
 
 (defun strip-focus-window (window subject owned)
   "The window a press on a folded strip, a tab or a title standing for SUBJECT
@@ -923,13 +960,19 @@ itself when the weight is already WEIGHT."
     (tree-update-child tree window
                        (lambda (old) (child-with old :weight weight)))))
 
-(defun tree-set-marks (tree window function)
-  "TREE with the marks of WINDOW's child replaced by FUNCTION of them; TREE
-itself when WINDOW is absent or the marks are unchanged."
-  (tree-update-child tree window
-                     (lambda (old)
-                       (child-with old
-                                   :marks (funcall function (child-marks old))))))
+(defun tree-set-marks (tree item function)
+  "TREE with the marks of the child holding ITEM, a window or a container,
+replaced by FUNCTION of them, and not normalised: only the path to that child is
+rebuilt. TREE itself when ITEM is absent or the root, or the marks are
+unchanged."
+  (check-type item tree-window)
+  (let ((lineage (lineage tree item)))
+    (if (rest lineage)
+        (replant-child lineage
+                       (lambda (old)
+                         (child-with old
+                                     :marks (funcall function (child-marks old)))))
+        tree)))
 
 ;;; Floating: a list of children beside the tree
 
@@ -1029,15 +1072,21 @@ back EQ."
 (defun normalise-child (child)
   "CHILD with its item normalised: nil when the item is an empty container; the
 item's only child, at CHILD's weight and width with the inner child's marks,
-when the item is collapsible. CHILD itself when nothing changed."
+minimised when CHILD is too, when the item is collapsible. CHILD itself when
+nothing changed."
   (let ((item (child-item child)))
     (if (container-p item)
         (let ((item (normalise-container item)))
           (cond ((null (container-children item)) nil)
                 ((collapsible-p item)
-                 (child-with (first (container-children item))
-                             :weight (child-weight child)
-                             :width (child-width child)))
+                 (let ((last (first (container-children item))))
+                   (child-with last
+                               :weight (child-weight child)
+                               :width (child-width child)
+                               :marks (if (minimised-p child)
+                                          (with-mark (child-marks last)
+                                                     :minimised :on)
+                                          (child-marks last)))))
                 (t (reitem child item))))
         child)))
 

@@ -1745,6 +1745,77 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
         (is (equal '(:maximized :on) (window-marks tree b)))
         (is (equal '(:fullscreen :on) (window-marks tree d)))))))
 
+(test a-window-moved-to-another-context-lands-open
+  (let* ((wm (container-move-wm
+              :source-tree '(share-h () (:minimised :a) (:minimised :f) :e)
+              :destination-tree '(share-h () :x)))
+         (source (presented-cell wm))
+         (a (first (registered-windows wm :a)))
+         (f (first (registered-windows wm :f))))
+    (setf (floating-box source f) (apply #'rect *float-box*))
+    (float-window source f)
+    (mark-in-cell source a :fullscreen :on)
+    (mark-in-cell source f :fullscreen :on)
+    (is (equal '(:on) (marks-in-cells wm a :minimised))
+        "fixture: the tile starts minimised")
+    (is (equal '(:on) (marks-in-cells wm f :minimised))
+        "fixture: the float starts minimised")
+    (dolist (window (list a f))
+      (move-to-context wm (current-seat wm) window (destination-context wm)
+                       (current-context wm))
+      (is (equal '(nil) (marks-in-cells wm window :minimised))
+          "a moved window arrived minimised")
+      (is (equal '(:on) (marks-in-cells wm window :fullscreen))
+          "a moved window lost its zoom"))))
+
+(test a-container-moved-to-another-context-opens-what-it-holds
+  ;; a run of a window and a container, so that each kind of item is opened
+  (let* ((wm (container-move-wm
+              :source-tree '(share-h () (:minimised :a)
+                             (:minimised (master-stack (:ratio 3/5) (:minimised :b)
+                                          (share-v () (:minimised :c) :d) :g))
+                             :e)
+              :destination-tree '(share-h () :x))))
+    (destructuring-bind (a c) (registered-windows wm :a :c)
+      (mark-in-cell (presented-cell wm) c :fullscreen :on)
+      (move-items wm (list a (moving-container wm)))
+      (is (equal '(share-h () :x :a
+                   (master-stack (:ratio 3/5) :b (share-v () :c :d) :g))
+                 (cell-proxy-form (destination-cell wm))))
+      (is (equal '(:on) (marks-in-cells wm c :fullscreen)) "the zoom mark is lost"))))
+
+(test attaching-leaves-the-first-occurrence-minimised
+  (let* ((wm (container-move-wm :source-tree '(share-h () (:minimised :a) :e)
+                                :destination-tree '(share-h () :x)))
+         (seat (current-seat wm))
+         (home (current-context wm))
+         (destination (destination-context wm))
+         (a (first (registered-windows wm :a))))
+    (is (equal '(:on) (marks-in-cells wm a :minimised))
+        "fixture: a starts minimised in the first context")
+    (is (attach-to-context wm seat (list a) destination))
+    (is (equal '(:on nil) (marks-in-cells wm a :minimised))
+        "the attach changed the first occurrence or copied its mark")
+    (warnings-from (lambda () (detach-from-context wm (list a) home)))
+    (is (equal '(nil) (marks-in-cells wm a :minimised))
+        "detaching the first changed the second")
+    (is (member a (tree-windows (cell-tree (destination-cell wm))))
+        "the second occurrence disappeared")
+    (is (attach-to-context wm seat (list a) home))
+    (is (equal '(nil nil) (marks-in-cells wm a :minimised))
+        "the re-attached first occurrence is not open")))
+
+(test edit-marks-reaches-a-container
+  (let* ((wm (container-move-wm))
+         (cell (presented-cell wm))
+         (container (moving-container wm)))
+    (edit-marks cell container
+                (lambda (marks) (with-mark marks :minimised :on)))
+    (is-marks '(:minimised :on) (window-marks (cell-tree cell) container))
+    (edit-marks cell container
+                (lambda (marks) (with-mark marks :minimised nil)))
+    (is-marks '() (window-marks (cell-tree cell) container))))
+
 (test the-commanding-seats-history-gains-the-arrivals-at-the-back-recent-first-then-the-never-focused-in-tree-order
   (let* ((wm (container-move-wm :destination-tree '(share-h () :x)
                                 :source-focus '(:d :a :b) :destination-focus '(:x)))

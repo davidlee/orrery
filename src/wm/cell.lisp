@@ -212,7 +212,8 @@ floating box; the caller ensures CELL does not already hold that window
 
 (defun edit-marks (cell window function)
   "Replace the marks of WINDOW's occurrence in CELL by FUNCTION of them, in
-whichever collection holds it. Nothing when CELL does not hold WINDOW."
+whichever collection holds it; WINDOW may be a container of the tree. Nothing
+when CELL does not hold WINDOW."
   (multiple-value-bind (tree floating)
       (with-occurrence-marks (cell-tree cell) (cell-%floating cell)
                              window function)

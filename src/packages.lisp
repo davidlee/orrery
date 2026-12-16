@@ -74,7 +74,8 @@ caller-owned memory, shared memory, and statx."))
    #:container #:container-id #:container-rule #:container-params
    #:container-children
    #:child #:child-item #:child-weight #:child-width #:child-marks #:tree-child
-   #:zoom #:zoom-mark #:marks #:with-mark #:tree-set-marks #:toggled-marks
+   #:zoom #:zoom-mark #:mark-key #:marks #:with-mark #:tree-set-marks
+   #:toggled-marks #:minimised-p #:open-windows #:suppressed-windows
    #:tree-windows #:strip-focus-window #:inside-p #:tree-container-of
    #:find-container #:same-item-p #:item-in-tree #:stamp-ids
    #:policy-position #:new-window-policy #:recent-tile
@@ -201,7 +202,7 @@ caller-owned memory, shared memory, and statx."))
    #:plan-p #:make-container-entry #:container-entry-p #:round-rect
    #:swap-members #:same-members-p #:same-set-p #:params-with
    #:container-p #:child-p #:tree-set-weight #:normalise
-   #:marks-p #:child-with #:reitem #:fresh-child
+   #:marks-p #:child-with #:reitem #:fresh-child #:opened-child
    #:lineage #:replant #:place-child #:move-child
    #:group-children
    #:*minimum-share* #:master-stack-move-edge

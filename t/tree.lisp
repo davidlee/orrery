@@ -1955,27 +1955,41 @@ share-v, which is transparent).")
          (tree-children tree)))
 
 (defun is-marks (expected actual)
-  "Check that ACTUAL is a valid marks plist giving each zoom the mark EXPECTED
+  "Check that ACTUAL is a valid marks plist giving each key the mark EXPECTED
 does, whatever the key order."
   (is (marks-p actual) "~S is not marks" actual)
-  (dolist (zoom '(:fullscreen :maximized))
-    (is (eq (getf expected zoom) (getf actual zoom))
-        "~S: expected ~S, got ~S" zoom expected actual)))
+  (dolist (key '(:fullscreen :maximized :minimised))
+    (is (eq (getf expected key) (getf actual key))
+        "~S: expected ~S, got ~S" key expected actual)))
 
 ;;; the marks type
 
 (test marks-p-accepts-a-plist-of-distinct-zooms-with-zoom-marks
   (dolist (marks '(() (:fullscreen :on) (:maximized :off)
                    (:fullscreen :on :maximized :off)
-                   (:maximized :off :fullscreen :off)))
+                   (:maximized :off :fullscreen :off)
+                   (:minimised :on) (:minimised :off)
+                   (:fullscreen :on :minimised :on)))
     (is-true (marks-p marks) "~S" marks)))
 
 (test marks-p-rejects-anything-else
   (dolist (marks '((:fullscreen) (:fullscreen :nope) (:nope :on)
+                   (:minimised t) (:minimised :on :minimised :on)
                    (:fullscreen :on :fullscreen :off)
                    (:fullscreen :on :maximized) (:fullscreen nil)
                    :on "marks"))
     (is-false (marks-p marks) "~S" marks)))
+
+(test a-mark-key-is-a-zoom-or-minimised-which-is-no-zoom
+  (loop for (key mark-key-p zoom-p) in '((:fullscreen t t) (:maximized t t)
+                                         (:minimised t nil) (:nope nil nil))
+        do (is (eq mark-key-p (typep key 'mark-key)) "~S" key)
+           (is (eq zoom-p (typep key 'zoom)) "~S" key))
+  (let ((marks (with-mark '(:maximized :on) :minimised :on)))
+    (is-marks '(:maximized :on :minimised :on) marks)
+    (is-marks '(:fullscreen :on :maximized :on :minimised :on)
+              (toggled-marks marks :maximized :fullscreen))
+    (is (equal '(:maximized :on) (with-mark marks :minimised nil)))))
 
 ;;; the child's marks slot and child-with
 
@@ -2044,7 +2058,7 @@ does, whatever the key order."
     (is (null (child-width new)))
     (is (equal '(:fullscreen :on) (child-marks new)))))
 
-;;; EX-5: a child holding a container has no marks
+;;; a child holding a container has no zooms
 
 (test reitem-with-a-new-container-carries-no-marks
   (let ((new (reitem (child 'a 2 '(:fullscreen :on)) (container 'share-h))))
@@ -2551,12 +2565,17 @@ weight equals a width.")
 of the tree of FORM, EXPECTED the literal of what it gives, worked out from the
 design's table. Add a row for a new edit.")
 
-(test child-width-follows-the-design-table
-  (loop for (name form edit expected) in *width-edits*
+(defun is-each-edit (rows)
+  "Check each (NAME FORM EDIT EXPECTED) of ROWS: the tree FORM reads as EXPECTED
+once the function EDIT is applied to it."
+  (loop for (name form edit expected) in rows
         do (let ((got (tree-form (funcall edit (tree-of form)))))
              (is (equal expected got)
                  "~A" (let ((*print-pretty* nil))
                         (format nil "~A: expected ~S, got ~S" name expected got))))))
+
+(test child-width-follows-the-design-table
+  (is-each-edit *width-edits*))
 
 (test a-strip-root-refuses-a-wrap-and-keeps-its-widths
   (let ((tree (tree-of '(run-h () (a 2 1/5) (b 3 1/3) (c 1 1/4)))))
@@ -2795,3 +2814,202 @@ LEFT-MAX-ADJUSTED, and the container after the last."
       (dolist (delta '(1 -1))
         (is (eq tree (left-max-adjusted tree delta))
             "~S by ~D" form delta)))))
+
+;;; the minimised mark (SL-036)
+
+(defparameter *minimised-container-edits*
+  `(("weight" (share-h () (:minimised (share-v () a b c)) d)
+     ,(lambda (tree) (tree-set-weight tree 'b 2))
+     (share-h () (:minimised (share-v () a (b 2) c)) d))
+    ("remove" (share-h () (:minimised (share-v () a b c)) d)
+     ,(lambda (tree) (tree-remove-windows tree '(c)))
+     (share-h () (:minimised (share-v () a b)) d))
+    ("move" (share-h () (:minimised (share-v () a b c)) d)
+     ,(lambda (tree) (tree-move tree 'a :bottom))
+     (share-h () (:minimised (share-v () b a c)) d))
+    ("rule" (share-h () (:minimised (share-v () a b c)) d)
+     ,(lambda (tree) (tree-set-rule tree 'a 'overlay))
+     (share-h () (:minimised (overlay () a b c)) d))
+    ("insert" (share-h () (:minimised (share-v () a b c)) d)
+     ,(lambda (tree) (tree-insert tree 'x '(:beside b :bottom)))
+     (share-h () (:minimised (share-v () a b x c)) d))
+    ("swap" (share-h () (:minimised (share-v () a b c)) d)
+     ,(lambda (tree) (tree-swap-items tree 'a 'd))
+     (share-h () (:minimised (share-v () d b c)) a))
+    ("deep weight"
+     (share-h () (:minimised (share-v () a (share-h () b c))) d)
+     ,(lambda (tree) (tree-set-weight tree 'c 2))
+     (share-h () (:minimised (share-v () a (share-h () b (c 2)))) d))
+    ("deep remove"
+     (share-h () (:minimised (share-v () a (share-h () b c))) d)
+     ,(lambda (tree) (tree-remove-windows tree '(b)))
+     (share-h () (:minimised (share-v () a c)) d)))
+  "Each edit inside a minimised container: (NAME FORM EDIT EXPECTED). The
+minimised container keeps its mark in every row; inner containers collapse only
+as normalise says.")
+
+(test an-edit-inside-a-minimised-container-keeps-its-mark
+  (is-each-edit *minimised-container-edits*))
+
+(test a-container-child-that-is-edited-loses-its-zooms-and-stays-minimised
+  (let* ((inner (tree-of '(share-v () a b c)))
+         (tree (container 'share-h
+                          :children (list (child inner 2 '(:fullscreen :on
+                                                           :minimised :on)))))
+         (edited (tree-set-weight tree 'b 3)))
+    (is (equal '(:fullscreen :on :minimised :on)
+               (child-marks (first (container-children tree))))
+        "fixture: the container child has both marks")
+    (is-marks '(:minimised :on) (child-marks (first (container-children edited))))
+    (is (null (child-marks (reitem (child 'a 1 '(:minimised :off)) inner))))))
+
+(defparameter *minimised-collapses*
+  `(("gains the mark" (share-h () d ((:minimised (share-v () a b)) 3 1/2))
+     (share-h () d ((:minimised b) 3 1/2)) (:fullscreen :on :minimised :on))
+    ("container child"
+     (share-h () d ((:minimised (share-v () a (overlay () b c))) 3 1/2))
+     (share-h () d ((:minimised (overlay () b c)) 3 1/2)) (:fullscreen :on))
+    ("already minimised"
+     (share-h () d ((:minimised (share-v () a (:minimised b))) 3 1/2))
+     (share-h () d ((:minimised b) 3 1/2)) (:fullscreen :on :minimised :on))
+    ("open"
+     (share-h () d ((share-v () a b) 3 1/2))
+     (share-h () d (b 3 1/2)) (:fullscreen :on))
+    ("open child minimised"
+     (share-h () d ((share-v () a (:minimised b)) 3 1/2))
+     (share-h () d ((:minimised b) 3 1/2)) (:fullscreen :on :minimised :on)))
+  "Collapsing a column of two into its last child, by removing a: (NAME FORM
+EXPECTED EXPECTED-MARKS-OF-B). The child keeps the column's weight 3 and width
+1/2; an outer minimised mark moves to it and an open one adds nothing.")
+
+(test a-collapsing-minimised-container-passes-its-mark-on
+  (loop for (name form expected marks) in *minimised-collapses*
+        for zoomed = (tree-set-marks
+                      (tree-of form) 'b
+                      (lambda (old) (with-mark old :fullscreen :on)))
+        for collapsed = (tree-remove-windows zoomed '(a))
+        do (is (equal expected (tree-form collapsed))
+               "~A: expected ~S, got ~S" name expected (tree-form collapsed))
+           (is-marks marks (window-marks collapsed 'b))))
+
+(defparameter *minimised-move-edits*
+  `(("move among siblings" (share-h () (:minimised a) b c)
+     ,(lambda (tree) (tree-move tree 'a :right))
+     (share-h () b (:minimised a) c))
+    ("move into a sibling container"
+     (share-h () (:minimised a) (share-v () b c) d)
+     ,(lambda (tree) (tree-move tree 'a :right))
+     (share-h () (share-v () b (:minimised a) c) d))
+    ("move out beside its container"
+     (share-h () a (share-v () (:minimised b) c) d)
+     ,(lambda (tree) (tree-move tree 'b :right))
+     (share-h () a c (:minimised b) d))
+    ("move past the root's axis"
+     (share-h () a (:minimised b) c)
+     ,(lambda (tree) (tree-move tree 'b :bottom))
+     (share-v () (share-h () a c) (:minimised b)))
+    ("move a minimised container"
+     (share-h () a (:minimised (share-v () b c)) d)
+     ,(lambda (tree) (tree-move tree (tree-container-of tree 'b) :right))
+     (share-h () a d (:minimised (share-v () b c))))
+    ("swap" (share-h () a (:minimised b) c)
+     ,(lambda (tree) (tree-swap tree 'b :next))
+     (share-h () a c (:minimised b)))
+    ("swap items: windows" (share-h () a (:minimised b) c)
+     ,(lambda (tree) (tree-swap-items tree 'a 'b))
+     (share-h () (:minimised b) a c))
+    ("swap items: containers"
+     (share-h () (:minimised (share-v () a b)) (overlay () c d))
+     ,(lambda (tree)
+        (tree-swap-items tree (nested-item tree 0) (nested-item tree 1)))
+     (share-h () (overlay () c d) (:minimised (share-v () a b)))))
+  "Each move or swap: (NAME FORM EDIT EXPECTED), the minimised mark travelling
+with the window or container.")
+
+(test moves-and-swaps-carry-the-minimised-mark
+  (is-each-edit *minimised-move-edits*)
+  (let ((tree (tree-of '(share-h () (:minimised a) b))))
+    (multiple-value-bind (tree* floats) (floated tree '() 'a)
+      (is-tree '(share-h () b) tree*)
+      (is-marks '(:minimised :on) (child-marks (floating-entry floats 'a)))
+      (multiple-value-bind (back floats*) (unfloated tree* floats 'a :last)
+        (is-tree '(share-h () b (:minimised a)) back)
+        (is (null floats*))))))
+
+(test a-new-group-is-open-and-its-members-keep-their-marks
+  ;; c comes from another container, which then holds d alone and collapses
+  (let ((result (tree-group
+                 (tree-of '(share-h () (:minimised a) b (share-v () (:minimised c) d)))
+                 'a '(a b c) 'tabbed)))
+    (is-tree '(share-h () ((tabbed () (:minimised a) b (:minimised c)) 2) d) result)
+    (is (null (child-marks (first (container-children result))))
+        "the new group is open")))
+
+(test unwrapping-drops-the-containers-mark-and-keeps-its-childrens
+  (let* ((tree (tree-of
+                '(share-h () a ((:minimised (share-v () (:minimised b) c)) 3) d)))
+         (tree (tree-set-marks tree 'c (constantly '(:fullscreen :on))))
+         (container (tree-container-of tree 'b))
+         (result (tree-unwrap tree container)))
+    (is-tree '(share-h () a (:minimised b) c d) result)
+    (is-marks '(:minimised :on) (window-marks result 'b))
+    (is-marks '(:fullscreen :on) (window-marks result 'c))))
+
+(test setting-a-mark-leaves-a-one-child-container-alone
+  (let* ((form '(share-h () x (share-v () a) (share-v () b)))
+         (tree (tree-of form))
+         (elsewhere (nth-item tree 2)))
+    (dolist (case '((:minimised
+                     (share-h () x (share-v () (:minimised a)) (share-v () b)))
+                    (:fullscreen
+                     (share-h () x (share-v () a) (share-v () b)))))
+      (destructuring-bind (key expected) case
+        (let ((marked (tree-set-marks
+                       tree 'a (lambda (marks) (with-mark marks key :on)))))
+          (is-tree expected marked)
+          (is (eq elsewhere (nth-item marked 2))
+              "~S rebuilt the subtree off the path" key)
+          (is-marks (list key :on) (window-marks marked 'a)))))
+    (let ((container (nth-item tree 1)))
+      (is-tree '(share-h () x (:minimised (share-v () a)) (share-v () b))
+               (tree-set-marks tree container (constantly '(:minimised :on)))))
+    (is (eq tree (tree-set-marks tree 'a #'identity)))
+    (is (eq tree (tree-set-marks tree 'absent
+                                 (constantly '(:minimised :on)))))
+    (is (eq tree (tree-set-marks tree tree
+                                 (constantly '(:minimised :on)))))))
+
+(test suppressed-windows-are-the-minimised-and-those-under-a-minimised-container
+  (let ((tree (tree-of
+               '(share-h ()
+                 (:minimised a)
+                 (:minimised (share-v () (:minimised b) c (overlay () d)))
+                 (tabbed () e (:minimised (overlay () f g)) h))))
+        (floating (floating-list-of
+                   '((p :minimised :on) (q) (r :minimised :on)))))
+    ;; tree order then stored order; b is minimised twice and appears once; e or h
+    ;; is hidden behind the other's tab, which does not suppress it
+    (is (equal '(a b c d f g p r) (suppressed-windows tree floating)))
+    (is (null (suppressed-windows (tree-of '(share-h () i j))
+                                  (floating-list-of '((s) (t))))))
+    (is (null (suppressed-windows
+               (container 'share-h
+                          :children (list (child 'u 1 '(:minimised :off))
+                                          (child 'v)))
+               (list (child 'w 1 '(:minimised :off))))))))
+
+(test open-windows-leaves-out-what-is-minimised-within-the-item
+  (let ((tree (tree-of
+               '(share-h () a (:minimised b)
+                 (:minimised (share-v () c (overlay () d)))
+                 (share-h () e (:minimised (overlay () f)) g)))))
+    (is (equal '(a e g) (open-windows tree)))
+    (is (null (open-windows
+               (tree-of '(share-v () (:minimised h)
+                                 (:minimised (overlay () i))))))
+        "every window is minimised or under a minimised container")
+    (is (equal '(w) (open-windows 'w)) "a window is its own open window")
+    ;; the item's own mark in its parent does not hide its children
+    (let* ((marked (tree-of '(share-h () (:minimised (share-v () j k)) l)))
+           (container (tree-container-of marked 'j)))
+      (is (equal '(j k) (open-windows container))))))
