@@ -1196,19 +1196,23 @@ Hidden entries never hit."
           (if (member focused tiles :test #'eq) focused (first tiles))))))
 
 (defun same-tiles-p (plan other)
-  "True when PLAN and OTHER give the same tiles: the same windows in the same
-order (EQ), each with a rect that is EQUALP and the same visibility."
-  (let ((tiles (plan-tiles plan))
-        (others (plan-tiles other)))
-    (and (= (length tiles) (length others))
-         (every (lambda (tile other-tile)
-                  (destructuring-bind (window rect visible-p) tile
-                    (destructuring-bind (other-window other-rect other-visible-p)
-                        other-tile
-                      (and (eq window other-window)
-                           (equalp rect other-rect)
-                           (eq (not visible-p) (not other-visible-p))))))
-                tiles others))))
+  "True when PLAN and OTHER give the same tiles, whatever floats each has: the
+same windows in the same order (EQ), each with a rect that is EQUALP and the same
+visibility."
+  (flet ((tiled (plan)
+           (remove :floating (plan-tiles plan)
+                   :key (lambda (tile) (plan-layer plan (first tile))))))
+    (let ((tiles (tiled plan))
+          (others (tiled other)))
+      (and (= (length tiles) (length others))
+           (every (lambda (tile other-tile)
+                    (destructuring-bind (window rect visible-p) tile
+                      (destructuring-bind (other-window other-rect other-visible-p)
+                          other-tile
+                        (and (eq window other-window)
+                             (equalp rect other-rect)
+                             (eq (not visible-p) (not other-visible-p))))))
+                  tiles others)))))
 
 ;;; The shown plan
 

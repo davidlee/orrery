@@ -4,13 +4,15 @@
 
 (defun grabbed-drag (kind tree window point
                      &key (area *wide-area*) history (style (make-style))
-                       (cell :cell) (edges nil edges-p))
+                       (cell :cell) (edges nil edges-p) floating)
   "A drag of KIND (:resize or :swap) on WINDOW, grabbed at POINT, (x . y), in the
-plan of TREE evaluated in AREA with HISTORY and STYLE. TREE is a named tree
-keyword, a tree literal or a tree. A resize takes the edges RESIZE-EDGES picks
-at POINT, unless EDGES gives them as (edge extent) specs."
+plan of TREE evaluated in AREA with HISTORY and STYLE, with the floats FLOATING
+as EVALUATED-PLAN takes them. TREE is a named tree keyword, a tree literal or a
+tree. A resize takes the edges RESIZE-EDGES picks at POINT, unless EDGES gives
+them as (edge extent) specs."
   (let ((plan (evaluated-plan (if (keywordp tree) (named-form tree) tree)
-                              :history history :area area :style style)))
+                              :history history :area area :style style
+                              :floating floating)))
     (make-drag :kind kind :cell cell :window window :start point :plan plan
                :edges (cond (edges-p
                              (loop for (edge extent) in edges
@@ -48,13 +50,15 @@ the step, and holding the tree its resize gave."
 
 (defun drag-live-under (drag &rest premises)
   "DRAG-LIVE-P of DRAG under the premises it was made in (its cell, last tree,
-and its plan's area, history, style and camera, WM unlocked, window open)
-except PREMISES, keywords of DRAG-LIVE-P that replace them. The camera is the
-one DRAG's plan records, NIL for the plans the drag fixtures evaluate."
+and its plan's floating input, area, history, style and camera, WM unlocked,
+window open) except PREMISES, keywords of DRAG-LIVE-P that replace them. The
+camera is the one DRAG's plan records, NIL for the plans the drag fixtures
+evaluate."
   (let ((plan (drag-plan drag)))
     (apply #'drag-live-p drag
            (append premises
                    (list :cell (drag-cell drag) :tree (drag-last-tree drag)
+                         :floating (plan-floating plan)
                          :area (plan-area plan) :history (plan-history plan)
                          :style (plan-style plan) :camera (plan-camera plan)
                          :locked-p nil :window-closed-p nil)))))

@@ -2169,6 +2169,26 @@ BARS the bars the rule published, to read them with the plan literals."
       (is-false (same-tiles-p plan (evaluated-plan '(share-h () a b c)))
                 "another window count"))))
 
+(test a-float-does-not-change-the-tiles-of-a-plan
+  (let* ((tiles '((a 0 0 10 10) (b 10 0 10 10)))
+         (f '(f 12 2 5 5))
+         (g '(g 30 0 5 5))
+         (without (tiled-plan tiles))
+         (with (tiled-plan (append tiles (list f)) :floating '(f))))
+    (is-true (same-tiles-p with without) "a float added")
+    (is-true (same-tiles-p without with) "a float removed")
+    (is-true (same-tiles-p with (tiled-plan (append tiles '((f 14 3 5 5)))
+                                             :floating '(f)))
+             "a float moved")
+    (is-true (same-tiles-p (tiled-plan (append tiles (list f g)) :floating '(f g))
+                           (tiled-plan (append tiles (list g f)) :floating '(g f)))
+             "two floats reordered")
+    (is-false (same-tiles-p with
+                           (tiled-plan (append '((a 1 0 10 10) (b 10 0 10 10))
+                                               (list f))
+                                       :floating '(f)))
+              "a tile moved beside the same float")))
+
 ;;; shown plan (SL-013 PHASE-02)
 ;;;
 ;;; The zoom decisions, then SHOW-ZOOM. Windows are symbols. A test states

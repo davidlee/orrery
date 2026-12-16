@@ -527,22 +527,37 @@ tile in PLAN."
     (is (eq 'f (hit-tile (plan-with-float entries '(b a)) '(31 . 1)))
         "the float is still hit")))
 
-(test a-swap-drag-has-no-target-over-a-float-with-a-tile-beneath-or-not
-  (let ((plan (plan-with-float '((a 0 0 10 10) (b 10 0 10 10) (f 12 2 5 5)
-                                 (g 30 0 5 5)))))
-    (is (eq 'b (swap-target-at plan '(11 . 4))) "fixture: the tile beside the float")
-    (is (null (swap-target-at plan '(14 . 4))) "over a float lying over b")
-    (is (null (swap-target-at plan '(31 . 1))) "over a float with no tile beneath")))
+(test a-swap-targets-the-tile-under-a-float-of-its-own-plan
+  (let* ((plan (plan-with-float '((a 0 0 10 10) (b 10 0 10 10) (f 12 2 5 5)
+                                  (g 30 0 5 5))))
+         (above (list (a-tier (plan-with-float '((f 12 2 5 5)))
+                              :layer :floating))))
+    (is (eq 'b (swap-target-at plan '(11 . 4))) "beside the float")
+    (is (eq 'b (swap-target-at plan '(14 . 4))) "over the float, b beneath")
+    (is (null (swap-target-at plan '(31 . 1))) "over the float with no tile beneath")
+    (is (null (drag-target (a-swap-drag-to plan '(14 . 4)) above))
+        "over a float in a tier above")))
 
-(test the-tiles-of-a-plan-change-when-a-float-is-added-or-its-rect-changes
-  (let ((without (plan-with-float '((a 0 0 10 10) (b 10 0 10 10))))
-        (with (plan-with-float)))
-    (is-true (same-tiles-p with (plan-with-float)) "fixture: equal plans")
-    (is-false (same-tiles-p without with) "a float was added")
-    (is-false (same-tiles-p with without) "a float went")
-    (is-false (same-tiles-p with (plan-with-float '((a 0 0 10 10) (b 10 0 10 10)
-                                                    (f 13 2 5 5))))
-              "a float's rect changed")))
+(test a-drag-ends-when-a-float-is-added-removed-or-moved
+  (let ((form '(share-h () a b)))
+    (dolist (kind '(:resize :swap))
+      (let* ((drag (grabbed-drag kind form 'a '(100 . 100)
+                                 :floating '((f (1/4 1/4 1/2 1/2)))))
+             (entry (first (plan-floating (drag-plan drag)))))
+        (flet ((floating (box) (list (cons (car entry) box))))
+          (is-true (drag-live-under drag :floating
+                                    (floating (rect 1/4 1/4 1/2 1/2)))
+                   "~A: an equal fresh float ended the drag" kind)
+          (is-false (drag-live-under drag :floating
+                                     (append (floating (rect 1/4 1/4 1/2 1/2))
+                                             (list (cons (child 'g)
+                                                         (rect 0 0 1 1)))))
+                    "~A: an added float left the drag live" kind)
+          (is-false (drag-live-under drag :floating nil)
+                    "~A: a removed float left the drag live" kind)
+          (is-false (drag-live-under drag :floating
+                                     (floating (rect 1/4 1/4 1/2 3/5)))
+                    "~A: a moved float left the drag live" kind))))))
 
 ;;; The pointer across tiers (SL-029 PHASE-06, design § The consumers): a higher
 ;;; tier's windows are hit where they are drawn, frame and rings included, and a
@@ -603,16 +618,16 @@ tile in PLAN."
         "a tile no higher tier holds lost its target")))
 
 (test drag-target-with-no-higher-tier-answers-what-it-answers-alone
-  ;; PHASE-06 T3: ABOVE NIL is today's rule. A-SWAP-DRAG-HAS-NO-TARGET-OVER-A-
-  ;; FLOAT-WITH-A-TILE-BENEATH-OR-NOT and the drop tests in t/drag-session.lisp
-  ;; guard the one-argument answer.
+  ;; ABOVE NIL is the rule alone. A-SWAP-TARGETS-THE-TILE-UNDER-A-
+  ;; FLOAT-OF-ITS-OWN-PLAN and the drop tests in t/drag-session.lisp guard the
+  ;; one-argument answer.
   (let* ((plan (plan-with-float))
          (over-b (a-swap-drag-to plan '(11 . 4) :start '(0 . 0)))
          (over-float (a-swap-drag-to plan '(14 . 4) :start '(0 . 0))))
     (is (eq 'b (drag-target over-b)) "fixture: b is the target under the point")
     (is (eq 'b (drag-target over-b nil)) "ABOVE NIL lost the target")
-    (is (null (drag-target over-float)) "fixture: a float is no target")
-    (is (null (drag-target over-float nil)) "ABOVE NIL made a float a target")))
+    (is (eq 'b (drag-target over-float)) "fixture: the tile under the float is the target")
+    (is (eq 'b (drag-target over-float nil)) "ABOVE NIL lost the tile under the float")))
 
 (test plan-hit-rects-and-hit-tile-agree-on-the-ring-band
   ;; PHASE-06 T-geom: one geometry, shared: the rects are the frames HIT-TILE

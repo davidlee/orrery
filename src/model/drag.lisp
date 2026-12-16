@@ -77,13 +77,13 @@ may scroll the camera."
                  (lineage tree (drag-window drag))))))))
 
 (defun drag-target (drag &optional above)
-  "The window HIT-TILE finds at DRAG's point, unless it is the grabbed window or
-a float: NIL for a gap, no window, the grabbed window, a float, a point outside
-the plan, or a drag that is no swap. A move targets nothing and a float is never
-a target. ABOVE is a list of composed tiers over the drag's tiles tier: a point
-in a hit rect of one of their plans (PLAN-HIT-RECTS) is no target, and the plan
-is read less every window they hold (PLAN-WITHOUT), so a tile drawn nowhere is
-none either. With ABOVE NIL it answers as it does alone. The one reading the
+  "The tile HIT-TILE finds at DRAG's point in the tiled layer of its plan, unless
+it is the grabbed window: NIL for a gap, the grabbed window, a point outside the
+plan, or a drag that is no swap. A float of the plan is neither a target nor in
+the way, since it may be hidden by now. ABOVE, the composed tiers now over the
+drag's tiles tier, says what is in the way: a point in a hit rect of one of their
+plans (PLAN-HIT-RECTS) is no target, and the plan is read less every window they
+hold (PLAN-WITHOUT), so a tile drawn nowhere is none either. The one reading the
 outlines and the drop share."
   (when (eq :swap (drag-kind drag))
     (let ((point (drag-point drag)))
@@ -92,12 +92,11 @@ outlines and the drop share."
                               (rect-holds-point-p (second rect) point))
                             (plan-hit-rects (tier-plan tier))))
                     above)
-        (let* ((plan (plan-without (drag-plan drag)
-                                   (loop for tier in above
-                                         append (tier-windows tier))))
-               (target (hit-tile plan point)))
-          (unless (or (eq target (drag-window drag))
-                      (and target (eq :floating (plan-layer plan target))))
+        (let ((target (hit-tile (plan-without (layer-plan (drag-plan drag) :tiled)
+                                              (loop for tier in above
+                                                    append (tier-windows tier)))
+                                point)))
+          (unless (eq target (drag-window drag))
             target))))))
 
 ;;; Choosing the edges at the grab
