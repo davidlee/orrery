@@ -96,7 +96,8 @@ The curated list, by group, as `src/packages.lisp` has it.
 The commands layer's exports join the facade whole. Beside its commands they
 include the defining forms and defaults `define-pad`, `pad-definition`,
 `define-shell-commands`, `*pads*`, `*default-pad-box*`, `*entry-policy*`,
-`*resize-step*`, `*switcher-keymap*`, `*passthrough-keymap*` and the mode
+`*resize-step*`, `*column-width-presets*`, `*switcher-keymap*`,
+`*passthrough-keymap*` and the mode
 keymaps, and the functions `set-rule` and `set-style`. The commands
 themselves are listed by the command table, not here.
 
@@ -250,7 +251,7 @@ them past it today:
 | Policies | `*new-window-policy*`, `*entry-policy*` | `setf`; per context, `context-new-window-policy` |
 | Commands | the command table | `defcommand` with the same name |
 | Pads | `*pads*`, `*default-pad-box*` | `define-pad`, `setf` |
-| Tunables | `*resize-step*`, `*minimum-share*`‡, `*client-maximize*`‡ | `setf` |
+| Tunables | `*resize-step*`, `*column-width-presets*`, `*minimum-share*`‡, `*client-maximize*`‡ | `setf` |
 
 A test that reads one of these supplies it (STD-001).
 

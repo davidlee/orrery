@@ -18,13 +18,19 @@ children, a rule that places them, and its params: one property list of
 settings per rule the container has used, keyed by the rule's name as a
 keyword (DEC-206, DEC-207). A rule, its reserve function and its handlers
 see only the current rule's entry, read by `rule-params` and written by
-`container-with-rule-params`. A child holds a window or another container and a positive
-rational weight. The container's rule interprets each weight relative to
-the weights of its siblings.
+`container-with-rule-params`. A child holds a window or another container, a positive
+rational weight, the occurrence's zoom marks (ADR-004) and a width. A share
+rule interprets each weight relative to the weights of its siblings.
+
+The width is nil or a positive rational: the child's width as a column of a
+strip (`run-h`), as a fraction of the viewport, which is the padded area. Nil
+follows the root's default. Weight and width are independent, and every child
+keeps both whatever its container's rule is, so a strip that becomes a share
+container and then a strip again has its widths back (DEC-306).
 
 ```
 container = (id, rule, params, children)
-child     = (item, weight)
+child     = (item, weight, marks, width)
 item      = window | container
 ```
 
@@ -38,13 +44,13 @@ the root. A window can occur at most once in a tree.
 Tree edits preserve canonical form (REQ-037). The `normalise` pass works
 from the leaves up. It drops empty containers and replaces a transparent
 container with one child by that child's item. The item inherits the weight
-of the place the container held.
+and the width, nil included, of the place the container held.
 The root always remains, including when empty. An edit that changes nothing
 returns the original tree by identity (`eq`).
 
 **Container ids.** A container's id is opaque to the engine and compared
 with `equal` (DEC-090). Layout edits never mint ids. Edits that rebuild a
-container (rule, param or weight changes; inserting, removing or reordering
+container (rule, param, weight or width changes; inserting, removing or reordering
 children) keep its id. `normalise` drops the id of a container it removes or
 collapses. A group made by `tree-group` or a beside insertion has no id.
 `stamp-ids` then gives an id to each container that has none, parent before
@@ -127,7 +133,7 @@ active child.
 | `overlay` | All children get the full rect. Only the active child is visible. | No axis, keeps one child |
 | `tabbed` | Same visibility as `overlay`, in the rect below a reserve for its tab bar | No axis, keeps one child |
 | `accordion` | The active child takes the remaining height. A bar for each child retains tree order above and below the open content. | Vertical, keeps one child |
-| `run-h` | Columns left to right from the rect's left edge, each `:width` of the rect's width (default 1/2) and its full height; weights are ignored. The strip may run past the rect's right edge. `:margin` (default 32 px) is read by the camera step, not by the rule. | Horizontal, keeps one child, root only |
+| `run-h` | Columns left to right from the rect's left edge, each with the rect's full height; weights are ignored. A column is as wide as its own width, else the root's `:width` (default 1/2), times the rect's width, and is shown at most 2 rects wide. The cap changes no stored width. The strip may run past the rect's right edge. The camera step keeps the view within the strip, whose extent is the sum of the widths shown. It also reads `:margin` (default 32 px), which the rule does not. | Horizontal, keeps one child, root only |
 
 `master-stack` supplies all four handlers and a mirror, written once over
 its columns. A column window's step towards the master swaps with it; the
@@ -142,8 +148,23 @@ height inside a column (DEC-022, DEC-024). Its mirror swaps the columns and
 keeps the master (DEC-209). An edge move on an `overlay` or `tabbed`
 child can pass through to the parent.
 
-`run-h` names one handler, `run-move-edge`, which claims every edge between
-its columns: an edge move never resizes them (DEC-028).
+`run-h` names one handler, `run-move-edge`, which edits widths (DEC-306,
+DEC-308). Its delta is a fraction of the viewport, and it works from the widths
+shown.
+
+| Edge of a column | Answer |
+|---|---|
+| Right | The column alone gets wider or narrower. |
+| Left | The column trades width with the one before it, and the sum of the two stays. The first column claims the edge and keeps it where it is. |
+| Top, bottom | `nil`, so the edge passes up. |
+
+No move takes a column below the minimum share or above 2 viewports. A column
+already below the minimum can only grow. Only a column that changes stores a
+width, so a move that does nothing leaves a default width a default.
+
+`run-h` also names a function for the `run-edge` trait: for a selection of
+several columns, the left edge is the first column's and the right edge the
+last's. Its top and bottom do nothing (DEC-309).
 
 ### Reserve functions
 
@@ -174,6 +195,19 @@ The cell calls these pure edits through `edit-tree`, or, for a move between two 
 | `tree-group` | Replace the incumbent's place with a container holding the members in the supplied order; the incumbent is one of them (PRD-002). Move the other members there from their former containers. |
 | `tree-move` | Take one directional step within, into or out of a container. |
 | `tree-move-edge` | Move an edge in the nearest container that can answer for it. |
+| `tree-cycle-column-width` | Give the column of a strip that holds a window its next preset width (DEC-310). The presets are the root's `:widths` param, or the list the caller passes when the root has none. They are distinct positive rationals of at most 2, and nil turns the edit off. The step goes in list order from the width shown, and to the first preset from a width not in the list. The second value is `:changed`, `:unchanged` or `:invalid-presets`. |
+
+**Widths.** An edit treats a child's width as follows (DEC-307, DEC-313):
+
+| Edit | Width |
+|---|---|
+| Reorder, rotate, mirror, a move to an end | Travels with the child, as its weight does. |
+| `tree-swap-items` | Stays with the place, as the weight does. Marks go with the item. |
+| Equalise, or a spread of weight | Kept. Only weights change. |
+| A new occurrence in a container (insert, entering, climbing) | Nil. |
+| A group | The group takes the incumbent's width, nil included. Members from the incumbent's container keep their widths inside, and other members get nil. |
+| Unwrap | The children that take the container's place keep their own. |
+| Wrapping the root | Nil for both new children. Widths inside the old root stay. When only one child is left there, the old root collapses and that child gets nil. |
 
 **Container edits through a selection.** `edit-container` resolves a
 target to a lineage, and `edit-lineage` applies a container function to the
@@ -223,8 +257,11 @@ Directional movement edits the tree and leaves each seat's focus history as
 it was.
 
 **Edge resize.** Offer the same delta, a fraction of the answering
-container's extent, from the nearest container up. The first handler to
-claim the edge can move it or keep it where it is. The default handler
+container's extent, from the nearest container up. A strip's extent is the
+viewport, not the length of its columns. The first handler to
+claim the edge can move it or keep it where it is. The caller can limit which
+containers are asked (`:eligible-p`): a pointer drag passes over a strip
+(DEC-311, SPEC-006). The default handler
 trades weight between neighbouring children along the rule's axis.
 A side at or below the minimum share (1/20 by default) can only grow.
 When an ancestor answers, the resize acts on the subtree holding the
@@ -437,7 +474,7 @@ each shipped default changed to another legal value.
   PRD-001 REQ-009 also calls for a right or centred master and
   configurable promotion of new windows to master. Floating windows
   arrived with SL-016 (REQ-016; pointer interaction is slice B, IMP-091).
-  The scrolling `run` rule, `grid` and multiple cells are future work.
+  `run-v`, `grid` and multiple cells are future work.
 - **Swap across containers (IMP-028).** IMP-028 asks how a swap across
   containers should preserve the sizes of the places involved.
 - **Rule concept (CPT-003).** The concept still says `overlay` ignores edge

@@ -304,8 +304,10 @@ events: no eval, and no text run as code or passed to a shell.
   `context` takes an optional designator and lists the context's own line,
   then an item a line of its tree, depth first, two spaces a level, ids as
   `@id` — the form a designator takes, so a printed id can be typed back —
-  the focused window marked `*`, and every item whose weight is not 1 marked
-  with it to two decimal places). `id` is the item's own id — the context's, a
+  the focused window marked `*`, every item whose weight is not 1 marked
+  with it, and then every item with a width of its own marked with that, as in
+  `×2  width 0.33`, both to two decimal places. The root of the tree has
+  neither mark). `id` is the item's own id — the context's, a
   container's or a window's — so a caller that needs to act on an item reads
   it here rather than parsing `text`; the line is unchanged and carries no id
   field of its own.

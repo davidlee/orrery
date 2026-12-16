@@ -166,8 +166,9 @@ There are three operations on one window (DEC-096):
 `move-items-to-context` moves sibling items, windows or containers, with
 every window in them (DEC-210, DEC-211). The root never moves. Windows
 the destination already holds stay where they are there. The rest enter
-the destination together at `entry-position`, as one run at weight 1,
-keeping their inner structure, weights and marks. Only the commanding
+the destination together at `entry-position`, as one run at weight 1 and
+with no width of their own, keeping their marks and their inner structure,
+weights and widths. Only the commanding
 seat's history gains the arrivals, first in its source recency order
 (DEC-216). Every seat loses its occurrences of the moved windows in the
 source. Each intermediate state is valid, and nothing is rolled back: the

@@ -12,7 +12,7 @@ parent = "SPEC-001"
 descends_from = "PRD-001"
 tags = ["layout", "tree", "rules", "plan"]
 responsibilities = [
-  "Represent arrangement as an immutable layout tree of containers and weighted children. Provide pure edits that preserve canonical form.",
+  "Represent arrangement as an immutable layout tree of containers and children, each child with a weight and an optional width. Provide pure edits that preserve canonical form.",
   "Define the placement function and the traits that supply an axis, transparency, rule handlers and an optional reserve function.",
   "Provide the built-in rules share-h, share-v, master-stack, overlay and tabbed.",
   "Evaluate a tree against an area, focus history and style to produce a plan with window and container entries.",

@@ -127,6 +127,38 @@ intent = "design-target"
 selector = "t/fixtures/events.lisp"
 intent = "design-target"
 
+[[selector]]
+selector = "docs/control-socket.md"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/keys.md"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/session.md"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/direction.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/context.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/drag-session.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/events-headless.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/saver.lisp"
+intent = "design-target"
+
 [[relation]]
 label = "governed_by"
 target = "ADR-004"

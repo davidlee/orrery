@@ -41,6 +41,8 @@ Extend the existing read-only child value with `width`. The constructor accepts 
 | Unwrap a container | The retained children take their own widths with them. Any weight spreading affects only weight. |
 | Insert a fresh occurrence, including re-entry from floating | Start with nil width. The floating entry has nil width. |
 
+Wrapping a share root that holds two columns leaves one child in the old root, so the collapse row applies to it: that column takes the outer child's nil width. The user ruled on 2026-12-16 that this stays (RV-202 F-2, RV-207 F-2).
+
 Reserve `fresh-child` for entering a new occurrence, with weight 1 and nil width. Existing occurrences that only need weight reset use `child-with :weight 1`.
 
 Choose the root child for a focused window from its lineage. A width edit rebuilds that child and its ancestor path only. Reuse `child-with`, `replace-children` and `replant-child` for edits of a known child or path. This keeps size ownership independent of rule transitions and preserves unrelated subtrees by identity.
@@ -109,6 +111,11 @@ Use one saved-tree-child constructor for both branches of `encode-tree-item` and
 | `t/selection.lisp` | Verify resize of an interior run and all columns, including preservation of the selection. |
 | `t/fixtures/restart-state.lisp`, `t/restart-state.lisp` | Update saved-tree literals and detailed tree projections. Exercise codec validation and the format mismatch. |
 | `t/fixtures/restore.lisp`, `t/restore.lisp` | Split saved tree children from floating-entry fixtures, update inline forms and restored-tree expectations, and cover nested format-5 restore. |
+| `src/model/direction.lisp` | Docstrings only. |
+| `docs/control-socket.md` | `layout_changed` names widths. |
+| `docs/session.md`, `docs/keys.md` | Format 5 and its fresh start. The unbound command, and the unit of a resize step. |
+| `t/context.lisp`, `t/saver.lisp` | Two contexts hold different widths for one window. The session's reader refuses a format 4 file. |
+| `t/events-headless.lisp`, `t/drag-session.lisp` | A width edit reaches a real subscriber. A resize drag does not start on a column of a strip. |
 
 Extend the test literal to accept `(item-form weight width)` alongside the bare and two-element forms. The numeric second element already distinguishes these forms from containers. Emit the three-element form when width is explicit, including when weight is 1. Preserve width when property helpers reconstruct a child literal. Compute expected placement and camera extents from generated literal fractions and the explicit test default, without calling the implementation's resolver.
 
@@ -118,5 +125,5 @@ For resize, cover identity on zero, floor, ceiling and first-left, both directio
 
 For presets, use the existing direct command fixture with a dynamically bound fallback. Cover focused nested tiles, explicit overrides versus fallback, empty and malformed lists, rejection above `2`, matching a capped width at `2`, unmatched and wrapping widths, and no-op outside the tiled strip. For restart, round-trip explicit and implicit widths on window and container children, compare floating entries, reject invalid width and arity, and exercise the format 4 mismatch. In the restore fixtures, build four-part tree children and three-part floating entries through distinct helpers. Check restored nested widths and id seeding in `t/restore.lisp`. The codec tests check membership rejection for duplicate or missing leaf identifiers in format 5. For events, a width-only edit sends one `layout_changed` that lists the edited container alone, and a tree copied with equal widths sends none. First make the fixture's tree copy keep widths, since a copy that drops them would hide the comparison. For the `tree` query, check an explicit width with and without a weight mark, and that an implicit one prints nothing. Those tests are in `t/commands.lisp`. Audit REQ-013 criterion 3 through the promoted command. Supply explicit settings in tests under STD-001, use existing fixtures under STD-003, and run the POL-001 and POL-002 gates.
 
-Reconcile ADR-004 and DEC-221 for child shape and width/preset ownership, DEC-218 for camera extent, SPEC-002 for arrangement and resize, SPEC-001 for the `tree` query's width mark, and SPEC-004 for format 5 and the separate floating shape. SL-033, which is still open, describes `layout_changed` as a change of rule, params, children or weights. Whichever of the two slices lands second adds widths to that description where the stream is documented. Record criterion-3 evidence under REQ-013 and carry RSK-014 through audit.
+Reconcile ADR-004 and DEC-221 for child shape and width/preset ownership, DEC-218 for camera extent, SPEC-002 for arrangement and resize, SPEC-001 for the `tree` query's width mark, SPEC-003 for the width of a run that enters another context, SPEC-004 for format 5 and the separate floating shape, SPEC-005 for the new shipped default, and SPEC-006 for the drag that passes over a strip. Note on DEC-310, DEC-312 and DEC-313 what later rulings changed or added. SL-033 landed first, so this slice adds widths to the description of `layout_changed` in `docs/control-socket.md`. Record criterion-3 evidence under REQ-013 and carry RSK-014 through audit.
 

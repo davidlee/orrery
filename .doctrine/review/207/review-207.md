@@ -94,3 +94,34 @@ All from F-1 unless another finding is named.
   verified, propose the status change to the user.
 
 SL-033 is also in `reconcile` and may edit SPEC-001. Read that spec again before writing to it.
+
+## Reconciliation Outcome
+
+2026-12-16. Every item of the brief is written. The user approved REV-039 and the direct edits, and agreed
+that REQ-013 moves to `active` ("yes, yes").
+
+### Direct edits applied
+
+- **F-2**, `design.md` section 2: the case of a wrapped share root of two columns.
+- **F-3**: eight selectors added, and mirrored as rows in `design.md` section 7. `slice conformance`: 0 undeclared,
+  0 undelivered.
+- **F-1**, `design.md` section 7, last paragraph: the full list to reconcile (SPEC-003, SPEC-005, SPEC-006, DEC-310, DEC-312
+  and DEC-313 were missing), and the spent sentence on SL-033.
+- **F-1**, SPEC-005: `*column-width-presets*` among the commands layer's defaults, without a revision, as that spec
+  allows. Beyond the brief: the tunables row of its § Defaults.
+- `commitment-ledger.toml`, which the brief does not name: C-159 to C-166 added, C-150 and C-151 retired for successors, a
+  variance on C-032 (F-2), and the fingerprints of sections 2 and 7 stamped again.
+
+### REVs completed
+
+- REV-039 (`reconcile-sl-034`): done. ADR-004, SPEC-001, SPEC-002, SPEC-003, SPEC-004, SPEC-006 (F-1, F-2) and REQ-013
+  (F-4), now `active`. It holds each passage before and after. Beyond the brief, both in SPEC-002: § Concerns called the
+  scrolling rule future work, and the child form left out the marks.
+
+### Decisions noted
+
+- DEC-218, DEC-221, DEC-310 (F-1), DEC-312 (F-6), DEC-313 (F-2).
+
+### No write needed
+
+- F-5: IMP-167. F-6: RSK-014, closed as accepted at audit. F-7: met. F-8: tolerated.

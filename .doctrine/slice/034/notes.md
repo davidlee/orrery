@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · audited (RV-207); ready for reconcile · source f22f3853
+fresh-as-of: 2026-12-16 · reconciled (REV-039); ready for close · source f22f3853
 
 ### Produced
 - SL-034 — design relocked at revision 70 in `578d8ba0`; plan and commitment
@@ -19,7 +19,8 @@ fresh-as-of: 2026-12-16 · audited (RV-207); ready for reconcile · source f22f3
 - ISS-042 — the `tree` query misprints weights ending in zero; resolved in PHASE-07.
 - RV-194, RV-198, RV-200, RV-201, RV-203, RV-204, RV-205 — the phases' code reviews; RV-202 — the checkpoint's.
 - ISS-044 — raised at the checkpoint.
-- RV-207 — the audit: synthesis and reconciliation brief.
+- RV-207 — the audit; its Reconciliation Outcome says what reconcile wrote.
+- REV-039 — the governance changes; REQ-013 is `active`.
 - IMP-167 — raised at the audit.
 - RSK-014 — closed as accepted by the user.
 
@@ -28,7 +29,6 @@ fresh-as-of: 2026-12-16 · audited (RV-207); ready for reconcile · source f22f3
 - `config/` is a gitignored symlink to `~/.config/orrery` (RV-190 F-2).
 
 ### Open
-- RV-207's reconciliation brief — for /reconcile.
 - IMP-160 — this slice's origin; settle at close, with RFC-006's harvest.
 - The two config edits offered with VH-1: no answer yet, and nothing depends on them.
 

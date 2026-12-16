@@ -9,7 +9,7 @@ fingerprint = "3a0d2264242b"
 
 [[extracted]]
 section = "sec-2"
-fingerprint = "bd868746675e"
+fingerprint = "a12c2bf851db"
 
 [[extracted]]
 section = "sec-3"
@@ -29,7 +29,7 @@ fingerprint = "e39814e5a1a6"
 
 [[extracted]]
 section = "sec-7"
-fingerprint = "8156fbf1bb87"
+fingerprint = "3345192640a7"
 
 [[commitment]]
 id = "C-001"
@@ -1785,6 +1785,94 @@ how = "a :widths entry round-trips in format 5"
 verdict = "proportionate"
 note = "Unclaimed until RV-189 F-2."
 
+[[commitment]]
+id = "C-159"
+kind = "explicit"
+source = { section = "sec-2", heading = "Child width and tree edits" }
+quote = '''
+Wrapping a share root that holds two columns leaves one child in the old root, so the collapse row applies to it: that column takes the outer child's nil width. The user ruled on 2026-12-16 that this stays (RV-202 F-2, RV-207 F-2).'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-01/EX-8"]
+how = "a row of child-width-follows-the-design-table, t/tree.lisp"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-160"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact and verification" }
+quote = '''
+| `src/model/direction.lisp` | Docstrings only. |'''
+satisfied_by = []
+how = ""
+verdict = "proportionate"
+note = "docstrings; no criterion"
+
+[[commitment]]
+id = "C-161"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact and verification" }
+quote = '''
+| `docs/control-socket.md` | `layout_changed` names widths. |'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "the layout_changed sentence names widths"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-162"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact and verification" }
+quote = '''
+| `docs/session.md`, `docs/keys.md` | Format 5 and its fresh start. The unbound command, and the unit of a resize step. |'''
+satisfied_by = []
+how = ""
+verdict = "proportionate"
+note = "documentation beyond PHASE-06/EX-1's docs/layout.md; no criterion"
+
+[[commitment]]
+id = "C-163"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact and verification" }
+quote = '''
+| `t/context.lisp`, `t/saver.lisp` | Two contexts hold different widths for one window. The session's reader refuses a format 4 file. |'''
+satisfied_by = ["PHASE-01/EX-9", "PHASE-02/EX-1"]
+how = "one test in each file, beyond the VT list"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-164"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact and verification" }
+quote = '''
+| `t/events-headless.lisp`, `t/drag-session.lisp` | A width edit reaches a real subscriber. A resize drag does not start on a column of a strip. |'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-04/EX-2"]
+how = "two steps of the headless stream; a-resize-drag-does-not-start-on-a-column-of-a-strip"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-165"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact and verification" }
+quote = '''
+Reconcile ADR-004 and DEC-221 for child shape and width/preset ownership, DEC-218 for camera extent, SPEC-002 for arrangement and resize, SPEC-001 for the `tree` query's width mark, SPEC-003 for the width of a run that enters another context, SPEC-004 for format 5 and the separate floating shape, SPEC-005 for the new shipped default, and SPEC-006 for the drag that passes over a strip. Note on DEC-310, DEC-312 and DEC-313 what later rulings changed or added.'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "done by /reconcile: REV-039, SPEC-005 and the decision notes; no plan criterion"
+
+[[commitment]]
+id = "C-166"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact and verification" }
+quote = '''
+SL-033 landed first, so this slice adds widths to the description of `layout_changed` in `docs/control-socket.md`.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "the layout_changed sentence names widths"
+verdict = "proportionate"
+note = ""
+
 [[proof]]
 criterion = "PHASE-01/VT-1"
 proves = ["PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-01/EX-6", "PHASE-01/EX-7", "PHASE-01/EX-8", "PHASE-01/EX-9"]
@@ -1974,3 +2062,30 @@ basis = "DEC-314"
 phase = "plan"
 retires = true
 successor = ""
+
+[[variance]]
+commitment = "C-032"
+class = "intent"
+change = "when the old root held two columns, the one that stays collapses to nil width; C-159 states it"
+basis = "RV-207 F-2; the user's assent, 2026-12-16; design.md edited at reconcile"
+phase = "reconcile"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-150"
+class = "intent"
+change = "the list also names SPEC-003, SPEC-005, SPEC-006, DEC-310, DEC-312 and DEC-313"
+basis = "RV-207 F-1; the user's assent, 2026-12-16; design.md edited at reconcile"
+phase = "reconcile"
+retires = true
+successor = "C-165"
+
+[[variance]]
+commitment = "C-151"
+class = "intent"
+change = "SL-033 landed first, so this slice adds widths to the stream's description"
+basis = "RV-207 F-1; the user's assent, 2026-12-16; design.md edited at reconcile"
+phase = "reconcile"
+retires = true
+successor = "C-166"
