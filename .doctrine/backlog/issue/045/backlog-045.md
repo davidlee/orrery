@@ -29,24 +29,21 @@ back as it gets shorter.
 Before IMP-168 no pointer resize reached a strip's columns, so a resize could not
 move the camera.
 
-## Fix: to decide
+## Fix
 
-Either way SPEC-006 § Liveness changes, or gains a note: it lists the camera
-among what a resize depends on.
+Decided by the user, 2026-12-16: a resize ignores the camera. Leave it out of a
+resize's liveness check in `drag-live-p`. Each step is computed from the grab's
+plan and the total motion, so it does not read the current camera.
 
-- **Leave the camera out of a resize's liveness check** (the review's first
-  suggestion, and the smaller change). Each step is computed from the grab's plan
-  and the total motion, so it does not read the current camera. A swap must keep
-  the check: it hit-tests tiles where the user saw them. The camera still scrolls
-  during the drag, so the edge can slip from under the pointer.
-- **Hold the camera still while a resize runs.** The edge stays under the
-  pointer, but the widened part goes off screen until release, and the camera's
-  rule gains a dependency on drags.
+- A swap keeps the check: it hit-tests tiles where the user saw them.
+- Accepted: the camera still scrolls during the drag, so the edge can slip from
+  under the pointer. Not chosen: holding the camera still while a resize runs.
+- SPEC-006 § Liveness lists the camera among what a resize depends on, and
+  changes with this. RV-208 F-1 is then answered.
 
 ## Tests
 
-- `drag-live-p`, pure: a changed camera leaves a resize live and ends a swap
-  (for the first option).
+- `drag-live-p`, pure: a changed camera leaves a resize live and ends a swap.
 - One session test: the reproduction above, with the drag still running after the
   step and a second step still acting. The present strip session test cannot see
   this: its strip never scrolls, and it does not ask whether the drag is live.
