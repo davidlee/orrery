@@ -215,6 +215,33 @@ so format 6 is free.
 
 The user approved the plan on 2026-12-16 ("approved"). Nothing is built yet.
 
+## Implementation run
+
+Seat: `/super-orchestrator`, started 2026-12-16, for charters A to C (PHASE-01 to
+PHASE-03). Operating sketch: `orchestration.md`. Main copy, jj workspace `default`,
+from `6f313de4`.
+
+- **User rulings** (2026-12-16): the sketch is agreed: five charters, the main copy, one
+  Codex checkpoint after PHASE-03. This seat drives A to C and hands over; a fresh
+  session runs the checkpoint review, then D and E.
+- **Host gate** (authoritative): `nix develop -c just gate`. Baseline 18235/18235, lint 0
+  warnings. `nix develop -c just integration`: 1203/1203, 95 s. Read the exit code.
+- **pi forms** (probed): `implement` writes the tree; `just test` and `just lint` exit 0 there,
+  so no sandbox-only failures. `judgement` is read-only. Both have sbcl, just, river,
+  shellcheck, rg; neither has nix. A green `just test` log ends with a "fatal ERROR"
+  from a test that compiles a bad form on purpose.
+- **Env**: background tasks enabled; `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` unset;
+  session in auto mode.
+- **Other writers**: sessions on SL-026, SL-036 and SL-037 hold uncommitted `.doctrine`
+  files here, and add more. None had changed `src` or `t` at the start.
+- **Operator inputs**: none needed. No promotion from this line during the run.
+
+## Review passes
+
+## Autonomy log
+
+One line per decision: phase, what, why, tier (decided / deferred / escalated).
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-16 · plan approved, slice ready, PHASE-01 not started · the commit that carries this

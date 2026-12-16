@@ -5,7 +5,7 @@ A working note for the seat that drives this slice to audit. **Not a contract.**
 something. Durable lessons go to `notes.md`, not here.
 
 Written 2026-12-16 against: design locked (revision 57); plan approved; slice `ready`,
-0/6 phases. Proposed to the user; see Rulings for what they have agreed.
+0/6 phases. Agreed by the user the same day; see Rulings.
 
 | | |
 |---|---|
@@ -262,8 +262,10 @@ autonomy log; what reconcile owes (PHASE-06 EX-5); CHR-042's steps; VH-1's instr
 
 ## Rulings
 
-- `/super-orchestrator` drives the slice, once this sketch is agreed (user, 2026-12-16).
-- Not yet agreed: the main copy and not a workspace; the five charters; the one Codex checkpoint.
+- Agreed (user, 2026-12-16): `/super-orchestrator`, the main copy, the five charters, the one
+  Codex checkpoint.
+- One seat drives charters A to C and hands over. A fresh session runs the checkpoint, then D and
+  E (user, 2026-12-16).
 
 ## Run log
 
