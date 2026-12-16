@@ -162,3 +162,13 @@ Kept per `quotient help leash`. Tune later briefs from these.
 - 2026-12-15, the `implement` sandbox has no time zone data: `date` and SBCL answer
   UTC for every named zone, so a test that compares the two passes without testing
   anything. A POSIX rule such as `TZ='CET-1CEST,M3.5.0,M10.5.0/3'` needs no zone files.
+- 2026-12-15, SL-034 `judgement` review. The first run reached 37k context
+  against a 35k ceiling after mistaking “request 16” for an artifact to locate.
+  The same session finished with a bounded batch of source reads and a 56k
+  ceiling ($0.014 initial, $0.023 continuation). Give exact file ranges up
+  front and distinguish model requests from numbered project requirements.
+- 2026-12-15, a follow-up SL-034 `judgement` pass used six model requests as
+  its ceiling and completed for $0.003. Exact source ranges produced a
+  useful constructor and fixture map. The report inferred backward codec
+  compatibility from a source excerpt. Put settled format policy in the
+  brief before asking a worker to infer implications from excerpts.

@@ -264,7 +264,7 @@ fewer than two windows."
 
 (define-command-family (direction (switch-next :next)
                                   (switch-previous :previous))
-    "Move the current seat's pending switch to the ~A window, wrapping.
+                       "Move the current seat's pending switch to the ~A window, wrapping.
 
 The windows go from the most recently used to the least: the next is older."
   (when-let ((seat (current-seat)))
@@ -272,7 +272,7 @@ The windows go from the most recently used to the least: the next is older."
 
 (define-command-family (direction (focus-next :next)
                                   (focus-previous :previous))
-    "Focus the ~A window in the focused one's layer's order, wrapping."
+                       "Focus the ~A window in the focused one's layer's order, wrapping."
   (focus-in-layer-order direction))
 
 (defcommand focus-other-layer ()
@@ -400,7 +400,7 @@ SIBLING-STEP holds every decision."
 
 (define-command-family (direction (focus-next-sibling :next)
                                   (focus-previous-sibling :previous))
-    "Focus the ~A sibling of the selected item, wrapping, and select it.
+                       "Focus the ~A sibling of the selected item, wrapping, and select it.
 
 A container sibling is outlined, with the focus on its most recent window."
   (focus-sibling direction))
@@ -485,7 +485,7 @@ its rule in *RULES*. Below the root, root-only rules are skipped."
 
 (define-command-family (direction (rotate-next :next)
                                   (rotate-previous :previous))
-    "Move each child of the selection's container to the ~A child's place.
+                       "Move each child of the selection's container to the ~A child's place.
 
 The container is as for SET-RULE; the child at the end goes round to the other."
   (edit-selected-container (lambda (container)
@@ -563,14 +563,14 @@ share of its own tile's extent, and its box's EDGE moves out."
 
 (define-command-family (direction (swap-next :next)
                                   (swap-previous :previous))
-    "Exchange the selection with its ~A sibling.
+                       "Exchange the selection with its ~A sibling.
 
 At the end of its container it goes to the other end."
   (edit-selected-item #'tree-swap direction))
 
 (define-command-family (end (promote :first)
                             (demote :last))
-    "Move the selection to ~A place among its siblings.
+                       "Move the selection to ~A place among its siblings.
 
 Already there, it is exchanged with the one beside it."
   (edit-selected-item #'tree-to-end end))
@@ -745,7 +745,7 @@ carried on. Nothing while a float has the focus or without a focused window."
 
 (define-command-family (direction (span-forward :next)
                                   (span-backward :previous))
-    "Move the run's far end to the ~A of its siblings.
+                       "Move the run's far end to the ~A of its siblings.
 
 The run grows away from its anchor, or narrows back towards it, and stops where
 the container ends: a run does not wrap."
@@ -920,8 +920,8 @@ longer does."
 (defcommand move-window (&optional (window window (focused-window))
                                    (destination context (current-context))
                                    (source context
-                                            (or (showing-context window)
-                                                (current-context))))
+                                           (or (showing-context window)
+                                               (current-context))))
   "Move WINDOW from the context SOURCE to the context DESTINATION: by default
 the focused window, out of the context that shows it, into the current one; a
 window no shown cell holds falls back to the current context, which then refuses
@@ -994,7 +994,7 @@ current one, if there is one."
 
 (define-command-family (direction (previous-context :previous)
                                   (next-context :next))
-    "Switch to the ~A context in the sequence."
+                       "Switch to the ~A context in the sequence."
   (to-adjacent direction #'switch-context))
 
 (defun run-to-adjacent (direction function)
@@ -1042,7 +1042,7 @@ seat."
 
 (define-command-family (direction (move-to-previous-context :previous)
                                   (move-to-next-context :next))
-    "Move the selection to the ~A context; the user stays.
+                       "Move the selection to the ~A context; the user stays.
 
 It is the run, else the outlined container, else the focused window. A pin
 unpins when it moves out."
@@ -1050,21 +1050,21 @@ unpins when it moves out."
 
 (define-command-family (direction (carry-to-previous-context :previous)
                                   (carry-to-next-context :next))
-    "Move the selection to the ~A context; the user follows it there.
+                       "Move the selection to the ~A context; the user follows it there.
 
 It is the run, else the outlined container, else the focused window."
   (run-to-adjacent direction #'carry-items))
 
 (define-command-family (direction (attach-to-previous-context :previous)
                                   (attach-to-next-context :next))
-    "Attach every window selected to the ~A context as well."
+                       "Attach every window selected to the ~A context as well."
   (when-let ((windows (selected-run-windows)))
     (with-overlay-focus
       (to-adjacent direction #'attach-to-context *wm* (current-seat) windows))))
 
 (define-command-family (direction (swap-context-previous :previous)
                                   (swap-context-next :next))
-    "Exchange the current context with the ~A one in the sequence.
+                       "Exchange the current context with the ~A one in the sequence.
 
 The trailing context stays last: it neither moves nor is passed."
   (when-let ((context (adjacent-context direction
@@ -1213,9 +1213,12 @@ contain 1-16 strings. Each payload and resulting record has at most
   ("Super+slash" start-span)
   ("Super+r" resize-mode)
   ("Super+o" shape-mode)
+  ("Super+b" toggle-bar)
+
+
+  ;; PROMOTE
   ("Super+z" promote)
   ("Super+Shift+z" demote)
-  ("Super+b" toggle-bar)
 
   ("Super+Next" next-context)
   ("Super+Prior" previous-context)
@@ -1241,10 +1244,12 @@ contain 1-16 strings. Each payload and resulting record has at most
   ("Super+Ctrl+Shift+q" close-context)
   ("Super+f" toggle-fullscreen)
   ("Super+m" toggle-maximized)
+
+  ;; LAYER
   ("Super+v" toggle-floating)
-  
   ("Super+Shift+v" focus-other-layer)
   ("Super+Alt+v" focus-other-layer) ; easier because home row mods
+
   ("Super+w" cycle-rule)
   ("Super+Shift+w" cycle-root-rule)
   ("Super+i" select-parent)

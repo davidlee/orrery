@@ -66,7 +66,7 @@ Accepted. Section 4, Moving and showing are separate: move-window wraps both the
 
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A hidden fullscreen float blocks every drag"
 detail = "drag-start-site refuses a press while a shown cell's stored plan has a zoom, and the stored plan keeps the hidden float. Source: pi gaps pass."
@@ -88,6 +88,11 @@ route = "review"
 response = """
 Rejected on the code. arrange gives replan the windows the cell owns, and show-zoom shows no zoom for a window outside them, so once the cell is replanned a hidden float has no zoom and plan-fullscreen-p is false, for own floats and for pins. Between the hide and the next render, display-as-rendered-p refuses the press. The design now says this under Cases that need no code, and a test is listed for it.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the rejection by tracing both own floats and pins through the proposed filter. With their layer omitted, held/owned membership is built without plans (src/wm/context.lisp:214–268). Arrange still replans both cells with :owned (src/wm/wm.lisp:644–654). show-zoom rejects an unowned zoom subject even though the window entry survives (src/model/plan.lisp:1355–1367), so that hidden occurrence cannot trip drag-start-site's stored fullscreen/zoom guards after arrange and render (src/wm/drag.lisp:72–85). A press between the flag write and render is deliberately refused by the proposed layer-pair comparison at design.md:152. Source trace of the proposed design."
 
 [[finding]]
 id = "F-4"
