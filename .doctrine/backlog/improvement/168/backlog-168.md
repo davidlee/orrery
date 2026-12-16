@@ -58,4 +58,19 @@ other resize.
 - DEC-308, DEC-309, DEC-123, DEC-120, DEC-125 — resize floors, selection
   edges, grid edge picking, drag slot and replay, the drag-resize binding.
 - RFC-006 — scrolling layout programme.
+
+## Done (2026-12-16)
+
+DEC-323 supersedes DEC-311's gate. A pointer resize now asks `run-h` on the
+same climb as every other owner; the gate and its eligibility parameter are
+gone from `drag.lisp`, `resize.lisp` and `tree.lisp` (`climb-answer-if` folded
+back into `climb-answer`). Unchanged: `run-move-edge`, the grid, the fallback
+and the replay. Tests: eight `drag-value` tests and one `drag-session` test
+cover the right edge (alone, floored), the left edge (trade both ways), the
+first column's no-op, replay from the start tree, a split inside a column
+(its own edges, a drag that moves it alone, a corner that moves it and the
+column), a row whose outer edge falls through to the strip, and a live
+session drag on a column. Docs: `docs/layout.md` Resizing; SPEC-006 grab
+paragraph and decisions list; SPEC-002 edge-resize paragraph. `just test`,
+`just lint` (0 warnings) and `just integration` green.
 - SL-034 — the slice that landed the primitives.

@@ -336,10 +336,11 @@ the value.
 The grab point picks the edges from a three by three grid over the window: a
 corner picks two, a side one, and the centre the nearest (DEC-123). On a
 tile, an edge that no container can move falls back to the opposite edge,
-and is dropped when that one cannot move either. A resize drag passes over a
-strip: no column gets wider or narrower by pointer, whether the edge is the one
-grabbed, its opposite, or one a step moves. Splits inside a column still resize
-(DEC-311).
+and is dropped when that one cannot move either. A resize drag resizes a
+strip's columns too: the nearest container that owns the edge moves it, a split
+inside a column before the strip (DEC-323). So a column's right third changes
+that column alone, its left third trades width with the column before it, and
+the first column's left edge starts a drag that moves nothing.
 
 **Starting.** `start-drag` needs all of these (REQ-068):
 
@@ -430,7 +431,7 @@ differ, this spec follows the note and the code.
 - Focus: DEC-008, DEC-095, DEC-104, DEC-106, DEC-115, DEC-129, DEC-132.
 - The switcher: DEC-058, DEC-155, DEC-264.
 - Drags: DEC-120, DEC-122 to DEC-124, DEC-126 to DEC-128, DEC-130, DEC-131,
-  DEC-133, DEC-134, DEC-311.
+  DEC-133, DEC-134, DEC-323.
 
 Scope decisions by the user, 2026-12-15: SPEC-003 owns the focus rules that
 depend on the display. Pointer drags belong here. The selection belongs to

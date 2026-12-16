@@ -1,0 +1,29 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 323
+slug = "pointer-resize-moves-a-strips-column-edges"
+title = "Pointer resize moves a strip's column edges"
+record_kind = "decision"
+status = "proposed"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-311 gated run-h out of pointer resize so SL-034 could land the strip's keyboard resizing alone. IMP-168 asked for the pointer drag as it already exists, Super+MouseRight, with no new chrome or binding. The strip's model handler already answers a column's edges: the right edge changes that column alone, the left trades with the one before, in units of the viewport."
+choice = "Drop the pointer-resize gate: a pointer drag asks every container that owns an edge, run-h included, on the grabbed side, the opposite-side fallback and every replayed step. The 3x3 grid over a column and the fallback to an unclaimed edge are unchanged, so a column's right third changes that column alone and its left third trades width with the column before it, with no effect on the first column. A split inside a column still owns the edges it faces; the column claims the rest."
+alternatives = ["keep the gate and add a separate column-divider affordance", " bind the column resize to a distinct button or key"]
+rationale = "The model handler already measures a column's edge in the viewport, the drag's own unit, so the gate was the only difference between a pointer edge move on a column and a keyboard one. Removing a temporary exclusion is less code than a second gesture."
+consequences = ["a column's middle cell picks the nearest edge as every tile does", " so top or bottom over a lone window finds no owner and starts no drag", " a drag on the first column's left third starts and moves nothing because run-h claims that edge and keeps it there", " DEC-311's gate and its tests are retired", " keyboard edge moves on a column are unchanged"]
+decided_by = "user"
+decided_on = "2026-12-16"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = ["DEC-311"]   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)

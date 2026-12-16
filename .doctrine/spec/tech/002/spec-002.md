@@ -259,9 +259,7 @@ it was.
 **Edge resize.** Offer the same delta, a fraction of the answering
 container's extent, from the nearest container up. A strip's extent is the
 viewport, not the length of its columns. The first handler to
-claim the edge can move it or keep it where it is. The caller can limit which
-containers are asked (`:eligible-p`): a pointer drag passes over a strip
-(DEC-311, SPEC-006). The default handler
+claim the edge can move it or keep it where it is. The default handler
 trades weight between neighbouring children along the rule's axis.
 A side at or below the minimum share (1/20 by default) can only grow.
 When an ancestor answers, the resize acts on the subtree holding the
