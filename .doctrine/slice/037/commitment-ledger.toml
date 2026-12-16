@@ -1,0 +1,2421 @@
+schema = "commitment-ledger/1"
+
+# Extracted from the locked design (design run, SL-037, RV-213 concluded), 2026-12-16.
+# Quotes are verbatim; change is recorded as a variance, never as an edit.
+
+[[extracted]]
+section = "sec-1"
+fingerprint = "53cd80b8f56e"
+
+[[extracted]]
+section = "sec-2"
+fingerprint = "f9564bde66b3"
+
+[[extracted]]
+section = "sec-3"
+fingerprint = "7ebec7b8c379"
+
+[[extracted]]
+section = "sec-4"
+fingerprint = "3144af618b85"
+
+[[extracted]]
+section = "sec-5"
+fingerprint = "6d3a63591a0c"
+
+[[extracted]]
+section = "sec-6"
+fingerprint = "2b922fed57aa"
+
+[[extracted]]
+section = "sec-7"
+fingerprint = "7ab894bd3563"
+
+[[extracted]]
+section = "sec-8"
+fingerprint = "40c9ae92879b"
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+Today, when focus moves to a column that is out of view, the strip jumps to its new place in one step. With this change it slides there over 180 ms.'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-01/EX-8", "PHASE-06/EX-4"]
+how = "P4 EX-4 slides on a focus scroll; P1 EX-8 defaults to 180; P6 EX-4 user accepts the look"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+Moving focus again during the slide starts a new slide from where the strip is drawn at that moment.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-01/EX-6"]
+how = "strip-after retargets from the starting offset, which includes the offset last drawn"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-03"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+When a slide ends, the strip rests exactly where it would have jumped to, and nothing wakes the compositor any more.'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-04/EX-3", "PHASE-06/EX-2"]
+how = "ends exactly on the target; renders at rest wake nothing; river trial shows nothing sent beyond the two late sequences"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-04"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+The layout does not learn about time. A cell still stores one plan, the *target plan*, evaluated at the target camera (ADR-004, DEC-218).'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-4"]
+how = "no frame plan stored; stored plan and camera unchanged during a slide"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-05"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+The new state is a whole number of pixels, the strip's *offset*: how far right of its target the strip is drawn. An offset eases to 0.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-01/EX-6", "PHASE-01/EX-4"]
+how = "drawn-strip holds the offset; starting offset is whole; motion-offset rounds"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-06"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+What is drawn is the *frame plan*: the target plan with its tiles, containers and their bars shifted by the offset, and its floats left alone (DEC-329).'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "frame-plan shifts tiles, containers and bars, leaves floats"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-07"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+The loop through river is the only thing that repeats. Each tick runs the ordinary manage and render path, which costs about 0.3 ms with 8 windows (CHR-043). There is no second drawing path.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "a slide changes nothing but the plan drawn and what render sends: each frame is an ordinary render (the diff reading in P4/VA-1)"
+needs = []
+verdict = "proportionate"
+note = "Absence: nothing else draws. A diff reading is the right proof."
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+| L1 model | `animation.lisp`: the motion, the drawn strip and the step between two renders. `plan.lisp`: the frame plan. `builtin-rules.lisp`: two parameter readers. All pure. |'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-01/EX-3", "PHASE-01/EX-8", "PHASE-01/EX-5"]
+how = "pure L1 pieces in animation, plan and builtin-rules"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-09"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+| L2 wm | The motion clock, the record of drawn strips, the step in `render`, the rules for tile drags, and the handoff. |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-04/EX-2", "PHASE-05/EX-3"]
+how = "clock and handoff (P3), record and render step (P4), drag rules (P5)"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-10"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+| L4 session | The ticker thread. |'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "the ticker thread"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-11"
+kind = "implicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+Out of scope: animating anything but the camera, window sizes, a motion policy in the style (IMP-170), a cadence that follows the display's refresh rate (IMP-169), and the accidental swap of ISS-046.'''
+satisfied_by = []
+how = ""
+needs = []
+verdict = "deferred"
+note = "Scope boundary: audit checks it against the diff."
+
+[[commitment]]
+id = "C-12"
+kind = "explicit"
+source = { section = "sec-2", heading = "The motion layer" }
+quote = '''
+`src/model/animation.lisp` is new and pure. It is loaded after `plan`, whose readers it uses.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "animation.lisp loaded after plan and pure"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-13"
+kind = "explicit"
+source = { section = "sec-2", heading = "The motion layer" }
+quote = '''
+It is given the time as an *instant*, a real number of milliseconds on a monotonic clock. It never reads a clock and never counts ticks, so a late or merged tick changes how often the strip is drawn and not where it is.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "takes the instant in milliseconds, reads no clock"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-14"
+kind = "explicit"
+source = { section = "sec-2", heading = "The motion layer" }
+quote = '''
+(defstruct motion
+  "An offset easing to 0: FROM pixels at the instant START, over DURATION
+milliseconds, along EASING."
+  from start duration easing)'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-01/EX-5"]
+how = "motion fields exercised through motion-offset and drawn-strip"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-2", heading = "The motion layer" }
+quote = '''
+(defun motion-offset (motion instant)
+  "The whole pixels MOTION is from rest at INSTANT: 0 once its duration is over."
+  (let ((progress (/ (- instant (motion-start motion)) (motion-duration motion))))
+    (if (>= progress 1)
+        0
+        (values (round (* (motion-from motion)
+                          (easing-remaining (motion-easing motion) progress)))))))'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "rounded share, exactly 0 from the end of the duration"
+needs = ["C-14"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-2", heading = "The motion layer" }
+quote = '''
+`easing-remaining` is the share of the distance still to go at a progress from 0 to 1: `1 - p` for `:linear` and `(1 - p)^3` for `:cubic-out`.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "1 - p and (1 - p)^3"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-2", heading = "The motion layer" }
+quote = '''
+Both only ever fall, so once an offset rounds to 0 it stays 0. That gives one test for a live motion: its offset is not 0.'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-01/EX-5"]
+how = "0 from the end on; offset 0 exactly when motion is nil"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-2", heading = "The motion layer" }
+quote = '''
+At the defaults a 480 pixel scroll is drawn at offsets 480, 202, 60, 8 and 0 after 0, 45, 90, 135 and 170 ms. It ends a little before the 180 ms are over, when less than half a pixel is left.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "numbers follow from the easing formulas and the defaults; VT-1 covers both easings"
+needs = []
+verdict = "proportionate"
+note = "Criterion states the formula, not the five offsets."
+
+[[commitment]]
+id = "C-19"
+kind = "implicit"
+source = { section = "sec-2", heading = "The motion layer" }
+quote = '''
+An easing that overshoots would cross 0 in mid-motion and would need a different test, so none is offered.'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "only the two keywords are valid"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-2", heading = "The drawn strip" }
+quote = '''
+(defstruct drawn-strip
+  "A strip as a render drew it: the target PLAN of its tiles as displayed, the
+MOTION still live after that render or nil, and the OFFSET it was drawn at, 0
+exactly when MOTION is nil."
+  plan motion (offset 0))'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "drawn-strip fields and the 0-iff-nil rule"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-2", heading = "The drawn strip" }
+quote = '''
+`strip-after (strip plan instant)` answers the drawn strip that follows `strip` when `plan` is the target at `instant`. `strip` is nil when there is nothing to ease from. The second value is true when the strip should have eased and its settings are invalid.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "strip-after and its second value"
+needs = ["C-15", "C-20", "C-30"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-22"
+kind = "explicit"
+source = { section = "sec-2", heading = "The drawn strip" }
+quote = '''
+| `strip` is nil, or the two plans have no held window | At rest. Any motion is dropped. |'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-01/EX-6"]
+how = "table row, plus the held window"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-2", heading = "The drawn strip" }
+quote = '''
+| The camera of `plan` equals the camera of the plan last drawn | The same motion, advanced to `instant`; at rest when there is none or it has ended. |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "table row"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-2", heading = "The drawn strip" }
+quote = '''
+| The camera changed, and the starting offset is 0 | At rest. Any motion is dropped. |'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-01/EX-6"]
+how = "table row, plus the starting offset"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-25"
+kind = "explicit"
+source = { section = "sec-2", heading = "The drawn strip" }
+quote = '''
+| The camera changed, and the settings are invalid | At rest, with the second value true. |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "table row, second value"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-26"
+kind = "explicit"
+source = { section = "sec-2", heading = "The drawn strip" }
+quote = '''
+| The camera changed, and `:duration` is 0 | At rest. |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "table row"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-27"
+kind = "explicit"
+source = { section = "sec-2", heading = "The drawn strip" }
+quote = '''
+| The camera changed otherwise | A new motion from the starting offset, starting at `instant`. |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "table row"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-2", heading = "The drawn strip" }
+quote = '''
+The second row covers a layout edit during a slide that leaves the target camera alone: the slide goes on over the edited layout. It needs a held window (below) all the same, so a strip whose tiles are all replaced at once does not take over the slide of the tiles before them.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-01/EX-6"]
+how = "the same-camera row needs a held window"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-29"
+kind = "explicit"
+source = { section = "sec-2", heading = "The drawn strip" }
+quote = '''
+The last row covers a retarget as well as a first scroll. It needs no case of its own, because the starting offset already includes the offset last drawn.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-01/EX-6"]
+how = "starting offset adds the offset last drawn"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-30"
+kind = "explicit"
+source = { section = "sec-2", heading = "The starting offset" }
+quote = '''
+The *held window* is the first window in the focus history of the new plan that both plans show as a tile (DEC-337).'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "first in the new history that both plans show as a tile"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-31"
+kind = "explicit"
+source = { section = "sec-2", heading = "The starting offset" }
+quote = '''
+Shown means that its placement is visible: an inactive tab has a place in the plan, but is never drawn there. A column scrolled out of view counts as shown. Both are plans of the tiles as displayed.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "a column scrolled out of view counts as shown; an inactive tab does not"
+needs = ["C-30"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-32"
+kind = "explicit"
+source = { section = "sec-2", heading = "The starting offset" }
+quote = '''
+A window that also floats in the pinned context or in a shown pad is drawn there and not in the strip, so it is no tile of the strip's plan, and the place the layout gives it is never used.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "a window last drawn as a float in the pinned context or a shown pad is not the held window"
+needs = ["C-30"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-33"
+kind = "explicit"
+source = { section = "sec-2", heading = "The starting offset" }
+quote = '''
+The starting offset is its x in the plan last drawn, plus the offset last drawn, less its x in the new plan. Plans hold whole-pixel tiles, so the offset is a whole number.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "starting offset formula"
+needs = ["C-30"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-34"
+kind = "explicit"
+source = { section = "sec-2", heading = "The starting offset" }
+quote = '''
+Closing a moves the camera from 960 to 480, but f stays where it is on screen. Its starting offset is 0, so nothing moves.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "held window gives offset 0 when edit moves camera and columns together"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-35"
+kind = "explicit"
+source = { section = "sec-2", heading = "The starting offset" }
+quote = '''
+The first frame draws a where it was, at x 27, with the other columns already in their new order to its left and nothing to its right. The empty half of the viewport fills as the strip slides 480 pixels right.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "starting offset not limited to the strip ends"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-36"
+kind = "explicit"
+source = { section = "sec-2", heading = "The starting offset" }
+quote = '''
+This is accepted: the gap is gone when the slide ends, and the window being watched does not jump. The starting offset is not limited to the ends of the strip.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "accepted gap, same rule"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-37"
+kind = "explicit"
+source = { section = "sec-2", heading = "Which plans are strips" }
+quote = '''
+`easing-strip-p (plan)` is true when the plan has a tree, the root's rule is root-only (the test `show-camera` uses for a strip), and no tile in it is zoomed (DEC-340). The empty plan of a failed evaluation has no tree, so it is no strip.'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "easing-strip-p"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-38"
+kind = "explicit"
+source = { section = "sec-2", heading = "Which plans are strips" }
+quote = '''
+A fullscreen window in any part of the display hides the tiles too, and a plan of the tiles alone cannot show that, so render checks it (sec-4). A maximised float, in this context or above it, leaves the slide alone.'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-6"]
+how = "fullscreen checked in render; maximised float does not"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-39"
+kind = "explicit"
+source = { section = "sec-3", heading = "The frame plan" }
+quote = '''
+`frame-plan (plan offset)`, in `src/model/plan.lisp`, answers `plan` drawn `offset` pixels right of rest. At offset 0 it answers `plan` itself.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "frame-plan"
+needs = ["C-40", "C-43", "C-45"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-40"
+kind = "explicit"
+source = { section = "sec-3", heading = "The frame plan" }
+quote = '''
+1. **It moves the tiled layer only.** A window entry moves when `plan-layer` says its window is tiled, and a bar when its subject is. Containers are always tiled.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "moved-plan moves the tiled layer only"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-41"
+kind = "implicit"
+source = { section = "sec-3", heading = "The frame plan" }
+quote = '''
+`show-camera` runs before floats are added, so its result is the same as today.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "show-camera gives what it gave, no expectation edited"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-42"
+kind = "explicit"
+source = { section = "sec-3", heading = "The frame plan" }
+quote = '''
+The stored plan does hold floats, and they and their title bars now stay put.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "floats and their title bars stay put"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-43"
+kind = "explicit"
+source = { section = "sec-3", heading = "The frame plan" }
+quote = '''
+2. **It composes cameras.** The camera recorded is the plan's own followed by the one applied, through a new function in `camera.lisp`, `camera-then`.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-1"]
+how = "plan camera then the applied one, via camera-then"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-44"
+kind = "explicit"
+source = { section = "sec-3", heading = "The frame plan" }
+quote = '''
+A rule plan has no camera, which counts as the origin, so `show-camera` records what it records today. A frame plan records the camera its tiles are seen from (DEC-329).'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "no camera counts as the origin"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-45"
+kind = "explicit"
+source = { section = "sec-3", heading = "The frame plan" }
+quote = '''
+An offset becomes a camera through a second new function in `camera.lisp`, so the sign convention stays inside the module that owns cameras (DEC-218):'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "offset-camera in camera.lisp"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-46"
+kind = "explicit"
+source = { section = "sec-3", heading = "The frame plan" }
+quote = '''
+(defun frame-plan (plan offset)
+  (if (zerop offset) plan (moved-plan plan (offset-camera offset))))'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "frame-plan answers plan itself at offset 0"
+needs = ["C-39"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-47"
+kind = "implicit"
+source = { section = "sec-3", heading = "The frame plan" }
+quote = '''
+`frame-plan` needs no exception for a zoomed tile, because a plan with one is never a strip and so has offset 0.'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-01/EX-3"]
+how = "a plan with a zoomed tile is no easing strip; frame-plan has no exception"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-48"
+kind = "explicit"
+source = { section = "sec-3", heading = "One reader of the display" }
+quote = '''
+`cell-tiers` (`src/wm/context.lisp`) builds each tier from its cell's stored plan. It will build it from the cell's frame plan:'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "cell-tiers takes the plan reader, cell-frame-plan by default"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-49"
+kind = "explicit"
+source = { section = "sec-3", heading = "One reader of the display" }
+quote = '''
+(defun cell-frame-plan (wm cell)
+  "CELL's target plan shifted by the offset its strip was last drawn at."
+  (frame-plan (cell-plan cell) (cell-offset wm cell)))'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "cell-frame-plan is the default reader"
+needs = ["C-39", "C-50"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-50"
+kind = "explicit"
+source = { section = "sec-3", heading = "One reader of the display" }
+quote = '''
+`cell-offset` is the offset in the cell's drawn strip, or 0 without one. Every reader of `wm-tiers` then gets frame plans:'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "cell-offset is the drawn strip offset or 0"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-51"
+kind = "explicit"
+source = { section = "sec-3", heading = "One reader of the display" }
+quote = '''
+| `render` | positions | wanted: this is what is drawn |'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "render sends the shifted positions"
+needs = ["C-49"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-52"
+kind = "explicit"
+source = { section = "sec-3", heading = "One reader of the display" }
+quote = '''
+| `drag-start-site` | hit rects | wanted: what is drawn is what is hit (DEC-332) |'''
+satisfied_by = ["PHASE-04/EX-5", "PHASE-05/EX-7"]
+how = "hit rects follow the drawn plan: bar press, closed tile press at its drawn place"
+needs = ["C-49"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-53"
+kind = "explicit"
+source = { section = "sec-3", heading = "One reader of the display" }
+quote = '''
+| `drag-finish` | hit rects of the tiers above the tiles | none: those tiers hold floats |'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "drag-finish reads the tiers above the tiles through pointer-tiers"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-54"
+kind = "implicit"
+source = { section = "sec-3", heading = "One reader of the display" }
+quote = '''
+| `arrange` | sizes and zooms | none: a shift changes neither |'''
+satisfied_by = ["PHASE-04/EX-11"]
+how = "arrange unchanged: existing suites stay green"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-55"
+kind = "implicit"
+source = { section = "sec-3", heading = "One reader of the display" }
+quote = '''
+| `settle-drags`, `focus-other-layer`, `toggle-pinned-focus` | zooms, window lists, the active leaf | none |'''
+satisfied_by = ["PHASE-04/EX-11"]
+how = "unchanged readers: existing suites stay green"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-56"
+kind = "explicit"
+source = { section = "sec-3", heading = "One reader of the display" }
+quote = '''
+One caller needs the display at rest: the step in render that works out the offsets (sec-4). It reads `target-tiers`, the same composition over the stored plans. `cell-tiers` and `display-tiers` take a `plans` flag today, which is nil for a reader that wants windows only. The flag becomes the function that reads a cell's plan: `cell-frame-plan` by default, the stored plan for `target-tiers`, and still nil for windows only.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "target-tiers is the same composition over stored plans; nil for windows only"
+needs = ["C-49"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-57"
+kind = "implicit"
+source = { section = "sec-3", heading = "One reader of the display" }
+quote = '''
+Everything that asks about the layout reads `cell-plan`, `cell-camera` or `fresh-plan`, and stays on the target: `plan-current-p`, the drag comparisons, directional focus, the box of a tile that is floated, and the `tree` query. Nothing stores a frame plan, so a closed window leaves it when it leaves the target plan.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-4"]
+how = "no frame plan stored; layout queries (stored plan, camera, tree, directional focus, floated box) answer the same during a slide"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-58"
+kind = "explicit"
+source = { section = "sec-3", heading = "One reader of the display" }
+quote = '''
+`open-plan` answers a plan less its closed windows, by `plan-without`, and `pointer-tiers` answers `wm-tiers` with each plan so reduced. `drag-start-site` reads `pointer-tiers`.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "open-plan and pointer-tiers"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-59"
+kind = "explicit"
+source = { section = "sec-3", heading = "One reader of the display" }
+quote = '''
+The drop in `drag-finish` reads it for the tiers above the tiles, and gives `drag-target` the `open-plan` of the cell's stored plan.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "drop reads pointer-tiers, drag-target gets open-plan"
+needs = ["C-58"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-60"
+kind = "explicit"
+source = { section = "sec-3", heading = "One reader of the display" }
+quote = '''
+The checks that a drag is still live keep the whole plans, so a press focuses the live window beneath a closed float, and a drop lands on the live one where a closed window was in the way.'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-3"]
+how = "liveness checks keep whole plans; press focuses the live window"
+needs = ["C-58"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-61"
+kind = "explicit"
+source = { section = "sec-3", heading = "One reader of the display" }
+quote = '''
+A tile drag that such a press starts ends in the same sequence, as a tile drag does today whenever a float leaves the layout.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "a tile drag started by a press through a closed float ends in the same sequence"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-62"
+kind = "implicit"
+source = { section = "sec-3", heading = "One reader of the display" }
+quote = '''
+Between `arrange` and the render that follows it, the offset belongs to the plan drawn before. Nothing reads positions from the tiers in that gap: presses are handled before `arrange`, and the drag check after it reads zooms only.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "nothing in the gap reads positions: shown by the diff reading in P4/VA-1"
+needs = []
+verdict = "proportionate"
+note = "Absence. A diff reading is the right proof."
+
+[[commitment]]
+id = "C-63"
+kind = "explicit"
+source = { section = "sec-4", heading = "Render moves the strip" }
+quote = '''
+Render alone starts, advances and ends motions (DEC-338). Before it reads the tiers, it replaces the record of drawn strips:'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "advance-strips is the first step of render and the only writer"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-64"
+kind = "explicit"
+source = { section = "sec-4", heading = "Render moves the strip" }
+quote = '''
+(defun advance-strips (wm)
+  (let ((instant (motion-instant))
+        (tiers (target-tiers wm)))
+    (flet ((advanced (tier)
+             (let ((cell (tier-cell tier)))
+               (multiple-value-bind (strip invalid-p)
+                   (strip-after (unless (wm-tile-drag-since-render-p wm)
+                                  (cell-drawn-strip wm cell))
+                                (tier-plan tier) instant)
+                 (when invalid-p (warn-of-motion-settings cell))
+                 (cons cell strip)))))
+      (setf (wm-drawn-strips wm)
+            (when (easing-possible-p wm tiers)
+              (loop for tier in tiers
+                    when (and (eq :tiled (tier-layer tier))
+                              (easing-strip-p (tier-plan tier)))
+                      collect (advanced tier)))
+            (wm-tile-drag-since-render-p wm) (tile-drag-running-p wm))))
+  (signal-motion wm))'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-05/EX-3", "PHASE-04/EX-8"]
+how = "advance-strips reads the clock once, replaces the record whole; drag slot read in P5; warning in P4"
+needs = ["C-21", "C-37", "C-56", "C-65", "C-94", "C-81", "C-66"]
+gated_by = ["PHASE-04/EN-1", "PHASE-04/EN-2", "PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-65"
+kind = "explicit"
+source = { section = "sec-4", heading = "Render moves the strip" }
+quote = '''
+`easing-possible-p` is false in two cases: some tier shows a fullscreen window (`plan-fullscreen-p`), or the motion handoff is closed, which means there is no ticker to finish a slide (sec-6).'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-9"]
+how = "none while a fullscreen window shows or the handoff is closed"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-66"
+kind = "explicit"
+source = { section = "sec-4", heading = "Render moves the strip" }
+quote = '''
+`wm-drawn-strips` is a new slot of the WM: an association list from cell to drawn strip. It is written only here. It sits beside `wm-rendered-layers`, the other record of what the last render did. Keeping it out of the cell keeps the cell free of time. Because it is replaced whole, it holds exactly the strips the last render drew, or none when easing was not possible. A strip with no entry is drawn at rest, so DEC-340 needs no further code:'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "wm-drawn-strips replaced whole, only writer, none when easing impossible"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-67"
+kind = "explicit"
+source = { section = "sec-4", heading = "Render moves the strip" }
+quote = '''
+| Switching to another context, or back | The cell was not drawn by the last render, so it has no entry. |'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "context switch draws at rest"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-68"
+kind = "explicit"
+source = { section = "sec-4", heading = "Render moves the strip" }
+quote = '''
+| The first render after a start or a restart | The list is empty. Nothing about motion is saved. |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "the first render after a start or restart finds no entry"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-69"
+kind = "explicit"
+source = { section = "sec-4", heading = "Render moves the strip" }
+quote = '''
+| The root's rule changes to or from `run-h` | One of the two plans is no strip, so one of the two renders leaves no entry. |'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "rule change draws at rest"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-70"
+kind = "explicit"
+source = { section = "sec-4", heading = "Render moves the strip" }
+quote = '''
+| A tile is maximised or made fullscreen, or stops being so | The same. |'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-04/EX-6"]
+how = "maximised or fullscreen tile is no strip; tile zoom draws at rest"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-71"
+kind = "explicit"
+source = { section = "sec-4", heading = "Render moves the strip" }
+quote = '''
+| A fullscreen window covers the strip, from this context, the pinned one or a pad, or stops covering it | Renders under it leave no entries. |'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "fullscreen float in this context, pinned, or a pad, mid-slide and on uncovering"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-72"
+kind = "explicit"
+source = { section = "sec-4", heading = "Render moves the strip" }
+quote = '''
+| A context is removed during a slide | Its entry goes with the next render. |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "the entry of a removed context goes with the next render"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-73"
+kind = "explicit"
+source = { section = "sec-4", heading = "Render moves the strip" }
+quote = '''
+| A tile drag has run since the last render | Render passes no earlier strip. |'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-4"]
+how = "render passes no earlier strip after a tile drag"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-74"
+kind = "explicit"
+source = { section = "sec-4", heading = "Render moves the strip" }
+quote = '''
+| The ticker has ended | The handoff is closed, so renders leave no entries. |'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-9", "PHASE-03/EX-5"]
+how = "handoff closed means no entries; the ticker leaves it closed when it ends"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-75"
+kind = "explicit"
+source = { section = "sec-4", heading = "Render moves the strip" }
+quote = '''
+stateDiagram-v2
+  state "No entry" as none
+  state "At rest" as rest
+  state "Moving" as moving
+  [*] --> none
+  none --> rest: drawn as a strip
+  rest --> moving: camera changed, offset not 0
+  moving --> moving: tick, or camera changed again
+  moving --> rest: offset reaches 0
+  moving --> rest: invalid settings, no held window or a tile drag
+  rest --> none: hidden, zoomed, another rule or no ticker
+  moving --> none: hidden, zoomed, another rule or no ticker'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-04/EX-2", "PHASE-04/EX-4", "PHASE-04/EX-6", "PHASE-04/EX-8"]
+how = "state transitions are split over the strip-after rows and the at-rest causes"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-76"
+kind = "explicit"
+source = { section = "sec-4", heading = "Render moves the strip" }
+quote = '''
+**Drags.** When a tile drag has run at any time since the last render, render ignores what it drew before, so every strip is drawn at rest (DEC-334, DEC-339). That covers a scroll caused by the press, by a step, or by the release: the exchange a swap drop makes, or a last resize step that arrives with the release. The strip is still recorded, at rest, so the next scroll eases.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-4"]
+how = "tile drag since last render draws at rest; next scroll eases"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-77"
+kind = "explicit"
+source = { section = "sec-4", heading = "Render moves the strip" }
+quote = '''
+The WM keeps that fact in a new slot, `tile-drag-since-render-p`. `grab-site` sets it when it starts a `:swap` or `:resize` drag. Render reads it, and then sets it to whether such a drag is still running (`tile-drag-running-p`).'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "slot set by grab-site, read and reset by render"
+needs = ["C-93"]
+gated_by = ["PHASE-05/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-78"
+kind = "explicit"
+source = { section = "sec-4", heading = "Render moves the strip" }
+quote = '''
+Render cannot work it out from the seats alone, because it may never see the drag:
+
+- A press and its release can arrive in one manage sequence. A window that opens or closes in that sequence, or a lock, can end the drag too.
+- A seat that river removes takes its drag with it.
+- A slot that holds `:ending` does not say what kind of drag ended, and the end of a float drag must not stop a slide.'''
+satisfied_by = ["PHASE-05/EX-5", "PHASE-05/EX-6"]
+how = "drags render never saw; a float drag end must not stop a slide"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-79"
+kind = "explicit"
+source = { section = "sec-4", heading = "Render moves the strip" }
+quote = '''
+The slot records a fact about drags. What follows from it is decided in render alone, and no drag code calls motion.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "no drag code calls motion"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-80"
+kind = "explicit"
+source = { section = "sec-4", heading = "Render moves the strip" }
+quote = '''
+**The first frame.** The first render of a slide draws the held window where it already was, so movement is seen about a frame later. It costs one extra render and avoids losing the start of a slide: river may hold the render back for up to 100 ms while clients resize.'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-04/EX-4"]
+how = "first frame draws the held window where it was"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-81"
+kind = "explicit"
+source = { section = "sec-4", heading = "Render moves the strip" }
+quote = '''
+`motion-instant`, beside `clock-instant` in `src/wm/wm.lisp`, answers milliseconds as an exact rational from `sb-unix:clock-gettime` on `sb-unix:clock-monotonic`. Render reads it once a pass. Tests rebind it.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-04/EX-2"]
+how = "motion-instant, rebindable by with-clock; render reads it once"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-82"
+kind = "implicit"
+source = { section = "sec-4", heading = "Render moves the strip" }
+quote = '''
+`clock-instant` stays the wall clock for event timestamps.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "clock-instant is unchanged"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-83"
+kind = "explicit"
+source = { section = "sec-4", heading = "Render moves the strip" }
+quote = '''
+A shift changes only origins, so chrome surfaces are moved and not redrawn. Each tier's chrome is worked out from that tier's plan alone, so a float above the strip does not change the shape of a ring that passes under it.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "chrome sent where drawn, not redrawn"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-84"
+kind = "explicit"
+source = { section = "sec-4", heading = "Render moves the strip" }
+quote = '''
+An unchanged state publishes nothing to subscribers, so ticks add no events to the stream.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "the renders of a slide publish nothing to subscribers"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-85"
+kind = "explicit"
+source = { section = "sec-5", heading = "The pointer during a slide" }
+quote = '''
+A press hits what is drawn, because `drag-start-site` reads frame plans. A tile drag cannot start while its strip moves (DEC-339). The press still focuses the tile under the pointer, which may start the next slide.'''
+satisfied_by = ["PHASE-04/EX-5", "PHASE-05/EX-1", "PHASE-05/EX-2"]
+how = "press hits what is drawn; no tile drag while moving; the press still focuses"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-86"
+kind = "explicit"
+source = { section = "sec-5", heading = "The pointer during a slide" }
+quote = '''
+The refusal belongs in `site-drag`, the pure function that decides what a request makes of a site. `drag-start-site` must not refuse, since `grab-site` also uses its answer to focus. `site-drag` gains an argument, `moving-p`, and answers nil for a tile when it is true.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "site-drag takes moving-p; nil for a tile; drag-start-site refuses nothing new"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-87"
+kind = "explicit"
+source = { section = "sec-5", heading = "The pointer during a slide" }
+quote = '''
+`grab-site` then does what it already does for a press with nothing to drag: it focuses and starts nothing. `grab-site` passes whether `cell-offset` of the hit cell is not 0.'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
+how = "grab-site passes cell-offset not 0; focuses and starts nothing"
+needs = ["C-86", "C-50"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-88"
+kind = "explicit"
+source = { section = "sec-5", heading = "The pointer during a slide" }
+quote = '''
+| Swap or resize on a tile | Focuses the tile as drawn. No drag. |'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "swap or resize on a tile focuses, no drag"
+needs = ["C-86"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-89"
+kind = "explicit"
+source = { section = "sec-5", heading = "The pointer during a slide" }
+quote = '''
+| Move or resize on a float, or a press on its title | The drag starts and runs. The strip goes on sliding beneath it. |'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-6"]
+how = "float drag starts, strip slides on"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-90"
+kind = "explicit"
+source = { section = "sec-5", heading = "The pointer during a slide" }
+quote = '''
+| A tab or title in the strip | Focuses, as today. River names the surface that was pressed, and the surface is where it is drawn. |'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "press on a tab focuses the tab drawn under the pointer"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-91"
+kind = "implicit"
+source = { section = "sec-5", heading = "The pointer during a slide" }
+quote = '''
+A press on a partly visible tile of a strip at rest is unchanged. It focuses, the drag starts, and the scroll that follows is drawn at once, also when the release arrives in the same sequence (sec-4). The drag's own plan is a fresh target plan, and the strip stays at rest until after the drag ends, so a running tile drag never meets an offset.'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-05/EX-9"]
+how = "existing press and scroll behaviour at rest stays; suites green"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-92"
+kind = "explicit"
+source = { section = "sec-5", heading = "The pointer during a slide" }
+quote = '''
+A closed window takes no press, even before its place in the plan is gone (sec-3).'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-05/EX-7"]
+how = "closed window takes no press, at rest and during a slide"
+needs = ["C-58"]
+gated_by = ["PHASE-05/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-93"
+kind = "explicit"
+source = { section = "sec-5", heading = "The pointer during a slide" }
+quote = '''
+`settle-drags` already names the two kinds of tile drag in a literal list. `tile-drag-p`, in `src/model/drag.lisp`, replaces it. `grab-site` and `tile-drag-running-p` use it too.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "tile-drag-p replaces the literal list in settle-drags"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-94"
+kind = "explicit"
+source = { section = "sec-6", heading = "The ticker" }
+quote = '''
+Something must wake the WM for each frame. The WM holds a handoff, `wm-motion-handoff`: the locked slot that already passes snapshots to the restart-state saver. `signal-motion`, the last step of `advance-strips`, keeps it full while a drawn strip has an offset and empty otherwise.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-04/EX-3"]
+how = "handoff held by the WM (P3); signal-motion fills and empties it (P4)"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-95"
+kind = "explicit"
+source = { section = "sec-6", heading = "The ticker" }
+quote = '''
+It writes only when that changes, because every write wakes the threads that wait, and a render at rest must not wake the ticker (DEC-341). The WM compares with the value in the slot, which it may read without the lock: the WM thread is the only one that writes it, and the ticker never takes it. A WM without a ticker, as in unit tests, fills a slot nobody reads.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "writes only on a change, comparing with the slot read without the lock; renders at rest wake nothing"
+needs = ["C-94"]
+gated_by = ["PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-96"
+kind = "explicit"
+source = { section = "sec-6", heading = "The ticker" }
+quote = '''
+(defun run-ticker (wm)
+  (loop with handoff = (wm-motion-handoff wm)
+        with due = 0
+        while (and (eq :full (handoff-wait handoff))
+                   (send wm (lambda () (send-manage-dirty wm))))
+        do (setf due (next-tick due (motion-instant)))
+        until (handoff-wait-closed handoff (/ (- due (motion-instant)) 1000))))'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "run-ticker loop"
+needs = ["C-98"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-97"
+kind = "explicit"
+source = { section = "sec-6", heading = "The ticker" }
+quote = '''
+`handoff-wait` leaves the value in the slot, so it does two jobs. While the slot is empty it is the sleep between slides, with no timeout. While the slot is full it answers at once, and is the check before each request. `handoff-wait-closed` sleeps until the next tick and ends early only for a close.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "waits with no timeout while empty; at once while full; only a close ends the sleep"
+needs = ["C-96"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-98"
+kind = "explicit"
+source = { section = "sec-6", heading = "The ticker" }
+quote = '''
+`next-tick (due now)` is pure and lives in `animation.lisp`. It answers one period, 1/60 s, after `due`. When that has already passed, after a pause between slides or a late wake, it answers one period after `now`. Deadlines are absolute, so the error of one sleep does not add to the next.'''
+satisfied_by = ["PHASE-01/EX-9"]
+how = "next-tick"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-99"
+kind = "explicit"
+source = { section = "sec-6", heading = "The ticker" }
+quote = '''
+sequenceDiagram
+  participant R as render (WM thread)
+  participant H as handoff
+  participant T as ticker
+  participant V as river
+  Note over T: asleep on an empty slot
+  R->>H: put t (the camera changed)
+  H-->>T: full
+  loop every 1/60 s while full
+    T->>V: manage_dirty, through the gate
+    V->>R: manage, then render: the slot stays full
+  end
+  V->>R: the last render: offset 0
+  R->>H: empty
+  Note over T: asleep again'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-04/EX-3", "PHASE-04/EX-10"]
+how = "ticker, handoff and render exchange, shown on river"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-100"
+kind = "implicit"
+source = { section = "sec-6", heading = "The ticker" }
+quote = '''
+- **Requests do not pile up.** River merges `manage_dirty` requests into one sequence, so a slow WM gets fewer frames and the same motion.'''
+satisfied_by = ["PHASE-04/EX-10", "PHASE-06/EX-2"]
+how = "river merges manage requests: the headless and failure trials exercise it"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-101"
+kind = "explicit"
+source = { section = "sec-6", heading = "The ticker" }
+quote = '''
+- **The first request comes at once.** It goes out as soon as the slot fills and draws the strip almost where it was. That costs one manage and render per slide, and keeps the loop to a single check.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "first request goes out at once"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-102"
+kind = "explicit"
+source = { section = "sec-6", heading = "The ticker" }
+quote = '''
+- **At most one late request.** The slot can empty just after the ticker's check. That request still goes out, and another may already be waiting in river. So up to two manage sequences can follow the render that puts the strip at rest. They change nothing, and no more follow.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "river trial: nothing more beyond the two late sequences"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-103"
+kind = "explicit"
+source = { section = "sec-6", heading = "The ticker" }
+quote = '''
+- **No closure is posted** (DEC-341). Render works everything out from the clock.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "posts no closure"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-6", heading = "Lifecycle" }
+quote = '''
+`start` starts the ticker before the WM thread, so that a ticker that cannot be created is known before anything is drawn. The ticker sleeps until the first slide.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "start starts the ticker before the WM thread"
+needs = ["C-96"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-105"
+kind = "explicit"
+source = { section = "sec-6", heading = "Lifecycle" }
+quote = '''
+The teardown closes the handoff beside `close-gate`, so the ticker ends however the WM thread ends: a stop, river closing the connection, or an error. A request already under way holds the gate, and `close-gate` waits for it, so nothing is sent on a freed display.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-4"]
+how = "ticker ends on handoff or gate close; teardown closes both"
+needs = ["C-110"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-106"
+kind = "implicit"
+source = { section = "sec-6", heading = "Lifecycle" }
+quote = '''
+Neither `stop` nor `main` needs to know about the ticker.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "neither stop nor main mentions the ticker"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-107"
+kind = "explicit"
+source = { section = "sec-6", heading = "Lifecycle" }
+quote = '''
+**Failure.** Animation is optional, so its failure must not harm the session. One rule covers every case: a closed handoff means nothing eases (sec-4). Other threads close it, so render asks with `(handoff-wait-closed handoff 0)`, which takes the lock and answers at once.'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-9", "PHASE-03/EX-5"]
+how = "closed handoff means nothing eases"
+needs = ["C-65"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-108"
+kind = "explicit"
+source = { section = "sec-6", heading = "Lifecycle" }
+quote = '''
+- A condition in the loop is reported and ends the thread, through the existing `call-guarded`. However the loop ends, the thread closes the handoff and then asks for one last manage sequence, so a strip stopped in mid-slide goes to rest. That request is guarded too: if it fails, the strip goes to rest at the next render that comes. After a normal teardown the gate is closed and nothing is sent.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "reported through call-guarded; closes the handoff; one last manage"
+needs = ["C-96"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-109"
+kind = "explicit"
+source = { section = "sec-6", heading = "Lifecycle" }
+quote = '''
+- If the thread cannot be created, `start-ticker` reports it and closes the handoff, and `start` goes on. No strip has been drawn yet, so none can be stopped in mid-slide.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "ticker creation failure reported, handoff closed, start goes on"
+needs = ["C-104"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-110"
+kind = "explicit"
+source = { section = "sec-6", heading = "Lifecycle" }
+quote = '''
+- If the WM thread cannot be created, the ticker must not outlive the attempt. The teardown in `run` moves to a function, `tear-down`, which `run` calls as it ends and `start` calls before it lets the error through. It closes the gate and the handoff, releases the connection and clears `*wm*`, so `start` can be tried again.'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-6"]
+how = "tear-down function; start tears down on WM thread failure"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-111"
+kind = "explicit"
+source = { section = "sec-6", heading = "Lifecycle" }
+quote = '''
+From then on scrolls jump, as they do today, and tile drags start as usual.'''
+satisfied_by = ["PHASE-04/EX-9", "PHASE-05/EX-8", "PHASE-06/EX-2"]
+how = "closed handoff: scroll jumps and a tile drag starts; river trial"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-112"
+kind = "explicit"
+source = { section = "sec-6", heading = "Lifecycle" }
+quote = '''
+The saver and the event subscribers each start a thread that reports to the `*error-output*` of whoever started it. The ticker would be a third copy of that, so a small helper in `session.lisp`, `make-reporting-thread (name function)`, takes over the shared part in all three.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "make-reporting-thread shared by ticker, saver, subscribers"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-113"
+kind = "explicit"
+source = { section = "sec-6", heading = "Lifecycle" }
+quote = '''
+The handoff is state shared between threads, and ADR-002 lists all such state. Reconcile adds it there by a revision (DEC-341).'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "reconcile list owes the ADR-002 revision"
+needs = []
+verdict = "deferred"
+note = "ADR-002 revision is done at reconcile; PHASE-06/EX-5 lists it."
+
+[[commitment]]
+id = "C-114"
+kind = "explicit"
+source = { section = "sec-7", heading = "Settings" }
+quote = '''
+Both settings are parameters of the `run-h` root, beside `:width` and `:margin` (DEC-221, DEC-330, DEC-342).'''
+satisfied_by = ["PHASE-01/EX-8", "PHASE-06/EX-1"]
+how = "params of the run-h root; docs describe them beside the strip params"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-115"
+kind = "explicit"
+source = { section = "sec-7", heading = "Settings" }
+quote = '''
+| `:duration` | a real number of milliseconds, 0 or more; 0 turns the slide off | 180 |'''
+satisfied_by = ["PHASE-01/EX-8", "PHASE-01/EX-5"]
+how = "valid range and default 180; 0 turns the slide off in strip-after"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-116"
+kind = "explicit"
+source = { section = "sec-7", heading = "Settings" }
+quote = '''
+| `:easing` | `:cubic-out` or `:linear` | `:cubic-out` |'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "two keywords, default :cubic-out"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-117"
+kind = "explicit"
+source = { section = "sec-7", heading = "Settings" }
+quote = '''
+`run-duration` and `run-easing`, in `builtin-rules.lisp`, read them as `run-margin` reads its own. `tree-set-param` changes them at the REPL. They are read when a slide starts, so a change applies from the next scroll.'''
+satisfied_by = ["PHASE-01/EX-8", "PHASE-01/EX-5"]
+how = "readers as run-margin; settings read when a motion starts"
+needs = ["C-115", "C-116"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-118"
+kind = "explicit"
+source = { section = "sec-7", heading = "Settings" }
+quote = '''
+Any other value of either means the strip moves at once, and orrery warns once for that scroll. The warning names the parameter and the value. It cannot repeat for the same scroll, because the next render sees an unchanged camera.'''
+satisfied_by = ["PHASE-04/EX-8", "PHASE-01/EX-5"]
+how = "invalid value draws at rest and warns once with parameter and value"
+needs = ["C-115", "C-116"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-119"
+kind = "explicit"
+source = { section = "sec-7", heading = "Settings" }
+quote = '''
+A bad value is not reported when it is set, since `tree-set-param` accepts any value for any rule, nor when a camera change leaves the held window in place, since nothing would have moved.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-04/EX-8"]
+how = "second value only when it should have eased; nothing reported when set or when the held window stays"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-120"
+kind = "implicit"
+source = { section = "sec-7", heading = "Settings" }
+quote = '''
+Both values are numbers or keywords, which the restart state already saves. Neither is a shipped variable, so the default-perturbation run (POL-002) gains no row.'''
+satisfied_by = ["PHASE-01/EX-8", "PHASE-06/EX-3"]
+how = "restart round trip carries both; default-perturbation run stays green"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-121"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and verification" }
+quote = '''
+| `src/model/animation.lisp` (new) | `motion`, `motion-offset`, `easing-remaining`, `drawn-strip`, `strip-after`, `easing-strip-p`, `next-tick` |'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-01/EX-7", "PHASE-01/EX-9"]
+how = "animation.lisp functions"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-122"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and verification" }
+quote = '''
+| `src/model/camera.lisp` | `camera-then`, `offset-camera` |'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "camera-then, offset-camera"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-123"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and verification" }
+quote = '''
+| `src/model/plan.lisp` | `moved-plan` moves the tiled layer and composes cameras; `frame-plan` |'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-3"]
+how = "moved-plan and frame-plan"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-124"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and verification" }
+quote = '''
+| `src/model/builtin-rules.lisp` | `run-duration`, `run-easing`, and the check on their values |'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "run-duration, run-easing and one validity check"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-125"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and verification" }
+quote = '''
+| `src/model/drag.lisp` | `tile-drag-p` |'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "tile-drag-p"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-126"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and verification" }
+quote = '''
+| `src/wm/wm.lisp` | `motion-instant`; slots `drawn-strips`, `tile-drag-since-render-p` and `motion-handoff`; `advance-strips`, called by `render`; `easing-possible-p`; `signal-motion` |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-05/EX-3"]
+how = "wm.lisp additions across P3 to P5"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-127"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and verification" }
+quote = '''
+| `src/wm/context.lisp` | `cell-offset`, `cell-frame-plan`; `cell-tiers` and `display-tiers` take the function that reads a cell's plan; `target-tiers` |'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "cell-offset, cell-frame-plan, target-tiers"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-128"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and verification" }
+quote = '''
+| `src/wm/drag.lisp` | `site-drag` takes `moving-p`; `open-plan` and `pointer-tiers`, read by `drag-start-site` and `drag-finish`; `grab-site` records that a tile drag started; `tile-drag-running-p`; `settle-drags` uses `tile-drag-p` |'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-05/EX-1", "PHASE-05/EX-3"]
+how = "drag.lisp additions across P2 and P5"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-129"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and verification" }
+quote = '''
+| `src/session/ticker.lisp` (new) | `run-ticker`, `start-ticker`. Loaded after `session.lisp`, whose `send` it calls; `session.lisp` declares `start-ticker` ahead, as `wm.lisp` does for functions of later files |'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-4", "PHASE-03/EX-6"]
+how = "run-ticker, start-ticker; ticker.lisp loaded after session.lisp which declares start-ticker"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-130"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and verification" }
+quote = '''
+| `src/session/session.lisp` | `start` starts the ticker; `tear-down`, the teardown of `run`, closes the handoff too; `make-reporting-thread` |'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-7"]
+how = "start, tear-down, make-reporting-thread"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-131"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and verification" }
+quote = '''
+| `src/session/saver.lisp`, `src/session/subscribers.lisp` | use `make-reporting-thread` |'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "saver and subscribers use make-reporting-thread"
+needs = ["C-112"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-132"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and verification" }
+quote = '''
+| `src/packages.lisp`, `orrery.asd` | exports and files |'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-03/EX-4"]
+how = "the exits that name load order: animation.lisp after plan, ticker.lisp after session.lisp"
+needs = []
+verdict = "proportionate"
+note = "Exports are not named by any exit; the gate catches a missing export."
+
+[[commitment]]
+id = "C-133"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and verification" }
+quote = '''
+| `t/fixtures/waiting.lisp` | `with-clock` takes the name of the clock |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "with-clock takes the clock name"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-134"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and verification" }
+quote = '''
+| `docs/architecture.md` | the file map, and the ticker among the threads |'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "architecture.md lists files and ticker"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-135"
+kind = "implicit"
+source = { section = "sec-8", heading = "Code impact and verification" }
+quote = '''
+`src/wm/cell.lisp` does not change, contrary to the slice's first estimate: motion state belongs to the record of what was drawn.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "record of drawn strips is in the WM, not the cell"
+needs = []
+verdict = "proportionate"
+note = "A diff reading is the right proof."
+
+[[commitment]]
+id = "C-136"
+kind = "explicit"
+source = { section = "sec-8", heading = "Invariants" }
+quote = '''
+1. The stored plan and the cell's camera are the same with and without animation.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-4"]
+how = "stored plan and camera answer the same during a slide"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-137"
+kind = "explicit"
+source = { section = "sec-8", heading = "Invariants" }
+quote = '''
+2. After a slide, the frame plan is the target plan itself.'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-04/EX-4"]
+how = "frame plan at offset 0 is the plan; the slide ends on the target"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-138"
+kind = "explicit"
+source = { section = "sec-8", heading = "Invariants" }
+quote = '''
+3. The handoff is full exactly when the last render drew a strip at an offset other than 0.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "handoff full while a drawn strip has an offset"
+needs = ["C-94"]
+gated_by = ["PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-139"
+kind = "explicit"
+source = { section = "sec-8", heading = "Invariants" }
+quote = '''
+4. A tile drag runs only over a strip at rest.'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
+how = "no tile drag starts while the strip moves"
+needs = ["C-86"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-140"
+kind = "explicit"
+source = { section = "sec-8", heading = "Invariants" }
+quote = '''
+5. No pure function reads a clock.'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-01/EX-9"]
+how = "animation.lisp and next-tick are pure"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-141"
+kind = "explicit"
+source = { section = "sec-8", heading = "Invariants" }
+quote = '''
+6. With the handoff closed, every strip is drawn at rest.'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-9"]
+how = "none drawn while the handoff is closed"
+needs = ["C-65"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-142"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+Every motion test states `:duration` and `:easing` itself (STD-001).'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "no test reads a shipped default (STD-001)"
+needs = []
+verdict = "proportionate"
+note = "The motion tests state :duration and :easing: proved by the diff reading in P1/VA-1."
+
+[[commitment]]
+id = "C-143"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+`with-clock`, the fixture that rebinds `clock-instant`, will take the name of the clock to rebind, so that it serves `motion-instant` too (STD-003).'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "with-clock serves both clocks"
+needs = ["C-133"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-144"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- A linear motion is at its start, half way and 0 at 0, half and all of its duration; a cubic-out one has an eighth left at half time.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "both easings"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-145"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- An instant long after the end gives 0.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "exactly 0 from the end on"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-146"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- A focus scroll's first frame draws every column where the render before drew it.'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-01/EX-5"]
+how = "first frame starts from the starting offset (held window as drawn)"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-147"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- A retarget in mid-slide draws the held window where it was last drawn.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-01/EX-6"]
+how = "retarget includes the offset last drawn"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-148"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- Opening a window that scrolls the strip eases from the window that had the focus.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "held window is the first in the new history"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-149"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- Closing an off-screen column to the left starts no slide.'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-01/EX-5"]
+how = "held window keeps the offset 0: no slide"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-150"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- Moving the focused column to the far end of the strip draws it first where it was, with space past the strip's end, and ends with none.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "starting offset not limited to the ends"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-151"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- An inactive tab is not the held window, though both plans hold it.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "inactive tab is never the held window"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-152"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- When the focus and the column order change together, the held window comes from the new plan's history.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "held window from the new plan history"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-153"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- With no window in common, an unchanged camera or a `:duration` of 0, no slide starts. An edit that leaves the camera alone does not stop a slide, unless it replaces every tile.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "the rows no held window, same camera, :duration 0"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-154"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- The frame plan at offset 0 is the target plan. At another it moves tiles, containers and their bars, and leaves a float and its title. The camera it records is the one its tiles are seen from, also when the target camera is not the origin.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "frame plan at 0 and at another offset"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-155"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- A plan with a maximised or a fullscreen tile is no easing strip.'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "maximised or fullscreen tile is no easing strip"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-156"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- `site-drag` refuses a tile while its strip moves, for a swap and for a resize, and not a float.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "site-drag refuses a tile, not a float"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-157"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- `next-tick` keeps its cadence, and starts again after a pause or a late wake.'''
+satisfied_by = ["PHASE-01/EX-9"]
+how = "next-tick cadence and restart after a pause"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-158"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- A focus scroll sends changing positions over several renders and ends on the target's. The handoff is full during it and empty after.'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-04/EX-3"]
+how = "positions change and settle; handoff full during, empty after"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-159"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- The stored plan, the camera and the `tree` query answer the same during a slide, with the offset checked not to be 0, as after it.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "stored plan, camera and tree query unchanged during a slide"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-160"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- Consecutive renders with no manage between them advance the slide.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "renders with no manage between advance the slide"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-161"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- The bar and the ring of a tile are sent where the tile is drawn, with the offset checked not to be 0, and are not redrawn. A press on a bar with several tabs, during a slide, focuses the tab drawn under the pointer, at a point where the bar at rest has another. So does a press at a point where the bar of the frame before has another.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "bar and ring sent where drawn; press on the bar focuses the drawn tab"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-162"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- Renders at rest wake nothing that waits on the handoff.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "renders at rest wake nothing"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-163"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- A context switch, a rule change and a tile zoom each draw the strip at rest, from rest and in mid-slide.'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "context switch, rule change and tile zoom draw at rest"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-164"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- A fullscreen float in this context, in the pinned one and in a pad each draws the strip at rest, in mid-slide and on the manage that uncovers it. A maximised float does not.'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "fullscreen float cases; maximised float does not"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-165"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- A window that is a tile and was drawn as a pinned float, focused in the sequence that hides the pins, is not the held window. The slide starts from a tile that was drawn. The columns are also reordered in that sequence, so that the two would start it from different places.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "pinned float is not the held window, with differing starting places"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-166"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- Each invalid setting draws at rest and warns once over several renders.'''
+satisfied_by = ["PHASE-04/EX-8"]
+how = "invalid settings draw at rest and warn once over several renders"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-167"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- During a slide, a swap or a resize press on a tile focuses the tile as drawn and starts no drag; a press on a float starts one, and the strip goes on sliding.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "tile press focuses, float press drags"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-168"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- A resize drag that scrolls the strip draws it at rest, also when its last step and the release arrive in one sequence. So does a swap drop that scrolls. The next focus scroll eases.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "scroll from a resize or a swap drop draws at rest; next scroll eases"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-169"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- A press that scrolls and starts a swap draws the strip at rest when its release arrives in the same sequence, and when a window opened or closed in that sequence, or a lock, ends the swap. So does the first render after river removes the seat of a running swap, when the other seat's focus scrolls the strip. A float drag that ends in mid-slide does not stop the slide. The focus scroll in the first sequence after a drop eases.'''
+satisfied_by = ["PHASE-05/EX-5", "PHASE-05/EX-6", "PHASE-05/EX-4"]
+how = "drags that end before render sees them; float drag end; next scroll eases"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-170"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- A press on a tile that closed since the last render focuses nothing and starts no drag, at rest and during a slide. A press on a float that closed, over a live tile, focuses the tile. A swap dropped there lands on the tile. A swap dropped where the hit rects of a closed tile and a live one overlap lands on the live one.'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-05/EX-7"]
+how = "closed window presses and drops at rest; presses during a slide"
+needs = []
+verdict = "proportionate"
+note = "A swap cannot run during a slide, so the two drop cases arise only at rest."
+
+[[commitment]]
+id = "C-171"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- With the handoff closed, a focus scroll is drawn at rest and a tile drag starts.'''
+satisfied_by = ["PHASE-04/EX-9", "PHASE-05/EX-8"]
+how = "closed handoff: scroll at rest, tile drag starts"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-172"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- It requests manages while the handoff is full. Once the handoff is empty it goes back to waiting on it: the test sees the thread about to wait, and then that no request follows its last check.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "requests while full, waits once empty"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-173"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- It waits between requests: the first goes out at once, and N more take at least N periods, measured from before the slot filled. There is no check that they come soon enough, only a limit against a hang (STD-004).'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "first request at once, then one per next-tick; lower bound only (VA-1)"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-174"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- It ends when the handoff is closed, both asleep and between ticks, and when the gate is closed. The test waits for the thread to end, then checks that nothing was sent after the gate closed.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "ends on handoff close, asleep or between ticks, and on gate close"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-175"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- A condition in the loop is reported, closes the handoff and asks for one more manage. When that request fails too, nothing escapes the thread. A thread that cannot be created is reported and closes the handoff before the WM thread starts, and the session starts.'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-03/EX-6"]
+how = "loop condition, last request failing, creation failure"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-176"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+- When the WM thread cannot be created, `start` signals, the ticker ends, and a second `start` is not refused.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "WM thread failure: tear down, second start works"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-177"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+**Headless, one test**: on a real river, a focus scroll draws at least one position between start and target, and settles on the target. Only river can show this (STD-005): that a manage request from another thread, while nothing else happens, brings a manage and a render, and so the next frame. The test waits for the target position. That nothing is sent afterwards needs no river: the handoff is empty at rest, and a ticker with an empty handoff waits.'''
+satisfied_by = ["PHASE-04/EX-10"]
+how = "headless river test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-178"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+`in-wm-settled` waits until river is idle, and river is idle between two ticks of a slide. So it can return in mid-slide, and a test that needs the strip at rest waits for an empty handoff instead.'''
+satisfied_by = ["PHASE-04/EX-10"]
+how = "rest tests wait for an empty handoff"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-179"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+**Restart**: the existing round-trip of a strip's parameters also carries `:duration` and `:easing`.'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "restart round trip carries both"
+needs = ["C-115", "C-116"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-180"
+kind = "implicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+No existing test needs `:duration 0`. On 2026-12-16 a prototype of this design, with the slide on by default and the ticker running, passed both suites as they stood, and again over main after SL-035's fifth phase and the new waiting helpers (c7ef5cfc).'''
+satisfied_by = ["PHASE-04/EX-11"]
+how = "both suites stay green with the slide on by default"
+needs = []
+verdict = "proportionate"
+note = "No criterion states that no existing test needs :duration 0; suite green is the proof."
+
+[[commitment]]
+id = "C-181"
+kind = "explicit"
+source = { section = "sec-8", heading = "Order of work" }
+quote = '''
+SL-035 is in progress and changes `context.lisp`, `packages.lisp` and `orrery.asd`; this slice should start after it lands. It touches `cell-tiers` in one line and does not depend on which tiers are shown.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = ["PHASE-01/EN-2"]
+verdict = "proportionate"
+note = "An entry condition, not an exit: gated by PHASE-01/EN-2."
+
+[[commitment]]
+id = "C-182"
+kind = "implicit"
+source = { section = "sec-8", heading = "Order of work" }
+quote = '''
+SL-036 changes what a strip lays out. Neither slice needs the other. This slice shifts whatever the strip lays out, and a window that leaves or enters the displayed tiles is a tile of only one of the two plans, so it is never the held window.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "held window is a tile of both plans"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-183"
+kind = "explicit"
+source = { section = "sec-8", heading = "Governance at reconcile" }
+quote = '''
+ADR-002 gains the motion handoff by a revision. ADR-004 says that river requests and chrome geometry come from the stored plan; a revision makes that the frame plan, which is worked out from the stored plan (DEC-329).'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "reconcile list: ADR-002 and ADR-004 revisions"
+needs = []
+verdict = "deferred"
+note = "Revisions of ADR-002 and ADR-004 are done at reconcile."
+
+[[commitment]]
+id = "C-184"
+kind = "explicit"
+source = { section = "sec-8", heading = "Governance at reconcile" }
+quote = '''
+SPEC-001 gains the ticker and render's step, SPEC-002 and SPEC-003 the distinction between target plan and frame plan, and SPEC-006 the pointer rules. No accepted decision is reopened.'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "reconcile list: SPEC-001, 002, 003 and 006"
+needs = []
+verdict = "deferred"
+note = "Spec revisions are done at reconcile."
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-01/EX-6", "PHASE-01/EX-7", "PHASE-01/EX-9"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-2", "PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+
+[[proof]]
+criterion = "PHASE-01/VT-4"
+proves = ["PHASE-01/EX-8"]
+
+[[proof]]
+criterion = "PHASE-01/VT-5"
+proves = ["PHASE-01/EX-8"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-4", "PHASE-01/EX-10"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-5", "PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-1"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-7", "PHASE-03/EX-8"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-04/EX-4", "PHASE-04/EX-5", "PHASE-04/EX-6", "PHASE-04/EX-7", "PHASE-04/EX-8", "PHASE-04/EX-9"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-10"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-4", "PHASE-04/EX-11"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-5", "PHASE-05/EX-6", "PHASE-05/EX-7", "PHASE-05/EX-8"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-5", "PHASE-05/EX-9"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-1"]
+
+[[proof]]
+criterion = "PHASE-06/VT-2"
+proves = ["PHASE-06/EX-1"]
+
+[[proof]]
+criterion = "PHASE-06/VT-3"
+proves = ["PHASE-06/EX-1"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-2", "PHASE-06/EX-3"]
+
+[[proof]]
+criterion = "PHASE-06/VA-2"
+proves = ["PHASE-06/EX-5"]
+
+[[proof]]
+criterion = "PHASE-06/VH-1"
+proves = ["PHASE-06/EX-4"]

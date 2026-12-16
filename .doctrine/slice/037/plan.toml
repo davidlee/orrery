@@ -1,0 +1,193 @@
+# Implementation plan for SL-037 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-037"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# One [[phase]] per ordered phase, in execution order — the authored array order
+# IS the order; never sort by id. Ids are PHASE-NN (zero-padded), immutable and
+# never reused once authored — edits append, they never renumber, so the id
+# sequence goes non-monotonic after a split and that is expected. Criterion ids
+# are local to their phase, bare, and equally immutable
+# (`lib:reference/glossary.md` § reference forms). The prefix is
+# the only mode marker; there is no mode field. Reference a criterion from
+# another phase phase-qualified (PHASE-03/EX-8) — bare EX-8 is ambiguous.
+
+[[phase]]
+id        = "PHASE-01"
+name      = "The motion layer, the frame plan and the two settings"
+objective = "Everything a slide needs that is a pure function: the offset at an instant, the next drawn strip, the shifted plan, the next tick, and the readers of `:duration` and `:easing`. Nothing calls it yet, so orrery behaves as before."
+entrance_criteria = [
+  { id = "EN-1", text = "SL-037's design is locked (revision 65 or later)." },
+  { id = "EN-2", text = "The code of SL-035 (layer visibility) is on main, and all that is left of SL-035 is its closing work: the live check, audit and reconcile." },
+  { id = "EN-3", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`camera-then` composes two cameras and `offset-camera` makes one from an offset, both in `src/model/camera.lisp`, so the sign convention stays in that file." },
+  { id = "EX-2", text = "`moved-plan` moves the tiled layer only: a window entry moves when `plan-layer` says its window is tiled, a bar when its subject is, and containers always. It records the plan's own camera followed by the one applied, no camera counting as the origin. `show-camera` gives what it gave: no existing expectation in `t/plan.lisp`, `t/camera.lisp` or `t/properties.lisp` is edited." },
+  { id = "EX-3", text = "`frame-plan (plan offset)` answers PLAN itself at offset 0. At another offset it moves tiles, containers and their bars that many pixels right, leaves a float and its title bar, and records the camera its tiles are seen from, also when the target camera is not the origin." },
+  { id = "EX-4", text = "`src/model/animation.lisp` is loaded after `plan` and is pure: it takes the time as an instant in milliseconds and reads no clock. `motion-offset` is the rounded share of the distance `easing-remaining` leaves, `1 - p` for `:linear` and `(1 - p)^3` for `:cubic-out`, and exactly 0 from the end of the duration on." },
+  { id = "EX-5", text = "`drawn-strip` holds the target plan, the live motion or nil, and the offset, 0 exactly when the motion is nil. `strip-after (strip plan instant)` answers each row of the design's table (sec-2), and its second value is true only when the strip should have eased and its settings are invalid. The settings are read only when a motion starts, so a change applies from the next scroll." },
+  { id = "EX-6", text = "The held window is the first in the new plan's history that both plans show as a visible tile. A column scrolled out of view counts as shown; an inactive tab does not. The starting offset is its x in the plan last drawn, plus the offset last drawn, less its x in the new plan, and is not limited to the strip's ends." },
+  { id = "EX-7", text = "`easing-strip-p` is true for a plan that has a tree whose root rule is root-only and no zoomed tile. It is false for the empty plan of a failed evaluation, and for a maximised or a fullscreen tile." },
+  { id = "EX-8", text = "`run-duration` and `run-easing`, in `builtin-rules.lisp`, read the root's params as `run-margin` does: 180 and `:cubic-out` when unset. One check says whether both are valid: a real number, 0 or more, and one of the two keywords. The restart round trip of a strip's params carries both." },
+  { id = "EX-9", text = "`next-tick (due now)`, pure, answers one period of 1/60 s after DUE, or one period after NOW when that has passed." },
+  { id = "EX-10", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "offsets of both easings, the rows of strip-after, the held window, the starting offset, easing strips and the tick's cadence", test_file = "t/animation.lisp", keywords = ["motion-offset", "strip-after", "next-tick", "easing-strip-p", "the-first-frame-draws-every-column-where-it-was", "opening-a-window-eases-from-the-window-that-had-the-focus", "an-edit-that-keeps-the-camera-keeps-the-slide", "replacing-every-tile-drops-the-slide", "a-duration-of-zero-starts-no-slide", "a-retarget-starts-from-where-the-held-window-was-drawn", "closing-an-off-screen-column-starts-no-slide", "an-inactive-tab-is-not-the-held-window", "the-held-window-comes-from-the-new-history", "moving-the-focused-column-to-the-far-end"], waived = false },
+  { id = "VT-2", expects = "the frame plan at offset 0 and at another, floats and titles left alone, the camera recorded", test_file = "t/plan.lisp", keywords = ["frame-plan", "a-frame-plan-leaves-floats-and-their-titles", "a-frame-plan-records-the-camera-its-tiles-are-seen-from"], waived = false },
+  { id = "VT-3", expects = "composition and the offset's sign", test_file = "t/camera.lisp", keywords = ["camera-then", "offset-camera"], waived = false },
+  { id = "VT-4", expects = "the defaults and the validity check", test_file = "t/rules.lisp", keywords = ["run-duration", "run-easing"], waived = false },
+  { id = "VT-5", expects = "both settings round-trip", test_file = "t/restart-state.lisp", keywords = [":duration", ":easing"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green. Reading the diff: `animation.lisp` calls no clock, does no I/O and knows no WM; the camera's sign is used in `camera.lisp` alone; every motion test states `:duration` and `:easing` itself (STD-001), except the test of the defaults, which is about them." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-02"
+name      = "A closed window takes no press and no drop"
+objective = "Fixes a fault that exists without any animation: between a window's close and the next arrange, the pointer can still hit it. The filter lands first because it needs no motion, and the slide then builds on one reader for the pointer. `tile-drag-p` lands here too, as a refactor."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 is completed, or this phase runs first by choice: the two share only `src/packages.lisp`." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`open-plan` answers a plan less its closed windows, through `plan-without`. `pointer-tiers` answers `wm-tiers` with each plan so reduced." },
+  { id = "EX-2", text = "`drag-start-site` reads `pointer-tiers`. The drop in `drag-finish` reads it for the tiers above the tiles and gives `drag-target` the `open-plan` of the cell's stored plan. The checks that a drag is still live keep the whole plans." },
+  { id = "EX-3", text = "At rest: a press on a tile that closed since the last render focuses nothing and starts no drag. A press on a closed float over a live tile focuses the tile. A swap dropped on a closed float over a live tile lands on the tile. A swap dropped where the hit rects of a closed tile and a live one overlap lands on the live one. A tile drag that a press through a closed float starts ends in the same sequence, as one does today when a float leaves the layout." },
+  { id = "EX-4", text = "`tile-drag-p`, in `src/model/drag.lisp`, is true for a `:swap` and a `:resize` drag. `settle-drags` uses it in place of its literal list and behaves as before." },
+  { id = "EX-5", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "presses and drops on closed tiles and floats", test_file = "t/drag-session.lisp", keywords = ["a-press-on-a-closed-tile-focuses-nothing", "a-press-on-a-closed-float-focuses-the-tile-beneath", "a-drop-on-a-closed-float-lands-on-the-tile-beneath", "a-drop-where-a-closed-tile-overlaps-a-live-one"], waived = false },
+  { id = "VT-2", expects = "the two kinds of tile drag, and not the others", test_file = "t/drag.lisp", keywords = ["tile-drag-p"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green, and `just integration` in a fresh `nix develop`. Each new press and drop test was seen to fail before the filter." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-03"
+name      = "The ticker, parked"
+objective = "The thread that wakes the WM for each frame exists, starts and ends with the session, and survives its own failures. It sleeps, because nothing fills its handoff yet. It lands before render uses it, so that no build has a slide that nothing moves on."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01/EX-9 holds: `next-tick` exists." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`motion-instant`, beside `clock-instant` in `src/wm/wm.lisp`, answers exact milliseconds from the monotonic clock. `clock-instant` is unchanged. `with-clock` takes the name of the clock to rebind, and serves both (STD-003)." },
+  { id = "EX-2", text = "The WM holds `wm-motion-handoff`. `run-ticker`, in `src/session/ticker.lisp`, waits on it with no timeout while it is empty. While it is full it requests a manage sequence through the gate at once and then one each `next-tick`, posting no closure and never taking the value. Between ticks only a close ends its sleep early." },
+  { id = "EX-3", text = "The ticker ends when the handoff is closed, asleep or between ticks, and when the gate is closed. Nothing is sent after the gate closes." },
+  { id = "EX-4", text = "`start` starts the ticker before the WM thread. `ticker.lisp` is loaded after `session.lisp`, which declares `start-ticker` ahead. `tear-down`, the teardown of `run` as a function, closes the gate and the handoff, releases the connection and clears `*wm*`, in today's order. Neither `stop` nor `main` mentions the ticker." },
+  { id = "EX-5", text = "However the loop ends, the thread closes the handoff and then asks for one last manage sequence. A condition in the loop is reported through `call-guarded`. When the last request fails too, nothing escapes the thread." },
+  { id = "EX-6", text = "A ticker thread that cannot be created is reported and closes the handoff before the WM thread starts, and the session starts. When the WM thread cannot be created, `start` tears down and lets the error through: the ticker ends, and a second `start` is not refused." },
+  { id = "EX-7", text = "`make-reporting-thread (name function)`, in `session.lisp`, makes a thread that reports to the `*error-output*` of whoever started it. The ticker, the saver and the subscribers use it, and none keeps a copy of its own." },
+  { id = "EX-8", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "requests while full and none once empty, the lower bound between ticks, both ways to end, failures in the loop, at creation and of the WM thread", test_file = "t/ticker.lisp", keywords = ["run-ticker", "start-ticker", "waiting-thread", "an-emptied-handoff-stops-the-requests", "the-ticker-waits-a-period-between-requests", "a-closed-gate-ends-the-ticker", "a-failed-ticker-closes-the-handoff", "a-session-starts-without-a-ticker", "a-failed-start-leaves-no-ticker"], waived = false },
+  { id = "VT-2", expects = "the fixture takes a clock's name", test_file = "t/fixtures/waiting.lisp", keywords = ["with-clock", "motion-instant"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green, and `just integration` in a fresh `nix develop`, since every session now starts and ends a ticker. The ticker tests wait for events and assert a lower bound on time alone (STD-004). They pass 20 times in a row. Reading the diff: the thread shape of EX-7 exists once, and the tests of the saver's and the subscribers' reports pass unedited." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-04"
+name      = "Render moves the strip"
+objective = "Scrolling a strip slides. Render works out each strip's offset, every reader of the display sees the frame plan, and the ticker keeps the frames coming. Tile drags do not know about slides until PHASE-05, so this phase's result is not promoted alone."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01/EX-3 and EX-5 hold: the frame plan and `strip-after`. PHASE-01/EX-6 holds: the held window." },
+  { id = "EN-2", text = "PHASE-03/EX-2, EX-4 and EX-5 hold: a filled handoff is ticked, and a ticker that has ended leaves it closed." },
+  { id = "EN-3", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`cell-tiers` and `display-tiers` take the function that reads a cell's plan: `cell-frame-plan` by default, nil for windows only. `target-tiers` is the same composition over the stored plans. `cell-offset` is the drawn strip's offset, or 0. No frame plan is stored." },
+  { id = "EX-2", text = "`advance-strips`, the first step of `render`, reads the clock once, replaces `wm-drawn-strips` whole, and is its only writer. It records each tiled tier of `target-tiers` that is an easing strip, and none while a tier shows a fullscreen window or the handoff is closed. So the first render after a start or a restart finds no entry, and the entry of a removed context goes with the next render." },
+  { id = "EX-3", text = "`signal-motion` keeps the handoff full while a drawn strip has an offset and empty otherwise, and writes only on a change, comparing with the slot's value, which the WM thread may read without the lock as its only writer. Renders at rest wake nothing that waits on it." },
+  { id = "EX-4", text = "A focus scroll sends changing positions over several renders and ends exactly on the target's, also when renders follow each other with no manage between. During the slide the stored plan, the cell's camera and the `tree` query answer what they answer after it, and so do directional focus and the box a floated tile gets. The renders of a slide publish nothing to subscribers." },
+  { id = "EX-5", text = "The bar and the ring of a tile are sent where the tile is drawn and are not redrawn. A press on a bar with several tabs focuses the tab drawn under the pointer, at a point where the bar at rest, and the bar of the frame before, have another." },
+  { id = "EX-6", text = "A context switch, a rule change and a tile zoom draw the strip at rest, from rest and in mid-slide. So does a fullscreen float in this context, in the pinned one or in a pad, in mid-slide and on the manage that uncovers the strip. A maximised float does not." },
+  { id = "EX-7", text = "A window that was last drawn as a float, in the pinned context or in a shown pad, is not the held window in the sequence that hides that tier, shown with an edit that would make the two starting places differ." },
+  { id = "EX-8", text = "An invalid `:duration` or `:easing` draws the scroll at rest and warns once for it, over several renders. The warning names the parameter and the value. Nothing is reported when a bad value is set, nor when a camera change leaves the held window in place." },
+  { id = "EX-9", text = "With the handoff closed, a focus scroll is drawn at rest." },
+  { id = "EX-10", text = "One headless test, with river: a focus scroll draws at least one position between start and target and settles on the target. Its docstring says what only river can show: that a manage request from another thread, with nothing else happening, brings a manage and a render (STD-005). Any river test that needs a strip at rest waits for an empty handoff, not for `in-wm-settled`." },
+  { id = "EX-11", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "the slide, its record and handoff, unchanged state, chrome, each way to be at rest, the pins case and the warnings", test_file = "t/motion.lisp", keywords = ["advance-strips", "wm-motion-handoff", "with-clock", "a-focus-scroll-slides-and-ends-on-the-target", "the-layout-is-the-same-during-a-slide", "a-press-on-a-moving-bar-focuses-the-tab-drawn-there", "the-renders-of-a-slide-publish-nothing", "a-removed-context-leaves-no-drawn-strip", "a-render-at-rest-wakes-nothing", "a-context-switch-draws-the-strip-at-rest", "a-fullscreen-float-draws-the-strip-at-rest", "a-pinned-float-is-not-the-held-window", "an-invalid-setting-warns-once", "a-closed-handoff-draws-the-strip-at-rest"], waived = false },
+  { id = "VT-2", expects = "a real scroll is drawn in between and settles", test_file = "t/headless.lisp", keywords = ["a-focus-scroll-is-drawn-in-between-and-settles"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green, and `just integration` in a fresh `nix develop`. Reading the diff: `plan-current-p`, the drag comparisons, directional focus, the box of a floated tile and the `tree` query read the stored plan; nothing reads positions from the tiers between `arrange` and `render`; frames have no drawing path but `render`; `src/wm/cell.lisp` is unchanged; each test of a moving strip checks that the offset is not 0 and states `:duration` and `:easing` (STD-001)." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-05"
+name      = "Drags and slides"
+objective = "A tile drag never meets a moving strip, and a scroll that a tile drag causes is drawn at once. Float drags and slides ignore each other."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-04/EX-1 and EX-2 hold: `cell-offset` and the record of drawn strips." },
+  { id = "EN-2", text = "PHASE-02/EX-1, EX-2 and EX-4 hold: the pointer reads open windows, and `tile-drag-p` exists." },
+  { id = "EN-3", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`site-drag` takes `moving-p` and answers nil for a tile when it is true, for a swap and for a resize, and not for a float. `grab-site` passes whether `cell-offset` of the hit cell is not 0. `drag-start-site` refuses nothing new." },
+  { id = "EX-2", text = "During a slide a swap or a resize press on a tile focuses the tile as drawn and starts no drag. A press on a float starts its drag and the strip goes on sliding." },
+  { id = "EX-3", text = "`wm-tile-drag-since-render-p` is set by `grab-site` when a tile drag starts. Render reads it, draws every strip at rest when it is true, and then sets it to `tile-drag-running-p`. No drag code calls motion." },
+  { id = "EX-4", text = "A scroll caused by a tile drag is drawn at rest: by a resize step, by a last step and a release in one sequence, and by a swap drop. The next focus scroll eases, also in the first sequence after a drop." },
+  { id = "EX-5", text = "A press that scrolls and starts a swap draws the strip at rest when the drag is over before render sees it: by a release in the same sequence, or by a window opened or closed in it, or by a lock. So does the first render after river removes the seat of a running swap while the other seat's focus scrolls the strip." },
+  { id = "EX-6", text = "A float drag that ends in mid-slide does not stop the slide." },
+  { id = "EX-7", text = "The closed-window rules of PHASE-02/EX-3 hold during a slide: a press on a closed tile, at the place it is drawn, focuses nothing and starts no drag, and a press on a closed float over a live tile focuses the tile. (A swap cannot run during a slide, so the two drop rules have no case there.)" },
+  { id = "EX-8", text = "With the handoff closed, a tile drag starts as usual." },
+  { id = "EX-9", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "a tile refused while its strip moves, and a float not", test_file = "t/drag.lisp", keywords = ["moving-p", "a-tile-of-a-moving-strip-starts-no-drag"], waived = false },
+  { id = "VT-2", expects = "presses during a slide, scrolls drags cause, drags that end before render, and float drags", test_file = "t/motion.lisp", keywords = ["wm-tile-drag-since-render-p", "a-tile-press-during-a-slide-focuses-and-starts-no-drag", "a-float-drag-leaves-the-slide-running", "a-scroll-from-a-resize-is-drawn-at-rest", "a-scroll-from-a-drop-is-drawn-at-rest", "a-press-and-release-in-one-sequence-draw-at-rest", "a-removed-seats-swap-draws-at-rest", "a-closed-window-takes-no-press-during-a-slide", "the-focus-scroll-after-a-drop-eases", "a-tile-drag-starts-without-a-ticker"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green, and `just integration` in a fresh `nix develop`. Deleting the write of the slot in `grab-site` makes the one-sequence tests fail: each shows a drag that render never saw. Every motion test states `:duration` and `:easing` (STD-001)." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-06"
+name      = "Documentation, failures on river, the closing runs and the live check"
+objective = "The settings are documented, the failures that no test shows on a live river have been tried there, every default has been perturbed, and the user has judged how a slide looks and feels."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 to PHASE-05 are completed." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`docs/architecture.md` lists the two new files and the ticker among the threads. The package docstring and `docs/layout.md` describe `:duration` and `:easing` beside the strip's other params: the values, the defaults, and 0 for off." },
+  { id = "EX-2", text = "On a nested or headless river, with the results in the notes: a ticker made to fail in mid-slide leaves the strip at rest, later scrolls jump and a tile drag starts; a WM thread that cannot start leaves no ticker, and a second `start` works; after a slide ends nothing more is sent beyond the two late sequences the design allows." },
+  { id = "EX-3", text = "`just gate`, `just integration` and `just perturb` are green on the final tree, the last recorded for the audit (POL-002). No test reads the user's config or a shipped default (STD-001), and helpers that two files share are in `t/fixtures/` (STD-003)." },
+  { id = "EX-4", text = "In the user's session a focus scroll slides, moving focus again in mid-slide is smooth, a float drag runs during one, `:duration 0` turns it off, and the user accepts the look, the default duration and the easing, or names the values they want." },
+  { id = "EX-5", text = "The notes list what reconcile owes, from the design's § Governance at reconcile and the scope's § Reconcile scope, with nothing left out." },
+]
+verification = [
+  { id = "VT-1", expects = "the new files and the thread", test_file = "docs/architecture.md", keywords = ["model/animation.lisp", "session/ticker.lisp", "ticker"], waived = false },
+  { id = "VT-2", expects = "the two settings are explained", test_file = "docs/layout.md", keywords = [":duration", ":easing", ":cubic-out"], waived = false },
+  { id = "VT-3", expects = "the package docstring names the settings", test_file = "src/packages.lisp", keywords = [":duration", ":easing"], waived = false },
+  { id = "VA-1", expects = "The three runs, in a fresh `nix develop`, and the failure trials of EX-2, with their results in the slice's notes." },
+  { id = "VA-2", expects = "The notes' reconcile list compared, item by item, with the design's and the scope's." },
+  { id = "VH-1", expects = "The user runs the new orrery and confirms EX-4." },
+]
+specs        = []
+requirements = []

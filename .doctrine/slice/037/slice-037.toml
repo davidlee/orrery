@@ -118,6 +118,26 @@ intent = "design-target"
 selector = "t/fixtures/waiting.lisp"
 intent = "design-target"
 
+[[selector]]
+selector = "docs/layout.md"
+intent = "design-target"
+
+[[selector]]
+selector = "t/rules.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/drag-session.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/subscribers.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/init-file.lisp"
+intent = "design-target"
+
 [[relation]]
 label = "governed_by"
 target = "ADR-002"
