@@ -191,6 +191,13 @@
   (is (string= "" (parse-string-argument "")))
   (is (null (parse-string-argument 3))))
 
+(test parse-tier-name-takes-the-three-names-and-nothing-else
+  (is (parsed-as-expected-p
+       #'parse-tier-name
+       '(("floats" :floats) ("pinned" :pinned) ("pad" :pad)
+         ("tiles" nil) ("FLOATS" nil) ("floats " nil) (":floats" nil)
+         ("" nil) ("@pad" nil) (1 nil) (nil nil) (:floats nil)))))
+
 ;;; parse-request
 
 (test parse-request-reads-cmd-with-defaults
@@ -320,6 +327,23 @@
     (is (search "foot" (request-error-message result))))
   (is (alexandria:starts-with-subseq
        "from:" (request-error-message (validated "ctl-probe" "foot")))))
+
+(test a-bad-tier-name-is-a-bad-argument
+  (let ((table (table-add-type (table-add-entry (make-table)
+                                               (shipped-entry "hide-tier"))
+                               (shipped-type "tier-name"))))
+    (let ((bad (validate-request (make-request :command "hide-tier"
+                                               :arguments '("tiles"))
+                                 table)))
+      (is (request-error-named-p :bad-arguments bad))
+      (when (request-error-p bad)
+        (is (search "tier-name" (request-error-message bad)))))
+    (let ((call (validate-request (make-request :command "hide-tier"
+                                                :arguments '("pinned"))
+                                  table)))
+      (is (call-p call))
+      (when (call-p call)
+        (is (equal '(:pinned) (call-arguments call)))))))
 
 (test validate-request-does-not-resolve-arguments
   (is (call-p (validated "ctl-probe" "@gone1"))))
@@ -489,6 +513,13 @@
                            '(:done ((:id "w1" :app-id "foot" :n 3)
                                     (:id "w2" :app-id nil :n nil))
                              nil)))))
+
+(test a-boolean-line-field-reads-true-or-false
+  (let ((fields '((name :string) (shown :boolean))))
+    (is (string= (tab-joined "pad" "true")
+                 (item-line fields '(name shown) '(:name "pad" :shown t))))
+    (is (string= (tab-joined "pad" "false")
+                 (item-line fields '(name shown) '(:name "pad" :shown nil))))))
 
 (test a-title-with-a-tab-and-a-newline-is-one-line
   (let* ((title (format nil "a~Cb~%c~C" #\Tab #\Tab))

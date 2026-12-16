@@ -2312,6 +2312,31 @@ ARGUMENTS are further MAKE-PINNED-WM keywords. Return the WM and A."
       (is (null warnings) "hide-pad warned with no pad shown: ~S" warnings))
     (is (null (shown-pad wm)) "hide-pad showed a pad")))
 
+(test hiding-a-pad-goes-through-hide-tier
+  ;; EX-4, VT-4: hide-pad is the pad tier's hide, with its departures.
+  (destructuring-bind (f p) (adopted-windows :f :p)
+    (let* ((wm (make-pad-wm :floating (floats-in-box f)
+                            :pinned (floats-in-box p)
+                            :area '(0 0 100 100)))
+           (pad (find-context wm "pad")))
+      (summon-pad pad (wm-seat wm) wm)
+      (is-true (tier-shown-p :pad wm) "fixture: the pad is hidden")
+      (is (null (run-command wm #'hide-pad)) "hide-pad answered not NIL")
+      (is-false (tier-shown-p :pad wm) "the :pad tier is still shown")
+      (is-true (tier-shown-p :floats wm) "the floats were hidden")
+      (is-true (tier-shown-p :pinned wm) "the pins were hidden")))
+  (destructuring-bind (q r) (adopted-windows :q :r)
+    (let* ((wm (make-pad-wm :pinned '() :pads (floats-in-box q r)
+                            :area '(0 0 100 100)))
+           (pad (find-context wm "pad")))
+      (summon-pad pad (wm-seat wm) wm)
+      (setf (tier-shown-p :pad wm) nil)
+      (let ((switch (start-pad-switch wm (list q r))))
+        (is-true switch "fixture: no switch")
+        (run-command wm #'hide-pad)
+        (is (eq switch (seat-switch (wm-seat wm)))
+            "hide-pad ended a hidden pad's switch")))))
+
 (test toggle-show-pad-shows-another-pad-and-hides-the-shown-one
   ;; EX-3, DEC-289: with A shown, toggling B shows B; A is hidden, not emptied.
   (destructuring-bind (p) (adopted-windows :p)

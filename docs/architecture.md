@@ -155,6 +155,8 @@ new tree.
 | `session/saver.lisp` | the thread that writes the state file |
 | **commands** (L5) | |
 | `commands/commands.lisp` | the commands, the default keymap and its modes |
+| `commands/tiers.lisp` | the commands that show and hide a tier |
+| `commands/pads.lisp` | pad definitions and the pad commands |
 | `commands/queries.lisp` | the socket's queries |
 | **elsewhere** | |
 | `bin/orrery` | the command-line client |

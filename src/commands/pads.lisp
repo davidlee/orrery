@@ -194,8 +194,7 @@ anything changes. Unbound by default: bind a key through a closure,
   "Hide the shown pad, keeping it current; send no close request, and close
 nothing. Nothing when no pad is shown. Unbound by default: bind a key through a
 closure, (bind \"Super+h\" (lambda () (hide-pad)))."
-  (when (shown-pad)
-    (setf (pad-shown-p) nil)))
+  (hide-tier :pad))
 
 (defun pad-relaunchable-p (pad)
   "True when PAD is empty, has a definition and has no claim pending. The caller

@@ -219,6 +219,7 @@ caller-owned memory, shared memory, and statx."))
    #:table-entry-list #:text-before
    #:*serving-table*
    #:parse-context-designator #:parse-window-designator #:parse-string-argument
+   #:*tier-names* #:parse-tier-name
    #:request #:make-request #:request-p #:request-command #:request-arguments
    #:request-lines-p
    #:subscription #:make-subscription #:subscription-p #:subscription-events
@@ -534,6 +535,9 @@ mailbox and gate locks."))
    #:swap-context-next #:swap-context-previous #:prompt-rename-context
    #:pick-command
    #:set-window-attributes
+   ;; tiers
+   #:show-tier #:hide-tier #:toggle-show-tier
+   #:toggle-show-floats #:toggle-show-pinned #:toggle-show-pad-tier
    ;; pads
    #:pad-definition #:*pads* #:*default-pad-box* #:define-pad
    #:send-to-pad #:show-pad #:hide-pad #:toggle-show-pad

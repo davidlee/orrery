@@ -137,6 +137,14 @@ its last tab-separated field."
   "VALUE when it is a string, whole and unchanged; otherwise NIL."
   (and (stringp value) value))
 
+(defparameter *tier-names* '(:floats :pinned :pad)
+  "The names of the display's tiers that can be hidden, bottom to top. The tiles
+have none: they cannot be hidden.")
+
+(defun parse-tier-name (value)
+  "The member of *TIER-NAMES* whose wire name is VALUE, or NIL."
+  (find value *tier-names* :key #'wire-name :test #'equal))
+
 ;;; Requests
 
 (defstruct request
@@ -423,6 +431,7 @@ ENCODE-FIELD."
   (ecase type
     (:id (concatenate 'string "@" (clean-line-text (or value ""))))
     (:string (clean-line-text (or value "")))
+    (:boolean (if value "true" "false"))
     (:integer (if value (format nil "~D" value) ""))))
 
 (defun item-line (fields line item)

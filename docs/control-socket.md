@@ -3,7 +3,7 @@
 orrery listens on a Unix socket, so anything that can connect to it can drive
 the window manager: a shell script, a launcher, a bar, another editor. It
 offers orrery's commands, the same ones keys are bound to, along with queries
-that list contexts and windows.
+that list contexts and windows, and say which tiers are shown.
 
 Most of the time you'll use the `orrery` command-line client and never touch
 the socket directly.
@@ -29,11 +29,28 @@ orrery windows  | noctalia dmenu | orrery attach-window -
 orrery orphans  | noctalia dmenu | orrery attach-window -
 ```
 
-This works because each line a query prints ends in a tab and an `@id`, and a
+This works because each line these queries print ends in a tab and an `@id`, and a
 context or window argument reads only what follows the last tab. You can pass
 the whole chosen line back without cutting it up. The fields before the id are
 there for people: `title`, `app-id` for a window, and `name`, `position` for a
 context. noctalia shows the first as the title and the rest beneath it.
+
+`orrery tiers` tells you which tiers of the display are shown, bottom to top:
+the current context's floating windows, the pinned windows, and the current pad.
+Here the pinned windows are hidden, and there is no current pad:
+
+```
+$ orrery --json tiers
+[{"tier":"floats","shown":true},{"tier":"pinned","shown":false},{"tier":"pad","shown":false}]
+$ orrery tiers
+floats	true
+pinned	false
+pad	false
+```
+
+`show-tier`, `hide-tier` and `toggle-show-tier` take one of those three names, as
+in `orrery toggle-show-tier pinned`. They take the name alone, not a whole line of
+the query.
 
 | exit status | when |
 |---|---|
@@ -268,7 +285,8 @@ other, so expect more `context_opened` and `context_closed` than you have names.
 No event is sent for:
 
 - a window made fullscreen or maximised, or no longer so;
-- a pad shown, hidden or exchanged for another;
+- a tier shown or hidden: the floating windows, the pinned windows or a pad;
+- a pad exchanged for another;
 - a context's policy for new windows, and whether you have visited it;
 - a floating window moved, resized or restacked;
 - the order in which windows and contexts were last used, unless the focus or the

@@ -1,5 +1,5 @@
-;;;; Queries over the WM's state for the socket: the contexts, the windows and
-;;;; the tree.
+;;;; Queries over the WM's state for the socket: the contexts, the tiers, the
+;;;; windows and the tree.
 ;;;; Each is a thin gather over readers the WM already has; none writes. See
 ;;;; SL-011 design § Queries.
 
@@ -25,6 +25,15 @@ in its cell: the tree's, then the floats."
   (loop for context in (context-sequence *wm*)
         for position from 1
         collect (context-item context position)))
+
+(defquery tiers ()
+  "Each tier of the display that can be hidden, bottom to top: its name, floats,
+pinned or pad, and whether it is shown. The pad is not shown when no pad is
+current."
+  (:fields (tier :string) (shown :boolean))
+  (:line tier shown)
+  (loop for tier in *tier-names*
+        collect (list :tier (wire-name tier) :shown (tier-shown-p tier))))
 
 ;;; A window item: one shape for every query that lists windows, so one picker
 ;;; pipeline serves them all.

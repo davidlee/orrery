@@ -87,7 +87,8 @@
                (:module "commands"
                 :components ((:file "commands")
                              (:file "queries")
-                             (:file "pads" :depends-on ("commands")))))
+                             (:file "tiers" :depends-on ("commands"))
+                             (:file "pads" :depends-on ("commands" "tiers")))))
   :in-order-to ((test-op (test-op "orrery/tests"))))
 
 (defsystem "orrery/layers"

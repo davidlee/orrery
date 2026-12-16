@@ -935,6 +935,16 @@ ENTER-MODE as a key press does; return SEAT."
               (start-switch (history-in (seat-history seat) cell)))
   seat)
 
+(defun start-pad-switch (wm windows)
+  "Start a switch on WM's seat in its pad cell among WINDOWS, most recent last;
+return the switch. While the pad is hidden the switch previews nothing shown, so
+any departures end it."
+  (let ((cell (context-cell (find-context wm "pad")))
+        (seat (wm-seat wm)))
+    (focus-in-order seat cell windows)
+    (start-switching seat cell)
+    (seat-switch seat)))
+
 (defun preview-candidate (wm)
   "Start the switcher on the primary seat of WM, previewing its previous window;
 return WM."
