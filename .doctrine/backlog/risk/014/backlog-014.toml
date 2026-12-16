@@ -5,10 +5,10 @@ id = 14
 slug = "unsendable-scrolling-strip-geometry-empties-the-cell-plan"
 title = "Unsendable scrolling strip geometry empties the cell plan"
 kind = "risk"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "closed"
+resolution = "accepted"
 created = "2026-12-15"
-updated = "2026-12-15"
+updated = "2026-12-16"
 tags = ["area:plan", "area:rules", "scope:v1"]
 
 [facet]                         # risk only — every field typed; seeded empty

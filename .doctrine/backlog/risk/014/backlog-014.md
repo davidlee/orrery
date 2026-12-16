@@ -29,3 +29,9 @@ is assessed as low because the range is far beyond ordinary viewport and strip
 sizes. The impact is medium because the whole affected cell loses its plan.
 
 ISS-026 concerns later camera translation of already validated canvas tiles.
+
+## Accepted (2026-12-16)
+
+The user agreed to close this as accepted, at SL-034's audit (RV-207 F-6). The controls hold:
+`a-strip-too-long-to-send-warns-and-keeps-its-widths` (`t/cell.lisp`) shows one warning, an empty plan and the same
+stored tree. With every column at the cap of 2, the limit is reached after 279620 columns on a viewport 3840 pixels wide.

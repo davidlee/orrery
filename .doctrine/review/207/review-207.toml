@@ -1,0 +1,231 @@
+id    = 207
+slug  = "sl-034-audit-conformance-against-design-column-widths-in-scrolling-strips"
+title = "SL-034 audit: conformance against design (column widths in scrolling strips)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The landed line 3591cc66..f22f3853 against design.md sections 1 to 7, the plan's exit criteria and the commitment ledger's deferred rows. The whole source and documentation diff was read; of the tests, those that bear on the findings. Gate, integration and perturb were rerun and pass; verify-vt and conformance were run. A model probe covered wide floats, preset validation and the overflow margin. The user's session was read through queries, before and after a restart, and the user answered on VH-1 and RSK-014."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-034"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "The specs and decisions should describe columns with widths of their own; they still describe one width for all"
+detail = """
+Expected: governance describes what the landed source (f22f3853) does. Observed, read against the code:
+- ADR-004 section 1: child = (item, weight, marks), no width. Section 2's run-h row: "every child one fixed width, :width of the viewport".
+- DEC-221: :width is the width of every column, and presets have no home there. DEC-218 does not say that the strip's extent sums the columns' own widths.
+- DEC-310 still tells the reader to rebind the shipped example; DEC-314 withdrew that, and DEC-310 does not say so.
+- SPEC-001, the tree query: only a weight mark.
+- SPEC-002: child = (item, weight); the run-h row; "run-move-edge ... never resizes them (DEC-028)"; the tree-edit table, the group text and the collapse text name weights only; "Edge resize" has no strip.
+- SPEC-004: child (WEIGHT MARKS ITEM), format 4, and a history that ends at 4.
+The design's last paragraph foresaw these. Two it did not list:
+- SPEC-005: the commands layer's exported defaults omit *column-width-presets*.
+- SPEC-006, Pointer drags: does not say that a drag passes over a strip (DEC-311)."""
+disposition = "design-wrong"
+response = "The source is as designed; the governance is behind it. Every passage is listed under F-1 in the Reconciliation Brief, with SPEC-005 and SPEC-006 added to the list the design had."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "The source is as designed; the governance is behind it. Every passage is listed under F-1 in the Reconciliation Brief, with SPEC-005 and SPEC-006 added to the list the design had."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "Wrapping a share root should keep the widths inside the old root; with two columns the one that stays loses its width"
+detail = """
+Design section 2's wrap row and PHASE-01/EX-8 say that the old root's subtree keeps its widths. When the old root had two columns, one child is left in it, and the collapse row then gives that child the outer width, nil. Example: run-h A 1/3, B 2/3; cycle to share-h; move A up; cycle the new root to run-h: B has the default width.
+RV-202 F-2 found it. The user ruled on 2026-12-16 that the result stays. A row of child-width-follows-the-design-table (t/tree.lisp) states it. The design and DEC-313 do not."""
+disposition = "design-wrong"
+response = "The behaviour stays, by the user's ruling of 2026-12-16 (RV-202 F-2). The text is what is incomplete: the brief adds the case to design section 2 and a note to DEC-313."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "The behaviour stays, by the user's ruling of 2026-12-16 (RV-202 F-2). The text is what is incomplete: the brief adds the case to design section 2 and a note to DEC-313."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Every file touched should be a declared design target; eight are not"
+detail = """
+slice conformance on f22f3853: 8 undeclared, 0 undelivered, 28 conformant. Each diff was read or its reason found in the notes:
+- docs/control-socket.md: the layout_changed sentence, required by PHASE-06/EX-2 and section 7's prose.
+- docs/session.md, docs/keys.md: format 5 and its fresh start; the unbound command and the unit of a resize step.
+- src/model/direction.lisp: docstrings only.
+- t/context.lisp: widths are independent in two contexts (PHASE-01/EX-9). t/saver.lisp: a format 4 file is refused. t/events-headless.lisp: a width edit reaches a real subscriber (RV-200 F-6). t/drag-session.lisp: a drag on a strip.
+All serve the slice's criteria. None is scope creep."""
+disposition = "design-wrong"
+response = "The touches are right and the declared list is short. The brief names the selector verb and its mirror in section 7."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "The touches are right and the declared list is short. The brief names the selector verb and its mirror in section 7."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "REQ-013 criterion 3 (width presets) should have its evidence recorded; the requirement still calls it open"
+detail = """Met. cycle-column-width steps the focused column through a list of viewport fractions: t/commands.lisp (a-column-steps-through-the-presets-in-order, a-strips-own-presets-win-over-the-fallback, a-malformed-list-of-presets-changes-nothing, cycle-column-width-steps-the-column-of-the-focus), all in the gate run of this audit. A probe run for this audit gave :invalid-presets for a repeated, float, zero, above-2, dotted, circular and non-list value. The requirement's note of 2026-12-08 says that criterion 3 "stays open", and its status is in-progress. Criteria 1 and 2 are noted there as verified by SL-020."""
+disposition = "design-wrong"
+response = "The criterion is met and the requirement's text is behind. The brief has the note for REQ-013; its status goes to the user at reconcile."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "The criterion is met and the requirement's text is behind. The brief has the note for REQ-013; its status goes to the user at reconcile."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "A window floated from a column should get a box that fits the screen; from a column at width 2 it is twice as wide"
+detail = "RV-201 F-8 traced this and did not run it. Run for this audit on the model, area 1920x1080, default style: a column of width 2 gives a box of width 2.0 and a float tile of 3840 pixels at x 16; a column of width 1 gives 1920 pixels at x 16. The clamp moves a float and never resizes it. A root :width of 2 did the same before the slice, but only from the REPL; now grow-right reaches it."
+disposition = "follow-up"
+response = "Filed as IMP-167. The float path (lifted-box, clamped-tile) is not this slice's, its behaviour is unchanged by it, and no criterion covers it. What to limit, the lift or every placement, is a design question. The shrink commands resize the float meanwhile."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Filed as IMP-167. The float path (lifted-box, clamped-tile) is not this slice's, its behaviour is unchanged by it, and no criterion covers it. What to limit, the lift or every placement, is a design question. The shrink commands resize the float meanwhile."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "RSK-014 (a strip too long to send empties the cell plan) is open and was left for this audit to settle"
+detail = "Controls, checked: the cap of 2 (effective-run-width, the one resolver); the warning and the empty plan with the stored tree the same object (a-strip-too-long-to-send-warns-and-keeps-its-widths, t/cell.lisp, which also shows that one column fewer is displayed). Exposure, computed: every column at width 2, the limit is reached after 279620 columns on a viewport 3840 wide and 139810 on one 7680 wide. No ordinary session gets near it. DEC-312 chose the failure path and asks that the risk stay tracked as open, so closing it is the user's decision."
+disposition = "tolerated"
+response = "The user agreed on 2026-12-16 to close the risk as accepted. RSK-014 is closed with resolution accepted, and its body holds the evidence. The brief has a note for DEC-312, which asks that the risk stay open."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The user agreed on 2026-12-16 to close the risk as accepted. RSK-014 is closed with resolution accepted, and its body holds the evidence. The brief has a note for DEC-312, which asks that the risk stay open."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "major"
+title = "VH-1 asks the user to confirm EX-4; only some of its clauses have been seen live"
+detail = """
+The user's words: "seems to work good" (2026-12-16), without the steps. Read-only queries of the user's session by this audit add:
+- It runs f22f3853. Its strip has four columns with widths 0.2, 0.23, 0.23 and 0.28: different widths side by side.
+- 0.23 and 0.28 are not presets and fit 1/3 less two steps and one step of 1/20, so the resize keys were probably used (inferred).
+- The user restarted orrery at about 11:38 during this audit. The same four widths came back. The file is format 5; the earlier start logged "has format 4, not 5; starting fresh", as documented.
+Not seen live: a preset step; a left-edge trade; widths after cycling the root rule away and back; a pointer drag on a bare column doing nothing. Each has tests in the gate run."""
+disposition = "aligned"
+response = """The user, 2026-12-16, asked whether the four remaining steps worked or their tests are accepted: "yes, did't try dragging a bare column but accept". So the preset step, the left-edge trade and the widths after cycling the root rule are confirmed by the user. The drag on a bare column was not tried live; its tests are accepted by the user: a-strip-tile-has-no-pointer-edge (t/drag.lisp) and a-resize-drag-does-not-start-on-a-column-of-a-strip (t/drag-session.lisp). Different widths and the restart were read in the live session. PHASE-06/EX-4 is met on that basis."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """The user, 2026-12-16, asked whether the four remaining steps worked or their tests are accepted: "yes, did't try dragging a bare column but accept". So the preset step, the left-edge trade and the widths after cycling the root rule are confirmed by the user. The drag on a bare column was not tried live; its tests are accepted by the user: a-strip-tile-has-no-pointer-edge (t/drag.lisp) and a-resize-drag-does-not-start-on-a-column-of-a-strip (t/drag-session.lisp). Different widths and the restart were read in the live session. PHASE-06/EX-4 is met on that basis."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "The writer of a rule can read child-weight but not child-width from the config-facing package"
+detail = "PHASE-03 left the question to PHASE-05, whose notes do not answer it. child-width is exported from orrery.model only. The design is silent."
+disposition = "tolerated"
+response = "run-h is root-only and the one rule that reads a width, so a config rule has no use for the reader today. orrery.model:child-width can be reached from a prototype. Export it when a second strip rule is written."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "run-h is root-only and the one rule that reads a width, so a config rule has no use for the reader today. orrery.model:child-width can be reached from a prototype. Export it when a second strip rule is written."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
