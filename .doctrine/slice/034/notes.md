@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · PHASE-06 (all phases completed; VH-1 open) · 0e278633
+fresh-as-of: 2026-12-16 · all phases completed, landed and promoted; ready for audit · f22f3853
 
 ### Produced
 - SL-034 — design relocked at revision 70 in `578d8ba0`; plan and commitment
@@ -26,7 +26,9 @@ fresh-as-of: 2026-12-16 · PHASE-06 (all phases completed; VH-1 open) · 0e27863
 
 ### Open
 - RSK-014 — aggregate overflow: tested in PHASE-03 (EX-5); for audit to settle.
-- PHASE-06 EX-4 and VH-1 — the live check, the user's. Instructions below.
+- PHASE-06 EX-4 and VH-1 — the user ran the new build: "seems to work good" (2026-12-16). They did not say
+  which steps they tried; audit decides whether that is enough. Instructions below.
+- The two config edits offered with VH-1: no answer yet, and nothing depends on them.
 
 ## Plan review, first reading of the findings (2026-12-16)
 
@@ -440,8 +442,8 @@ Keep the old command if you want to step all the columns together: the new one s
   source is the same as the tree those runs tested. Gate and integration were run again; all seven deltas are recorded on the
   new commit ids. Ids quoted elsewhere in these notes are from before this rebase: find a commit by its message. If landing
   rebases the line once more, record the deltas again.
-- **To land**: the workspace's tip. Last source commits: `abddcd44` (the command), `0e278633` (docs and a docstring). Then record the deltas again: their commit ids change (`mem_01a2533bf50f7300890b7da79fb610ec`).
-- **Open**: PHASE-06 EX-4 and VH-1, the user's.
+- **Landed and promoted** at `f22f3853`, with no rebase after the deltas were recorded, so they hold.
+- **Live check**: the user's words are under Harvest, Open.
 - **Look first at**: RV-202 F-2, a width lost when a share root of two columns is wrapped, kept by the user's ruling; and RSK-014, a strip too long to send, which PHASE-03 EX-5 tests.
 - **For reconcile**: design.md's last paragraph lists the specs and decisions that describe child shape, camera extent, resize, the `tree` query and format 5. REQ-013 criterion 3 has its evidence in PHASE-05.
 - **No way back to an implicit width** but floating a column's only window and tiling it again (RV-205 F-2). The design gives no command for it; if it is missed, it is a new backlog item.
