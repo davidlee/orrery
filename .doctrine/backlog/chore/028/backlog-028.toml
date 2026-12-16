@@ -5,10 +5,10 @@ id = 28
 slug = "integration-suite-over-its-75-s-budget-after-sl-017-and-sl-018-headless-cases"
 title = "Integration suite over its 75 s budget after SL-017 and SL-018 headless cases"
 kind = "chore"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "started"
+resolution = ""
 created = "2026-12-07"
-updated = "2026-12-07"
+updated = "2026-12-16"
 tags = []
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

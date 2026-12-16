@@ -22,3 +22,54 @@ headless tests need no compositor. Questions to answer:
 
 The result is a recommendation with a cost, not the simulator. CHR-027 has the
 companion task: an audit of WM tests that could be pure.
+
+## Findings: simulator investigation (2026-12-16)
+
+Proposal, not yet agreed: run the suite in several processes for speed; do not
+build a simulator for speed.
+
+### Measured
+
+- `scripts/time-tests.lisp`: 183 tests, 92.6 s. CPU for the whole run, load
+  included, was 35 s: most of the time is waiting.
+- The largest wait is `call-in-wm-settled` (t/headless.lisp), 23.5 s: it polls
+  every 0.25 s until no manage sequence has finished.
+- Tests split over processes, each test with its own river as now:
+
+  | processes | slowest process | wall, with nix and load |
+  |---|---|---|
+  | 1 | 93 s | 101 s |
+  | 6 | 16 s | 23.5 s |
+  | 12 | 9 s | 17 s |
+
+- Trap: processes that start with a stale fasl cache compile into it at once,
+  and some die ("Couldn't load ...fasl: file does not exist"). Compile once
+  first. An edit to a source file during the start can still cause it.
+- Memory was not measured (see ISS-027).
+- `release-restore-hold-requests-a-sequence-of-an-idle-wm` can race: it sees the
+  hold released inside a manage sequence, then at once reads a count that rises
+  when the sequence ends. It failed in several instrumented runs, serial ones
+  too, and in 0 of 20 plain runs.
+
+### What a simulator could take over
+
+Classes by what a test's assertions depend on (pi census; not all checked):
+
+| class | tests | seconds | could move |
+|---|---|---|---|
+| river or client behaviour itself | 43 | 38.7 | no |
+| sequences and windows | 24 | 18.1 | yes; chrome tests also need surfaces and buffers faked |
+| orrery's reaction to input | 18 | 10.4 | yes |
+| no compositor behaviour (mostly the control socket) | 92 | 18.3 | needs no simulator; much of the time is deadlines |
+| separate processes | 6 | 7.0 | no |
+
+So at most 28.5 s of 92.6 s, less what stays to check the simulator against
+river.
+
+### Where to cut
+
+- Behind the request functions: the seam exists. `call-with-running-wm`
+  (t/fixtures/running-wm.lisp) already stubs the requests and runs one `manage`
+  for each `manage_dirty`. It sends no events back and never renders.
+- A Wayland server on a socket: rejected. It needs a server-side protocol
+  binding, and real clients would need xdg-shell, shm and seats as well.
