@@ -1,0 +1,3230 @@
+schema = "commitment-ledger/1"
+
+# Extracted from the locked design (design run, SL-035, RV-206 concluded), 2026-12-16.
+# Quotes are verbatim; change is recorded as a variance, never as an edit.
+
+[[extracted]]
+section = "sec-1"
+fingerprint = "2c62b3d2d12f"
+
+[[extracted]]
+section = "sec-2"
+fingerprint = "57076d1ad502"
+
+[[extracted]]
+section = "sec-3"
+fingerprint = "5d54c7fa30a2"
+
+[[extracted]]
+section = "sec-4"
+fingerprint = "81944c18dc44"
+
+[[extracted]]
+section = "sec-5"
+fingerprint = "d6b61185dfc9"
+
+[[extracted]]
+section = "sec-6"
+fingerprint = "832756663324"
+[[commitment]]
+id = "C-001"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+With this change each group can be hidden and shown again without emptying it.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-3"]
+how = "P3 EX-1 filter and EX-3 setter hide and show a tier"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-002"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+Its windows stay where they are, showing it again needs no new selection, and the choice survives a restart.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-01/EX-6", "PHASE-06/EX-1"]
+how = "windows stay in cell and plan (P3 EX-1); flag restored (P1 EX-6); headless restart keeps it (P6 EX-1)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-003"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+Each group is one tier of the display, and the user names it by a **tier name**: `:floats`, `:pinned` or `:pad`.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-04/EX-1"]
+how = "tier names :floats :pinned :pad take the primitives and the parser"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-004"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+The tiles have no name here, because they cannot be hidden.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "the parser takes the three names and nothing else; no tile name"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-005"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+| `:floats` | the current context's | on each context, so a context keeps its own choice (DEC-317) |'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "slot on each context"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-006"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+| `:pinned` | the pinned context's | on the pinned context, in the same slot |'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "slot on the pinned context, same slot"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-007"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+| `:pad` | the current pad's | `wm-pad-shown-p`, as today |'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "for :pad both delegate to pad-shown-p"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-008"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+A hidden tier is left out of the list of tiers the display is composed from (DEC-315).'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "context-shown-layers leaves the hidden tier out of the layers"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-009"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+Everything that asks what is drawn, owned or under the pointer reads that list, so one filter makes them agree.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "one filter in cell-layers; windows in no tier and owned by nobody"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-010"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+The cell's stored plan still holds every window (REQ-038).'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "still in their cell and its stored plan (REQ-038)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-011"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+commands["show-tier, hide-tier, toggle-show-tier"] --> setter["(setf tier-shown-p)"]'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "show-tier, hide-tier, toggle-show-tier reach the setter"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-012"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+pin["pin"] --> setter'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "pin shows the pins through show-tier"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-013"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+reveal["reveal-float: float, unpin, move, carry, focus by name"] --> setter'''
+satisfied_by = ["PHASE-03/EX-8"]
+how = "reveal-float shows the context's floats through the setter"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-014"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+focus["focus-window, for a hidden pin"] --> setter'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "focus-window shows the hidden pins that hold the window"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-015"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+setter --> flag["Flag on the context, or the pad's"]'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "the setter writes the slot of the context, or the pad's flag"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-016"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+setter --> departures["Departures: pointers and previews settled"]'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "setter writes inside with-departures"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-017"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+flag --> layers["cell-layers leaves out a hidden :floating layer"]'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "cell-layers answers context-shown-layers"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-018"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+layers --> tiers["Tiers of the display"]'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "hidden tier is in no tier"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-019"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+tiers --> readers["Render, chrome, hit test, ownership, focus"]'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-7"]
+how = "ownership and press-chrome read the filtered tiers"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-020"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+tiers --> drags["Drag checks"]'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-03/EX-6"]
+how = "drag checks read ownership; drags end with their tier"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-021"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+flag --> saved["Restart state, format 6"]'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-4"]
+how = "restart state carries the flag in format 6"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-022"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+All writes run on the WM thread (ADR-002).'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "the slot is read and written on the WM thread only (ADR-002)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-023"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+The flag's reading and the filter are small functions in `orrery.wm`; the restart codec stays pure in the model (ADR-003).'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-03/EX-9"]
+how = "slot and accessor in orrery.wm; codec stays in the model; t/layers.lisp guards the layering"
+verdict = "proportionate"
+note = "the layers test t/layers.lisp holds the layering"
+
+[[commitment]]
+id = "C-024"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+The trees, floating lists and cells are untouched by a visibility write (ADR-004, ADR-005).'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "windows stay in their cell and stored plan; tree and floating lists not touched"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-025"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+This slice also moves `pin` and `unpin` from the user's config into `src`, which completes IMP-155 (DEC-318).'''
+satisfied_by = ["PHASE-05/EX-5", "PHASE-05/EX-6"]
+how = "pin and unpin ship in src"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-026"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+Not here: event-stream reports of show and hide (IMP-159), telling the groups apart on screen (QUE-016, IMP-150), a flag for each output (IMP-004), setters for the other overlay commands (IMP-129), and key bindings, which are the user's (PRD-003).'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "non-goals; nothing in the plan delivers them and nothing should"
+
+[[commitment]]
+id = "C-027"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+`context` gains one slot, `floats-shown-p`, true in a new context.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "slot floats-shown-p, true in a new context"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-028"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+It says whether the context's floats are drawn while its cell is shown. For a context of the sequence that is the `:floats` tier; for the pinned context it is the `:pinned` tier.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-03/EX-3"]
+how = "slot meaning: P3 EX-3 writes the current or the pinned context's slot"
+verdict = "weak"
+note = "no criterion states that the slot is the :floats tier for the sequence and :pinned for the pinned context in those words"
+
+[[commitment]]
+id = "C-029"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+A pad's slot is always true.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "a pad's slot is always true"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-030"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+Whether a pad is drawn stays with `wm-pad-shown-p`, which belongs to the pad position and not to one pad.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "pad's own flag stays in the top-level :pad key"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-031"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+No writer sets a pad's slot, and the restart decoder refuses a file that has it false, so the two flags cannot disagree.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-3"]
+how = "nothing in src writes a pad slot; decoder refuses a pad with it false"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-032"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+`context-layers` keeps its one meaning: the layers a context can draw, by its role.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "context-layers does not change"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-033"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+`check-tiles-drawn` reads it to ask whether tiles may be placed there, and visibility must not change that answer.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "check-tiles-drawn does not change"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-034"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+```lisp
+(defun context-shown-layers (context)
+  "The layers CONTEXT draws now: CONTEXT-LAYERS less :FLOATING while its floats
+are hidden."
+  (if (context-floats-shown-p context)
+      (context-layers context)
+      (remove :floating (context-layers context))))
+```'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "context-shown-layers is context-layers less :floating while hidden"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-035"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+`cell-layers` answers `context-shown-layers` where it answered `context-layers`.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "cell-layers answers it"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-036"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+Its only caller is `cell-tiers`, and every other reader goes through that:'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "filter is read in cell-layers alone (VA-1)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-037"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+| `held-windows`, `showing-cell` | the tier's windows are not held by a shown cell, unless another shown tier holds them |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "windows in no tier and owned by nobody"
+verdict = "weak"
+note = "held-windows and showing-cell are not named; 'unless another shown tier holds them' is only partly stated as 'one that a lower tier also holds goes back'"
+
+[[commitment]]
+id = "C-038"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+| `owned-windows` | the cell owns none of them; a window that a lower tier also holds goes back to that tier |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "owned by nobody; one a lower tier holds goes back to that tier"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-039"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+| `wm-tiers`, so `arrange`, `render`, chrome and the hit test | no tier, so no proposed size, no chrome, no raise and no hit; `render` hides each window no tier places (DEC-094) |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "render hides them; no chrome, raise or hit"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-040"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+| `seat-focus-history` | the windows are left out, so focus falls to the most recent window the cell still owns |'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "keyboard falls to the most recent window the cell owns"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-041"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+A context that is not current is reckoned by the same functions, so its hidden floats are not offered as its focus when it becomes current.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "a context whose floats were hidden while another was current"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-042"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+`display-cells` does not change.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "display-cells does not change"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-043"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+While pins are hidden the pinned cell is still one of `shown-cells` and gives no tier.'''
+satisfied_by = ["PHASE-03/EX-12"]
+how = "the pinned cell stays among shown-cells while pins are hidden"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-044"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+`arrange` therefore goes on planning the pinned cell while it is hidden.'''
+satisfied_by = ["PHASE-03/EX-12"]
+how = "arrange goes on planning the pinned cell"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-045"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+In return its plan is current when it is shown again.'''
+satisfied_by = ["PHASE-03/EX-12"]
+how = "its plan is current when shown again"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-046"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+Both are in `orrery.wm`, exported, and in the `orrery` facade:'''
+satisfied_by = ["PHASE-03/EX-9"]
+how = "exported from orrery.wm and curated in the facade"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-047"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+(tier-shown-p :pinned)            ; query'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "tier-shown-p query"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-048"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+(setf (tier-shown-p :pinned) t)   ; setter: ensure it is visible'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "setf tier-shown-p setter"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-049"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+`tier-shown-p (tier-name &optional (wm *wm*))` answers T or NIL: for `:pad`, NIL when no pad is current.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "NIL for :pad when no pad is current"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-050"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+The setter takes the same arguments, returns the value stored, and runs its departures whether or not the value changed.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "setter returns value stored, runs departures whether or not it changed"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-051"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+A refusal returns NIL and changes nothing.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "refusal returns NIL and changes nothing"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-052"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+For `:floats` and `:pinned` the setter writes the slot of the current or the pinned context, inside the departures of the next section.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "setter writes the slot inside with-departures"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-053"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+For `:pad` both delegate to `pad-shown-p` and its setter.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "for :pad both delegate to pad-shown-p"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-054"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+So showing with no current pad is refused, and showing makes no focus request.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "showing with no current pad refused; no focus request"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-055"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+`show-pad NAME` stays the command that chooses a pad and focuses it (DEC-282, DEC-283).'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "show-pad and toggle-show-pad unchanged"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-056"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+Any other name is an error from `ecase`.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "any other name is an error"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-057"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+The control socket refuses it earlier, when it parses the argument.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "parser: socket refuses a bad name"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-058"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+Neither has anything to do with `tier-cell`, `tier-layer` and the other readers of a `tier` value, which is one layer of one cell (DEC-270).'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "docstrings say they take a name, not a tier value"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-059"
+kind = "implicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+The docstrings of both say that they take a name.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "docstrings say they take a name"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-060"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+**An empty tier** can be hidden. The flag is kept,'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "an empty tier keeps its flag"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-061"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+so a float put there later by a command of this design shows the tier first, and one put there by a config that calls `toggle-floating-in-context` directly stays out of sight.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-7"]
+how = "toggle-floating reveals; toggle-floating-in-context never writes visibility"
+verdict = "weak"
+note = "no criterion says a float put by direct toggle-floating-in-context stays out of sight"
+
+[[commitment]]
+id = "C-062"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+**New windows** arrive as tiles, or in a pad by its claim, so no flag affects them.'''
+satisfied_by = ["PHASE-03/EX-14"]
+how = "a new window arrives as a tile, or in a pad by its claim"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-063"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+**A hidden fullscreen or maximised float** shows no zoom.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "a hidden fullscreen float shows no zoom"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-064"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+`arrange` gives `replan` the windows the cell owns, and `show-zoom` passes over any other, so the tiles are drawn and can be dragged.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "tile under it can be dragged once the hide is rendered"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-065"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+**Closing a context** drops its flag with it.'''
+satisfied_by = ["PHASE-03/EX-14"]
+how = "closing a context drops its flag"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-066"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+A blank context that the sequence opens shows its floats.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "true in a new context"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-067"
+kind = "explicit"
+source = { section = "sec-2", heading = "Hiding a tier" }
+quote = '''
+**The lock screen** is not a tier and is not affected.'''
+satisfied_by = ["PHASE-03/EX-14"]
+how = "the lock screen is not affected"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-068"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+Hiding a pad already settles every seat (DEC-284).'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3"]
+how = "departures renamed and run on any tier write"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-069"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+a seat's stored pointer to an overlay cell that owns none of its remembered windows is dropped'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3"]
+how = "pointer rule runs in with-departures"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-070"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+a window switch that was previewing a window no longer shown there ends.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "previewed window's switch ends"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-071"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+Hiding any tier needs the same two rules, so the machinery loses its pad-only names:'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "pad-only names dropped"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-072"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+| `with-pad-departures` | `with-departures` |'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "with-departures"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-073"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+| `capture-pad-departures` | `capture-departures` |'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "capture-departures"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-074"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+| `settle-pad-departures` | `settle-departures` |'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "settle-departures"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-075"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+| `pad-departed-cell-p` | `departed-cell-p` |'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "departed-cell-p"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-076"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+Their bodies do not change.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "bodies unchanged"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-077"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+The setter for `:floats` and `:pinned` runs its write inside `with-departures`, for showing as well as hiding'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "setter inside with-departures, hide and show"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-078"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+| hide the tier that has it | goes to the most recent window in the seat's history for the current context that the context owns now, or to none |'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "hide the tier that has it: most recent owned window or none"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-079"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+| hide any other tier | stays, with one exception, for pins: below |'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "hiding or showing any other tier leaves it, but for one case"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-080"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+| show pins | stays, with one exception: below |'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "same"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-081"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+| show own floats | goes to a float only when that float is first in the seat's stored history for the context |'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "own floats get it back only when first in the stored history"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-082"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+While the pins are shown they own it, and the base does not take the keyboard to it, as today.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "pinned window loses the keyboard when pins are shown"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-083"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+So showing pins takes the keyboard off such a window, to the next one in the seat's history that the context owns, or to none.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "to the next window the context owns or to none"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-084"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+The stored history does not change, so hiding the pins gives the keyboard back to that window, unless the seat has focused another since.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "regains it when hidden unless the seat focused another since"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-085"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+The last row needs no code.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "own floats back only when first in stored history"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-086"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+The presented cell was never departed, so its stored history is unchanged and the filter lets the float through again.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "stored history unchanged; float first comes back"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-087"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+Two things put another window first: focusing one, and leaving the context and coming back, since `enter-context` records the window it falls back to.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "enter-context records the window it falls back to"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-088"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+It records nothing for a seat whose keyboard is in an overlay.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "records nothing for a seat whose keyboard is in an overlay"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-089"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+A second seat that last used a float there gets it back too, whichever seat showed the tier.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "whichever seat showed them"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-090"
+kind = "implicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+`settle-drags` runs after each `arrange` and ends a drag that `drag-live-in-p` no longer allows.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "settle-drags uses drag-live-in-p with :owned"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-091"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+so the test must also ask whether the cell still owns the window.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "drag-live-p also asks that the cell owns the window"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-092"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+`drag-live-p`, the pure half, gains the argument `:owned`, the windows the drag's cell owns, and answers NIL for every kind when the dragged window is not among them.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "drag-live-p takes :owned and answers NIL for every kind"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-093"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+`drag-live-in-p` passes `(owned-windows wm cell)`.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "drag-live-in-p passes (owned-windows wm cell)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-094"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+That covers a tier that is hidden, and a tile that a tier above takes: showing pins ends the drag of a tile that is also pinned, whichever seat drags it.'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-03/EX-6"]
+how = "owned test; showing pins ends the drag, whichever seat drags it"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-095"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+A dragged float stays where its last step put it.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "its box at the last step"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-096"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+A drag of a tile goes on when the floats above it are hidden (DEC-321).'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "a tile drag survives a history differing only by floats"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-097"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+For `:resize` and `:swap` it compares the two histories less every window that is not in the drag's tree.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "history compared less every window not in the drag's tree"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-098"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+The rest of `plan-current-p` applies as before.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "rest of plan-current-p as before, the camera included"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-099"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+It compares the tiled layer alone, as its name says.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "same-tiles-p compares the tiled layer alone"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+A float added, removed or moved during the drag still ends it, by the floating input that `plan-current-p` compares'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-3"]
+how = "float added, removed or moved ends the drag; checks move to drag-live-p"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-101"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+the checks in `t/drag.lisp` that `same-tiles-p` sees a float change move to `drag-live-p`.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "checks move to drag-live-p; none dropped"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-102"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+A swap must also find its target among what is drawn now.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "drag-target on what is drawn now"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-103"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+It hit-tests the tiled layer of that plan instead, `(layer-plan plan :tiled)`.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "hit-tests (layer-plan plan :tiled)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+The tiers above the tiles now, which it already takes as an argument, say where a float is in the way, the context's own floats among them.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "nothing where a tier above now has a float"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-105"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+A change in the tiles' own history still ends the drag, since it can change which tile a tabbed container shows.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "a tile entering or leaving the history ends the drag"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-106"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+Showing or hiding pins makes such a change when a pinned window is also a tile of the dragged tree and is in the primary seat's history there, first or not: the context loses or regains that tile.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-03/EX-6"]
+how = "pinned window also a tile of the dragged tree in the primary seat's history, first or not"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-107"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+Focusing a float during a tile drag no longer ends the drag either, unless the float is fullscreen or maximised.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "focusing an ordinary float leaves the drag running; a zoomed float ends it"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-108"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+A pure reader in `src/model/display.lisp` says when that is so:'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "zoomed-float-drawn-p in src/model/display.lisp"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-109"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+(defun zoomed-float-drawn-p (tiers)
+  "True when a zoomed float of TIERS, bottom to top, is drawn over the tiles:
+the topmost fullscreen window is a float or, with none fullscreen, a float is
+maximised."
+  (let ((fullscreen (find-if #'plan-fullscreen-p tiers
+                             :key #'tier-plan :from-end t)))
+    (if fullscreen
+        (eq :floating (tier-layer fullscreen))
+        (some (lambda (tier)
+                (and (eq :floating (tier-layer tier))
+                     (plan-zooms (tier-plan tier))))
+              tiers))))'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "answers as the design's code does"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-110"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+River shows only the topmost fullscreen window, so a float that is maximised, or fullscreen in a lower tier, does not count behind one.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "false for a float behind a fullscreen tile, whether maximised or fullscreen in a lower tier"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-111"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+`drawn-tiers` is no help here: it stops at the lowest.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "does not use drawn-tiers"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-112"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+`settle-drags` asks this of `wm-tiers`, and ends each running `:resize` and `:swap`, and no other kind, when it is true.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "settle-drags ends each running :resize and :swap and no other kind"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-113"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+Only `settle-drags` asks, because it runs just after `arrange`, when every plan is current.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "settle-drags, and nothing else, asks"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-114"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+So a step or a drop that arrives in the same batch of events as the focus still acts, on the tiles the user saw.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "a step in the same batch as the show leaves a resize running"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-115"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+The rule is about what is drawn, so it also holds when showing a tier brings such a float into view without focusing it.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "showing pins with a maximised float ends a tile's resize"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-116"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+A tile's own zoom keeps QUE-009's answer: when a client asks for one during a drag, a swap ends and a resize goes on.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "tile's own zoom keeps QUE-009's answer"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-117"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+`display-as-rendered-p` stops a drag from starting, and a swap from dropping, on a display that changed since it was last drawn.'''
+satisfied_by = ["PHASE-02/EX-7", "PHASE-03/EX-6"]
+how = "display-as-rendered-p compares layers; a tile is draggable once the hide is rendered, not before"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-118"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+`wm-rendered-cells` becomes `wm-rendered-layers`, a list of `(cell . layer)` pairs bottom to top, and the test compares it with the same list taken now.'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "wm-rendered-layers replaces wm-rendered-cells"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-119"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+One function, `shown-layers`, gives the list to `render` and to the test.'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "one function shown-layers"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-120"
+kind = "explicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+It also asks that the region's window is one of `held-windows` of the region's cell, so a press on a window that its cell no longer draws does nothing, as one on a hidden pad's does today.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "press-chrome asks held-windows of the region's cell"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-121"
+kind = "implicit"
+source = { section = "sec-3", heading = "Focus and drags" }
+quote = '''
+A float that became a tile of the same cell in that batch is still drawn, and a press on its old title focuses it, as today.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "a float that became a tile of the same cell is still drawn; its old title focuses it"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-122"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+A new file, `src/commands/tiers.lisp`, holds them.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "src/commands/tiers.lisp is new"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-123"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+All are unbound.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "all unbound"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-124"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+| `show-tier TIER` | sets the flag true |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "show-tier sets the flag true"
+verdict = "weak"
+note = "EX-2 names show-tier and its answer; not that it sets the flag true"
+
+[[commitment]]
+id = "C-125"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+| `hide-tier TIER` | sets it false; when the tier is already hidden, does not call the setter |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "hide-tier of a hidden tier does not call the setter"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-126"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+| `toggle-show-tier TIER` | reads the query, then runs one of the two (DEC-243) |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "toggle-show-tier"
+verdict = "weak"
+note = "EX-2 names it; 'reads the query, then runs one of the two (DEC-243)' not stated"
+
+[[commitment]]
+id = "C-127"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+| `toggle-show-floats`, `toggle-show-pinned`, `toggle-show-pad-tier` | `toggle-show-tier` with its tier, made by `define-command-family` |'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "three families by define-command-family"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-128"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+Each answers whether the tier is shown afterwards, T or NIL.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "each answers whether the tier is shown afterwards"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-129"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+`show-tier :pad` with no current pad is refused by the setter and answers NIL.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "show-tier :pad with no current pad refused, answers NIL"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-130"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+A key can bind one by name, so on-screen help can show what the key does, where a closure shows nothing.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "stand-in commands exist by name"
+verdict = "proportionate"
+note = "rationale; nothing checks on-screen help"
+
+[[commitment]]
+id = "C-131"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+Remove these three when a key can bind a command with its arguments (DEC-320, IMP-019).'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "note that they go when a key can bind a command with its arguments"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-132"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+`TIER` has a new parameter type, `tier-name`.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "parameter type tier-name"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-133"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+Its parser, `parse-tier-name`, sits beside the other parsers in `src/model/control.lisp` with the list of the three names, `*tier-names*`, which the query reads too.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "*tier-names* and parse-tier-name in src/model/control.lisp"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-134"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+It turns `floats`, `pinned` or `pad` into the tier name and answers NIL for anything else, so the socket refuses it like any other bad argument.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "floats, pinned, pad; NIL for anything else; socket refuses"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-135"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+`hide-pad` becomes a call of `(hide-tier :pad)`.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "hide-pad is (hide-tier :pad)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-136"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+`show-pad` and `toggle-show-pad` keep their own work: they take a pad's name, focus, and launch.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "show-pad and toggle-show-pad unchanged"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-137"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+The `tiers` query gives one item for each tier, bottom to top, with the fields `tier` (a string) and `shown` (a boolean).'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "one item per tier, bottom to top, fields tier and shown"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-138"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+Its line has both, in that order.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "a line with both in that order"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-139"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+With no current pad, `pad` is not shown:'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "with no current pad, pad is not shown"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-140"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+$ orrery --json tiers
+[{"tier":"floats","shown":true},{"tier":"pinned","shown":false},{"tier":"pad","shown":false}]'''
+satisfied_by = ["PHASE-04/EX-5", "PHASE-04/EX-6"]
+how = "query output example documented"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-141"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+A command that brings a window into view is made of two calls: one moves or floats the window and never writes visibility, the other shows its tier (DEC-319).'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-5"]
+how = "each command is a move then showing its tier"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-142"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+Both are exported, so binding a version that leaves the tier hidden takes only the first.'''
+satisfied_by = ["PHASE-05/EX-10", "PHASE-05/EX-11"]
+how = "exports; docs explain how to bind the version that does not show"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-143"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+(defun reveal-float (window &optional (wm *wm*))
+  "Show the current context's floats when that context floats WINDOW, whatever
+other cell shows it. Write nothing when they are shown. Answer T when the
+context floats WINDOW, else NIL."
+  ...)'''
+satisfied_by = ["PHASE-03/EX-8"]
+how = "reveal-float behaviour"
+verdict = "proportionate"
+note = "the signature (&optional (wm *wm*)) and docstring wording not stated by EX-8"
+
+[[commitment]]
+id = "C-144"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+It asks about the current context and not whether WINDOW is in view.'''
+satisfied_by = ["PHASE-03/EX-8"]
+how = "asks about the current context"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-145"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+A window that is also pinned may be in view already, and the floats it was put among must still be shown (DEC-319).'''
+satisfied_by = ["PHASE-03/EX-8"]
+how = "also when a pin shows it already"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-146"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+| `pin` | `pin-window` | `(show-tier :pinned)` |'''
+satisfied_by = ["PHASE-05/EX-5"]
+gated_by = ["PHASE-05/EN-2"]
+how = "pin: pin-window then show the pins"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-147"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+| `toggle-floating` | `toggle-selection-floating`, today's command body | `reveal-float` for each window selected, unless the keyboard was in an overlay |'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "toggle-floating: first call then reveal-float for each selected window"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-148"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+| `move-window` | `transfer-window` | `reveal-float`, when the destination is the current context and the move was not refused |'''
+satisfied_by = ["PHASE-05/EX-2"]
+gated_by = ["PHASE-05/EN-1"]
+how = "move-window: move then reveal-float when destination is current and not refused"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-149"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+| `unpin` | the same two, as a call of `move-window` | |'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "unpin is move-window"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-150"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+| `transfer-window (window destination source)` | `move-to-context` inside `with-overlay-focus`; answers its outcome: `:moved`, `:detached`, `:unchanged`, or NIL after a refusal |'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "transfer-window is move-to-context in with-overlay-focus, answers its outcome"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-151"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+| `toggle-selection-floating ()` | what `toggle-floating` does today, with the same refusals and answer |'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "toggle-selection-floating does what toggle-floating does today"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-152"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+| `pin-window (&optional (window (focused-window)))` | floats WINDOW in the context that shows it when it tiles there, then moves it to the pinned context; answers the move's outcome, or NIL with no window, no shown cell holding it, or a refusal |'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-05/EX-5"]
+how = "pin-window shares send-to-overlay, refuses the unattachable, answers NIL with no window or no shown cell"
+verdict = "weak"
+note = "no criterion states that pin-window floats a tile in the context that shows it before moving it"
+
+[[commitment]]
+id = "C-153"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+| `send-to-overlay (window source overlay)` | the body `pin-window` and `send-window-to-pad` share; answers the move's outcome, or NIL after a refusal |'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "send-to-overlay answers the move's outcome, or NIL after a refusal"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-154"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+`toggle-floating` collects `selected-run-windows` before the first call and runs `reveal-float` on each after it.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "collects the selected windows first, runs the first call, then reveal-float on each"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-155"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+One that became a tile, or stayed one after a refusal, shows nothing.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "a window that became a tile, or stayed one after a refusal, shows nothing"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-156"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+With the keyboard in an overlay it reveals nothing at all: the window ends as a tile, or the command is refused and changes nothing.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-7"]
+how = "unless the keyboard was in an overlay; window ends as tile or refused, leaves floats hidden"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-157"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+`toggle-floating` and `move-window` answer what their first call did.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "toggle-floating answers what the first call did; move-window what the move did"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-158"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+`toggle-floating-in-context` and `move-to-context` never write visibility.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "never write visibility"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-159"
+kind = "implicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+`pin` and `send-to-pad` float a tile through the first before they move it, and a write there would show the current context's floats by accident.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "pin from a tile leaves the floats hidden"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-160"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+`toggle-selection-floating` on an overlay's window moves it into the current context and tiles it there.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "toggle-selection-floating on an overlay's window"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-161"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+It calls `transfer-window`, not `move-window`, for the same reason.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "calls transfer-window, not move-window"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-162"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+`move-window` wraps both calls in its own `with-overlay-focus`.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "move-window inside its own with-overlay-focus"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-163"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+Nesting is safe: the outer one does nothing when the inner one has already given the keyboard back.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "both inside its own with-overlay-focus"
+verdict = "weak"
+note = "the nesting guarantee is not stated"
+
+[[commitment]]
+id = "C-164"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+`send-to-pad`, and an application launched into a pad, write no flag (DEC-282, DEC-283, DEC-287).'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "send-to-pad and launch into a pad write no flag"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-165"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+Neither does a move into a context that is not current.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "a move into a context that is not current leaves its flag"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-166"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+`pin` moves the focused window to the pinned context, floating it first when it is a tile, then shows the pins.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "pin runs pin-window then shows the pins"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-167"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+It answers what `pin-window` did.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "answers the outcome"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-168"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+On any of the three outcomes it shows the pins; after NIL it shows nothing.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "shows on :moved, :detached, :unchanged; nothing after NIL"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-169"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+It gives no message of its own.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "no message of its own"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-170"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+That body becomes `send-to-overlay`, in `tiers.lisp`, and takes any overlay.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "send-to-overlay takes any overlay"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-171"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+Its helper `send-float-first-p` moves there with it.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "send-float-first-p in tiers.lisp"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-172"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+`pin-window` calls it with the pinned context, and `send-window-to-pad` keeps only the pad's messages.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "send-window-to-pad keeps only the pad's messages"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-173"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+Like `send-to-pad`, `pin-window` refuses a window that cannot be attached before it floats anything.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "pin-window refuses what cannot be attached before floating"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-174"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+`unpin` is `move-window` from the pinned context to the current one, and answers its outcome.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "unpin is move-window pinned to current, answers its outcome"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-175"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+It keeps the config version's two messages:'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "the two messages are quoted"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-176"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+`:moved`: "unpin: moved window ~A into the current context."'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "on :moved the quoted message"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-177"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+`:detached`: "unpin: the current context already held window ~A; only unpinned it."'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "on :detached the quoted message"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-178"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+Without a focused window it does nothing and answers NIL.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "without a focused window answers NIL"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-179"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+A focused window that is not pinned is refused by `move-to-context`, and nothing changes.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "a window that is not pinned is refused and nothing changes"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-180"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+One behaviour changes: the keyboard follows the window out of the pins, as it does for every `src` command that takes a window out of an overlay.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "keyboard follows the window out of the pins"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-181"
+kind = "implicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+`focus-window` finds no shown cell for a window in a hidden tier. Today it would then switch to a context that holds the window and focus nothing.'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "focus-window flowchart; today's behaviour is the baseline"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-182"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+It now does this (DEC-322):'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "focus-window follows the flowchart"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-183"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+start["focus-window WINDOW"] --> shown{"A shown cell holds it?"}
+  shown -- yes --> focus["Focus it"]'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "shown cell holds it: focus it"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-184"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+shown -- no --> sequence{"A context of the sequence holds it?"}
+  sequence -- yes --> switch["Switch there, reveal-float"] --> focus'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "a context of the sequence holds it: switch, reveal, focus"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-185"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+sequence -- no --> pinned{"The hidden pins hold it?"}
+  pinned -- yes --> reveal["Show the pins"] --> focus'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "the hidden pins hold it: show them, focus"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-186"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+pinned -- no --> refuse["Refuse, as today: only a pad holds it, or no context"]'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "else refuse as today"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-187"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+The switch and the reveal are both in `focus-in-context`, which `carry-to-next-context` and `carry-to-previous-context` also use.'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "focus-in-context switches, reveals and focuses"
+verdict = "weak"
+note = "carry-to-next-context and carry-to-previous-context not named"
+
+[[commitment]]
+id = "C-188"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+So a float carried into a context shows that context's floats, also when a pin shows the window already.'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "a float carried into a context shows that context's floats, also when a pin shows it already"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-189"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+`raise-or-run` and the tree picker go through `focus-window` and need no change.'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "raise-or-run and the tree picker go through focus-window and do not change"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-190"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+`toggle-pinned-focus` and `focus-other-layer` pass over a hidden tier.'''
+satisfied_by = ["PHASE-05/EX-9"]
+how = "pass over a hidden tier"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-191"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commands" }
+quote = '''
+They move between what is drawn and do not ask for one window.'''
+satisfied_by = ["PHASE-05/EX-9"]
+how = "they move between what is drawn"
+verdict = "weak"
+note = "rationale; not stated"
+
+[[commitment]]
+id = "C-192"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restart state" }
+quote = '''
+The format goes from 5 to 6.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "format is 6"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-193"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restart state" }
+quote = '''
+An older file starts fresh, by the existing mismatch path (DEC-194).'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "a format 5 file is refused on its header by the existing mismatch path"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-194"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restart state" }
+quote = '''
+Each saved context gains one required key, `:floats-shown`, a boolean, after `:visited`:'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "required key :floats-shown, a boolean, after :visited"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-195"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restart state" }
+quote = '''
+(:id "k3v9x2a" :role :pinned :ordinal 0 :name nil :policy nil :visited nil
+ :floats-shown nil :tree (...) :floating (...))'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "saved context shape"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-196"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restart state" }
+quote = '''
+The pad's flag stays in the top-level `:pad` key.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "the pad's flag stays in the top-level :pad key"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-197"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restart state" }
+quote = '''
+| the key is missing, or not a boolean | the file is refused, as for `:visited` |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "a missing or non-boolean value refuses the file"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-198"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restart state" }
+quote = '''
+| a `:pad` context has it false | the file is refused: orrery never writes one |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "a :pad context with it false refuses the file"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-199"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restart state" }
+quote = '''
+| a second pinned context, or a nameless pad, joins the sequence | its floats are shown, whatever it was saved with; it was hidden as an overlay, not as a context |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "a second pinned context or nameless pad shows its floats"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-200"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restart state" }
+quote = '''
+| no pinned context in the file | the fresh one shows its floats |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "no pinned context in the file: the fresh one shows its floats"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-201"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restart state" }
+quote = '''
+`context-facts` carries the fact for both the snapshot and the saved state, and `context-facts-equal-p` compares it.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "context-facts carries the fact; context-facts-equal-p compares it"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-202"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restart state" }
+quote = '''
+Without that the saver would not see a hide, and the last choice would be lost.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-4"]
+how = "comparison and its negative control"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-203"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restart state" }
+quote = '''
+The snapshot is then published to subscribers too, but `change-events` compares no such fact, so no event names the flag until IMP-159.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "change-events gives no event for the flag difference"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-204"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restart state" }
+quote = '''
+A hide that moves the primary seat's keyboard still sends a `focus` event.'''
+satisfied_by = ["PHASE-03/EX-13"]
+how = "a hide that moves the primary seat's keyboard sends a focus event"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-205"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restart state" }
+quote = '''
+Another seat's does not, as today: the snapshot holds the primary seat's keyboard only.'''
+satisfied_by = ["PHASE-03/EX-13"]
+how = "one that moves only another seat's sends none, as today"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-206"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restart state" }
+quote = '''
+`build-saved-context` writes the slot directly, as the pad's flag is written (DEC-295): no window is adopted yet, so there is nothing to settle.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "build-saved-context writes the slot directly and settles nothing"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-207"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restart state" }
+quote = '''
+The saved focus list may name hidden windows.'''
+satisfied_by = ["PHASE-03/EX-10"]
+gated_by = ["PHASE-03/EN-1"]
+how = "a saved focus on a hidden window"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-208"
+kind = "explicit"
+source = { section = "sec-5", heading = "Restart state" }
+quote = '''
+They stay in the stored history, the filter passes over them, and the keyboard starts on the most recent window the current context owns.'''
+satisfied_by = ["PHASE-03/EX-10"]
+gated_by = ["PHASE-03/EN-1"]
+how = "keyboard starts on the next window the current context owns"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-209"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+| `src/wm/context.lisp` | the slot; `context-shown-layers`; `cell-layers`; `shown-layers`; `tier-shown-p` and its setter; `reveal-float`; the departures renamed |'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-02/EX-7", "PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-8"]
+how = "slot; shown-layers; filter; setter; reveal-float; departures renamed"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-210"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+| `src/wm/drag.lisp`, `src/wm/wm.lisp` | the two drag checks; `wm-rendered-layers` in place of `wm-rendered-cells` |'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-7"]
+how = "drag check and wm-rendered-layers"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-211"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+| `src/model/drag.lisp`, `src/model/plan.lisp` | `drag-live-p`: the history it compares and `:owned`; `drag-target`; `same-tiles-p` |'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4"]
+how = "drag-live-p, drag-target, same-tiles-p"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-212"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+| `src/model/display.lisp` | `zoomed-float-drawn-p` |'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "zoomed-float-drawn-p in src/model/display.lisp"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-213"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+| `src/wm/seat.lisp` | the check in `press-chrome` |'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "press-chrome check"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-214"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+| `src/wm/restore.lisp` | the slot in the snapshot and in `build-saved-context` |'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-01/EX-6"]
+how = "slot in the snapshot and build-saved-context"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-215"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+| `src/model/restart-state.lisp` | format 6: the fact, its check, encoder, comparison, and the demotion rule |'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-01/EX-5"]
+how = "format 6, check, encoder, comparison, demotion rule"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-216"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+| `src/model/control.lisp` | `*tier-names*` and `parse-tier-name` |'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "*tier-names* and parse-tier-name"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-217"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+| `src/commands/tiers.lisp` (new), `orrery.asd` | the tier type and commands, `send-float-first-p`, `send-to-overlay`, `pin-window`, `pin`, `unpin`; depends on `commands`, and `pads` depends on it |'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-05/EX-4", "PHASE-05/EX-5", "PHASE-05/EX-6"]
+how = "tiers.lisp, send-to-overlay, pin-window, pin, unpin, asd dependency"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-218"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+| `src/commands/commands.lisp` | `transfer-window`, `toggle-selection-floating`; `move-window`, `toggle-floating`, `focus-window`, `focus-in-context` |'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-8"]
+how = "transfer-window, toggle-selection-floating, move-window, toggle-floating, focus-window, focus-in-context"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-219"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+| `src/commands/pads.lisp` | `hide-pad`; `send-window-to-pad` over `send-to-overlay` |'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-05/EX-4"]
+how = "hide-pad; send-window-to-pad over send-to-overlay"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-220"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+| `src/commands/queries.lisp` | the `tiers` query |'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "the tiers query"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-221"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+| `src/packages.lisp`, `t/layers.lisp` | from `orrery.model`: `*tier-names*`, `parse-tier-name`, `zoomed-float-drawn-p`, and the `floats-shown-p` readers of `context-facts`, `live-context` and `saved-context`; from `orrery.wm`: `context-floats-shown-p`, `shown-layers`, `tier-shown-p`, `reveal-float`, and `wm-rendered-layers` in place of `wm-rendered-cells`; from `orrery.commands`: the commands, `pin-window`, `transfer-window` and `toggle-selection-floating`, which the facade takes whole; in the curated facade: `tier-shown-p` and `reveal-float` |'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-02/EX-5", "PHASE-02/EX-7", "PHASE-03/EX-9", "PHASE-04/EX-1", "PHASE-05/EX-10"]
+how = "exports and facade, by phase"
+verdict = "weak"
+note = "no criterion lists the `floats-shown-p` readers of `context-facts`, `live-context` and `saved-context`, nor `shown-layers`/`wm-rendered-layers` among the orrery.wm exports"
+
+[[commitment]]
+id = "C-222"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+| `docs/contexts.md`, `docs/control-socket.md` | hiding and showing tiers; the query; show and hide of any tier under "What isn't reported" |'''
+satisfied_by = ["PHASE-04/EX-6", "PHASE-05/EX-11"]
+how = "docs/control-socket.md and docs/contexts.md"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-223"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+| `t/tier-visibility.lisp` (new), `t/tiers.lisp`, `t/plan.lisp`, `t/drag.lisp`, `t/drag-session.lisp`, `t/commands.lisp`, `t/pads.lisp`, `t/context.lisp`, `t/cell.lisp`, `t/seat.lisp`, `t/restart-state.lisp`, `t/restart-headless.lisp`, `t/events.lisp`, `t/restore.lisp`, `t/saver.lisp`, `t/properties.lisp`, `t/context-headless.lisp`, `t/pads-headless.lisp`, `t/fixtures/**` | the tests below; readers of `wm-rendered-cells`; the context fixtures |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-02/EX-7", "PHASE-06/EX-1"]
+how = "fixtures, readers of wm-rendered-cells, headless test; tests listed by phase"
+verdict = "proportionate"
+note = "the file list is satisfied by the tests each phase's VT rows name"
+
+[[commitment]]
+id = "C-224"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+There is no new shipped default variable, so no perturbation row.'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "a statement of absence; nothing to build"
+
+[[commitment]]
+id = "C-225"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+The fixtures in `t/fixtures/restart-state.lisp` that build, copy or compare a context slot by slot must carry the new fact before any comparison is tested:'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "fixtures carry the fact"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-226"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+`context-scalar-changes` gains a row for it, which the property tests of the saver and the codec then cover.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "context-scalar-changes has a row for it"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-227"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+One that drops it makes a hidden and a shown context compare equal, and the test proves nothing.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "seen to work: with the fact left out of context-facts-equal-p, a test fails"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-228"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+`t/fixtures/wm.lisp` has its own `pin-window` and `unpin-window`, which take a WM and a seat.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "fixtures pin-window and unpin-window gone"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-229"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+They copy the config commands, so their tests move to the shipped ones and the fixtures go.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "callers use the shipped ones"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-230"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+Each decision is tested as a pure function, with a row for each case.'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "test-writing policy; carried by the choice of VT rows and phase-sheet guidance, no criterion"
+
+[[commitment]]
+id = "C-231"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+A test over a WM shows only that the WM asks it, or covers what depends on stored focus or on the order of events.'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "test-writing policy; carried by the choice of VT rows and phase-sheet guidance, no criterion"
+
+[[commitment]]
+id = "C-232"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+Where a present test covers the path, it gains a case.'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "test-writing policy; carried by the choice of VT rows and phase-sheet guidance, no criterion"
+
+[[commitment]]
+id = "C-233"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+a context round-trips with its floats hidden; a missing or non-boolean flag, and a pad with it false, refuse the file; a format 5 file is refused on its header'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "round trip, refusals and the format 5 mismatch"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-234"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+a demoted overlay joins the sequence with its floats shown'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "demoted overlay shows its floats"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-235"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+two snapshots that differ only in the flag are not the same saved state, and give no event'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "two snapshots differing only in the flag, no event"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-236"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+the parser takes the three names and nothing else'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "the parser takes the three names and nothing else"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-237"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+`drag-live-p`, for a resize and a swap: live when the histories differ only by floats; ended when a tile of the tree enters or leaves the history, first or not, and when a float is added, removed or moved; for every kind, ended when `:owned` lacks the window'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
+how = "histories differing only by floats; tile entering or leaving, first or not; float added, removed or moved; :owned lacks the window"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-238"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+`same-tiles-p` is not changed by a float'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "same-tiles-p compares the tiled layer alone"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-239"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+`drag-target` answers the tile under a float of the grab plan, and nothing where a tier above now has a float; its present test that a float of its own plan is no target changes to that'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "drag-target under a float; nothing where a tier above has a float; test changes"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-240"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+`zoomed-float-drawn-p`: true for a fullscreen and for a maximised float; false for an ordinary float, for a zoomed tile, and for a float maximised behind a fullscreen tile; true with a tile and a pin both fullscreen'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "each case of zoomed-float-drawn-p"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-241"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+for `:floats` and `:pinned`: hidden, its windows are in no tier and unowned, still in their cell and its stored plan, and one that is also a tile of the base goes back to it; shown again, the tiers are as before; another context's floats are not affected, and `check-tiles-drawn` answers the same; an empty tier keeps its flag'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "hidden: no tier, unowned, in cell and stored plan, back to the base; shown again; other contexts; check-tiles-drawn; empty tier"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-242"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+`:pad` through the tier primitives does what `pad-shown-p` does, the refusal included'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "for :pad both delegate to pad-shown-p, refusal included"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-243"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+the keyboard, for each of two seats: hiding the tier that has it gives it to the most recent window, or to none; a window both pinned and in the current context loses it when pins are shown and regains it when they are hidden, unless the seat has focused another since; own floats get it back when one is first in the stored history'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "the keyboard rules, every seat"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-244"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+a context whose last focus is a float, hidden while another context was current, gives the keyboard to its next window when it becomes current'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "a context whose floats were hidden while another was current"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-245"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+hiding a previewed window's tier ends the switch, and so does showing pins that take the previewed window'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "previewed window"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-246"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+a hidden fullscreen float shows no zoom, and a tile under it can be dragged once the hide is rendered, not before'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "hidden fullscreen float shows no zoom; tile draggable once rendered, not before"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-247"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+`settle-drags`: hiding the floats ends a float's drag, its box at the last step, and leaves a tile's swap running, which then drops on a tile the float had covered; showing pins with a maximised float ends a tile's resize, and showing pins ends a second seat's drag of a tile that is also pinned and that the base still holds'''
+satisfied_by = ["PHASE-03/EX-6"]
+gated_by = ["PHASE-03/EN-2"]
+how = "settle-drags cases"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-248"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+a pad shown again after its window left fullscreen unseen leaves a resize running, with a step in the same batch as the show'''
+satisfied_by = ["PHASE-03/EX-6"]
+gated_by = ["PHASE-03/EN-2"]
+how = "pad shown again leaves a resize running"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-249"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+`reveal-float` shows the floats for a window the context floats, also when a pin shows it, and writes nothing for a tile or for a window only an overlay holds'''
+satisfied_by = ["PHASE-03/EX-8"]
+how = "reveal-float cases"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-250"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+The present test in `t/seat.lisp` that a press on a float's title focuses the float while the cell holds it gains a case: the title is a pin's, the window is also a tile of the base, and pins were hidden first. The press does nothing.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "a hidden pin's title press does nothing when also a tile of the base"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-251"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+a saved context with hidden floats comes back hidden, for a sequence context and for the pins'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "a sequence context and the pinned context saved hidden are hidden after restore"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-252"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+a saved focus on a hidden window gives the keyboard to the next window the current context owns'''
+satisfied_by = ["PHASE-03/EX-10"]
+gated_by = ["PHASE-03/EN-1"]
+how = "saved focus on a hidden window falls to the next window"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-253"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+each row of the "Moving and showing" table: the command shows the tier, and its first call alone does not'''
+satisfied_by = ["PHASE-05/EX-13", "PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-5", "PHASE-05/EX-6"]
+how = "each of pin, toggle-floating, move-window, unpin shows the tier, and its first call alone does not"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-254"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+`show-tier`, `hide-tier` and `toggle-show-tier` answer whether the tier is shown; `hide-tier` of a hidden tier runs no departures'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "answers and no departures for a hidden tier"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-255"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+`send-to-pad`, a launch into a pad, and `pin` from a tile leave the current context's floats hidden; so does `toggle-floating` on an overlay's window, when it ends as a tile and when it is refused because another overlay holds it too, the window being also a hidden float of the current context'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "moves that leave the floats hidden, including the refused case with another overlay"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-256"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+`toggle-pinned-focus` does nothing from the tiles while pins are hidden'''
+satisfied_by = ["PHASE-05/EX-9"]
+how = "toggle-pinned-focus does nothing from the tiles while pins hidden"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-257"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+a move into a context that is not current leaves that context's flag'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "move into a not-current context leaves its flag"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-258"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+a move into the current context of a float that is also a shown pin shows that context's floats'''
+satisfied_by = ["PHASE-03/EX-8", "PHASE-05/EX-2"]
+how = "a float that is also a shown pin shows the floats"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-259"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+`unpin` into a context with hidden floats leaves the keyboard on the window'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "keyboard follows the window into a hidden-floats context"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-260"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+`focus-window` for each end of the flowchart, and a float carried into a context with hidden floats, with and without a pin that shows it'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "each branch; carried float, also when a pin shows it"
+verdict = "proportionate"
+note = "'with and without a pin that shows it' only half stated (the 'also when a pin shows' half)"
+
+[[commitment]]
+id = "C-261"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+`pin` and `unpin`: each outcome of the move and its message, a tile and a float, and a refusal that changes nothing, `unpin` of a window that is not pinned included'''
+satisfied_by = ["PHASE-05/EX-5", "PHASE-05/EX-6"]
+how = "each outcome, both messages, refusals"
+verdict = "weak"
+note = "no criterion states 'a tile and a float' for pin"
+
+[[commitment]]
+id = "C-262"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+`tiers` reports the three flags, with no pad chosen too'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "the three flags with no pad chosen"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-263"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+Headless, one test: with river, hiding and showing pins hides and shows the real window, and a restart keeps it hidden.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "headless river test"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-264"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+The suites and lint are green with zero warnings (POL-001) and the default-perturbation run is green (POL-002).'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-02/EX-8", "PHASE-03/EX-11", "PHASE-04/EX-7", "PHASE-05/EX-12", "PHASE-06/EX-2"]
+how = "gate and lint green per phase; perturbation in P6"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-265"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+Tests supply their own state and read no user config (STD-001).'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "no test reads the user's config or a shipped default"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-266"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+The user checks live: each toggle on a key, a hide during a drag, and an app key for a window in a hidden tier.'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "user checks live"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-267"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+Their config defines its own `pin` and `unpin`, which replace the shipped ones when it loads and do not show the tier. Retiring those copies is offered then and done only with their agreement.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "retirement offered"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-268"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+SPEC-003: the flag for each tier, the filter, departures on any visibility write, and `wm-rendered-layers` in place of `wm-rendered-cells`'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "reconcile list in the notes, done at reconcile"
+verdict = "deferred"
+note = "owed at reconcile; PHASE-06 EX-5 only lists it"
+
+[[commitment]]
+id = "C-269"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+SPEC-004: format 6 and the new key'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "reconcile list in the notes, done at reconcile"
+verdict = "deferred"
+note = "owed at reconcile; PHASE-06 EX-5 only lists it"
+
+[[commitment]]
+id = "C-270"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+SPEC-003 and SPEC-005: `pin` and `unpin` are in `src`, which closes SPEC-003's open question; IMP-155 resolved'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "reconcile list in the notes, done at reconcile"
+verdict = "deferred"
+note = "owed at reconcile; PHASE-06 EX-5 only lists it"
+
+[[commitment]]
+id = "C-271"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+SPEC-005: `tier-shown-p` and `reveal-float` among the curated exports'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "reconcile list in the notes, done at reconcile"
+verdict = "deferred"
+note = "owed at reconcile; PHASE-06 EX-5 only lists it"
+
+[[commitment]]
+id = "C-272"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+SPEC-001: the `tiers` query'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "reconcile list in the notes, done at reconcile"
+verdict = "deferred"
+note = "owed at reconcile; PHASE-06 EX-5 only lists it"
+
+[[commitment]]
+id = "C-273"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+IMP-019: the three stand-in commands exist and are to be removed with it (DEC-320)'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "reconcile list in the notes, done at reconcile"
+verdict = "deferred"
+note = "owed at reconcile; PHASE-06 EX-5 only lists it"
+
+[[commitment]]
+id = "C-274"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+QUE-009: a note that a float's zoom now ends a tile drag'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "reconcile list in the notes, done at reconcile"
+verdict = "deferred"
+note = "owed at reconcile; PHASE-06 EX-5 only lists it"
+
+[[commitment]]
+id = "C-275"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+DEC-284: a note that its rules now run on every visibility write'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "reconcile list in the notes, done at reconcile"
+verdict = "deferred"
+note = "owed at reconcile; PHASE-06 EX-5 only lists it"
+
+[[commitment]]
+id = "C-276"
+kind = "explicit"
+source = { section = "sec-6", heading = "Code impact and verification" }
+quote = '''
+a chore to move the live restart file from format 5 to 6 before the user reloads, as CHR-041 did'''
+satisfied_by = ["PHASE-06/EX-5"]
+gated_by = ["PHASE-06/EN-2"]
+how = "reconcile list in the notes; chore CHR-042 is gated by PHASE-06 EN-2"
+verdict = "deferred"
+note = "owed at reconcile; the chore itself (CHR-042) must run before the user reloads"
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-3", "PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-1"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VT-4"
+proves = ["PHASE-01/EX-6", "PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VT-5"
+proves = ["PHASE-01/EX-2"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-5"]
+
+[[proof]]
+criterion = "PHASE-02/VT-3"
+proves = ["PHASE-02/EX-3"]
+
+[[proof]]
+criterion = "PHASE-02/VT-4"
+proves = ["PHASE-02/EX-6"]
+
+[[proof]]
+criterion = "PHASE-02/VT-5"
+proves = ["PHASE-02/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-3", "PHASE-02/EX-6", "PHASE-02/EX-7", "PHASE-02/EX-8"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-5", "PHASE-03/EX-6", "PHASE-03/EX-8", "PHASE-03/EX-12"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-7"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-10"]
+
+[[proof]]
+criterion = "PHASE-03/VT-4"
+proves = ["PHASE-03/EX-9"]
+
+[[proof]]
+criterion = "PHASE-03/VT-5"
+proves = ["PHASE-03/EX-13"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-11"]
+
+[[proof]]
+criterion = "PHASE-03/VA-2"
+proves = ["PHASE-03/EX-14"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-04/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-1"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-5", "PHASE-04/EX-6"]
+
+[[proof]]
+criterion = "PHASE-04/VT-4"
+proves = ["PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-4", "PHASE-04/EX-6", "PHASE-04/EX-7"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-7", "PHASE-05/EX-8", "PHASE-05/EX-9", "PHASE-05/EX-13"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-5", "PHASE-05/EX-6"]
+
+[[proof]]
+criterion = "PHASE-05/VT-3"
+proves = ["PHASE-05/EX-4", "PHASE-05/EX-7"]
+
+[[proof]]
+criterion = "PHASE-05/VT-4"
+proves = ["PHASE-05/EX-11"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-10", "PHASE-05/EX-12"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-1"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-2"]
+
+[[proof]]
+criterion = "PHASE-06/VA-2"
+proves = ["PHASE-06/EX-5"]
+
+[[proof]]
+criterion = "PHASE-06/VH-1"
+proves = ["PHASE-06/EX-3", "PHASE-06/EX-4"]

@@ -1,0 +1,203 @@
+# Implementation plan for SL-035 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-035"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# One
+
+
+[[phase]]
+id        = "PHASE-01"
+name      = "A context says whether its floats are shown, and a restart keeps it"
+objective = "Each context carries the flag, and the restart file holds it in format 6. Nothing reads the flag to draw yet, and nothing sets it outside tests, so no build exists that hides a tier and then loses the choice."
+entrance_criteria = [
+  { id = "EN-1", text = "SL-035's design is locked (run revision 57 or later)." },
+  { id = "EN-2", text = "ISS-045 is resolved and `just gate` is green on the phase's start revision." },
+  { id = "EN-3", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "First, the fixtures in `t/fixtures/restart-state.lisp` carry the fact: `context-literal`, `saved-context-from-literal`, `saved-context-form`, `live-context-of`, `context-scalars` and `context-with`, and `context-scalar-changes` has a row for it. Seen to work: with the fact left out of `context-facts-equal-p`, a test fails." },
+  { id = "EX-2", text = "`context` has the slot `floats-shown-p`, true in a new context, exported from `orrery.wm` as `context-floats-shown-p`; `orrery.model` exports the `floats-shown-p` readers of `context-facts`, `live-context` and `saved-context`. A pad's slot is always true: nothing in `src` writes it. The slot is read and written on the WM thread only (ADR-002)." },
+  { id = "EX-3", text = "`+restart-state-format+` is 6. Each saved context has the required key `:floats-shown`, a boolean, after `:visited`. A missing or non-boolean value refuses the file, and so does a `:pad` context that has it false. The pad's own flag stays in the top-level `:pad` key. A format 5 file is refused on its header, by the existing mismatch path; no migration code exists." },
+  { id = "EX-4", text = "`context-facts` carries the fact for the snapshot and the saved state, and `context-facts-equal-p` compares it, so two snapshots that differ only in the flag are not the same saved state. `change-events` gives no event for that difference." },
+  { id = "EX-5", text = "A second pinned context, or a nameless pad, that joins the sequence shows its floats whatever it was saved with. With no pinned context in the file, the fresh one shows its floats." },
+  { id = "EX-6", text = "`build-saved-context` writes the slot directly and settles nothing. A sequence context and the pinned context saved with hidden floats have the flag false after a restore." },
+  { id = "EX-7", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "the round trip, the refusals, the format 5 mismatch, the demotion rule and the comparison", test_file = "t/restart-state.lisp", keywords = ["floats-shown", "the-restart-state-format-is-six", "a-context-round-trips-with-its-floats-hidden", "a-pad-with-hidden-floats-is-a-problem", "a-demoted-overlay-shows-its-floats"], waived = false },
+  { id = "VT-2", expects = "the fixtures carry the fact, with its row among the scalar changes", test_file = "t/fixtures/restart-state.lisp", keywords = ["floats-shown-p"], waived = false },
+  { id = "VT-3", expects = "a snapshot that differs only in the flag gives no event", test_file = "t/events.lisp", keywords = ["hidden-floats-give-no-event"], waived = false },
+  { id = "VT-4", expects = "a restore brings the flag back for a sequence context and the pins, and a fresh pinned context shows its floats", test_file = "t/restore.lisp", keywords = ["a-restore-keeps-hidden-floats-hidden"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green; `just integration`, in a fresh `nix develop`, is green (the saver and restore run live in it). The negative control of EX-1 was run, and its failing test is named in the phase sheet." },
+  { id = "VT-5", expects = "a new context, and a new pad, show their floats", test_file = "t/context.lisp", keywords = ["context-floats-shown-p"], waived = false },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-02"
+name      = "A tile drag depends on the tiles, and a float's on its tier"
+objective = "The drag rules of design section 3 hold, with no way yet to hide a float: what a drag compares, what a swap can drop on, when a float drawn over the tiles ends a drag, and what counts as the display last drawn. Landing them first means hiding a tier is safe during a drag from the first build that can hide one."
+entrance_criteria = [
+  { id = "EN-1", text = "ISS-045's fix is in the start revision: `drag-live-p` ignores the camera for a `:resize` and compares it for a `:swap`." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "For `:resize` and `:swap`, `drag-live-p` compares the two focus histories less every window that is not in the drag's tree. The rest of its premises are as before, the camera's included. A drag stays live when the histories differ only by floats, and ends when a tile of the tree enters or leaves the history, first or not, or a float is added, removed or moved." },
+  { id = "EX-2", text = "`drag-live-p` takes `:owned`, the windows the drag's cell owns, and answers NIL for every kind when the dragged window is not among them. `drag-live-in-p` passes `(owned-windows wm cell)`." },
+  { id = "EX-3", text = "`same-tiles-p` compares the tiled layer alone. The checks in `t/drag.lisp` that it sees a float change move to `drag-live-p`; none is dropped." },
+  { id = "EX-4", text = "`drag-target` hit-tests `(layer-plan plan :tiled)` of the grab's plan. It answers the tile under a float of that plan, and nothing where a tier above now has a float. The test that a float of its own plan is no target changes to that." },
+  { id = "EX-5", text = "`zoomed-float-drawn-p` in `src/model/display.lisp` answers as the design's code does: true for a fullscreen and for a maximised float, and with a tile and a pin both fullscreen; false for an ordinary float, a zoomed tile, and a float behind a fullscreen tile, whether maximised or fullscreen in a lower tier. It does not use `drawn-tiers`, which stops at the lowest fullscreen window. It is exported from `orrery.model`." },
+  { id = "EX-6", text = "`settle-drags`, and nothing else, asks `zoomed-float-drawn-p` of `wm-tiers`, and when it is true ends each running `:resize` and `:swap` and no other kind. Focusing an ordinary float during a tile drag leaves the drag running. A tile's own zoom keeps QUE-009's answer: a swap ends, a resize goes on." },
+  { id = "EX-7", text = "`wm-rendered-layers`, a list of `(cell . layer)` pairs bottom to top, replaces `wm-rendered-cells`. One function, `shown-layers`, gives the list to `render` and to `display-as-rendered-p`. Both are exported from `orrery.wm`. No reader of the old name is left in `src` or `t`." },
+  { id = "EX-8", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "the pure rules: the history compared, `:owned`, the swap's target, and the moved float checks", test_file = "t/drag.lisp", keywords = [":owned", "a-tile-drag-outlives-a-history-that-differs-by-floats", "a-drag-ends-when-its-cell-no-longer-owns-the-window", "a-swap-targets-the-tile-under-a-float-of-its-own-plan"], waived = false },
+  { id = "VT-2", expects = "`zoomed-float-drawn-p`, a row for each case", test_file = "t/display.lisp", keywords = ["zoomed-float-drawn-p"], waived = false },
+  { id = "VT-3", expects = "`same-tiles-p` is not changed by a float", test_file = "t/plan.lisp", keywords = ["same-tiles-p", "a-float-does-not-change-the-tiles-of-a-plan"], waived = false },
+  { id = "VT-4", expects = "the WM asks the rules: an ordinary float focused leaves a tile drag running, a zoomed one ends it", test_file = "t/drag-session.lisp", keywords = ["wm-rendered-layers", "focusing-an-ordinary-float-leaves-a-tile-drag-running", "a-zoomed-float-drawn-over-the-tiles-ends-a-tile-drag"], waived = false },
+  { id = "VT-5", expects = "render records the layers it drew", test_file = "t/tiers.lisp", keywords = ["wm-rendered-layers"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green, and `just integration` in a fresh `nix develop`. `grep -rn rendered-cells src t` finds nothing. Reading the diff: no drag test lost a check, and `zoomed-float-drawn-p` has one caller." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-03"
+name      = "A tier can be hidden"
+objective = "`tier-shown-p` and its setter hide and show each tier. Drawing, ownership, pointer and keyboard all follow from the one filter over the layers, and every visibility write settles the seats."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01/EX-2 and EX-6 hold: the slot exists and is restored." },
+  { id = "EN-2", text = "PHASE-02/EX-2, EX-6 and EX-7 hold: a drag ends with its tier, and the display last drawn is known by layer." },
+  { id = "EN-3", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`context-shown-layers` is `context-layers` less `:floating` while the context's floats are hidden, and `cell-layers` answers it. `context-layers`, `check-tiles-drawn` and `display-cells` do not change. A hidden tier's windows are in no tier, so `render` hides them (DEC-094) and they take no chrome, raise or pointer hit; they are owned by nobody, and still in their cell and its stored plan (REQ-038); one that a lower tier also holds goes back to that tier; shown again, the tiers are as before. Another context's floats are not affected. An empty tier keeps its flag." },
+  { id = "EX-2", text = "The departures lose their pad names: `with-departures`, `capture-departures`, `settle-departures`, `departed-cell-p`, with bodies unchanged and no old name left." },
+  { id = "EX-3", text = "`tier-shown-p (tier-name &optional (wm *wm*))` answers T or NIL, NIL for `:pad` when no pad is current, and its setter returns the value stored. For `:floats` and `:pinned` the setter writes the slot of the current or the pinned context inside `with-departures`, whether or not the value changes. For `:pad` both delegate to `pad-shown-p`: showing with no current pad is refused, returns NIL and changes nothing, and showing makes no focus request. Any other name is an error. Both docstrings say that they take a name, not a `tier` value." },
+  { id = "EX-4", text = "The keyboard follows the design's table, for every seat: hiding the tier that has it gives it to the most recent window in that seat's history that the context owns, or to none; hiding or showing any other tier leaves it where it is, but for one case. A window both pinned and in the current context loses it when the pins are shown, to the next window in the seat's history that the context owns or to none, and gets it back when they are hidden unless the seat focused another since; own floats get it back only when one is first in the seat's stored history, whichever seat showed them. A context whose floats were hidden while another was current gives the keyboard to its next window when it becomes current. `enter-context` records the window it falls back to as today, so leaving and coming back puts that window first; for a seat whose keyboard is in an overlay it records nothing." },
+  { id = "EX-5", text = "Hiding a previewed window's tier ends the window switch, and so does showing pins that take the previewed window." },
+  { id = "EX-6", text = "Hiding the floats ends a float's drag, its box at the last step, and leaves a tile's swap running, which then drops on a tile the float had covered. Showing pins with a maximised float ends a tile's resize. Showing pins ends the drag of a tile that is also pinned and that the base still holds, whichever seat drags it, the primary and a second seat each tested. Showing or hiding pins ends a tile drag when a pinned window is also a tile of the dragged tree and is in the primary seat's history there, first or not. A hidden fullscreen float shows no zoom, and a tile under it can be dragged once the hide is rendered, not before. A pad shown again after its window left fullscreen unseen leaves a resize running, with a step in the same batch as the show." },
+  { id = "EX-7", text = "`press-chrome` also asks that the region's window is one of `held-windows` of the region's cell. A press on a hidden pin's title does nothing when the window is also a tile of the base. A float that became a tile of the same cell in that batch is still drawn, and a press on its old title focuses it, as today." },
+  { id = "EX-8", text = "`reveal-float` shows the current context's floats when that context floats the window, also when a pin shows it already, and answers T; for any other window it writes nothing and answers NIL. It writes nothing when the floats are shown." },
+  { id = "EX-9", text = "`tier-shown-p` and `reveal-float` are exported from `orrery.wm` and curated in the facade, and `t/layers.lisp` lists them." },
+  { id = "EX-10", text = "With a context saved with hidden floats, a saved focus on one of them gives the keyboard to the next window the current context owns." },
+  { id = "EX-11", text = "`just gate` is green with zero warnings (POL-001)." },
+  { id = "EX-12", text = "The pinned cell stays among `shown-cells` while the pins are hidden, and `arrange` goes on planning it, so its plan is current when they are shown again." },
+  { id = "EX-13", text = "A hide that moves the primary seat's keyboard still sends a `focus` event. One that moves only another seat's sends none, as today." },
+  { id = "EX-14", text = "The cases the design says need no code hold with none added: a new window arrives as a tile, or in a pad by its claim, with the floats hidden; closing a context drops its flag, and a blank context the sequence opens shows its floats; the lock screen is not affected." },
+]
+verification = [
+  { id = "VT-1", expects = "hiding and showing each tier, the keyboard for two seats, previews, drags and `reveal-float`, over a WM without river", test_file = "t/tier-visibility.lisp", keywords = ["tier-shown-p", "reveal-float", "check-tiles-drawn", "a-hidden-tier-gives-no-tier-and-keeps-its-windows", "hidden-pins-are-still-planned", "hiding-the-tier-with-the-keyboard-falls-back", "hiding-the-floats-leaves-a-swap-running", "a-pad-shown-again-leaves-a-resize-running"], waived = false },
+  { id = "VT-2", expects = "a press on the title of a hidden pin", test_file = "t/seat.lisp", keywords = ["a-press-on-a-hidden-pins-title-does-nothing"], waived = false },
+  { id = "VT-3", expects = "a saved focus on a hidden window", test_file = "t/restore.lisp", keywords = ["a-saved-focus-on-a-hidden-float-falls-to-the-next-window"], waived = false },
+  { id = "VT-4", expects = "the facade's curated names", test_file = "t/layers.lisp", keywords = ["tier-shown-p", "reveal-float"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green. `grep -rnE 'pad-departures|pad-departed' src t` finds nothing but test names that are about pads. Reading the diff: the filter is read in `cell-layers` alone." },
+  { id = "VT-5", expects = "the focus event of a hide, for the primary seat and for another", test_file = "t/events.lisp", keywords = ["hiding-the-focused-tier-sends-a-focus-event"], waived = false },
+  { id = "VA-2", expects = "Reading the code for EX-14: no path of adoption, closing or the lock reads the flag." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-04"
+name      = "Commands and a query for the three tiers"
+objective = "The user can hide, show and toggle each tier from a key or the control socket, and ask which are shown."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03/EX-3 holds: the query and its setter exist for the three names." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`*tier-names*` and `parse-tier-name` are in `src/model/control.lisp`, exported from `orrery.model`, and the query reads the list. The parser turns `floats`, `pinned` and `pad` into the tier name and answers NIL for anything else. The parameter type `tier-name` uses it, so the socket refuses a bad name as it does any bad argument." },
+  { id = "EX-2", text = "`src/commands/tiers.lisp` is new, depends on `commands` in `orrery.asd`, and `pads` depends on it. It holds `show-tier`, `hide-tier` and `toggle-show-tier`, all unbound. Each answers whether the tier is shown afterwards, T or NIL. `hide-tier` of a hidden tier does not call the setter, so runs no departures. `show-tier :pad` with no current pad is refused and answers NIL." },
+  { id = "EX-3", text = "`toggle-show-floats`, `toggle-show-pinned` and `toggle-show-pad-tier` are made by `define-command-family`, with a note that they go when a key can bind a command with its arguments (DEC-320, IMP-019)." },
+  { id = "EX-4", text = "`hide-pad` is a call of `(hide-tier :pad)`, and its present tests pass. `show-pad` and `toggle-show-pad` are unchanged." },
+  { id = "EX-5", text = "The `tiers` query gives one item for each tier, bottom to top, with `tier`, a string, and `shown`, a boolean, and a line with both in that order. With no current pad, `pad` is not shown." },
+  { id = "EX-6", text = "`docs/control-socket.md` describes the query and its output, and lists showing or hiding any tier under \"What isn't reported\"." },
+  { id = "EX-7", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "the commands' answers, the quiet second hide, the refusal and the query", test_file = "t/tier-visibility.lisp", keywords = ["show-tier", "hide-tier", "toggle-show-tier", "toggle-show-pad-tier", "hiding-a-hidden-tier-runs-no-departures", "the-tiers-query-reports-the-three-flags"], waived = false },
+  { id = "VT-2", expects = "the parser takes the three names and nothing else", test_file = "t/control.lisp", keywords = ["parse-tier-name"], waived = false },
+  { id = "VT-3", expects = "the query is documented", test_file = "docs/control-socket.md", keywords = ["orrery --json tiers", "\"tier\":\"floats\""], waived = false },
+  { id = "VA-1", expects = "`just gate` is green. `docs/control-socket.md` shows the output a run of the query gives." },
+  { id = "VT-4", expects = "hiding a pad through the tier command", test_file = "t/pads.lisp", keywords = ["hide-pad"], waived = false },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-05"
+name      = "Bringing a window into view shows its tier; pin and unpin ship"
+objective = "A command that floats, pins, moves or focuses a window leaves it in view. Each is a move that never writes visibility, followed by showing the tier, and the move can be used alone. `pin` and `unpin` are shipped commands, which completes IMP-155."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03/EX-8 holds: `reveal-float` exists." },
+  { id = "EN-2", text = "PHASE-04/EX-2 holds: `show-tier` and `src/commands/tiers.lisp` exist." },
+  { id = "EN-3", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "The fixtures `pin-window` and `unpin-window` are gone from `t/fixtures/wm.lisp` in the same commit that exports the shipped `pin-window`: the test package uses `orrery.commands`, so the fixture would redefine the shipped function. Their callers use the shipped ones." },
+  { id = "EX-2", text = "`transfer-window (window destination source)` is `move-to-context` inside `with-overlay-focus` and answers its outcome. `move-window` is that call, then `reveal-float` when the destination is the current context and the move was not refused, both inside its own `with-overlay-focus`. It answers what the move did. A move into the current context of a float that a shown pin also shows reveals that context's floats." },
+  { id = "EX-3", text = "`toggle-selection-floating` does what `toggle-floating` does today, with the same refusals and answer, and calls `transfer-window`, not `move-window`, for an overlay's window. `toggle-floating` collects the selected windows first, runs it, then runs `reveal-float` on each, unless the keyboard was in an overlay, and answers what the first call did. A window that became a tile, or stayed one after a refusal, shows nothing. With the keyboard in an overlay nothing is revealed, whether the window ends as a tile or is refused." },
+  { id = "EX-4", text = "`send-to-overlay (window source overlay)` and `send-float-first-p` are in `tiers.lisp`. The first takes any overlay and answers the move's outcome, or NIL after a refusal. `pin-window` and `send-window-to-pad` share it, and `send-window-to-pad` keeps only the pad's messages. `pin-window` refuses a window that cannot be attached before it floats anything; with no window, or none a shown cell holds, it answers NIL." },
+  { id = "EX-5", text = "`pin` runs `pin-window`, which moves a float as it is and first floats a tile in the context that shows it, then shows the pins on `:moved`, `:detached` or `:unchanged`, and shows nothing after NIL. It answers the outcome and gives no message of its own." },
+  { id = "EX-6", text = "`unpin` is `move-window` from the pinned context to the current one, answers its outcome, and gives two messages: on `:moved`, \"unpin: moved window ~A into the current context.\"; on `:detached`, \"unpin: the current context already held window ~A; only unpinned it.\" Without a focused window it answers NIL; a window that is not pinned is refused and nothing changes. The keyboard follows the window out of the pins, also into a context whose floats were hidden." },
+  { id = "EX-7", text = "`toggle-floating-in-context` and `move-to-context` never write visibility. `send-to-pad`, a launch into a pad, `pin` from a tile, and `toggle-floating` on an overlay's window, ended as a tile, or refused because another overlay holds the window too while it is also a hidden float of the current context, leave the current context's floats hidden. A move into a context that is not current leaves that context's flag." },
+  { id = "EX-8", text = "`focus-window` follows the design's flowchart: where a shown cell holds the window, it focuses it; else in a context of the sequence that holds it, through `focus-in-context`, which switches, reveals and focuses; else it shows the hidden pins that hold it, then focuses it; else it refuses, as today. A float carried into a context by `carry-to-next-context` or `carry-to-previous-context` shows that context's floats, also when a pin shows the window already. `raise-or-run` and the tree picker go through `focus-window` and do not change." },
+  { id = "EX-9", text = "`toggle-pinned-focus` and `focus-other-layer` pass over a hidden tier: `toggle-pinned-focus` does nothing from the tiles while the pins are hidden." },
+  { id = "EX-10", text = "`pin-window`, `transfer-window` and `toggle-selection-floating` are exported from `orrery.commands` with the commands, so the facade takes them." },
+  { id = "EX-11", text = "`docs/contexts.md` explains hiding and showing the tiers, that a move into view shows the tier, and how to bind the version that does not." },
+  { id = "EX-12", text = "`just gate` is green with zero warnings (POL-001)." },
+  { id = "EX-13", text = "For each of `pin`, `toggle-floating`, `move-window` and `unpin`, a test shows that the command shows the tier and that its first call alone does not." },
+]
+verification = [
+  { id = "VT-1", expects = "each row of the moving-and-showing table, the moves that show nothing, and `focus-window`'s branches", test_file = "t/commands.lisp", keywords = ["transfer-window", "toggle-selection-floating", "a-refused-toggle-floating-shows-nothing", "each-first-call-alone-shows-no-tier", "toggle-pinned-focus-passes-over-hidden-pins", "focus-window-shows-the-hidden-pins", "a-carried-float-shows-the-floats-it-arrives-among"], waived = false },
+  { id = "VT-2", expects = "`pin` and `unpin`: each outcome and message, a tile and a float, the refusals, and the keyboard", test_file = "t/tier-visibility.lisp", keywords = ["pin-window", "unpin", "pinning-shows-the-pins", "unpinning-into-hidden-floats-keeps-the-keyboard-on-the-window"], waived = false },
+  { id = "VT-3", expects = "sending to a pad leaves the floats hidden", test_file = "t/pads.lisp", keywords = ["sending-to-a-pad-leaves-the-floats-hidden"], waived = false },
+  { id = "VT-4", expects = "the guide covers the tiers", test_file = "docs/contexts.md", keywords = ["hide-tier", "pin-window", "toggle-selection-floating"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green, and `just integration` in a fresh `nix develop` (its tests use the retired fixtures). Reading the diff: `reveal-float` and `show-tier` are called from commands alone, never from `orrery.wm`." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-06"
+name      = "River, the closing runs and the live check"
+objective = "One headless test shows that river hides and shows a real window and that a restart keeps it hidden, every suite passes with the defaults changed, and the user has used it on their own screen."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 to PHASE-05 are completed." },
+  { id = "EN-2", text = "CHR-042 is ready to run: the user's live restart file can be rewritten to format 6 before the new build reads it." },
+  { id = "EN-3", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "One headless test, with river: hiding the pins hides the real window, showing them shows it, and a restart keeps it hidden." },
+  { id = "EX-2", text = "`just gate`, `just integration` and `just perturb` are green on the final tree, the last recorded for the audit (POL-002). No test reads the user's config or a shipped default (STD-001), and helpers that two files share are in `t/fixtures/` (STD-003)." },
+  { id = "EX-3", text = "In the user's session each toggle works from a key, a hide during a drag does what the design says, and an app key brings back a window in a hidden tier." },
+  { id = "EX-4", text = "The user has been offered the retirement of their config's own `pin` and `unpin`, which replace the shipped ones when the config loads and do not show the tier. Nothing in their config changed without their agreement." },
+  { id = "EX-5", text = "The notes list what reconcile owes, from the design's § Reconcile owes, with nothing left out." },
+]
+verification = [
+  { id = "VT-1", expects = "river hides and shows the pinned window, and a restart keeps it hidden", test_file = "t/restart-headless.lisp", keywords = ["hidden-pins-stay-hidden-across-a-restart"], waived = false },
+  { id = "VA-1", expects = "The three runs, in a fresh `nix develop`, with their results in the slice's notes." },
+  { id = "VA-2", expects = "The notes' reconcile list compared, item by item, with the design's." },
+  { id = "VH-1", expects = "The user runs the new orrery and confirms EX-3, after CHR-042. They are offered EX-4's edit, and EX-3 does not depend on the answer." },
+]
+specs        = []
+requirements = []
