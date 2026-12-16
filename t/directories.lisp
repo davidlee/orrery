@@ -1,4 +1,5 @@
 ;;;; Temporary directories: test runs started together must not share one.
+;;;; Log files: only a failure leaves one behind.
 
 (in-package #:orrery/tests)
 
@@ -19,3 +20,22 @@
            (is (null (uiop:directory-files first))))
       (dolist (directory (list first second))
         (uiop:delete-directory-tree directory :validate t :if-does-not-exist :ignore)))))
+
+(test a-log-file-is-deleted-when-its-user-returns
+  (let ((log-file nil))
+    (is (equal '(1 2)
+               (multiple-value-list
+                (call-with-log-file (lambda (path)
+                                      (setf log-file (probe-file path))
+                                      (values 1 2))))))
+    (is-true log-file)
+    (is-false (probe-file log-file))))
+
+(test a-log-file-is-kept-when-its-user-fails
+  (let ((log-file nil))
+    (signals error
+      (call-with-log-file (lambda (path)
+                            (setf log-file path)
+                            (error "A failure."))))
+    (unwind-protect (is-true (probe-file log-file))
+      (uiop:delete-file-if-exists log-file))))

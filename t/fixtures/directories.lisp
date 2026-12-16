@@ -1,4 +1,4 @@
-;;;; Temporary directories unique across processes.
+;;;; Temporary directories unique across processes, and log files.
 
 (in-package #:orrery/tests)
 
@@ -42,3 +42,15 @@ user's runtime directory is; delete it afterwards."
 (defun directory-of (path)
   "The directory of the file at PATH, as text without its final slash."
   (string-right-trim "/" (directory-namestring path)))
+
+(defun call-with-log-file (function)
+  "Call FUNCTION with the path of a fresh, empty log file. Delete the file when
+FUNCTION returns; keep it on any other exit, as evidence of what went wrong."
+  (let ((log-file (uiop:tmpize-pathname
+                   (uiop:merge-pathnames* "orrery-river.log" (uiop:temporary-directory)))))
+    (multiple-value-prog1 (funcall function log-file)
+      (uiop:delete-file-if-exists log-file))))
+
+(defmacro with-log-file ((log-file) &body body)
+  "Run BODY with LOG-FILE bound as CALL-WITH-LOG-FILE gives it."
+  `(call-with-log-file (lambda (,log-file) ,@body)))

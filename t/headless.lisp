@@ -40,26 +40,26 @@ ignores SIGTERM once its compositor is gone (ISS-028)."
 XDG-RUNTIME-DIR, river runs in that directory and FUNCTION gets the absolute
 path of its socket, which a client connects to as it would to a name. The
 river's teardown ends every client started meanwhile: clients do not exit when
-their compositor does."
+their compositor does. River's log outlives it only when FUNCTION, or starting
+river, fails."
   (uiop:with-temporary-file (:pathname socket-file)
-    (let* ((before (live-children))
-           (log-file (uiop:tmpize-pathname
-                      (uiop:merge-pathnames* "orrery-river.log" (uiop:temporary-directory))))
-           (river (launch-headless-river (write-display-command socket-file) log-file
-                                         :xdg-runtime-dir xdg-runtime-dir)))
-      (unwind-protect
-           (let ((name (wait-for (lambda ()
-                                   (let ((name (uiop:read-file-string socket-file)))
-                                     (and (plusp (length name)) name))))))
-             (unless name
-               (error "Headless river did not start; see ~A" log-file))
-             (funcall function
-                      (if xdg-runtime-dir
-                          (uiop:native-namestring (uiop:merge-pathnames* name xdg-runtime-dir))
-                          name)))
-        (uiop:terminate-process river)
-        (uiop:wait-process river)
-        (end-children-since before)))))
+    (with-log-file (log-file)
+      (let* ((before (live-children))
+             (river (launch-headless-river (write-display-command socket-file) log-file
+                                           :xdg-runtime-dir xdg-runtime-dir)))
+        (unwind-protect
+             (let ((name (wait-for (lambda ()
+                                     (let ((name (uiop:read-file-string socket-file)))
+                                       (and (plusp (length name)) name))))))
+               (unless name
+                 (error "Headless river did not start; see ~A" log-file))
+               (funcall function
+                        (if xdg-runtime-dir
+                            (uiop:native-namestring (uiop:merge-pathnames* name xdg-runtime-dir))
+                            name)))
+          (uiop:terminate-process river)
+          (uiop:wait-process river)
+          (end-children-since before))))))
 
 (defmacro with-headless-river ((display &key xdg-runtime-dir) &body body)
   "Run BODY with DISPLAY bound as CALL-WITH-HEADLESS-RIVER gives it."
