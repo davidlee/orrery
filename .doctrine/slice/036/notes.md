@@ -1,0 +1,178 @@
+# Notes SL-036: Minimise: shade, fold and shelve a window without detaching it
+
+Durable per-slice scratchpad — tracked in git. The place to lift anything from a
+disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
+`rm -rf` before the slice close-out audit harvests it.
+
+## Harvest
+<!-- single-copy: updated in place each harvest; ids only, never restated content -->
+fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>
+
+### Produced
+
+### Learned
+
+### Open
+
+## Design surface triage (exploring, 2026-12-16)
+
+### Constraining governance
+
+- ADR-001..005: river client; WM thread owns state; pure decisions below thin
+  appliers; stored layout tree with rules, geometry derived into the plan;
+  contexts × outputs — one tree per cell.
+- DEC-154: per-occurrence state is a mark; marks belong to the occurrence.
+- DEC-156: capabilities set — advertising `minimize` amends this decision.
+- DEC-193 / DEC-194: restart persists marks on tree/floating children; a format
+  change bumps `:format`, a mismatch discards the file.
+- DEC-236: maximise preserves an eligible title; fullscreen clears bars — a
+  minimised occurrence cannot also be a zoom subject.
+- DEC-233: a bar gives way between its subject and items painted below it.
+- DEC-224 / DEC-232: bars carry stable `child-bar-key`s.
+- DEC-250: bar activation is shared by press and direction (stale function
+  names noted for reconcile).
+- REQ-038: the plan is pure, complete and exact; hidden entries keep their rect.
+- RSK-001: a zero-area window can hold focus unseen.
+- PRD-002 (glossary: shade, fold, shelve), PRD-003 (config is the prototype
+  surface; no new default bindings in `src/`).
+- POL-001 (zero warnings), POL-002 (default-perturbation run green);
+  STD-001..003 (tests supply shipped config; behaviour over shape; shared test
+  support in `t/fixtures/`).
+- DEC-034: hidden overlay tabs stay mapped and are proposed — the constraint
+  that forces a distinguishability decision for hidden-vs-minimised.
+
+### Shaping decisions already agreed
+
+- State is one more per-occurrence mark `:minimised` alongside zoom marks;
+  persists in restart state (DEC-193).
+- Scope is the occurrence: visible where attached; detach drops the mark with
+  the occurrence; reattach / attach lands visible; `move-window` lands visible;
+  an orphan cannot be minimised.
+- A hidden client never holds focus; the bar is the selectable unit. Press,
+  direction, explicit named focus restore and focus; pure cycling (MRU) skips
+  minimised occurrences.
+- Client `minimize_requested` affects the current context's occurrence only;
+  an adopted window may arrive already marked; `capabilities.minimize` is
+  advertised once honoured.
+- Drag on a shaded float's bar moves the bar for now (IMP-151 OQ-4).
+- Shelving is a vertical bar (rotated fold), long direction perpendicular to
+  the collapsing axis — no separate tray, band or bar plugin.
+- Restore movement mode is deferred to IMP-166 (prototype in config once the
+  mark exists).
+- A command detaches every minimised occurrence of the current context.
+- Event stream publishes minimise/restore as snapshot differences.
+- Vocabulary (shade, fold, shelve + minimised mark) is added to PRD-002 at
+  reconcile.
+
+### Open questions (design must settle)
+
+1. Where collapse geometry lives: shared rule helper vs evaluator pre-reserve
+   vs per-rule handling; and what minimise means in accordion, run-h (camera)
+   and an axis-less user rule.
+2. Vertical bar representation: new request kind vs orientation field; picture
+   step vs `:text` orientation; rotation binding in cairo; label direction;
+   thickness token (style or fixed relation to bar height); whether a minimised
+   container's bar rotates too.
+3. Mark vocabulary and format number: widen `marks-p` to `{:minimised}` or
+   generalise; bump `:format` 4→5 or stay 4.
+4. Zoom / active precedence: exclude minimised occurrences from
+   `active-child`, `zoom-subjects`, `recent-entry-window`.
+5. Propose policy: which hidden entries still receive `:propose` (hidden
+   overlay tabs do; a minimised client must not get dimensions).
+6. Focus fallback and skip list: the one visibility predicate and its call
+   sites (cycling, `take-focus`, focus history, `focus-last`).
+7. Direction onto a minimised leaf's bar: generalise `bar-destination` from
+   folded containers to a strip over any subject.
+8. Detach-all-minimised: current cell only (DEC-093); detach only; interaction
+   with selection/focus.
+9. Adoption of a client request arriving before manage: `minimize-requested-p`
+   flag beside `fullscreen-requested-p`, consumed when placed.
+
+### Rotation chrome spike (inq-2, thickness input to inq-1)
+
+Script `.doctrine/state/slice/036/spike/rotation-spike.lisp`, image
+`.doctrine/state/slice/036/spike/rotation-spike.png`. Throwaway: loads the real
+system, calls the real `orrery.wm::paint-step`, adds only local `cairo_translate`
+and `cairo_rotate` bindings and a PNG writer. Bar height 22, font size 18,
+family Hasklug Nerd Font Propo (the jail lacks ZedMono; metrics differ slightly
+from the user's font, mechanism does not).
+
+1. **Whole-picture rotation works through the existing paint path.** Two cairo
+   calls before the steps (`translate` then `rotate(float ±pi/2)`) paint an
+   unmodified horizontal picture into a vertical box: -90° reads bottom-to-top,
+   +90° reads top-to-bottom. No change to `:text` or `text-steps` /
+   `tab-face-steps`; the orientation belongs to the bar/chrome item (or a
+   rotate step carrying its box), not the text primitive. The existing clip
+   rects rotate with the context; long labels clip at the strip's end without
+   spilling.
+2. **Fit at bar thickness.** `cairo-font-extents` for Hasklug 18: ascent 18,
+   descent 5, sum 23. In the horizontal bar (22 high) label ink spans y 4..21,
+   touching the bottom edge (descender); the rotated strip inherits the exact
+   same tightness (ink across 18px of a 22px thickness, touching the descender
+   side: x 4..21 at -90, x 0..17 at +90). At thickness 20 ink fits 16px and
+   touches; at 26 it has 5/2px margins. Rotation introduces no fit penalty:
+   strip thickness = style bar height is the natural token, and bar height is
+   already the thing that makes labels tight horizontally. Centring along the
+   strip's length is unchanged (inset = font-size/2 at each end).
+3. **Direction is a pure UX choice** between -90 (bottom-to-top) and +90
+   (top-to-bottom); both render correctly and are equally cheap.
+
+Feeds inq-1: collapse thickness = params `:bar-height` else style bar-height
+(same override convention as `tab-reserve`), no new token.
+Feeds inq-2: recommend whole-picture rotation carried by the bar/chrome item;
+no `:text` orientation field, no new step.
+
+### Risks / hazards
+
+- H1: new mark key makes an old binary reject the saved file (shape unchanged
+  but `marks-p` refuses the key) — format bump decision.
+- H2: a minimised occurrence could become active tab or zoom subject while
+  hidden.
+- H3: collapse cannot be a post-pass: rules own geometry, and `master-stack`
+  ignores master weight, `run-h` has fixed columns + camera, `overlay`/`tabbed`
+  have no axis, accordion already folds non-active children above/below.
+- H4: "do not propose to hidden client" conflicts with hidden overlay tabs
+  which must still be proposed (DEC-034).
+- H5: a shaded float's stored fractional box must not move; the placement
+  collapses to bar height at the box's x/y so the existing drag works.
+- H6: vertical bar touches chrome spans/regions/steps, drop/giving-way edges,
+  painter, and needs a cairo rotation binding; text steps are unoriented.
+- H7: press regions carry no action; `press-chrome` must look up the occurrence
+  and clear the mark before focusing.
+- H8: `folded-container-rects` only admits container bars; direction currently
+  cannot reach a folded leaf.
+- H9: `showing-cell`/`held-windows` are membership tests; minimising must
+  clear or prevent focus on the hidden client (RSK-001).
+- H10: batch detach should call `detach-from-context` once over the list, not
+  per window; scope is one cell today (DEC-093).
+- H11: `move-to-context` carries all marks today — must drop `:minimised` on
+  arrival.
+- H12: `minimize_requested` can arrive before adoption (no occurrence yet);
+  current-occurrence-only means `client-requests` is not reused unchanged.
+
+### Assumptions carried
+
+- Hide/show in the plan and `window-render-operations` needs no new applier
+  (verified in research).
+- Per-child bars and the title-bar mechanism from SL-024/SL-026 are reusable
+  for the minimised handle.
+- A context holds one cell today, so "current context" is unambiguous.
+
+### Settled: inq-1 (DEC-316)
+
+Collapse geometry lives in the rules, through one shared fixed-extent split
+helper; a minimised child takes a fixed extent equal to the strip thickness
+(params `:bar-height` else style bar height) and its placement carries a strip
+request with the collapse orientation. Master-stack collapses every child
+vertically; master = first non-minimised child; a minimised master joins a
+stack as a row at its child-order position; when all children are minimised
+there is no master column and all are bar-height rows from the top in one
+full-width column. Refusing the last non-minimised child was rejected: closing
+the last non-minimised window creates the same master-less state anyway. Overlay
+minimised children are hidden placements with no bar (option 2a). Tabbed keeps
+the child in the shared tab bar (differentiated; chrome in inq-6). Accordion
+reuses its folded strips; all minimised → strips from the top. Axis-less/custom
+rules fall back to a bar-height fold over their own placement slot. Run-h
+minimised columns narrow to thickness; run-extent sums actual column widths.
+User confirmed master-stack amendment + 2a, and offered sole-master refusal only
+if simpler; it was not simpler.

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 316
+slug = "collapse-geometry-lives-in-the-rules"
+title = "Collapse geometry lives in the rules, through one shared fixed-extent split"
+record_kind = "decision"
+status = "proposed"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-036: minimising an attached window or container occurrence collapses it to a selectable strip showing its name. Which layer computes the collapsed geometry, and how each built-in rule (share-h, share-v, master-stack, run-h, accordion, tabbed, overlay, axis-less user rule) places a fixed-extent child."
+choice = "Rules own collapse geometry via one shared collapse-aware split helper. A minimised child takes a fixed extent equal to the strip thickness (params :bar-height else style bar-height) and its placement is a strip request at that extent; each built-in rule maps collapse onto its own structure as recorded, overlay minimised children are hidden placements with no bar, and rules that do not own collapse get a generic bar-height fold over their own placement slot. No refusal for a sole master; master-less master-stack lays all minimised children as bar-height rows from the top in child order."
+alternatives = ["Evaluator pre-reserves collapse strips before calling the rule (rejected: collision with per-rule structure and child order)", "Each rule implements its own collapse slicing (rejected: duplication; shared helper)", "Master-stack master collapses horizontally into a narrow vertical-bar column (rejected: user chose vertical collapse into a stack row)", "Refuse minimising the last non-minimised child of a master-stack with a refusal reason (rejected: closing the last non-minimised window creates the same master-less state, so the fallback is still required)"]
+rationale = "Rules already own geometry and weights, so collapse geometry belongs with them; one shared split keeps fixed-extent arithmetic in one place. Collapsing master-stack children vertically keeps a row metaphor and places a minimised master among its siblings. The rotation spike showed bar height as thickness introduces no fit penalty, so no new token is needed."
+consequences = ["No new applier: collapsed children use existing strip requests and visibility", "Rules that own collapse are distinguished by a trait; axis-less/custom rules fall back to folding their placement slot", "run-h run-extent must account for narrow minimised columns", "master-stack must handle a master-less layout when every child is minimised", "accordion active selection must skip minimised children", "overlay minimised children have no in-place handle; restore via picker/focus"]
+decided_by = "user"
+decided_on = "2026-12-16"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-036"

@@ -1,0 +1,52 @@
+id = 36
+slug = "minimise-without-detach"
+title = "Minimise: shade, fold and shelve a window without detaching it"
+status = "design"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[relationships]
+needs = []                      # slice→work hard prerequisite
+after = []                      # slice→work soft sequence: { to, rank }
+
+[[selector]]
+selector = "src/model/**"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/river/**"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/wm/**"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/commands/**"
+intent = "scope-relevant"
+
+[[relation]]
+label = "references"
+role = "originates_from"
+target = "IMP-117"
+
+[[relation]]
+label = "references"
+role = "originates_from"
+target = "IMP-151"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "shade, fold and shelve glossary entries"
+target = "PRD-002"
+
+# STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
+# `[relationships]` axis. Slices carry no typed STRUCTURAL
+# relation axes — the `[relationships]` table above holds only the dep/seq payload
+# (`needs`/`after`). Author a structural edge with the `doctrine link` verb
+# — it validates the (source, label) pair and resolves the target:
+#   doctrine link SL-NNN specs SPEC-NNN
+#   doctrine link SL-NNN governed_by ADR-NNN
+# `doctrine inspect SL-NNN` renders the inbound + outbound edges.

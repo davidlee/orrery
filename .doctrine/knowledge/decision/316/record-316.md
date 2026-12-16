@@ -1,0 +1,14 @@
+A minimised occurrence keeps its place in the tree and its rule; the rule decides where the collapsed child goes. One pure helper beside SHARE splits an axis RECT among CHILDREN: minimised children take a fixed EXTENT equal to the strip thickness, the remaining children share the rest by weight in order. A minimised placement is a strip request covering its fixed-extent box, so the leaf step and the visit path hide the child's content with the existing strip mechanism; orientation follows the collapsed axis.
+
+Strip thickness is the rule params :bar-height when present, else STYLE's bar height. A container's :bar-height therefore overrides its shelved strips as it already overrides a tabbed bar; there is no separate vertical thickness token.
+
+Per rule:
+- share-h, share-v: the shared helper directly on the rule's axis.
+- master-stack: every child collapses vertically to a bar-height row. The master is the first non-minimised child. Every other child fills the stacks in child order under :left-max; minimised ones are fixed-height rows, the rest share their column height by weight. A minimised master joins a stack as a window row at its child-order position. When every child is minimised (reachable by closing the last non-minimised window), there is no master column: all children lay out as bar-height rows stacked from the top in child order in one full-width column.
+- run-h: the helper on the horizontal axis; a minimised column narrows to the thickness. RUN-EXTENT sums normal columns at run-column-width and minimised columns at the thickness so the camera bounds cover the true strip end; camera follow already reads placement rects.
+- accordion: no new geometry; a minimised child is the accordion's own folded strip, even when it would be active. Active selection skips minimised children (precedence is inq-4); when all children are minimised all are strips packed from the top in child order.
+- tabbed: content hidden, placement hidden-aware, and the child stays in the shared tab bar as a differentiated tab; the chrome treatment is inq-6.
+- overlay: a minimised child is a hidden placement with no bar, consistent with overlay already hiding its non-active children; it is restored through the picker/focus path.
+- Any rule that does not own collapse (an axis-less or custom rule) gets a generic fold over its own placement slot: the placement's rect becomes a bar-height strip at the top of that slot with a strip request, content hidden.
+
+Refusing a minimise that would leave a master-stack with no non-minimised child was considered for simplicity and rejected: closing or detaching the last non-minimised window creates the same master-less state, so the fallback is needed regardless and the refusal would only add a command case.

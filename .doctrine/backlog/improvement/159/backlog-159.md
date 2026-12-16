@@ -3,11 +3,13 @@
 Follow-up to SL-033, agreed 2026-12-15 (user: these "should be part of it but
 they can come as a follow up").
 
-SL-033's event stream leaves out two kinds of change that belong in its
+SL-033's event stream leaves out three kinds of change that belong in its
 vocabulary (DEC-304):
 
 - a window going fullscreen, being maximised, and being restored;
-- a pad or the pinned layer being shown or hidden.
+- a pad or the pinned layer being shown or hidden;
+- a window being minimised and restored (SL-036's minimise mark; user note
+  2026-12-16: minimise/restore wants events in the event feed).
 
 Notes for the design, not yet checked against the code:
 
