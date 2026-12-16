@@ -14,37 +14,48 @@ prose; this card is its home.
 
 Existing pointer resize (`src/model/drag.lisp`) probes `move-edge` at delta
 zero against the pressed plan and replays edits against that start tree on
-each `op_delta` (DEC-120, DEC-123). A pointer drag on a strip divider
-needs a policy before that path can engage `run-h`.
+each `op_delta` (DEC-120, DEC-123). A pointer drag on a strip divider needs
+a policy before that path can engage `run-h`.
 
-## What it needs
+## Sketch (agreed 2026-12-16)
 
-- **Which primitive each divider press grabs.** IMP-160 records umbriel's
-  model: grabbing the left column's end edge self-resizes that column;
-  grabbing the right column's start edge trades width between the pair. One
-  divider therefore exposes both (DEC-123's 3x3 edge grid, or a dedicated
-  hit target).
-- **A hit target for the divider.** The gap between columns, the shared edge,
-  or both; `*minimum-share*` limits still apply (DEC-308).
-- **Replay.** Lift the DEC-311 `run-h` exclusion in `drag.lisp` while keeping
-  other eligible owners, including a nested split, and the full-lineage
-  replant.
-- **Wiring.** Whether an existing binding (`Super+MouseRight` drag-resize,
-  DEC-125) serves the strip or a dedicated divider binding is added; no new
-  default binding was named by SL-034's Non-Goals.
+No new chrome and no new binding: the existing `Super+MouseRight` drag-resize
+(DEC-125) works on strip columns, using the same 3x3 edge grid as every
+other resize.
 
-## Open questions
-
-- Is the divider interaction the same gesture as tiled resize, or a distinct
-  affordance (a grip drawn between columns)?
-- Does a divider drag move the camera too, or only column widths?
+- **Drop DEC-311's gate.** `pointer-resizable-p` no longer excludes `run-h`,
+  so `resize-edges` and `resize-tree` reach `run-move-edge` through the same
+  climb as other owners. On a column: the right third grabs `:right`
+  (self-resize that column), the left third grabs `:left` (trade with the
+  previous column; no-op on the first), a middle press picks the nearest
+  edge. Floors are `run-move-edge`'s own (`*minimum-share*`, DEC-308).
+- **Nested splits keep precedence.** A `share-h` or `share-v` inside a column
+  still owns the edges it faces; the existing nested-corner test keeps
+  passing. A vertical edge the strip cannot answer (`:top` / `:bottom`) falls
+  back to the opposite edge; a grab with no eligible edge starts no drag, as
+  now.
+- **Delta units already line up.** `owner-extent` for the `run-h` root is the
+  padded viewport width, which is what `run-move-edge` takes its fraction of.
+- **Code.** `src/model/drag.lisp` only — the eligibility predicate and its
+  docstrings; `src/model/resize.lisp` already has the handlers.
+- **Tests.** Replace the DEC-311 negative tests (`t/drag.lisp`:
+  `a-strip-tile-has-no-pointer-edge`, `a-drag-never-asks-a-strips-handler`,
+  `a-replayed-edge-never-moves-a-column`; `t/drag-session.lisp`:
+  `a-resize-drag-does-not-start-on-a-column-of-a-strip`) with positive
+  strip-drag tests: self-resize on the right, trade on the left, first
+  column no-op, floor limits, nested split precedence, replay from the start
+  tree, and a session-level drag on a strip column.
+- **Docs and governance.** `docs/layout.md` scrolling section notes the
+  drag; supersede DEC-311's gate with a decision recorded at implementation;
+  update SPEC-002's pointer-resize paragraph ("a pointer drag passes over a
+  strip").
 
 ## References
 
 - IMP-160 — parent card: per-column width, presets, run-axis resize
   (model and primitives landed by SL-034).
-- DEC-311 — gates `run-h` out of pointer resize; defers this policy here.
-- DEC-308, DEC-309, DEC-123, DEC-120 — resize floors, selection edges, grid
-  edge picking, drag slot and replay.
+- DEC-311 — gates `run-h` out of pointer resize; this card supersedes it.
+- DEC-308, DEC-309, DEC-123, DEC-120, DEC-125 — resize floors, selection
+  edges, grid edge picking, drag slot and replay, the drag-resize binding.
 - RFC-006 — scrolling layout programme.
 - SL-034 — the slice that landed the primitives.

@@ -1,0 +1,22 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a27c5e-ba3f-7d33-8190-87acd7b8e9ae"
+date = "2026-12-16"
+
+[[judgement]]
+uid = "01a27c5e-ba3f-7d33-8190-87b11c5ce77f"
+seq = 0
+a = "IMP-168"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+supersedes = "01a27c59-a6bc-75a3-86e6-cf3dcf8fffea"
+rater = "agent"
+by = "pi"
+note = "agent ~2h: drop the DEC-311 gate in drag.lisp, flip the strip drag tests to positive, docs/layout.md, supersede DEC-311 and update SPEC-002's pointer paragraph; no chrome and no new binding"
+date = "2026-12-16"
