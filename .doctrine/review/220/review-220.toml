@@ -1,0 +1,181 @@
+id    = 220
+slug  = "sl-037-plan-review-commitments"
+title = "SL-037 plan review: commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "One pi judgement run read the design, the plan and the commitment ledger in full and gave 14 findings; the orchestrator checked each against the files and raised the valid ones, merged into six. Not raised: a WM without a ticker (every test in t/motion.lisp has none), the perturbation row (a param is no shipped variable) and the river test's subclauses (RV-221 F-4)."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-037"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Four readers of the tiers are claimed only by the gate"
+detail = "C-54 and C-55 quote the design table: arrange, settle-drags, focus-other-layer and toggle-pinned-focus take sizes, zooms, window lists and the active leaf, which a shift does not change. Their only site is PHASE-04/EX-11, the green gate, and no verification row names them."
+disposition = "fix-now"
+response = "PHASE-04/EX-1 now names the four readers and what they take; VA-1 reads for it. C-54 and C-55 are re-cited."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/EX-1 now names the four readers and what they take; VA-1 reads for it. C-54 and C-55 are re-cited."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "C-54 and C-55 now point to PHASE-04/EX-1, which names all four tier consumers and the size, zoom, membership or active-leaf reads. PHASE-04/VA-1 requires inspecting their actual reads for geometry dependence, and its proof row now includes EX-1."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "A ring under a float is cited to a criterion that does not mention it"
+detail = "C-83: each tier's chrome is worked out from that tier's plan alone, so a float above the strip does not change the shape of a ring that passes under it. PHASE-04/EX-5 says nothing about it."
+disposition = "fix-now"
+response = "PHASE-04/EX-5 states it, and VT-1 names a test."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/EX-5 states it, and VT-1 names a test."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-04/EX-5 now expressly requires the unchanged shape of a ring that passes under a float, and VT-1 names the motion fixture case. C-83 points to that criterion and VT-1 lists EX-5 in its proof row."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Clauses that only a diff shows have no diff reading"
+detail = "PHASE-01/EX-2 (no existing expectation edited), PHASE-03/EX-4 (stop and main do not mention the ticker; the teardown order), PHASE-04/EX-2 (one clock read, one writer of the drawn strips), PHASE-04/EX-10 (in-wm-settled is not taken for rest) and PHASE-06/EX-3 (STD-001, STD-003) pass every VT keyword and VA text when false."
+disposition = "fix-now"
+response = "PHASE-06/VA-1 now also looks for tests that read the user's config. The three proof links are added: PHASE-01/VA-1 to EX-2, PHASE-03/VA-1 to EX-4, PHASE-04/VA-1 to EX-10."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Each clause is now in the VA row of its phase."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The revised VA text covers most of the original omissions, but PHASE-06/VA-1 still checks whether tests take settings from shipped defaults and where shared helpers live. PHASE-06/EX-3 separately prohibits reading the user's config. A test can load the live init file while having no dependency on shipped defaults and pass the stated diff check and perturbation run. Add that explicit check. Also carry the added diff checks into their proof links: commitment-ledger.toml:2372–2373 still omits PHASE-01/EX-2 from PHASE-01/VA-1, lines 2396–2397 omit PHASE-03/EX-4 from PHASE-03/VA-1, and lines 2408–2409 omit PHASE-04/EX-10 from PHASE-04/VA-1. PHASE-04/EX-2 and PHASE-06/EX-3 already have their VA proof links.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-06/VA-1 now also looks for tests that read the user's config. The three proof links are added: PHASE-01/VA-1 to EX-2, PHASE-03/VA-1 to EX-4, PHASE-04/VA-1 to EX-10."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-06/VA-1 now explicitly prohibits tests reading the user config and retains the shared-helper review. The proof rows now link PHASE-01/VA-1 to EX-2, PHASE-03/VA-1 to EX-4, and PHASE-04/VA-1 to EX-10 alongside the existing PHASE-04/EX-2 and PHASE-06/EX-3 links."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "tile-drag-p is claimed for settle-drags alone"
+detail = "C-93: grab-site and tile-drag-running-p use it too. PHASE-05/EX-3 names both functions and does not say so."
+disposition = "fix-now"
+response = "PHASE-05/EX-3 says that both ask tile-drag-p."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EX-3 says that both ask tile-drag-p."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "C-93 retains PHASE-02/EX-4 for settle-drags and now also cites PHASE-05/EX-3, whose text explicitly requires both grab-site and tile-drag-running-p to use tile-drag-p."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "Cases of PHASE-04/EX-6 have no named test"
+detail = "The VT names the context switch and the fullscreen float. The rule change, the tile zoom and the maximised float that does not stop a slide are not named."
+disposition = "fix-now"
+response = "Three test names added to PHASE-04/VT-1."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Three test names added to PHASE-04/VT-1."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-04/VT-1 names the rule change, tile zoom, and maximised float that leaves the slide running, alongside the existing context/fullscreen cases. Its proof row still maps to PHASE-04/EX-6."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "Two passages of the design have no ledger row"
+detail = "Sec-3: the presses of a manage sequence are handled before a closed window leaves the plan, which is why the pointer filter exists. Sec-2: promote, swap-next, swap-previous and closing the last column leave the same accepted gap as demote."
+disposition = "fix-now"
+response = "Two rows added to the commitment ledger."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Two rows added to the commitment ledger."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "New rows C-185 and C-186 quote design.md:140 and :93. C-185 maps the stale-plan press timing to PHASE-02/EX-1 and EX-2, and C-186 maps the accepted empty-gap behavior to PHASE-01/EX-6, whose unrestricted held-window offset and VT-1 exercise the underlying geometry."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

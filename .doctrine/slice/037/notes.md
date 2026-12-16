@@ -18,7 +18,8 @@ drag paths (sec-5), the ticker's loop and lifecycle (sec-6).
   `drawn-strip`: a `strip` struct would clash with it.
 
 The `design-accepted` act recorded before any design existed went stale when the
-first section was declared. The user's acceptance is still to be asked for.
+first section was declared. The user accepted all eight sections on 2026-12-16, and
+the design locked at revision 65.
 
 ### For review
 
@@ -61,15 +62,26 @@ What is left shows better in code than in the text, so phase reviews should prob
   `in-wm-settled` can return between two ticks;
 - how the slide looks and feels, which only the user can judge.
 
+## Planning
+
+- **Tell the user when PHASE-04 ends:** until PHASE-05 is complete, a strip whose
+  root sets `:duration` by hand can drop a swap on the wrong tile (RV-221 F-2,
+  tolerated). The default is 0 until PHASE-05/EX-10.
+- A Codex probe in a scratch copy reproduced that fault with the prototype less its
+  drag rules; both suites passed over it, so no existing test would notice.
+- PHASE-03's start failures can be tested without a compositor, by stubbing the
+  display operations (probed by Codex). `t/fixtures/running-wm.lisp` bypasses `start`.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · reviewing · c7ef5cfc
+fresh-as-of: 2026-12-16 · plan reviewed, ready · 4ed35bf9
 
 ### Produced
-- Inquiry done, the slice scope rewritten to match, design drafted and in review.
+- Design accepted and locked; plan in six phases with a commitment ledger.
   No source changed, so no gate was run.
 - RV-213 — two pi reviews, then Codex (gpt-6.2-sol); 18 findings, all verified; concluded.
   Sec-8's tests were reworded for STD-004 and STD-005 after that
+- RV-220, RV-221 — plan reviews (pi, then Codex); 14 findings, all verified; one tolerated
 - DEC-337 amended: space past the strip's end during a slide is accepted (RV-213 F-2)
 - DEC-339 amended: a scroll caused by releasing a tile drag is drawn at rest
 - minted: ISS-046 — a swap press on a partly visible column at rest can swap on
@@ -79,11 +91,10 @@ fresh-as-of: 2026-12-16 · reviewing · c7ef5cfc
 - CHR-043 — what the wake sources cost and how even they are
 
 ### Open
-- the user's section review and acceptance of the design
 - DEC-327, DEC-329, DEC-330, DEC-332, DEC-334 — the first five answers, each
   with amendment notes
 - DEC-337, DEC-338, DEC-339, DEC-340, DEC-341, DEC-342 — the answers that amend
   them
 - ADR-002 — its list of shared state needs a revision at reconcile (DEC-341)
 - ADR-004 — the source of river requests and chrome geometry needs one too (DEC-329)
-- SL-035, SL-036 — touch the same code; the plan settles the order
+- SL-036 — touches the same code; neither slice waits for the other

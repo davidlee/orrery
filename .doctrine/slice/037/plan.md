@@ -35,10 +35,14 @@ PHASE-01 motion, frame plan, settings      PHASE-02 closed windows, tile-drag-p
   promoted by itself. The only tests it leaves for later are those during a slide.
 - **PHASE-01 and PHASE-02 are independent,** and so are PHASE-02 and PHASE-03.
   One after the other is simpler, and is the default.
-- **PHASE-04 and PHASE-05 are one behaviour in two steps.** The render step and
-  the drag rules each have a long list of cases. Between them, a tile drag can
-  start on a moving strip. Main should not be promoted in that state; the notes
-  say so when PHASE-04 ends.
+- **The slide stays off until the drag rules exist.** Between PHASE-04 and
+  PHASE-05 a press on a partly visible tile would start a swap and a slide in one
+  sequence, and the drop could land on another tile than the one under the
+  pointer (RV-221 F-2). So `:duration` defaults to 0 until the last commit of
+  PHASE-05. Every motion test states its own duration, so nothing is tested less,
+  and main can be promoted after any phase. What stays
+  open: someone who sets `:duration` by hand, on a build between the two phases,
+  can meet that fault. The param is undocumented until PHASE-06, and the user is told at the end of PHASE-04.
 - **The river test is in PHASE-04,** the first phase where it can pass. If a
   request from the ticker does not bring a frame, PHASE-05 should not start.
 
@@ -50,9 +54,10 @@ PHASE-01 motion, frame plan, settings      PHASE-02 closed windows, tile-drag-p
   `make-reporting-thread`, the `settle-drags` change and the warning's wording, it
   puts model code in one file, and its names are not the design's.
 - **`in-wm-settled` can return in mid-slide,** because river is idle between two
-  ticks. This bites only a river test that scrolls a strip.
-- **The slide is on by default.** A unit test that scrolls a strip and then reads
-  positions now sees the first frame of a slide. The prototype passed both suites
+  ticks. It also requests a manage sequence of its own, so a river test that polls
+  with it can drive a slide whose ticker is broken.
+- **PHASE-05 turns the slide on by default.** From then on a unit test that scrolls a strip and then reads
+  positions sees the first frame of a slide. The prototype passed both suites
   unchanged, so a test that breaks is news and not expected fallout.
 - **A motion test that cannot tell moving from still proves nothing.** Each one
   checks that the offset is not 0 before it asserts what holds during a slide.

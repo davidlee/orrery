@@ -41,8 +41,8 @@ kind = "explicit"
 source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
 quote = '''
 Today, when focus moves to a column that is out of view, the strip jumps to its new place in one step. With this change it slides there over 180 ms.'''
-satisfied_by = ["PHASE-04/EX-4", "PHASE-01/EX-8", "PHASE-06/EX-4"]
-how = "P4 EX-4 slides on a focus scroll; P1 EX-8 defaults to 180; P6 EX-4 user accepts the look"
+satisfied_by = ["PHASE-04/EX-4", "PHASE-05/EX-10", "PHASE-06/EX-4"]
+how = "P4 EX-4 slides on a focus scroll; P5 EX-10 makes the default 180; P6 EX-4 user accepts the look"
 needs = []
 verdict = "proportionate"
 note = ""
@@ -254,8 +254,8 @@ kind = "explicit"
 source = { section = "sec-2", heading = "The motion layer" }
 quote = '''
 At the defaults a 480 pixel scroll is drawn at offsets 480, 202, 60, 8 and 0 after 0, 45, 90, 135 and 170 ms. It ends a little before the 180 ms are over, when less than half a pixel is left.'''
-satisfied_by = ["PHASE-01/EX-4"]
-how = "numbers follow from the easing formulas and the defaults; VT-1 covers both easings"
+satisfied_by = ["PHASE-01/EX-4", "PHASE-05/EX-10"]
+how = "offsets follow from the easing formulas; the defaults (180 ms, cubic-out) hold once P5 EX-10 lands"
 needs = []
 verdict = "proportionate"
 note = "Criterion states the formula, not the five offsets."
@@ -673,8 +673,8 @@ quote = '''
 | `drag-start-site` | hit rects | wanted: what is drawn is what is hit (DEC-332) |'''
 satisfied_by = ["PHASE-04/EX-5", "PHASE-05/EX-7"]
 how = "hit rects follow the drawn plan: bar press, closed tile press at its drawn place"
-needs = ["C-49"]
-gated_by = ["PHASE-05/EN-1"]
+needs = ["C-49", "C-58"]
+gated_by = ["PHASE-04/EN-4", "PHASE-05/EN-1", "PHASE-05/EN-2"]
 verdict = "proportionate"
 note = ""
 
@@ -696,8 +696,8 @@ kind = "implicit"
 source = { section = "sec-3", heading = "One reader of the display" }
 quote = '''
 | `arrange` | sizes and zooms | none: a shift changes neither |'''
-satisfied_by = ["PHASE-04/EX-11"]
-how = "arrange unchanged: existing suites stay green"
+satisfied_by = ["PHASE-04/EX-1"]
+how = "EX-1 names arrange among the readers that take no position"
 needs = []
 verdict = "proportionate"
 note = ""
@@ -708,8 +708,8 @@ kind = "implicit"
 source = { section = "sec-3", heading = "One reader of the display" }
 quote = '''
 | `settle-drags`, `focus-other-layer`, `toggle-pinned-focus` | zooms, window lists, the active leaf | none |'''
-satisfied_by = ["PHASE-04/EX-11"]
-how = "unchanged readers: existing suites stay green"
+satisfied_by = ["PHASE-04/EX-1"]
+how = "EX-1 names settle-drags, focus-other-layer and toggle-pinned-focus"
 needs = []
 verdict = "proportionate"
 note = ""
@@ -1201,8 +1201,8 @@ kind = "explicit"
 source = { section = "sec-5", heading = "The pointer during a slide" }
 quote = '''
 `settle-drags` already names the two kinds of tile drag in a literal list. `tile-drag-p`, in `src/model/drag.lisp`, replaces it. `grab-site` and `tile-drag-running-p` use it too.'''
-satisfied_by = ["PHASE-02/EX-4"]
-how = "tile-drag-p replaces the literal list in settle-drags"
+satisfied_by = ["PHASE-02/EX-4", "PHASE-05/EX-3"]
+how = "tile-drag-p replaces the literal list; grab-site and tile-drag-running-p use it too"
 needs = []
 verdict = "proportionate"
 note = ""
@@ -1393,7 +1393,7 @@ quote = '''
 **Failure.** Animation is optional, so its failure must not harm the session. One rule covers every case: a closed handoff means nothing eases (sec-4). Other threads close it, so render asks with `(handoff-wait-closed handoff 0)`, which takes the lock and answers at once.'''
 satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-9", "PHASE-03/EX-5"]
 how = "closed handoff means nothing eases"
-needs = ["C-65"]
+needs = []
 verdict = "proportionate"
 note = ""
 
@@ -1487,11 +1487,11 @@ kind = "explicit"
 source = { section = "sec-7", heading = "Settings" }
 quote = '''
 | `:duration` | a real number of milliseconds, 0 or more; 0 turns the slide off | 180 |'''
-satisfied_by = ["PHASE-01/EX-8", "PHASE-01/EX-5"]
-how = "valid range and default 180; 0 turns the slide off in strip-after"
+satisfied_by = ["PHASE-01/EX-8", "PHASE-05/EX-10", "PHASE-01/EX-5"]
+how = "valid range in P1; default 180 from P5 EX-10; 0 turns the slide off in strip-after"
 needs = []
 verdict = "proportionate"
-note = ""
+note = "Default is 0 until PHASE-05/EX-10: see the variance."
 
 [[commitment]]
 id = "C-116"
@@ -2198,10 +2198,10 @@ source = { section = "sec-8", heading = "Tests" }
 quote = '''
 - It ends when the handoff is closed, both asleep and between ticks, and when the gate is closed. The test waits for the thread to end, then checks that nothing was sent after the gate closed.'''
 satisfied_by = ["PHASE-03/EX-3"]
-how = "ends on handoff close, asleep or between ticks, and on gate close"
+how = "ends on handoff close, asleep or between ticks; on gate close at its next request"
 needs = []
 verdict = "proportionate"
-note = ""
+note = "Criterion narrows the quote: a closed gate alone does not wake a ticker asleep on an empty handoff; the teardown closes both."
 
 [[commitment]]
 id = "C-175"
@@ -2269,11 +2269,11 @@ kind = "implicit"
 source = { section = "sec-8", heading = "Tests" }
 quote = '''
 No existing test needs `:duration 0`. On 2026-12-16 a prototype of this design, with the slide on by default and the ticker running, passed both suites as they stood, and again over main after SL-035's fifth phase and the new waiting helpers (c7ef5cfc).'''
-satisfied_by = ["PHASE-04/EX-11"]
-how = "both suites stay green with the slide on by default"
+satisfied_by = ["PHASE-05/EX-10", "PHASE-04/EX-11"]
+how = "default 180 with no existing test gaining :duration 0; suites green"
 needs = []
 verdict = "proportionate"
-note = "No criterion states that no existing test needs :duration 0; suite green is the proof."
+note = ""
 
 [[commitment]]
 id = "C-181"
@@ -2324,6 +2324,30 @@ needs = []
 verdict = "deferred"
 note = "Spec revisions are done at reconcile."
 
+[[commitment]]
+id = "C-185"
+kind = "implicit"
+source = { section = "sec-3", heading = "One reader of the display" }
+quote = '''
+That is after the presses of the same manage sequence are handled, so the pointer must not read a closed window from the tiers (DEC-332).'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
+how = "the pointer reads open-plan reduced tiers, so a closed window is not hit"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-186"
+kind = "explicit"
+source = { section = "sec-2", heading = "The starting offset" }
+quote = '''
+`promote` can do the same at the other end, as can `swap-next` and `swap-previous` when they wrap round, and closing the last column leaves the same gap where it was.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "starting offset not limited to the strip ends"
+needs = []
+verdict = "proportionate"
+note = ""
+
 [[proof]]
 criterion = "PHASE-01/VT-1"
 proves = ["PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-01/EX-6", "PHASE-01/EX-7", "PHASE-01/EX-9"]
@@ -2346,7 +2370,7 @@ proves = ["PHASE-01/EX-8"]
 
 [[proof]]
 criterion = "PHASE-01/VA-1"
-proves = ["PHASE-01/EX-4", "PHASE-01/EX-10"]
+proves = ["PHASE-01/EX-2", "PHASE-01/EX-4", "PHASE-01/EX-10"]
 
 [[proof]]
 criterion = "PHASE-02/VT-1"
@@ -2370,7 +2394,7 @@ proves = ["PHASE-03/EX-1"]
 
 [[proof]]
 criterion = "PHASE-03/VA-1"
-proves = ["PHASE-03/EX-7", "PHASE-03/EX-8"]
+proves = ["PHASE-03/EX-4", "PHASE-03/EX-7", "PHASE-03/EX-8"]
 
 [[proof]]
 criterion = "PHASE-04/VT-1"
@@ -2382,7 +2406,7 @@ proves = ["PHASE-04/EX-10"]
 
 [[proof]]
 criterion = "PHASE-04/VA-1"
-proves = ["PHASE-04/EX-1", "PHASE-04/EX-4", "PHASE-04/EX-11"]
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-4", "PHASE-04/EX-10", "PHASE-04/EX-11"]
 
 [[proof]]
 criterion = "PHASE-05/VT-1"
@@ -2390,11 +2414,11 @@ proves = ["PHASE-05/EX-1"]
 
 [[proof]]
 criterion = "PHASE-05/VT-2"
-proves = ["PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-5", "PHASE-05/EX-6", "PHASE-05/EX-7", "PHASE-05/EX-8"]
+proves = ["PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-5", "PHASE-05/EX-6", "PHASE-05/EX-7", "PHASE-05/EX-8", "PHASE-05/EX-10"]
 
 [[proof]]
 criterion = "PHASE-05/VA-1"
-proves = ["PHASE-05/EX-5", "PHASE-05/EX-9"]
+proves = ["PHASE-05/EX-5", "PHASE-05/EX-9", "PHASE-05/EX-10"]
 
 [[proof]]
 criterion = "PHASE-06/VT-1"
@@ -2419,3 +2443,16 @@ proves = ["PHASE-06/EX-5"]
 [[proof]]
 criterion = "PHASE-06/VH-1"
 proves = ["PHASE-06/EX-4"]
+
+[[proof]]
+criterion = "PHASE-05/VT-3"
+proves = ["PHASE-05/EX-10"]
+
+[[variance]]
+commitment = "C-115"
+class = "realisation"
+change = "the default is 0 from PHASE-01 until the last commit of PHASE-05, which makes it 180, so that before the drag rules exist a strip slides only where its root sets a positive `:duration` by hand (the remainder RV-221 F-2 tolerates)"
+basis = "RV-221 F-2"
+phase = "plan"
+retires = false
+successor = ""

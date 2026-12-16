@@ -1,0 +1,267 @@
+id    = 221
+slug  = "sl-037-plan-review-sequencing"
+title = "SL-037 plan review: sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "codex"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Sequencing review of SL-037 plan.toml, plan.md and the commitment ledger against the locked design. Read the model/WM/session and protocol paths, the serial ASDF systems and package/layer check, and the unit/integration fixtures for plans, drags, waits, sends, chrome, teardown and passive render observation. Checked every declared needs edge by earliest satisfaction site and checked the affected cross-phase entrances. PHASE-01's existing show-camera path receives raw tiled geometry with no stored camera or floating input, and the planned model file and session ticker have viable dependency order given same-phase test registration and exports. PHASE-02's filter can stand alone. PHASE-03 parking is safe under the actual paired gate/handoff teardown, with the gate-only limitation recorded as F-1.
+
+Scratch copies only. The PHASE-02 closed-window filter hunks taken from the prototype passed the existing gate (19,422 checks and zero lint warnings) and the existing headless integration suite (186 tests, 1,217 checks). A render-enabled prototype with both tile-drag protections removed passed the same existing unit and integration counts. Its targeted same-sequence grab showed a live drag and offset 200: at (650 . 300), the drawn plan hit B, the stored plan hit C, and releasing left A B C unchanged. The parked ticker remained blocked after the real gate closed and exited after the handoff closed. Real START in the scratch prototype, with fake connection/display calls and scoped thread-creation instrumentation, verified that the WM sees the handoff already closed after ticker-creation failure, and that WM-creation failure lets the ticker end, clears *WM*, disconnects, and permits retry. The headless suites ran with a private writable XDG_RUNTIME_DIR after the inherited runtime directory prevented socket creation. Prototype probes are evidence for these cases, and the authored phase implementation and proposed new tests have yet to be built. This concludes my pass with seven open findings for the responder.
+"""
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Verified the revisions to SL-037 plan.toml, plan.md and commitment-ledger.toml against the locked design, source, fixtures and original sequencing falsifiers. Verified F-1 and F-3 through F-7. Contested F-2 and replayed it in an outside-repository copy of the render-enabled prototype with both tile-drag guards removed and the revised unset fallback of zero. An unset root gave a live drag at offset 0, with both plans hitting C. Adding explicit :duration 180 to the otherwise identical root through tree-set-param gave a live drag at offset 200, where the drawn plan hit B and the target plan hit C. This demonstrates that the staged fallback cannot guard PHASE-04 or an incomplete PHASE-05 for explicit configs. The pre-switch explicit-duration tests and post-switch regression suites have distinct roles. F-8 records the separate missing behavioral observation of a scroll with the duration omitted at the new PHASE-05 activation commit. This pass reviews plan wording and a prototype counterexample, not an implemented phase.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-037"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "PHASE-03 requires gate-only shutdown that the parked loop cannot observe"
+detail = """
+PHASE-03/EX-2 requires an indefinite wait on an empty handoff, EX-3 says the ticker ends when the gate is closed, and VT-1 names a-closed-gate-ends-the-ticker. In the locked loop (design.md:245–255) the send is reached only after handoff-wait returns :full. src/model/gate.lisp:19–22 only changes the gate flag under its own mutex; src/model/handoff.lisp:33–52,74–84 waits on a different queue until the slot fills or closes. Inference: closing just the gate after a ticker has parked on the empty handoff leaves the ticker blocked indefinitely. The same gate-only close is unobserved after the slot empties during a tick delay. The production teardown already closes the handoff immediately after the gate (design.md:284); keep that as the parked shutdown test and specify a separate full-handoff test for send encountering a closed gate, with the real gate exercised. If independent gate closure must itself end an empty wait, it needs a wake path absent from this design and would conflict with the specified parked loop.
+"""
+disposition = "fix-now"
+response = "Agreed. PHASE-03/EX-3 now separates the cases: a closed handoff ends the ticker asleep or between ticks; a closed gate ends it at its next request while the handoff is full, and does not wake it when asleep. VT-1 names a test for each."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Agreed. PHASE-03/EX-3 now separates the cases: a closed handoff ends the ticker asleep or between ticks; a closed gate ends it at its next request while the handoff is full, and does not wake it when asleep. VT-1 names a test for each."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-03/EX-3 now explicitly separates closing the handoff while parked or between ticks from closing the gate before a request on a full handoff. VT-1 names the parked and ticking cases. This matches the separate wait queue and gate mutex in src/model/handoff.lisp:74–90 and src/model/gate.lisp:11–22 and the original scratch result that gate-only close leaves the empty wait parked."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "Keep PHASE-04 off shared main until its drag invariant is in place"
+detail = """
+plan.md:38–43 leaves PHASE-04 active on main and relies on a note against promotion, while PHASE-05/EX-1 and EX-3 are the first guards. The accepted design explicitly calls out a press on a partly visible tile (design.md:232). Today grab-site focuses first and starts the operation with the fresh target plan (src/wm/drag.lisp:130–145). A drop subsequently resolves against the stored target tile plan (src/wm/drag.lisp:209–220), and liveness compares target geometry (src/wm/drag.lisp:17–33). Inference: even beginning at rest, a partly visible tile press in PHASE-04 can start a swap and scroll in the same sequence. PHASE-04/EX-4 then deliberately draws the old visual origin for the first frame while the live drag uses the new target. A release over a tile at its visible position can be resolved against different geometry. The issue therefore extends beyond accepting a new grab mid-slide. justfile:43–54 does not encode a phase gate for deployment, and green unrelated tests cannot establish safety. Make the runnable main checkpoint atomic across activation and the PHASE-05 guards, or keep both phase commits on a jj branch until PHASE-05 passes. Require PHASE-04/EX-10 to pass on that branch before advancing.
+"""
+disposition = "tolerated"
+response = "The variance in commitment-ledger.toml now says the same as plan.md: before the drag rules exist, a strip slides only where its root sets a positive :duration by hand. That remainder is tolerated for the reasons given before: nothing shipped sets or names the param until PHASE-06, the harm is one wrong swap that another swap undoes, and the user is told when PHASE-04 ends."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Agreed on the fault; repaired another way. The slide ships switched off: run-duration answers 0 when unset (PHASE-01/EX-8) until the last commit of PHASE-05 makes it 180 (new PHASE-05/EX-10). Every motion test and the river test state their own duration, so they exercise the slide before that. Main is therefore safe after every phase, with no branch and no note to heed. The PHASE-05 integration run is made after the switch."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The new fallback protects a root with no duration, but the revised objective itself says PHASE-04 executes a slide when a root sets :duration (plan.toml:114). The shipped path has no gate separating the explicit durations used by the tests from those used by a session. The accepted design supplies that same path through tree-set-param (design.md:301–312; src/model/tree.lisp:906–915) and PHASE-01/EX-8 already requires its round trip, so an explicit positive duration can be present in a restored workspace or set at the REPL. The original scratch counterexample in this ledger used exactly such a root, (:width 2/5 :margin 16 :duration 180 :easing :linear), and therefore survives this revision: a partly visible tile starts a drag and a slide, and the drawn plan hits B where drop geometry hits C. The explicit-duration motion and passive river tests remain useful and the post-switch gate is the right place to check the default. They do not establish main safety before the complete PHASE-05 guard, including intermediate PHASE-05 commits. Keep the pre-guard commits off main, land the complete guard before exposing animation, or add an actual production activation boundary that blocks explicit as well as unset duration until then while allowing tests to exercise the dormant mechanism. Require a pre-activation test with an explicit positive duration through a real supported config or restore route if choosing the last approach.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The counterexample stands, and the claim that main is safe after every phase was too broad. What remains is tolerated, not repaired. It needs a root that sets a positive :duration on a build between PHASE-04 and the PHASE-05 guards. No shipped code, config or document sets or names the param before PHASE-06, and a saved root has it only if someone set it there. The harm is a swap with the wrong neighbour, which another swap undoes. A second activation switch would be code written to be deleted, and a branch goes against how this repo works (commits on main). plan.md now states the remainder and that the user is told when PHASE-04 ends; PHASE-04's objective says the param is unannounced until PHASE-06."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "I accept the bounded risk as described in plan.md:38–45 and the disposition. A root must have an explicit positive duration, set directly or carried in restored state, during the brief interval before the PHASE-05 guards. The default is zero, the parameter is unannounced, and the consequence is a reversible wrong swap. No additional guard or branch is required for me to accept that tradeoff. The operative C-115 variance still claims “main never slides without the drag rules” (commitment-ledger.toml:2454), which the original explicit-duration counterexample directly falsifies. Qualify that claim to roots with the duration unset and reference the tolerated exception so the rollout record agrees with plan.md."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The variance in commitment-ledger.toml now says the same as plan.md: before the drag rules exist, a strip slides only where its root sets a positive :duration by hand. That remainder is tolerated for the reasons given before: nothing shipped sets or names the param until PHASE-06, the harm is one wrong swap that another swap undoes, and the user is told when PHASE-04 ends."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The C-115 variance at commitment-ledger.toml:2454 now limits pre-guard animation to roots with an explicitly set positive duration, including when restored from a saved root. It matches the bounded exception disclosed in plan.md and the tolerated disposition. Verified as tolerated."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "Gate the first animated render on its actual producer and failure prerequisites"
+detail = """
+The ledger's own order rule says a commitment's phase is never earlier than one it needs. C-107 (commitment-ledger.toml:1389–1396) includes PHASE-03/EX-5 but needs C-65, first satisfied in PHASE-04. The ticker closing the handoff is the producer (design.md:286–290); the render-side closed check consumes that result. Split those sites so the render fallback depends on the ticker sealing the handoff, with no backwards edge. C-64:837–840 also names C-37 and C-81, yet PHASE-04/EN-1 and EN-2 omit PHASE-01/EX-7 (strip eligibility) and PHASE-03/EX-1 (clock); they also omit PHASE-03/EX-6 (a failure to create a ticker closes the handoff before first render). PHASE-04/EX-3 and EX-9 rely on that failure guarantee as soon as animation runs by default. PHASE-04 also first exposes moving pointer geometry, yet neither its entrances nor C-52:669–677 depend on C-58/C-59 (PHASE-02/EX-1 and EX-2), even though the locked pointer route requires both frame plans and filtering before hit testing (design.md:128–140,222–234). The written sequence incidentally places those producers earlier. Make the gaps explicit in the needs and entrances, or require completed predecessor phases that supply those criteria. Include PHASE-04/EX-10 in PHASE-05's entrance, as plan.md:42–43 promises.
+"""
+disposition = "fix-now"
+response = "PHASE-04 and PHASE-05 now require their predecessor phases completed and name the criteria they rely on, PHASE-01/EX-7 and EX-8, PHASE-03/EX-1 and EX-6, PHASE-02/EX-1 and EX-2 and the river test PHASE-04/EX-10 among them. The backward need C-107 to C-65 is removed: the render side needs the ticker to close the handoff, not the reverse."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04 and PHASE-05 now require their predecessor phases completed and name the criteria they rely on, PHASE-01/EX-7 and EX-8, PHASE-03/EX-1 and EX-6, PHASE-02/EX-1 and EX-2 and the river test PHASE-04/EX-10 among them. The backward need C-107 to C-65 is removed: the render side needs the ticker to close the handoff, not the reverse."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The revised PHASE-04/EN-1, EN-2 and EN-4 require completed producer phases and explicitly name strip eligibility/settings, the motion clock, parked ticker and creation-failure behavior, and both pointer filtering criteria. PHASE-05/EN-1 requires PHASE-04/EX-10. C-52 links the pointer prerequisite and C-107 no longer points forward to C-65. The render-side failure dependency is enforced by EN-2, which requires PHASE-03/EX-5 and EX-6."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "major"
+title = "Make PHASE-04 river proof passive and observe the final render"
+detail = """
+PHASE-04/EX-10 and VT-2 require an intermediate position and the exact target, and claim this proves a ticker request alone drives river. Current headless helpers can drive the result: in-wm-settled calls post-to-manage (t/headless.lisp:519–545), await-idle-after calls it too (552–557), and post-to-manage sends manage_dirty (src/session/session.lisp:182–190). Inference: repeatedly sampling through those helpers can advance the whole animation with a broken ticker, satisfying the value assertions; a docstring cannot exclude this. Empty handoff alone can also be observed before the first render fills it, or before the terminal render sends the target, since advance-strips signals before render sends operations (PHASE-04/EX-2–4; design.md:147–169; src/wm/wm.lisp:800–811). Specify a single initiating focus action, then wait through passive request/render observation (t/headless.lisp:503–517,572–585) for an interior and then the actual target position, with no WM calls that request another manage and with the strip already settled before the initiating action. An empty slot may corroborate completion after the target draw. Require the observation to fail when ticker sends are disabled.
+"""
+disposition = "fix-now"
+response = "Agreed. PHASE-04/EX-10 asks for one focus change from rest, observation that requests no manage, a wait for the target position itself, and a failure when the ticker requests are switched off."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Agreed. PHASE-04/EX-10 asks for one focus change from rest, observation that requests no manage, a wait for the target position itself, and a failure when the ticker requests are switched off."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-04/EX-10 now requires one action from rest, a passive interior and target observation, and a failing control with ticker sends switched off. It rules out both helpers that call post-to-manage and catches the race in using slot emptiness alone. The request observer at t/headless.lisp:595–624 and 699–708 can bracket target position sends by render."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "major"
+title = "Give the PHASE-03 start-failure cases a compositor-free injection path"
+detail = """
+PHASE-03/EX-6 and VT-1 require exercising the real public start twice, including successful startup without a ticker and cleanup/retry after WM thread creation fails. start first calls the session's connect (src/session/session.lisp:146–165), which connects and roundtrips at 65–78, and starts the WM with the direct SB-THREAD:MAKE-THREAD call at 163–164. The existing running-WM fixture creates its own fake WM thread and bypasses start (t/fixtures/running-wm.lisp:34–78); its river stub covers requests and flush only (6–23). The generic test rebind helper uses SETF FDEFINITION (t/tree-literal.lisp:122ff). In a scratch copy the installed SBCL 2.6.9 returned SB-EXT:SYMBOL-PACKAGE-LOCKED-ERROR when asked to set the current definition of SB-THREAD:MAKE-THREAD back to itself. Specify the fixture in PHASE-03: stub connect and the display operations reached by the real teardown, keep *wm* globally visible and restore it after joining, and use a project-owned thread creation seam shared by the WM and ticker or explicitly scope the SBCL instrumentation. Inject the two failures independently while the successful thread uses a real worker. Exercise the real start/teardown rather than substituting the running-WM fixture for them. The local seams make the criterion feasible entirely within PHASE-03.
+"""
+disposition = "fix-now"
+response = "PHASE-03/EX-6 now states the fixture: the real start and teardown, connect and the display operations stubbed, *wm* left as found, and each thread made through a function of orrery that a test can rebind, since SBCL locks sb-thread."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-6 now states the fixture: the real start and teardown, connect and the display operations stubbed, *wm* left as found, and each thread made through a function of orrery that a test can rebind, since SBCL locks sb-thread."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-03/EX-6 now requires real start and teardown, stubbed connect/display operations, restoration of *wm*, and an Orrery-owned thread creation seam with a real thread on the successful side. This supplies every missing fixture boundary. The original scratch prototype demonstrated both start cases with the equivalent scoped thread instrumentation."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Register the new VT files in their own phases and migrate the clock fixture callers"
+detail = """
+PHASE-01/VT-1, PHASE-03/VT-1 and PHASE-04/VT-1 name new t/animation.lisp, t/ticker.lisp and t/motion.lisp. The criteria never require them to be components of orrery/tests, whose file list is explicit (orrery.asd:99–142,143–201). just gate executes and lints the ASDF systems (justfile:16–18,40–49; scripts/lint.lisp:29–53). Inference: an unregistered test file can satisfy the VT keyword floor while both its tests and its reader/build errors are invisible to the green phase gate. Add ASDF registration and a run of each new suite in the phase introducing it. Include the PHASE-03/EX-1 clock fixture compatibility work in that phase's criteria: t/fixtures/waiting.lisp:66–72 currently treats its first operand as a lexical variable, and there are six existing calls of that form (t/subscribers.lisp:344,360,433 and t/init-file.lisp:64,85,165). A mandatory clock-name operand needs same-phase caller migration, or preserve the old form with an explicit optional clock argument. This also clarifies how VA-1's unedited subscriber reporting tests coexist with the fixture change.
+"""
+disposition = "fix-now"
+response = "PHASE-01/EX-9, PHASE-03/EX-7 and PHASE-04/EX-10 require the new file in orrery.asd and its suite seen to run. PHASE-03/EX-1 covers the six with-clock callers."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/EX-9, PHASE-03/EX-7 and PHASE-04/EX-10 require the new file in orrery.asd and its suite seen to run. PHASE-03/EX-1 covers the six with-clock callers."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-01/EX-9, PHASE-03/EX-7 and PHASE-04/EX-10 each require the named ASDF component and gate output showing its suite actually ran. PHASE-03/EX-1 explicitly preserves the meaning of the three existing with-clock calls in each of t/subscribers.lisp and t/init-file.lisp while extending the fixture."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "Observe handoff wakeups themselves in PHASE-04/VT-1"
+detail = """
+PHASE-04/EX-3 requires a render on an already-empty handoff to wake nobody, and VT-1 currently names a test without specifying the observation. A redundant (handoff-put handoff nil) keeps the value nil but broadcasts (src/model/handoff.lisp:24–31,61–66). The wait loop immediately rechecks and stays blocked (33–52,74–84), so an empty slot, a still-live waiter, or zero manage requests all pass that mutant. t/fixtures/waiting.lisp:35–64 only synchronizes on an initial predicate evaluation in waiting-thread and supplies no subsequent wake assertion. Require a synchronous spy on the handoff's write/wake boundary or instrument the wait predicate with an event-controlled protocol. Include an unconditional empty put as the falsifier. The current hand-built WM and call-with-definitions fixtures suffice for a handoff-put spy, with no compositor or wall-clock absence test.
+"""
+disposition = "fix-now"
+response = "PHASE-04/EX-3 says that a render at rest writes nothing, not even an empty value, and VT-1 counts the writes at handoff-put."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/EX-3 says that a render at rest writes nothing, not even an empty value, and VT-1 counts the writes at handoff-put."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-04/VT-1 counts calls at handoff-put, so the redundant empty put would fail even when the waiter remains asleep after rechecking and no manage appears. EX-3 also retains its transition rule: clear a previously full slot on the last frame, and skip the write when the slot was already empty."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "Prove the PHASE-05 default switch through the motion path"
+detail = """
+The revision adds a discrete activation commit in PHASE-05/EX-10. Its new VT-3 requires only that the default duration be 180 in t/rules.lisp, while PHASE-04's objective and PHASE-05/VA-1 require the motion cases to supply explicit durations. The PHASE-04 passive river test likewise uses an explicit duration. Inference: an implementation that correctly returns 180 from the reader but keeps a temporary presence test in strip-after (or a stale zero fallback at its caller) can pass those mandates and still jump for unset roots after the activation commit. The PHASE-06 user trial comes after the claimed promotable checkpoint. If the staged switch remains, make the final PHASE-05 commit run one deliberate default-behavior test through strip-after or render: with the duration omitted, a known scrolling edit starts motion and gets the new 180 ms duration. Keep the other motion tests explicit and retain the existing zero-duration case. This checks activation separately from the pre-guard safety problem in F-2.
+"""
+disposition = "fix-now"
+response = "Agreed. PHASE-05/EX-10 now asks for a focus scroll on a strip whose root names neither setting to be drawn in between and to rest after 180 ms. PHASE-05/VT-2 names the test, a-strip-that-names-no-setting-slides."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Agreed. PHASE-05/EX-10 now asks for a focus scroll on a strip whose root names neither setting to be drawn in between and to rest after 180 ms. PHASE-05/VT-2 names the test, a-strip-that-names-no-setting-slides."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-05/EX-10 now exercises a real focus scroll with both settings omitted, requires an interior frame and rest by 180 ms, and VT-2 names the motion-path test in t/motion.lisp. The ledger links VT-2 to EX-10. A reader-only implementation with an explicit-duration requirement would fail the interior-frame assertion."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
