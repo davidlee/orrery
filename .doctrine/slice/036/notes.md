@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · design, reviewing · run revision 84
+fresh-as-of: 2026-12-16 · plan, not started · design locked at run revision 86
 
 ### Produced
 - Inquiry: 13 questions, accepted by the user as sufficient to draft
@@ -29,10 +29,12 @@ fresh-as-of: 2026-12-16 · design, reviewing · run revision 84
   a hidden pad, which stays hidden and can then be closed
 
 ### Open
-- The design waits for the user: disposition of RV-214, the nine sections, the
-  design as a whole
 - ISS-048 is fixed by § Size proposals (design section 4); resolve it when the slice closes
-- SL-037 is expected to land first; design § "Where this meets SL-037"
+- SL-037 is expected to land first; design § "Where this meets SL-037". Check its
+  state, and the design's code names against it, before fixing phases
+- Upgrade step for the user's live session: the width check and the 6 to 7 header
+  conversion (design section 8); it needs a place in the plan
+- Human check of vertical labels and gestures (design section 9)
 
 ## Design surface triage (exploring, 2026-12-16)
 
