@@ -1,0 +1,436 @@
+id    = 230
+slug  = "sl-037-checkpoint-before-the-slide-is-on-by-default-phase-01-to-phase-05ex-9-as-one-diff"
+title = "SL-037 checkpoint before the slide is on by default: PHASE-01 to PHASE-05/EX-9 as one diff"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "codex"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Reviewed the PHASE-01 through PHASE-05/EX-9 checkpoint against locked design §§2–6 and the phase criteria. The working implementation and tests matched 666e03a6 in a read-only comparison. Five findings are raised.
+
+Q1, motion and event order. Traced same-camera edits, hold selection and retargets, fullscreen and maximised floats in the base, pin and pad tiers, and the drag latch across a release, lock, window/seat loss, and two seats. Ordinary retargets retain the last drawn x of a shared visible tile. Normal suppression survives drags that start and end between renders, and the next independent scroll can ease. A pinned/pad float is excluded as a held tile; context and fullscreen changes reset the prior motion when rendered. The finite-duration overflow (F-1) and a two-seat float drag swallowing an independent retargeting press (F-4) are exceptions demonstrated in scratch. I found no stronger instance of the documented ISS-049.
+
+Q2, target and frame. Traced cell-plan/cell-camera/fresh-plan, target-tiers, wm-tiers, pointer-tiers, swap liveness and drop, and the chrome and arrange consumers. Render, chrome and pointer hit rectangles use the frame geometry. Motion anchoring, tree/floating/directional commands and swap liveness use the target; the provisional shift used during arrange leaves the dimensions and zoom attributes read there invariant. A moving tile cannot start a normal swap, so the drop target uses a resting plan; higher-tier membership and hit rectangles exclude covered tiles. Tab/title events resolve against the drawn chrome. The closed maximised float veto reads across the boundary and cancels a hit on an open tile (F-3).
+
+Q3, ticker and teardown. Traced the empty/full handoff, ticker wait and last send, closure after loop failure, WM-thread creation error and ordinary dispatch teardown. An in-flight send holds the same mutex that close-gate needs, and the gate is closed before handoff closure and resource release. Requests racing after gate close cannot touch the display. A failure after WM creation is covered by WM cleanup, while a caller exit before it has an owner leaks the ticker and session (F-2, reproduced with a nonlocal exit immediately after the real ticker started). No use-after-disconnect interleaving found for ordinary teardown.
+
+Q4, tests. Baseline unit and headless integration assertions passed in scratch. Enabling 180 ms and updating the deliberately pre-EX-10 default assertion left both suites passing. Unit runs exceeded the informational 5 s timing budget here. Removing only the ticker's flush passed the unit suite but the real headless slide did not settle, so the end-to-end test catches a missing wire wake. Restricting moving-tile drag refusal to the primary seat passed the unit and integration suites, and a separate controlled probe started an illegal secondary-seat swap and snapped the frame (F-5). All runs used scratch copies; headless River used private runtime directories.
+"""
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Final raiser pass on c6709839. Verified each current disposition, F-1 through F-15. Scratch copy of the exact commit passed 20,444 unit checks and 1,223 headless integration checks across 187 integration tests. The unit run reported 9.3 s against a 5 s timing budget. Headless River used a private runtime directory.
+
+F-1: confirmed the new pre-division expiry comparison and its regression, plus a separate WM render probe drawing the tiny-duration slide once and then rendering at zero with an empty handoff. F-5: replayed the original mutation against both bindings on a second seat, with 24 checks green on the fix and 10 failures on the mutant. Read the complete repair delta (motion arithmetic plus the two test changes), including the ordinary, exact-boundary and late expiry cases and the second seat's hit and continued motion. Found no new issue attributable to that delta.
+
+For F-2, F-3, F-4 and F-14 compared the old and current startup, zoom veto, single-drag guard and compare-and-swap. ISS-050 owns the remaining same-sequence zoom issue. For F-6, F-7 and F-9 inspected the inert handler and sequence transition paths directly at River dba7e0e. For F-8 verified the pinned-cell case with a focused fullscreen pin, then hid it and obtained a tile drag after render. For F-10 and F-12 checked the design's eligibility and timing test boundaries against the corresponding implementation and oracles. For F-11 removed the tiled filter in scratch and observed four failed checks. For F-13 traced the only presented tiled tier plus float-only pin and pad tiers. For F-15 the exact clock passed and a whole-millisecond floor failed the nanosecond bracket in all ten trials.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-037"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "An accepted finite duration can leave the strip moving forever"
+detail = """
+Q1. src/model/animation.lisp:26-32,90-91 and src/wm/wm.lisp:859-872. With a positive finite :duration of SBCL's LEAST-POSITIVE-NORMALIZED-DOUBLE-FLOAT, focus a distant tile and draw the first frame at offset 480. At the next render, 17 ms later, MOTION-OFFSET divides before checking expiry and signals FLOATING-POINT-OVERFLOW. Verified on the scratch-copy system with exactly those motion inputs (first offset 480, next call FLOATING-POINT-OVERFLOW). The WM consequence follows from the code: when event skipping is enabled, the failed advance leaves the previous moving strip and full handoff in place, so every tick with the same camera retries the overflowing division. Without an event skip the condition can escape the render. Design §2 requires an exact zero once the duration is over, and §4 requires render to clear the motion. This duration is finite and positive.
+"""
+disposition = "fix-now"
+response = "Reproduced here by a test row that failed with the overflow. MOTION-OFFSET now compares the time passed with the duration before it divides. The design's listing divides first; its rule, 0 once the duration is over, is what the code now keeps."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Reproduced here by a test row that failed with the overflow. MOTION-OFFSET now compares the time passed with the duration before it divides. The design's listing divides first; its rule, 0 once the duration is over, is what the code now keeps."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified c6709839 src/model/animation.lisp:26-34 and t/animation.lisp:8-29. The elapsed-time comparison now exits before division for the original finite-duration/17 ms overflow and for exact expiry. The added regression row uses the original 480 px and SBCL minimum normalized double, with the expected exact zero. The full repaired unit suite, including this row, passed in an exact-revision scratch copy, as did headless integration."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "Aborting start before WM thread creation strands the ticker and the connection"
+detail = """
+Q3. src/session/session.lisp:187-200 and src/session/ticker.lisp:15-18. START publishes *WM* and starts the ticker before entering its error-only cleanup around MAKE-WM-THREAD. A caller's nonlocal exit after ticker creation and before WM creation leaves neither a running dispatcher nor anyone responsible for teardown. A scratch probe using the existing START fixture called the real START-TICKER, then threw out of START before MAKE-WM-THREAD. Observed: ticker alive, *WM* still set, gate open, WM thread NIL, zero release/disconnect calls. The empty handoff waits without a timeout, and the next START is refused by *WM*. Teardown §6 requires the ticker and connection to be retired on a failed start so it can be retried. The existing late-interrupt test at t/ticker.lisp:365-378 exercises the opposite ownership case, after a WM thread actually exists. The probe used a deterministic throw at the boundary to model a caller abort.
+"""
+disposition = "tolerated"
+response = "The facts are right, and are RV-227 F-8, raised and tolerated there. The same abort left *WM* and the connection set before this slice; the ticker is new. START-TICKER lets no error out, so this takes an unwind that is no error (an interrupt, a timeout round START, a THROW) between two adjacent calls. The design has START tear down when the WM thread cannot be created, before it lets the error through: a failed start, not an aborted one. The effect is a Lisp image that refuses the next START, not a fault in a session."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The facts are right, and are RV-227 F-8, raised and tolerated there. The same abort left *WM* and the connection set before this slice. No condition gets out of START-TICKER (CALL-GUARDED), so only an asynchronous interrupt at a REPL, between two adjacent calls, reaches this. The design has START tear down when the WM thread cannot be created, before it lets the error through: a failed start, not an aborted one. A main session that is interrupted there exits. The effect is a Lisp image to restart, not a session lost."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "pi's check of the repairs: 'only an interrupt at a REPL' was too strong"
+disposition = "tolerated"
+response = "The facts are right, and are RV-227 F-8, raised and tolerated there. The same abort left *WM* and the connection set before this slice; the ticker is new. START-TICKER lets no error out, so this takes an unwind that is no error (an interrupt, a timeout round START, a THROW) between two adjacent calls. The design has START tear down when the WM thread cannot be created, before it lets the error through: a failed start, not an aborted one. The effect is a Lisp image that refuses the next START, not a fault in a session."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted bounded residual risk. The checkpoint probe remains valid and the repaired commit does not change START. The pre-slice START already published *WM* before thread creation. An aborted attempt can now also strand the ticker. The section 6 cleanup contract specifically covers error on WM-thread creation, whose handler closes both resources, rather than caller nonlocal exit before a dispatcher exists."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "The pointer still reads a closing maximised float from the unfiltered plan"
+detail = """
+Q2. src/wm/drag.lisp:65-76,87-100 and src/model/display.lisp:33-46. Draw a strip with its own maximised float, then report the float closed before a swap/resize binding at x=600 in the same manage sequence. The composed, closed-window-filtered pointer tiers hit live tile B. But DRAG-START-SITE then vetoes the hit using PLAN-ZOOMS of the unfiltered stored cell plan, where the closed float survives. GRAB-SITE never sees B to perform the separate click-focus step. A scratch probe through MANAGE observed open-tier hit B, guarded hit NIL and focus falling back to A. Design §§3 and 5 say a closed window takes no press and the press focuses the live window beneath it, while drag liveness may continue to use whole plans. The real event order is supported by the immediate closed flag in src/river/river.lisp:62-63 and mailbox drain before reap in src/wm/wm.lisp:398-411. The probe used the maximised case, where the prior plan retains the underlying tile placements.
+"""
+disposition = "follow-up"
+response = "The facts are right; also RV-226 F-4, tolerated there. The press is lost and the focus falls back, where the live tile could have taken it. The design takes closed windows out of the hit test by PLAN-WITHOUT, which keeps a plan's zooms, and leaves the rule against drags under a zoom (QUE-009) on the stored plan: it does not say what a closed zoomed window does to that rule. It was so before the slice, has nothing to do with a slide, and needs the close and the press in one sequence. Deferred to ISS-050."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The facts are right, and are RV-226 F-4, raised and tolerated there. As before the slice; no wrong window is hit, and it has nothing to do with a slide. The design takes closed windows out of the hit test, and leaves the rule against drags under a zoom (QUE-009) on the stored plan. The user saw only the maximised window at that point, so the press was meant for it. It needs the close and the press to arrive in one manage sequence."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "pi's check of the repairs: 'no wrong window is hit' was too strong, and two reviews have now found it, so it has a backlog item"
+disposition = "follow-up"
+response = "The facts are right; also RV-226 F-4, tolerated there. The press is lost and the focus falls back, where the live tile could have taken it. The design takes closed windows out of the hit test by PLAN-WITHOUT, which keeps a plan's zooms, and leaves the rule against drags under a zoom (QUE-009) on the stored plan: it does not say what a closed zoomed window does to that rule. It was so before the slice, has nothing to do with a slide, and needs the close and the press in one sequence. Deferred to ISS-050."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the follow-up. The zoom guard was already on the stored plan at 7d57bba5, and pointer filtering preserves the plan zooms. ISS-050 is open, names the exact same-sequence lost focus and owns the remaining behavior, which also occurs at rest."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "A second seat moving a float prevents a tile press from retargeting a slide"
+detail = """
+Q1/Q2. src/wm/drag.lisp:149-157. In a two-seat session, seat one has D focused and the strip is halfway through a slide. Seat two starts moving a pinned float. Seat one invokes its swap binding over the drawn B, outside the float. DRAG-START-SITE can hit B, but GRAB-SITE exits at the global running-drag guard before hit-testing and click-focus. The fresh press is dropped and the old motion continues. In a scratch MANAGE and render probe, the control without the float drag hit and focused B and the new offset was -9. With seat two's :MOVE active the same hit was B, but focus remained D and the old offset stayed 480 at the frozen instant. Design §5 promises focus on the tile as drawn and no tile drag during the slide. Focusing B requires no additional concurrent drag.
+"""
+disposition = "tolerated"
+response = "The facts are right. One drag at a time in the WM is a rule older than this slice (t/drag-session.lisp, one drag at a time), and a press while another seat drags does nothing at rest either. The slice only re-expressed the guard (RUNNING-DRAGS). The design's table says what a moving strip changes about a press, not what a second seat's drag does. No strip is drawn in a wrong place."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The facts are right. One drag at a time in the WM is a rule older than this slice (t/drag-session.lisp, one drag at a time), and a press while another seat drags does nothing at rest either. The slice only re-expressed the guard (RUNNING-DRAGS). The design's table says what a moving strip changes about a press, not what a second seat's drag does. No strip is drawn in a wrong place."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted existing drag arbitration as a bounded exception. The old NOTANY DRAG-RUNNING-P and new empty RUNNING-DRAGS are equivalent, and both return before hit/focus. The observed lost press therefore also occurs at rest while another seat owns a drag. The moving-strip rule applies once a grab is admitted."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Both suites pass when a secondary seat can start a tile drag during a slide"
+detail = """
+Q4. src/wm/drag.lisp:153-168; t/motion.lisp:589-605,669-681. In a scratch-only mutation, GRAB-SITE supplied MOVING-P only for the primary seat. All 20,417 unit checks and all 1,223 headless integration checks passed (187 integration tests). A separate two-seat control/probe hit the same drawn B as seat two at offset 480. In the checkpoint the drag stayed NIL and the slide remained at 480 at the fixed instant. Under the mutant a :SWAP started and the render jumped to offset 0. That violates §§4-5, which forbid starting a tile drag on a moving strip for any seat. The multi-seat tests exercise seat removal on a drag started at rest, and the moving-press matrix uses the primary seat.
+"""
+disposition = "fix-now"
+response = "Reproduced: the mutation passed every test. another-seats-tile-press-during-a-slide-starts-no-drag now fails under it, with ten checks."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Reproduced: the mutation passed every test. another-seats-tile-press-during-a-slide-starts-no-drag now fails under it, with ten checks."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Independently replayed the primary-seat-only MOVING-P mutation against c6709839. The new secondary-seat test passed all 24 checks on the repair and failed 10 of 24 under the mutation, across swap and resize. It separately checks no drag request or drag slot, the second seat focusing the visible tile, and the slide continuing."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "major"
+title = "(pi) The ticker can ask for a manage after the stop is sent to river"
+detail = "SL-037 gives the handoff no close before TEAR-DOWN, so a stop in mid-slide leaves the ticker asking between river's stop and its finished event. wm.lisp says that the second sequence sends stop and nothing after it (ISS-005)."
+disposition = "aligned"
+response = "Harmless by river's own code (WindowManager.zig, dba7e0e): stop gives the manager object HANDLE-REQUEST-INERT, which ignores all but destroy. ISS-005 is about objects created after the stop. Any thread's request could already fall there. PHASE-06's trials stop orrery in mid-slide on a headless river."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "Harmless by river's own code (WindowManager.zig, dba7e0e): stop gives the manager object HANDLE-REQUEST-INERT, which ignores all but destroy. ISS-005 is about objects created after the stop. Any thread's request could already fall there. PHASE-06's trials stop orrery in mid-slide on a headless river."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at River dba7e0e, WindowManager.zig:129-135,169-172. Processing stop installs the inert handler, which ignores manage_dirty; ordered later requests on the same connection cannot start a manage. Orrery close-gate still excludes sends before freeing proxies."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "major"
+title = "(pi) With two manages before a render, the frame plan pairs a new plan with an old offset"
+detail = "A press in the second manage would be hit-tested against a plan that was never drawn."
+disposition = "aligned"
+response = "It cannot happen. River's manageFinish goes to renderStart, at once or after the configures (100 ms at most), and a manage starts only from the idle state, which renderFinish alone sets (WindowManager.zig 278-460). The design relies on this and the notes record it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "It cannot happen. River's manageFinish goes to renderStart, at once or after the configures (100 ms at most), and a manage starts only from the idle state, which renderFinish alone sets (WindowManager.zig 278-460). The design relies on this and the notes record it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at River dba7e0e, WindowManager.zig:287-309,354-418,421-450. Manage requires idle, manageFinish leads to render (immediately or via configure completion/timeout), and renderFinish restores idle. A second manage_start therefore cannot interpose before the first render_start on this connection."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "(pi) A fullscreen pin that is hidden still refuses every tile press"
+detail = "DRAG-START-SITE asks PLAN-FULLSCREEN-P of the pinned cell's stored plan, though its tier is hidden."
+disposition = "aligned"
+response = "A hidden fullscreen float shows no zoom: ARRANGE gives the plan the owned windows only (SL-035 design; a-hidden-fullscreen-float-shows-no-zoom in t/tier-visibility.lisp)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "A hidden fullscreen float shows no zoom: ARRANGE gives the plan the owned windows only (SL-035 design; a-hidden-fullscreen-float-shows-no-zoom in t/tier-visibility.lisp)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified with a pinned-cell probe as well as source. With the pin visible and focused its cell plan actually showed fullscreen. After hiding pins and completing arrange/render, that same plan had no zooms and the base tile started a drag. The cited stock test exercises the analogous own-float layer; the scratch probe directly covered the pin."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "(pi) A zoom set and undone between two renders does not stop a slide"
+detail = "From a reading of several manages with no render between them."
+disposition = "aligned"
+response = "As for the finding on two manages: a render follows each manage. Within one manage, what was never drawn does not count, as the design says."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "As for the finding on two manages: a render follows each manage. Within one manage, what was never drawn does not count, as the design says."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified River render ordering as for F-7. Within a single manage the intermediate zoom is neither arranged nor drawn once undone, and advance-strips decides from the target tiers at render. This is consistent with the design table describing renders under a fullscreen window."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "(pi) An invalid setting is not reported for a scroll that a tile drag or a closed handoff puts at rest"
+detail = "Design section 7: orrery warns once for that scroll."
+disposition = "tolerated"
+response = "Such a scroll would not have slid with any setting: a tile drag or a closed handoff puts it at rest before the settings matter, so there is nothing about them to report. Design section 2 gives the second value when the strip should have eased. The next scroll that should slide warns."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Such a scroll would not have slid with any setting, and design section 2's table gives no second value without an earlier strip. The next scroll that should slide warns."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "pi's check of the repairs: the reason cited the wrong row of the table"
+disposition = "tolerated"
+response = "Such a scroll would not have slid with any setting: a tile drag or a closed handoff puts it at rest before the settings matter, so there is nothing about them to report. Design section 2 gives the second value when the strip should have eased. The next scroll that should slide warns."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified design section 2 limits the invalid-setting result to a strip that should have eased. When a tile drag suppresses the previous strip, strip-after returns rest at the no-held-window branch, and a closed handoff suppresses advance entirely. Both independent rest conditions precede settings; normal eligible scrolls still inspect them."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "minor"
+title = "(pi) The filter to the tiled layer in ADVANCE-STRIPS could be removed"
+detail = "From a reading: a float tier that is recorded too changes nothing drawn."
+disposition = "aligned"
+response = "A control in a copy of the tree removed it: a-maximised-float-leaves-the-slide-running and a-tile-zoom-draws-the-strip-at-rest fail, with four checks."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "A control in a copy of the tree removed it: a-maximised-float-leaves-the-slide-running and a-tile-zoom-draws-the-strip-at-rest fail, with four checks."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Independently removed the tiled-layer restriction in scratch. A-MAXIMISED-FLOAT-LEAVES-THE-SLIDE-RUNNING and A-TILE-ZOOM-DRAWS-THE-STRIP-AT-REST failed two checks each. Both pass on repaired source."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "minor"
+title = "(pi) A delay before the first request would pass every test"
+detail = "A sleep in the ticker's thread before RUN-TICKER is seen by no assertion."
+disposition = "tolerated"
+response = "Design section 8 and STD-004: no test checks that a request comes soon enough, only a limit against a hang. A loop that waits before it asks is caught (PHASE-03's control)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Design section 8 and STD-004: no test checks that a request comes soon enough, only a limit against a hang. A loop that waits before it asks is caught (PHASE-03's control)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted the stated timing coverage boundary in design section 8. The ticker test verifies request-before-tick ordering and a lower bound between requests, and the headless slide tests progress and rest. Delaying an initial request within those timeouts is not guaranteed to fail. There is no precise upper-latency acceptance criterion at this checkpoint."
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "nit"
+title = "(pi) Every test has one strip on display"
+detail = "SIGNAL-MOTION asking about the first strip alone would pass."
+disposition = "tolerated"
+response = "No display has two (RV-229 F-6)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "No display has two (RV-229 F-6)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified topology in context.lisp:207-221,309-326. There is one presented sequence cell, with only float tiers in the pinned and pad cells. Since advance-strips admits only tiled tiers, the current display cannot exercise a second moving strip."
+
+[[finding]]
+id = "F-14"
+status = "verified"
+severity = "nit"
+title = "(pi) No test tears down a WM while another holds *WM*"
+detail = "The compare-and-swap in TEAR-DOWN could be a plain SETF."
+disposition = "tolerated"
+response = "The line moved unchanged from RUN. It guards a state older than the slice."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The line moved unchanged from RUN. It guards a state older than the slice."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the same compare-and-swap of the global WM from this WM to NIL at the end of pre-slice RUN and current TEAR-DOWN. The old missing concurrent replacement oracle is a bounded coverage gap; the extraction preserves the guarded update, including when reused for a failed WM-thread launch."
+
+[[finding]]
+id = "F-15"
+status = "verified"
+severity = "nit"
+title = "(pi) The check that the clock is exact passes for a clock in whole milliseconds"
+detail = "An integer is a rational."
+disposition = "tolerated"
+response = "The check before it brackets the reading in nanoseconds, so whole milliseconds fail it in all but about one run in a thousand."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The check before it brackets the reading in nanoseconds, so whole milliseconds fail it in all but about one run in a thousand."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified that the nanosecond bracket, rather than rational type alone, detects the regression. In scratch the unmodified clock test passed and a floor-to-whole-milliseconds replacement failed the bracket on 10 of 10 runs while passing the type check. This supports the disposition without relying on the approximate miss probability."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
