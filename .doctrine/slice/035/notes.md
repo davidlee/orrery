@@ -185,9 +185,25 @@ settled by tests during the build: the drag rules of section 3 over a real
 event order, and river's stacking of two fullscreen windows, which was read in its
 source and protocol. The test-list edits after the last round were not reviewed.
 
+## Design locked; line rebased onto main (2026-12-16)
+
+The user accepted the six sections and the design, and closed RV-206 as conducted,
+knowing that section 6's test list was edited after the last round. The run is
+locked at revision 57.
+
+This line was then rebased onto `main`, which carries IMP-168 (pointer resize of
+strip columns). No file was changed on both sides. Section 3 was checked against
+it by reading, and stands: IMP-168 changes which edges a resize moves, not when a
+drag ends, and the camera follows tiles only, so showing, hiding or focusing an
+ordinary float does not move it.
+
+ISS-045, a resize that ends when the strip's camera scrolls, is in `drag-live-p`
+too. The user is fixing it. Read section 3's "the rest of `plan-current-p` applies
+as before" against the fixed function when planning.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · design, reviewing (run revision 55) · the commit that carries this
+fresh-as-of: 2026-12-16 · design locked (run revision 57) · the commit that carries this
 
 ### Produced
 - SL-035 — design drafted and repaired four times; ordered after SL-034.
@@ -200,5 +216,6 @@ fresh-as-of: 2026-12-16 · design, reviewing (run revision 55) · the commit tha
 - DEC-321, RV-206 F-1 — a tile drag depends on the focus history, floats included.
 
 ### Open
-- The user has yet to read the six sections, dispose the pass and accept the design.
-- A chore for the live restart file, format 5 to 6, is not yet created (CHR-041 precedent).
+- ISS-045 — to be fixed by the user before this slice is built.
+- CHR-042 — migrate the live restart file before reloading.
+- Next: `/plan`.
