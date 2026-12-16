@@ -354,7 +354,7 @@ The fault in the ticker is an error from `next-tick`, the one in `start` an erro
 | EX-2, VA-1 | met. VA-1's reading found `slide-params` used by two files and defined in a test file; it moved. No test reads the user's config, and only the tests about the defaults read a default |
 | EX-3 | met, on `be45490b`. A later change of source needs the three runs again |
 | EX-5, VA-2 | met: the list below |
-| EX-4, VH-1 | **open** in part: the look and the defaults accepted by the user, 2026-12-17 (step 10); the user has worked through the table to step 5, with no fault reported; the rest of 6, 7 and 8 are left |
+| EX-4, VH-1 | met: the user ran the table below on 2026-12-17 ("they all pass") and accepted the look and the defaults |
 
 ## For the user: VH-1, the live check
 
@@ -382,16 +382,16 @@ A setting applies from the next scroll and stays with that context's strip, over
 | 3 | make a strip if there is none (Super+Shift+s); move the focus with Super+Left and Super+Right until the strip scrolls | slide to its place in 180 ms, quickly at first, then more slowly; then lie still | |
 | 4 | hold Super and press Right several times, quickly | stay smooth: each slide goes on from where the strip is, with no jump back | |
 | 5 | `(motion :duration 3000)`, float a window (Super+l), scroll the strip, and drag the float with Super and the left button meanwhile | keep the strip sliding beneath the float, before, during and after the drag | the float drag works, 2026-12-17 |
-| 6 | still at 3000: in mid-slide press a tile with Super and the left button, and move the pointer | focus the tile under the pointer and not drag it; once the strip lies still, the same press drags | in part, 2026-12-17: a tile drag is ignored in mid-slide, as DEC-339 says; the focus, and the drag at rest, not reported |
-| 7 | `(motion :duration 0)`, then scroll | jump, as before this slice | |
-| 8 | `(motion :duration 180)`, then scroll; change to another context and back | slide again; the change of context does not slide | |
+| 6 | still at 3000: in mid-slide press a tile with Super and the left button, and move the pointer | focus the tile under the pointer and not drag it; once the strip lies still, the same press drags | passes, 2026-12-17 |
+| 7 | `(motion :duration 0)`, then scroll | jump, as before this slice | passes, 2026-12-17 |
+| 8 | `(motion :duration 180)`, then scroll; change to another context and back | slide again; the change of context does not slide | passes, 2026-12-17 |
 | 9 | try others: `(motion :duration 250)`, `(motion :easing :linear)`, `(motion :duration 120 :easing :cubic-out)` | follow the new values from the next scroll | |
 | 10 | say whether you accept the look, 180 ms and `:cubic-out`, or name the values you want | | accepted, 2026-12-17: "I accept the look"; the defaults stay |
 
 To go back to the defaults: `(motion :duration 180 :easing :cubic-out)`. Step 10 decides EX-4: other defaults are a change of two lines in `src/model/builtin-rules.lisp`, with their
 tests, and the closing runs again.
 
-**ISS-049**: if river itself stops for about 5 s in mid-slide, scrolls jump until orrery restarts. Open; the user's ruling is awaited.
+**ISS-049**: if river itself stops for about 5 s in mid-slide, scrolls jump until orrery restarts. Accepted for this slice by the user, 2026-12-17; the issue stays open, to be picked up if it shows in normal use.
 
 ## What reconcile owes (PHASE-06/EX-5)
 
@@ -413,7 +413,7 @@ Found while building, and in neither list:
 
 - `motion-offset` compares the time passed with the duration before it divides (RV-230 F-1). The design's listing in section 2 divides first; its prose is what the code keeps.
 - `start` tears down on an error alone, and the WM thread keeps the global `*error-output*`: both in the autonomy log, PHASE-03.
-- ISS-049, open; the user's ruling is awaited. ISS-050, deferred.
+- ISS-049, accepted for this slice by the user, 2026-12-17; the issue stays open, to be picked up if it shows in normal use. ISS-050, deferred.
 
 ## Autonomy log
 
@@ -448,7 +448,7 @@ Found while building, and in neither list:
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-17 · PHASE-01 to PHASE-05 completed; PHASE-06 in progress, VH-1 open · be45490b
+fresh-as-of: 2026-12-17 · PHASE-01 to PHASE-06 completed, VH-1 met; audit next · be45490b
 
 ### Produced
 - The slide, on by default: the commits are under § Review passes. Final source `be45490b`, with gate, integration and perturb green.
@@ -462,9 +462,8 @@ fresh-as-of: 2026-12-17 · PHASE-01 to PHASE-05 completed; PHASE-06 in progress,
 - `just perturb` and the integration suite need a short TMPDIR: control sockets lie below it, and under one of 60 characters four workers hung
 
 ### Open
-- EX-4 and VH-1 — the look is accepted; what is left is the rest of step 6, and steps 7 and 8, of the table above
 - IMP-175 — the camera follows the selection in selection mode; asked for at the live check
-- ISS-049 — open; the user's ruling is awaited
+- ISS-049 — accepted for this slice by the user, 2026-12-17; the issue stays open, to be picked up if it shows in normal use
 - What reconcile owes: the list above
 - DEC-327, DEC-329, DEC-330, DEC-332, DEC-334, DEC-337 to DEC-342 — the design's answers, with their amendments
 - SL-036 — touches the same code; neither slice waits for the other

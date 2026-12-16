@@ -16,3 +16,5 @@ Evidence: the race review of PHASE-03 (RV ledger of that phase) held a headless 
 the errno is EAGAIN is inferred, not read. Nothing slides before SL-037 PHASE-04, and by default before PHASE-05.
 
 Ways out: let the binding treat EAGAIN as success; or have the ticker skip a tick while its last request is unanswered.
+
+Ruling (user, 2026-12-17): accepted for SL-037. Not seen in use; to be picked up if it comes up under normal use.
