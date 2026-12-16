@@ -707,4 +707,8 @@ struct context and to the class wm, so a running image cannot be reloaded across
 it.
 
 Start a fresh Lisp image once more after SL-034 lands: it adds a slot to the
-struct child, so a running image cannot be reloaded across it."))
+struct child, so a running image cannot be reloaded across it.
+
+Start a fresh Lisp image once more after SL-037 lands: START makes the thread
+that moves a strip as it slides, so in a running image reloaded across it a strip
+would stop at the first frame of each slide."))
