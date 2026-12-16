@@ -33,12 +33,14 @@ Drafter's choices, not covered by the user's decisions:
   motionless frame per slide.
 - sec-6: the saver and the subscribers move to a shared `make-reporting-thread`.
 
-The WM half has now been run, with the repair of RV-213's F-1 in it, as a throwaway patch over 615f3c89
-(`research/raw/rv213-prototype.patch`, gitignored): `advance-strips`, the drag
-refusal, the ticker and its closing. Both suites passed with the slide on by
-default. On a headless river 12 slides ticked every 16 to 17 ms, rested at about
-168 ms, and sent nothing after; the thread ended at `stop`. The patch leaves out
-`make-reporting-thread`, the `settle-drags` change and the wording of the warning.
+The whole design has been run as a throwaway patch over f949d561
+(`research/raw/rv213-prototype-2.patch`, gitignored; the cases in
+`rv213-codex-cases.lisp` and `rv213-same-sequence.lisp`). Both suites passed with
+the slide on by default. On a headless river 12 slides ticked every 16 to 17 ms,
+rested at about 168 ms, and sent nothing after; the thread ended at `stop`. The
+patch leaves out `make-reporting-thread`, the `settle-drags` change and the wording
+of the warning. Not run: a ticker failing on a live river, and a tab press in
+mid-slide.
 
 Checked in river's source (`WindowManager.zig`, `Seat.zig`, dba7e0e): a render
 follows every manage before the next one, and river holds input back during a
@@ -52,8 +54,8 @@ fresh-as-of: 2026-12-16 · reviewing · bf6504f1
 ### Produced
 - Inquiry done, the slice scope rewritten to match, design drafted and in review.
   No source changed, so no gate was run.
-- RV-213 — two pi reviews; F-1 and F-3 to F-6 repaired in the design, and verified
-  by the agent that repaired them, not by a fresh reviewer
+- RV-213 — two pi reviews, then Codex (gpt-6.2-sol); its findings checked by pi and
+  repaired in the design
 - DEC-337 amended: space past the strip's end during a slide is accepted (RV-213 F-2)
 - DEC-339 amended: a scroll caused by releasing a tile drag is drawn at rest
 - minted: ISS-046 — a swap press on a partly visible column at rest can swap on
@@ -63,11 +65,11 @@ fresh-as-of: 2026-12-16 · reviewing · bf6504f1
 - CHR-043 — what the wake sources cost and how even they are
 
 ### Open
-- RV-213 F-2 — answered, awaiting verification by a reviewer
-- A final Codex pass on the design — suggested, not agreed
+- RV-213 — the second round of repairs awaits Codex's verdict
 - DEC-327, DEC-329, DEC-330, DEC-332, DEC-334 — the first five answers, each
   with amendment notes
 - DEC-337, DEC-338, DEC-339, DEC-340, DEC-341, DEC-342 — the answers that amend
   them
 - ADR-002 — its list of shared state needs a revision at reconcile (DEC-341)
+- ADR-004 — the source of river requests and chrome geometry needs one too (DEC-329)
 - SL-035, SL-036 — touch the same code; the plan settles the order

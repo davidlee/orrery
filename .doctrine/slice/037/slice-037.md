@@ -65,7 +65,7 @@ camera and the target camera without changing the stored plan.
    when read and never stored. Render, chrome and hit-testing read it.
 7. **Pointer reads and drags (DEC-332, DEC-339).** Hit-testing reads the frame
    plan at the offset last drawn: what is drawn is what is hit. Chrome presses
-   already use the drawn chrome. A press on a tile that has closed does nothing,
+   already use the drawn chrome. A closed window takes no press or drop,
    which fixes a fault in today's code (DEC-332). A swap or resize press on a
    tile of a moving strip focuses the tile and starts no drag. Float drags start
    and run at any time and do not affect motion. A tile drag suppresses motion
@@ -101,8 +101,8 @@ camera and the target camera without changing the stored plan.
   pointer.
 - `src/wm/wm.lisp` — the record of drawn strips, the motion clock and render's
   step.
-- `src/model/drag.lisp`, `src/wm/drag.lisp`, `src/wm/seat.lisp` — the drag-start
-  refusal, the suppression predicate, and the drag that just ended.
+- `src/model/drag.lisp`, `src/wm/drag.lisp` — the drag-start refusal, the record
+  that a tile drag ran, and a pointer read that leaves out closed windows.
 - `src/session/` — the ticker thread and its lifecycle.
 - `src/packages.lisp`, `orrery.asd` — wiring.
 - `t/` and `t/fixtures/` — motion, frame-plan, render-step and ticker tests.
@@ -138,8 +138,8 @@ camera and the target camera without changing the stored plan.
 - Drags: a tile press mid-scroll focuses and starts no drag; a float drag runs
   mid-scroll; a resize that scrolls the camera does not animate, nor does a scroll
   caused by releasing a swap or a resize, also when the press and the release
-  arrive together. The next focus scroll eases. A press on a closed window does
-  nothing.
+  arrive together. The next focus scroll eases. A closed window
+  takes no press.
 - Ticker: it requests manages while the handoff is full, none once empty, and
   ends when closed. A ticker that fails leaves scrolls at rest and tile drags
   working. One headless run shows a real scroll settle and go quiet.

@@ -86,7 +86,7 @@ The second row covers a layout edit during a slide that leaves the target camera
 
 ### The starting offset
 
-The *held window* is the first window in the focus history of the new plan that is a tile of both plans (DEC-337). Both are plans of the tiles as displayed. A window that also floats in the pinned context or in a shown pad is drawn there and not in the strip, so it is no tile of the strip's plan, and the place the layout gives it is never used. The starting offset is its x in the plan last drawn, plus the offset last drawn, less its x in the new plan. Plans hold whole-pixel tiles, so the offset is a whole number.
+The *held window* is the first window in the focus history of the new plan that both plans show as a tile (DEC-337). Shown means that its placement is visible: an inactive tab has a place in the plan, but is never drawn there. A column scrolled out of view counts as shown. Both are plans of the tiles as displayed. A window that also floats in the pinned context or in a shown pad is drawn there and not in the strip, so it is no tile of the strip's plan, and the place the layout gives it is never used. The starting offset is its x in the plan last drawn, plus the offset last drawn, less its x in the new plan. Plans hold whole-pixel tiles, so the offset is a whole number.
 
 Holding a window, and not the camera, matters when an edit moves the columns and the camera together. Take half-width columns a, b, e and f in a 960 pixel viewport, with f focused. Closing a moves the camera from 960 to 480, but f stays where it is on screen. Its starting offset is 0, so nothing moves.
 
@@ -137,7 +137,7 @@ An offset becomes a camera through a second new function in `camera.lisp`, so th
 
 One caller needs the display at rest: the step in render that works out the offsets (sec-4). It reads `target-tiers`, the same composition over the stored plans. `cell-tiers` and `display-tiers` take a `plans` flag today, which is nil for a reader that wants windows only. The flag becomes the function that reads a cell's plan: `cell-frame-plan` by default, the stored plan for `target-tiers`, and still nil for windows only.
 
-Everything that asks about the layout reads `cell-plan`, `cell-camera` or `fresh-plan`, and stays on the target: `plan-current-p`, the drag comparisons, directional focus, the box of a tile that is floated, and the `tree` query. Nothing stores a frame plan, so a closed window leaves it when it leaves the target plan. That is after the presses of the same manage sequence are handled, so `drag-start-site` also answers nil when the window it hits has closed (DEC-332). It does not look for another window beneath. Today's code lacks that check.
+Everything that asks about the layout reads `cell-plan`, `cell-camera` or `fresh-plan`, and stays on the target: `plan-current-p`, the drag comparisons, directional focus, the box of a tile that is floated, and the `tree` query. Nothing stores a frame plan, so a closed window leaves it when it leaves the target plan. That is after the presses of the same manage sequence are handled, so the pointer must not read a closed window from the tiers (DEC-332). `pointer-tiers` answers `wm-tiers` with the closed windows taken out of each plan by `plan-without`. `drag-start-site` and the drop in `drag-finish` read it, so a press focuses the live window beneath a closed float, and a drop lands on it. A tile drag that such a press starts ends in the same sequence, as a tile drag does today whenever a float leaves the layout. Today's code lacks the filter.
 
 Between `arrange` and the render that follows it, the offset belongs to the plan drawn before. Nothing reads positions from the tiers in that gap: presses are handled before `arrange`, and the drag check after it reads zooms only.
 
@@ -153,7 +153,7 @@ Render alone starts, advances and ends motions (DEC-338). Before it reads the ti
     (flet ((advanced (tier)
              (let ((cell (tier-cell tier)))
                (multiple-value-bind (strip invalid-p)
-                   (strip-after (unless (tile-drag-in-sequence-p wm)
+                   (strip-after (unless (wm-tile-drag-since-render-p wm)
                                   (cell-drawn-strip wm cell))
                                 (tier-plan tier) instant)
                  (when invalid-p (warn-of-motion-settings cell))
@@ -163,11 +163,12 @@ Render alone starts, advances and ends motions (DEC-338). Before it reads the ti
               (loop for tier in tiers
                     when (and (eq :tiled (tier-layer tier))
                               (easing-strip-p (tier-plan tier)))
-                      collect (advanced tier))))))
+                      collect (advanced tier)))
+            (wm-tile-drag-since-render-p wm) (tile-drag-running-p wm))))
   (signal-motion wm))
 ```
 
-`easing-possible-p` is false in two cases: some tier shows a fullscreen window (`plan-fullscreen-p`), or the motion handoff is closed, which means there is no ticker to finish a slide (sec-6). `tile-drag-in-sequence-p` is described under Drags.
+`easing-possible-p` is false in two cases: some tier shows a fullscreen window (`plan-fullscreen-p`), or the motion handoff is closed, which means there is no ticker to finish a slide (sec-6). `wm-tile-drag-since-render-p` is described under Drags.
 
 `wm-drawn-strips` is a new slot of the WM: an association list from cell to drawn strip. It is written only here. It sits beside `wm-rendered-layers`, the other record of what the last render did. Keeping it out of the cell keeps the cell free of time. Because it is replaced whole, it holds exactly the strips the last render drew, or none when easing was not possible. A strip with no entry is drawn at rest, so DEC-340 needs no further code:
 
@@ -179,7 +180,7 @@ Render alone starts, advances and ends motions (DEC-338). Before it reads the ti
 | A tile is maximised or made fullscreen, or stops being so | The same. |
 | A fullscreen window covers the strip, from this context, the pinned one or a pad, or stops covering it | Renders under it leave no entries. |
 | A context is removed during a slide | Its entry goes with the next render. |
-| A tile drag is running, or ended in this manage sequence | Render passes no earlier strip. |
+| A tile drag has run since the last render | Render passes no earlier strip. |
 | The ticker has ended | The handoff is closed, so renders leave no entries. |
 
 The states of one strip, as render sees them:
@@ -199,11 +200,15 @@ stateDiagram-v2
   moving --> none: hidden, zoomed, another rule or no ticker
 ```
 
-**Drags.** While a tile drag runs, and in the render of the manage sequence that ends it, render ignores what it drew before, so every strip is drawn at rest (DEC-334, DEC-339). That covers a scroll caused by the press, by a step, or by the release: the exchange a swap drop makes, or a last resize step that arrives with the release. The strip is still recorded, at rest, so the next scroll eases.
+**Drags.** When a tile drag has run at any time since the last render, render ignores what it drew before, so every strip is drawn at rest (DEC-334, DEC-339). That covers a scroll caused by the press, by a step, or by the release: the exchange a swap drop makes, or a last resize step that arrives with the release. The strip is still recorded, at rest, so the next scroll eases.
 
-`tile-drag-in-sequence-p` is the one predicate for this, and no drag code calls motion. It is true when some seat holds a running `:resize` or `:swap` drag, or ended one in this manage sequence. The second half matters when a drag starts and ends between two renders: a press and its release can arrive in one sequence, and a window that opens or closes in that sequence can break the swap. No render sees such a drag running.
+The WM keeps that fact in a new slot, `tile-drag-since-render-p`. `grab-site` sets it when it starts a `:swap` or `:resize` drag. Render reads it, and then sets it to whether such a drag is still running (`tile-drag-running-p`). Render cannot work it out from the seats alone, because it may never see the drag:
 
-A seat's slot holds only `:ending` after a drag, which does not say what kind of drag it was. So `end-drag` also keeps the drag it ended in a new slot of the seat, `ended-drag`, and `clear-ended-drags` empties it when the next manage sequence begins, as it does `:ending`. The end of a float drag therefore does not stop a slide.
+- A press and its release can arrive in one manage sequence. A window that opens or closes in that sequence, or a lock, can end the drag too.
+- A seat that river removes takes its drag with it.
+- A slot that holds `:ending` does not say what kind of drag ended, and the end of a float drag must not stop a slide.
+
+The slot records a fact about drags. What follows from it is decided in render alone, and no drag code calls motion.
 
 **The first frame.** The first render of a slide draws the held window where it already was, so movement is seen about a frame later. It costs one extra render and avoids losing the start of a slide: river may hold the render back for up to 100 ms while clients resize.
 
@@ -226,9 +231,9 @@ The refusal belongs in `site-drag`, the pure function that decides what a reques
 
 A press on a partly visible tile of a strip at rest is unchanged. It focuses, the drag starts, and the scroll that follows is drawn at once, also when the release arrives in the same sequence (sec-4). The drag's own plan is a fresh target plan, and the strip stays at rest until after the drag ends, so a running tile drag never meets an offset.
 
-A press on a window that closed after the last render does nothing: no focus and no drag (sec-3).
+A closed window takes no press, even before its place in the plan is gone (sec-3).
 
-`settle-drags` already names the two kinds of tile drag in a literal list. `tile-drag-p`, in `src/model/drag.lisp`, replaces it and serves `tile-drag-in-sequence-p` too.
+`settle-drags` already names the two kinds of tile drag in a literal list. `tile-drag-p`, in `src/model/drag.lisp`, replaces it. `grab-site` and `tile-drag-running-p` use it too.
 
 <!-- doctrine:section sec-6 -->
 ## The ticker
@@ -276,12 +281,12 @@ sequenceDiagram
 
 ### Lifecycle
 
-`start` starts the ticker after the WM thread. `run` closes the handoff in its teardown, beside `close-gate`, so the ticker ends however the WM thread ends: a stop, river closing the connection, or an error. If the handoff is closed before the ticker starts, its first wait answers `:closed`. A request already under way holds the gate, and `close-gate` waits for it, so nothing is sent on a freed display. Neither `stop` nor `main` needs to know about the ticker.
+`start` starts the ticker before the WM thread, so that a ticker that cannot be created is known before anything is drawn. The ticker sleeps until the first slide. `run` closes the handoff in its teardown, beside `close-gate`, so the ticker ends however the WM thread ends: a stop, river closing the connection, or an error. A request already under way holds the gate, and `close-gate` waits for it, so nothing is sent on a freed display. Neither `stop` nor `main` needs to know about the ticker.
 
-**Failure.** Animation is optional, so its failure must not harm the session. One rule covers every case: a closed handoff means nothing eases (sec-4). Other threads close it, and render reads the flag without the lock. The flag changes once, and the manage sequence asked for after the close shows it to render.
+**Failure.** Animation is optional, so its failure must not harm the session. One rule covers every case: a closed handoff means nothing eases (sec-4). Other threads close it, so render asks with `(handoff-wait-closed handoff 0)`, which takes the lock and answers at once.
 
-- A condition in the loop is reported and ends the thread, through the existing `call-guarded`. However the loop ends, the thread closes the handoff and then asks for one last manage sequence, so a strip stopped in mid-slide goes to rest. After a normal teardown the gate is closed and nothing is sent.
-- If the thread cannot be created, `start-ticker` reports it and closes the handoff, and `start` goes on.
+- A condition in the loop is reported and ends the thread, through the existing `call-guarded`. However the loop ends, the thread closes the handoff and then asks for one last manage sequence, so a strip stopped in mid-slide goes to rest. That request is guarded too: if it fails, the strip goes to rest at the next render that comes. After a normal teardown the gate is closed and nothing is sent.
+- If the thread cannot be created, `start-ticker` reports it and closes the handoff, and `start` goes on. No strip has been drawn yet, so none can be stopped in mid-slide.
 
 From then on scrolls jump, as they do today, and tile drags start as usual.
 
@@ -315,10 +320,9 @@ Both values are numbers or keywords, which the restart state already saves. Neit
 | `src/model/plan.lisp` | `moved-plan` moves the tiled layer and composes cameras; `frame-plan` |
 | `src/model/builtin-rules.lisp` | `run-duration`, `run-easing`, and the check on their values |
 | `src/model/drag.lisp` | `tile-drag-p` |
-| `src/wm/wm.lisp` | `motion-instant`; slots `drawn-strips` and `motion-handoff`; `advance-strips`, called by `render`; `easing-possible-p`; `signal-motion` |
+| `src/wm/wm.lisp` | `motion-instant`; slots `drawn-strips`, `tile-drag-since-render-p` and `motion-handoff`; `advance-strips`, called by `render`; `easing-possible-p`; `signal-motion` |
 | `src/wm/context.lisp` | `cell-offset`, `cell-frame-plan`; `cell-tiers` and `display-tiers` take the function that reads a cell's plan; `target-tiers` |
-| `src/wm/seat.lisp` | slot `ended-drag` |
-| `src/wm/drag.lisp` | `site-drag` takes `moving-p`; `drag-start-site` refuses a closed window; `end-drag` and `clear-ended-drags` keep and clear the ended drag; `tile-drag-in-sequence-p`; `settle-drags` uses `tile-drag-p` |
+| `src/wm/drag.lisp` | `site-drag` takes `moving-p`; `pointer-tiers`, read by `drag-start-site` and `drag-finish`; `grab-site` records that a tile drag started; `tile-drag-running-p`; `settle-drags` uses `tile-drag-p` |
 | `src/session/ticker.lisp` (new) | `run-ticker`, `start-ticker`. Loaded after `session.lisp`, whose `send` it calls; `session.lisp` declares `start-ticker` ahead, as `wm.lisp` does for functions of later files |
 | `src/session/session.lisp` | `start` starts the ticker, `run` closes the handoff, `make-reporting-thread` |
 | `src/session/saver.lisp`, `src/session/subscribers.lisp` | use `make-reporting-thread` |
@@ -350,6 +354,7 @@ Every motion test states `:duration` and `:easing` itself (STD-001). `with-clock
 - Opening a window that scrolls the strip eases from the window that had the focus.
 - Closing an off-screen column to the left starts no slide.
 - Moving the focused column to the far end of the strip draws it first where it was, with space past the strip's end, and ends with none.
+- An inactive tab is not the held window, though both plans hold it.
 - When the focus and the column order change together, the held window comes from the new plan's history.
 - With no window in common, an unchanged camera or a `:duration` of 0, no slide starts. An edit that leaves the camera alone does not stop a slide, unless it replaces every tile.
 - The frame plan at offset 0 is the target plan. At another it moves tiles, containers and their bars, and leaves a float and its title. The camera it records is the one its tiles are seen from, also when the target camera is not the origin.
@@ -362,7 +367,7 @@ Every motion test states `:duration` and `:easing` itself (STD-001). `with-clock
 - A focus scroll sends changing positions over several renders and ends on the target's. The handoff is full during it and empty after.
 - The stored plan, the camera and the `tree` query answer the same during a slide, with the offset checked not to be 0, as after it.
 - Consecutive renders with no manage between them advance the slide.
-- The bar and the ring of a tile are sent where the tile is drawn, with the offset checked not to be 0, and are not redrawn.
+- The bar and the ring of a tile are sent where the tile is drawn, with the offset checked not to be 0, and are not redrawn. A press on a bar with several tabs, during a slide, focuses the tab drawn under the pointer, at a point where the bar at rest has another.
 - Renders at rest wake nothing that waits on the handoff.
 - A context switch, a rule change and a tile zoom each draw the strip at rest, from rest and in mid-slide.
 - A fullscreen float in this context, in the pinned one and in a pad each draws the strip at rest, in mid-slide and on the manage that uncovers it. A maximised float does not.
@@ -370,8 +375,8 @@ Every motion test states `:duration` and `:easing` itself (STD-001). `with-clock
 - Each invalid setting draws at rest and warns once over several renders.
 - During a slide, a swap or a resize press on a tile focuses the tile as drawn and starts no drag; a press on a float starts one, and the strip goes on sliding.
 - A resize drag that scrolls the strip draws it at rest, also when its last step and the release arrive in one sequence. So does a swap drop that scrolls. The next focus scroll eases.
-- A press that scrolls and starts a swap draws the strip at rest when its release arrives in the same sequence, and when a window opened or closed in that sequence, or a lock, ends the swap. A float drag that ends in mid-slide does not stop the slide. The focus scroll in the first sequence after a drop eases.
-- A press on a window that closed since the last render focuses nothing and starts no drag, at rest and during a slide.
+- A press that scrolls and starts a swap draws the strip at rest when its release arrives in the same sequence, and when a window opened or closed in that sequence, or a lock, ends the swap. So does the first render after river removes the seat of a running swap, when the other seat's focus scrolls the strip. A float drag that ends in mid-slide does not stop the slide. The focus scroll in the first sequence after a drop eases.
+- A press on a tile that closed since the last render focuses nothing and starts no drag, at rest and during a slide. A press on a float that closed, over a live tile, focuses the tile. A swap dropped there lands on the tile.
 - With the handoff closed, a focus scroll is drawn at rest and a tile drag starts.
 
 **Ticker** (`t/ticker.lisp`, real time, no compositor)
@@ -379,13 +384,13 @@ Every motion test states `:duration` and `:easing` itself (STD-001). `with-clock
 - It requests manages while the handoff is full and stops once it is empty.
 - It waits between requests: in a given time it sends no more than one request a period, and one at the start.
 - It ends when the handoff is closed, both asleep and between ticks, and when the gate is closed. After the gate is closed it sends nothing.
-- A condition in the loop is reported, closes the handoff and asks for one more manage. A thread that cannot be created is reported and closes the handoff, and the session starts.
+- A condition in the loop is reported, closes the handoff and asks for one more manage. When that request fails too, nothing escapes the thread. A thread that cannot be created is reported and closes the handoff before the WM thread starts, and the session starts.
 
 **Headless, one test**: on a real river, a focus scroll draws at least one position between start and target, and settles on the target. After that at most two more manage sequences arrive (sec-6), and then none.
 
 **Restart**: the existing round-trip of a strip's parameters also carries `:duration` and `:easing`.
 
-No existing test needs `:duration 0`. On 2026-12-16 a prototype of an earlier draft of this design, with the slide on by default and the ticker running, passed both suites as they stood. On a headless river it ticked every 16 to 17 ms, came to rest after about 168 ms and then sent nothing.
+No existing test needs `:duration 0`. On 2026-12-16 a prototype of this design, with the slide on by default and the ticker running, passed both suites as they stood. On a headless river it ticked every 16 to 17 ms, came to rest after about 168 ms and then sent nothing.
 
 ### Order of work
 

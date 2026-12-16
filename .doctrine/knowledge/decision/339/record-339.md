@@ -11,4 +11,4 @@ Evidence (model code, 2026-12-16): half-width columns a b e, focus moved from a 
 
 Amended 2026-12-16 (user, on F-1 of RV-213, "yeah"): a scroll caused by releasing a tile drag is drawn at rest too, for a swap and for a resize. It covers the exchange a swap drop makes and a last resize step that arrives with the release. Evidence: a swap drop of b onto a partly visible c first drew the strip with b back where it was picked up, so the other columns jumped 400 px left and slid 184 px back.
 
-Note 2026-12-16 (agent, on the reopened F-1 of RV-213; applies the rulings above, no new ruling): a tile drag can start and end inside one manage sequence, so that no render sees it running. Its scroll is drawn at rest too. The predicate in render is therefore true for a tile drag that is running or that ended in the current manage sequence.
+Note 2026-12-16 (agent, on the reopened F-1 of RV-213; applies the rulings above, no new ruling): a tile drag can start and end inside one manage sequence, so that no render sees it running. Its scroll is drawn at rest too. Render therefore asks whether a tile drag has run at any time since the last render.
