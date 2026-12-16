@@ -168,12 +168,16 @@ run revisions 45 and 46. Codex verified five, contested F-15 and raised F-16 to
 F-18; those four were repaired at revisions 47 and 48, and Codex is asked to
 verify. The ledger holds the detail.
 
-To tell the user: a fullscreen or maximised float ends a tile drag when it is
-drawn over the tiles, so also when a show brings it there without the focus.
+The third round verified F-15 to F-18 and raised F-19, repaired at revisions 49
+and 50.
+
+User, 2026-12-16: a tile drag also ends when a fullscreen or maximised float is
+drawn over the tiles without the focus. And the design listed too many WM-level
+tests, so decisions are now tested as pure functions, with few tests over a WM.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · design, reviewing (run revision 48) · the commit that carries this
+fresh-as-of: 2026-12-16 · design, reviewing (run revision 50) · the commit that carries this
 
 ### Produced
 - SL-035 — design drafted and repaired four times; ordered after SL-034.
@@ -185,5 +189,5 @@ fresh-as-of: 2026-12-16 · design, reviewing (run revision 48) · the commit tha
 - DEC-321, RV-206 F-1 — a tile drag depends on the focus history, floats included.
 
 ### Open
-- RV-206 — answered; Codex to verify F-15 to F-18.
+- RV-206 — answered; Codex to verify F-19.
 - A chore for the live restart file, format 5 to 6, is not yet created (CHR-041 precedent).

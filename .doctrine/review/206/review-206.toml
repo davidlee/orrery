@@ -22,6 +22,11 @@ act = "conclude"
 role = "raiser"
 note = "Second independent static pass on SL-035 design SHA-256 948b6d43d638fd0c95ea1b608ed58364983203cc7480a1a1a597eeabdf547fee. Re-read §§1, 3, 4, 5 and 6 in full and replayed F-1, F-10 and F-12–F-15 against current Lisp and local River sources. Checked owned membership plus kind-specific liveness for base, pin and pad drags; tiled grab projection and shared outline/drop targeting; zoom reads in pre-arrange delta and release versus post-arrange settlement, with one and two fullscreen subjects; destination reveal versus focus-by-name and carry; nested overlay focus for moves and unpin, overlay toggle-floating, chrome press gate ordering and press-region identity; and the listed test oracles against those paths. The stated maximised-pin case in F-15 now works, but the first-fullscreen cutoff misses an actually visible higher fullscreen pin. The distinct new findings cover carry, stale pad zoom and the layer of a reported chrome press. A genuinely covering float ending a gesture without focus is consistent with rendered-input handling. Inferences are source-derived; no suite, live compositor exercise, migration, or SL-035 implementation verification."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Third independent static pass on SL-035 design SHA-256 5bdd6fb17b943391303c03ba3c6fc685ce33a9d1dbb93644ecd45bf607b9d801. Read §§1, 3, 4 and 6 in full. Verified F-15–F-18 against the current Lisp source and local River fullscreen ordering. Replayed F-1 via the shared tiled grab-plan target for outlines and release, F-12 via membership-only live ownership on steps and release, F-13 via destination-membership reveal inside nested overlay focus, and F-14 via the pinned cell's empty held membership before either chrome press branch. Reviewed the listed zoom, carry, ownership, swap, stale pad and chrome tests against those traces. Pre-arrange swap release may still be declined when a focus-by-name action also changes the layer stack, as the existing display freshness contract requires; an old float title may focus the same window after it is tiled. The new finding concerns refusal leaving a saved visibility flag changed in a stable configuration, independent of event ordering. Source evidence only; no suite or live compositor run."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-035"
 
@@ -480,7 +485,7 @@ note = "Verified the original stale pin-title trace at design.md:169–171,368. 
 
 [[finding]]
 id = "F-15"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A maximised pin behind a fullscreen tile ends the resize that QUE-009 preserves"
 detail = "Design.md:148 equates a float zoom in any shown cell's stored plan with a zoom drawn over the tiles. Inference: start resizing tile A with pins hidden. A's client asks for fullscreen, and the resize stays live by QUE-009. Show pins containing a single, unrelated maximised float W. Even without taking keyboard focus, W is the pinned cell's active occurrence by the top-float fallback (src/model/plan.lisp:310–323, 1331–1367), and arrange plans the pin and base independently (src/wm/wm.lisp:644–654). W's plan now has a max zoom, so the new predicate ends the resize. W was neither focused nor drawn over A: River puts A in its fullscreen scene layer and the maximised W in the normal layer (~/.local/src/river/river/WindowManager.zig:497–523; Orrery sends scene fullscreen only for :fullscreen at src/model/plan.lisp:131–137). The agreed shared-pin history exception cannot apply because W is unrelated to the tree. Base the guard on the float zoom actually obscuring the drag's tiles, or state and obtain agreement for a broader cancellation policy."
@@ -517,9 +522,14 @@ response = """
 Accepted; river's protocol says only the top fullscreen window is displayed. zoomed-float-drawn-p now classifies the topmost fullscreen tier first, and looks for a maximised float only when nothing is fullscreen. It no longer uses drawn-tiers. Both cases have a test: a maximised pin behind a fullscreen tile, and a tile and a pin both fullscreen.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified design.md:153–174,347 against both original traces. The tier order is bottom to top and the focused tile is raised only within its tier (src/model/chrome.lisp:1139–1151). River raises both fullscreen windows into the same scene layer and shows the top one (local river/WindowManager.zig:497–511; protocol/river-window-management-v1.xml:934–942). Inference: a maximised pin above a fullscreen tile still yields false, because the only fullscreen tier is tiled; if the pin is fullscreen it is picked from the end and yields true. The proposed predicate and tests agree."
+
 [[finding]]
 id = "F-16"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Carry skips showing the destination floats when an overlay still shows the carried window"
 detail = "Expected per the settled carry behavior: carrying a float into a context shows that context's floats. Inference from design.md:209–218,224–229,269–278: start with W focused in a shown pad and also pinned, and a next context with hidden own floats. Carry W to the next context. The real carry path moves first, with the destination still background, then follows through focus-in-context after the source has lost W (src/commands/commands.lisp:1012–1032). The move preserves the float and detaches the pad occurrence (src/wm/context.lisp:805–825). Pin W remains shown through the context switch, so the new reveal-window short-circuits. The destination stays hidden and user-focus resolves W in the pin, despite the explicit carry flag rule. Make carry reveal the incoming destination occurrence after switching and preserve the shown-cell shortcut for ordinary focus by name. Test a carried float with a visible duplicate, in addition to design.md:385's single-occurrence case."
@@ -542,9 +552,14 @@ response = """
 Accepted. focus-in-context, which the carries and focus-window share, calls reveal-float after the switch, so a carry shows the incoming context's floats whatever else shows the window. focus-window reaches it only when no shown cell holds the window, so nothing changes there. reveal-window has no use left and is removed: for hidden pins focus-window shows the pins directly.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified design.md:218–225,272–281,387–389. Inference: carry transfers the pad's float while the destination is background and follows only once the source no longer holds it (src/commands/commands.lisp:1012–1032; src/wm/context.lisp:805–825). After the switch, reveal-float checks the destination occurrence even if a visible pin still owns W; the destination flag now changes. Focus by name still takes the shown-cell branch first, and the separate hidden-pin branch can reveal it without summoning pads."
+
 [[finding]]
 id = "F-17"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A re-shown pad can cancel a drag using a zoom from before it was hidden"
 detail = "Design.md:153–165 calls the drawn-zoom predicate on live wm-tiers inside drag-live-in-p, including the pre-arrange delta path. Inference: last show a pad while its sole float W is fullscreen by client request, hide it, and let W withdraw the request while hidden. The event clears the request flag (src/river/river.lisp:103–117); hidden pads leave shown-cells and arrange never replaces their saved plan (src/wm/context.lisp:277–286; src/wm/wm.lisp:644–655). Start a base tile resize. In a later manage batch, show that pad through the visibility setter, then process a queued op_delta. The setter itself just updates the stack (src/wm/context.lisp:439–449). The delta calls the new guard on wm-tiers, which composes the newly shown pad using its pre-hide fullscreen plan (src/wm/context.lisp:224–232,478–481; src/wm/drag.lisp:178–188). The drag cancels even though W was hidden in the rendered frame and is ordinary after the upcoming arrange. Apply the new zoom cancellation using the just-arranged composition at settle-drags, while keeping current ownership checks at deltas and drops, or supply an explicit rendered zoom observation for the pre-arrange paths. Exercise pad re-show and a queued delta in one manage."
@@ -567,9 +582,14 @@ response = """
 Accepted. The zoom rule moves out of drag-live-in-p into settle-drags, which runs just after arrange, so it never reads a plan from before a pad was hidden. Ownership stays in drag-live-in-p for steps and drops. A test is listed with a step in the same batch as the show.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified design.md:172,371. River deltas and releases enter the mailbox (src/river/river.lisp:200–210); manage drains it then calls arrange followed by settle-drags (src/wm/wm.lisp:374–404). Inference: a delta after re-show no longer reads the pad's obsolete fullscreen plan, and arrange refreshes that pad before settlement (src/wm/wm.lisp:644–655). The ownership check remains in drag-live-in-p on both pre-arrange paths (src/wm/drag.lisp:178–223). The listed test exercises the original event ordering."
+
 [[finding]]
 id = "F-18"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The new chrome check can accept an old float title after its window becomes a tile"
 detail = "Design.md:169–171 promises that a press on chrome from a tier hidden earlier in the batch does nothing. The proposed held-windows check identifies the window and cell, losing the originating layer. Inference: P focuses B while F floats in the same cell with a visible title. In the drain, explicitly tile F (a config may call toggle-floating-in-context on F), then hide :floats. Have P's shell interaction name F's still-rendered floating title. The unfloat moves F into the tree in that same cell (src/wm/context.lisp:687–721; src/wm/cell.lisp:195–200). The saved press region records window, subject and cell, with no layer (src/model/chrome.lisp:29–38,1027–1039). F is now held by the tile layer; both the existing region test and the proposed gate accept it, and the pre-arrange fallback focuses F (src/wm/seat.lisp:252–303; src/wm/wm.lisp:378–404). Preserve the originating layer in the press decision or narrow the promised stale-press behavior explicitly. Keep the test of covered tile bars, which should still use membership rather than ownership."
@@ -590,6 +610,36 @@ disposition = "design-wrong"
 route = "review"
 response = """
 Accepted by narrowing the promise. A press on a window its cell no longer draws does nothing. A float that became a tile of the same cell in that batch is still drawn, and a press on its old title focuses it, which is today's behaviour and the window the user pressed. Carrying the layer in each press region would add state for no better result.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the clarified contract at design.md:178–180. A title identifies window, subject and cell (src/model/chrome.lisp:29–38,1027–1039). Inference: after F is tiled in the same cell, current membership still accepts F and the old title's click-focus reaches the same window (src/wm/seat.lisp:252–292); the clarified text explicitly preserves that harmless behavior. A title from a hidden pin cell with no held occurrence still fails before either branch, preserving F-14 and the negative test at design.md:372."
+
+[[finding]]
+id = "F-19"
+status = "answered"
+severity = "major"
+title = "A refused toggle-floating can still show and persist the current context's floats"
+detail = "Design.md:230,239,243 preserves the existing refusal but tells the wrapper to capture the focused window and call reveal-float after the primitive, with no success guard. Inference: extend the supported pad-and-pin overlap case in t/pads.lisp:926–969 so W also has a float occurrence in the current context, whose floats are hidden. W is focused in the shown pad. The preserved other-overlay-holding branch refuses because the pin also holds W (src/commands/commands.lisp:80–87,336–356), and REFUSE returns NIL to the caller (src/model/control.lisp:9–15). If the wrapper still runs reveal-float for captured W as design.md:243 says, the current context's pre-existing occurrence satisfies that primitive's new membership-only rule (design.md:218–225), showing all its floats and changing the saved flag despite the refusal. Run reveal-float only when the primitive succeeds; keep its original return value. Extend a shared-overlay refusal test to assert the hidden flag and other floats remain unchanged."
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. With the keyboard in an overlay toggle-floating now reveals nothing: the window ends as a tile or the command is refused, so there is never a float to show. From the base it reveals for the selected windows, and one that a refusal left as a tile shows nothing, so no success guard is needed. The refusal with two overlays is a listed test. Also changed since the last pass, at the user's remark that the list had too many WM tests: the ownership check moved into the pure drag-live-p as an :owned argument, and most WM tests became rows of pure ones.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. With the keyboard in an overlay toggle-floating now reveals nothing: the window ends as a tile or the command is refused, so there is never a float to show. From the base it reveals for the selected windows, and one that a refusal left as a tile shows nothing, so no success guard is needed. The refusal with two overlays is a listed test. Also changed since the last pass, at the user's remark that the list had too many WM tests: the ownership check moved into the pure drag-live-p as an :owned argument, and most WM tests became rows of pure ones.
 """
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
