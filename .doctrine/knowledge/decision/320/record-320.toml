@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 320
+slug = "tier-visibility-commands-take-the-tier-per-tier-commands-stand-in-until-keys-bind-arguments"
+title = "Tier visibility commands take the tier; per-tier commands stand in until keys bind arguments"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-035 inq-6: one set of commands taking the tier, or separate commands for each tier. A key runs a function of no arguments, so a command with an argument is bound through a closure."
+choice = "Both. SHOW-TIER, HIDE-TIER and TOGGLE-SHOW-TIER take the tier, over the primitives TIER-SHOWN-P and its SETF (DEC-243), with a TIERS query. Thin per-tier commands are defined from them, to be removed when IMP-019 lands."
+alternatives = ["only the commands that take the tier, bound through closures: less code, but closures read badly in on-screen help", "only per-tier commands: up to nine that differ in the tier alone"]
+rationale = "The commands that take the tier are the lasting shape. The per-tier ones exist only so that help can name what a key does."
+consequences = ["a tier parameter type, so the control socket accepts floats, pinned and pad and refuses another name", "IMP-019 gains a reason, on-screen help, and a cleanup: these per-tier commands"]
+decided_by = "user"
+decided_on = "2026-12-16"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-035"

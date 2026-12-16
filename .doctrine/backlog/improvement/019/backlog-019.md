@@ -43,3 +43,11 @@ optional/keyword trap, and an all-`&key` signature breaks DEC-020's terse
 With SL-020 (DEC-222), `next-rule` removes root-only rules from the bound
 `*rules*` below the root, so a user's list that names `run-h` still skips it
 there.
+
+## Third trigger: on-screen help, and a stopgap to remove (2026-12-16)
+
+The user, in SL-035's design: lambdas read badly in on-screen help. SL-035
+therefore ships thin per-tier commands beside `show-tier`, `hide-tier` and
+`toggle-show-tier`, which take the tier (DEC-320). Once a key can bind a command
+with its arguments, remove the per-tier ones. The pad commands, bound through
+closures, gain from it too.

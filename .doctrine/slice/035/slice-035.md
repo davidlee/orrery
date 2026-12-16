@@ -50,10 +50,13 @@ Two accepted decisions shape it:
 4. **Focus**: a hidden tier holds none. Hiding the tier that holds a seat's
    focus falls back by the drawn rule — within the context, or to its focused
    tile — the class of a pad closing (RSK-001).
-5. **Commands and query**: the visibility commands (one parameterised or three
-   thin, per DEC-243 and DEC-289's convention) and a control-socket query that
-   reports the three flags. No key bindings in `src/` (PRD-003); keys are the
-   user's config.
+5. **Commands and query**: `show-tier`, `hide-tier` and `toggle-show-tier` take
+   the tier, over a predicate and its setter. Thin per-tier commands stand in
+   until a key can bind a command with its arguments (DEC-320, IMP-019). A
+   `tiers` query on the control socket reports the three flags. A command that
+   floats a window into the current context composes the move with showing the
+   floats, two separate exported primitives (DEC-319). No key bindings in `src/`
+   (PRD-003); keys are the user's config.
 6. **Persistence**: the own-floats and pinned flags in saved state; the
    restart-state format bumps from 5 to 6, and an older file starts fresh
    (DEC-194). SL-034 takes format 5, so this slice is built after it lands.

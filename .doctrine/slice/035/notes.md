@@ -71,6 +71,16 @@ The inquiry map holds the six open questions as `inq-1` … `inq-6`
 
 See `inq-1` … `inq-6`; all blocking, awaiting user review.
 
+## Inquiry answers (2026-12-16)
+
+inq-1 and inq-2: DEC-315. inq-3: DEC-317. inq-4: DEC-318. inq-6: DEC-320.
+inq-7 (added on resuming): DEC-319. inq-5 is open.
+
+- The rule that shows the floats lives in the commands. `toggle-floating-in-context`
+  must not write visibility: `send-to-pad` and `pin` float a tile through it
+  before moving it.
+- SL-034 takes restart format 5, so this slice takes 6 and is built after it.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>

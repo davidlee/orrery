@@ -1,0 +1,1 @@
+SL-035 inq-6. The commands over the visibility primitives take the tier as an argument. Per-tier commands of no arguments ship beside them as a stopgap, because a key can bind one by name and on-screen help can then show that name, where a closure shows nothing useful. They are removed once a key can bind a command with its arguments (IMP-019).

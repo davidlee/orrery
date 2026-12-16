@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 319
+slug = "commands-that-float-a-window-into-view-compose-a-move-primitive-with-a-show-primitive"
+title = "Commands that float a window into view compose a move primitive with a show primitive"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-16"
+updated = "2026-12-16"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-035 inq-7: what happens when a window becomes a float of a layer that is hidden, as toggle-floating, unpin and move-window can make it."
+choice = "Show the layer, for commands that put a float into the current context. Build these commands, and pin, from primitives: move the window, then ensure the layer is visible, so that binding a version that does not show the layer is trivial."
+alternatives = ["refuse until the layer is shown: hidden floats stay hidden, but a common key stops working", "let the window go out of sight: simplest, but it looks as though the window closed"]
+rationale = "The window the user is acting on stays in view. Keeping the two steps as separate primitives leaves the policy in the bindable command, where the user can replace it."
+consequences = ["other floats hidden in the current context come back with the window", "a float moved into a context that is not current leaves that context's flag alone", "send-to-pad and an application launched into a pad keep the pad's own rules (DEC-282)", "TOGGLE-FLOATING-IN-CONTEXT and MOVE-TO-CONTEXT never write visibility: pin and send-to-pad float a tile through the first before they move it", "the primitives are exported for config"]
+decided_by = "user"
+decided_on = "2026-12-16"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-035"
