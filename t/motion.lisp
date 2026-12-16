@@ -604,6 +604,18 @@ press again, whichever way the strip slides."
                               (frame-without-drag
                                wm seat (pressing seat (cons x 300) command))))))))
 
+(test another-seats-tile-press-during-a-slide-starts-no-drag
+  "The camera follows the first seat's focus, so the second seat's press on b, drawn at
+27, leaves the slide as it is."
+  (dolist (command (list #'drag-under-pointer #'drag-resize))
+    (with-slide (wm now :seats (list (make-seat :one) (make-seat :two)))
+      (let ((seat (second (wm-seats wm))))
+        (is-drawn-at 480 wm (frame-without-drag
+                             wm seat (pressing seat '(300 . 300) command)))
+        (is (eq (window-in wm 'b) (seat-focus seat (presented-cell wm))))
+        (setf now 1075)
+        (is-drawn-at 240 wm (next-frame wm))))))
+
 (test a-scroll-from-a-resize-is-drawn-at-rest
   "b has the focus, and the camera follows its right edge: in two steps, and in a last
 one that the release comes with."

@@ -25,11 +25,13 @@ It only ever falls, so an offset that has rounded to 0 stays 0."
 
 (defun motion-offset (motion instant)
   "The whole pixels MOTION is from rest at INSTANT: 0 once its duration is over."
-  (let ((progress (/ (- instant (motion-start motion)) (motion-duration motion))))
-    (if (>= progress 1)
+  (let ((elapsed (- instant (motion-start motion)))
+        (duration (motion-duration motion)))
+    (if (>= elapsed duration)
         0
         (values (round (* (motion-from motion)
-                          (easing-remaining (motion-easing motion) progress)))))))
+                          (easing-remaining (motion-easing motion)
+                                            (/ elapsed duration))))))))
 
 ;;; The drawn strip
 

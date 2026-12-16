@@ -8,8 +8,9 @@
 (test motion-offset-is-the-share-of-the-distance-its-easing-leaves
   ;; (from start duration easing instant offset). Linear leaves 1 - p of the
   ;; distance, cubic-out (1 - p)^3: at 1/4, 1/2 and 3/4 of it, 202.5, 60 and 7.5
-  ;; of 480, and at 17/18 less than half a pixel.
-  (dolist (row '((480 0 100 :linear 0 480)
+  ;; of 480, and at 17/18 less than half a pixel. The shortest duration is over, as any
+  ;; other, though the number of times it has passed is too large for a float.
+  (dolist (row `((480 0 100 :linear 0 480)
                  (480 0 100 :linear 50 240)
                  (480 0 100 :linear 100 0)
                  (-480 0 100 :linear 50 -240)
@@ -20,7 +21,8 @@
                  (480 100 180 :cubic-out 235 8)
                  (480 100 180 :cubic-out 270 0)
                  (480 500 100 :linear 100000 0)
-                 (480 500 100 :cubic-out 100000 0)))
+                 (480 500 100 :cubic-out 100000 0)
+                 (480 0 ,least-positive-normalized-double-float :linear 17 0)))
     (destructuring-bind (from start duration easing instant expected) row
       (is (= expected
              (motion-offset
