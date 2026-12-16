@@ -10,20 +10,26 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Independent static design pass over SL-035 scope and the revised design, against DEC-315, DEC-317–322, DEC-284, QUE-009, ADR-002–005, STD-001–003, DEC-194 and REQ-038. Replayed F-1 through F-11 against the post-SL-034 Lisp sources, including the format-5 codec, and traced grab, step, release and settle across River events, mailbox order, arrange and render. Examined held and owned membership, stored and composed plans, per-seat histories and previews, keyboard publication, chrome presses, nested overlay focus, move and reveal, codec validation and demotion, restore, snapshot comparison and fixtures. Read the local River source for fullscreen stacking, hidden windows and manage/render sequencing. The shared tier omission and context fact fit the existing architecture. The repairs need consistent use of the grabbed layer, composed ownership and the actual zoom on screen, plus a destination-specific reveal. All counterexamples are source-derived. No suite, live River session, format migration or SL-035 implementation was exercised."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-035"
 
 [[finding]]
 id = "F-1"
-status = "contested"
+status = "answered"
 severity = "blocker"
 title = "Hiding floats ends a tile drag"
 detail = "drag-live-p compares the plan's focus history with the filtered one (plan-current-p), and same-tiles-p compares floats, ordered by that history. So hiding floats during a resize or swap ends it, against DEC-321 and the design's own test. Source: pi code pass. Confirmed in src/model/drag.lisp:68, src/model/plan.lisp:1127 and :1198."
 disposition = "design-wrong"
 route = "review"
 response = """
-Accepted, confirmed in drag-live-p, plan-current-p and same-tiles-p. Design section 3, A drag ends with its tier: a resize and a swap compare the two focus histories less every window outside the drag's tree, and same-tiles-p compares the tiled layer alone. The recheck found that this let a resize go on under a focused fullscreen float, so a resize or a swap now also ends when a shown cell's stored plan shows a float's zoom (the user's ruling, 2026-12-16); QUE-009's answer for a tile whose client asks for a zoom is kept. One case still ends a tile drag by design, agreed by the user: showing or hiding pins when a pinned window is also a tile of the dragged tree and in the primary seat's history there.
+Accepted. drag-target now hit-tests the tiled layer of the grab plan, by layer-plan, and takes occlusion from the tiers above as they are now, so a float hidden since the grab no longer stops a drop. Section 3, A drag ends with its tier. The present test that a float of the grab plan is no target changes with it, and a test is listed for a drop on a tile a hide uncovered.
 """
 
 [[finding.turn]]
@@ -43,6 +49,15 @@ Accepted, confirmed in drag-live-p, plan-current-p and same-tiles-p. Design sect
 act = "contest"
 role = "raiser"
 note = "The filtered histories and tiled comparison remove the original spurious termination, but design.md:141–152 leaves the surviving swap reading hidden own floats from its grab plan. Grab stores a full fresh plan (src/wm/drag.lisp:137–146). Outlines and drop share drag-target, which strips only windows of tiers currently above, then hit-tests that full grab plan; a float wins the hit and is rejected as a target (src/model/drag.lisp:74–96, src/model/plan.lisp:1175–1196). Inference: start a swap of tile A while an ordinary own float F covers a point of tile B, hide floats, let render expose B, and drop on that point. The drag lives, but F is no longer in ABOVE to be stripped and the drop into the visible B silently fails. Use the tiled projection of the grab plan as the base of drag-target, then apply the current tiers' occlusion and ownership."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. drag-target now hit-tests the tiled layer of the grab plan, by layer-plan, and takes occlusion from the tiers above as they are now, so a float hidden since the grab no longer stops a drop. Section 3, A drag ends with its tier. The present test that a float of the grab plan is no target changes with it, and a test is listed for a drop on a tile a hide uncovered.
+"""
 
 [[finding]]
 id = "F-2"
@@ -286,14 +301,14 @@ note = "Verified reconciliation coverage in design.md:364–374. SPEC-003's open
 
 [[finding]]
 id = "F-10"
-status = "verified"
+status = "answered"
 severity = "minor"
 title = "Edge cases and one event claim are unstated or wrong"
 detail = "Empty tiers, new windows, closing a context and the lock screen are not covered, and a hide that moves the keyboard does send a focus event. Source: pi gaps pass."
 disposition = "design-wrong"
 route = "review"
 response = """
-Accepted. Section 2, Cases that need no code, covers empty tiers, new windows, closing a context and the lock screen. Section 5 says that a hide which moves the keyboard still sends a focus event.
+Accepted. Section 5 now promises the focus event for the primary seat's keyboard only and says why another seat's sends none, which is today's behaviour. No new event is added: IMP-159 owns event reporting.
 """
 
 [[finding.turn]]
@@ -313,6 +328,20 @@ Accepted. Section 2, Cases that need no code, covers empty tiers, new windows, c
 act = "verify"
 role = "raiser"
 note = "Verified design.md:94–100 and 277 cover the edge cases and distinguish a focus event from a visibility event. The focus path is based on an effective keyboard result, which manage publishes after settling keyboards (src/wm/wm.lisp:403–409), and a flag-only snapshot change is separately covered at design.md:317."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopening the event claim after tracing the two-seat case. The edge cases are covered, and line 277 is right when the primary seat's published keyboard changes. Inference: leave P focused on an unrelated base tile, let secondary S focus a pin that is held nowhere else, then have P hide pins. S falls back and send-focus iterates both seats (src/wm/seat.lisp:418–439), but the snapshot contains only P's keyboard (src/wm/restore.lisp:389–397, 419–428), and focus-events compares only that fact (src/model/events.lisp:324–327). S's keyboard moves without a focus event. Qualify the promise at design.md:277 to the primary seat's published keyboard and make the two-seat oracle explicit."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. Section 5 now promises the focus event for the primary seat's keyboard only and says why another seat's sends none, which is today's behaviour. No new event is added: IMP-159 owns event reporting.
+"""
 
 [[finding]]
 id = "F-11"
@@ -346,25 +375,103 @@ note = "Verified design.md:4–12, 81–92, 152 and 172 distinguish the tier-nam
 
 [[finding]]
 id = "F-12"
-status = "open"
+status = "answered"
 severity = "major"
 title = "A secondary-seat drag can keep editing a tile that showing pins takes away"
 detail = "Expected under DEC-321 and design.md:133–137: once the grabbed occurrence leaves the displayed tiled layer, the drag ends. Inference from the proposed predicates: hide pins, let secondary seat S grab tile A that is also pinned, and let primary seat P have no A occurrence in its base history. Grab focuses A only for S (src/wm/drag.lisp:129–146), while plan-inputs uses P (src/wm/wm.lisp:580–587). Show pins. held-windows still includes A in the base (src/wm/context.lisp:234–240), but composed tiers remove it there (src/model/display.lisp:78–97). The filtered primary history, membership, tree, and pre-composition tile placements can all stay equal. A later resize edits the hidden source and a swap can exchange invisible A with visible B after render, since drag-finish only guards the target against coverage (src/wm/drag.lisp:199–223; src/model/drag.lisp:74–96). Require the grabbed occurrence to remain owned in its drag layer, independently of the settled primary-history rule for any shared tile."
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. The liveness test asks owned-windows in place of held-windows, so a tile that a tier above takes ends its drag whichever seat holds it, and so does a hidden tier. It is independent of the primary seat's history. A two-seat test is listed.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. The liveness test asks owned-windows in place of held-windows, so a tile that a tier above takes ends its drag whichever seat holds it, and so does a hidden tier. It is independent of the primary seat's history. A two-seat test is listed.
+"""
 
 [[finding]]
 id = "F-13"
-status = "open"
+status = "answered"
 severity = "major"
 title = "A visible duplicate suppresses the destination reveal required by DEC-319"
 detail = "Design.md:190–203 uses the same window-centric reveal for focusing a window anywhere and showing the destination of a move. It returns immediately if any shown cell holds the window. Inference: keep pins shown and current-context floats hidden. Let W be both pinned and an ordinary float in a background sequence context (membership can be shared, src/wm/context.lisp:129–142, 761–779). Run move-window with W, the current context, and that background source explicitly. move-to-context returns :moved and adds its float to the current context (src/wm/context.lisp:805–823); the shown pin still holds W, so reveal-window writes nothing and the destination flag stays false. DEC-319 requires showing the destination tier, including its other floats, for a command that puts a float into the current context. Inspect the destination occurrence after a successful move and ensure its float tier is shown. Keep the existing any-shown shortcut for focus-by-name."
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. Two primitives now: reveal-float shows the current context's floats when that context floats the window, whatever other cell shows it, and move-window, unpin and toggle-floating use it; reveal-window keeps the any-shown shortcut for focusing by name and for a carry, and calls reveal-float. A carry keeps the shortcut because its purpose is that the window stays in view.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. Two primitives now: reveal-float shows the current context's floats when that context floats the window, whatever other cell shows it, and move-window, unpin and toggle-floating use it; reveal-window keeps the any-shown shortcut for focusing by name and for a carry, and calls reveal-float. A carry keeps the shortcut because its purpose is that the window stays in view.
+"""
+
+[[finding]]
+id = "F-14"
+status = "answered"
+severity = "minor"
+title = "A press on old pin chrome can focus the underlying occurrence after the hide"
+detail = "The scope says a hidden tier takes no pointer action, and design.md:66,152 only updates composition and the drag guard. Inference: P focuses base tile B. Another window W has a visible pin title and an occurrence in the base tree. Queue hide-pins and a shell interaction on the still-rendered W title in the same manage sequence. The shell interaction is consumed after the drain and before arrange (src/river/river.lisp:191–198; src/wm/wm.lisp:374–404). The pinned cell remains in shown-cells and still holds W, so press-chrome passes the old region checks. grab-site declines the stale display, but the focus fallback returns W when that region has no owned window, then click-focus resolves W in the base and moves P's keyboard off B (src/wm/seat.lisp:234–238, 270–303; src/model/tree.lisp:298–306). Hidden pad chrome already fails the shown-cell gate. Check whether the region's originating layer is still shown before either path acts."
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. press-chrome also asks that the region's window is one of held-windows of the region's cell. Held and not owned, so a bar over windows that a higher tier covers still works as today. Section 3, A press on chrome that is going; a test is listed.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. press-chrome also asks that the region's window is one of held-windows of the region's cell. Held and not owned, so a bar over windows that a higher tier covers still works as today. Section 3, A press on chrome that is going; a test is listed.
+"""
+
+[[finding]]
+id = "F-15"
+status = "answered"
+severity = "major"
+title = "A maximised pin behind a fullscreen tile ends the resize that QUE-009 preserves"
+detail = "Design.md:148 equates a float zoom in any shown cell's stored plan with a zoom drawn over the tiles. Inference: start resizing tile A with pins hidden. A's client asks for fullscreen, and the resize stays live by QUE-009. Show pins containing a single, unrelated maximised float W. Even without taking keyboard focus, W is the pinned cell's active occurrence by the top-float fallback (src/model/plan.lisp:310–323, 1331–1367), and arrange plans the pin and base independently (src/wm/wm.lisp:644–654). W's plan now has a max zoom, so the new predicate ends the resize. W was neither focused nor drawn over A: River puts A in its fullscreen scene layer and the maximised W in the normal layer (~/.local/src/river/river/WindowManager.zig:497–523; Orrery sends scene fullscreen only for :fullscreen at src/model/plan.lisp:131–137). The agreed shared-pin history exception cannot apply because W is unrelated to the tree. Base the guard on the float zoom actually obscuring the drag's tiles, or state and obtain agreement for a broader cancellation policy."
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. The guard reads the composed tiers and stops at the first fullscreen one, by drawn-tiers: zoomed-float-drawn-p replaces float-zoomed-p. A maximised pin behind a fullscreen tile no longer ends the resize. A maximised or fullscreen float that a show brings over the tiles without focus does end it, since it is drawn there; that is stated in the design and reported to the user.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Accepted. The guard reads the composed tiers and stops at the first fullscreen one, by drawn-tiers: zoomed-float-drawn-p replaces float-zoomed-p. A maximised pin behind a fullscreen tile no longer ends the resize. A maximised or fullscreen float that a show brings over the tiles without focus does end it, since it is drawn there; that is stated in the design and reported to the user.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

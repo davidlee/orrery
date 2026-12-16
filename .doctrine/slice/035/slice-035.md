@@ -46,7 +46,7 @@ Two accepted decisions shape it:
    Focusing it by name shows its tier first, except a pad's, which is refused
    (DEC-322). A drag of one of its windows ends (DEC-321). A tile drag goes on
    when the floats above it are hidden or an ordinary float is focused, and ends
-   when a fullscreen or maximised float takes the focus. REQ-038 keeps the entry
+   when a fullscreen or maximised float is drawn over the tiles. REQ-038 keeps the entry
    in the cell's stored plan.
 4. **Focus**: a hidden tier holds none. Hiding the tier that holds a seat's
    focus falls back by the drawn rule — within the context, or to its focused

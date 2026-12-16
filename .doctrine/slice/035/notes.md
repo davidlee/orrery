@@ -159,12 +159,22 @@ F-3 stays rejected: confirmed in `arrange` and `show-zoom`.
 
 Sessions: gaps as above; code `65050e1bed63e310e366b2397b8fc9a4`.
 
+## RV-206: the Codex pass (2026-12-16)
+
+Codex (`gpt-6.2-sol`, thread `01a27c6c-51fa-7501-9b13-ad3a9a6dd22d`) verified
+nine findings, F-3's rejection included, contested F-1, reopened F-10 and raised
+F-12 to F-15. All six were valid on reading the code. The design was repaired at
+run revisions 45 and 46, and Codex is asked to verify. The ledger holds the detail.
+
+To tell the user: a fullscreen or maximised float ends a tile drag when it is
+drawn over the tiles, so also when a show brings it there without the focus.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · design, reviewing (run revision 44) · the commit that carries this
+fresh-as-of: 2026-12-16 · design, reviewing (run revision 46) · the commit that carries this
 
 ### Produced
-- SL-035 — design drafted and twice repaired; ordered after SL-034.
+- SL-035 — design drafted and repaired three times; ordered after SL-034.
 - DEC-315, DEC-317 to DEC-322 — the inquiry's answers, all accepted.
 - RV-206 — the design review, 11 findings, awaiting answers.
 - IMP-155 — started; this slice completes it. IMP-019 — gained a third trigger.
@@ -173,5 +183,5 @@ fresh-as-of: 2026-12-16 · design, reviewing (run revision 44) · the commit tha
 - DEC-321, RV-206 F-1 — a tile drag depends on the focus history, floats included.
 
 ### Open
-- RV-206 — answered; awaiting the Codex pass.
+- RV-206 — answered; Codex to verify F-1, F-10 and F-12 to F-15.
 - A chore for the live restart file, format 5 to 6, is not yet created (CHR-041 precedent).

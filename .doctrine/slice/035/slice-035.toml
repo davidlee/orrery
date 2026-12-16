@@ -12,7 +12,7 @@ after = [{ to = "SL-034", rank = 0 }]                      # slice→work soft s
 
 [[selector]]
 selector = "src/model/display.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/plan.lisp"
@@ -44,7 +44,7 @@ intent = "design-target"
 
 [[selector]]
 selector = "src/wm/seat.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/wm/drag.lisp"
