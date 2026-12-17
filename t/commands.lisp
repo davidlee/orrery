@@ -3787,7 +3787,9 @@ themselves, as are the floats f and g, the pins p and q and the pad's r."
                (t (setf (tier-shown-p hidden wm) nil)))
              (warnings-from (lambda () (run-command wm #'focus-window (called wm name))))
              (is (equal before (suppressed-names cell)) "~D seats, ~S" seats name)
-             (is (equal (subseq '(:a) 0 seats) (keyboards wm))))))
+             (is (equal (subseq '(:a) 0 seats) (keyboards wm)))
+             (unless (member hidden '(nil :context))
+               (is-false (tier-shown-p hidden wm) "~S shown for nothing" hidden)))))
 
 (test raise-or-run-opens-a-minimised-window
   (let ((wm (by-name-wm 1)))
@@ -3821,6 +3823,9 @@ themselves, as are the floats f and g, the pins p and q and the pad's r."
              :selecting (list #'select-parent) :left '(:b :c :d))
       (check "a run" :base :c '(share-h () :a (share-v () :b (:minimised :c) (:minimised :d)))
              :selecting (list #'start-span #'span-forward) :left '(:c :d))
+      (check "each child of a container, one by one" :base :b
+             '(share-h () :a (share-v () (:minimised :b) (:minimised :c) (:minimised :d)))
+             :selecting (list #'start-span #'span-forward #'span-forward) :left '(:b :c :d))
       (check "a float" :base :f tree :left '(:f))
       (check "a pin" :pins :p tree :left '(:p))
       (check "a pad's window" :pad :q tree :left '(:q)))))
@@ -3838,19 +3843,20 @@ themselves, as are the floats f and g, the pins p and q and the pad's r."
     (is (equal '(share-h () :a :b) (proxy-form wm)))))
 
 (test restore-last-opens-each-minimised-window-in-turn
-  ;; the latest used first, then d, never used; f floats in the hidden layer, and
-  ;; the pad's q is not of the current context
+  ;; the latest used first, then d and e, never used; f floats in the hidden layer,
+  ;; and the pad's q is not of the current context
   (dolist (rule '(share-h overlay))
     (let* ((wm (seated-wm '(((:base :a :f :c :b)))
-                          :tree `(,rule () :a :b (:minimised (share-v () :c :d)))
+                          :tree `(,rule () :a :b (:minimised (share-v () :c :d :e)))
                           :floats '(:f) :pads '(:q)))
            (cell (presented-cell wm)))
-      (minimise-in wm :base :a :b :c :d :f)
+      (minimise-in wm :base :a :b :c :d :e :f)
       (minimise-in wm :pad :q)
       (setf (tier-shown-p :floats wm) nil)
       (is (equal '(nil) (keyboards wm)) "fixture: nothing is open")
-      (loop for (window left floats-p) in '((:b (:a :c :d :f)) (:c (:a :d :f))
-                                            (:f (:a :d) t) (:a (:d) t) (:d () t) (:d () t))
+      (loop for (window left floats-p) in '((:b (:a :c :d :e :f)) (:c (:a :d :e :f))
+                                            (:f (:a :d :e) t) (:a (:d :e) t) (:d (:e) t)
+                                            (:e () t) (:e () t))
             do (is (null (command-warnings wm #'restore-last)))
                (is (equal (list window) (keyboards wm)) "~S: the keyboard" rule)
                (is (equal left (suppressed-names cell)) "~S, ~S" rule window)
@@ -3894,7 +3900,10 @@ minimised container, and the float f minimised in the hidden layer; a has the fo
 
 (test detach-minimised-takes-every-minimised-window-out-of-the-current-context
   (let* ((wm (minimised-mix-wm))
-         (texts (command-warnings wm #'detach-minimised)))
+         ;; the run selected, a and b, has no say
+         (texts (progn (run-command wm #'start-span)
+                       (run-command wm #'span-forward)
+                       (command-warnings wm #'detach-minimised))))
     (is (equal '(share-h () :a :e) (proxy-form wm)))
     (is (equal '(:a :e :g) (mapcar #'window-proxy (cell-windows (presented-cell wm)))))
     (is (equal '(:c :d :f) (mapcar #'window-proxy (orphans wm))))
@@ -3928,3 +3937,11 @@ minimised container, and the float f minimised in the hidden layer; a has the fo
     (is-false (run-command wm #'toggle-floating-in-context wm (wm-seat wm)
                            (list (called wm :c)) (current-context wm))
               "nothing open to float")))
+
+(test a-minimised-window-is-not-sent-to-an-overlay
+  ;; it does not float while it is minimised, and an overlay draws no tiles
+  (let ((wm (seated-wm '(((:base :a))))))
+    (minimise-in wm :base :b)
+    (let ((before (proxy-form wm)))
+      (is-refused-unchanged wm "could not be floated" #'pin-window (called wm :b))
+      (is (equal before (proxy-form wm))))))

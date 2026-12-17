@@ -51,14 +51,15 @@ yet. OVERLAY NIL, a pad not yet made, holds nothing."
 
 (defun check-sendable (window source overlay)
   "True when WINDOW, which SOURCE shows, can go into OVERLAY, NIL being a pad not
-yet made: it is attachable, and a box can be lifted for it when it must float
-first (SEND-FLOAT-FIRST-P). Otherwise refuse and return NIL, so nothing half
+yet made: it is attachable and, when it must float first (SEND-FLOAT-FIRST-P), it is
+not suppressed, so that it does, and a box can be lifted for it. Otherwise refuse and return NIL, so nothing half
 happens (RV-164 F-4)."
   (cond ((not (and source (attachable-p *wm* window)))
          (refuse "orrery: window ~A cannot be sent now; nothing moved."
                  (window-id window)))
         ((and (send-float-first-p window source overlay)
-              (some #'null (lift-boxes *wm* (context-cell source) (list window))))
+              (or (member window (cell-suppressed-windows (context-cell source)))
+                  (some #'null (lift-boxes *wm* (context-cell source) (list window)))))
          (refuse "orrery: window ~A could not be floated; nothing moved."
                  (window-id window)))
         (t t)))

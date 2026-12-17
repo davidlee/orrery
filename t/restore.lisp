@@ -3225,11 +3225,14 @@ d, focused c, then b, then a."
       (is (equal '() (first-proposals (arranged wm)))))))
 
 (test a-matched-windows-early-request-is-dropped
-  ;; q's saved entry is gone, so the rules place it, and its request stands
-  (with-restore (wm (a p q) calls)
-      (pad-state :floats '("p"))
-    (dolist (window (list a p q)) (ask-minimise wm window))
-    (settled wm)
-    (adopt-windows wm)
-    (is (equal (list q) (mapcan #'orrery.wm::cell-suppressed-windows (context-cells wm))))
-    (is (notany #'orrery.wm::window-minimize-requested-p (list a p q)))))
+  ;; what is minimised is the saved state's to say; n is new, and its request stands
+  (with-restore (wm (a b c d n) calls)
+      (minimised-group-state)
+    (let ((matched (list a b c d)))
+      (dolist (window (list* n matched)) (ask-minimise wm window))
+      (settled wm)
+      (is (equal '(share-h () "river-a" (:minimised (share-v () "river-b" "river-c" "river-d")))
+                 (restored-form wm matched)))
+      (adopt-windows wm)
+      (is (same-set-p (list b c d n) (cell-suppressed-windows (presented-cell wm))))
+      (is (notany #'orrery.wm::window-minimize-requested-p (list* n matched))))))

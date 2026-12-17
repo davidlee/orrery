@@ -1322,6 +1322,7 @@ top."
       (is (equal (append history (unless claimed-p (list (occurrence cell window))))
                  (seat-stored-history seat))
           "~S: the history" claimed-p)
+      (is-false (orrery.wm::window-minimize-requested-p window) "~S: kept" claimed-p)
       ;; it is asked once, not a preference
       (restore-item cell window)
       (attach-to-context wm seat (list window) (trailing-context wm))

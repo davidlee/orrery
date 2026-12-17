@@ -552,15 +552,14 @@ during an adoption leaves the next adoption quiet."
                ;; A resumed adoption after a failed placement must not place it
                ;; twice, even when the current context moved in between.
                (unless (window-contexts wm window)
-                 (let ((claim (window-claim-for wm window)))
+                 (let ((claim (window-claim-for wm window))
+                       (marks (adoption-marks window)))
                    (if claim
                        (admit-claimed-window claim window)
                        (place-in-context wm (primary-seat wm) (list window)
                                          (current-context wm)
-                                         :focus (not (or quiet
-                                                         (window-minimize-requested-p
-                                                          window)))
-                                         :marks (adoption-marks window)))))
+                                         :focus (not (or quiet marks))
+                                         :marks marks))))
                (greet-window window)
                (setf (window-minimize-requested-p window) nil
                      (window-new-p window) nil)))
