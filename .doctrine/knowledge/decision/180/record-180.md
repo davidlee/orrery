@@ -15,3 +15,8 @@ The box is per occurrence now: a floating entry holds its own, and `floating-box
 and writes the entry in the cell it is given. The window keeps the box of its last float
 that went, and its next float anywhere starts there. That floating is per occurrence, and
 the accessor, stand.
+
+## Note, 2026-12-17 (IMP-180)
+
+The pure layer is given the cell's floating list as it is, not `((child . box) ...)`: each
+child holds its own box.

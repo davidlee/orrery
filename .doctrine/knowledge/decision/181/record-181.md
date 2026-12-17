@@ -20,3 +20,8 @@ same history.
 ## Note, 2026-12-07 (SL-016 reconcile, RV-075)
 
 Refined in drafting and review (SL-016 design.md): floating entries are children, given to show-floating as ((child . box) ...) (DEC-189). Binding: focus-other-layer ships on Super+Alt+v, rebound from Super+Shift+v by the user on 2026-12-07 (commitment variances C-116, C-134).
+
+## Note, 2026-12-17 (IMP-180)
+
+`show-floating` is given the floating list itself, not `((child . box) ...)`, and the plan
+records that list. A plan is current for a list of the same children, in the same order.
