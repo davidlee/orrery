@@ -36,7 +36,7 @@ Currently supported:
   - monocle
   - master-stack (with 1 stack, or centered)
   - accordion
-  - scrolling (very alpha)
+  - scrolling (w/ animated camera)
 - navigation (keeb / mouse):
   - focus
   - movement
@@ -67,6 +67,11 @@ integrations:
   - idle lock / greeter
   - media keys / OSD
 - external launchers (vicinae)
+- noctalia pickers (in my config, to be interned) with visual preview:
+  - switch context
+  - attach window
+  - jump / current context tree view
+  - rename context
 - screensharing, etc works for me (tm)
 - emacs (via SLYNK/SLIME)
 - terminal (cli, JSON API)
