@@ -448,7 +448,7 @@ Found while building, and in neither list:
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-17 · PHASE-01 to PHASE-06 completed, VH-1 met; audited, RV-231 concluded; reconcile next · source e6601597
+fresh-as-of: 2026-12-17 · PHASE-01 to PHASE-06 completed, VH-1 met; audited (RV-231), reconciled (REV-041), closed · source e6601597
 
 ### Produced
 - The slide, on by default: the commits are under § Review passes. Final source `be45490b`, with gate, integration and perturb green.
@@ -458,6 +458,7 @@ fresh-as-of: 2026-12-17 · PHASE-01 to PHASE-06 completed, VH-1 met; audited, RV
 - minted while designing: ISS-046, IMP-169, IMP-170; while building: ISS-049, ISS-050
 
 - RV-231 — the audit. Concluded
+- REV-041 — the reconcile. Done
 
 ### Learned
 - CHR-043 — what the wake sources cost and how even they are
@@ -466,6 +467,7 @@ fresh-as-of: 2026-12-17 · PHASE-01 to PHASE-06 completed, VH-1 met; audited, RV
 ### Open
 - IMP-175 — the camera follows the selection in selection mode; asked for at the live check
 - ISS-049 — accepted for this slice by the user, 2026-12-17; the issue stays open, to be picked up if it shows in normal use
-- What reconcile owes: RV-231's Reconciliation Brief, which takes in the list above
+- IMP-103 — stays open for the motion of single windows
+- ISS-050 — deferred; older than the slice
 - DEC-327, DEC-329, DEC-330, DEC-332, DEC-334, DEC-337 to DEC-342 — the design's answers, with their amendments
 - SL-036 — touches the same code; neither slice waits for the other

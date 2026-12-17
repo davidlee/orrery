@@ -17,3 +17,6 @@ CHR-043's recommendation: `wl_output.mode.refresh` is a scheduling hint, not a
 vblank clock; surface frame callbacks were no more even on a real monitor and
 needed a covered-pixel fallback. Revisit the cadence when higher-refresh
 displays matter.
+
+SL-037 has landed (2026-12-17). The period is the constant `+tick-period+` in `src/model/animation.lisp`,
+read by `next-tick`; the wake source is `run-ticker` in `src/session/ticker.lisp`.

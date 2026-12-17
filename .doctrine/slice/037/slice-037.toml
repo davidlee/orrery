@@ -1,9 +1,9 @@
 id = 37
 slug = "camera-animation"
 title = "Camera animation: ease the scrolling camera through a pure motion layer"
-status = "reconcile"
+status = "done"
 created = "2026-12-16"
-updated = "2026-12-16"
+updated = "2026-12-17"
 tags = []
 
 [relationships]

@@ -12,3 +12,7 @@ Open questions:
 - How root params override style defaults.
 - Validation for durations and easing names.
 - When to add the shipped-style perturbation row (POL-002).
+
+SL-037 has landed (2026-12-17). `run-duration`, `run-easing` and `invalid-motion-params` in
+`src/model/builtin-rules.lisp` read and check the two params; an invalid value warns once and the strip
+jumps (DEC-342). A policy by transition kind has no second kind to serve until more of IMP-103 is built.

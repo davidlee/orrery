@@ -245,3 +245,13 @@ for free. A reveal sweep is the same request with a growing rect. Input follows
 the clip (QUE-011), so a half-revealed window takes presses only where it shows.
 The clip is a hard edge: no feathering and no rounded corners
 (`mem.river.clip-boxes`).
+
+## Delivered by SL-037 (2026-12-17): camera scroll
+
+A scrolling strip now slides. The seam is the frame plan, `frame-plan` in `src/model/plan.lisp` (DEC-329),
+and the ticker in `src/session/ticker.lisp` wakes the WM for each frame (DEC-341). Render alone moves the
+strip (DEC-338). Where the text above differs from this, SL-037's design is right. In particular, the
+pointer hits the frame plan and not the target (DEC-332), and the frame plan is never stored.
+
+What remains is motion of single windows: swaps and reorders, displacement growth, focus rings and
+outlines, border colour, and reveals by the clip boxes. None of it is shaped.

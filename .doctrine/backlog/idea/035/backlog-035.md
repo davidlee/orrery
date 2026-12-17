@@ -2,8 +2,8 @@
 
 RFC-006 priority 4 — the long list of refinements, none shaped yet:
 
-- **animated camera** — the camera eases instead of teleporting. IMP-103 is the
-  motion seam and names camera scroll as its highest-value first target.
+- **animated camera** — the camera eases instead of teleporting.
+  **Delivered 2026-12-17 by SL-037** (from IMP-103, the motion seam).
 - **focus-follows-mouse** for a strip — focus moves to the column under the
   pointer, with a guard that a threshold share of the column is on screen
   before it does.
