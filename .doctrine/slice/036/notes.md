@@ -233,7 +233,7 @@ Commits `4fe3a8ef` (EX-1 to EX-4) and `678bec31` (EX-5 to EX-8). Gate 21722, lin
 | oracle | pi `judgement` | $0.06 | three gaps that mattered: the mark and nothing else, an entered context, two seats told apart in the tier readers |
 | review of the diff | pi `judgement` | $0.05 | the interim of a press on a bar (PHASE-10); the readers found clean. It did not read the tests, and said so |
 
-Four tests were green when written, since the first commit's code already satisfied them, so controls alone show that they can fail: the arrivals, the zoom, `focus-last` and the tier readers of `another-layer-answers-an-open-window`.
+Five tests were green when written, since the first commit's code already satisfied them, so controls alone show that they can fail: the two of arrivals, the zoom, `focus-last` and the tier readers of `another-layer-answers-an-open-window`.
 The property stopped on faults of its own before the code of the second commit stood, so it too was first seen to fail in the controls. So were `minimising-leaves-a-switch-the-window-another-cell-shows-open`,
 `a-previewed-float-is-still-raised` and the two tests the oracle asked for.
 
