@@ -222,6 +222,46 @@ Controls, 28, each in a copy of the tree, all caught in the end. 23 was not caug
 
 The look on a live river is not checked: VA-1 leaves it to PHASE-07.
 
+### PHASE-07 (charter E, 2026-12-17)
+
+Commits `4fe3a8ef` (EX-1 to EX-4) and `678bec31` (EX-5 to EX-8). Gate 21722, lint 0; integration 1223, in a fresh `nix develop`. `just perturb style` passes. RV-238: nine findings, four fixed, five tolerated.
+**`678bec31` is the last source commit that can be promoted without the upgrade step**: PHASE-08 changes the saved format.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| census, tests, green, both commits | sub-orchestrator | | written by hand: the briefs would have cost more. 84 checks red before the first green, 18 before the second |
+| oracle | pi `judgement` | $0.06 | three gaps that mattered: the mark and nothing else, an entered context, two seats told apart in the tier readers |
+| review of the diff | pi `judgement` | $0.05 | the interim of a press on a bar (PHASE-10); the readers found clean. It did not read the tests, and said so |
+
+Four tests were green when written, since the first commit's code already satisfied them, so controls alone show that they can fail: the arrivals, the zoom, `focus-last` and the tier readers of `another-layer-answers-an-open-window`.
+The property stopped on faults of its own before the code of the second commit stood, so it too was first seen to fail in the controls. So were `minimising-leaves-a-switch-the-window-another-cell-shows-open`,
+`a-previewed-float-is-still-raised` and the two tests the oracle asked for.
+
+Controls, 38, each in a copy of the tree: 36 caught, 2 equivalent (23 and 33). `src` did not change after they ran. 05, 06, 10 and 30 were run again after their tests changed:
+
+| broken | caught by |
+|---|---|
+| `pending-candidate`, `switch-occurrences` unfiltered | `a-preview-ends-when-its-window-is-minimised`; `the-switcher-leaves-out-suppressed-windows` |
+| `summon-target`, `front-float` unfiltered, each alone | `a-summon-passes-a-shaded-float` |
+| the tier readers unfiltered: both ways, by the layout alone, by the history alone; the set lost in composition | `a-tiers-layout-never-answers-a-minimised-window`, `another-layer-answers-an-open-window` |
+| `departed-cell-p` unfiltered; the cell not forgotten; the primary seat only | `minimising-the-last-open-window-of-an-overlay-returns-the-keyboard`, `a-window-pinned-later-does-not-take-the-keyboard` |
+| the filter in `owned-windows` | `a-suppressed-window-is-out-of-the-focus-history-until-it-is-restored` |
+| the refusal after the switch ends; no refusal; a refusal that restores | `a-refused-focus-leaves-a-pending-switch-alone`, `a-suppressed-window-takes-no-focus` |
+| the stacking after the filter; without the preview; the history unfiltered; `cell-plan-current-p` by the history | `a-shaded-float-keeps-its-rank-while-the-keyboard-passes-it` |
+| folded accordion strips left out too; `plan-item-rects` or `folded-container-rects` unfiltered | `a-direction-passes-a-minimised-bar` |
+| next and previous, the sibling step, `neighbour-on`, its strip's window, its plan, each unfiltered | `next-and-previous-pass-a-minimised-window`, `a-sibling-step-passes-a-minimised-window`, `a-folded-containers-strip-leads-to-an-open-window-of-the-cell` |
+| the switch not dropped from; ended whole; dropped though another cell shows the window open | `minimising-takes-its-windows-from-a-pending-switch`, `minimising-leaves-a-switch-the-window-another-cell-shows-open` |
+| a close keeps the cell for a shaded float; a cell beneath shows the window; arrivals or an entered context by the unfiltered history; occurrences forgotten; a container's windows not suppressed | a test each |
+| `front-float` ordered by the history (23) | not caught, equivalent: the history is the stacking less the minimised windows, so the open floats stand in the same order in both, and the minimised ones are skipped |
+| a minimised item's outline from the filtered rects (33) | not caught, equivalent: it falls to the strip's box, which is the same rect |
+
+VA-1. The census is in the phase sheet. The look, on a headless river of its own (`p7-look.sh`; pictures `p7-*.png` in `.doctrine/state/slice/036/`), read by the sub-orchestrator: the label of a minimised `share-h` column is legible
+and reads upwards from the bottom; with the shipped gap the bar stands level with its neighbours, and with no gap it shares its border with them; in a `run-h` strip the bar moves with its tile, seen in the middle of a slide and at its end;
+a shaded float is its title bar, at the box's top without titles and where the title was with them. `take-focus` on the bar's window left the keyboard where it was.
+
+For later phases: `minimise-item (wm cell item)` is the one operation that minimises; `focusable-cell (window)` and `focusable-windows (wm cell)` say where a window may take the focus. `press-chrome` still offers `owned-windows`: PHASE-10. Test fixtures: `seated-wm`
+(several seats over base, pins and pad), `minimise-in`, `mark-minimised`, `keyboards`, in `t/fixtures/wm.lisp`.
+
 ## Autonomy log
 
 - PHASE-01, decided (sub-orchestrator): `minimised-p` and `opened-child` in `tree.lisp`, beside what the design names; `tree-windows` takes `:unless`, so the two new queries share its walk.
@@ -258,6 +298,12 @@ The look on a live river is not checked: VA-1 leaves it to PHASE-07.
 - PHASE-06, decided: `bar-caption-window` reads the history for open windows and the stacking only when none is open; a plan made by `evaluate` alone has no stacking.
 - PHASE-06, decided: the mark of a tab is read from the child in the container its bar names; the `:tab` bar holds no copy.
 - PHASE-06, decided: the shipped style leaves `:bar-minimised` unset. The text for `docs/configuration.md` is PHASE-11's.
+- PHASE-07, decided (sub-orchestrator): a window minimised in the cell that shows it is focusable nowhere, though a cell beneath holds it open: the cell beneath does not own it.
+- PHASE-07, decided: the operation settles a seat by `departed-cell-p`, as every other write to the display, so a seat that remembers no open window in an overlay leaves it, even when an open one it never focused is there.
+- PHASE-07, decided: a tier carries its suppressed windows (`tier-suppressed`), so that its readers do not depend on a stored plan older than a minimise.
+- PHASE-07, decided: a refused focus says nothing, as for a window no cell shows.
+- PHASE-07, noted: `group` towards a bar takes the next open window beyond it, since `neighbour-on` serves it too.
+- PHASE-07, noted: EX-6's arrivals are tested through an attach; every other way takes its place from `entry-position`.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->

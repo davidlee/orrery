@@ -1,0 +1,231 @@
+id    = 238
+slug  = "sl-036-phase-07-the-keyboard-passes-over-suppressed-windows"
+title = "SL-036 PHASE-07: the keyboard passes over suppressed windows"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Two pi reviews (oracle, diff) and the controls; every finding settled; gate and integration green on 678bec31."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-036"
+phase = "PHASE-07"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "No test says that minimising writes the mark and nothing else"
+detail = "The oracle: a minimise-item that dropped the occurrences, or touched weights or a float's box, stayed green (C-038, EX-1)."
+disposition = "fix-now"
+response = "minimising-writes-the-mark-and-nothing-else. Control 36 is caught."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "minimising-writes-the-mark-and-nothing-else. Control 36 is caught."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "No test enters a context whose most recent window is minimised"
+detail = "The oracle: enter-context raising from the unfiltered history stayed green (C-209)."
+disposition = "fix-now"
+response = "entering-a-context-raises-an-open-window, two seats. Control 35 is caught."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "entering-a-context-raises-an-open-window, two seats. Control 35 is caught."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "The tier readers were not tested with two seats and a history"
+detail = "In another-layer-answers-an-open-window the history and the layout answered the same window, so the two-seat row showed the layout alone (EX-2)."
+disposition = "fix-now"
+response = "The floats and pins are stored in an order where the two seats get different answers. Controls 05 and 38 are caught."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The floats and pins are stored in an order where the two seats get different answers. Controls 05 and 38 are caught."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "The refused pin was not seen to keep its mark"
+detail = "a-suppressed-window-takes-no-focus read the mark of b alone."
+disposition = "fix-now"
+response = "Both marks are read. Control 37 is caught."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Both marks are read. Control 37 is caught."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Only an attach is tested for where an arrival lands"
+detail = "Adoption, a move and a float tiled again are not driven against a minimised container (EX-6)."
+disposition = "tolerated"
+response = "All of them take their place from entry-position, the one reader; control 32 breaks it there and is caught."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "All of them take their place from entry-position, the one reader; control 32 breaks it there and is caught."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "major"
+title = "A press on a minimised bar or tab does nothing"
+detail = "press-chrome still offers the window the region names, and click-focus refuses it."
+disposition = "tolerated"
+response = "The plan's interim: PHASE-10/EX-4 and EX-5 give the press its meaning, and nothing can set the mark before PHASE-09. The refusal is EX-3's safe failure."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The plan's interim: PHASE-10/EX-4 and EX-5 give the press its meaning, and nothing can set the mark before PHASE-09. The refusal is EX-3's safe failure."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "Suppression is worked out at every read"
+detail = "cell-suppressed-windows walks the tree for each focus read; plan-suppressed-windows twice in a directional move."
+disposition = "tolerated"
+response = "One function decides who is suppressed. The unit suite takes 9.6 s, as before the phase (9.4 to 9.6 s)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "One function decides who is suppressed. The unit suite takes 9.6 s, as before the phase (9.4 to 9.6 s)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "seat-focus-history repeats the guard of seat-owned-history"
+detail = "Both are unfiltered without a WM, or for a cell of none."
+disposition = "tolerated"
+response = "Two lines; a shared helper would be longer."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Two lines; a shared helper would be longer."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "A closed or moved window's switch entry is kept where a shown cell holds it minimised"
+detail = "forget-occurrences asks showing-cell, not focusable-cell: the entry previews nothing when the switch reaches it. Found by the sub-orchestrator."
+disposition = "tolerated"
+response = "No minimised window is previewed or focused, and the design gives minimising alone the drop."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "No minimised window is previewed or focused, and the design gives minimising alone the drop."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
