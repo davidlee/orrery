@@ -70,3 +70,6 @@ calls `dirtyWindowing`, and `Seat.processEvents` handles no queued event while
 before the WM is idle again, so the release is handled in `.op` mode however slow
 orrery is. This agrees with the measurement. It is a reading, not a test with a
 delayed `manage_finish`.
+
+SL-036 PHASE-10 (2026-12-17): a click on a float's bar, shaded or open, goes through the same operation, so in this window
+a click would leave the float held, and a shaded one unopened, until the next press and release. Not observed.

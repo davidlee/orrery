@@ -359,6 +359,37 @@ VA-1, read: in `src`, `restore-item` alone clears the mark in place; `opened-chi
 
 For later phases: `restore-item` and `minimise-item` take (CELL ITEM) and (WM CELL ITEM), ITEM a window or a container. `open-and-focus` in `src/commands/commands.lisp` restores in the showing cell, then focuses. `suppressed-names`, `ask-minimise` (`t/fixtures/wm.lisp`) and `by-name-wm`, `minimised-mix-wm` (`t/commands.lisp`) serve tests. Two capability tests of `t/zoom.lisp` became the one in `t/cell.lisp`.
 
+### PHASE-10 (charter H, 2026-12-17)
+
+Commits `60cb47e2` (EX-1 to EX-3, the pure value), `00b2d751` (EX-2 to EX-5, EX-10, EX-11: tiles and containers), `5600db59` (EX-6 to EX-9, EX-13: floats), `ed1b11b9` (oracle and review). Gate at `ed1b11b9`: 22405 checks, lint 0; integration 189 tests, 1240 checks, 11.5 s, in a fresh `nix develop`. No Claude worker.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| tests of the pure value | pi `implement` | $0.06 | red first, 41 of 41 rows on the stubs; every expected outcome right; the driver was three times as long as needed and was folded by hand |
+| the other tests, green | sub-orchestrator | | by hand, red first for each seam: 40 and 23 checks |
+| oracle | pi `judgement` | $0.12 | ten gaps: three closed, the others structural, or not gaps |
+| review of the diff | pi `judgement` | $0.14 | RV-242 with the oracle's: eight findings, three repaired, five tolerated with a reason |
+
+EX-11's river test ran 20 times before its commit and 20 times on the final source, all passed, in a runtime directory of its own. It was written with its code and first seen to fail in a copy where a press does not read the mark.
+Green when written, as nothing acted on a release yet: what loses a hold, and a modifier's drag over a shaded bar. Controls 34, 36 and 38 show that they can fail.
+
+Controls, 48, in a copy of the final source, all caught:
+
+| broken | caught by |
+|---|---|
+| the interval 219, 221, or exclusive for the pair; the pause one shorter, one longer, from the press, ended by a drag, or only where a window takes the focus | `a-table-of-presses-and-releases-gives-the-designs-outcomes`, `presses-are-ignored-for-one-interval-after-a-restore`, `a-floats-bar-acts-on-its-release`, `a-press-on-a-minimised-containers-bar-...` |
+| the threshold 7, inclusive, by the axis; not sticky; on a modifier's drag; none; motion written below it | `the-interval-is-220-ms-and-the-threshold-8-pixels`, `a-float-held-by-its-bar-moves-once-...`, `a-drag-that-returns-to-its-start-is-not-a-click`, `a-drag-with-a-modifier-moves-from-the-first-pixel-and-is-no-click` |
+| cells by EQUAL or not at all; any subject; a tab that pairs; the pair not cleared; an ignored press stored; a drag that does not come between | the table, `a-press-on-a-tiles-title-...`, `a-drag-with-a-modifier-comes-between-two-clicks` |
+| the clock read in the sequence, for a press and for a release | `a-slow-sequence-does-not-stretch-the-double-click-interval`, `a-release-has-the-time-at-which-river-reported-it` |
+| a container's press: the region's window when opened, or with nothing open; none when all are covered; the first in tree order; windows not owned, or minimised | `a-press-on-a-minimised-containers-bar-...`, `a-press-on-a-group-with-nothing-open-moves-no-focus` |
+| the mark not read; the focus left out; a float that acts on the press; no act without a hold | `a-press-on-a-minimised-windows-bar-or-tab-...`, `a-floats-bar-acts-on-its-release`, `a-press-restores-a-shaded-float-where-no-drag-can-start` |
+| the release without its check; the shade not compared; a begun drag lost with the mark | `a-release-after-a-close-in-the-same-drain-does-nothing`, `a-release-after-the-shade-changed-by-other-means-does-nothing`, `a-drag-goes-on-when-only-the-mark-changes` |
+| the region's title: never, for a container, not redrawn; the checks of cell, window and region | `a-press-region-knows-a-title-from-a-tab-and-a-strip`, `a-bar-that-becomes-a-title-...`, the tests of SL-024 and SL-029 |
+
+VA-1, read: `motion-instant` is read for gestures in `src/river/river.lisp` only, twice; `gesture.lisp` reads no clock; `t/gesture.lisp` is in `orrery.asd` and its suite ran. SL-037's pointer and drag tests are unedited.
+
+For later phases: `bar-press`, `press-bar` and `group-of` (`t/fixtures/drags.lisp`) press what the WM draws for a window or a container, at an instant; `with-bars`, `pressed-at` (`t/seat.lisp`) and `after-events`, `float-state` (`t/drag-session.lisp`) run gestures. PHASE-11 owes `docs/architecture.md` a row for `model/gesture.lisp`.
+
 ## Autonomy log
 
 - PHASE-01, decided (sub-orchestrator): `minimised-p` and `opened-child` in `tree.lisp`, beside what the design names; `tree-windows` takes `:unless`, so the two new queries share its walk.
@@ -420,6 +451,15 @@ For later phases: `restore-item` and `minimise-item` take (CELL ITEM) and (WM CE
 - PHASE-09, decided: the tests of the capabilities expect `:minimize` as well, as EX-9 asks: an expectation changed on purpose.
 - PHASE-09, noted: from an overlay, floating or attaching a window that the current context holds minimised leaves it minimised there, and it takes no focus. The design is silent. For audit.
 - PHASE-09, noted: a hint on a window that was minimised and restored applies again. The design says "suppressed since", and its reason is a target inside a minimised container.
+- PHASE-10, decided (sub-orchestrator): "within the interval" is up to and with 220 ms, for a pair and for the pause alike, and "passes the threshold" is a straight distance of more than 8 pixels.
+- PHASE-10, decided: a press region says whether its bar is a window's own title (`title-p`), and `press` holds that too: a tab and a folded strip cannot be told from a title otherwise. A folded accordion strip counts as a tab, so a double-click on it opens its child and no more.
+- PHASE-10, decided: the seat keeps its gesture state in one slot, `clicks`; the arrival of the press still to be acted on is a second, `interaction-instant`, beside `shell-interaction`, so that no earlier test is edited.
+- PHASE-10, decided: river names one bar a sequence, and the latch keeps the last, as its test says; EX-10's two presses are handled by two slow sequences.
+- PHASE-10, decided: a container's bar focuses the last used of its open windows, by the order its caption is read in, so a pending preview counts. One test of SL-029 expected the first in tree order, and now expects this: an expectation changed on purpose, for reconcile.
+- PHASE-10, decided: a lost hold is told by comparing the shade at the press with the shade at the release. Opened and minimised again within one drain, a float keeps its hold.
+- PHASE-10, noted: a touch that presses another bar while the mouse holds a float takes the last press, and the release then does nothing.
+- PHASE-10, noted for audit: a resize by the pointer over a shaded float still changes its stored box unseen. Neither a criterion nor the design has a row for it, so it stays as it was.
+- PHASE-10, noted: RSK-012 (river reports no release when the button is up before the sequence of the press ends) now also covers a click on a float's bar, which would stay held.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->

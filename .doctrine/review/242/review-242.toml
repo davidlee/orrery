@@ -1,0 +1,208 @@
+id    = 242
+slug  = "phase-10-clicks-double-clicks-and-drags-on-bars"
+title = "PHASE-10: clicks, double-clicks and drags on bars"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "An oracle over every clause and a review of the diff, both by pi judgement; each finding checked by hand against the source."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-036"
+phase = "PHASE-10"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Clauses without a test"
+detail = "pi oracle and review: a shaded bar pressed in the interval after a restore; the press that opened nothing, seen only by a press on the window already in focus; a drag within that interval; an open float minimised while held, then moved."
+disposition = "fix-now"
+response = "Repaired: rows in presses-are-ignored-for-one-interval-after-a-restore, a-hold-whose-shade-changed-is-no-drag-either, and the press on a third window in group-press; each has a control."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: rows in presses-are-ignored-for-one-interval-after-a-restore, a-hold-whose-shade-changed-is-no-drag-either, and the press on a third window in group-press; each has a control."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "nit"
+title = "A clause of click-of-drag-p that nothing could break"
+detail = "src/wm/drag.lisp (pi review): the press of another bar during a hold has been acted on already, so a release that reads it does nothing."
+disposition = "fix-now"
+response = "Repaired: the clause is gone, and finish-click reads the press only where it acts."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: the clause is gone, and finish-click reads the press only where it acts."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "nit"
+title = "The mark read by hand, and docstrings"
+detail = "src/wm/seat.lisp repeated the body of minimised-p; grab-site did not say that PRESSED starts the drag below its threshold; drag-live-p broke a sentence (pi review)."
+disposition = "fix-now"
+response = "Repaired: occurrence-child gives the child, and minimised-p reads it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: occurrence-child gives the child, and minimised-p reads it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "A press that comes in one sequence with a lock still acts"
+detail = "src/wm/seat.lisp press-bar-region (pi review): grab-site refuses while locked, so the click ends at the press and opens a shaded float behind the lock."
+disposition = "tolerated"
+response = "A press in the sequence of a lock has always focused. The press came before the lock took the input, nothing is shown while locked, and the design speaks of a lock that ends a hold."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "A press in the sequence of a lock has always focused. The press came before the lock took the input, nothing is shown while locked, and the design speaks of a lock that ends a hold."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "A press whose hold was lost still counts as the first of two"
+detail = "src/model/gesture.lisp second-press-p (pi review): a click within the interval after it minimises an open float."
+disposition = "tolerated"
+response = "By the design's rule: the same open subject, the same cell, within the interval, no drag between. The release that was lost did nothing."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "By the design's rule: the same open subject, the same cell, within the interval, no drag between. The release that was lost did nothing."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "A float opened and minimised again within one drain does not lose its hold"
+detail = "src/model/drag.lisp shade-kept-p (pi review): the shade is compared, not its history."
+disposition = "tolerated"
+response = "Its state at the release is that of the press, so the click does what the user sees. Any sequence between the two ends the hold."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Its state at the release is that of the press, so the click does what the user sees. Any sequence between the two ends the hold."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "A bar whose kind changes in the drain of its press"
+detail = "src/wm/seat.lisp (pi review): a shaded float opened by another route in the drain of the press is pressed on a bar not yet a title, so that press is no first of two."
+disposition = "tolerated"
+response = "The press was on the bar that was drawn. The next press starts a pair."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The press was on the bar that was drawn. The next press starts a pair."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "major"
+title = "A restoring press does not fall back to the window the region names when a higher layer covers every open one"
+detail = "src/wm/seat.lisp finish-click (pi oracle, gap 3)."
+disposition = "tolerated"
+response = "Not a fault: PHASE-10/EX-5 says never the window the region names for a minimised container. The fallback is for one that was open."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Not a fault: PHASE-10/EX-5 says never the window the region names for a minimised container. The fallback is for one that was open."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
