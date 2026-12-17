@@ -696,7 +696,7 @@ fresh-as-of: 2026-12-17 · PHASE-01 to PHASE-10 done, both checkpoints concluded
 - The live session's upgrade: CHR-045, rehearsed with the final code; VH-1 in § Review passes, PHASE-11
 - The human check of vertical labels and gestures: VH-2, the same place
 - Two outcomes the design does not give, for the user: ISS-054, and a pointer resize over a shaded float
-- What reconcile owes: § Review passes, PHASE-11
+- What reconcile owes: § Review passes, PHASE-11. REV-042 (IMP-094) takes over SPEC-004's format number and history, 7 included, once approved
 
 ## Design surface triage (exploring, 2026-12-16)
 

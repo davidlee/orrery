@@ -32,3 +32,10 @@ The answer stands for v1: SL-016 ships one box per window (DEC-180). The
 user's stated direction is one box per occurrence (RFC-001's third thesis),
 recorded in REQ-016 by REV-018 and held as IMP-094. The pinned-window reason
 above is one of IMP-094's open points.
+
+## Note (2026-12-17)
+
+No longer the answer: IMP-094 gave each occurrence its own box, by the user's ruling. The
+window remembers the box of its last float that went, for its next one. The reason about
+pinned windows fell away with RFC-003: a pin is one occurrence, in the pinned context, with
+one box.

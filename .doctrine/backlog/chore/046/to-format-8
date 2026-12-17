@@ -1,0 +1,139 @@
+#!/bin/sh
+# Take a live orrery from restart-state format 7 to 8, once (CHR-046):
+#
+#   nix develop -c .doctrine/backlog/chore/046/to-format-8 LOOP PID
+#
+# PID is the running orrery and LOOP its parent, the shell in river's init that
+# starts it again. Run it from a checkout of the new code, before the promotion:
+# see the chore's steps. This file checks the two pids and leaves behind a guard,
+# which resumes LOOP however the run ends; to-format-8.lisp does the rest.
+#
+#   to-format-8 put FILE LOOP PID
+#
+# waits for PID to end, puts FILE in place of its state file and resumes LOOP.
+#
+#   to-format-8 convert OLD NEW
+#
+# only writes OLD, a file of format 7, to NEW in format 8.
+set -eu
+
+fail() {
+	echo "REFUSED: $*. Nothing was stopped or changed." >&2
+	exit 1
+}
+
+field() { # PID N: field N of /proc/PID/stat, counted from the state
+	sed 's/.*) //' "/proc/$1/stat" 2>/dev/null | cut -d ' ' -f "$2"
+}
+
+variable() { # NAME: its value in orrery's environment
+	tr '\0' '\n' <"/proc/$pid/environ" | sed -n "s/^$1=//p" | head -n 1
+}
+
+format_of() { # FILE: the format its first line carries
+	head -n 1 "$1" 2>/dev/null | sed -n 's/^(:ORRERY-RESTART-STATE :FORMAT \([0-9]*\) .*/\1/p'
+}
+
+reads_seven() { # CHECKOUT: its code is of format 7
+	grep -q '+restart-state-format+ 7$' "$1/src/model/restart-state.lisp"
+}
+
+as_it_was() {
+	[ "$(git -C "$stable" rev-parse HEAD)" = "$old" ] && reads_seven "$stable" &&
+		[ -z "$(git -C "$stable" status --porcelain)" ]
+}
+
+# The guard: it waits for the end of the run, which holds the other end of its
+# input, and asks the file what happened. A session of its own keeps the
+# terminal's signals from it. No step of it is fatal, and it speaks last: the
+# terminal may be gone.
+if [ "${1-}" = guard ]; then
+	set +e
+	trap '' HUP INT TERM PIPE
+	loop=$2 file=$3 stable=$4 old=$5 block=$6
+	cat >/dev/null
+	if [ "$(format_of "$file")" = 8 ]; then
+		said="DONE. The file is of format 8, and $stable stays on the new code."
+	else
+		said="NOT CONVERTED. The file is as it was, and $stable is at $old, the old code."
+		tries=0
+		until as_it_was; do
+			git -C "$stable" reset --quiet --keep "$old" 2>/dev/null && as_it_was && break
+			tries=$((tries + 1))
+			[ "$tries" -lt 20 ] || {
+				said="NOT CONVERTED, AND $stable COULD NOT BE PUT BACK to $old: the next start of orrery is a fresh one. The arrangement is in the newest $file.format-7-*."
+				break
+			}
+			sleep 0.25
+		done
+		: >"$block"
+	fi
+	rm -f "$file.checked"
+	kill -CONT "$loop"
+	echo "$said"
+	echo "The loop, $loop, goes on."
+	exit
+fi
+
+here=$(cd "$(dirname "$0")" && pwd -P)
+if [ "${1-}" = convert ]; then
+	[ $# -eq 3 ] || fail "usage: to-format-8 convert OLD NEW"
+	export OLD="$2" NEW="$3"
+	exec sbcl --noinform --non-interactive --no-sysinit --no-userinit --load "$here/new-code.lisp" \
+		--eval '(convert-file (uiop:getenv "OLD") (uiop:getenv "NEW"))'
+fi
+
+put=
+if [ "${1-}" = put ]; then
+	[ "$(format_of "${2-}")" ] || fail "'${2-}' is not a state file"
+	put=$2
+	shift 2
+fi
+[ $# -eq 2 ] || fail "usage: to-format-8 LOOP PID, or to-format-8 put FILE LOOP PID"
+case $1$2 in *[!0-9]*) fail "LOOP and PID are numbers" ;; esac
+loop=$1 pid=$2
+[ "$(field "$pid" 2)" = "$loop" ] || fail "the parent of $pid is '$(field "$pid" 2)', not $loop"
+[ "$loop" -gt 1 ] || fail "$pid has no loop"
+stable=$(tr '\0' '\n' <"/proc/$pid/cmdline" | sed -n 's|^\(/.*\)/scripts/session\.lisp$|\1|p')
+[ -d "$stable" ] || fail "$pid is not an orrery started by scripts/session"
+file=$(variable XDG_RUNTIME_DIR)/orrery-$(variable WAYLAND_DISPLAY).state
+[ -f "$file" ] || fail "there is no $file"
+exec 8>"$file.lock"
+flock -n 8 || fail "another run of this script is at work"
+
+if [ -n "$put" ]; then
+	cp "$put" "$file.put"
+	trap '' TSTP
+	trap 'kill -CONT "$loop"' EXIT
+	trap 'exit 1' HUP INT TERM
+	kill -STOP "$loop"
+	echo "READY. Now evaluate (orrery:stop) in orrery's REPL. Ctrl-C here calls it off."
+	until case $(field "$pid" 1) in Z | X | '') true ;; *) false ;; esac do sleep 0.05; done
+	mv "$file.put" "$file"
+	echo "PUT: $file is now $put."
+	exit
+fi
+
+[ "$(format_of "$file")" = 7 ] || fail "$file is not of format 7"
+copy=$file.format-7-$(date +%d-%H%M%S)
+cp "$file" "$copy" || fail "no copy of $file could be made"
+reads_seven "$stable" ||
+	fail "$stable has the new code already, so that A RESTART NOW LOSES THE ARRANGEMENT (a copy is in $copy). Put the old code back and begin again: git -C $stable reset --keep $(git -C "$stable" rev-parse 'HEAD@{1}')"
+old=$(git -C "$stable" rev-parse HEAD)
+block=$stable/RUN-CHR-046-to-format-8-FIRST
+rm -f "$block"
+[ -z "$(git -C "$stable" status --porcelain)" ] || fail "$stable has local changes"
+
+pipe=$file.guard
+rm -f "$pipe" "$file.checked"
+mkfifo "$pipe"
+setsid "$here/to-format-8" guard "$loop" "$file" "$stable" "$old" "$block" <"$pipe" &
+guard=$!
+exec 9>"$pipe"
+rm -f "$pipe"
+started=$(field "$pid" 20)
+# From here on the guard acts when this process ends, whatever ends it. Ctrl-Z
+# would stop this process and not end it.
+trap '' TSTP
+export LOOP="$loop" PID="$pid" FILE="$file" STABLE="$stable" STARTED="$started" GUARD="$guard"
+exec sbcl --noinform --non-interactive --no-sysinit --no-userinit --load "$here/to-format-8.lisp"

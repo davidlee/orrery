@@ -88,3 +88,32 @@ Start after `SL-036` lands: both change `child`'s users and the restart format.
 
 Written by reading the code while SL-036 was at phase 7 of 11, and nothing was
 run. Check each function named here against the code as it lands.
+
+## Built, 2026-12-17 (`739f7952`)
+
+Started on the user's word with SL-036 not yet closed: its code had landed on `main`.
+
+As sketched, but for two things:
+
+- **There was a third way an entry goes.** `remove-context` drops a whole cell and calls
+  neither `unfloat-window` nor `cell-remove-windows`. So the remembering is in
+  `edit-floating`, the only writer of the floating list, and `remove-context` empties the
+  cell's floats through it (`cell-remove-floats`). `move-to-context` needed no change.
+- **`(setf floating-box)` does nothing for a window that does not float in the cell**, as
+  `edit-marks` does. A tile has no box there.
+
+What follows from the ruling: while a window's only float so far is still up, the window
+remembers nothing, so its first float in a second context lifts its tile in place.
+
+The format is 8. `CHR-046` has the conversion of the live file, rehearsed, for the first
+promotion. `REV-042` has the canon, for the user's approval. `IMP-180` is what this leaves
+to simplify.
+
+| run | result |
+|---|---|
+| gate | 22601 checks, 0 failed; lint 0 |
+| integration | passed, 11.1 s |
+| `just perturb` (POL-002) | pass |
+
+The unit suite takes 9.8 s against its 5 s budget, and so does the parent commit's today.
+New tests: `t/float-boxes.lisp`.
