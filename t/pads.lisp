@@ -1391,9 +1391,7 @@
               "adopting a claimed window sent a focus request"))))))
 
 (test a-claimed-windows-box-is-a-rect-and-the-claimed-cells-plan-floats-it
-  ;; F-1: every other writer of WINDOW-FLOATING-BOX stores a rect, so the claim
-  ;; must too; a list stores fine and then makes the claimed cell's plan warn
-  ;; and drop the float.
+  ;; F-1: the claim is given a list, and a child's box is a rect.
   (let* ((wm (make-pad-wm :pads '() :area '(0 0 100 100)))
          (pad (find-context wm "pad"))
          (box '(1/4 1/4 1/2 1/2)))

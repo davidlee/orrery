@@ -1956,7 +1956,7 @@ policy POLICY."
 
 (defun is-toggle-refused (wm window)
   "Check that toggling WINDOW, focused in WM's current cell and tiled there,
-changes nothing: it is no float, has no box, the tree is the same object, and
+changes nothing: it is no float, the tree is the same object, and
 a hint on it and the seat's selection survive."
   (let* ((cell (presented-cell wm))
          (seat (wm-seat wm))
@@ -1966,7 +1966,6 @@ a hint on it and the seat's selection survive."
     (run-command wm #'toggle-floating)
     (is (eq tree (cell-tree cell)) "the tree changed")
     (is (null (floating-form cell)) "the window floats")
-    (is (null (orrery.wm::window-remembered-box window)) "the window was given a box")
     (is (eq window (primary-focus wm)))
     (is (equal (list window :bottom) (hint-data (cell-hint cell))) "the hint was cleared")
     (is (eq selection (seat-selection seat)) "the selection was cleared")))
@@ -3024,8 +3023,8 @@ lines of the windows in a minimised container."
         "the tile behind the pin was maximised instead")))
 
 (test a-resize-key-with-a-pin-focused-writes-the-pins-box-and-not-the-base
-  ;; EX-9: a pin's box belongs to the window, and the key edits the cell that
-  ;; shows it
+  ;; EX-9: a pin's box is on its entry in the pinned cell, and the key edits the
+  ;; cell that shows it
   (let* ((*resize-step* 1/10)
          (wm (pinned-base-wm))
          (pinned (pinned-cell wm))
@@ -3962,9 +3961,6 @@ minimised container, and the float f minimised in the hidden layer; a has the fo
     (is (equal '(share-h () :a (share-v () (:minimised :c) (:minimised (tabbed () :d :e))))
                (proxy-form wm)))
     (is (equal '(:b :f) (mapcar #'window-proxy (floating-windows (cell-floating cell)))))
-    (is (notany (lambda (name) (orrery.wm::window-remembered-box (called wm name)))
-                '(:c :d :e))
-        "a window left in the tiles was given a box")
     (is-false (run-command wm #'toggle-floating-in-context wm (wm-seat wm)
                            (list (called wm :c)) (current-context wm))
               "nothing open to float")))

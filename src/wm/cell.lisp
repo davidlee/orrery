@@ -16,7 +16,7 @@
 ;;; float. REPLAN and EXPECT-DEPARTURE are the only writers of the plan, and REPLAN
 ;;; the only writer of the camera stored beside it. SET-HINT, TAKE-HINT, CLEAR-HINT and
 ;;; EXPECT-DEPARTURE are the only writers of the insertion hint. Everything
-;;; else reads CELL-TREE, the floating list through FLOATING-INPUT, CELL-PLAN
+;;; else reads CELL-TREE, the floating list through CELL-FLOATING, CELL-PLAN
 ;;; and CELL-CAMERA; only the tests read CELL-HINT.
 
 ;; REMEMBER-BOX is defined in wm.lisp, after this file; declaring it here keeps
