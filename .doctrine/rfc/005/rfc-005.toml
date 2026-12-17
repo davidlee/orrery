@@ -4,9 +4,9 @@ version = 1
 id = 5
 slug = "patching-river"
 title = "Patching river: how orrery relates to its compositor's source"
-status = "open"
+status = "resolved"
 created = "2026-12-13"
-updated = "2026-12-13"
+updated = "2026-12-17"
 tags = []
 
 [relationships]

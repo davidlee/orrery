@@ -218,7 +218,7 @@ doctrine knowledge list   # smaller decisions, evidence, open questions
 - [RFC-002 — Navigation and manipulation ergonomics: the selection as a subject, the four axes, and what lands when](.doctrine/rfc/002/rfc-002.md) — `resolved`
 - [RFC-003 — decouple context from presentation](.doctrine/rfc/003/rfc-003.md) — `open`
 - [RFC-004 — Learning from XMonad: what is settled, what is missing, and what to interrogate](.doctrine/rfc/004/rfc-004.md) — `open`
-- [RFC-005 — Patching river: how orrery relates to its compositor's source](.doctrine/rfc/005/rfc-005.md) — `open`
+- [RFC-005 — Patching river: how orrery relates to its compositor's source](.doctrine/rfc/005/rfc-005.md) — `resolved`
 - [RFC-006 — Scrolling layout: programme of work for a decent scrolling layout](.doctrine/rfc/006/rfc-006.md) — `open`
 
 ### Architecture Decision Records

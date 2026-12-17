@@ -1,8 +1,12 @@
-# IMP-064: Mod+wheel switches context: blocked on river, whose WM protocol has no axis bindings
+# IMP-064: Mod+wheel switches context
 
 <!-- Backlog item body — context, detail, links. The structured, queried fields
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
+
+**Status (2026-12-17):** built, on the fork of river that IDE-033 § 9 describes;
+see § Built. Left: a try on a real wheel and touchpad. The rest of this card is the
+history from when it was blocked.
 
 Asked for by the user (2026-12-06) during SL-012 scoping, from umbriel's
 `~/.config/umbriel/keybinds/mouse.toml`: `Mod+WheelDown/Up` steps workspace
@@ -39,3 +43,27 @@ events per gesture.
 Trigger: river gains axis bindings in the WM protocol (upstream proposal or a
 river release). IDE-033 holds the proposal; RFC-005 decides whether orrery ever
 carries such a patch itself.
+
+## Built (2026-12-17, sketch agreed in session)
+
+- **Pin:** `flake.nix` builds river from `davlee/river` at `ad1de75`, tagged
+  `axis-bindings-1`. The `postInstall` copy of river-workspace-v1.xml is gone.
+- **Designators:** `WheelUp`, `WheelDown`, `WheelLeft`, `WheelRight`. River binds an
+  axis, not a direction, so the binding table is keyed by `designator-trigger`: the
+  two wheels of an axis share one river object. One table, one reconcile step, as
+  DEC-114 asks.
+- **Steps:** `scroll-by` (`src/model/scroll.lisp`), pure. 120 of `value120`, or
+  `*scroll-threshold*` (30, a guess) of a touchpad's `value`. Reversing or a stop
+  resets it; `*scroll-cooldown*` (150 ms) drops what follows a step.
+- **Default bindings:** after the user's umbriel config; `docs/keys.md` § Wheel.
+
+Limits: binding one direction swallows the other; one report from river makes one
+step at most.
+
+Evidence: gate 21169 checks, 0 failed, 0 lint warnings; integration 1231, 0 failed;
+perturbation run green. On the river pinned before, with no axis protocol, the
+integration suite fails only
+`a-wheel-step-runs-the-command-of-its-direction`, the one test that needs it.
+
+Left for the user: update the river pin in `~/flakes` and restart the session, then
+tune `*scroll-threshold*` on the touchpad.

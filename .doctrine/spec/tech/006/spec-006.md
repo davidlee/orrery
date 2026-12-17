@@ -30,20 +30,21 @@ river ◀── create / destroy / watch / eat ── reconcile, every manage
 river ◀── focus_window / clear_focus ── send-focus, after every focus write
 ```
 
-## Keys and buttons
+## Keys, buttons and wheels
 
-A **designator** is a key or a button. A `key` is a keysym and modifier
-bits. A `button` is a Linux pointer button code and modifier bits. They are
-separate types, so a key never equals a button (DEC-113). Designators
+A **designator** is a key, a button or a wheel. A `key` is a keysym and modifier
+bits. A `button` is a Linux pointer button code and modifier bits. A `wheel` is
+the side scrolled towards and modifier bits; a touchpad's scroll counts as a
+wheel. They are separate types, so a key never equals a button (DEC-113). Designators
 compare with `equalp`: two strings that resolve to the same keysym and bits
 are the same key (DEC-003).
 
 `parse-key` reads a string such as `"Super+Shift+q"` or `"Super+MouseLeft"`,
 and passes a designator through (DEC-012):
 
-- Modifier and button names match in any case. Keysym names are
+- Modifier, button and wheel names match in any case. Keysym names are
   case-sensitive.
-- The last token is tried as a button name first, then as a keysym.
+- The last token is tried as a button or wheel name first, then as a keysym.
 - With Shift, a letter's keysym becomes lower case and the Shift bit stays,
   because river matches the base-level keysym first. Orrery does not know
   the layout, so it cannot do this for a shifted symbol. `Super+exclam` and
@@ -91,8 +92,10 @@ again drops any key bound since.
 
 ## Bindings
 
-River reports only the keys and buttons that orrery has bound. Each seat
-holds a table from designator to river binding object. `reconcile-bindings`
+River reports only the keys, buttons and scrolling that orrery has bound. Each
+seat holds a table from **trigger**, what river binds for a designator, to river
+binding object. A key or a button is its own trigger. A wheel's is a
+`scroll-axis`, since river binds both directions of an axis at once. `reconcile-bindings`
 runs in every ordinary manage sequence and brings that table to the keys of
 the seat's **active keymap** (REQ-064):
 
@@ -103,7 +106,7 @@ the seat's **active keymap** (REQ-064):
 `binding-operations` is the pure decision: destroy what is no longer bound,
 then create what is missing. A mode change, a `bind` and a seat's removal
 therefore all take the same path. Keys and buttons share the table. Only
-creating and destroying an object depends on the designator's type
+creating and destroying an object depends on the trigger's type
 (DEC-114).
 
 **A press.** The handler finds the seat and designator of the pressed
@@ -118,6 +121,18 @@ to the mailbox. `run-target` then does this:
 An `error` from the target becomes a warning that names the key and the
 target. It does not reach the mailbox. Orrery ignores a binding's release,
 and it does not repeat keys (DEC-010).
+
+**A scroll.** River sends the distance scrolled along an axis, and leaves the
+policy to orrery. `scroll-by` is the pure decision. It adds distance up to a step:
+a notch of a mouse wheel, or `*scroll-threshold*` of a touchpad's distance.
+Turning back, or lifting the fingers, starts the distance again. A step is then a
+press of the wheel scrolled, and scrolling is dropped for `*scroll-cooldown*`
+milliseconds. A direction with no target runs nothing, and the window under the
+pointer does not see it either.
+
+Wheels need `river_axis_bindings_v1`, which only the pinned fork of river offers
+(RFC-005). Where river does not advertise it, wheel designators stay in the
+keymap and no object is made for them.
 
 `current-seat` answers `*seat*` during a press. Outside one, as for a
 command from the control socket, it answers the **primary seat**: the first

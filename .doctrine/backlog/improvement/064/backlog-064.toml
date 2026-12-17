@@ -3,12 +3,12 @@ version = 1
 
 id = 64
 slug = "mod-wheel-context-switch"
-title = "Mod+wheel switches context: blocked on river, whose WM protocol has no axis bindings"
+title = "Mod+wheel switches context"
 kind = "improvement"
-status = "triaged"
+status = "started"
 resolution = ""
 created = "2026-12-06"
-updated = "2026-12-06"
+updated = "2026-12-17"
 tags = ["area:input", "scope:post-v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
