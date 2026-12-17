@@ -62,6 +62,6 @@ floating container, with seven rulings (R1 to R7). It answers "Where a new
 window lands" above (it follows the focus, R2), the unfloating of one window
 (R3), drags (R6) and a container left with one window (R7).
 
-Still to settle: where a container's box is stored, which may be easier with
-`IMP-094` done first; and how it looks (borders, tab bars, stacking, folding),
+A container's box is stored on its floating entry, which `IMP-094` provides and
+now comes first. Still to settle: how it looks (borders, tab bars, stacking, folding),
 which wants a prototype.

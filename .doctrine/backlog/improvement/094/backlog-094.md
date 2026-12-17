@@ -31,3 +31,56 @@ Open points:
 The pinned-window open point changes shape: a pinned window is held by one
 pinned context per display (IMP-114), not shown in every context, so it has
 one occurrence and one box there.
+
+## Ruled 2026-12-17 (user): the window remembers its last box
+
+Each floating entry has its own box. When an entry goes, its window remembers
+the box it had, and the window's next float anywhere starts from it. Without a
+remembered box the window lifts in place, as now (DEC-184).
+
+This answers "Seeding" above. "Pinned windows" needs no exception: a pin is one
+occurrence with one box. "Hot-plug graft" stays with `IMP-004`. This item now
+comes before `IMP-093`, so that a box never has two homes.
+
+## Sketch, 2026-12-17 (agent; not yet agreed)
+
+```
+today      window.floating-box  <- every cell reads and writes it
+proposed   entry.box            <- read and edited while it floats
+           window.floating-box  <- written when the entry goes; read by the next float
+```
+
+1. **`child` gains a `box`**, nil for a tile, as `width` is nil outside a strip.
+   `child-with` keeps it. A container's entry can hold one too, which is what
+   `IMP-093` needs, but `add-floating` still refuses containers here.
+2. **`floating-box` reads and writes the entry in the cell it is given.** It
+   takes the cell already (DEC-180), so `write-float-box` and the commands above
+   it do not change. The window's slot is renamed for what it now is, the
+   remembered box.
+3. **A float is made with its box.** `float-window` takes the box, and
+   `add-floating` takes a child that holds one. Setting the box and then
+   floating, two steps in `toggle-floating-in-context` and
+   `admit-claimed-window`, become one.
+4. **Leaving is the one place that remembers:** `unfloat-window` and
+   `cell-remove-windows`, the two ways an entry goes.
+5. **`move-to-context` carries the box**, since it moves the entry's child. So a
+   pin or a pad keeps the box it was sent with.
+6. **Restart state:** a floating entry saves its box beside its weight and
+   marks, and the window's facts keep the remembered one. The format version
+   goes up. The live arrangement is kept by a one-off conversion that copies
+   each window's box to its entries, as SL-036 does for its own change
+   (DEC-325).
+
+Tests, by behaviour:
+
+- A window floating in two contexts is moved in one; the other stays put.
+- Tiling a float and floating it again returns it to the same box.
+- A window's first float in a second context starts from its last box.
+- A float keeps its box when moved to a context, pinned, or sent to a pad, and
+  when it is unpinned as a float.
+- Both boxes of a window floating in two contexts survive a restart.
+
+Canon owed when it lands: `REQ-016`'s fourth criterion, `ADR-005`'s "one
+exception, for now" on the box, and notes on `DEC-180` and `QUE-004`.
+
+Start after `SL-036` lands: both change `child`'s users and the restart format.
