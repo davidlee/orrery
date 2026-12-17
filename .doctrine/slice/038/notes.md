@@ -46,7 +46,7 @@ right tree from `cell-holding-tree`, with no case of its own.
 - Tests whose meaning changed: the three that floated a selected container's windows apart
   now select a run, or check the one container.
 
-## Step 4: draw it (code in, `90dfc5b1`; nothing rendered yet)
+## Step 4: draw it (`90dfc5b1`)
 
 The second question has a first answer: **drawing each floating container as a picture of
 its own works in the model**. `plan-pictures` splits the plan, and `desired-chrome` and
@@ -72,16 +72,32 @@ A plan that floats no container is one picture, the plan itself, so it goes the 
   `grab-site` compares the subject with the window under the pointer, and a container never
   matches. A folded plain float can be dragged by its bar.
 
-Owed: the captures of `plan.md` step 4, including the two without the gap.
+### The captures
+
+Taken from a headless river in the default style with plain foot windows, and judged by the
+agent from the images. They needed no change to the code.
+
+- Seams, rings, titles and the shared tab bar look as they do in the tiles. Of two
+  overlapping floats the one with the focus lies whole on top, chrome included, both ways
+  round. The selection outline goes round the whole box, and a folded float is one bar
+  labelled with its window used last and a count ("b +1").
+- The shadow is one shape round the box. With the gap there is one flaw: between the rings
+  at the foot of the gap, 2 by 3 pixels of the shadow's hidden part show, twice as dark
+  as the rest. It can be seen in the pixels, hardly by eye at the default opacity.
+- Gap: the default 8 leaves 2 pixels of background between the two rings. With 0 the box is
+  4 pixels larger on each side, since the gap's outer half goes too, and the focused
+  window's ring covers its neighbour's edge.
+- Not captured: nested containers, accordions, a zoomed window of a float, the user's
+  own style.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · step 4 of plan.md, code in, captures owed · 90dfc5b1
+fresh-as-of: 2026-12-18 · step 4 of plan.md done, the user's look (step 5) next · 90dfc5b1
 
 ### Produced
 - Steps 1 to 3: containers in the floating list, tree commands inside them, toggling
   (commits fc6d602d, aa9431a9, a44abc32)
-- Step 4: the drawing code (commit 90dfc5b1)
+- Step 4: the drawing (commit 90dfc5b1), checked in captures from a headless river
 - nothing minted: what is left is inside this run's plan, under IMP-093
 
 ### Learned

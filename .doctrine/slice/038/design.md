@@ -112,7 +112,7 @@ child.
   window inside (DEC-182). Within it the order is the tiles' order.
 - **Folded:** the whole float is one bar, as a folded plain float is.
 
-### Drawing it as a picture of its own (built in step 4; not yet rendered)
+### Drawing it as a picture of its own (built in step 4)
 
 Eight places in `src/model/chrome.lisp` ask whether a window is tiled or floating, and a
 window in a floating container wants the tiled answer in nearly all. Rather than change
