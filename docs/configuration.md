@@ -30,11 +30,13 @@ The default style is my taste and may change. Read the current one with the
 | `:inner-border` | a ring, or a `make-ring` plist, drawn inside the box a window shares with its bar; `nil` for none |
 | `:outer-border` | the same, drawn just outside that box, inside the rings |
 | `:container-border` | the width of a line inside the edge of each nested container, in the inner border's colours; `t` for 1, `nil` for none |
-| `:bar-height` | the height of a tab bar, in pixels |
+| `:bar-height` | the height of a tab bar, and the thickness of a minimised window's bar, in pixels; with 0 a minimised window has no bar |
 | `:bar-border` | the colour of a bar's outline; transparent means the inner border's unfocused colour |
 | `:tab-focused` | `(fill text)` colours of the active tab in the container that has focus |
 | `:tab-active` | the same, for the active tab in any other container |
 | `:tab-inactive` | the same, for every other tab |
+| `:bar-inactive` | the same, for a title or a folded strip without the focus |
+| `:bar-minimised` | `(fill text)` colours of the bar or tab of a [minimised](layout.md#minimised-windows) window or container; `nil` (the default) uses `:bar-inactive` for a bar and `:tab-inactive` for a tab |
 | `:selection-width` | the width of the selection outline, in pixels; 0 for none |
 | `:selection-colour` | the selection outline's colour |
 | `:font-family`, `:font-size` | the label font, as fontconfig knows it, and its size in pixels |

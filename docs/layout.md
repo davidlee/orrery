@@ -38,6 +38,50 @@ own `:bar-height` param if it has one, and the [style](configuration.md)'s
 otherwise. A tab shows the window's title, or its app id if it has no title.
 Every child gets the same size, so switching tabs never resizes anything.
 
+### Minimised windows
+
+A minimised window, or container, keeps its place in the tree and shrinks to a bar.
+What it leaves free goes to its siblings. Its client isn't closed or resized, and it
+never has the focus. What you get depends on the rule of the container it is in:
+
+| rule | a minimised child is |
+|---|---|
+| `share-h` | a narrow column, with its bar on end: the title reads from bottom to top |
+| `share-v` | a row as high as a bar |
+| `master-stack` | a row as high as a bar in a side column. The master is the first child that isn't minimised. A side column with only bars isn't laid out: they join the other one, or stand under the master |
+| `overlay` | hidden, with no bar |
+| `tabbed` | still a tab |
+| `accordion` | one of the folded strips, never the open child |
+| `run-h` | a narrow column, with its bar on end |
+| a rule of your own | a bar at the top of the slot the rule gave it |
+
+A floating window is *shaded*: only its title bar stays, where it was.
+
+A bar is as thick as `:bar-height`, the container's own param or the
+[style](configuration.md)'s. However many there are, they leave some room for each
+open child. With every child minimised the bars lie at the start of the space and
+the rest is empty.
+
+Three commands do it, none with a key by default (see [keys](keys.md#minimising)).
+With the pointer:
+
+| on | click | double-click | drag |
+|---|---|---|---|
+| the title of a tile | focuses it | minimises it | nothing |
+| the title of a floating window | focuses it | minimises it | moves it |
+| the bar or tab of a minimised window | opens and focuses it | the same | nothing |
+| the bar of a shaded window | opens and focuses it | the same | moves it, still shaded |
+| the bar or tab of a minimised container | opens it, and focuses the window in it you used last, of those not minimised | the same | nothing |
+
+After a click has opened something, clicks on bars do nothing for 220 ms, as another
+bar may have come under the pointer. That is also the longest time between the two
+clicks of a double-click. A floating window held by its bar moves once the pointer has
+gone more than 8 pixels.
+
+A client can ask to be minimised, with its own button for one. orrery minimises it in
+the context or pad that shows it, and ignores the request when none does. Moved to
+another context, a window is open there.
+
 ### Scrolling strips
 
 Under `run-h` each child of the root is a column, whether it holds one window
@@ -174,6 +218,28 @@ its children vertically by weight, as `share-v` does:
 
 (orrery:call-in-wm (lambda () (orrery:set-rule 'my-rule)))
 ```
+
+A rule needs to know nothing of [minimised children](#minimised-windows). It is
+called with all of them, places them like the others, and orrery then puts a bar at
+the top of the slot of each that is minimised, even one the rule had hidden. The rest
+of the slot stays empty.
+
+To use that space, declare the `:collapses` trait and place those children yourself:
+
+```lisp
+(setf (orrery:rule-traits 'my-rule)
+      (orrery:make-rule-traits :axis :vertical :collapses t))
+```
+
+| with `:collapses` | |
+|---|---|
+| telling them apart | `(orrery.model:minimised-p child)` |
+| the active child | never a minimised one, and `nil` when every child is minimised |
+| what to answer | still one placement per child, in order. For a minimised one, its bar's rectangle and the request that folds it: `(orrery:placement rect t (orrery.model:folded-request))`, or `(orrery.model:folded-request :vertical)` for a bar on end. Or `(orrery:placement rect nil)`, for no bar |
+| how thick a bar is | `:bar-height` in `params`, if the traits also have `:style-params 'orrery.model:bar-params`. Add `:bar-room`, the space a tile loses to its borders and gaps |
+
+Answer every minimised child in one of these ways. orrery changes nothing in the
+answer of a rule with the trait, so a plain placement would show the window.
 
 Edit the `defun`, evaluate it, then call `(orrery:refresh)` to lay out again
 with the new definition.

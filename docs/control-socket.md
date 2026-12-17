@@ -79,6 +79,25 @@ export ORRERY_SOCKET="$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.sock"
 systemctl --user import-environment ORRERY_SOCKET
 ```
 
+### Minimised windows
+
+`orrery minimise`, `orrery restore-last` and `orrery detach-minimised` do what the
+commands of those names do. Each window of the `windows` and `orphans` queries has
+`minimised`, the ids of the contexts where it is minimised, so a picker can list them
+and hand one to `focus-window`, which opens it. In `orrery tree` the line of a
+minimised window or container ends with `minimised`:
+
+```
+$ orrery tree
+context @sprry58  camera 0  floats 0
+master-stack
+   foot  "notes.txt"  @zeq54ms
+  *emacs  "orrery"  @am4tz2z
+   mpv  "film"  @gndzbmu  minimised
+```
+
+A window inside a minimised container has no mark of its own there.
+
 ## The protocol
 
 If you'd rather speak to the socket yourself: connect, send one JSON object on
@@ -142,19 +161,20 @@ printf '{"cmd":"subscribe"}\n' | socat -t 999999 - UNIX-CONNECT:"$ORRERY_SOCKET"
 is one JSON object. The snapshot is broken up here to fit the page:
 
 ```
-{"event":"snapshot","ts":"2026-12-15T16:41:07.312+11:00",
- "started":"2026-12-15T09:03:10.004+11:00","restored":true,
- "config_loaded":"2026-12-15T09:03:10.840+11:00",
- "contexts":[{"id":"c1Bn8r","name":"web","position":1,"role":"sequence"},
-             {"id":"c9Tz4m","name":null,"position":2,"role":"sequence"},
-             {"id":"p7Yq1s","name":null,"position":null,"role":"pinned"}],
- "windows":[{"id":"w3Kx8d","app_id":"foot","title":"~","contexts":["c1Bn8r"],"attributes":{}}],
- "current":{"id":"c1Bn8r","name":"web","position":1,"role":"sequence"},
- "focus":{"window":{"id":"w3Kx8d","app_id":"foot","title":"~","contexts":["c1Bn8r"],"attributes":{}},
-          "context":{"id":"c1Bn8r","name":"web","position":1,"role":"sequence"},
+{"event":"snapshot","ts":"2026-12-17T16:30:25.583+11:00",
+ "started":"2026-12-17T16:30:25.366+11:00","restored":false,
+ "config_loaded":"2026-12-17T16:30:25.369+11:00",
+ "contexts":[{"id":"sprry58","name":"web","position":1,"role":"sequence"},
+             {"id":"ds9gf9e","name":null,"position":2,"role":"sequence"},
+             {"id":"5rk7b3c","name":null,"position":null,"role":"pinned"}],
+ "windows":[{"id":"zeq54ms","app_id":"foot","title":"~","contexts":["sprry58"],"minimised":[],"attributes":{}}],
+ "current":{"id":"sprry58","name":"web","position":1,"role":"sequence"},
+ "focus":{"window":{"id":"zeq54ms","app_id":"foot","title":"~","contexts":["sprry58"],"minimised":[],"attributes":{}},
+          "context":{"id":"sprry58","name":"web","position":1,"role":"sequence"},
           "layer":false,"locked":false}}
-{"event":"window_title","ts":"2026-12-15T16:41:19.220+11:00","window":{"id":"w3Kx8d","app_id":"foot","title":"notes.txt","contexts":["c1Bn8r"],"attributes":{}}}
-{"event":"context_switched","ts":"2026-12-15T16:41:25.408+11:00","context":{"id":"c9Tz4m","name":null,"position":2,"role":"sequence"}}
+{"event":"window_title","ts":"2026-12-17T16:30:29.484+11:00","window":{"id":"zeq54ms","app_id":"foot","title":"notes.txt","contexts":["sprry58"],"minimised":[],"attributes":{}}}
+{"event":"window_minimised","ts":"2026-12-17T16:30:29.525+11:00","window":{"id":"zeq54ms","app_id":"foot","title":"notes.txt","contexts":["sprry58"],"minimised":["sprry58"],"attributes":{}},"context":{"id":"sprry58","name":"web","position":1,"role":"sequence"}}
+{"event":"focus","ts":"2026-12-17T16:30:29.525+11:00","window":null,"context":{"id":"sprry58","name":"web","position":1,"role":"sequence"},"layer":false,"locked":false}
 ```
 
 To print the name of the context you are in, each time you switch:
@@ -213,13 +233,18 @@ slightly different times for the same change.
 | `window_changed` | a window's app id or attributes change | `window` |
 | `window_attached` | a window that was already open enters a context | `window`, `context` |
 | `window_detached` | a window that stays open leaves a context | `window`, `context` |
+| `window_minimised` | a window becomes minimised in a context, itself or with a container it is in | `window`, `context` |
+| `window_restored` | it is no longer minimised there | `window`, `context` |
 | `layout_changed` | containers of a context are new, or changed in their rule, its parameters, their children, or the children's weights or column widths | `context`, `containers`: the new and changed ones |
 | `context_switched` | another context becomes current | `context` |
 | `focus` | the keyboard goes to another window, or any of these fields changes | `window`, `context`, `layer`, `locked` |
 | `stopping` | orrery, or its control socket, stops | none |
 
-A window that opens has no `window_attached`: its `contexts` say where it is. One that
-closes has no `window_detached`. A context that opens has no `layout_changed`. Use
+A window that opens has no `window_attached`: its `contexts` say where it is, and its
+`minimised` where it is minimised. One that closes has no `window_detached`. A
+minimised container sends an event for each window in it. A window that enters a
+context minimised has no `window_minimised`, and one that leaves a context where it was
+minimised has no `window_restored`. A context that opens has no `layout_changed`. Use
 the `tree` query for the containers of a new context, or of those in the snapshot.
 
 In the snapshot:
@@ -251,6 +276,7 @@ A **window**:
 | `id` | a string; kept in the same way |
 | `app_id`, `title` | null if the program gave none |
 | `contexts` | the ids of the contexts that hold it, in the order of the snapshot's `contexts`; an empty array if none does |
+| `minimised` | the ids of those of them where it is minimised, itself or with a container it is in; an empty array if there is none |
 | `attributes` | an object with the window's attributes, each a string or an array of strings |
 
 A **container**, in `layout_changed`, has its `id` and its `rule`, the name of its
@@ -272,9 +298,10 @@ A context or window that has closed is described as it last was.
 
 The events of one change come in this order: `config_loaded`, `context_opened`,
 `window_opened`, `context_renamed`, `contexts_reordered`, `window_title`,
-`window_changed`, `window_attached`, `window_detached`, `layout_changed`,
-`window_closed`, `context_closed`, `context_switched`, `focus`. So whatever `focus`
-names has been described by the time it arrives.
+`window_changed`, `window_attached`, `window_detached`, `window_minimised`,
+`window_restored`, `layout_changed`, `window_closed`, `context_closed`,
+`context_switched`, `focus`. So whatever `focus` names has been described by the
+time it arrives.
 
 orrery keeps one blank context at the end of the sequence. Using it opens the next
 one, and leaving a context blank closes it. These contexts are reported like any

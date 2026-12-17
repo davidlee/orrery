@@ -54,6 +54,25 @@ When a move enters a container, `orrery:*entry-policy*` decides where it
 lands: next to the most recently focused window there (`:after-recent`, the
 default) or at the end (`:last`).
 
+### Minimising
+
+These three have no key by default. See [layout](layout.md#minimised-windows) for what
+a minimised window looks like, and for what the pointer does.
+
+| command | does |
+|---|---|
+| `minimise` | shrink what is selected to its bar: the focused window, the container, or each item of a run. The root can't be minimised |
+| `restore-last` | open the minimised window of this context that you used last, and focus it; pressed again, the next one |
+| `detach-minimised` | take every minimised window out of this context, as `detach-window` does; no window closes |
+
+```lisp
+(orrery:bind "Super+n" 'orrery:minimise)
+(orrery:bind "Super+Shift+n" 'orrery:restore-last)
+```
+
+`focus-window` opens the window it focuses. Moving the focus by direction, by order or
+with the switcher passes minimised windows over.
+
 ### Modes
 
 | Super+ | mode | until |
@@ -96,7 +115,7 @@ Next and Prior are Page Down and Page Up. See [contexts](contexts.md).
 Without Super: the media and brightness keys, Print (`screenshot-area`) and
 Ctrl+Print (`screenshot`).
 
-Two commands have no key: `focus-last` and `exit-session`. The second ends
+`focus-last` and `exit-session` have no key either. The second ends
 the whole Wayland session, so if you bind it, put it somewhere you won't hit
 by accident.
 

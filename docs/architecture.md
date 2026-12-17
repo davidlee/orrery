@@ -123,6 +123,7 @@ new tree.
 | `model/direction.lisp` | directional moves through the tree |
 | `model/neighbour.lisp` | directional focus: the nearest visible window on a side |
 | `model/resize.lisp` | moving an edge, climbing to the ancestor that owns it |
+| `model/gesture.lisp` | what a press and a release on a bar mean: a click, a double-click, or nothing |
 | `model/drag.lisp` | a pointer drag as a value, and the resize edits it makes |
 | `model/focus-history.lisp` | per-seat most-recently-used lists |
 | `model/switch.lisp` | a pending window switch: a snapshot of the history and a position in it |
@@ -169,6 +170,7 @@ new tree.
 | **commands** (L5) | |
 | `commands/commands.lisp` | the commands, the default keymap and its modes |
 | `commands/tiers.lisp` | the commands that show and hide a tier, and `pin` and `unpin` |
+| `commands/minimise.lisp` | `minimise`, `restore-last` and `detach-minimised` |
 | `commands/pads.lisp` | pad definitions and the pad commands |
 | `commands/queries.lisp` | the socket's queries |
 | **elsewhere** | |

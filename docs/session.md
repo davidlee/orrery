@@ -73,7 +73,9 @@ The state file has a format number, and orrery reads only its own. A file of
 another format is reported and refused, and orrery starts fresh: your windows are
 there, but not their arrangement. Its next save writes the file in its own format.
 Format 6, which added whether a context's floating windows are shown, refuses a
-file of format 5, so the first start after that update is a fresh one.
+file of format 5, so the first start after that update is a fresh one. Format 7,
+which can hold a minimised window or container, refuses a file of format 6 in the same
+way. Minimised windows are minimised again after a restart.
 
 A bare `(orrery:start)` from a REPL, as in a nested development session,
 neither restores nor saves.
