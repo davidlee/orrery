@@ -173,3 +173,15 @@ IMP-108, a context setup carries its own `:title-bars` and both tables — name
 keyed and object keyed — collapse into the contexts' own state. That is the
 argument for promoting rather than keeping SL-026 as a style input, and it is
 the question still open.
+
+## The prototype broke the live session (2026-12-17)
+
+The prototype now lives in `~/.config/orrery/commands.lisp`. Its `plan-inputs`
+returned a fixed four values. SL-036 added a fifth, and from the first promotion
+with it every planning pass failed, after each restart too. The override now
+replaces the style and passes the other values through, so one more value does not
+break it. A change to the style's position, or to the arguments, still would.
+
+This is the cost of the missing extension point named above, and an argument for
+giving a plan's style a per-context form so that the override can be retired.
+IMP-179 proposes the check that would have caught it before the restart.

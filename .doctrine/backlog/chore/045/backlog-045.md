@@ -102,3 +102,10 @@ On a headless river in a clone, from format 6 to this code; the outputs are in S
 § Review passes, PHASE-08. One review of the script, by Opus: RV-239.
 Again with the code of `f7781c1e` after PHASE-10, from `f21667b4`, the build that runs
 now: the same notes, PHASE-11.
+
+## Done (2026-12-17)
+
+`main`, `stable` and the stable checkout are at `a9ef2046`. The live state file is of
+format 7, with its contexts and 20 windows. The session did not work at first, for
+another reason: the user's config redefined `plan-inputs` with the old number of
+values. That is fixed in the config; IMP-179 has the account and the missing check.
