@@ -3,7 +3,7 @@
 Drafted 2026-12-17 by an agent from `src/commands/` and `src/wm/`, for
 `IMP-093` (floating containers) and `IDE-024` (embeds, §2.7). **Today** is read
 from the code, not run. On 2026-12-17 the user accepted the recommendations
-below except R2 and R6. R2 was then settled another way, and R6 is open. The rule is taken as accepted with them,
+below except R2 and R6, then settled those two another way. The rule is taken as accepted with them,
 since R5 depends on it. The table's other rows follow from the rule and have not
 been ruled on one by one.
 Functions are cited by name, since `SL-036` is moving line numbers.
@@ -38,7 +38,7 @@ embed                 leaf in host  -> inner tree   home's cell, host's plan
 4. **A question about the picture reads the plan that shows the window.** For an
    embed that is the host's plan. For the other cases it is the cell's own.
 
-Rows below marked **R**n are ruled on, or still open, under "Rulings".
+Rows below marked **R**n are ruled on under "Rulings".
 
 ## The table
 
@@ -68,7 +68,7 @@ Grouped by the function the commands share, since that is where the change goes.
 | `detach-window`, `move-window`, `move-to-*-context`, `carry-to-*-context` | `detach-from-context`, `move-to-context`, `move-items-to-context` | act on its context | the same; a whole float arrives floating | **R5** |
 | `pin`, `send-to-pad` | `send-to-overlay` | move the focused window | move the selection, so a whole float makes a grouped pad | **R5** |
 | `attach-window`, `attach-to-*-context` | `attach-to-context` | attaches it | unchanged | unchanged |
-| `drag-under-pointer` | `site-drag`, `:swap` | moves the box | **R6** | swaps within one tree; refused across the boundary at first |
+| `drag-under-pointer` | `site-drag`, `:swap` | moves the box | swaps within the container; moves the box by its tab bar, or with the whole float selected (**R6**) | swaps within one tree; refused across the boundary at first |
 | `drag-resize` | `site-drag`, `:resize` | resizes the box | an inner edge resizes the children, an outer edge the box | as `grow`, by whose edge it is |
 
 **Not affected**, because they name a context, a tier or the session and not a
@@ -83,8 +83,7 @@ home that something embeds.
 
 ## Rulings
 
-Agreed by the user on 2026-12-17: R1 to R5 and R7. Open: R6, whose
-recommendation the user did not take.
+Agreed by the user on 2026-12-17: R1 to R7. None is open.
 
 - **R1. Does `group-*` between two floats make a floating container?** Today it
   does nothing. The other way to make one is to float a selected container.
@@ -110,9 +109,12 @@ recommendation the user did not take.
   *Agreed:* accept that for one window. With the leaf selected, detach
   removes the leaf alone, and close is refused, since it would close every
   window of a container that lives elsewhere.
-- **R6. Dragging a window of a floating container.** It moves the whole float,
-  or it swaps two windows inside.
-  *Open; not taken:* moves the whole float, and dragging its tab bar does too.
+- **R6. Dragging in a floating container.**
+  *Agreed:* dragging a window swaps it with the window it is dropped on, as
+  tiles do. Dragging the container's tab bar moves the whole float, and so does
+  dragging any window while the whole float is selected, which a container
+  without a tab bar needs. A drag starts only from a window today, so dragging
+  by the tab bar is new work and can follow the other two.
 - **R7. A floating container left with one window.** It becomes a plain float,
   as `normalise` would make it, or stays a container.
   *Agreed:* becomes a plain float and keeps the box. An embed's target is

@@ -9,6 +9,7 @@ whole context, by name; a window moved across the boundary is attached, not
 moved.** `RFC-003` §2.7 holds the current rulings, proposals and open questions,
 and governs wherever the text below differs: in particular the first rule under
 "Rules proposed", and cost 3's two-tree move. The rest is the 2026-12-08 record.
+What each command does in an embed is ruled in `rfc-003-command-targets.md`.
 
 Raised 2026-12-08 from the RFC-003 interrogation (its Outcome section).
 Agreed by the user as the shape for tiled composition when that work is taken

@@ -54,3 +54,14 @@ as a first-class common element here, not a special case.
 - DEC-182's consequence "Rings are decorations attached to their window and
   need no change" is stale since DEC-242 (a ring is screen chrome). The
   per-float stacking this item needs is where that shows (ISS-032).
+
+## Behaviour ruled, 2026-12-17 (user)
+
+`.doctrine/rfc/003/rfc-003-command-targets.md` says what every command does in a
+floating container, with seven rulings (R1 to R7). It answers "Where a new
+window lands" above (it follows the focus, R2), the unfloating of one window
+(R3), drags (R6) and a container left with one window (R7).
+
+Still to settle: where a container's box is stored, which may be easier with
+`IMP-094` done first; and how it looks (borders, tab bars, stacking, folding),
+which wants a prototype.
