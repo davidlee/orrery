@@ -1236,3 +1236,32 @@ top."
   (let ((wm (seated-wm '(((:base :f :g :h))) :tree '(share-h ()) :floats '(:f :g :h))))
     (start-switching (first (wm-seats wm)) (presented-cell wm))
     (is (equal '(:f :h :g) (stacked-names wm)))))
+
+;;; The first proposal (SL-036 PHASE-08): river starts a window once a size is
+;;; proposed for it.
+
+(test a-window-never-sent-a-size-is-sent-0-by-0-once
+  (let* ((wm (seated-wm '(((:base :a))) :tree '(share-h () :a (:minimised (share-v () :m :n)))
+                                        :floats '(:f) :pins '(:p) :pads '(:q :r)))
+         (orphan (first (adopted-windows :o)))
+         (new (make-window :new :new-node))
+         (closed (first (adopted-windows :z))))
+    (setf (orrery.wm::window-closed-p closed) t)
+    (apply #'register-windows wm (append (wm-windows wm) (list orphan new closed)))
+    (setf (tier-shown-p :pad wm) nil)
+    (mark-minimised wm :pad :r)
+    (setf (tier-shown-p :floats wm) nil
+          (tier-shown-p :pinned wm) nil)
+    (let ((sent (arranged wm)))
+      (is (same-set-p '(:m :n :f :p :q :r :o) (first-proposals sent))
+          "0 x 0 went to ~S" (first-proposals sent))
+      (is (= 7 (length (first-proposals sent))) "one was sent 0 x 0 twice"))
+    (is (equal '() (first-proposals (arranged wm))) "0 x 0 was sent again")
+    (is-true (window-proposed-p (called wm :a)) "a, sent its slot's size, is not marked")
+    (is-false (window-proposed-p new) "a window not adopted is marked")
+    ;; one that had its slot's size is sent nothing once it is minimised
+    (mark-minimised wm :base :a)
+    (is (equal '() (calls-named :propose-dimensions (arranged wm))))
+    ;; and one started hidden gets its slot's size when it is shown
+    (setf (tier-shown-p :floats wm) t)
+    (is (equal '(:f) (mapcar #'second (calls-named :propose-dimensions (arranged wm)))))))

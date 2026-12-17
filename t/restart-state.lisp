@@ -1637,10 +1637,25 @@ back as data, as the codec reads it, not scanned for its print."
                  (is (null pad) "~A came back as the current pad" description)
                  (is (and note (search id note)) "~A: the note is ~S" description note))))))
 
-(test the-restart-state-format-is-six
-  ;; a format 5 file is reported and discarded, so the first start after the
+(test the-restart-state-format-is-seven
+  ;; a format 6 file is reported and discarded, so the first start after the
   ;; change begins fresh: no migration code reads it
-  (is (= 6 +restart-state-format+))
+  (is (= 7 +restart-state-format+))
   (with-input-from-string (stream (encode-snapshot (snapshot-of)))
-    (is (= 6 (nth-value 0 (read-restart-header stream)))
-        "the header the encoder writes is not format 6")))
+    (is (= 7 (nth-value 0 (read-restart-header stream)))
+        "the header the encoder writes is not format 7")))
+
+(test a-mark-round-trips-on-a-window-a-float-and-a-container
+  (let* ((snapshot (snapshot-of
+                    :contexts '((:tree (share-h () (:minimised a) d
+                                                (:minimised (share-v () b c)))
+                                 :floating ((f 1 (:minimised :on :maximized :on)) g)))
+                    :windows '((f :box (0 0 1 1)) (g :box (0 0 1 1)))))
+         (context (first (saved-state-contexts (round-trip snapshot)))))
+    (multiple-value-bind (tree floating changed-p)
+        (rebuild-context context (snapshot-window-alist snapshot))
+      (is-false changed-p)
+      (is-tree '(share-h () (:minimised a) d (:minimised (share-v () b c))) tree)
+      (is (equal '((f :minimised :on :maximized :on) (g))
+                 (mapcar (lambda (entry) (cons (child-item entry) (child-marks entry)))
+                         floating))))))

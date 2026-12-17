@@ -184,6 +184,13 @@ fullscreen, in order."
   "The requests one ARRANGE of WM sends, oldest first."
   (requests-sent *render-requests* (lambda () (arrange wm))))
 
+(defun first-proposals (requests)
+  "The proxies of the windows REQUESTS propose 0 x 0 to, in order: the client
+chooses its size."
+  (loop for (window width height) in (mapcar #'rest (calls-named :propose-dimensions requests))
+        when (and (eql 0 width) (eql 0 height))
+          collect window))
+
 (defun manage-after-posting (wm &rest thunks)
   "Post each of THUNKS to WM's mailbox, in order, as commands from other threads
 arrive, then run one MANAGE of WM with *WM* bound, as the WM thread does; return

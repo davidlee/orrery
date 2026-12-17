@@ -368,7 +368,7 @@ mailbox and gate locks."))
    #:window-min-width #:window-min-height
    #:window-closed-p #:window-title #:window-app-id #:window-label
    #:window-fullscreen-requested-p #:window-maximize-requested-p
-   #:window-informed-zoom #:window-zoom-requested-p
+   #:window-informed-zoom #:window-proposed-p #:window-zoom-requested-p
    #:window-attributes #:write-window-attributes #:window-identifier
    ;; the float box edits a resize goes through, and the floor they keep
    #:resized-float-box #:stretched-float-box

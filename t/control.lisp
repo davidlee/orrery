@@ -1052,9 +1052,10 @@ last; a window held open, or in no context, has an empty array."
 (test a-window-item-of-a-minimised-container-is-minimised
   (let ((wm (named-tree-wm '(share-h () a (:minimised (share-v () b c))) 'a)))
     (apply #'register-windows wm (tree-windows (cell-tree (presented-cell wm))))
-    (is (equal '(0 1 1)
-               (mapcar (lambda (item) (length (item-field item "minimised")))
-                       (served-items wm "windows"))))))
+    (loop with here = (list (context-id (current-context wm)))
+          for item in (served-items wm "windows")
+          for expected in (list '() here here)
+          do (is (equal expected (array-list (item-field item "minimised")))))))
 
 (test the-windows-query-docstring-advertises-the-attributes-field
   ;; rejects: a field whose shape is only in a design document; COMMANDS

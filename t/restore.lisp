@@ -331,6 +331,10 @@ changes just it: an alist of the name and a function of (WM A B)."
            (lambda (wm a b)
              (declare (ignore a b))
              (switch-to-context wm (find-context wm "other"))))
+     (edit "whether a window is minimised"
+           (lambda (wm a b)
+             (declare (ignore b))
+             (mark-in-cell (presented-cell wm) a :minimised :on)))
      (edit "a window's box"
            (lambda (wm a b)
              (declare (ignore b))
@@ -3159,3 +3163,63 @@ snapshot holds."
               "the tile the base holds is not drawn")
           (is (null (tree-windows (cell-tree cell)))
               "the pinned cell still tiles it"))))))
+
+;;; Minimised windows (SL-036 PHASE-08)
+
+(defun minimised-group-state ()
+  "A saved state of the workspace cxa: a beside a minimised share-v of b, c and
+d, focused c, then b, then a."
+  (saved-state-named
+   (list (context-literal
+          :id "cxa" :ordinal 1
+          :tree (container-literal
+                 "ka2" (list "a" (list (container-literal
+                                        "kb2" '("b" "c" "d")
+                                        :rule '("ORRERY.MODEL" "SHARE-V"))
+                                       :marks '(:minimised :on))))))
+   '("a" "b" "c" "d")
+   :focus '(("cxa" . "c") ("cxa" . "b") ("cxa" . "a"))))
+
+(defun restored-form (wm windows)
+  "The tree of WM's current context as a literal, WINDOWS by their identifiers."
+  (named-by-identifier windows (tree-form (cell-tree (presented-cell wm)))))
+
+(test a-restored-container-keeps-its-mark-or-passes-it-to-its-last-child
+  (loop for (names expected)
+          in '((("a" "b" "c" "d")
+                (share-h () "river-a" (:minimised (share-v () "river-b" "river-c" "river-d"))))
+               (("a" "b" "c")
+                (share-h () "river-a" (:minimised (share-v () "river-b" "river-c"))))
+               (("a" "b") (share-h () "river-a" (:minimised "river-b"))))
+        do (multiple-value-bind (wm windows) (restored-wm (minimised-group-state) names)
+             (is (equal expected (restored-form wm windows))
+                 "with ~S: ~S" names (restored-form wm windows)))))
+
+(test a-saved-focus-on-a-minimised-window-falls-to-the-next-open-one
+  (multiple-value-bind (wm windows)
+      (restored-wm (minimised-group-state) '("a" "b" "c" "d"))
+    (is (equal '(("cxa" . "river-c") ("cxa" . "river-b") ("cxa" . "river-a"))
+               (focus-pairs wm))
+        "the stored history is not the saved one")
+    (is (eq (first windows) (primary-focus wm)) "the keyboard is not on the open window")
+    (edit-marks (presented-cell wm)
+                (child-item (second (container-children (cell-tree (presented-cell wm)))))
+                (lambda (marks) (with-mark marks :minimised nil)))
+    (is (eq (third windows) (primary-focus wm)) "the history lost the minimised windows")))
+
+(test a-matched-window-is-sent-no-first-proposal
+  ;; p came back to the hidden pad; q's saved entry is gone, so the window q
+  ;; opened while no orrery ran, and is put in the same pad
+  (with-restore (wm (a p q) calls)
+      (pad-state :pad (pad-literal :id "cxt" :shown nil :keyboard nil) :floats '("p"))
+    (settled wm)
+    (let ((pad (context-cell (find-context wm "term"))))
+      (setf (floating-box pad q) (rect 1/4 1/4 1/2 1/2)
+            (orrery.wm::window-new-p q) nil)
+      (add-floating pad (child q))
+      (is (equal (list p q) (cell-windows pad)) "fixture: p and q are not in the pad")
+      (is-false (shown-pad wm) "fixture: the pad is shown")
+      (is (equal (list (window-proxy q))
+                 (first-proposals (arranged wm)))
+          "the first proposals are not q's alone")
+      (is (equal '() (first-proposals (arranged wm)))))))

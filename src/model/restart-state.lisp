@@ -8,9 +8,9 @@
 
 ;;; Bounds and the format number
 
-(defconstant +restart-state-format+ 6
-  "The format number a restart-state header carries: 6 since every context says
-whether its floats are shown. Every change to the saved shapes bumps it.")
+(defconstant +restart-state-format+ 7
+  "The format number a restart-state header carries: 7 since a child's marks may
+say that it is minimised. Every change to the saved shapes bumps it.")
 
 (defconstant +restart-state-max-bytes+ (* 16 1024 1024)
   "The most bytes of text a restart-state file may hold: 16 MiB.")

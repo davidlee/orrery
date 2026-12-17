@@ -457,7 +457,15 @@ window's fact says where it is minimised."
                                     (with-floating snapshot id 'f :present nil))
                                   '("ctxa" "ctxb" "ctxd") :initial-value shaded)
                           'f)
-                         '(:window-closed "wf" ("ctxb"))))
+                         '(:window-closed "wf" ("ctxb")))
+                   (list "is in a context that closes" base
+                         (without-event-context base "k3m9q2x")
+                         '(:window-detached "wp" () "k3m9q2x")
+                         '(:context-closed nil nil "k3m9q2x"))
+                   (list "is in a context that opens"
+                         (without-event-context base "k3m9q2x") base
+                         '(:context-opened nil nil "k3m9q2x")
+                         '(:window-attached "wp" ("k3m9q2x") "k3m9q2x")))
         do (is (equal expected (suppression-told old new))
                "a window that ~A: ~S" what (suppression-told old new))))))
 

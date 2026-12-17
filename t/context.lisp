@@ -272,7 +272,8 @@ for REQUESTS-SENT."
            (wm (make-test-wm :tree (list 'share-h nil shared outgoing-only)
                              :area '(0 0 100 50)
                              :contexts (list (list :tree (list 'share-h nil shared incoming-only))))))
-      (setf (wm-windows wm) (list shared outgoing-only incoming-only))
+      (setf (wm-windows wm) (list shared outgoing-only incoming-only)
+            (window-proposed-p incoming-only) t)     ; as when it arrived
       (flet ((arranged-and-rendered ()
                (requests-sent *render-requests* (lambda () (arrange wm) (render wm)))))
         (is (equal '((:propose-dimensions :shared 50 50) (:propose-dimensions :outgoing 50 50)
@@ -684,6 +685,7 @@ would report. Return the proposals and focus requests the manage sent, in order.
                                  :contexts (list (list :tree (list 'share-v nil b-only shared)
                                                        :focus (list b-only shared))))))
           (apply #'register-windows wm windows)
+          (setf (window-proposed-p b-only) t)     ; as when it arrived
           (is (equal '((:propose-dimensions :shared 50 50)
                        (:propose-dimensions :a-only 50 50)
                        (:focus :seat :a-only))

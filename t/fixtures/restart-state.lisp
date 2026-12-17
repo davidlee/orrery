@@ -603,6 +603,10 @@ focus, as (description snapshot)."
 keeps, changed one at a time."
   (append (context-scalar-changes base)
           (tree-and-floating-changes base)
+          (let ((context (first (snapshot-contexts base))))
+            (list (list "a minimised mark alone"
+                        (with-minimised base (live-context-id context)
+                          (first (tree-windows (live-context-tree context)))))))
           (window-fact-changes base)
           (window-set-changes base)
           (context-set-changes base)

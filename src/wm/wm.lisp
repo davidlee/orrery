@@ -20,6 +20,8 @@
   (fullscreen-requested-p nil)     ; the client asked to be fullscreen
   (maximize-requested-p nil)       ; the client asked to be maximised
   (informed-zoom nil)              ; what orrery last told the client
+  (proposed-p nil)                 ; a size was proposed: river starts a window
+                                   ; at its first
   (attributes nil)                 ; a sorted alist of key string to a string
                                    ; or strings of them, or nil
   (floating-box nil)               ; a rect of fractions, or nil until it
@@ -669,7 +671,9 @@ before PLAN-INPUTS reads any WM state; a caller passing CELL is already on it."
   "Replan each shown cell in WM's area, showing the zoom its active window's
 marks and client requests resolve to for the windows its tiers own; then, for
 each tier of the display, propose each of its plan's windows' size and tell its
-client of the zoom it is now in, when that changed, recording it once sent.
+client of the zoom it is now in, when that changed, recording it once sent. Last,
+propose 0 x 0 to each adopted window never sent a size, as one minimised or
+hidden since it arrived: river neither starts nor closes a window before.
 Every shown cell is replanned, an empty one too, so no stale plan is drawn."
   (let ((output (laid-out-output wm)))
     (dolist (cell (shown-cells wm))
@@ -683,7 +687,10 @@ Every shown cell is replanned, an empty one too, so no stale plan is drawn."
                                              (and output (output-proxy output))))
         (loop for (window) in (plan-windows plan)
               do (setf (window-informed-zoom window)
-                       (plan-zoom-of plan window)))))))
+                       (plan-zoom-of plan window))))))
+  (dolist (window (wm-windows wm))
+    (when (and (not (window-proposed-p window)) (attachable-p wm window))
+      (propose-size window 0 0))))
 
 ;;; Appliers: the river requests a plan's operations stand for.
 
@@ -698,6 +705,12 @@ set_content_clip_box (*CONTENT-CLIP-SINCE*), and so are the windows river made
 with it."
   (version-at-least-p (wm-manager wm) *content-clip-since*))
 
+(defun propose-size (window width height)
+  "Propose WIDTH x HEIGHT to WINDOW, and record that a size was sent. 0 x 0 lets
+the client choose its own."
+  (river-window-v1-propose-dimensions (window-proxy window) width height)
+  (setf (window-proposed-p window) t))
+
 (defun send-operations (wm operations)
   "Send the river request for each of OPERATIONS, a plan's operations."
   (dolist (operation operations)
@@ -709,7 +722,7 @@ a river too old to offer set_content_clip_box: the client draws unclipped, as it
 did before render clipped it."
   (destructuring-bind (kind window &rest arguments) operation
     (ecase kind
-      (:propose (apply #'river-window-v1-propose-dimensions (window-proxy window) arguments))
+      (:propose (apply #'propose-size window arguments))
       (:show (river-window-v1-show (window-proxy window)))
       (:hide (river-window-v1-hide (window-proxy window)))
       (:position (apply #'river-node-v1-set-position (window-node window) arguments))

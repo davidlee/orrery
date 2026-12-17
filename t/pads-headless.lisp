@@ -131,3 +131,28 @@ read on the WM thread, or NIL."
                       "the WM manages ~D windows of the pad" (windows-with-app-id app-id))
                   (is-true (wait-for (lambda () (pad-drawn-p pad window)))
                            "the shown pad's window is not drawn"))))))))))
+
+(test a-window-in-a-hidden-pad-starts-and-closes
+  ;; ISS-048: river starts a client once a size is proposed for it, and only
+  ;; river can show that 0 x 0 does. The pad is hidden before its window arrives.
+  (with-saved-values (*pads*)
+    (setf *pads* '())
+    (with-session (nil (test-style))
+      (load-init-file (merge-pathnames "orrery/init.lisp" *pads-config-home*))
+      (let ((pad "scratch")
+            (app-id "orrery-test-pad"))
+        (in-wm (toggle-show-pad pad) (toggle-show-pad pad))
+        (flet ((hidden-p () (null (in-wm (shown-pad)))))
+          (is-true (hidden-p) "fixture: the pad is shown")
+          (let ((window (wait-for (lambda () (pad-window pad app-id)))))
+            (is (not (null window)) "the pad's window never arrived")
+            (when window
+              (is-true (wait-for (lambda () (in-wm (and (plusp (window-width window))
+                                                        (plusp (window-height window))))))
+                       "the window reported no dimensions")
+              (is-true (hidden-p) "the pad was shown meanwhile")
+              (is (eq window (pad-window pad app-id)) "the window left the pad")
+              (in-wm (request-close window))
+              (is-true (wait-for (lambda () (in-wm (not (member window (wm-windows *wm*))))))
+                       "the window did not close")
+              (is-true (hidden-p) "the pad was shown to close it"))))))))
