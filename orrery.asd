@@ -198,6 +198,7 @@
                (:file "restart-state")
                (:file "events")
                (:file "restore")
+               (:file "float-boxes")
                (:file "control")
                (:file "subscribers")
                (:file "saver")

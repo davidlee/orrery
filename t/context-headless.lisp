@@ -89,9 +89,8 @@ Leaves the last context current."
 ;;; Floats and pins in a box centred on the output.
 
 (defun centre-box (window)
-  "On the WM thread: give WINDOW *FLOAT-BOX*, a box centred on the output, to
-float in."
-  (setf (floating-box (presented-cell) window) (apply #'rect *float-box*)))
+  "On the WM thread: have WINDOW float next in *FLOAT-BOX*, centred on the output."
+  (orrery.wm::remember-box window (apply #'rect *float-box*)))
 
 (defun float-centred (window)
   "On the WM thread: float WINDOW in the current context, centred."
@@ -337,8 +336,7 @@ each a boolean but the context."
                (proxy (in-wm (window-proxy a)))
                (node (in-wm (orrery.wm::window-node a)))
                (start (length (observed-requests))))
-          (in-wm-settled (setf (floating-box (presented-cell) a) (rect -1/4 1/4 1/2 1/2))
-                         (float-window (presented-cell) a))
+          (in-wm-settled (float-window (presented-cell) a (rect -1/4 1/4 1/2 1/2)))
           (await-plan-sizes)
           (destructuring-bind (x y width height) (shown-rect a)
             (declare (ignore height))

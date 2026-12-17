@@ -26,23 +26,15 @@
                                    ; at its first
   (attributes nil)                 ; a sorted alist of key string to a string
                                    ; or strings of them, or nil
-  (floating-box nil)               ; a rect of fractions, or nil until it
-                                   ; first floats
+  (remembered-box nil)             ; the box of its last float that went, a
+                                   ; rect of fractions, or nil before one has
   (identifier nil))                ; river's id for the window, sent once and
                                    ; kept across a restart (design § The
                                    ; identifier)
 
-(defun floating-box (cell window)
-  "WINDOW's floating box, a rect of fractions, or NIL until it first floats.
-CELL is ignored: a box belongs to the window, not to the cell."
-  (declare (ignore cell))
-  (window-floating-box window))
-
-(defun (setf floating-box) (box cell window)
-  "Set WINDOW's floating box to BOX; return BOX. CELL is ignored: a box belongs
-to the window, not to the cell."
-  (declare (ignore cell))
-  (setf (window-floating-box window) box))
+(defun remember-box (window box)
+  "Have WINDOW, whose float in BOX just went, start its next float there."
+  (setf (window-remembered-box window) box))
 
 (setf (documentation 'window-id 'function)
       "The id WINDOW was given when river announced it: a name ORRERY minted,

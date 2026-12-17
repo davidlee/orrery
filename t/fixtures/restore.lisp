@@ -34,8 +34,8 @@ either in a list with SAVED-CHILD-LITERAL's options, (ITEM :WIDTH 1/3)."
                          options))))
 
 (defun entries-named (&rest names)
-  "Saved floating entries, one per window name at weight 1 without marks."
-  (mapcar (lambda (name) (list 1 '() (identifier-named name))) names))
+  "Saved floating entries, one per window name (see FLOATING-LITERAL)."
+  (mapcar (lambda (name) (floating-literal (identifier-named name))) names))
 
 (defun container-literal (id items &key (rule '("ORRERY.MODEL" "SHARE-H")) params)
   "A saved container ID of RULE, a saved rule, holding ITEMS (see
@@ -184,6 +184,16 @@ with WITH-MANAGE-CONFIG."
     (multiple-value-bind (wm windows)
         (restoring-wm saved names)
       (values wm windows (nth-value 1 (settled wm))))))
+
+(defun restarted (wm)
+  "A WM restored from the file WM's snapshot makes, with the windows that
+snapshot holds."
+  (let ((saved (round-trip (state-snapshot wm)))
+        (prefix (length (identifier-named ""))))
+    (values (restored-wm saved
+                         (mapcar (lambda (facts)
+                                   (subseq (window-facts-identifier facts) prefix))
+                                 (saved-state-windows saved))))))
 
 ;;; A file whose pinned context holds a tile
 

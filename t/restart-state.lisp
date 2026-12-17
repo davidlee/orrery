@@ -49,11 +49,15 @@ OVERRIDES: only the window checks can fail it."
                                  (list :identifier "0f9e8d7c6b5a" :id "t4v8c2m"))))))
 
 (defun floating-window-literal (&rest overrides)
-  "A window that may float: it has a box."
+  "A second window, for a floating entry to name."
   (apply #'window-literal
-         (append overrides
-                 (list :identifier "deadbeef0001" :id "t4v8c2m"
-                       :box '(1/4 1/4 1/2 1/2)))))
+         (append overrides (list :identifier "deadbeef0001" :id "t4v8c2m"))))
+
+(defun with-floating-entries (&rest entries)
+  "A body whose only context floats ENTRIES, of the window FLOATING-WINDOW-LITERAL
+describes: only the checks on a floating list can fail it."
+  (body-literal :contexts (list (context-literal :floating entries))
+                :windows (list (window-literal) (floating-window-literal))))
 
 (defun empty-tree-literal (id)
   "A saved container with ID, the default rule and no children."
@@ -249,7 +253,7 @@ OVERRIDES: only the window checks can fail it."
                             (3 () nil (:container "223" ("ORRERY.MODEL" "SHARE-V") ()
                                    ((1 () nil "b") (1/2 () nil "c"))))
                             (1 () nil "d")))
-                   :floating '((1 (:fullscreen :off) "f")))
+                   :floating (list (floating-literal "f" :marks '(:fullscreen :off))))
                   (context-literal
                    :id "ctxb" :ordinal 2 :visited nil :floats-shown nil
                    :tree '(:container "224" ("ORRERY.MODEL" "OVERLAY")
@@ -284,7 +288,7 @@ OVERRIDES: only the window checks can fail it."
 (test a-child-width-round-trips
   ;; explicit and implicit widths on window and container children, at the root
   ;; and nested, one width above 2 and weights other than 1 beside some; a
-  ;; floating window keeps three parts and restores with no width
+  ;; floating window is saved without one and restores with none
   (let ((*rules* '(master-stack share-h share-v overlay tabbed run-h))
         (snapshot
           (snapshot-of
@@ -298,8 +302,7 @@ OVERRIDES: only the window checks can fail it."
                                 2)
                                ((share-v () (f 1 5/2) ((share-h () g) 1/3))
                                 1 5/2))
-                          :floating ((z 3/2 (:fullscreen :off)))))
-           :windows '((z :box (1/4 1/4 1/2 1/2))))))
+                          :floating ((z 3/2 (:fullscreen :off))))))))
     (multiple-value-bind (saved notes) (round-trip snapshot)
       (is (null notes) "notes: ~S" notes)
       (is (equal
@@ -327,7 +330,7 @@ OVERRIDES: only the window checks can fail it."
             "the rebuilt tree differs from the original")
         (is-false changed-p "the rebuild reports a change")
         (is (null rebuild-notes) "rebuild notes: ~S" rebuild-notes)
-        (is (equal '((3/2 (:fullscreen :off) "z"))
+        (is (equal (list (floating-literal "z" :weight 3/2 :marks '(:fullscreen :off)))
                    (saved-context-floating
                     (first (saved-state-contexts saved)))))
         (is (null (child-width (first floating)))
@@ -387,7 +390,7 @@ OVERRIDES: only the window checks can fail it."
                  :id "ctxa"
                  :tree '(:container "222" ("ORRERY.MODEL" "SHARE-H") ()
                          ((1 () nil "a") (1 () nil :gone)))
-                 :floating '((1 () "f"))))
+                 :floating (list (floating-literal "f"))))
           :windows (list (window-literal :identifier "a" :id "wa")
                          (window-literal :identifier "f" :id "wf"
                                          :box '(1/4 1/4 1/2 1/2)))
@@ -543,7 +546,8 @@ decode fails the calling test."
   ;; the positive twin of the membership and uniqueness checks below
   (let ((body (body-literal
                :contexts (list (context-literal
-                                :floating '((1 (:fullscreen :off) "deadbeef0001")))
+                                :floating (list (floating-literal "deadbeef0001"
+                                                                  :marks '(:fullscreen :off))))
                                (other-context))
                :windows (list (window-literal) (floating-window-literal)))))
     (is (equal body (saved-state-form (decode-body body))))))
@@ -766,13 +770,11 @@ decode fails the calling test."
                        :tree (saved-tree-literal
                               :children (list (saved-child-literal "a1b2c3d4e5f6")
                                               (saved-child-literal "deadbeef0001")))
-                       :floating '((1 () "deadbeef0001"))))
+                       :floating (list (floating-literal "deadbeef0001"))))
       :windows (list (window-literal) (floating-window-literal))))
     ("an identifier twice in the floating list"
-     (body-literal
-      :contexts (list (context-literal
-                       :floating '((1 () "deadbeef0001") (2 () "deadbeef0001"))))
-      :windows (list (window-literal) (floating-window-literal))))
+     (with-floating-entries (floating-literal "deadbeef0001")
+                            (floating-literal "deadbeef0001" :weight 2)))
     ("a nested tree identifier with no facts"
      (in-context :tree (saved-tree-literal
                         :children (list (saved-child-literal
@@ -784,27 +786,21 @@ decode fails the calling test."
      (in-context :tree (saved-tree-literal
                         :children (list (saved-child-literal "ffffffffffff")))))
     ("a floating identifier with no facts"
-     (in-context :floating '((1 () "ffffffffffff"))))
-    ("a floating identifier whose facts have no box"
-     (body-literal
-      :contexts (list (context-literal :floating '((1 () "deadbeef0001"))))
-      :windows (list (window-literal) (floating-window-literal :box nil))))
+     (in-context :floating (list (floating-literal "ffffffffffff"))))
+    ("a floating entry with no box"
+     (with-floating-entries (floating-literal "deadbeef0001" :box nil)))
+    ("a floating entry whose box has no width"
+     (with-floating-entries (floating-literal "deadbeef0001" :box '(1/4 1/4 0 1/2))))
     ("a floating entry that is :gone"
-     (in-context :floating '((1 () :gone))))
-    ("a floating entry that is not three parts"
-     (in-context :floating '((1 "a1b2c3d4e5f6"))))
-    ("a floating entry of four parts, as a tree child has"
-     (body-literal
-      :contexts (list (context-literal :floating '((1 () 1/3 "deadbeef0001"))))
-      :windows (list (window-literal) (floating-window-literal))))
+     (in-context :floating (list (floating-literal :gone))))
+    ("a floating entry of three parts, as format 7 wrote it"
+     (with-floating-entries '(1 () "deadbeef0001")))
+    ("a floating entry with a width, as a tree child has"
+     (with-floating-entries '(1 () 1/3 "deadbeef0001")))
     ("a floating weight that is zero"
-     (body-literal
-      :contexts (list (context-literal :floating '((0 () "deadbeef0001"))))
-      :windows (list (window-literal) (floating-window-literal))))
+     (with-floating-entries (floating-literal "deadbeef0001" :weight 0)))
     ("a floating entry with bad marks"
-     (body-literal
-      :contexts (list (context-literal :floating '((1 (:maximized) "deadbeef0001"))))
-      :windows (list (window-literal) (floating-window-literal))))))
+     (with-floating-entries (floating-literal "deadbeef0001" :marks '(:maximized))))))
 
 (test each-window-check-is-made
   (are-problems
@@ -1120,15 +1116,18 @@ text names ran, even with *READ-EVAL* true outside the codec."
 (test a-floating-entry-with-no-window-is-dropped-and-the-rest-stands
   (let ((resolve-window (window-resolver '(("f" . f) ("g" . g)))))
     (multiple-value-bind (children changed-p)
-        (floating-from-saved '((1 () "f") (2 () "unknown") (3/2 (:maximized :on) "g"))
+        (floating-from-saved (list (floating-literal "f")
+                                   (floating-literal "unknown" :weight 2)
+                                   (floating-literal "g" :weight 3/2 :marks '(:maximized :on)
+                                                         :box '(0 0 1 1)))
                              resolve-window)
-      (is (equal '((f 1 ()) (g 3/2 (:maximized :on)))
+      (is (equal `((f 1 () ,*float-box*) (g 3/2 (:maximized :on) (0 0 1 1)))
                  (loop for child in children
                        collect (list (child-item child) (child-weight child)
-                                     (child-marks child)))))
+                                     (child-marks child) (rect-form (child-box child))))))
       (is-true changed-p))
     (multiple-value-bind (children changed-p)
-        (floating-from-saved '((1 () "f")) resolve-window)
+        (floating-from-saved (list (floating-literal "f")) resolve-window)
       (is (equal '(f) (mapcar #'child-item children)))
       (is-false changed-p "nothing was dropped"))))
 
@@ -1637,20 +1636,19 @@ back as data, as the codec reads it, not scanned for its print."
                  (is (null pad) "~A came back as the current pad" description)
                  (is (and note (search id note)) "~A: the note is ~S" description note))))))
 
-(test the-restart-state-format-is-seven
-  ;; a format 6 file is reported and discarded, so the first start after the
+(test the-restart-state-format-is-eight
+  ;; a format 7 file is reported and discarded, so the first start after the
   ;; change begins fresh: no migration code reads it
-  (is (= 7 +restart-state-format+))
+  (is (= 8 +restart-state-format+))
   (with-input-from-string (stream (encode-snapshot (snapshot-of)))
-    (is (= 7 (nth-value 0 (read-restart-header stream)))
-        "the header the encoder writes is not format 7")))
+    (is (= 8 (nth-value 0 (read-restart-header stream)))
+        "the header the encoder writes is not format 8")))
 
 (test a-mark-round-trips-on-a-window-a-float-and-a-container
   (let* ((snapshot (snapshot-of
                     :contexts '((:tree (share-h () (:minimised a) d
                                                 (:minimised (share-v () b c)))
-                                 :floating ((f 1 (:minimised :on :maximized :on)) g)))
-                    :windows '((f :box (0 0 1 1)) (g :box (0 0 1 1)))))
+                                 :floating ((f 1 (:minimised :on :maximized :on)) g)))))
          (context (first (saved-state-contexts (round-trip snapshot)))))
     (multiple-value-bind (tree floating changed-p)
         (rebuild-context context (snapshot-window-alist snapshot))

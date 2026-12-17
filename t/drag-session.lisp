@@ -1515,10 +1515,7 @@ third, the tile being (250 150 500 300)."
           (is (null (calls-named :op-end sent))))))))
 
 (test write-float-box-writes-a-pin-through-the-cell-it-is-given
-  ;; EX-4: a float box belongs to the window, not to the cell (src/wm/wm.lisp
-  ;; FLOATING-BOX), and the plan inputs' area and style are the WM's and the
-  ;; style variable's, so giving WRITE-FLOAT-BOX the pinned cell is observable in
-  ;; what it writes: the pin's box, and no tile of either cell.
+  ;; EX-4: what it writes is the pin's box, and no tile of either cell.
   (with-drag-session
     (let* ((wm (pinned-grab-wm))
            (base (presented-cell wm))
@@ -1534,7 +1531,7 @@ third, the tile being (250 150 500 300)."
            (rect 1/5 1/4 1/2 1/2))))
       (manage-after-posting wm)
       (is (equalp (rect 1/5 1/4 1/2 1/2) (floating-box pinned pin))
-          "the pinned cell's write did not reach the window's box")
+          "the pinned cell's write did not reach the pin's box")
       (is (equal '(200 150 500 300) (window-form (cell-plan pinned) pin))
           "the pinned plan did not follow the written box")
       (is (equal a-before (window-form (cell-plan base) (window-in wm 'a)))
@@ -1886,7 +1883,7 @@ gives a the keyboard."
   (lambda ()
     (let ((cell (context-cell (second (context-sequence wm))))
           (f (called wm 'f)))
-      (add-floating cell (child f))
+      (add-floats cell (floats-in-box f))
       (minimise-item wm cell f))))
 
 (test a-mark-that-does-not-change-the-floats-shade-leaves-the-hold-a-click
@@ -1910,8 +1907,7 @@ gives a the keyboard."
   (lambda ()
     (let ((pins (context-cell (pinned-context wm)))
           (f (called wm 'f)))
-      (setf (floating-box pins f) (floating-box (presented-cell wm) f))
-      (add-floating pins (child f)))))
+      (add-floating pins (child f 1 '() nil (floating-box (presented-cell wm) f))))))
 
 (test a-release-after-a-higher-tier-took-the-float-does-nothing
   (check-lost-holds nil (list #'covering)))

@@ -26,6 +26,11 @@ An override of a key DEFAULTS lacks is an error: a typo must not pass silently."
 container: by default at weight 1 without marks or width."
   (list weight marks width item))
 
+(defun floating-literal (identifier &key (weight 1) marks (box *float-box*))
+  "The saved form of a floating entry of the window IDENTIFIER: by default at weight
+1 without marks, in *FLOAT-BOX*."
+  (list weight marks box identifier))
+
 (defun context-literal (&rest overrides)
   "A valid context of the file's body: one master-stack container holding one
 window, no floating entries, of role :SEQUENCE."
@@ -215,7 +220,7 @@ windows come sorted by identifier, since the design fixes no order for them."
   "The live-context of the context LITERAL, a plist (:tree :floating :name
 :policy :visited-p :floats-shown-p :id :role :ordinal), at POSITION. :tree is a
 tree-of form, or a container; its containers get ids from MINT. :floating is a
-list of (window [weight [marks]]). :role is :SEQUENCE unless the literal says
+list of (window [weight [marks [box]]]), in *FLOAT-BOX* by default. :role is :SEQUENCE unless the literal says
 otherwise, and :ordinal overrides POSITION, as an overlay's saved state says 0.
 The id defaults to ctxa for the first context, ctxb for the second and so on: a
 valid minted id, which c1 would not be. :floats-shown-p defaults to T."
@@ -229,9 +234,9 @@ valid minted id, which c1 would not be. :floats-shown-p defaults to T."
      :visited-p visited-p :floats-shown-p floats-shown-p
      :tree (if (container-p tree) (stamp-ids tree mint) (stamped tree mint))
      :floating (loop for entry in floating
-                     collect (destructuring-bind (window &optional (weight 1) marks)
+                     collect (destructuring-bind (window &optional (weight 1) marks (box *float-box*))
                                  (alexandria:ensure-list entry)
-                               (child window weight marks))))))
+                               (child window weight marks nil (apply #'rect box)))))))
 
 (defun snapshot-of (&key (contexts (list ())) windows without-facts focus pad
                        keyboard run)

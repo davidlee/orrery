@@ -1948,7 +1948,6 @@ policy POLICY."
         (run-command wm #'toggle-floating)
         (is (equal (list f) (tree-windows (cell-tree cell))))
         (is (null (floating-form cell)))
-        (is (equalp (apply #'rect *float-box*) (floating-box cell f)) "the box stays")
         (is (eq f (primary-focus wm)))))))
 
 (defun no-room-style ()
@@ -1967,7 +1966,7 @@ a hint on it and the seat's selection survive."
     (run-command wm #'toggle-floating)
     (is (eq tree (cell-tree cell)) "the tree changed")
     (is (null (floating-form cell)) "the window floats")
-    (is (null (floating-box cell window)) "the window was given a box")
+    (is (null (orrery.wm::window-remembered-box window)) "the window was given a box")
     (is (eq window (primary-focus wm)))
     (is (equal (list window :bottom) (hint-data (cell-hint cell))) "the hint was cleared")
     (is (eq selection (seat-selection seat)) "the selection was cleared")))
@@ -2073,9 +2072,7 @@ so no presented cell shows it."
 
 (test edit-float-box-on-a-window-another-context-holds-writes-nothing
   ;; EDIT-FLOAT-BOX writes the box of the cell that shows WINDOW, and the cell
-  ;; that does is not the presented one. A cell holds no box (WM.LISP: a box
-  ;; belongs to the window), so writing through the presented cell would write
-  ;; f's own box with the wrong area and style, silently. Nothing may be written
+  ;; that does is not the presented one. Nothing may be written
   ;; anywhere: design sec-04, "Resolve once, stop on NIL".
   (multiple-value-bind (wm f) (float-elsewhere-wm)
     (let* ((presented (presented-cell wm))
@@ -3965,7 +3962,8 @@ minimised container, and the float f minimised in the hidden layer; a has the fo
     (is (equal '(share-h () :a (share-v () (:minimised :c) (:minimised (tabbed () :d :e))))
                (proxy-form wm)))
     (is (equal '(:b :f) (mapcar #'window-proxy (floating-windows (cell-floating cell)))))
-    (is (notany (lambda (name) (floating-box cell (called wm name))) '(:c :d :e))
+    (is (notany (lambda (name) (orrery.wm::window-remembered-box (called wm name)))
+                '(:c :d :e))
         "a window left in the tiles was given a box")
     (is-false (run-command wm #'toggle-floating-in-context wm (wm-seat wm)
                            (list (called wm :c)) (current-context wm))

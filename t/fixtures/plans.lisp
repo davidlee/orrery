@@ -5,9 +5,10 @@
 (defun boxed-floating-input (specs)
   "The floating input of SPECS, (WINDOW BOX [MARKS]) each as MAKE-TEST-WM's
 :FLOATING takes them, BOX a list of fractions (x y width height):
-\((child . box-rect) ...), each child at weight 1 carrying its marks."
+\((child . box-rect) ...), each child at weight 1 carrying its marks and its box."
   (loop for (window box marks) in specs
-        collect (cons (child window 1 marks) (apply #'rect box))))
+        for box-rect = (apply #'rect box)
+        collect (cons (child window 1 marks nil box-rect) box-rect)))
 
 (defun floating-input-windows (floating)
   "The windows of FLOATING, a floating input ((child . box) ...), in its order:

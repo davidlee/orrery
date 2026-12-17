@@ -330,8 +330,8 @@ in the directory RUNTIME."
                   (with-virtual-pointer (display)
                     (is (equal pin (clicked-after
                                     (lambda ()
-                                      (setf (floating-box (presented-cell) second)
-                                            (apply #'rect *float-box*))
+                                      (orrery.wm::remember-box second
+                                                               (apply #'rect *float-box*))
                                       (pin))))
                         "the pin is not on screen")
                     (is (equal tile (clicked-after #'toggle-show-pinned)) "not hidden")

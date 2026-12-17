@@ -537,9 +537,7 @@ fewer. Nothing when no master-stack is at or above the selection."
 (defun edit-float-box (window edit)
   "Set WINDOW's float box in the cell that shows it to (EDIT BOX AREA STYLE), BOX
 being the box the edit starts from: what a command that resizes or moves a float
-writes through. Nothing when no shown cell holds WINDOW: the box belongs to
-the window, so a cell that does not hold it would write the box with another
-cell's area and style."
+writes through. Nothing when no shown cell holds WINDOW."
   (when-let ((cell (showing-cell window)))
     (write-float-box *wm* cell window (floating-box cell window) edit)))
 

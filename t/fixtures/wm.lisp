@@ -88,20 +88,18 @@ a window or a list (WINDOW . MARKS), floating in *FLOAT-BOX*."
           entries))
 
 (defun boxed-window (name &optional (box (apply #'rect *float-box*)))
-  "An adopted window whose proxy is NAME, a keyword, with the floating box BOX, a
-rect of fractions: one that may float."
+  "An adopted window whose proxy is NAME, a keyword, which remembers BOX, a rect of
+fractions, from its last float."
   (let ((window (adopted-window name (intern (format nil "~A-NODE" name) :keyword))))
-    (setf (floating-box *bare-cell* window) box)
+    (orrery.wm::remember-box window box)
     window))
 
 (defun add-floats (cell floating)
   "Float into CELL, in order, each of FLOATING, a list of (WINDOW BOX [MARKS]):
-WINDOW a window struct, BOX a list (x y width height) of fractions, which is
-set as the window's floating box, and MARKS its marks as a floating entry. The
-cell must not hold the windows. Return CELL."
-  (loop for (child . box) in (boxed-floating-input floating)
-        do (setf (floating-box cell (child-item child)) box)
-           (add-floating cell child))
+WINDOW a window struct, BOX a list (x y width height) of fractions, and MARKS its
+marks as a floating entry. The cell must not hold the windows. Return CELL."
+  (loop for (child) in (boxed-floating-input floating)
+        do (add-floating cell child))
   cell)
 
 (defun cell-with-floats (tree floating)
@@ -1005,7 +1003,7 @@ string."
 
 (defun floating-box-form (context window)
   "WINDOW's floating box in CONTEXT's cell as (x y width height), or NIL when it
-has none. A box is a rect, as every other writer of WINDOW-FLOATING-BOX stores
+does not float there. A box is a rect, as every other writer of a child's box stores
 (SL-030 F-1): a list is not a box, so reading one's slots here fails the test
 that stored it rather than passing the list through."
   (let ((box (floating-box (context-cell context) window)))

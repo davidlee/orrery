@@ -219,12 +219,12 @@ windows' new marks, their greeting, and a quiet adoption. A matched window is
 never placed. Not wrapped in a handler: anything that leaves it unreturned
 leaves the restore :APPLYING for the rest of the process."
   (let ((matched (built-restore-matched built)))
-    ;; 5. each matched window takes back its id, box, attributes and the two
+    ;; 5. each matched window takes back its id, remembered box, attributes and the two
     ;; client zoom requests. Whether it is minimised is the saved state's to say. The
     ;; process before proposed it a size.
     (loop for (window . facts) in matched
           do (restore-window-id window (window-facts-id facts))
-             (setf (window-floating-box window) (window-facts-box facts)
+             (setf (window-remembered-box window) (window-facts-box facts)
                    (window-attributes window) (window-facts-attributes facts)
                    (window-fullscreen-requested-p window)
                    (window-facts-fullscreen-requested-p facts)
@@ -354,7 +354,7 @@ and app id, a window still marked new being saved only when a cell holds it."
                         (make-live-window-facts
                          :identifier (window-identifier window)
                          :id (window-id window)
-                         :box (window-floating-box window)
+                         :box (window-remembered-box window)
                          :attributes (window-attributes window)
                          :fullscreen-requested-p
                          (window-fullscreen-requested-p window)

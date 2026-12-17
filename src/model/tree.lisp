@@ -99,31 +99,35 @@ most once. '() is no marks."
   (and (rationalp value) (plusp value)))
 
 (defstruct (child (:copier nil)
-                  (:constructor child (item &optional (weight 1) marks width)))
+                  (:constructor child (item &optional (weight 1) marks width box)))
   "A membership: ITEM (a container or a window) with a positive rational WEIGHT,
-MARKS, what the user asked of this occurrence of ITEM (see MARKS-P), and WIDTH,
+MARKS, what the user asked of this occurrence of ITEM (see MARKS-P), WIDTH,
 nil or a positive rational fraction of the padded viewport, the child's explicit
-width as a column of a run-h root; nil follows the root's default. A child
-holding a container has no zooms, but may be minimised. The weight and width
-belong to the place in the parent, not to the item; the marks belong to the
-occurrence."
+width as a column of a run-h root; nil follows the root's default, and BOX, where
+the occurrence floats, a rect of fractions of the padded area; nil for a tile. A
+child holding a container has no zooms, but may be minimised. The weight and width
+belong to the place in the parent, not to the item; the marks and the box belong to
+the occurrence."
   (item nil :read-only t)
   (weight 1 :read-only t)
   (marks '() :type marks :read-only t)
-  (width nil :type (or null (rational (0))) :read-only t))
+  (width nil :type (or null (rational (0))) :read-only t)
+  (box nil :type (or null rect) :read-only t))
 
 (defun child-with (child &key (item (child-item child))
                             (weight (child-weight child))
                             (marks (child-marks child))
-                            (width (child-width child)))
+                            (width (child-width child))
+                            (box (child-box child)))
   "CHILD with the given slots replaced; CHILD itself when nothing changes.
 The one place, with CHILD, that names the child's slots."
   (if (and (eq item (child-item child))
            (eql weight (child-weight child))
            (equal marks (child-marks child))
-           (eql width (child-width child)))
+           (eql width (child-width child))
+           (equalp box (child-box child)))
       child
-      (child item weight marks width)))
+      (child item weight marks width box)))
 
 (defun minimised-p (child)
   "True when CHILD's occurrence of its item is minimised."
@@ -556,7 +560,7 @@ TREE holds none of them. A float is not in the tree, so it is skipped."
   (find-if (lambda (window) (tree-child tree window)) history))
 
 (defun fresh-child (child)
-  "CHILD's item and marks at weight 1 and with no width: CHILD itself when both
+  "CHILD's item, marks and box at weight 1 and with no width: CHILD itself when both
 already hold. For an occurrence entering somewhere new. Existing occurrences
 that only need weight reset use CHILD-WITH :weight 1."
   (child-with child :weight 1 :width nil))
@@ -1010,19 +1014,19 @@ in stored order, never in stacking order."
     (:tiled (tree-windows tree))
     (:floating (floating-windows floating))))
 
-(defun floated (tree floating window)
+(defun floated (tree floating window box)
   "WINDOW's child moved from TREE to the end of FLOATING at weight 1 and with
-no width, keeping its marks: (values tree* floating*). Both unchanged when
+no width, in BOX, keeping its marks: (values tree* floating*). Both unchanged when
 WINDOW is not in TREE."
   (let ((child (tree-child tree window)))
     (if child
         (values (tree-remove-windows tree (list window))
-                (append floating (list (fresh-child child))))
+                (append floating (list (child-with (fresh-child child) :box box))))
         (values tree floating))))
 
 (defun unfloated (tree floating window tree-position)
-  "WINDOW inserted into TREE at TREE-POSITION carrying the marks of its entry in
-FLOATING, which is removed: (values tree* floating*). Both unchanged when
+  "WINDOW inserted into TREE at TREE-POSITION carrying the marks, not the box, of
+its entry in FLOATING, which is removed: (values tree* floating*). Both unchanged when
 WINDOW does not float."
   (let ((entry (floating-entry floating window)))
     (if entry
@@ -1042,22 +1046,25 @@ NIL when neither does."
   (let ((child (occurrence-child tree floating window)))
     (and child (child-marks child))))
 
+(defun with-entry (floating window function)
+  "FLOATING with WINDOW's entry replaced by FUNCTION of it; FLOATING itself when
+nothing changes or WINDOW does not float."
+  (let* ((entry (floating-entry floating window))
+         (new (and entry (funcall function entry))))
+    (if (eq new entry)
+        floating
+        (substitute new entry floating :test #'eq))))
+
 (defun with-occurrence-marks (tree floating window function)
   "WINDOW's marks, in whichever of TREE and FLOATING holds it, replaced by
 FUNCTION of them: (values tree* floating*). The collection not holding WINDOW
 comes back EQ."
-  (let ((entry (floating-entry floating window)))
-    (cond ((tree-child tree window)
-           (values (tree-set-marks tree window function) floating))
-          (entry
-           (let ((new (child-with entry
-                                  :marks (funcall function (child-marks entry)))))
-             (values tree
-                     (if (eq new entry)
-                         floating
-                         (substitute new entry floating :test #'eq)))))
-          (t
-           (values tree floating)))))
+  (if (tree-child tree window)
+      (values (tree-set-marks tree window function) floating)
+      (values tree
+              (with-entry floating window
+                (lambda (entry)
+                  (child-with entry :marks (funcall function (child-marks entry))))))))
 
 (defun without-windows (tree floating windows)
   "TREE and FLOATING without any of WINDOWS: (values tree* floating*). The tree

@@ -2021,6 +2021,15 @@ does, whatever the key order."
     ;; call indirectly so the compiler does not reject the deliberate values
     (signals type-error (funcall (symbol-function 'child) 'a 1 nil width))))
 
+(test child-with-keeps-sets-and-clears-the-box
+  (is (null (child-box (child 'a))))
+  (let ((child (child 'a 2 nil nil (rect 0 0 1 1))))
+    (is (equalp (rect 0 0 1 1) (child-box (child-with child :weight 3))))
+    (is (equalp (rect 0 0 1 1) (child-box (fresh-child child))))
+    (is (equalp (rect 0 0 1 1/2) (child-box (child-with child :box (rect 0 0 1 1/2)))))
+    (is (null (child-box (child-with child :box nil))))
+    (is (eq child (child-with child :box (rect 0 0 1 1))) "an equal box made a new child")))
+
 (test child-with-replaces-the-slots-it-is-given-and-keeps-the-rest
   (let* ((marks '(:maximized :on))
          (child (child 'a 2 marks))
@@ -2605,24 +2614,26 @@ once the function EDIT is applied to it."
 (defun floated-forms (tree-literal floating-literal window)
   "FLOATED of WINDOW over the literals, as (TREE-FORM FLOATING-FORM)."
   (multiple-value-bind (tree floating)
-      (floated (tree-of tree-literal) (floating-list-of floating-literal) window)
+      (floated (tree-of tree-literal) (floating-list-of floating-literal) window
+               (apply #'rect *float-box*))
     (list (tree-form tree) (floating-list-form floating))))
 
-(test floating-a-tiled-window-moves-it-to-the-end-of-the-floats-with-its-marks
+(test floating-a-tiled-window-moves-it-to-the-end-of-the-floats-with-its-marks-in-the-box
   (let ((tree (tree-with-marks (tree-of '(outer () (a 2) (b 3) c)) 'b '(:maximized :on))))
     (multiple-value-bind (tree* floating*)
-        (floated tree (floating-list-of '((z))) 'b)
+        (floated tree (floating-list-of '((z))) 'b (apply #'rect *float-box*))
       (is-tree '(outer () (a 2) c) tree*)
       (is (equal '((z) (b :maximized :on)) (floating-list-form floating*)))
+      (is (equal *float-box* (rect-form (child-box (second floating*)))))
       (is (eql 1 (child-weight (second floating*))) "the weight was not reset"))))
 
 (test floating-a-window-not-in-the-tree-changes-nothing
   (let ((tree (tree-of '(outer () a b)))
         (floating (floating-list-of '((c :fullscreen :on)))))
-    (multiple-value-bind (tree* floating*) (floated tree floating 'z)
+    (multiple-value-bind (tree* floating*) (floated tree floating 'z (apply #'rect *float-box*))
       (is (eq tree tree*))
       (is (eq floating floating*)))
-    (multiple-value-bind (tree* floating*) (floated tree floating 'c)
+    (multiple-value-bind (tree* floating*) (floated tree floating 'c (apply #'rect *float-box*))
       (is (eq tree tree*) "a window that already floats is not in the tree")
       (is (eq floating floating*)))))
 
@@ -2655,7 +2666,7 @@ once the function EDIT is applied to it."
 (test a-floated-window-comes-back-with-no-width
   (let* ((tree (marked-tree '(outer () (a 2 1/5) (b 3 1/3) (c 4 1/4))))
          (marks (window-marks tree 'b)))
-    (multiple-value-bind (tree* floating) (floated tree '() 'b)
+    (multiple-value-bind (tree* floating) (floated tree '() 'b (apply #'rect *float-box*))
       (is (null (child-width (floating-entry floating 'b)))
           "the floating entry kept the width")
       (is (equal marks (child-marks (floating-entry floating 'b))))
@@ -2683,7 +2694,7 @@ once the function EDIT is applied to it."
           for (kind window position) in steps
           do (multiple-value-setq (tree floating)
                (if (eq kind :float)
-                   (floated tree floating window)
+                   (floated tree floating window (apply #'rect *float-box*))
                    (unfloated tree floating window position)))
              (dolist (name '(a b c))
                (is (= 1 (occurrences-of name tree floating))
@@ -2929,7 +2940,7 @@ with the window or container.")
 (test moves-and-swaps-carry-the-minimised-mark
   (is-each-edit *minimised-move-edits*)
   (let ((tree (tree-of '(share-h () (:minimised a) b))))
-    (multiple-value-bind (tree* floats) (floated tree '() 'a)
+    (multiple-value-bind (tree* floats) (floated tree '() 'a (apply #'rect *float-box*))
       (is-tree '(share-h () b) tree*)
       (is-marks '(:minimised :on) (child-marks (floating-entry floats 'a)))
       (multiple-value-bind (back floats*) (unfloated tree* floats 'a :last)

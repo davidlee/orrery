@@ -335,10 +335,10 @@ changes just it: an alist of the name and a function of (WM A B)."
            (lambda (wm a b)
              (declare (ignore b))
              (mark-in-cell (presented-cell wm) a :minimised :on)))
-     (edit "a window's box"
+     (edit "the box a window remembers"
            (lambda (wm a b)
-             (declare (ignore b))
-             (setf (floating-box (presented-cell wm) a) (apply #'rect *float-box*))))
+             (declare (ignore wm b))
+             (orrery.wm::remember-box a (apply #'rect *float-box*))))
      (edit "a window's attributes"
            (lambda (wm a b)
              (declare (ignore wm b))
@@ -1496,7 +1496,7 @@ fact the row names. Then a complete sequence leaves the :COMPLETE fact."
           (placed (identified-window (funcall (wm-minter wm)) :adopted-p nil
                                                               :identifier "river-placed")))
       (setf (orrery.wm::window-closed-p closed) t
-            (floating-box (presented-cell wm) a) (apply #'rect *float-box*)
+            (orrery.wm::window-remembered-box a) (apply #'rect *float-box*)
             (window-attributes a) (list (cons "key" "value"))
             (window-fullscreen-requested-p a) t)
       (register-windows wm a unidentified closed b unplaced placed)
@@ -1769,8 +1769,8 @@ handles never gets here."
       (settled wm)
       (is (equal (saved-id-named "a") (window-id a)))
       (is (equal (saved-id-named "b") (window-id b)))
-      (is (equalp (apply #'rect '(1/4 1/4 1/2 1/2)) (orrery.wm::window-floating-box a)))
-      (is (null (orrery.wm::window-floating-box b)))
+      (is (equalp (apply #'rect '(1/4 1/4 1/2 1/2)) (orrery.wm::window-remembered-box a)))
+      (is (null (orrery.wm::window-remembered-box b)))
       (is (equal '(("role" . "scratch")) (window-attributes a)))
       (is (null (window-attributes b)))
       (is (window-fullscreen-requested-p a))
@@ -1800,7 +1800,7 @@ handles never gets here."
       (is (equal announced (list (window-id a) (window-id b))) "the build wrote a window's id")
       (is (every #'orrery.wm::window-new-p (list a b)) "the build cleared a new mark")
       (is (typep (wm-pending-restore wm) 'saved-state) "the build cleared the slot")
-      (is (null (orrery.wm::window-floating-box a)) "the build wrote a box")
+      (is (null (orrery.wm::window-remembered-box a)) "the build wrote a box")
       (is (null (window-attributes a)) "the build wrote attributes")
       (is (not (or (window-fullscreen-requested-p a) (window-maximize-requested-p a)))
           "the build wrote a zoom request")
@@ -2921,16 +2921,6 @@ current pad is PAD."
     :key (lambda (entry) (first (alexandria:ensure-list entry))) :test #'equal)
    :focus focus :pad pad))
 
-(defun restarted (wm)
-  "A WM restored from the file WM's snapshot makes, with the windows that
-snapshot holds."
-  (let ((saved (round-trip (state-snapshot wm)))
-        (prefix (length (identifier-named ""))))
-    (values (restored-wm saved
-                         (mapcar (lambda (facts)
-                                   (subseq (window-facts-identifier facts) prefix))
-                                 (saved-state-windows saved))))))
-
 (test a-restore-brings-back-the-current-pad-shown-or-hidden
   (loop for (description shown) in '(("shown" t) ("hidden" nil))
         do (let* ((wm (restored-wm (pad-state :pad (pad-literal :id "cxt" :shown shown
@@ -3214,9 +3204,8 @@ d, focused c, then b, then a."
       (pad-state :pad (pad-literal :id "cxt" :shown nil :keyboard nil) :floats '("p"))
     (settled wm)
     (let ((pad (context-cell (find-context wm "term"))))
-      (setf (floating-box pad q) (rect 1/4 1/4 1/2 1/2)
-            (orrery.wm::window-new-p q) nil)
-      (add-floating pad (child q))
+      (setf (orrery.wm::window-new-p q) nil)
+      (add-floats pad (floats-in-box q))
       (is (equal (list p q) (cell-windows pad)) "fixture: p and q are not in the pad")
       (is-false (shown-pad wm) "fixture: the pad is shown")
       (is (equal (list (window-proxy q))

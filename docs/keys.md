@@ -41,7 +41,7 @@ are the same ones the [control socket](control-socket.md) uses.
 | z / Shift+z | `promote` / `demote` | the selection to first / last place |
 | w | `cycle-rule` | the rule of the selection's container, through `orrery:*rules*` |
 | Shift+w | `cycle-root-rule` | the same, for the root container |
-| v | `toggle-floating` | float every window selected, lifted in place from its tile, or tile it again |
+| v | `toggle-floating` | float every window selected, lifted in place from its tile or back where it last floated, or tile it again |
 | f | `toggle-fullscreen` | |
 | m | `toggle-maximized` | |
 | MouseLeft | `drag-under-pointer` | drag a floating window, or a tiled one onto the window to swap with |

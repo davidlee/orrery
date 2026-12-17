@@ -835,17 +835,16 @@ when it placed any."
   (tree-child (cell-tree cell) window))
 
 (defun lift-boxes (wm cell windows)
-  "The box each tiled window of WINDOWS takes when floated in CELL: its existing
-floating box, or one lifted from a fresh plan of CELL for them all, NIL where
+  "The box each tiled window of WINDOWS takes when floated in CELL: the one it
+remembers from its last float, or one lifted from a fresh plan of CELL for them all, NIL where
 none can be made. The plan is computed only when some box is missing, and
 nothing is written."
   (let* ((tiled (remove-if-not (lambda (window) (cell-tile-p cell window))
                                windows))
-         (missing (remove-if (lambda (window) (floating-box cell window))
-                             tiled))
+         (missing (remove-if #'window-remembered-box tiled))
          (plan (and missing (fresh-plan wm cell))))
     (mapcar (lambda (window)
-              (or (floating-box cell window)
+              (or (window-remembered-box window)
                   (lifted-box (lift-placement plan window)
                               (plan-area plan)
                               (plan-style plan))))
@@ -857,7 +856,7 @@ one when none of them is tiled. A missing box is lifted from one plan of the
 cell for them all, taken before the first floats, so nothing reflows under it;
 when a box cannot be made nothing changes. A suppressed window is passed over: out
 of the container that hides it it would open, and a bar's size is no size for it. The windows tile again at
-ENTRY-POSITION's place for SEAT. The box stays on the window, and with it the
+ENTRY-POSITION's place for SEAT. The window remembers its box, and keeps the
 marks, the focus and the context; SEAT's selection is cleared whenever the cell
 changed. Nothing when the cell holds none of WINDOWS. Tiling a float in a context
 that draws no tiles refuses and changes nothing; floating a tile there is allowed.
@@ -876,8 +875,7 @@ True when it changed the cell."
             (when (every #'identity boxes)
               (loop for window in tiled
                     for box in boxes
-                    do (setf (floating-box cell window) box)
-                       (float-window cell window))
+                    do (float-window cell window box))
               (clear-hint cell tiled)
               (changed)))
           (let ((floating (remove-if-not
@@ -929,7 +927,7 @@ over."
 
 (defun move-to-context (wm seat window destination source)
   "Move WINDOW from SOURCE to DESTINATION carrying its whole occurrence: its
-zoom marks and whether it floats. It lands open (OPENED-CHILD). When DESTINATION
+zoom marks, whether it floats and the box it floats in. It lands open (OPENED-CHILD). When DESTINATION
 already holds WINDOW, only detach from SOURCE; that occurrence keeps its own
 layer and marks. A floating occurrence enters DESTINATION's floating list with
 those marks, a tile enters its tree through ENTRY-POSITION and takes them; either
@@ -1061,7 +1059,7 @@ return NIL, the last with a refusal."
 
 (defun remove-context (wm context)
   "Remove CONTEXT from WM's sequence, orphan the windows only it held and warn
-with their number. Refused for the last context of the sequence, which is always
+with their number; the windows it floats remember their boxes. Refused for the last context of the sequence, which is always
 blank, and for a context outside the sequence. No client window is closed."
   (check-sequence-member wm context)
   (if (eq context (trailing-context wm))
@@ -1073,6 +1071,7 @@ blank, and for a context outside the sequence. No client window is closed."
                                    (null (rest (window-contexts wm window))))
                                  (cell-windows cell))))
         (setf (wm-contexts wm) (remove context (wm-contexts wm) :test #'eq))
+        (cell-remove-floats cell)
         (forget-occurrences wm (lambda (occurrence)
                                  (eq (occurrence-cell occurrence) cell)))
         (when current-p

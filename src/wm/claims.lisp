@@ -132,8 +132,8 @@ an adoption with a claim makes in place of PLACE-IN-CONTEXT, with no seat, no
 focus, no WINDOW-ARRIVED, no tree edit and no hint taken (design § Adoption with
 claims). Returns WINDOW."
   (let ((cell (context-cell (window-claim-context claim))))
-    (setf (floating-box cell window) (window-claim-box claim))
-    (add-floating cell (child window 1 (adoption-marks window)))
+    (add-floating cell (child window 1 (adoption-marks window) nil
+                              (window-claim-box claim)))
     window))
 
 (defun settle-adopted-claims (wm)

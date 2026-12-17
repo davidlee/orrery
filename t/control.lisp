@@ -1024,8 +1024,7 @@ verbatim key and a two-element list, \"b\" a one-element list."
 last; a window held open, or in no context, has an empty array."
   (let* ((wm (query-world))
          (window (window-by-id wm "x")))
-    (setf (orrery.wm::window-floating-box window) (rect 0 0 1 1))
-    (add-floating (context-cell (pinned-context wm)) (child window))
+    (add-floats (context-cell (pinned-context wm)) (floats-in-box window))
     (flet ((minimised (id &optional (query "windows"))
              (array-list (item-field (or (find id (served-items wm query)
                                                :key (lambda (item) (item-field item "id"))

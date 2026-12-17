@@ -76,7 +76,7 @@ caller-owned memory, shared memory, and statx."))
    ;; tree
    #:container #:container-id #:container-rule #:container-params
    #:container-children
-   #:child #:child-item #:child-weight #:child-width #:child-marks #:tree-child
+   #:child #:child-item #:child-weight #:child-width #:child-marks #:child-box #:tree-child
    #:zoom #:zoom-mark #:mark-key #:marks #:with-mark #:tree-set-marks
    #:toggled-marks #:minimised-p #:open-windows #:suppressed-windows #:folded-away-p
    #:tree-windows #:strip-focus-window #:inside-p #:tree-container-of
@@ -87,7 +87,7 @@ caller-owned memory, shared memory, and statx."))
    #:tree-unwrap #:tree-unwrap-spread #:tree-insert-run
    #:tree-to-end #:tree-sibling
    #:floated #:unfloated #:floating-windows #:floating-entry
-   #:floating-input-entry
+   #:floating-input-entry #:with-entry
    #:window-layer #:layer-windows
    #:occurrence-child #:occurrence-marks #:with-occurrence-marks #:without-windows
    #:container-rotated #:container-mirrored #:rule-mirrored #:container-equalised

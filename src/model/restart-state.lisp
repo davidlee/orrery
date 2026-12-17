@@ -8,9 +8,9 @@
 
 ;;; Bounds and the format number
 
-(defconstant +restart-state-format+ 7
-  "The format number a restart-state header carries: 7 since a child's marks may
-say that it is minimised. Every change to the saved shapes bumps it.")
+(defconstant +restart-state-format+ 8
+  "The format number a restart-state header carries: 8 since a floating entry has
+its own box. Every change to the saved shapes bumps it.")
 
 (defconstant +restart-state-max-bytes+ (* 16 1024 1024)
   "The most bytes of text a restart-state file may hold: 16 MiB.")
@@ -40,9 +40,9 @@ VISITED-P and FLOATS-SHOWN-P (whether its floats are shown)."
   (floats-shown-p t :read-only t))
 
 (defstruct (window-facts (:copier nil))
-  "One window's saved facts: river's IDENTIFIER, orrery's ID, its floating BOX
-(a rect or nil), its ATTRIBUTES record, and the client's FULLSCREEN-REQUESTED-P
-and MAXIMIZE-REQUESTED-P."
+  "One window's saved facts: river's IDENTIFIER, orrery's ID, the BOX it
+remembers from its last float that went (a rect or nil), its ATTRIBUTES record,
+and the client's FULLSCREEN-REQUESTED-P and MAXIMIZE-REQUESTED-P."
   (identifier nil :read-only t)
   (id nil :read-only t)
   (box nil :read-only t)
@@ -223,6 +223,10 @@ rationals with a positive width and height; nil when it is."
         ((not (plusp (third box))) "the box has no positive width")
         ((not (plusp (fourth box))) "the box has no positive height")))
 
+(defun box-from-saved (box)
+  "The rect of BOX, a well-formed saved box, or nil for nil."
+  (and box (apply #'rect box)))
+
 (defun rule-problem (rule)
   "A problem string when RULE is neither nil nor (package-name symbol-name),
 two strings; nil when it is."
@@ -319,15 +323,17 @@ as one, with every id registered in IDS; nil when it is."
                (children-problem (fifth tree) ids (1+ depth))))))
 
 (defun floating-entry-problem (entry)
-  "A problem string when ENTRY is not (weight marks identifier); nil when it
+  "A problem string when ENTRY is not (weight marks box identifier); nil when it
 is."
-  (or (parts-problem entry 3 "floating entry")
-      (weight-and-marks-problem (first entry) (second entry) "floating entry")
-      (unless (stringp (third entry))
-        "a floating entry names no identifier")))
+  (or (parts-problem entry 4 "floating entry")
+      (destructuring-bind (weight marks box identifier) entry
+        (cond ((weight-and-marks-problem weight marks "floating entry"))
+              ((null box) "a floating entry has no box")
+              ((box-problem box))
+              ((not (stringp identifier)) "a floating entry names no identifier")))))
 
 (defun floating-problem (floating)
-  "A problem string when FLOATING is not a list of (weight marks identifier);
+  "A problem string when FLOATING is not a list of (weight marks box identifier);
 nil when it is."
   (cond ((not (alexandria:proper-list-p floating))
          "the floating list is not a list")
@@ -345,9 +351,8 @@ nil when it is."
 
 (defun membership-problem (tree floating facts)
   "A problem string when TREE or FLOATING, both well formed, breaks membership:
-an identifier appears twice in this context, a tree identifier has no facts, or
-a floating identifier has no facts or no box. FACTS maps an identifier to its
-window-facts."
+an identifier appears twice in this context, or has no facts. FACTS maps an
+identifier to its window-facts."
   (let ((held (make-hash-table :test 'equal)))
     (labels ((hold (identifier what)
                (let ((facts-of (gethash identifier facts)))
@@ -363,15 +368,7 @@ window-facts."
                      for problem = (hold identifier what)
                      when problem return problem)))
       (or (hold-all (tree-identifiers tree) "tree")
-          (loop for entry in floating
-                for identifier = (third entry)
-                for problem = (or (hold identifier "floating list")
-                                  (unless (window-facts-box
-                                           (gethash identifier facts))
-                                    (format nil
-                                            "the floating window ~S has no box"
-                                            identifier)))
-                when problem return problem)))))
+          (hold-all (mapcar #'fourth floating) "floating list")))))
 
 (defun register-id (id ids what)
   "ID registered in IDS, the ids the file has used; a problem string when ID is
@@ -417,7 +414,7 @@ for the problem."
               (values (make-window-facts
                       :identifier identifier
                       :id id
-                      :box (and box (apply #'rect box))
+                      :box (box-from-saved box)
                       :attributes attributes
                       :fullscreen-requested-p fullscreen
                       :maximize-requested-p maximize)
@@ -838,13 +835,18 @@ notes). An item without facts is written as :gone."
                     (cons rule-note (nconc param-notes child-notes))
                     (nconc param-notes child-notes)))))))
 
+(defun encode-box (box)
+  "BOX, a rect or nil, as the saved (x y width height) or nil."
+  (and box (list (rect-x box) (rect-y box) (rect-width box) (rect-height box))))
+
 (defun encode-floating (floating facts)
   "FLOATING, a list of child, as saved entries, leaving out entries whose
 window has no facts."
   (loop for child in floating
         for identifier = (window-identifier (child-item child) facts)
         when identifier
-          collect (list (child-weight child) (child-marks child) identifier)))
+          collect (list (child-weight child) (child-marks child)
+                        (encode-box (child-box child)) identifier)))
 
 (defun encode-focus (focus facts)
   "FOCUS, ((context-id . window) ...), as ((context-id . identifier) ...),
@@ -856,14 +858,12 @@ leaving out entries whose window has no facts."
 
 (defun encode-window-facts (facts)
   "FACTS, a window-facts, as the saved window form."
-  (let ((box (window-facts-box facts)))
-    (list :identifier (window-facts-identifier facts)
-          :id (window-facts-id facts)
-          :box (and box (list (rect-x box) (rect-y box)
-                              (rect-width box) (rect-height box)))
-          :attributes (window-facts-attributes facts)
-          :fullscreen-requested (window-facts-fullscreen-requested-p facts)
-          :maximize-requested (window-facts-maximize-requested-p facts))))
+  (list :identifier (window-facts-identifier facts)
+        :id (window-facts-id facts)
+        :box (encode-box (window-facts-box facts))
+        :attributes (window-facts-attributes facts)
+        :fullscreen-requested (window-facts-fullscreen-requested-p facts)
+        :maximize-requested (window-facts-maximize-requested-p facts)))
 
 (defun encode-context (context facts)
   "CONTEXT, a live-context, as the saved context form: (values form notes)."
@@ -988,17 +988,17 @@ when CHANGED-P."
                 changed-p)))))
 
 (defun floating-from-saved (saved-entries resolve-window)
-  "The floating list SAVED-ENTRIES, ((weight marks identifier) ...), describes:
+  "The floating list SAVED-ENTRIES, ((weight marks box identifier) ...), describes:
 \(values children changed-p). Each entry whose identifier RESOLVE-WINDOW answers
-nothing for is dropped and sets CHANGED-P; the rest keep their weight and
-marks, in saved order."
+nothing for is dropped and sets CHANGED-P; the rest keep their weight, marks and
+box, in saved order."
   (let ((children '())
         (changed-p nil))
     (dolist (entry saved-entries)
-      (destructuring-bind (weight marks identifier) entry
+      (destructuring-bind (weight marks box identifier) entry
         (let ((window (funcall resolve-window identifier)))
           (if window
-              (push (child window weight marks) children)
+              (push (child window weight marks nil (box-from-saved box)) children)
               (setf changed-p t)))))
     (values (nreverse children) changed-p)))
 
