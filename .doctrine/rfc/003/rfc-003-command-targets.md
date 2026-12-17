@@ -91,7 +91,9 @@ Agreed by the user on 2026-12-17: R1 to R7. None is open.
 - **R2. Where does a new window go when the focus is in an inner tree?**
   *Agreed:* it follows the focus, opening beside the focused window in the tree
   that holds it: the floating container's, or the embed target's in its home.
-  With the focus on a tile or a plain float it joins the tiles, as now. Two
+  With the focus on a tile or a plain float it joins the tiles, as now.
+  *Amended by the user, 2026-12-18:* a plain float that `split-*` was used on takes
+  the next window into its box, the two becoming a floating container. Two
   consequences are accepted: a window opened while a floating container in a
   pad has the focus joins that pad, and one opened in an embed belongs to the
   home only, so removing the embed takes it out of the host's view.

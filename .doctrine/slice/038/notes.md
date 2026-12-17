@@ -131,9 +131,36 @@ every float, plain ones too, and a nested gap.
   the first of `*rules*`, even a root-only one. A nested container in the tiles does the same.
 - `t/restart-headless.lisp` restarts orrery on a headless river with a container of two floating.
 
+## Reached by split and by selection (user, 2026-12-18)
+
+The user tried the promoted code and found it "works exactly the same as it did before":
+a split on a plain float was ignored, and two selected windows did not float as one. Three
+rulings followed, then a report that `toggle-floating` did nothing on a whole float.
+
+- **A split plain float takes the next window into its box.** `followed-tree` answers the
+  tree a new window follows the focus into. For a plain float with the cell's hint on it,
+  that is a container of the window alone, carrying its marks, so the hint places the new
+  window as in any tree. Without a split the new window is still tiled. On a pin or a pad
+  `split` does nothing.
+- **A run floats as one container** (`floated`, `run-container`), in a box round its tiles
+  and no larger than the screen. It keeps its container's rule and params, except:
+  a scrolling strip's becomes side by side, and a master-stack's stack without its master
+  becomes a column (`run-rule`, and a new rule trait of that name). Tiling it again brings
+  it back as a group, not as loose siblings. `lift-boxes` became `lift-box`.
+- **`toggle-floating` works in selection-mode, which it ends, and in shape-mode, which
+  stays.** Both swallowed it, since a mode's keys are not looked up at root (IMP-044 is the
+  general answer). The defaults bind Super+v there; the user's `init.lisp`, Super+l.
+- **The whole float that did not tile** was not reproduced. In the model it tiled in all 20
+  combinations of five shapes and four policies. The inferred cause is the same: shape-mode
+  has Super+i, so the float can be selected there, and it swallowed Super+l. If it still
+  happens at root after a restart, this inference is wrong.
+- Seen on the way, not changed: a root floated and tiled again comes back nested, as
+  `(master-stack (master-stack a b))`.
+
 ## Reviewer's brief
 
-The code is the eight `feat`/`fix` commits from `fc6d602d` to `16790a8b`. Read `design.md`
+The code is the eight `feat`/`fix` commits from `fc6d602d` to `16790a8b`, and the one that
+the section above describes. Read `design.md`
 for the shape; the rulings are R1 to R7 in RFC-003's command targets. The question for the
 review is whether to keep this code in place or re-slice.
 
@@ -161,6 +188,7 @@ Deliberate, so not findings:
 
 - R1 (`group-*` between two floats) and R6 (drag to swap inside a float) are ruled and not
   built. Dragging any window of a float moves the whole float.
+- A run takes a box, not the ones its windows remember; tiled again, it is a group.
 - A container or a run in a float is refused a move to another context; one window goes,
   and arrives as a tile.
 - An inner edge at its limit moves the box.
@@ -172,20 +200,22 @@ conversion; a new window joining the float beneath while a pad or a pin has the 
 maximised window of a float keeping the tiles' gap.
 
 Checks: on the code of `16790a8b`, the gate 22849 checks and integration 1249, none failing,
-lint 0. On `b8b829e2`, the same code, `just perturb` passed whole (POL-002).
+lint 0. On `b8b829e2`, the same code, `just perturb` passed whole (POL-002). On `44092890`,
+which adds the split and the run: gate 22866, integration 1249, perturb, all passing.
 
 Not tested: pressing a bar inside a float. Not captured: nested containers, accordions, a
 zoomed window of a float, the user's own style.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · plan.md done; the review and the user's choice open · b8b829e2
+fresh-as-of: 2026-12-18 · plan.md done; split and runs built after the user's first try; the review and the user's choice open · 44092890
 
 ### Produced
 - Steps 1 to 4: containers in the floating list, tree commands, toggling, drawing
   (commits fc6d602d, aa9431a9, a44abc32, 90dfc5b1); floats without gaps (aadbe2c9)
 - Step 6: a new window enters the floating container with the focus (6ee9e027)
 - Persistence: format 9, reading 8 (16790a8b)
+- A split plain float and a selected run become floating containers (44092890)
 - The reviewer's brief above, and the outcome on IMP-093
 - nothing minted: what is left is inside this run's plan, under IMP-093
 

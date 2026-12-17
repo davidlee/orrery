@@ -107,10 +107,10 @@ Built in the main workspace and promoted, saving across a restart included. The 
 
 | Asked above | Answer |
 |---|---|
-| Toggle acts on the selected item | yes, both ways; a selected root floats its children as one |
+| Toggle acts on the selected item | yes, both ways; a run of siblings and a selected root's children float as one |
 | A box for a container | on its entry; it remembers none once tiled |
 | Tree commands inside a float | they act in the tree that holds the focus. No lineage spans two trees, so the RFC's hinge was not needed |
-| Where a new window lands | in the floating container with the focus (R2) |
+| Where a new window lands | in the floating container with the focus, or beside a plain float that was split (R2, amended) |
 | Tab bars, outline, stacking | each float is drawn as a picture of its own, with one shadow and no gaps |
 | A container left with one window | becomes a plain float in the same box (R7) |
 | Saved across a restart | restart-state format 9, which also reads 8 |

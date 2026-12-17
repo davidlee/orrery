@@ -37,6 +37,8 @@ entry's item, so it is true of a plain float only, and a window in a floating co
 passes it with no third case. Dropping them would break tests that rule a plain float
 inert: `select-parent` would replace the seat's selection, `start-span` would enter its
 mode, and `focus-sibling` would end a pending switch. No selection spans two trees.
+(2026-12-18, later: `split` lost its guard, since the user ruled that it groups a plain
+float with the next window. Seven are left.)
 
 `cycle-root-rule` still names the tiled root. A root-only rule is refused inside a float,
 because `root-only-refused-p` compares with the cell's own root (read).
@@ -78,7 +80,7 @@ change of their own.
 | Selected | Result |
 |---|---|
 | a container in the tiles | floats as one, its box lifted from where it was drawn |
-| several siblings in the tiles | each floats by itself, as now; group first to float one |
+| several siblings in the tiles | float as one, in a box round them, arranged as they were (user, 2026-12-18; the first sketch floated each by itself) |
 | a whole floating container | becomes tiles as a group, where a new window would go (DEC-183) |
 | a window or inner container in one | becomes a tile or a tiled group (R3) |
 | the cell's root | its children float as one, with the root's rule; a scrolling root is refused |
