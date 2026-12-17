@@ -2,7 +2,10 @@
 
 Drafted 2026-12-17 by an agent from `src/commands/` and `src/wm/`, for
 `IMP-093` (floating containers) and `IDE-024` (embeds, §2.7). **Today** is read
-from the code, not run. **Proposed** is a proposal until the user rules on it.
+from the code, not run. On 2026-12-17 the user accepted the recommendations
+below except R2 and R6, which are open. The rule is taken as accepted with them,
+since R5 depends on it. The table's other rows follow from the rule and have not
+been ruled on one by one.
 Functions are cited by name, since `SL-036` is moving line numbers.
 
 ## Where the focused window can be
@@ -21,7 +24,7 @@ floating container    entry + box   -> inner tree   same cell, same plan
 embed                 leaf in host  -> inner tree   home's cell, host's plan
 ```
 
-## The rule proposed
+## The rule
 
 1. **A command that edits a tree edits the innermost tree holding the focus.**
 2. **Selecting past the root of an inner tree selects the thing as placed.**
@@ -35,7 +38,7 @@ embed                 leaf in host  -> inner tree   home's cell, host's plan
 4. **A question about the picture reads the plan that shows the window.** For an
    embed that is the host's plan. For the other cases it is the cell's own.
 
-Rows below marked **R**n need a ruling. The rest follow from the rule.
+Rows below marked **R**n are ruled on, or still open, under "Rulings".
 
 ## The table
 
@@ -78,37 +81,38 @@ place in a tree: `switch-context`, `previous-context`, `next-context`,
 `close-context` is affected only through §2.7's open question about closing a
 home that something embeds.
 
-## Rulings needed
+## Rulings
 
-Each has a recommendation. None is agreed.
+Agreed by the user on 2026-12-17: R1, R3, R4, R5 and R7. Open: R2 and R6, whose
+recommendations the user did not take.
 
 - **R1. Does `group-*` between two floats make a floating container?** Today it
   does nothing. The other way to make one is to float a selected container.
-  *Recommend:* yes, in a box that covers both.
+  *Agreed:* yes, in a box that covers both.
 - **R2. Where does a new window go when the focus is in an inner tree?**
-  *Recommend:* the tiles for a floating container and the host for an embed,
+  *Open; not taken:* the tiles for a floating container and the host for an embed,
   as a float and the current context do now, unless `split-*` has just named a
   place beside the focused window, which then wins.
 - **R3. `toggle-floating` on one window of a floating container.** It pops out
   as a float of its own, or it becomes a tile.
-  *Recommend:* becomes a tile. The command keeps its meaning of crossing
+  *Agreed:* becomes a tile. The command keeps its meaning of crossing
   between floating and tiled; popping out would be a second command.
 - **R4. `toggle-floating` on a window in an embed.** Floating it in its home
   would make it vanish here, since an embed shows no floats.
-  *Recommend:* attach it to the host as a float, as crossing the boundary
-  attaches. The host's own float would then have to win as its own tile does.
+  *Agreed:* attach it to the host as a float, as crossing the boundary
+  attaches. The host's own float therefore wins as its own tile does (§2.7).
 - **R5. Commands that remove or close, in an embed.** By "the home owns what is
   shown", detaching, moving, pinning or closing one window acts on the home,
   so a window can leave a context that is not on screen.
-  *Recommend:* accept that for one window. With the leaf selected, detach
+  *Agreed:* accept that for one window. With the leaf selected, detach
   removes the leaf alone, and close is refused, since it would close every
   window of a container that lives elsewhere.
 - **R6. Dragging a window of a floating container.** It moves the whole float,
   or it swaps two windows inside.
-  *Recommend:* moves the whole float, and dragging its tab bar does too.
+  *Open; not taken:* moves the whole float, and dragging its tab bar does too.
 - **R7. A floating container left with one window.** It becomes a plain float,
   as `normalise` would make it, or stays a container.
-  *Recommend:* becomes a plain float and keeps the box. An embed's target is
+  *Agreed:* becomes a plain float and keeps the box. An embed's target is
   different: it must not dissolve (§2.7).
 
 ## What the table says about the work
