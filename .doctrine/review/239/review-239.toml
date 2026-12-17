@@ -1,0 +1,305 @@
+id    = 239
+slug  = "phase-08-the-cutover-script-events-and-the-first-proposal"
+title = "PHASE-08: the cutover script, events and the first proposal"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "One Opus review of the script and its steps, read-only; two pi passes on the source. Every repair of the script was rehearsed again."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "One Opus review of the script and its steps, read-only; two pi passes on the source. Every repair of the script was rehearsed again."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-036"
+phase = "PHASE-08"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "blocker"
+title = "The guard can die before it resumes the loop"
+detail = "backlog/chore/045/to-format-7: under set -eu a failed echo (the terminal closed) or cp (a full runtime directory) ended the guard, the loop still stopped. Reproduced by the reviewer."
+disposition = "fix-now"
+response = "No step of the guard is fatal, the loop is resumed before it speaks, and the copy is made at the start of the run. Rehearsed: the terminal closed, the directory closed to writing."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "No step of the guard is fatal, the loop is resumed before it speaks, and the copy is made at the start of the run. Rehearsed: the terminal closed, the directory closed to writing."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "Ctrl-Z freezes the converter"
+detail = "backlog/chore/045/to-format-7: the process is stopped and not ended, so the guard never acts, and the form still stops orrery. Reproduced."
+disposition = "fix-now"
+response = "TSTP is ignored across the exec."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "TSTP is ignored across the exec."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "A promotion that ends after a crash moves the checkout with no script there"
+detail = "The old orrery runs again, and its next restart reads format 6 with the new code."
+disposition = "fix-now"
+response = "After every failed run the guard leaves RUN-CHR-045-to-format-7-FIRST in the stable checkout, so promote refuses; the next run removes it. Rehearsed (late)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "After every failed run the guard leaves RUN-CHR-045-to-format-7-FIRST in the stable checkout, so promote refuses; the next run removes it. Rehearsed (late)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "major"
+title = "The recovery by hand can strand the loop"
+detail = "The steps waited for a pid that had changed. Reproduced."
+disposition = "fix-now"
+response = "The script has a form for it, put, which checks the pids and always resumes the loop. Rehearsed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The script has a form for it, put, which checks the pids and always resumes the loop. Rehearsed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "major"
+title = "A killed guard leaves the loop stopped"
+detail = "Nothing watched the guard, and the steps had no way out."
+disposition = "fix-now"
+response = "The Lisp checks the guard and resumes the loop itself without one; the steps and READY give the console command."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The Lisp checks the guard and resumes the loop itself without one; the steps and READY give the console command."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "major"
+title = "Promoted first: no copy and no way back"
+detail = "The refusal said nothing was changed, while the arrangement hung on the next restart."
+disposition = "fix-now"
+response = "The copy comes before that check, and the refusal names the danger and the command that puts the old code back."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The copy comes before that check, and the refusal names the danger and the command that puts the old code back."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "major"
+title = "A second run disarms the first"
+detail = "It removed the first one's marker and could overwrite the copy."
+disposition = "fix-now"
+response = "A lock held to the end of the guard; copies are named by the time and never overwritten. Rehearsed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A lock held to the end of the guard; copies are named by the time and never overwritten. Rehearsed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "The steps used a shell variable of another terminal"
+detail = "just promote would have had an empty revision."
+disposition = "fix-now"
+response = "READY prints the whole promote line with the commit."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "READY prints the whole promote line with the commit."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "The form could stop orrery before the promotion had ended"
+detail = "A needless restart, and a race with the end of promote."
+disposition = "fix-now"
+response = "The form refuses until the checkout has the new code and promote's lock is gone. Rehearsed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The form refuses until the checkout has the new code and promote's lock is gone. Rehearsed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "The stable checkout can be at the old commit with new files in it"
+detail = "After a promotion killed inside git reset."
+disposition = "tolerated"
+response = "The guard now requires the commit, the old format and a clean tree, and says so loudly when it cannot put them back; it does not use reset --hard on a checkout it did not make."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The guard now requires the commit, the old format and a clean tree, and says so loudly when it cannot put them back; it does not use reset --hard on a checkout it did not make."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "minor"
+title = "One idea in two places: context-ids-where and context-ids-with"
+detail = "src/commands/queries.lisp, src/model/events.lisp. One reads the live WM and the other a snapshot (pi review)."
+disposition = "tolerated"
+response = "the-window-fields-are-the-windows-querys compares the two for every field, with a window minimised."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "the-window-fields-are-the-windows-querys compares the two for every field, with a window minimised."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "minor"
+title = "Clauses without a test"
+detail = "A context that opens or closes with a minimised window; a matched window on the second arrange; the window still in its pad; the ids for a container (pi oracle)."
+disposition = "fix-now"
+response = "A check each."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A check each."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
