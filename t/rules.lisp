@@ -2001,3 +2001,32 @@ ORIENTATION NIL when the placement asks for no bar."
                (placements-with-requests
                 rule '((:minimised a) (:minimised b)) :params '() :active 99))
         "~S with every child minimised" rule)))
+
+(test a-minimised-childs-bar-is-drawn-at-the-styles-bar-height
+  ;; barred-style insets 8 a side (bar room 16): a strip tile is 36 across the
+  ;; bar and the whole 600 or 1000 along it, so its reserve is 20 x 584 for
+  ;; share-h and run-h and 984 x 20 for share-v. With gap 0 and a 3px inner
+  ;; border the leaf insets are 3 (room 6): 20 x 594 and 994 x 20.
+  ;; Without rings that border is shared: insets 0 and -3, room -3, so the first
+  ;; tile, 17 across from 3, gives a box 20 across from 0.
+  (let ((styles (list (barred-style)
+                      (barred-style :inner-gap 0 :inner-border '(:width 3))
+                      (flat-barred-style :inner-border '(:width 3))))
+        (forms '((share-h () (:minimised a) b)
+                 (share-v () (:minimised a) b)
+                 (run-h (:width 1) (:minimised a) b)))
+        (expected '(((8 8 20 584) (8 8 984 20) (8 8 20 584))
+                    ((3 3 20 594) (3 3 994 20) (3 3 20 594))
+                    ((0 0 20 600) (0 0 1000 20) (0 0 20 600)))))
+    (loop for style in styles
+          for row in expected
+          do (loop for form in forms
+                   for reserve in row
+                   do (let ((plan (evaluated-plan form :area *wide-area*
+                                                       :style style)))
+                        (is (= 1 (length (plan-bars plan)))
+                            "fixture: ~S publishes ~S" form (bar-forms plan))
+                        (is (equal reserve
+                                   (rect-form (bar-reserve
+                                               (first (plan-bars plan)))))
+                            "~S under ~S" form style))))))
