@@ -100,6 +100,18 @@ every float, plain ones too, and a nested gap.
 - `worked-float-style` in the tests gets its inset of 7 from a ring, since a float has no
   gap to inset it.
 
+## Step 6: new windows follow the focus (R2)
+
+- `place-in-context` takes `:follow`, which only adoption passes: with the focus in a
+  floating container the window enters that container, by the same policy and hint. Attaching
+  and `toggle-floating` still enter the tiles. A window claim still wins over both.
+- "The focus" is the seat's in the current context's cell, as it always was for tiles. With
+  the keyboard in a pad or on a pin, a new window therefore joins the float last focused in
+  the context beneath. R2 does not speak of this case.
+- Not done, since it cannot arise yet: R2 has a window opened in a pad's floating container
+  join that pad. No floating container can be in a pad, and adoption places only in the
+  current context. Owed with the first way to put one there.
+
 ## A restart, before persistence is done
 
 The user means to promote before step 7. Run on a headless river at `90dfc5b1`: after a
