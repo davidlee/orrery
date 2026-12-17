@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2815e-56b7-7971-a434-7d681a5ca284"
+recorded_at = "2026-12-17T00:19:33.175844862Z"
+kind = "friction"
+summary = "pi red brief over three test files ran out of requests"
+detail = "SL-036 PHASE-02: 14 tests in t/plan, t/chrome, t/properties in one implement run; stopped at 60 requests before running its tests. One brief per file of that size."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
