@@ -104,9 +104,9 @@ no drag under a zoom); or when no tile is under the pointer."
 (defun site-drag (plan window position request moving-p)
   "The KIND and EDGES of the drag a REQUEST, :resize or :swap, makes at the site
 of WINDOW, grabbed at POSITION in PLAN, or NIL when the site has nothing for the
-request. A float is dragged, so a :swap request over one gives a :move, and it is
-resized by its own sides rather than a container's edge, so a :resize over one
-gives a :grow of the sides the grid picks from POSITION; a tiled window gives
+request. A float is dragged, so a :swap request over one gives a :move, and a
+:resize over one gives a :grow of what GROW-EDGES picks from POSITION: an edge inside
+a floating container moves there, any other the float's box; a tiled window gives
 whichever drag the plan has something for, an edge for a resize and the window
 alone for a swap. A tiled window gives none while MOVING-P, when its strip is drawn
 off its rest: a tile drag acts on tiles that stay where the user sees them."
@@ -114,9 +114,7 @@ off its rest: a tile drag acts on tiles that stay where the user sees them."
         ((eq :floating (plan-layer plan window))
          (ecase request
            (:swap (values :move nil))
-           (:resize (values :grow
-                            (grid-edges position
-                                        (placement-rect (plan-placement plan window)))))))
+           (:resize (values :grow (grow-edges plan window position)))))
         (moving-p nil)
         (t
          (let ((edges (and (eq :resize request)
@@ -177,34 +175,39 @@ the drag."
 
 (defun drag-step-live (seat drag dx dy)
   "SEAT's DRAG after a live step by DX DY, the total motion since the grab: a
-resize writes RESIZE-TREE through the drag's cell unless that tree equals the one
-the drag last wrote, and records the tree stored; a move rewrites its float's
-box, and a :grow its box's edges, from the box the grab found, so that each is a
-function of the total motion; then the drag's point moves, for every kind. A step
-that changes nothing leaves the tree EQ, so a resize drag stays live. Below its
+resize writes RESIZE-TREE where the tree that holds its window is stored unless
+that tree equals the one the drag last wrote, and records the tree stored; a
+move rewrites its float's box from the box the grab found, and a :grow its box's
+sides, if it has any, then its tree, as a resize does, so that each is a
+function of the total motion; then the drag's point moves, for every kind. A
+step that changes nothing leaves the tree EQ, so the drag stays live. Below its
 threshold a drag writes nothing; past it, no press before it counts for a double-click
 \(CLICKS-DRAGGED)."
   (flet ((write-box (function)
            (write-float-box *wm* (drag-cell drag) (drag-window drag)
                             (plan-box (drag-plan drag) (drag-window drag))
-                            function)))
+                            function))
+         (write-tree ()
+           (let ((tree (resize-tree drag dx dy)))
+             (unless (tree-equal-p tree (drag-last-tree drag))
+               (setf drag (drag-wrote drag (edit-holding-tree (drag-cell drag)
+                                                              (drag-window drag)
+                                                              (constantly tree))))))))
     (setf drag (drag-moved drag dx dy))
     (when (drag-past-threshold-p drag)
       (setf (seat-clicks seat) (clicks-dragged (seat-clicks seat)))
       (ecase (drag-kind drag)
-        (:resize
-         (let ((tree (resize-tree drag dx dy)))
-           (unless (tree-equal-p tree (drag-last-tree drag))
-             (setf drag (drag-wrote drag
-                                    (edit-tree (drag-cell drag) (constantly tree)))))))
+        (:resize (write-tree))
         (:move
          (write-box (lambda (box area style) (moved-box box area style dx dy))))
         (:grow
-         (write-box (lambda (box area style)
-                      (resized-float-box (cell-holding-tree (drag-cell drag)
-                                                            (drag-window drag))
-                                         box area style
-                                         (drag-edges drag) dx dy))))
+         (when (drag-box-sides drag)
+           (write-box (lambda (box area style)
+                        (resized-float-box (cell-holding-tree (drag-cell drag)
+                                                              (drag-window drag))
+                                           box area style
+                                           (drag-box-sides drag) dx dy))))
+         (write-tree))
         (:swap nil))))
   (setf (seat-drag seat) drag))
 

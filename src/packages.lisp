@@ -165,8 +165,9 @@ caller-owned memory, shared memory, and statx."))
    ;; the drag
    #:drag #:drag-p #:make-drag #:tile-drag-p #:drag-kind #:drag-cell #:drag-window #:drag-start
    #:drag-plan #:drag-edges #:drag-last-tree #:drag-point #:drag-target #:drag-past-threshold-p
-   #:drag-edge #:make-drag-edge #:drag-edge-edge #:drag-edge-extent
+   #:drag-edge #:make-drag-edge #:drag-edge-p #:drag-edge-edge #:drag-edge-extent
    #:drag-live-p #:drag-updated #:drag-moved #:drag-wrote #:resize-edges #:resize-tree
+   #:grow-edges #:drag-box-sides
    #:grid-edges #:nearest-edge
    ;; desired chrome
    #:chrome-item #:chrome-item-key #:chrome-item-origin #:chrome-item-width

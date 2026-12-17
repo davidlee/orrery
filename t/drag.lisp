@@ -613,6 +613,62 @@ tile in PLAN."
                                       :owned '(f))
                 "its float was folded since the grab"))))
 
+;;; Resizing inside a floating container (RFC-003, drag-resize): an inner edge
+;;; resizes the children, an outer edge the box.
+
+(defparameter *floating-pair* '(((share-h () f g) (1/4 1/4 1/2 1/2)))
+  "f and g side by side in one float over (250 150 500 300) of *WIDE-AREA*: f's
+tile is (250 150 250 300), g's (500 150 250 300).")
+
+(defun floating-pair-plan ()
+  "The plan of a tiled a beside b under *FLOATING-PAIR*."
+  (evaluated-plan '(share-h () a b) :area *wide-area* :floating *floating-pair*))
+
+(defun grow-edge-forms (plan window column row)
+  "What a resize of WINDOW, floating in PLAN, grabbed at the GRID-POINT COLUMN, ROW
+moves: an (edge extent) spec for an inner edge, a bare side for the box's."
+  (mapcar (lambda (edge)
+            (if (drag-edge-p edge)
+                (list (drag-edge-edge edge) (drag-edge-extent edge))
+                edge))
+          (grow-edges plan window (grid-point plan window column row))))
+
+(test the-floating-pair-fixture-has-the-tiles-its-comment-says
+  (let ((plan (floating-pair-plan)))
+    (is (equal '(250 150 250 300) (tile-form plan 'f)))
+    (is (equal '(500 150 250 300) (tile-form plan 'g)))))
+
+(test a-resize-in-a-floating-container-takes-inner-edges-and-the-box-s-sides
+  (loop with plan = (floating-pair-plan)
+        for (window column row expected) in '((f 2 1 ((:right 500)))
+                                              (f 0 1 (:left))
+                                              (f 2 0 ((:right 500) :top))
+                                              (g 0 2 ((:left 500) :bottom))
+                                              (g 2 1 (:right)))
+        do (is (equal expected (grow-edge-forms plan window column row))
+               "~A at ~D, ~D" window column row)))
+
+(test a-resize-of-a-plain-float-takes-the-box-s-sides
+  (let ((plan (evaluated-plan '(share-h () a b) :area *wide-area*
+                                                :floating *middle-float*)))
+    (is (equal '(:right) (grow-edge-forms plan 'f 2 1)))))
+
+(test a-grow-of-inner-edges-lives-while-its-float-holds-the-tree-it-last-wrote
+  (let* ((plan (floating-pair-plan))
+         (drag (make-drag :kind :grow :cell :cell :window 'f :start '(450 . 300)
+                          :plan plan :edges (grow-edges plan 'f '(450 . 300))))
+         (other (boxed-floating-list '(((share-h () f g h) (1/4 1/4 1/2 1/2))))))
+    (is (eq (child-item (first (plan-floating plan))) (drag-last-tree drag))
+        "a grow starts from its float's tree")
+    (is-true (drag-live-under drag))
+    (is-false (drag-live-under drag :floating other :owned '(f g h))
+              "its float's tree was edited by something else")
+    (is-true (drag-live-under (make-drag :kind :grow :cell :cell :window 'f
+                                         :start '(260 . 300) :plan plan
+                                         :edges '(:left))
+                              :floating other :owned '(f g h))
+             "a grow of the box alone reads no tree")))
+
 (test tile-drag-p-is-true-for-a-swap-and-a-resize-only
   (loop for (kind tile-p) in '((:swap t) (:resize t) (:move nil) (:grow nil))
         do (is (eq tile-p (tile-drag-p (make-drag :kind kind :plan (make-plan))))

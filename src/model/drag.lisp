@@ -9,16 +9,16 @@
 (defstruct (drag (:copier nil)
                  (:constructor make-drag
                      (&key kind cell window start plan edges
-                           (last-tree (plan-tree plan)) (point start)
+                           (last-tree (plan-holding-tree plan window)) (point start)
                            (past-threshold-p t) shade-changed-p)))
   "One pointer drag. KIND is :resize, :swap, :move or :grow; CELL is the cell it
 acts on, compared with EQ only; WINDOW is the grabbed window; START is where the
 button went down, (x . y); PLAN is the plan of the state the grab leaves: the one
 it found, re-evaluated after the press took the focus the drag must survive;
-EDGES are the resize edges (see RESIZE-EDGES), or, for a :grow, the sides of the
-float's box the grab took, which are plain SIDE keywords; LAST-TREE is the tree the drag
-last wrote, initially the plan's; POINT is START plus the latest delta;
-PAST-THRESHOLD-P, true but for a drag begun on a float's bar, says whether the motion
+EDGES are the resize edges (see RESIZE-EDGES), or, for a :grow, those GROW-EDGES
+gives: drag-edges inside the float and plain SIDE keywords of its box; LAST-TREE is
+the tree that holds WINDOW as the drag last wrote it, initially the plan's; POINT is
+START plus the latest delta; PAST-THRESHOLD-P, true but for a drag begun on a float's bar, says whether the motion
 has made it a drag (PASSES-THRESHOLD-P): until then it moves nothing, and its release
 is a click. SHADE-CHANGED-P says whether its float was opened or minimised since the
 grab, which ends it below the threshold and is no matter past it."
@@ -65,6 +65,14 @@ is its start plus that delta."
   "DRAG after writing TREE: a new drag whose last tree is TREE."
   (drag-updated drag :last-tree tree))
 
+(defun drag-tree-edges (drag)
+  "The DRAG-EDGEs among DRAG's edges: those a container moves."
+  (remove-if-not #'drag-edge-p (drag-edges drag)))
+
+(defun drag-box-sides (drag)
+  "The sides of its float's box DRAG moves: the plain SIDE keywords among its edges."
+  (remove-if-not #'keywordp (drag-edges drag)))
+
 (defun tile-drag-p (drag)
   "True when DRAG acts on a tile, as a :swap and a :resize do, and not on a float."
   (and (member (drag-kind drag) '(:swap :resize)) t))
@@ -84,7 +92,9 @@ its window is not WINDOW-CLOSED-P and is in OWNED, the windows the cell owns on
 the display. A move's and a grow's premise is their float, whose box they rewrite
 on every step, so beyond that they read FLOATING alone. Below its threshold a move's
 premise is also the shade its float was pressed in, which a click obeys: nothing has
-changed it since (SHADE-KEPT-P). A resize's and a swap's
+changed it since (SHADE-KEPT-P). A grow that moves edges inside its float
+also needs the tree of FLOATING that holds its window to be EQ the one it last
+wrote: an edit by anything else ends it. A resize's and a swap's
 is the plan they were evaluated with: TREE is EQ the tree they last wrote and
 holds their window; FLOATING, AREA and STYLE equal the plan's; and HISTORY names
 the tiles of TREE in the plan's order, whatever floats are among them, nor does
@@ -98,7 +108,10 @@ them; a resize ignores it, since its own step may scroll the camera."
        (ecase (drag-kind drag)
          ((:move :grow) (and (holding-entry floating (drag-window drag))
                              (or (drag-past-threshold-p drag)
-                                 (shade-kept-p drag floating))))
+                                 (shade-kept-p drag floating))
+                             (or (null (drag-tree-edges drag))
+                                 (eq (holding-tree tree floating (drag-window drag))
+                                     (drag-last-tree drag)))))
          ((:resize :swap)
           (let ((plan (drag-plan drag))
                 (tiles (tree-windows tree)))
@@ -171,16 +184,24 @@ one, or the centre's nearest edge."
         (remove nil (list (case column (0 :left) (2 :right))
                           (case row (0 :top) (2 :bottom)))))))
 
-(defun owned-edge (lineage edge opposite)
-  "The edge among EDGE and its OPPOSITE that a container owns on LINEAGE at zero
-delta, that owner, and its child on LINEAGE."
-  (dolist (edge (list edge opposite))
+(defun owned-edge (lineage edges)
+  "The first of EDGES that a container owns on LINEAGE at zero delta, that owner,
+and its child on LINEAGE."
+  (dolist (edge edges)
     (destructuring-bind (&optional item owner &rest above)
         (nth-value 1 (climb-answer lineage :move-edge edge 0))
       (declare (ignore above))
       (when owner
         (return (values edge owner
                         (find-child (container-children owner) item)))))))
+
+(defun owner-style (plan owner)
+  "The style OWNER's rule is called with in PLAN: PLAN's own for its tiled root,
+the FLOATING-STYLE for a container in a float, the NESTED-STYLE for any other."
+  (let ((style (plan-style plan)))
+    (cond ((eq owner (plan-tree plan)) style)
+          ((holding-entry (plan-floating plan) owner) (floating-style style))
+          (t (nested-style style)))))
 
 (defun owner-extent (plan owner child edge)
   "The extent in PLAN that an edge move's fraction is of when OWNER moves EDGE of
@@ -195,32 +216,48 @@ has no entry for OWNER."
                        ((:top :bottom) (rect-height content))))
              (sharers (and (rule-collapses-p (container-rule owner))
                            (weight-sharers owner child edge)))
-             (style (plan-style plan))
-             (params (rule-call-params owner (if (eq owner (plan-tree plan))
-                                                 style
-                                                 (nested-style style)))))
+             (params (rule-call-params owner (owner-style plan owner))))
         (if sharers
             (loop for sharer in sharers
                   for taken in (shared-extents sharers params extent)
                   unless (minimised-p sharer) sum taken)
             extent)))))
 
-(defun resize-edges (plan window point)
-  "The DRAG-EDGEs a resize of WINDOW grabbed at POINT moves in PLAN: the grid
-choice with the opposite-edge fallback; NIL when no edge can move."
+(defun plan-holding-tree (plan window)
+  "The tree of PLAN that holds WINDOW: its float's item when it floats, else
+PLAN's tree (HOLDING-TREE)."
+  (holding-tree (plan-tree plan) (plan-floating plan) window))
+
+(defun owned-drag-edge (plan window edges)
+  "The DRAG-EDGE that moves the first of EDGES a container in PLAN's tree that
+holds WINDOW owns for it; NIL when none owns one or its extent is nothing."
+  (multiple-value-bind (owned owner child)
+      (owned-edge (lineage (plan-holding-tree plan window) window) edges)
+    (when owner
+      (let ((extent (owner-extent plan owner child owned)))
+        (when (and extent (plusp extent))
+          (make-drag-edge :edge owned :extent extent))))))
+
+(defun window-grid-edges (plan window point)
+  "The edges GRID-EDGES picks at POINT over WINDOW's rect in PLAN; NIL when
+PLAN does not place WINDOW."
   (let ((placed (plan-placement plan window)))
-    (when placed
-      (let ((rect (placement-rect placed))
-            (path (lineage (plan-tree plan) window))
-            (edges '()))
-        (dolist (edge (grid-edges point rect) (nreverse edges))
-          (multiple-value-bind (owned owner child)
-              (owned-edge path edge (opposite-side edge))
-            (when owner
-              (let ((extent (owner-extent plan owner child owned)))
-                (when (and extent (plusp extent))
-                  (push (make-drag-edge :edge owned :extent extent)
-                        edges))))))))))
+    (and placed (grid-edges point (placement-rect placed)))))
+
+(defun resize-edges (plan window point)
+  "The DRAG-EDGEs a resize of WINDOW, a tile, grabbed at POINT moves in PLAN: the
+grid choice with the opposite-edge fallback; NIL when no edge can move."
+  (loop for edge in (window-grid-edges plan window point)
+        for owned = (owned-drag-edge plan window (list edge (opposite-side edge)))
+        when owned collect owned))
+
+(defun grow-edges (plan window point)
+  "What a resize of WINDOW, which floats in PLAN, grabbed at POINT moves: for each
+edge the grid picks, the DRAG-EDGE of the container in its float that owns it, an
+inner edge, else that side of the float's box, a plain SIDE keyword (RFC-003). An
+outer edge has no opposite-edge fallback: the box's side moves instead."
+  (loop for edge in (window-grid-edges plan window point)
+        collect (or (owned-drag-edge plan window (list edge)) edge)))
 
 ;;; Each step
 
@@ -235,9 +272,10 @@ DY; positive grows the window."
      (drag-edge-extent drag-edge)))
 
 (defun resize-tree (drag dx dy)
-  "DRAG-PLAN's tree with each of DRAG's edges moved by the total delta DX DY."
+  "The tree of DRAG-PLAN that holds DRAG's window with each of DRAG's drag-edges
+moved by the total delta DX DY; the sides of a float's box are not its to move."
   (reduce (lambda (tree edge)
             (tree-move-edge tree (drag-window drag) (drag-edge-edge edge)
                             (edge-fraction edge dx dy)))
-          (drag-edges drag)
-          :initial-value (plan-tree (drag-plan drag))))
+          (drag-tree-edges drag)
+          :initial-value (plan-holding-tree (drag-plan drag) (drag-window drag))))

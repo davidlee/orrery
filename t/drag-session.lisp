@@ -1104,6 +1104,37 @@ third, the tile being (250 150 500 300)."
   (grabbed wm seat #'drag-resize)
   (seat-drag seat))
 
+(test a-grow-step-on-an-inner-edge-moves-it-and-leaves-the-box
+  ;; f and g side by side in one float over (250 150 500 300); *GRAB-POINT* is in
+  ;; f's right third, so the grab takes the edge between them.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating '(((share-h () f g) (1/4 1/4 1/2 1/2)))
+                              :focus '(f)))
+           (seat (first (wm-seats wm))))
+      (is (eq :grow (drag-kind (grabbed wm seat))))
+      (moved-sent wm seat (cons (+ 50 (car *grab-point*)) (cdr *grab-point*)))
+      (is (equal '(250 150 300 300) (placement-form (float-placement wm 'f)))
+          "f did not grow by 50 to the right")
+      (is (equal '(550 150 200 300) (placement-form (float-placement wm 'g)))
+          "g did not give f the 50, the box's right side staying")
+      (is (drag-p (seat-drag seat)) "the step ended the drag it wrote"))))
+
+(test a-grow-from-a-corner-moves-an-inner-edge-and-a-side-of-the-box
+  ;; A grab in f's top-right cell takes the edge between f and g, and the box's
+  ;; top; each step moves both from where the grab found them.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating '(((share-h () f g) (1/4 1/4 1/2 1/2)))
+                              :focus '(f)))
+           (seat (first (wm-seats wm))))
+      (setf (seat-pointer-position seat) '(450 . 180))
+      (is (eq :grow (drag-kind (grabbed wm seat))))
+      (loop for (dx dy f g) in '((50 -30 (250 120 300 330) (550 120 200 330))
+                                 (-50 30 (250 180 200 270) (450 180 300 270)))
+            do (moved-sent wm seat (cons (+ 450 dx) (+ 180 dy)))
+               (is (equal f (placement-form (float-placement wm 'f))) "f at ~D, ~D" dx dy)
+               (is (equal g (placement-form (float-placement wm 'g))) "g at ~D, ~D" dx dy)
+               (is (drag-p (seat-drag seat)) "the step at ~D, ~D ended the drag" dx dy)))))
+
 (test a-grow-step-widens-the-floats-tile-by-the-pointer-motion
   (with-drag-session
     (let* ((wm (grab-ready-wm :floating *middle-float*))
