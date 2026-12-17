@@ -1,0 +1,299 @@
+id    = 240
+slug  = "checkpoint-1-phase-01-to-phase-08-as-one-diff"
+title = "Checkpoint 1: PHASE-01 to PHASE-08 as one diff"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "codex"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Checkpoint 1 adversarial implementation pass over df27c030^..5acf25f8, PHASE-01 through PHASE-08, against the locked design and phase criteria. Examined layout and edit paths, the focus/stacking history split, arbitration over two seats and overlay tiers, and test oracles with special attention to PHASE-06. Revision required before PHASE-09. After raising, SBCL fixture probes reproduced F-1 (no strips and both placements hidden), F-2 (destination (:A :B), keyboard :A), F-3 (keyboards (:A NIL)), and F-5 (focus history (:C), stacking (:B :A :C), caption :A). F-4's adjacent shaded float loses its right border under a removal of the floating seam guard. The bounded baseline just test and a subsequent full unit run with that guard removed in memory both completed with all 21,795 checks green. The subsequent run supersedes F-4's earlier limitation about the aborted full mutation run. Evidence covers model and WM fixtures, unit tests and generated chrome operations. River was not started. The cutover script and SL-037 implementation were outside the review subject.
+"""
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Independently inspected repair commit 8b317008 and replayed all nine answered findings from source and test assertions. Verified the repairs or regression coverage for F-1, F-2, F-4, F-5 and F-6, and accepted the dispositions on F-3 (ISS-051), F-7 and F-9. Contested F-8 because the exported evaluator has no documented filtered-history requirement. Reviewed the repaired paths and raised F-10 for the eager quadratic caption lookup. No build or test was run in this verification round."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Verified F-8 and F-10 by inspecting src/model/plan.lisp in 23e80f06 and replaying both cases from source. No build or test ran."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-036"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "An all-minimised accordion can drop every strip to reserve space for absent open content"
+detail = """
+Worked out from checkpoint 5acf25f8. In src/model/builtin-rules.lisp:366–375 and :444–458, lay out an accordion containing two minimised windows, empty filtered history, in a 600 × 44 content rect, with :strip-height 20 and :open-min 44 (an explicit container parameter). There is space for two positive-height strips, but ACTIVE and INDEX are NIL and accordion-strip still subtracts the 44-pixel minimum for an open client. The resulting zero strip sends execution to accordion-whole, which makes both placements hidden with no strip request. This can remove both restore targets when the last window is minimised. Locked design §3 says “all minimised gives strips from the start” and §2 says that an all-minimised context still offers presses on the bars it shows, allowing their absence for zero bar height or actual lack of room. Here positive-height bars fit. Apply the open-client constraint only when there is an open child.
+"""
+disposition = "fix-now"
+response = 'Repaired: with no open child, :open-min is 0 (accordion). Test: the row "low" of an-accordion-never-opens-a-minimised-child, seen red.'
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Repaired: with no open child, :open-min is 0 (accordion). Test: the row "low" of an-accordion-never-opens-a-minimised-child, seen red.'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Source replay at 8b317008: with INDEX NIL, the first :open-min is now 0. A 44-pixel, two-child slot yields two 14-pixel strips from the top. The new low row distinguishes this from the previous zero-strip branch."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "Moving a suppressed group rewrites its remembered window order on arrival"
+detail = """
+Worked out from checkpoint 5acf25f8. src/wm/context.lisp:992–993 uses seat-focus-history to order arrivals in move-items-to-context, then :1010–1013 appends that order to the destination history and forgets the source history. Put A then B inside a marked tabbed group in the source, with the commanding seat's stored source order B, A. Move the group into an empty context. OPENED-CHILD opens the group before storing the destination tree, but ORDERED still reads the suppressed source and gets no history entries, so RECENT-FIRST (src/model/focus-history.lisp:49–55) falls back to A, B. When the destination is visited its active tab/focus is A, losing the previously remembered B. Before SL-036 that reader's ownership filter retained B, A. Locked design §2 says readers that “put arriving windows in order” do not change, even as the history for choosing an arrival's insertion target becomes filtered. This ordering step needs the source's pre-suppression/stacking history.
+"""
+disposition = "fix-now"
+response = "Repaired: seat-owned-history orders the arrivals. Test: a-minimised-group-moved-away-keeps-the-order-its-windows-were-used-in, seen red."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: seat-owned-history orders the arrivals. Test: a-minimised-group-moved-away-keeps-the-order-its-windows-were-used-in, seen red."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Source replay at 8b317008: the source ownership history still contains B then A while the enclosing group is marked. RECENT-FIRST carries this order into the destination before forgetting the source. The new regression checks both stored order and keyboard after entering the destination."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "Returning a secondary seat from a shaded pad can clear the keyboard despite an open base tile"
+detail = """
+Worked out from checkpoint 5acf25f8. Keep A open and visible in the current context, with only seat 1 having focused A. Show open pin P and summon a pad with float F for seat 2, so seat 2 remembers only F in the pad. Minimise F in the pad. minimise-item clears seat 2's overlay pointer (src/wm/context.lisp:707–725), then keyboard-focus uses only seat-focus in the presented cell (src/wm/seat.lisp:172–202). It returns NIL even though A is owned and visible. send-focus then clears the River keyboard for seat 2 (:447–456). The default focus-next/previous and focus-other-layer commands require an existing focused window (src/commands/commands.lisp:131 and :285–288), so the seat cannot use those keys to recover. The equivalent base-history hole when leaving a pad pre-dates SL-036. Minimising the last pad window introduces another trigger. This is a design gap in §2 invariant 3 and §5's promise that “the keyboard is back in the current context”: the explicit history-only rule can return the active-cell pointer while leaving the keyboard nowhere. Preserve the agreed overlay departure, but specify a base-only layout fallback when its history is empty and it owns an open window.
+"""
+disposition = "tolerated"
+response = "True, and older than the slice, as the finding says. What focus a seat with no history in the context should take is not in the design, so it is the user's to decide: ISS-051."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "True, and older than the slice, as the finding says. What focus a seat with no history in the context should take is not in the design, so it is the user's to decide: ISS-051."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepting the user-directed deferral, with the behavior still present. ISS-051 is open and records the second-seat reproducer, the keyboard-navigation consequence, and the decision about a base layout fallback."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "PHASE-06 tests miss a shaded float losing its frame at a coincidental seam"
+detail = """
+Reproduced by mutation in an SBCL process, with the checkpoint source and no repository edit. In src/model/chrome.lisp:1068–1081, remove the :tiled predicate from the local FOLLOWED-P so every bar uses FOLLOWING-BAR-P. All 3,957 checks in the chrome, chrome-applier, paint and style suites pass. t/chrome.lisp:1458–1476 checks adjacent vertical tiled bars to the right and below, with no independent floating bars at those same adjacencies. In a 1000 × 600 area use flat-parted-style and two shaded floats F and G with boxes (1/10 1/6 1/5 1/4) and (3/10 1/6 1/5 1/4). Their horizontal bar boxes start at (100,100) and (300,100), each 200 × 20. With the mutation the first loses its right-edge fill even though the floats remain independently positioned. This leaves a visibly incomplete frame when independently shaded floats line up. Locked §4 drops the border a bar “shares with the bar after it”; PHASE-06 EX-2's seam is a shared tile edge, not incidental alignment between independently positioned float boxes. Cover the other branch with a real two-float plan and assert both frames remain whole. The full unit run could not establish mutant survival beyond the four named suites because SBCL exited during an unrelated stack-exhaustion test.
+"""
+disposition = "fix-now"
+response = "Test added: shaded-floats-that-line-up-keep-their-whole-borders. The mutation now fails it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Test added: shaded-floats-that-line-up-keep-their-whole-borders. The mutation now fails it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Source replay: new three-float fixture has the same 200 x 20 boxes at the original right adjacency and an additional bottom adjacency. Removing the guard therefore omits both edge fills of F, and the full picture-border equality against FRAMED would fail. Test inspected only."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "major"
+title = "A minimised group’s caption forgets its most recently used open child"
+detail = """
+Worked out from checkpoint 5acf25f8. Put open windows A then B inside a tabbed group, with C beside the group under share-h. Focus B last in the group, then minimise the group while leaving A and B's own marks absent. Through src/wm/wm.lisp:602–613 and src/wm/seat.lisp:162–170 the plan's live focus history omits both A and B, while stacking keeps B ahead of A. In src/model/plan.lisp:305–314, OPEN-WINDOWS of the group still returns A, B because it excludes the enclosing occurrence's own mark. The first RECENT call therefore finds no history match and immediately falls back to A. Both the label and the press region represent A (src/model/chrome.lisp:1027–1035, :1054–1066). The group bar reads a different application/title from the one last used in that group just because the group was minimised. Locked §4 says “labelled with its most recent open window” and explicitly excludes the item's own enclosing mark from the meaning of open. This is harm from the PHASE-06 autonomy choice to consult stacking only when there are no open descendants. Its caption-order test at t/chrome.lisp:1508–1525 supplies A/B-equivalent descendants directly in PLAN-HISTORY even though they sit under a minimised subject, a combination live PLAN-INPUTS cannot supply. Test a plan evaluated with the real history pair and recover the order of internally open descendants from pre-suppression history.
+"""
+disposition = "fix-now"
+response = "Repaired: bar-caption-window reads the stacking, and the history only of a plan made by evaluate alone. Tests: a-minimised-groups-caption-is-the-window-last-used-in-it, through arrange, and a row with a live pair of histories; both seen red."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: bar-caption-window reads the stacking, and the history only of a plan made by evaluate alone. Tests: a-minimised-groups-caption-is-the-window-last-used-in-it, through arrange, and a row with a live pair of histories; both seen red."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Source replay: the candidate set is internally open A/B, while stacking contains B before A. RECENT-FIRST now returns B despite the whole group being omitted from focus history. Caption and press still share this function, and the new arrange test supplies the actual history pair."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "major"
+title = "A bar of height 0 is drawn 3 pixels thick where boxes share a border"
+detail = "pi, layout. src/model/plan.lisp request-reserve, the :strip clause: the leaf insets are negative where boxes share an inner border, so inset-tile makes a box of 3 pixels from a tile with no extent. With :bar-height 0 and an inner border of 3, share-h, share-v, run-h, a rule without the trait and a shaded float each publish a strip that can be seen and pressed. Design section 3: a style with :bar-height 0 asks for none. Reproduced by a test."
+disposition = "fix-now"
+response = "Repaired: a strip needs a tile with extent. Test: a-bar-of-height-0-is-not-drawn-from-a-shared-border, seen red for three rules, a rule without the trait, and a float. The title clause has the same gap and is older: ISS-053."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: a strip needs a tile with extent. Test: a-bar-of-height-0-is-not-drawn-from-a-shared-border, seen red for three rules, a rule without the trait, and a float. The title clause has the same gap and is older: ISS-053."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Source replay: REQUEST-RESERVE now rejects zero-width or zero-height rounded strip tiles before accepting their inset box, even if negative insets give it area. The test covers horizontal and vertical sharing, run-h, a custom rule, and a shaded float. The distinct title path is tracked separately in ISS-053."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "A switch emptied by a minimise leaves the seat in the switcher's keymap"
+detail = "pi, seats. src/wm/seat.lisp drop-from-switch sets the gesture to what switch-drop answers; with NIL the keymap stays *switcher-keymap* until Super is released or the mode is left. A close that empties a switch has always done the same (forget-occurrences)."
+disposition = "tolerated"
+response = "Closing windows has always done the same, the mode ends when Super is released, and its keys do nothing until then."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Closing windows has always done the same, the mode ends when Super is released, and its keys do nothing until then."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Confirmed tolerated. The close path already calls DROP-FROM-SWITCH, STEP-SWITCH requires a pending gesture, and the Super release exits the same mode even after the gesture empties."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "accordion opens a minimised child named as active"
+detail = "pi, layout. src/model/builtin-rules.lisp accordion: the first clause of INDEX takes ACTIVE without asking whether it is minimised. Only a caller that passes an unfiltered history reaches it."
+disposition = "fix-now"
+response = "The precondition is stated where the history enters, in the docstring of EVALUATE, with what happens without it. No check is added: design section 2 has the history filtered at one point, so that its readers need none of their own."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Every caller passes the filtered history, as DEC-328 asks, and evaluate is documented to take it."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The WM path filters its input, but the stated reason to tolerate this is incomplete. EVALUATE is exported by orrery.model (src/packages.lisp:124), and its docstring (src/model/plan.lisp:834–843) describes an MRU list without requiring suppression filtering. For an accordion [marked A, open B] and history (A B), RECENT-CHILD picks A in its history branch (:280–294). ACCORDION uses A as INDEX, publishes its title rather than a folded strip and folds B. Either enforce the invariant at this public boundary or state the filtered-history precondition there and acknowledge the behavior for callers outside the WM."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The precondition is stated where the history enters, in the docstring of EVALUATE, with what happens without it. No check is added: design section 2 has the history filtered at one point, so that its readers need none of their own."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "23e80f06 states the caller must omit suppressed windows and describes the consequence of unfiltered input in EVALUATE itself. This resolves the public contract issue; out-of-contract behavior is unchanged."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "minimise-item accepts the root and an arrival marked minimised takes the focus"
+detail = "pi, seats. src/wm/context.lisp: minimise-item on the root writes nothing and still settles the seats; window-arrived focuses a window whether or not its child is marked. Neither has a caller until PHASE-09."
+disposition = "tolerated"
+response = "PHASE-09 settles both: the command refuses the root before it calls minimise-item, and an arrival that the client asked to have minimised is remembered and not focused (PHASE-09/EX-3, EX-8)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "PHASE-09 settles both: the command refuses the root before it calls minimise-item, and an arrival that the client asked to have minimised is remembered and not focused (PHASE-09/EX-3, EX-8)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepting the checkpoint deferral. Both gaps remain in the intermediate implementation. PHASE-09/EX-3 explicitly requires the command to refuse the root, and EX-8 explicitly requires marking before focus and remembering a minimised arrival without focusing it."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "Caption repair makes finding one window quadratic in the size of a group"
+detail = """
+Worked out from the repair diff. src/model/plan.lisp:305–312 now takes FIRST of RECENT-FIRST, which eagerly orders the entire candidate set. src/model/focus-history.lisp:49–55 performs a membership walk over the candidates for each history entry and a membership walk over the history for each candidate. Give a visible tab a group of 256 open windows, each in the seat's history, with the first tree window also most recent. The previous selector found the matching window in one membership comparison after collecting the group's windows. The repaired one performs at least 65,792 EQ comparisons per caption lookup for those windows alone: two sums of 1 through 256. The label and press-region builders each call it (src/model/chrome.lisp:1027–1039, :1054–1066), so that single tab incurs at least 131,584 comparisons every time chrome is rebuilt. Locked §4 needs only the most recent eligible window. The repaired stacking source can be retained with an early-exit lookup and a tree-order fallback. The operation count follows from the source; frame time was not measured.
+"""
+disposition = "fix-now"
+response = "The first match in the order is taken, and nothing is sorted. Tests as before."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The first match in the order is taken, and nothing is sorted. Tests as before."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "23e80f06 uses FIND-IF and returns at the first eligible window. The original 256-window case again takes one membership comparison after collecting candidates. The stacking preference and tree-order fallback are preserved."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

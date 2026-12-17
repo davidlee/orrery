@@ -313,6 +313,52 @@ The user's own, read only. At 13:53:35, before the first rehearsal, and at 14:08
 
 For later phases: `propose-size` is the one sender of a size. A test that calls `arrange` over a window in a hidden place sees a first 0 x 0 for it unless the fixture sets `window-proposed-p`; `first-proposals` in `t/fixtures/requests.lisp` reads them. The events' and the window items' field `minimised` stands after `contexts`. PHASE-10/EN-2 needs the cutover rehearsed again if the upgrade is not done by then: `p8-update.sh` and `p8-run.sh`.
 
+### Checkpoint 1, PHASE-01 to PHASE-08 as one diff (charter G, 2026-12-17)
+
+Repairs: `8b317008`, and two answers in `src/model/plan.lisp` that went in with `23e80f06`. Gate at `8b317008`: 21810 checks, lint 0; integration 188 tests, 1230 checks. RV-240: ten findings, all verified by Codex, concluded.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| the whole diff | Codex | | five findings (F-1 to F-5): an accordion with nothing open, the order of a moved group, a seat with no history, a missing test, the caption |
+| layout and drawing | pi `judgement` | $0.19 | the bar of a tile with no extent (F-6), which Codex missed; F-8 |
+| seats and operations | pi `judgement` | $0.13 | F-7, F-9; called clean the question where Codex found F-3 |
+| the repairs | pi `judgement` | $0.09 | two faults older than the slice: ISS-052, ISS-053 |
+| verify, twice | Codex | | F-8 contested, then settled by the docstring of `evaluate`; F-10 raised and repaired |
+
+Controls, 7, in a copy, all caught; the four on `plan.lisp` ran again after its last change: the strip of a tile of no extent; the caption by the filtered history first, by it alone, and not by the open windows; room kept in an accordion with nothing open; a moved group in the filtered order; floats that share a seam.
+
+### PHASE-09 (charter G, 2026-12-17)
+
+Commits `cf942b63` (EX-1, EX-2), `23e80f06` (EX-3 to EX-6, EX-10), `8cb9ed61` (EX-7 to EX-9), `cc7adb6a` (review). Gate at `cc7adb6a`: 22063 checks, lint 0; integration 188 tests, 1230 checks, 11.2 s, in a fresh `nix develop`. No Claude worker.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| tests, green | sub-orchestrator | | by hand, red first for each commit: 22, 69, 6 and 1 checks |
+| oracle | pi `judgement` | $0.11 | twelve gaps: five closed, one not a gap (a container has no zoom to lose), the others structural, or another phase's |
+| review of the diff | pi `judgement` | $0.14 | stopped at its request limit and was resumed; RV-241: seven findings, three repaired, one not reachable |
+
+Tests green when written: `a-refused-focus-keeps-the-mark`, `restoring-what-is-open-writes-nothing`, and the rows added for the oracle; controls show that they can fail.
+
+Controls, 41, in a copy, all caught. Those that the last commit touches ran again on it.
+
+| broken | caught by |
+|---|---|
+| `restore-item` without the containers above; from the inside out; dropping every mark; opening what is inside; showing the floats | `restoring-an-item-opens-its-containers-and-leaves-its-siblings`, `restoring-a-float-opens-it-alone-and-shows-no-hidden-layer` |
+| the focus before the restore; a route that does not restore (pins, another context) | `focusing-a-minimised-window-by-name-opens-it` |
+| the mark gone, or the pins shown, without a seat; a hidden pad's refusal that opens | `a-refused-focus-keeps-the-mark` |
+| `minimise` of the focused window alone, of a run as one, of the first item, in the current context alone; the root not refused | `minimise-marks-what-the-selection-covers`, `minimise-refuses-the-root` |
+| `restore-last` by `focus-window`; where the keyboard is; by the filtered history; in tree order; the never used in reverse; the floats not shown | `restore-last-keeps-the-mark-of-a-pad-that-shows-the-window`, `restore-last-opens-each-minimised-window-in-turn` |
+| `detach-minimised` with a closed window; without those under a container; one call each; in every context; by the selection | `detach-minimised-passes-a-window-that-just-closed`, `detach-minimised-takes-every-minimised-window-out-of-the-current-context` |
+| a suppressed window floated, or sent to an overlay | `floating-a-run-leaves-its-minimised-members-in-the-tiles`, `a-minimised-window-is-not-sent-to-an-overlay` |
+| a request that marks every occurrence, or one not in view; a request kept | `a-request-minimises-the-occurrence-in-view`, `a-request-with-no-occurrence-in-view-is-ignored` |
+| an early request: placed open, claimed open, focused, its flag kept, or cleared by the rules alone | `an-early-request-marks-the-occurrence-before-its-first-size` |
+| the flag of a matched window kept | `a-matched-windows-early-request-is-dropped` |
+| `:minimize` tied to `*client-maximize*`; `:maximize` always | `minimise-is-advertised-and-maximise-follows-its-variable` |
+
+VA-1, read: in `src`, `restore-item` alone clears the mark in place; `opened-child` clears it for a child that arrives in another cell. No helper in `t/` has a command's name. No key is bound.
+
+For later phases: `restore-item` and `minimise-item` take (CELL ITEM) and (WM CELL ITEM), ITEM a window or a container. `open-and-focus` in `src/commands/commands.lisp` restores in the showing cell, then focuses. `suppressed-names`, `ask-minimise` (`t/fixtures/wm.lisp`) and `by-name-wm`, `minimised-mix-wm` (`t/commands.lisp`) serve tests. Two capability tests of `t/zoom.lisp` became the one in `t/cell.lisp`.
+
 ## Autonomy log
 
 - PHASE-01, decided (sub-orchestrator): `minimised-p` and `opened-child` in `tree.lisp`, beside what the design names; `tree-windows` takes `:unless`, so the two new queries share its walk.
@@ -364,6 +410,16 @@ For later phases: `propose-size` is the one sender of a size. A test that calls 
 - PHASE-08, decided: two fixtures in `t/context.lisp` mark their hidden windows as proposed, as when they arrived; what those tests expect did not change.
 - PHASE-08, noted: a context that opens or closes with a minimised window in it gives no minimise or restore event: EX-5 asks for windows a context holds in both snapshots.
 - PHASE-08, noted: `eae77224` was first made with one red test, mended and folded in before anything else was committed; no bookmark was on it.
+- Checkpoint 1, decided (sub-orchestrator): the caption of a group with nothing open reads the stacking alone, against the decision of PHASE-06 above: the history is filtered, so it named a window by its place in the tree.
+- Checkpoint 1, decided: an accordion with nothing open keeps no room for an open child (`:open-min` 0).
+- Checkpoint 1, decided: `evaluate` states that its history is filtered by the caller, and checks nothing.
+- Checkpoint 1, deferred: ISS-051, a seat that leaves an overlay for a context where it has never had the focus has no keyboard window, though one is open. What it should take is the user's to say.
+- Checkpoint 1, deferred: ISS-052 and ISS-053, two faults of drawing that are older than the slice.
+- PHASE-09, decided (sub-orchestrator): `restore-last` passes over a window that river has closed, as `detach-minimised` does, and neither it nor `focus-window` opens anything without a seat.
+- PHASE-09, decided: a window that cannot float because it is minimised is refused before it is sent to the pins or a pad.
+- PHASE-09, decided: the tests of the capabilities expect `:minimize` as well, as EX-9 asks: an expectation changed on purpose.
+- PHASE-09, noted: from an overlay, floating or attaching a window that the current context holds minimised leaves it minimised there, and it takes no focus. The design is silent. For audit.
+- PHASE-09, noted: a hint on a window that was minimised and restored applies again. The design says "suppressed since", and its reason is a target inside a minimised container.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->

@@ -388,3 +388,5 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
 - PHASE-06: `97bc0f18` · gate 21493, integration 1223 · oracle 2 gaps, one a fault, closed · RV-237, 4 of 7 fixed · 28 controls caught · pi $0.17
 - PHASE-07: `4fe3a8ef`, `678bec31` · gate 21722, integration 1223 · oracle 5 gaps, 4 closed · RV-238, 4 of 9 fixed · 36 of 38 controls caught, 2 equivalent · pi $0.11
 - PHASE-08: `eae77224`, `4f0905d0` (CHR-045), `5acf25f8` · gate 21797, integration 1230 · oracle 7 gaps, 4 closed · RV-239, 10 of 12 fixed, one Opus review of the script · 26 controls caught · 9 runs of the cutover · pi $0.17
+- checkpoint 1: `8b317008` · gate 21810, integration 1230 · RV-240, 10 findings, 7 repaired, 1 deferred · 7 controls caught · Codex, three turns · pi $0.41
+- PHASE-09: `cf942b63`, `23e80f06`, `8cb9ed61`, `cc7adb6a` · gate 22063, integration 1230 · oracle 12 gaps, 5 closed · RV-241, 3 of 7 repaired · 41 controls caught · pi $0.25

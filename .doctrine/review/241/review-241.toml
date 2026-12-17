@@ -1,0 +1,185 @@
+id    = 241
+slug  = "phase-09-restoring-the-commands-and-the-clients-request"
+title = "PHASE-09: restoring, the commands and the client's request"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "An oracle over every clause and a review of the diff, both by pi judgement; each finding checked by hand against the source."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-036"
+phase = "PHASE-09"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "A minimised window sent to an overlay is tried and then refused for another reason"
+detail = "src/commands/tiers.lisp send-to-overlay (pi review): toggle-floating-in-context now leaves a suppressed window in the tiles, and its caller went on to move the tile to an overlay. Nothing moved, and the refusal spoke of a context outside the sequence. Reached by (pin-window WINDOW) with a window that is not focused."
+disposition = "fix-now"
+response = "check-sendable refuses first: the window could not be floated. Test a-minimised-window-is-not-sent-to-an-overlay."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "check-sendable refuses first: the window could not be floated. Test a-minimised-window-is-not-sent-to-an-overlay."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "focus-in-context could restore the occurrence of a pad that shows the window"
+detail = "src/commands/commands.lisp open-and-focus reads the showing cell (pi review): after a carry, a shown pad that holds the window minimised would open."
+disposition = "tolerated"
+response = "Not reachable. The window carried is the focused one, focused in the cell that shows it, so no shown pad above holds it; and focus-window takes this route only when no shown cell holds the window."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Not reachable. The window carried is the focused one, focused in the cell that shows it, so no shown pad above holds it; and focus-window takes this route only when no shown cell holds the window."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "From an overlay, a window that the current context holds minimised is neither tiled nor focused"
+detail = "src/commands/commands.lisp toggle-selection-floating, overlay branch (pi review). The overlay lets go of it, and its other occurrence keeps its mark."
+disposition = "tolerated"
+response = "An occurrence held already keeps its own marks (PHASE-01), and a suppressed window takes no focus. restore-last brings it back. Noted in the autonomy log for audit."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "An occurrence held already keeps its own marks (PHASE-01), and a suppressed window takes no focus. restore-last brings it back. Noted in the autonomy log for audit."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "minimise leaves the stored selection as it was"
+detail = "src/commands/minimise.lisp (pi review): in the :selecting mode the outline is then the newly focused window."
+disposition = "tolerated"
+response = "A selection stands only while its tree and focus do, so the stored one lapses by itself, as after a close or a detach."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "A selection stands only while its tree and focus do, so the stored one lapses by itself, as after a close or a detach."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "A hint on a window comes back with it"
+detail = "src/wm/context.lisp entry-position (pi review): split, minimise, restore, and the next arrival takes the hint, where the design says suppressed since."
+disposition = "tolerated"
+response = "The design gives the reason: so that no arrival is put inside a minimised container. The target is open again by then. PHASE-07 has the rule as PHASE-07/EX-6 has it, has been suppressed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The design gives the reason: so that no arrival is put inside a minimised container. The target is open again by then. PHASE-07 has the rule as PHASE-07/EX-6 has it, has been suppressed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Clauses without a test"
+detail = "The order of several windows never used; the selection ignored by detach-minimised; the flag cleared for a claimed window; a saved mark on a window that asked; every child of a container selected one by one; the pins not shown without a seat (pi oracle and review)."
+disposition = "fix-now"
+response = "A row or an assertion each, with a control."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A row or an assertion each, with a control."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "The request is read twice for one adoption"
+detail = "src/wm/wm.lisp adopt-new-windows (pi review)."
+disposition = "fix-now"
+response = "The marks are made once, and the focus follows from them."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The marks are made once, and the focus follows from them."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
