@@ -16,3 +16,9 @@ Note 2026-12-05 (SL-008 reconcile, RV-041 F-8; user reply "agreed"): desired-chr
 
 
 Note 2026-12-07 (SL-013 reconcile, RV-065 F-8; user reply "agreed"): amended by DEC-146: a window shown fullscreen has no border rings; a maximised window keeps its rings.
+
+## Note, 2026-12-17 (SL-037 reconcile, RV-231 F-3)
+
+Since SL-037 the plan given to `desired-chrome` is the frame plan: the stored plan
+with its tiles, containers and their bars where a sliding strip is drawn (DEC-329).
+At rest the two are the same. The choice stands.

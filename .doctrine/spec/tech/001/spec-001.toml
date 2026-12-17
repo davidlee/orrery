@@ -67,6 +67,16 @@ module = "orrery.session"
 
 [[source]]
 language = "lisp"
+identifier = "src/model/animation.lisp"
+module = "orrery.model"
+
+[[source]]
+language = "lisp"
+identifier = "src/session/ticker.lisp"
+module = "orrery.session"
+
+[[source]]
+language = "lisp"
 identifier = "src/session/main.lisp"
 module = "orrery.session"
 

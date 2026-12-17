@@ -111,10 +111,6 @@ selector = "t/restart-state.lisp"
 intent = "design-target"
 
 [[selector]]
-selector = "t/headless.lisp"
-intent = "design-target"
-
-[[selector]]
 selector = "t/fixtures/waiting.lisp"
 intent = "design-target"
 
@@ -136,6 +132,30 @@ intent = "design-target"
 
 [[selector]]
 selector = "t/init-file.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/display.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/arrangement.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/drags.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/plans.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/wm.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/restore.lisp"
 intent = "design-target"
 
 [[relation]]

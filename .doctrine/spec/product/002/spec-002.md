@@ -164,7 +164,11 @@ They follow that design and are reconciled when SL-005 closes.
 | inset box † | The border box, inset by its reserved bands. A bar and its window share it. |
 | window rect † | The inset box, less any bar, container borders and inner border in it. It is the size orrery proposes to the client. |
 | placement | A rect and a visibility flag, with any bar request and container lines. |
-| plan | The evaluator's result for one cell: its window entries, container entries and ordered bar list (DEC-035, DEC-230). |
+| plan | The evaluator's result for one cell: its window entries, container entries and ordered bar list (DEC-035, DEC-230). The one a cell stores is its *target plan*. |
+| target plan | The plan a cell stores: where everything rests. Time plays no part in it (DEC-329). |
+| frame plan | The plan of what is drawn and hit now: the target plan, with its tiles, containers and their bars shifted to where a sliding scrolling strip was last drawn. Floats do not shift. It is worked out when read, never stored (DEC-329). |
+| slide | The eased movement of a scrolling strip (a cell whose root has the rule `run-h`) from where it was last drawn to its place in the target plan, after its camera changes. |
+| held window | The window that the first frame of a slide draws where it already was: the first in the new target plan's focus history that is a visible tile both there and in the plan last drawn (DEC-337). |
 | window entry | A window's entry in the plan: its placement. |
 | container entry † | A container's entry in the plan: its rect, whether it is visible, and its active child. |
 | fresh plan | A plan that is evaluated when a command runs. It is not stored, and nothing is sent to river. |
@@ -187,7 +191,7 @@ They follow that design and are reconciled when SL-005 closes.
 | chrome item † | One surface's worth of chrome, as a value: a key, an origin, a size and a picture. |
 | origin † | Where a chrome item sits: at an offset from a window, or at a position on the screen. |
 | picture † | What a chrome item shows: a list of fill and text steps. |
-| live chrome, desired chrome † | The chrome items that are on screen now, and the chrome items the stored plan asks for. |
+| live chrome, desired chrome † | The chrome items that are on screen now, and the chrome items the frame plan asks for. |
 | selection outline | The drawn marker of a seat selection that is a container: four strips inside its container entry's rect (DEC-077). |
 
 **Bindings, commands and appliers**
@@ -223,7 +227,8 @@ They follow that design and are reconciled when SL-005 closes.
 | layer | One of the six levels of orrery's source, L0 to L5 (ADR-003). Each layer is one package. Code may use its own layer and the layers below it, never a layer above. |
 | facade | The `orrery` package. It re-exports the REPL API from the layers and has no code of its own. |
 | WM thread | The one thread that owns all WM state. It runs every event handler and every manage and render sequence. |
-| mailbox | The queue through which other threads reach the WM thread. It is the only WM state shared between threads. |
+| mailbox | The queue through which other threads reach the WM thread. ADR-002 lists everything that threads share. |
+| ticker | The thread that asks river for a manage sequence for each frame of a slide, and sleeps while nothing slides (DEC-341). |
 | message | A function posted to the mailbox. The WM thread runs it in the next manage sequence. Never "item" (compare *item*, *chrome item*). |
 | gate | The lock through which other threads send to river. The WM thread closes it before it destroys its proxies. After that, nothing is sent. |
 | containment point | A place that catches a failure, reports it, and lets the WM go on: the next message, the next step, or the next event. |

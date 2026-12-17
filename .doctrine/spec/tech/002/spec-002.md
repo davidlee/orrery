@@ -133,7 +133,7 @@ active child.
 | `overlay` | All children get the full rect. Only the active child is visible. | No axis, keeps one child |
 | `tabbed` | Same visibility as `overlay`, in the rect below a reserve for its tab bar | No axis, keeps one child |
 | `accordion` | The active child takes the remaining height. A bar for each child retains tree order above and below the open content. | Vertical, keeps one child |
-| `run-h` | Columns left to right from the rect's left edge, each with the rect's full height; weights are ignored. A column is as wide as its own width, else the root's `:width` (default 1/2), times the rect's width, and is shown at most 2 rects wide. The cap changes no stored width. The strip may run past the rect's right edge. The camera step keeps the view within the strip, whose extent is the sum of the widths shown. It also reads `:margin` (default 32 px), which the rule does not. | Horizontal, keeps one child, root only |
+| `run-h` | Columns left to right from the rect's left edge, each with the rect's full height; weights are ignored. A column is as wide as its own width, else the root's `:width` (default 1/2), times the rect's width, and is shown at most 2 rects wide. The cap changes no stored width. The strip may run past the rect's right edge. The camera step keeps the view within the strip, whose extent is the sum of the widths shown. It also reads `:margin` (default 32 px), which the rule does not. Render's motion step reads two more that the rule does not: `:duration`, in milliseconds (default 180; 0 turns the slide off), and `:easing`, `:cubic-out` (the default) or `:linear`. With any other value the strip moves at once, with one warning for that scroll (DEC-330, DEC-342). | Horizontal, keeps one child, root only |
 
 `master-stack` supplies all four handlers and a mirror, written once over
 its columns. A column window's step towards the master swaps with it; the
@@ -313,6 +313,13 @@ maximised bounds. Fullscreen publishes no bars (DEC-236).
 An empty tree produces no entries. If evaluation signals an error,
 the WM wrapper reports it and supplies an empty plan (SPEC-001).
 Plan readers return stored values that callers must treat as immutable.
+
+The plan a cell stores is its *target plan*: where everything rests. `frame-plan`
+answers a plan drawn a number of pixels right of its rest. It shifts the tiles,
+the container entries and their bars, leaves the floats and their titles alone,
+and records the camera the tiles are then seen from. At an offset of 0 it answers
+the plan itself. The WM process keeps the offset (SPEC-001 § Render sequence,
+DEC-329).
 
 ### Boxes, borders and gaps
 

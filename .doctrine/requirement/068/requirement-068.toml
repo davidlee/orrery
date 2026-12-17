@@ -19,4 +19,5 @@ acceptance_criteria = [
   "A change from elsewhere to the tree, the floats, the area, the style or the order of the tree's tiles in the focus history ends a resize or a swap, and so does a fullscreen or maximised float drawn over the tiles; hiding the floats does not. A camera change ends a swap and not a resize.",
   "Each step of a resize, move or grow starts from the tree or box at the grab and applies river's total motion, not the previous step's result.",
   "A swap changes nothing until the release, and drops only on an open tile the user can see.",
+  "A resize or swap press on a tile of a sliding strip focuses that tile and starts no drag. A press on a float starts its drag, and the strip goes on sliding.",
 ]

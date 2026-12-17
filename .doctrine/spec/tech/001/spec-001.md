@@ -34,7 +34,9 @@ starts, so an item that unwinds loses only itself. When an item's run leaves
 abnormally with items still queued, the drain requests another sequence,
 unless the sequence started `:stopped`. The *gate* protects sends
 from other threads against connection teardown. Closing it waits for a sender
-already inside and excludes later senders.
+already inside and excludes later senders. A third object, the *motion handoff*,
+coordinates with orrery's own ticker thread and not with callers
+([Render sequence](#render-sequence)).
 
 - `refresh` sends `manage_dirty` and flushes the connection through the gate.
   river schedules a manage sequence so orrery can lay out the windows again.
@@ -137,8 +139,29 @@ ownership, the cell each command acts in, and the active cell.
 
 ## Render sequence
 
-On `render_start`, orrery uses the display: the tiers of each shown cell's
-stored plan. It sends each tier's window operations in plan order, bottom to
+On `render_start`, orrery first moves the strips that slide (`advance-strips`).
+It reads a monotonic clock once and works out each strip's *offset*: how many
+pixels right of its place in the stored plan it is drawn. When a strip's camera
+has changed since the last render, a slide starts from where the held window was
+drawn (DEC-337), and the offset eases to 0. Render alone starts, advances and
+ends slides (DEC-338). The stored plan and the cell's camera know nothing of
+them. A strip is drawn at rest when:
+
+- the last render did not draw it as a strip, or a tile in it is zoomed
+  (DEC-340);
+- a tier shows a fullscreen window;
+- a tile drag has run since the last render (DEC-339);
+- the motion handoff is closed, so no ticker is left to finish a slide.
+
+The *motion handoff* is full while a strip is drawn off its rest, and empty
+otherwise. The *ticker* (`src/session/ticker.lisp`) is a session thread that
+sleeps while it is empty. While it is full, the ticker sends `manage_dirty`
+through the gate every 1/60 s, so river opens a manage and then a render sequence
+for each frame. After a slide ends, at most two late sequences follow, and then
+nothing wakes river (DEC-341).
+
+Then orrery uses the display: the tiers of each shown cell's frame plan, which is
+the stored plan shifted by the offset (SPEC-003 § Tiers). It sends each tier's window operations in plan order, bottom to
 top: show and position a visible window, or hide it. Then it hides every live
 window no tier's plan places. It uses each window's last reported size to align
 it relative to its planned rect.
@@ -209,6 +232,7 @@ Reloading a protocol system by itself replaces orrery's event methods
 | Cell evaluation | An `error` produces a warning and an empty plan. The manage sequence can proceed to send focus (REQ-030). |
 | Wayland event dispatch | `skip-event` is available as a restart. Choosing it returns to dispatch. Under `main`, the session debugger hook chooses it. |
 | Off-thread `call-in-wm` | A function's `error` is delivered to its caller. |
+| The ticker | A condition is reported and ends the thread, which closes the motion handoff and asks for one last manage sequence, so a strip in mid-slide goes to rest. From then on strips jump. A river that stalls for about 5 s in mid-slide can cause this (ISS-049). |
 | Chrome operation | The chrome applier contains errors per operation. Some render and cleanup steps sit outside that boundary (IMP-040, RSK-006). |
 
 The plan must refer only to live window proxies at each exit from
@@ -234,8 +258,10 @@ notice in PRD-001 REQ-021 is planned.
 `start` connects to the selected Wayland display, discovers globals and
 binds window management, xkb bindings, the compositor and shared memory.
 It binds layer shell when river offers it. If binding fails, it releases
-what it has bound and disconnects. On success it publishes `*wm*` and
-starts the WM thread. `spawn` starts a shell command with the managed
+what it has bound and disconnects. On success it publishes `*wm*`, starts the
+ticker and then the WM thread. A ticker that cannot be made is reported, and the
+session goes on with strips that jump. When the WM thread cannot be made, `start`
+tears the WM down before it signals the error, so it can be called again. `spawn` starts a shell command with the managed
 display in `WAYLAND_DISPLAY`.
 
 `main` (`src/session/main.lisp`) starts through `start-restored`. It
@@ -261,8 +287,9 @@ request once. The normal shutdown takes two manage sequences (DEC-062).
    its seat objects inert.
 
 When river reports `finished`, or refuses window management with
-`unavailable`, the dispatch loop ends. The WM thread closes the gate,
-cleans up chrome, releases the globals and disconnects. The gate prevents
+`unavailable`, the dispatch loop ends. The WM thread closes the gate and the
+motion handoff, which ends the ticker. It then cleans up chrome, releases the
+globals and disconnects. The gate prevents
 other threads from sending while the WM thread releases the connection.
 
 When `main` unwinds, it stops the saver, which writes the newest snapshot
@@ -394,8 +421,9 @@ change the order if it preserves the requirements.
 - **Thread ownership (REQ-027).** The shared objects are named: the mailbox,
   the gate, reply coordination, the restart-state handoff (immutable values
   only), the saver's set-aside mark (REV-023), each subscriber's change queue
-  (immutable values only) and the control server's list of subscribers
-  (REV-038). Startup and shutdown
+  (immutable values only), the control server's list of subscribers
+  (REV-038) and the motion handoff, which says only whether a strip slides
+  (REV-041). Startup and shutdown
   lifecycle state is still outside that list. ADR-004 also
   allows off-thread reads of immutable tree and plan values, while REQ-027
   reserves all WM state reads to the WM thread. The distinction is between

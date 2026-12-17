@@ -236,8 +236,10 @@ bottom to top:
 3. the pinned context's floats;
 4. the shown pad's floats.
 
-A tier's plan is its cell's stored plan restricted to its layer
-(`layer-plan`). Composition, chrome, the raise order and hit-testing walk
+A tier's plan is its cell's frame plan restricted to its layer
+(`layer-plan`): the stored plan, with a sliding strip where it was last drawn
+(DEC-329). `target-tiers` composes the same tiers from the stored plans, for
+render's motion step alone (SPEC-001 § Render sequence). Composition, chrome, the raise order and hit-testing walk
 the tiers (DEC-256, DEC-260). The tiers are composed when read
 (`wm-tiers`) and never stored.
 

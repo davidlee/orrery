@@ -48,11 +48,13 @@ milliseconds, along EASING."
 
 (defun motion-offset (motion instant)
   "The whole pixels MOTION is from rest at INSTANT: 0 once its duration is over."
-  (let ((progress (/ (- instant (motion-start motion)) (motion-duration motion))))
-    (if (>= progress 1)
+  (let ((elapsed (- instant (motion-start motion)))
+        (duration (motion-duration motion)))
+    (if (>= elapsed duration)
         0
         (values (round (* (motion-from motion)
-                          (easing-remaining (motion-easing motion) progress)))))))
+                          (easing-remaining (motion-easing motion)
+                                            (/ elapsed duration))))))))
 ```
 
 `easing-remaining` is the share of the distance still to go at a progress from 0 to 1: `1 - p` for `:linear` and `(1 - p)^3` for `:cubic-out`. Both only ever fall, so once an offset rounds to 0 it stays 0. That gives one test for a live motion: its offset is not 0. At the defaults a 480 pixel scroll is drawn at offsets 480, 202, 60, 8 and 0 after 0, 45, 90, 135 and 170 ms. It ends a little before the 180 ms are over, when less than half a pixel is left. An easing that overshoots would cross 0 in mid-motion and would need a different test, so none is offered.
@@ -151,12 +153,13 @@ Render alone starts, advances and ends motions (DEC-338). Before it reads the ti
   (let ((instant (motion-instant))
         (tiers (target-tiers wm)))
     (flet ((advanced (tier)
-             (let ((cell (tier-cell tier)))
+             (let ((cell (tier-cell tier))
+                   (plan (tier-plan tier)))
                (multiple-value-bind (strip invalid-p)
                    (strip-after (unless (wm-tile-drag-since-render-p wm)
                                   (cell-drawn-strip wm cell))
-                                (tier-plan tier) instant)
-                 (when invalid-p (warn-of-motion-settings cell))
+                                plan instant)
+                 (when invalid-p (warn-of-motion-settings plan))
                  (cons cell strip)))))
       (setf (wm-drawn-strips wm)
             (when (easing-possible-p wm tiers)
@@ -247,7 +250,7 @@ Something must wake the WM for each frame. The WM holds a handoff, `wm-motion-ha
   (loop with handoff = (wm-motion-handoff wm)
         with due = 0
         while (and (eq :full (handoff-wait handoff))
-                   (send wm (lambda () (send-manage-dirty wm))))
+                   (send-manage-request wm))
         do (setf due (next-tick due (motion-instant)))
         until (handoff-wait-closed handoff (/ (- due (motion-instant)) 1000))))
 ```
@@ -321,14 +324,18 @@ Both values are numbers or keywords, which the restart state already saves. Neit
 | `src/model/plan.lisp` | `moved-plan` moves the tiled layer and composes cameras; `frame-plan` |
 | `src/model/builtin-rules.lisp` | `run-duration`, `run-easing`, and the check on their values |
 | `src/model/drag.lisp` | `tile-drag-p` |
+| `src/model/display.lisp` | `tier-with-plan`, which `compose-display` uses too |
 | `src/wm/wm.lisp` | `motion-instant`; slots `drawn-strips`, `tile-drag-since-render-p` and `motion-handoff`; `advance-strips`, called by `render`; `easing-possible-p`; `signal-motion` |
 | `src/wm/context.lisp` | `cell-offset`, `cell-frame-plan`; `cell-tiers` and `display-tiers` take the function that reads a cell's plan; `target-tiers` |
 | `src/wm/drag.lisp` | `site-drag` takes `moving-p`; `open-plan` and `pointer-tiers`, read by `drag-start-site` and `drag-finish`; `grab-site` records that a tile drag started; `tile-drag-running-p`; `settle-drags` uses `tile-drag-p` |
-| `src/session/ticker.lisp` (new) | `run-ticker`, `start-ticker`. Loaded after `session.lisp`, whose `send` it calls; `session.lisp` declares `start-ticker` ahead, as `wm.lisp` does for functions of later files |
+| `src/session/ticker.lisp` (new) | `run-ticker`, `start-ticker`. Loaded after `session.lisp`, whose `send-manage-request` it calls; `session.lisp` declares `start-ticker` ahead, as `wm.lisp` does for functions of later files |
 | `src/session/session.lisp` | `start` starts the ticker; `tear-down`, the teardown of `run`, closes the handoff too; `make-reporting-thread` |
 | `src/session/saver.lisp`, `src/session/subscribers.lisp` | use `make-reporting-thread` |
 | `src/packages.lisp`, `orrery.asd` | exports and files |
 | `t/fixtures/waiting.lisp` | `with-clock` takes the name of the clock |
+| `t/fixtures/drags.lisp`, `t/fixtures/plans.lisp`, `t/fixtures/wm.lisp` | helpers for drags, slide settings (`slide-params`) and closing items |
+| `t/arrangement.lisp` | the one test on a real river |
+| `t/restore.lisp` | `closing-item` moves to the fixtures; the test of `motion-instant` |
 | `docs/architecture.md` | the file map, and the ticker among the threads |
 
 `src/wm/cell.lisp` does not change, contrary to the slice's first estimate: motion state belongs to the record of what was drawn.
@@ -388,7 +395,7 @@ Every motion test states `:duration` and `:easing` itself (STD-001). `with-clock
 - A condition in the loop is reported, closes the handoff and asks for one more manage. When that request fails too, nothing escapes the thread. A thread that cannot be created is reported and closes the handoff before the WM thread starts, and the session starts.
 - When the WM thread cannot be created, `start` signals, the ticker ends, and a second `start` is not refused.
 
-**Headless, one test**: on a real river, a focus scroll draws at least one position between start and target, and settles on the target. Only river can show this (STD-005): that a manage request from another thread, while nothing else happens, brings a manage and a render, and so the next frame. The test waits for the target position. That nothing is sent afterwards needs no river: the handoff is empty at rest, and a ticker with an empty handoff waits.
+**Headless, one test** (`t/arrangement.lisp`): on a real river, a focus scroll draws at least one position between start and target, and settles on the target. Only river can show this (STD-005): that a manage request from another thread, while nothing else happens, brings a manage and a render, and so the next frame. The test waits for the target position. That nothing is sent afterwards needs no river: the handoff is empty at rest, and a ticker with an empty handoff waits.
 
 `in-wm-settled` waits until river is idle, and river is idle between two ticks of a slide. So it can return in mid-slide, and a test that needs the strip at rest waits for an empty handoff instead.
 
@@ -402,5 +409,5 @@ SL-035 is in progress and changes `context.lisp`, `packages.lisp` and `orrery.as
 
 ### Governance at reconcile
 
-ADR-002 gains the motion handoff by a revision. ADR-004 says that river requests and chrome geometry come from the stored plan; a revision makes that the frame plan, which is worked out from the stored plan (DEC-329). SPEC-001 gains the ticker and render's step, SPEC-002 and SPEC-003 the distinction between target plan and frame plan, and SPEC-006 the pointer rules. No accepted decision is reopened.
+ADR-002 gains the motion handoff by a revision. ADR-004 says that river requests and chrome geometry come from the stored plan; a revision makes that the frame plan, which is worked out from the stored plan (DEC-329). SPEC-001 gains the ticker and render's step, SPEC-002 and SPEC-003 the distinction between target plan and frame plan, and SPEC-006 the pointer rules. REQ-027 gains the motion handoff, and REQ-068 a criterion for a press on a tile of a sliding strip. PRD-001 gains the same pointer rule, and PRD-002 the new terms. DEC-041, DEC-094, DEC-128 and DEC-270 each get a note that what is drawn and hit is the frame plan. No accepted decision is reopened.
 

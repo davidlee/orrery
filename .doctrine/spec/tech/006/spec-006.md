@@ -351,14 +351,22 @@ the first column's left edge starts a drag that moves nothing.
 - The session is unlocked, the seat's slot is empty, and no seat has a drag
   running.
 - The pointer is over a window. `drag-start-site` looks through the tiers
-  from the top down. It finds nothing when the display is not as the last
+  from the top down. It reads their frame plans, so a press during a slide hits
+  the tile drawn under the pointer, and it passes over a closed window to the
+  open one beneath (DEC-332). It finds nothing when the display is not as the last
   render drew it, when a plan it looks through is stale, when a shown cell
   has a fullscreen window, or when the cell it hits is zoomed. A drag acts
   only on what the user can see (DEC-128, DEC-133).
+- A tile's strip is at rest. A press on a tile of a sliding strip focuses the
+  tile and starts no drag. A float's drag starts and runs while the strip beneath
+  it slides (DEC-339).
 
 A press that finds a window focuses it as a click does, even when there is
 nothing to drag. The drag then takes a fresh plan, since that focus may have
 changed the old one, and `op_start_pointer` is sent.
+
+A scroll that a tile drag causes, by its press, a step or its release, is drawn at
+once and does not slide (DEC-339).
 
 A press on a float's title makes the `:swap` request, so it moves the float
 (`press-chrome`, `grab-site`). The window under the pointer must be the one whose
@@ -390,8 +398,10 @@ so does showing a higher tier that holds the window (DEC-321). Beyond that:
 **Ending.** `op_release` ends a drag. A swap first exchanges the two windows,
 if it is still live, the display is as last drawn, and the release is over
 another open tile that no higher tier covers. The tile is read in the cell's
-stored plan, the one last drawn, and not in the grab's: where the rings of two
-tiles overlap the focused one wins, and the focus may have moved since.
+stored plan, and not in the grab's: where the rings of two tiles overlap the
+focused one wins, and the focus may have moved since. The stored plan is the one
+last drawn there, because a strip is at rest under a tile drag. A closed window
+takes no drop and covers none (DEC-332).
 `settle-drags` runs right
 after `arrange` and ends any drag whose premise broke in that sequence. It
 also ends a resize or a swap while a fullscreen or maximised float is drawn
@@ -444,7 +454,7 @@ differ, this spec follows the note and the code.
 - Focus: DEC-008, DEC-095, DEC-104, DEC-106, DEC-115, DEC-129, DEC-132.
 - The switcher: DEC-058, DEC-155, DEC-264.
 - Drags: DEC-120, DEC-122 to DEC-124, DEC-126 to DEC-128, DEC-130, DEC-131,
-  DEC-133, DEC-134, DEC-321, DEC-323.
+  DEC-133, DEC-134, DEC-321, DEC-323, DEC-332, DEC-339.
 
 Scope decisions by the user, 2026-12-15: SPEC-003 owns the focus rules that
 depend on the display. Pointer drags belong here. The selection belongs to

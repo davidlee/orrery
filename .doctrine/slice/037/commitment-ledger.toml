@@ -9,7 +9,7 @@ fingerprint = "53cd80b8f56e"
 
 [[extracted]]
 section = "sec-2"
-fingerprint = "f9564bde66b3"
+fingerprint = "d94435dadc31"
 
 [[extracted]]
 section = "sec-3"
@@ -17,7 +17,7 @@ fingerprint = "7ebec7b8c379"
 
 [[extracted]]
 section = "sec-4"
-fingerprint = "3144af618b85"
+fingerprint = "7c36741ec192"
 
 [[extracted]]
 section = "sec-5"
@@ -25,7 +25,7 @@ fingerprint = "6d3a63591a0c"
 
 [[extracted]]
 section = "sec-6"
-fingerprint = "2b922fed57aa"
+fingerprint = "abff1dcf112b"
 
 [[extracted]]
 section = "sec-7"
@@ -33,7 +33,7 @@ fingerprint = "7ab894bd3563"
 
 [[extracted]]
 section = "sec-8"
-fingerprint = "40c9ae92879b"
+fingerprint = "a85587835efa"
 
 [[commitment]]
 id = "C-01"
@@ -2348,6 +2348,139 @@ needs = []
 verdict = "proportionate"
 note = ""
 
+[[commitment]]
+id = "C-187"
+kind = "explicit"
+source = { section = "sec-2", heading = "The motion layer" }
+quote = '''
+(defun motion-offset (motion instant)
+  "The whole pixels MOTION is from rest at INSTANT: 0 once its duration is over."
+  (let ((elapsed (- instant (motion-start motion)))
+        (duration (motion-duration motion)))
+    (if (>= elapsed duration)
+        0
+        (values (round (* (motion-from motion)
+                          (easing-remaining (motion-easing motion)
+                                            (/ elapsed duration))))))))'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "rounded share, exactly 0 from the end of the duration"
+needs = ["C-14"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-188"
+kind = "explicit"
+source = { section = "sec-4", heading = "Render moves the strip" }
+quote = '''
+(defun advance-strips (wm)
+  (let ((instant (motion-instant))
+        (tiers (target-tiers wm)))
+    (flet ((advanced (tier)
+             (let ((cell (tier-cell tier))
+                   (plan (tier-plan tier)))
+               (multiple-value-bind (strip invalid-p)
+                   (strip-after (unless (wm-tile-drag-since-render-p wm)
+                                  (cell-drawn-strip wm cell))
+                                plan instant)
+                 (when invalid-p (warn-of-motion-settings plan))
+                 (cons cell strip)))))
+      (setf (wm-drawn-strips wm)
+            (when (easing-possible-p wm tiers)
+              (loop for tier in tiers
+                    when (and (eq :tiled (tier-layer tier))
+                              (easing-strip-p (tier-plan tier)))
+                      collect (advanced tier)))
+            (wm-tile-drag-since-render-p wm) (tile-drag-running-p wm))))
+  (signal-motion wm))'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-05/EX-3", "PHASE-04/EX-8"]
+how = "advance-strips reads the clock once, replaces the record whole; drag slot read in P5; warning in P4"
+needs = ["C-21", "C-37", "C-56", "C-65", "C-94", "C-81", "C-66"]
+gated_by = ["PHASE-04/EN-1", "PHASE-04/EN-2", "PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-189"
+kind = "explicit"
+source = { section = "sec-6", heading = "The ticker" }
+quote = '''
+(defun run-ticker (wm)
+  (loop with handoff = (wm-motion-handoff wm)
+        with due = 0
+        while (and (eq :full (handoff-wait handoff))
+                   (send-manage-request wm))
+        do (setf due (next-tick due (motion-instant)))
+        until (handoff-wait-closed handoff (/ (- due (motion-instant)) 1000))))'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "run-ticker loop"
+needs = ["C-98"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-190"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and verification" }
+quote = '''
+| `src/session/ticker.lisp` (new) | `run-ticker`, `start-ticker`. Loaded after `session.lisp`, whose `send-manage-request` it calls; `session.lisp` declares `start-ticker` ahead, as `wm.lisp` does for functions of later files |'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-4", "PHASE-03/EX-6"]
+how = "run-ticker, start-ticker; ticker.lisp loaded after session.lisp which declares start-ticker"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-191"
+kind = "explicit"
+source = { section = "sec-8", heading = "Tests" }
+quote = '''
+**Headless, one test** (`t/arrangement.lisp`): on a real river, a focus scroll draws at least one position between start and target, and settles on the target. Only river can show this (STD-005): that a manage request from another thread, while nothing else happens, brings a manage and a render, and so the next frame. The test waits for the target position. That nothing is sent afterwards needs no river: the handoff is empty at rest, and a ticker with an empty handoff waits.'''
+satisfied_by = ["PHASE-04/EX-10"]
+how = "headless river test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-192"
+kind = "explicit"
+source = { section = "sec-8", heading = "Governance at reconcile" }
+quote = '''
+SPEC-001 gains the ticker and render's step, SPEC-002 and SPEC-003 the distinction between target plan and frame plan, and SPEC-006 the pointer rules. REQ-027 gains the motion handoff, and REQ-068 a criterion for a press on a tile of a sliding strip. PRD-001 gains the same pointer rule, and PRD-002 the new terms. DEC-041, DEC-094, DEC-128 and DEC-270 each get a note that what is drawn and hit is the frame plan. No accepted decision is reopened.'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "REV-041 and the notes on the four decisions"
+needs = []
+verdict = "deferred"
+note = "Spec revisions are done at reconcile."
+
+[[commitment]]
+id = "C-193"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and verification" }
+quote = '''
+| `src/model/display.lisp` | `tier-with-plan`, which `compose-display` uses too |'''
+satisfied_by = []
+how = "tier-with-plan in display.lisp"
+needs = []
+verdict = "proportionate"
+note = "Built in the phases and recorded at reconcile (RV-231 F-2); no criterion names it"
+
+[[commitment]]
+id = "C-194"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and verification" }
+quote = '''
+| `t/fixtures/drags.lisp`, `t/fixtures/plans.lisp`, `t/fixtures/wm.lisp` | helpers for drags, slide settings (`slide-params`) and closing items |
+| `t/arrangement.lisp` | the one test on a real river |
+| `t/restore.lisp` | `closing-item` moves to the fixtures; the test of `motion-instant` |'''
+satisfied_by = []
+how = "test helpers and the river test"
+needs = []
+verdict = "proportionate"
+note = "Built in the phases and recorded at reconcile (RV-231 F-2); no criterion names it"
+
 [[proof]]
 criterion = "PHASE-01/VT-1"
 proves = ["PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-01/EX-6", "PHASE-01/EX-7", "PHASE-01/EX-9"]
@@ -2454,5 +2587,95 @@ class = "realisation"
 change = "the default is 0 from PHASE-01 until the last commit of PHASE-05, which makes it 180, so that before the drag rules exist a strip slides only where its root sets a positive `:duration` by hand (the remainder RV-221 F-2 tolerates)"
 basis = "RV-221 F-2"
 phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-15"
+class = "realisation"
+change = "compares the time passed with the duration before it divides, so the shortest duration cannot overflow"
+basis = "RV-230 F-1; RV-231 F-1; design.md edited at reconcile; the user's assent, 2026-12-17"
+phase = "reconcile"
+retires = true
+successor = "C-187"
+
+[[variance]]
+commitment = "C-64"
+class = "realisation"
+change = "warn-of-motion-settings takes the plan, not the cell"
+basis = "RV-231 F-1; design.md edited at reconcile; the user's assent, 2026-12-17"
+phase = "reconcile"
+retires = true
+successor = "C-188"
+
+[[variance]]
+commitment = "C-96"
+class = "realisation"
+change = "run-ticker calls send-manage-request, shared with the other senders"
+basis = "RV-231 F-1; design.md edited at reconcile; the user's assent, 2026-12-17"
+phase = "reconcile"
+retires = true
+successor = "C-189"
+
+[[variance]]
+commitment = "C-129"
+class = "realisation"
+change = "run-ticker calls send-manage-request, shared with the other senders"
+basis = "RV-231 F-1; design.md edited at reconcile; the user's assent, 2026-12-17"
+phase = "reconcile"
+retires = true
+successor = "C-190"
+
+[[variance]]
+commitment = "C-177"
+class = "realisation"
+change = "the river test is in t/arrangement.lisp"
+basis = "RV-231 F-2; design.md edited at reconcile; the user's assent, 2026-12-17"
+phase = "reconcile"
+retires = true
+successor = "C-191"
+
+[[variance]]
+commitment = "C-184"
+class = "realisation"
+change = "the list gains REQ-027, REQ-068, PRD-001, PRD-002 and notes on four decisions"
+basis = "RV-231 F-3, F-4; design.md edited at reconcile; the user's assent, 2026-12-17"
+phase = "reconcile"
+retires = true
+successor = "C-192"
+
+[[variance]]
+commitment = "C-11"
+class = "realisation"
+change = "satisfied: the audit read the source diff and found no edit of extra scope"
+basis = "RV-231 F-2; the user's assent, 2026-12-17"
+phase = "reconcile"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-113"
+class = "realisation"
+change = "satisfied at reconcile by REV-041"
+basis = "RV-231 F-3; the user's assent, 2026-12-17"
+phase = "reconcile"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-183"
+class = "realisation"
+change = "satisfied at reconcile by REV-041"
+basis = "RV-231 F-3; the user's assent, 2026-12-17"
+phase = "reconcile"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-192"
+class = "realisation"
+change = "satisfied at reconcile by REV-041"
+basis = "RV-231 F-3; the user's assent, 2026-12-17"
+phase = "reconcile"
 retires = false
 successor = ""

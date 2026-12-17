@@ -80,3 +80,35 @@ From F-3 unless another finding is named.
 No change: ADR-003, SPEC-004, SPEC-005, DEC-218, DEC-221.
 
 At close: IMP-103 (the camera part), RFC-006 priority 4, IDE-035, IMP-169, IMP-170.
+
+## Reconciliation Outcome
+
+2026-12-17. Every item of the brief is written. The user approved REV-041, with its two additions, and the direct edits
+("yes"), having been shown what each changes. No requirement's status moved, and no source changed.
+
+### Direct edits applied
+
+- **F-1**, `design.md`: the listings of `motion-offset`, `advance-strips` and `run-ticker`, and the `ticker.lisp` row of the
+  code impact table. Edited by hand; `design materialise` was not run.
+- **F-2**, the selector registry: six `design-target` selectors added, `t/headless.lisp` removed. `slice conformance`: 0
+  undelivered, and the undeclared paths are all `.doctrine` records. `design.md` section 8 mirrors it.
+- **F-3, F-4**, `design.md` § Governance at reconcile: REQ-027, REQ-068, PRD-001, PRD-002 and the four decisions.
+- `commitment-ledger.toml`: C-15, C-64, C-96, C-129, C-177 and C-184 retired for C-187 to C-192, since the design text they
+  quote changed; C-193 and C-194 added for the new table rows; C-11, C-113, C-183 and C-192 marked satisfied; the
+  fingerprints of sections 2, 4, 6 and 8 stamped again.
+
+### REVs completed
+
+- REV-041 (`reconcile-sl-037`): done. ADR-002, ADR-004, SPEC-001, SPEC-002, SPEC-003, SPEC-006, REQ-027 and REQ-068 (F-3);
+  PRD-001 and PRD-002 (F-4). It holds each passage before and after. Beyond the brief: ADR-004 § 7 says that
+  `show-camera` moves bars too, and SPEC-001 anchors `src/model/animation.lisp` and `src/session/ticker.lisp`.
+
+### Records noted
+
+- DEC-041, DEC-094, DEC-128 and DEC-270 (F-3), each read first. The choices stand.
+
+### Tolerated
+
+- F-6 (ISS-049, open) and F-7, as their dispositions say. F-5 was fixed in the audit.
+
+Ready for `/close`, with the list at the end of the brief.

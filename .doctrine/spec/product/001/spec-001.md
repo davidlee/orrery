@@ -199,7 +199,8 @@ pointer live. Super plus left-drag swaps the grabbed window with the window it
 is dropped on; while dragging, outlines mark both. Each pointer action has a
 key: grow and shrink keys resize, and `swap-last` swaps the focused window
 with the previous one. orrery sets the cursor theme for itself and the
-programs it starts. No drag starts while a zoom is shown.
+programs it starts. No drag starts while a zoom is shown. A press on a tile whose
+strip is sliding focuses the tile and starts no drag.
 
 **Floating and pointer.** Toggling float lifts a window above the tiled
 layer at its last floating geometry. Modifier plus drag moves it; modifier

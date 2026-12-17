@@ -16,3 +16,10 @@ the press takes the focus (a claimed press is still a press on that window), and
 the focus history is an input `plan-current-p` compares, so a drag carrying the
 rendered plan is dead at its first step. `drag-plan` is `(fresh-plan wm cell)`,
 read after the press focuses (SL-012's design § The pointer target).
+
+## Note, 2026-12-17 (SL-037 reconcile, RV-231 F-3)
+
+Since SL-037 the hit test of a press reads the frame plan, so what is drawn is what is
+hit while a strip slides, and it passes over closed windows (DEC-332). A press on a tile
+of a sliding strip focuses it and starts no drag (DEC-339). A drop still reads the
+stored plan, which is what is drawn, because a strip is at rest under a tile drag.
