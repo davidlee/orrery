@@ -1079,3 +1079,15 @@ window wherever it stands. A history lists (PLACE NAME...), PLACE being :base,
   "Write MARK, :on or NIL, as NAME's minimised mark in WM's PLACE and do nothing
 else, so that a reader is seen to work without MINIMISE-ITEM."
   (mark-in-cell (place-cell wm place) (called wm name) :minimised mark))
+
+(defun suppressed-names (cell)
+  "The names of CELL's suppressed windows, as SEATED-WM takes them."
+  (mapcar #'window-proxy (cell-suppressed-windows cell)))
+
+(defun ask-minimise (wm window)
+  "Deliver WINDOW's request to be minimised to WM. WINDOW is lent a river_window_v1 for
+it, which the handler is a method of, since a proxy here is often a name."
+  (let ((name (shiftf (orrery.wm::window-proxy window)
+                      (make-instance 'rwm:river-window-v1))))
+    (deliver-window-event wm #'rwm:river-window-v1-minimize-requested window)
+    (setf (orrery.wm::window-proxy window) name)))

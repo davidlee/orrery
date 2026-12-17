@@ -1265,3 +1265,77 @@ top."
     ;; and one started hidden gets its slot's size when it is shown
     (setf (tier-shown-p :floats wm) t)
     (is (equal '(:f) (mapcar #'second (calls-named :propose-dimensions (arranged wm)))))))
+
+;;; A client asks to be minimised (SL-036 PHASE-09)
+
+(defun places-minimised (wm)
+  "The names suppressed in each place of WM: (PLACE NAME...), where there are any."
+  (loop for place in '(:base :pins :pad)
+        for names = (suppressed-names (place-cell wm place))
+        when names collect (cons place names)))
+
+(test a-request-minimises-the-occurrence-in-view
+  (loop for (keys hidden expected) in '((() nil :base) ((:pins) nil :pins)
+                                        ((:pins :pads) nil :pad) ((:pads) :pad :base)
+                                        ((:pins) :pinned :base))
+        for wm = (apply #'seated-wm '(((:base :a)) ((:base :b)))
+                        (loop for key in keys append (list key '(:b))))
+        do (when hidden (setf (tier-shown-p hidden wm) nil))
+           (ask-minimise wm (called wm :b))
+           (is (equal `((,expected :b)) (places-minimised wm)) "~S, ~S hidden" keys hidden)
+           (is (equal '(:a nil) (keyboards wm)) "~S: the keyboards" keys)
+           (is-false (orrery.wm::window-minimize-requested-p (called wm :b)) "kept")))
+
+(test a-request-with-no-occurrence-in-view-is-ignored
+  (let* ((wm (seated-wm '(((:base :a))) :floats '(:f) :pins '(:p) :pads '(:q)))
+         (orphan (first (adopted-windows :o)))
+         (home (current-context wm)))
+    (apply #'register-windows wm (append (wm-windows wm) (list orphan)))
+    (dolist (tier '(:floats :pinned :pad)) (setf (tier-shown-p tier wm) nil))
+    (dolist (name '(:f :p :q :o)) (ask-minimise wm (called wm name)))
+    (is (equal '() (places-minimised wm)))
+    (switch-to-context wm (trailing-context wm))
+    (ask-minimise wm (called wm :b))
+    (is (equal '() (suppressed-names (context-cell home))) "another context's b")
+    (is (notany #'orrery.wm::window-minimize-requested-p (wm-windows wm)) "kept")))
+
+(test an-early-request-marks-the-occurrence-before-its-first-size
+  ;; placed by the rules, or claimed by the pad a seat has just summoned
+  (dolist (claimed-p '(nil t))
+    (let* ((wm (seated-wm '(((:base :a)) ((:base :b :a)))))
+           (seat (first (wm-seats wm)))
+           (pad (find-context wm "pad"))
+           (cell (if claimed-p (context-cell pad) (presented-cell wm)))
+           (window (arriving-window wm "notes" :proxy :n))
+           (history (seat-stored-history seat)))
+      (when claimed-p
+        (pad-arrival-claim pad wm)
+        (summon-pad pad seat wm))
+      (ask-minimise wm window)
+      (is-true (orrery.wm::window-minimize-requested-p window))
+      (let ((sizes (remove :n (calls-named :propose-dimensions
+                                           (append (adopt-windows wm) (arranged wm)))
+                           :key #'second :test-not #'eq)))
+        (is (equal '((:propose-dimensions :n 0 0)) sizes) "~S: ~S" claimed-p sizes))
+      (is (equal (list (if claimed-p :pad :base) :n) (first (places-minimised wm))))
+      (is (equal '(:a :a) (keyboards wm)) "~S: focused" claimed-p)
+      (is (equal (append history (unless claimed-p (list (occurrence cell window))))
+                 (seat-stored-history seat))
+          "~S: the history" claimed-p)
+      ;; it is asked once, not a preference
+      (restore-item cell window)
+      (attach-to-context wm seat (list window) (trailing-context wm))
+      (adopt-windows wm)
+      (is (equal '() (mapcan #'suppressed-names (context-cells wm)))
+          "~S: minimised again" claimed-p))))
+
+(test minimise-is-advertised-and-maximise-follows-its-variable
+  (loop for (client-maximize expected) in '((nil (:fullscreen :minimize))
+                                            (t (:fullscreen :minimize :maximize)))
+        for wm = (make-test-wm :seats '())
+        for *client-maximize* = client-maximize
+        do (setf (wm-windows wm) (list (make-window :a-proxy :a-node)))
+           (let ((sent (calls-named :set-capabilities (adopt-windows wm))))
+             (is (= 1 (length sent)))
+             (is (same-set-p expected (third (first sent)))
+                 "~S: ~S" client-maximize sent))))

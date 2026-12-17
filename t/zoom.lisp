@@ -226,10 +226,6 @@
   "Deliver WINDOW's unmaximise request to WM."
   (deliver-window-event wm #'rwm:river-window-v1-unmaximize-requested window))
 
-(defun same-capabilities-p (expected actual)
-  "True when ACTUAL, a list of capability keywords, names those of EXPECTED."
-  (null (set-exclusive-or expected actual)))
-
 ;;; What a request sets and clears
 
 (test a-fullscreen-request-clears-fullscreen-marks-in-every-cell-and-keeps-maximise-marks
@@ -339,26 +335,6 @@
       (is (equal `(,@(fullscreen-end a) (:inform-maximized ,proxy))
                  (zoom-calls (arranged wm))))
       (is (eq :maximized (plan-zoom-of (shown-plan wm) a))))))
-
-;;; Adoption advertises what orrery honours
-
-(defun adoption-capabilities (client-maximize)
-  "The capabilities one adoption of a window sends, with *CLIENT-MAXIMIZE* set to
-CLIENT-MAXIMIZE: a list of keywords."
-  (let ((window (make-window :a-proxy :a-node))
-        (wm (make-test-wm :seats '())))
-    (setf (wm-windows wm) (list window))
-    (let ((adopted (let ((*client-maximize* client-maximize))
-                     (requests-sent *adoption-requests*
-                                    (lambda () (orrery.wm::adopt-new-windows wm))))))
-      (is (= 1 (length (calls-named :set-capabilities adopted))))
-      (third (first (calls-named :set-capabilities adopted))))))
-
-(test adoption-advertises-fullscreen-alone-unless-the-policy-honours-maximise
-  (is-true (same-capabilities-p '(:fullscreen) (adoption-capabilities nil))))
-
-(test adoption-advertises-maximise-too-when-the-policy-honours-it
-  (is-true (same-capabilities-p '(:fullscreen :maximize) (adoption-capabilities t))))
 
 ;;; Output removal (DEC-157)
 

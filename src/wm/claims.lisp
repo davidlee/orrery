@@ -133,7 +133,7 @@ focus, no WINDOW-ARRIVED, no tree edit and no hint taken (design § Adoption wit
 claims). Returns WINDOW."
   (let ((cell (context-cell (window-claim-context claim))))
     (setf (floating-box cell window) (window-claim-box claim))
-    (add-floating cell (child window))
+    (add-floating cell (child window 1 (adoption-marks window)))
     window))
 
 (defun settle-adopted-claims (wm)

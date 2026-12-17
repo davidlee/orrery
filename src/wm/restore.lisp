@@ -220,7 +220,8 @@ never placed. Not wrapped in a handler: anything that leaves it unreturned
 leaves the restore :APPLYING for the rest of the process."
   (let ((matched (built-restore-matched built)))
     ;; 5. each matched window takes back its id, box, attributes and the two
-    ;; client zoom requests. The process before proposed it a size.
+    ;; client zoom requests. Whether it is minimised is the saved state's to say. The
+    ;; process before proposed it a size.
     (loop for (window . facts) in matched
           do (restore-window-id window (window-facts-id facts))
              (setf (window-floating-box window) (window-facts-box facts)
@@ -229,6 +230,7 @@ leaves the restore :APPLYING for the rest of the process."
                    (window-facts-fullscreen-requested-p facts)
                    (window-maximize-requested-p window)
                    (window-facts-maximize-requested-p facts)
+                   (window-minimize-requested-p window) nil
                    (window-proposed-p window) t))
     ;; 6. the built contexts replace the constructed ones, which hold nothing:
     ;; nothing has been adopted. The overlays are the pin, the saved one or a

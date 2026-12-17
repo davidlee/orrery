@@ -3223,3 +3223,13 @@ d, focused c, then b, then a."
                  (first-proposals (arranged wm)))
           "the first proposals are not q's alone")
       (is (equal '() (first-proposals (arranged wm)))))))
+
+(test a-matched-windows-early-request-is-dropped
+  ;; q's saved entry is gone, so the rules place it, and its request stands
+  (with-restore (wm (a p q) calls)
+      (pad-state :floats '("p"))
+    (dolist (window (list a p q)) (ask-minimise wm window))
+    (settled wm)
+    (adopt-windows wm)
+    (is (equal (list q) (mapcan #'orrery.wm::cell-suppressed-windows (context-cells wm))))
+    (is (notany #'orrery.wm::window-minimize-requested-p (list a p q)))))

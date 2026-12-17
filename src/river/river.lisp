@@ -118,6 +118,12 @@
   (when *client-maximize*
     (client-requests *wm* (window-of proxy) :maximized nil)))
 
+;;; The request is made once and not kept: nothing minimises the window again after
+;;; it is restored (DEC-336). *CLIENT-MAXIMIZE* has no say in it.
+
+(defmethod river-window-v1-minimize-requested ((proxy river-window-v1))
+  (client-minimises *wm* (window-of proxy)))
+
 ;;; river_output_v1
 
 (defun output-of (proxy)

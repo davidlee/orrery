@@ -3748,10 +3748,6 @@ themselves, as are the floats f and g, the pins p and q and the pad's r."
     (minimise-in wm :pad :r)
     wm))
 
-(defun suppressed-names (cell)
-  "The names of CELL's suppressed windows, as SEATED-WM takes them."
-  (mapcar #'window-proxy (cell-suppressed-windows cell)))
-
 (test focusing-a-minimised-window-by-name-opens-it
   ;; HIDDEN is the tier hidden before, or :context when another context is current
   (loop for (place name hidden left) in

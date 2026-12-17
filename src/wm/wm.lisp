@@ -19,6 +19,8 @@
   (app-id nil)                     ; the last app id river sent: a string or nil
   (fullscreen-requested-p nil)     ; the client asked to be fullscreen
   (maximize-requested-p nil)       ; the client asked to be maximised
+  (minimize-requested-p nil)       ; the client asked to be minimised before it
+                                   ; was adopted; cleared as it is
   (informed-zoom nil)              ; what orrery last told the client
   (proposed-p nil)                 ; a size was proposed: river starts a window
                                    ; at its first
@@ -516,17 +518,20 @@ where the saved state put it."
   (river-window-v1-set-tiled (window-proxy window) '(:top :bottom :left :right))
   ;; No client title bars (DEC-046); decoration_hint is not read.
   (river-window-v1-use-ssd (window-proxy window))
-  ;; The zooms the client may ask for (DEC-156). Window menu and minimise
-  ;; are ignored, so neither is advertised. A change to *CLIENT-MAXIMIZE*
-  ;; affects the windows adopted afterwards.
+  ;; The zooms the client may ask for (DEC-156). The request for a
+  ;; window menu is ignored, so that is not advertised. A change to
+  ;; *CLIENT-MAXIMIZE* affects the windows adopted afterwards.
   (river-window-v1-set-capabilities
    (window-proxy window)
-   (if *client-maximize* '(:fullscreen :maximize) '(:fullscreen))))
+   (if *client-maximize*
+       '(:fullscreen :minimize :maximize)
+       '(:fullscreen :minimize))))
 
 (defun adopt-new-windows (wm &key (now (get-internal-real-time)))
   "Adopt each window river announced and did not close since the last manage
 sequence: place it in the current context, or in the context and at the box of
-the window claim that names it, unless a cell already holds it; then greet it,
+the window claim that names it, unless a cell already holds it, minimised when its
+client has asked for that (ADOPTION-MARKS), and then not focused; then greet it,
 then clear its new mark, last. A placement that signals leaves the window marked
 new and in no cell, so the next sequence resumes the adoption and gives it one
 context. The sweep of the dead claims runs first, on every call, and each claim
@@ -552,9 +557,13 @@ during an adoption leaves the next adoption quiet."
                        (admit-claimed-window claim window)
                        (place-in-context wm (primary-seat wm) (list window)
                                          (current-context wm)
-                                         :focus (not quiet)))))
+                                         :focus (not (or quiet
+                                                         (window-minimize-requested-p
+                                                          window)))
+                                         :marks (adoption-marks window)))))
                (greet-window window)
-               (setf (window-new-p window) nil)))
+               (setf (window-minimize-requested-p window) nil
+                     (window-new-p window) nil)))
            (setf (wm-quiet-adoption-p wm) nil))
       (settle-adopted-claims wm))))
 

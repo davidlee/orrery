@@ -734,6 +734,21 @@ every caller that restores goes through."
   (dolist (each (reverse (or (lineage (cell-tree cell) item) (list item))))
     (edit-marks cell each (lambda (marks) (with-mark marks :minimised nil)))))
 
+(defun client-minimises (wm window)
+  "Act on the request of WINDOW's client to be minimised: minimise the occurrence
+in the cell that shows it (SHOWING-CELL), that one alone. Before WINDOW's adoption
+there is none, and the request waits for it (ADOPTION-MARKS). Otherwise it is
+ignored, as for a window of another context or a float in a hidden layer, and never
+kept."
+  (let ((cell (showing-cell window wm)))
+    (cond (cell (minimise-item wm cell window))
+          ((window-new-p window) (setf (window-minimize-requested-p window) t)))))
+
+(defun adoption-marks (window)
+  "The marks of the occurrence that WINDOW's adoption makes: minimised when its client
+asked for that before."
+  (and (window-minimize-requested-p window) '(:minimised :on)))
+
 ;;; Memberships: joining and leaving a context
 
 (defun check-attachable (wm window)
@@ -775,10 +790,11 @@ is remembered, and last when each takes the focus, FOCUSED-P."
                                :from-end t))))
     (if focused-p (reverse recent) recent)))
 
-(defun place-in-context (wm seat windows context &key (focus t))
+(defun place-in-context (wm seat windows context &key (focus t) marks)
   "Put WINDOWS in CONTEXT's cell at one ENTRY-POSITION, in their order and as
 one run, then WINDOW-ARRIVED for each, in ARRIVAL-ORDER, which takes the focus
-only when FOCUS is true: a quiet adoption places a window without disturbing the restored focus. A
+only when FOCUS is true: a quiet adoption places a window without disturbing the
+restored focus. Each enters with MARKS. A
 window the cell already holds is left alone. NIL when it holds them all:
 nothing changes and the hint stays. The caller has checked eligibility
 \(ATTACH-TO-CONTEXT) or is adoption, which places a window no cell holds; true
@@ -791,7 +807,10 @@ when it placed any."
       (let ((tree-position (entry-position context cell seat wm)))
         (edit-tree cell
                    (lambda (tree)
-                     (tree-insert-run tree (mapcar #'child entering) tree-position))))
+                     (tree-insert-run tree
+                                    (mapcar (lambda (window) (child window 1 marks))
+                                            entering)
+                                    tree-position))))
       (dolist (window (arrival-order seat entering
                                      (and focus (eq context (current-context wm)))))
         (window-arrived wm seat window context :focus focus))
