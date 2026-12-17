@@ -3,7 +3,7 @@
 Drafted 2026-12-17 by an agent from `src/commands/` and `src/wm/`, for
 `IMP-093` (floating containers) and `IDE-024` (embeds, §2.7). **Today** is read
 from the code, not run. On 2026-12-17 the user accepted the recommendations
-below except R2 and R6, which are open. The rule is taken as accepted with them,
+below except R2 and R6. R2 was then settled another way, and R6 is open. The rule is taken as accepted with them,
 since R5 depends on it. The table's other rows follow from the rule and have not
 been ruled on one by one.
 Functions are cited by name, since `SL-036` is moving line numbers.
@@ -56,7 +56,7 @@ Grouped by the function the commands share, since that is where the change goes.
 | `grow-*`, `shrink-*` | `move-edge` | resizes the box | an inner edge resizes the children, an outer edge the box | an inner edge changes the home's weights, an outer edge the host's |
 | `cycle-column-width` | `edit-focused-window` | nothing | nothing: a scrolling strip needs a cell's root | the host's column that holds the leaf |
 | `group-left/right/up/down` | `group` | nothing | inner tree; between floats, **R1** | inner tree; across the boundary, refused at first |
-| `split-*` and new windows | `set-hint`, `entry-position` | nothing; a new window joins the tiles | **R2** | **R2** |
+| `split-*` and new windows | `set-hint`, `entry-position` | nothing; a new window joins the tiles | inner tree, beside the focus (**R2**) | home's tree, beside the focus (**R2**) |
 | `focus-left/right/up/down` | `neighbour-on` | nearest float | nearest window in any float, crossing the container's edge | nearest tile in the host's plan, crossing the boundary |
 | `focus-next`, `focus-previous` | `focus-in-layer-order` | floats, in stored order | the same, each container's windows in tree order | the host's order, the embed's windows in place |
 | `focus-last`, `switch-window`, `switch-*`, `focus-other-layer`, `focus-window`, `raise-or-run` | `switch-occurrences`, `take-focus` | work | unchanged | work once a window in an embed counts as shown |
@@ -83,16 +83,19 @@ home that something embeds.
 
 ## Rulings
 
-Agreed by the user on 2026-12-17: R1, R3, R4, R5 and R7. Open: R2 and R6, whose
-recommendations the user did not take.
+Agreed by the user on 2026-12-17: R1 to R5 and R7. Open: R6, whose
+recommendation the user did not take.
 
 - **R1. Does `group-*` between two floats make a floating container?** Today it
   does nothing. The other way to make one is to float a selected container.
   *Agreed:* yes, in a box that covers both.
 - **R2. Where does a new window go when the focus is in an inner tree?**
-  *Open; not taken:* the tiles for a floating container and the host for an embed,
-  as a float and the current context do now, unless `split-*` has just named a
-  place beside the focused window, which then wins.
+  *Agreed:* it follows the focus, opening beside the focused window in the tree
+  that holds it: the floating container's, or the embed target's in its home.
+  With the focus on a tile or a plain float it joins the tiles, as now. Two
+  consequences are accepted: a window opened while a floating container in a
+  pad has the focus joins that pad, and one opened in an embed belongs to the
+  home only, so removing the embed takes it out of the host's view.
 - **R3. `toggle-floating` on one window of a floating container.** It pops out
   as a float of its own, or it becomes a tile.
   *Agreed:* becomes a tile. The command keeps its meaning of crossing
