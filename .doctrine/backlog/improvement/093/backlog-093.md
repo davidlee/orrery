@@ -75,16 +75,20 @@ still refuses one. What would go wrong past that refusal:
 
 - **An entry is found by `eq` on its item** (`floating-entry`). Containers are immutable, so
   every edit inside a floating container makes a new item. `edit-floating` would then take
-  the old entry as gone and call `remember-box` on a container, which has no such slot. The
-  entry of a container needs finding by container id, and only windows remember a box.
+  the old entry as gone and call `remember-box` on a container, which has no such slot. Only
+  windows remember a box. Corrected 2026-12-18: this said to find the entry by container id,
+  which fails, since an edit can wrap the root in a new container with a new id (probed,
+  `SL-038`'s `design.md` § 2). Find it by a window it holds.
 - **`edit-floating` stamps no ids.** `edit-tree` and `store-edited-trees` do, and the id of
   every container rests on it.
 - **These take an entry's item to be a window, and do not look inside it:**
   `floating-windows` (so `cell-windows`, `layer-windows` and `suppressed-windows`),
   `cell-holds-window-p`, `window-layer`, `without-windows`, `occurrence-child`,
-  `encode-floating` and `floating-entry-problem`.
+  `with-occurrence-marks`, `encode-floating` and `floating-entry-problem`. Added 2026-12-18:
+  also the drags, through `drag-live-p`, `shade-kept-p` and `floating-window-box`.
 - **`floating-order`** looks the item up in positions keyed by window, so a container would
-  always lie at the bottom. It needs the most recent window inside.
+  always lie at the bottom. It needs the most recent window inside, which `held-position`
+  (`src/model/plan.lisp`) finds.
 - **`show-floating`** already places through `item-entries`, as DEC-189 meant, but drops
   the container entries that returns, passes no history (so no active child) and asks for
   a title as for a window.

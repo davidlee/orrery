@@ -1,0 +1,81 @@
+id    = 244
+slug  = "code-review-of-imp-094-and-imp-180-a-box-per-float-and-the-plans-floating-list"
+title = "Code review of IMP-094 and IMP-180: a box per float, and the plan's floating list"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Read the source and test diffs of 739f7952 and ebc45714, with the callers of the floating-box functions; ran gate, integration and perturb."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "IMP-094"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "nit"
+title = "Comments name the box model and the functions these changes removed"
+detail = """
+Expected: comments describe the code as it is.
+Observed at 8809dfed:
+- src/wm/cell.lisp:19 says the floating list is read through FLOATING-INPUT, which IMP-180 deleted.
+- t/pads.lisp:1394 names WINDOW-FLOATING-BOX, which IMP-094 renamed, and says a list "stores fine"; the box slot of CHILD is typed, so it does not.
+- t/commands.lisp:3027 says a pin's box belongs to the window, which IMP-094 reversed.
+"""
+disposition = "fix-now"
+response = "All three comments corrected."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "All three comments corrected."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read the diff; gate green."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "nit"
+title = "Two assertions on the remembered box cannot fail for the defect they name"
+detail = """
+Expected: "the window was given a box" fails when a refused or partial toggle gives a window a box.
+Observed: IS-TOGGLE-REFUSED and FLOATING-A-RUN-LEAVES-ITS-MINIMISED-MEMBERS-IN-THE-TILES (t/commands.lisp) read WINDOW-REMEMBERED-BOX. Floating a window never writes that slot: only EDIT-FLOATING, when an entry goes, and the restore do. Before IMP-094 the toggle wrote the box in a step of its own and the check had force. Now a box exists only with an entry, which the assertions beside them (the floating list) already check.
+"""
+disposition = "fix-now"
+response = "Both assertions removed. The check of the floating list beside each covers the case."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Both assertions removed. The check of the floating list beside each covers the case."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read the diff; gate green."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

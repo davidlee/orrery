@@ -51,6 +51,12 @@ Change, in `tree.lisp`:
 - `occurrence-child`, `with-occurrence-marks`, `without-windows`: look inside a container.
 - `folded-away-p` and its caller in `seat.lisp` take the holding tree, and count a
   minimised entry.
+- `floating-window-box`: the box of the holding entry. `plan-box` and `floating-box` follow.
+
+In `drag.lisp` (the model's; read, not run): `drag-live-p` and `shade-kept-p` find the
+float by `holding-entry`. Once `plan-layer` answers `:floating` for a window inside a
+container, `site-drag` starts a `:move` on it, and with `floating-entry` the drag would die
+at its first step. `design.md` § 7 has any window of the float drag the whole float.
 
 In `cell.lisp`:
 
@@ -67,7 +73,7 @@ In `cell.lisp`:
   through `edit-tree` or `edit-floating`.
 
 **Also an entry's item taken for a window:** `floating-order` (rank by its most recent
-window, or a container always lies at the bottom); `restore-item` in `context.lisp` (walks
+window, which `held-position` finds, or a container always lies at the bottom); `restore-item` in `context.lisp` (walks
 the cell's tree; give it the holding tree). Leave `encode-floating`, `summonable-p` and
 `front-float`: a container is not saved and cannot reach a pad in this run.
 
