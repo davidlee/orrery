@@ -131,20 +131,67 @@ every float, plain ones too, and a nested gap.
   the first of `*rules*`, even a root-only one. A nested container in the tiles does the same.
 - `t/restart-headless.lisp` restarts orrery on a headless river with a container of two floating.
 
+## Reviewer's brief
+
+The code is the eight `feat`/`fix` commits from `fc6d602d` to `16790a8b`. Read `design.md`
+for the shape; the rulings are R1 to R7 in RFC-003's command targets. The question for the
+review is whether to keep this code in place or re-slice.
+
+Where a mistake would do most harm, worst first:
+
+1. **The saved file** (`src/model/restart-state.lisp`). Tree children and floats share one
+   encoder, one set of checks and one rebuild, and a file of format 8 is read by the code
+   for 9. Is every body of 8 really a valid body of 9? Can a damaged floating container
+   cost more than itself?
+2. **The two writers** (`edit-floating`, `edit-holding-tree` in `src/wm/cell.lisp`). Every
+   edit of every float goes through `settled-entry`. Look for an edit that loses a box, a
+   mark or a window, and for a caller that keeps a container across an edit: containers are
+   immutable, and an edit can replace the root.
+3. **`cell-holds-window-p`** runs in the cleanup of `manage`, where recursion is not allowed.
+   It is now membership in `cell-windows`. From reading, nothing under it recurses.
+4. **The picture** (`plan-pictures`, `float-picture`, `pictures-chrome`, `stack-operations`
+   in `src/model/chrome.lisp`). The plain path is unchanged when no container floats. With
+   one, every plain float becomes a picture of its own too, so plain floats beside a
+   floating container take a path they did not take before.
+5. **Commands** (`src/commands/commands.lisp`). The `float-focused-p` guards stay, and mean
+   a plain float only. Look for a command that still reads `cell-tree` where it should read
+   the holding tree.
+
+Deliberate, so not findings:
+
+- R1 (`group-*` between two floats) and R6 (drag to swap inside a float) are ruled and not
+  built. Dragging any window of a float moves the whole float.
+- A container or a run in a float is refused a move to another context; one window goes,
+  and arrives as a tile.
+- An inner edge at its limit moves the box.
+- A whole float's folded bar can be clicked but not dragged.
+- A floating container cannot reach a pad or a pin.
+
+Chosen by the agent, for the user to confirm or overturn: reading format 8 without a
+conversion; a new window joining the float beneath while a pad or a pin has the keyboard; a
+maximised window of a float keeping the tiles' gap.
+
+Checks: on the code of `16790a8b`, the gate 22849 checks and integration 1249, none failing,
+lint 0. On `b8b829e2`, the same code, `just perturb` passed whole (POL-002).
+
+Not tested: pressing a bar inside a float. Not captured: nested containers, accordions, a
+zoomed window of a float, the user's own style.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · plan.md step 6 and persistence done; the rest of step 7 open · 16790a8b
+fresh-as-of: 2026-12-18 · plan.md done; the review and the user's choice open · b8b829e2
 
 ### Produced
 - Steps 1 to 4: containers in the floating list, tree commands, toggling, drawing
   (commits fc6d602d, aa9431a9, a44abc32, 90dfc5b1); floats without gaps (aadbe2c9)
 - Step 6: a new window enters the floating container with the focus (6ee9e027)
 - Persistence: format 9, reading 8 (16790a8b)
+- The reviewer's brief above, and the outcome on IMP-093
 - nothing minted: what is left is inside this run's plan, under IMP-093
 
 ### Learned
 - nothing beyond the notes above
 
 ### Open
-- no records; owed under `plan.md` step 7: `just perturb` (POL-002), the revisions of
-  ADR-004, ADR-005 and SPEC-004, and the user's choice to keep it in place or re-slice
+- no records; owed: the user's choice to keep it in place or re-slice, against a review, and
+  the revisions of ADR-004, ADR-005 and SPEC-004. What is not built is listed on IMP-093

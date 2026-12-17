@@ -98,3 +98,28 @@ still refuses one. What would go wrong past that refusal:
 
 Where the tree commands meet the cell's one tree: `call-with-selection` (`src/wm/seat.lisp`),
 with the eight `float-focused-p` guards in `src/commands/commands.lisp`.
+
+## Outcome of the prototype, 2026-12-18 (`SL-038`)
+
+Built in the main workspace and promoted, saving across a restart included. The item stays
+`started` until the user chooses between keeping the code in place and re-slicing.
+`.doctrine/slice/038/notes.md` has the detail and a reviewer's brief.
+
+| Asked above | Answer |
+|---|---|
+| Toggle acts on the selected item | yes, both ways; a selected root floats its children as one |
+| A box for a container | on its entry; it remembers none once tiled |
+| Tree commands inside a float | they act in the tree that holds the focus. No lineage spans two trees, so the RFC's hinge was not needed |
+| Where a new window lands | in the floating container with the focus (R2) |
+| Tab bars, outline, stacking | each float is drawn as a picture of its own, with one shadow and no gaps |
+| A container left with one window | becomes a plain float in the same box (R7) |
+| Saved across a restart | restart-state format 9, which also reads 8 |
+
+Left to do, whichever way the user chooses:
+
+- `group-*` between two floats (R1), and dragging to swap inside a float (R6).
+- Dragging a whole float by its folded bar, which from reading does not work.
+- A test that presses a bar inside a float.
+- The revisions of ADR-004, ADR-005 and SPEC-004. The entry criterion above had the two ADRs
+  land with the code; the code is on `main` first, so they are behind it now.
+- A floating container in a pad or on a pin (IMP-114), with R2's case of a window opened there.
