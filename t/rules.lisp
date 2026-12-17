@@ -2030,3 +2030,76 @@ ORIENTATION NIL when the placement asks for no bar."
                                    (rect-form (bar-reserve
                                                (first (plan-bars plan)))))
                             "~S under ~S" form style))))))
+
+;;; edges beside a bar
+
+(defparameter *bar-edge-trades*
+  '(("a's after edge trades over one bar" (a ((:minimised b) 9) c)
+     a :after 1/10 ((a 6/5) ((:minimised b) 9) (c 4/5)))
+    ("c's before edge trades over one bar" (a ((:minimised b) 9) c)
+     c :before 1/10 ((a 4/5) ((:minimised b) 9) (c 6/5)))
+    ("a's after edge skips two bars" (a (:minimised b) (:minimised c) d)
+     a :after -1/10 ((a 4/5) (:minimised b) (:minimised c) (d 6/5)))
+    ("a's after edge stops at the open share's floor"
+     (a ((:minimised b) 6) (c 3))
+     a :after 1 ((a 18/5) ((:minimised b) 6) (c 2/5))))
+  "Each row: (NAME CHILDREN WINDOW EDGE DELTA EXPECTED-CHILDREN) for a share
+rule R with :collapses; EDGE is :BEFORE or :AFTER R's edge along its axis.")
+
+(defparameter *run-h-bar-edge-moves*
+  '(("c's left edge trades with a"
+     (run-h (:width 1/3) (a 1 1/4) ((:minimised b) 1 1/2) (c 1 1/5))
+     c :left 1/20 (run-h (:width 1/3) (a 1 1/5) ((:minimised b) 1 1/2) (c 1 1/4)))
+    ("a's right edge takes from no column"
+     (run-h (:width 1/3) (a 1 1/4) ((:minimised b) 1 1/2) (c 1 1/5))
+     a :right 1/20 (run-h (:width 1/3) (a 1 3/10) ((:minimised b) 1 1/2) (c 1 1/5))))
+  "Each row: (NAME FORM WINDOW EDGE DELTA EXPECTED) for run-h beside a bar.")
+
+(test an-edge-beside-a-bar-trades-with-the-nearest-open-child
+  (with-minimum-share
+    (loop for (rule before after) in *share-axes*
+          do (dolist (row *bar-edge-trades*)
+               (destructuring-bind (name children window edge delta expected) row
+                 (is (equal `(,rule () ,@expected)
+                            (move-edge-form `(,rule () ,@children) window
+                                            (ecase edge (:before before)
+                                                         (:after after))
+                                            delta)) "~A: ~S" name rule)))))
+  (loop for (rule nil after) in *share-axes*
+        do (is (null (handler-result 'default-move-edge
+                                     `(,rule () a (:minimised b)) 'a after 1/10))))
+  (with-rules ((rule :axis :horizontal))
+    (is (equal `(,rule () (a 7/5) ((:minimised b) 2) (c 3/5))
+               (move-edge-form `(,rule () a ((:minimised b) 2) c)
+                               'a :right 1/10))))
+  (is (equal '(run-h (:width 1/2) ((share-h () a (:minimised b)) 1 3/5) c)
+             (move-edge-form '(run-h (:width 1/2) (share-h () a (:minimised b)) c)
+                             'a :right 1/10)))
+  (loop for (name form window edge delta expected) in *run-h-bar-edge-moves*
+        do (is (equal expected (move-edge-form form window edge delta)) "~A" name))
+  (dolist (delta '(1/10 -1/10))
+    (is-edge-move-noop '(run-h (:width 1/3) (:minimised a) b) 'b :left delta)))
+
+(test a-minimised-childs-edges-do-not-move
+  (dolist (delta '(1/10 -1/10))
+    (loop for (rule before after) in *share-axes*
+          do (dolist (edge (list before after))
+               (is (eq :same (handler-result 'default-move-edge
+                                             `(,rule () a (:minimised b) c)
+                                             'b edge delta))
+                   "~S ~S ~S" rule edge delta)))
+    (with-rules ((rule :axis :horizontal))
+      (dolist (edge '(:left :right))
+        (is (eq :same (handler-result 'default-move-edge
+                                      `(,rule () a (:minimised b) c)
+                                      'b edge delta)))))
+    (let ((form '(run-h (:width 1/2) a (:minimised b) c)))
+      (dolist (edge '(:left :right))
+        (is-edge-move-noop form 'b edge delta)))
+    (let ((form '(run-h (:width 1/2) (share-h () a (:minimised b)) c)))
+      (dolist (edge '(:left :right))
+        (is-edge-move-noop form 'b edge delta))))
+  ;; across its axis a bar is as long as its container, whose edge moves
+  (is (equal '(share-v () ((share-h () a (:minimised b)) 6/5) (c 4/5))
+             (move-edge-form '(share-v () (share-h () a (:minimised b)) c)
+                             'b :bottom 1/10))))

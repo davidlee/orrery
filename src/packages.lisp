@@ -108,7 +108,8 @@ caller-owned memory, shared memory, and statx."))
    #:bar-extent #:bar-params #:master-columns #:left-count #:left-max-adjusted #:run-h #:run-width #:run-margin #:run-extent
    #:run-duration #:run-easing #:invalid-motion-params
    ;; resize
-   #:clamp-transfer #:trade-weight #:tree-move-edge #:resize-selection
+   #:clamp-transfer #:trade-weight #:weight-sharers #:tree-move-edge
+   #:resize-selection
    ;; direction
    #:entry-predecessor #:column-top #:tree-move #:move-selection #:plan-neighbour
    #:group-partner

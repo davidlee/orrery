@@ -2936,6 +2936,17 @@ with the window or container.")
         (is-tree '(share-h () b (:minimised a)) back)
         (is (null floats*))))))
 
+(test a-swap-with-a-minimised-tile-carries-its-mark
+  (let ((tree (tree-of '(share-h () (a 2) ((:minimised b) 3) c))))
+    (is-tree '(share-h () ((:minimised b) 3) (a 2) c)
+             (tree-swap tree 'a :next)))
+  (let ((tree (tree-of '(share-h () (a 2) (share-v () ((:minimised b) 3) c)))))
+    (is-tree '(share-h () ((:minimised b) 2) (share-v () (a 3) c))
+             (tree-swap-items tree 'a 'b)))
+  (let ((tree (tree-of '(share-h () a (:minimised (overlay () x y)) c))))
+    (is-tree '(share-h () (:minimised (overlay () x y)) a c)
+             (tree-swap tree 'a :next))))
+
 (test a-new-group-is-open-and-its-members-keep-their-marks
   ;; c comes from another container, which then holds d alone and collapses
   (let ((result (tree-group

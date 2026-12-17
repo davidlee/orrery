@@ -1256,6 +1256,16 @@ the tree and the selection it was given."
                         (is (= extent (selection-extent kept new-tree anchor history))
                             "from ~A, the run turned round" anchor))))))
 
+(test a-run-that-ends-in-a-bar-resizes-at-its-last-open-column
+  (with-minimum-share
+    (let ((form '(run-h (:width 1/3) a (b 1 1/4) (:minimised c) d)))
+      (loop for (anchor end edge expected)
+              in '((a c :right (a (b 1 7/20) (:minimised c) d))
+                   (b c :right (a (b 1 7/20) (:minimised c) d))
+                   (c d :left (a (b 1 3/20) (:minimised c) (d 1 13/30))))
+            do (is-tree `(run-h (:width 1/3) ,@expected)
+                        (resized-run form anchor end edge 1/10))))))
+
 (test a-run-of-the-whole-strip-resizes-at-its-right-end-alone
   (with-minimum-share
     (let ((form '(run-h (:width 1/3) (a 1 1/4) b (c 2 1/2))))

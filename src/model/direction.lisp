@@ -30,13 +30,14 @@ the far side, or nil at an end or for a nil DIRECTION."
 
 (defun entry-predecessor (children &key history (entry-policy :after-recent)
                           &allow-other-keys)
-  "The child of CHILDREN a newcomer lands after when it enters across an axis,
-or that master-stack's master swaps with. ENTRY-POLICY :after-recent: the
+  "The open child of CHILDREN a newcomer lands after when it enters across an
+axis, or that master-stack's master swaps with. ENTRY-POLICY :after-recent: the
 child holding the most recently focused window of HISTORY (most recent first),
-else the first child; :last: the last child. Nil when CHILDREN is empty."
-  (ecase entry-policy
-    (:last (first (last children)))
-    (:after-recent (recent-child children history))))
+else the first one; :last: the last one. Nil when no child is open."
+  (let ((open (remove-if #'minimised-p children)))
+    (ecase entry-policy
+      (:last (first (last open)))
+      (:after-recent (recent-child open history)))))
 
 ;;; Default handlers
 
@@ -217,14 +218,14 @@ Not normalised."
 (defun take-step (parent child answer side inputs)
   "PARENT after CHILD takes the step ANSWER, which names a sibling: CHILD moves
 among the children, keeping its weight and width, when the sibling holds a
-window; otherwise it leaves PARENT and enters the sibling's container at weight
+window or is minimised; otherwise it leaves PARENT and enters the sibling's container at weight
 1 with no width, at that container's entry answer towards SIDE."
   (let* ((children (container-children parent))
          (sibling (second answer))
          (target (child-item sibling)))
     (replace-children
      parent
-     (if (container-p target)
+     (if (and (container-p target) (not (minimised-p sibling)))
          (with-item (remove child children) sibling
            (enter-container target child side inputs))
          (move-child children child answer)))))

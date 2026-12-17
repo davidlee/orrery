@@ -143,30 +143,39 @@ one, or the centre's nearest edge."
         (remove nil (list (case column (0 :left) (2 :right))
                           (case row (0 :top) (2 :bottom)))))))
 
-(defun edge-owner (lineage edge)
-  "The container that owns EDGE on LINEAGE at zero delta, or NIL."
-  (second (nth-value 1 (climb-answer lineage :move-edge edge 0))))
-
 (defun owned-edge (lineage edge opposite)
-  "The edge among EDGE and its OPPOSITE that a container owns on LINEAGE, and
-its owner."
-  (let ((owner (edge-owner lineage edge)))
-    (if owner
-        (values edge owner)
-        (let ((other (edge-owner lineage opposite)))
-          (when other
-            (values opposite other))))))
+  "The edge among EDGE and its OPPOSITE that a container owns on LINEAGE at zero
+delta, that owner, and its child on LINEAGE."
+  (dolist (edge (list edge opposite))
+    (destructuring-bind (&optional item owner &rest above)
+        (nth-value 1 (climb-answer lineage :move-edge edge 0))
+      (declare (ignore above))
+      (when owner
+        (return (values edge owner
+                        (find-child (container-children owner) item)))))))
 
-(defun owner-extent (plan owner edge)
-  "The extent of OWNER's content in PLAN along EDGE's axis: its width for
-:left and :right, its height for :top and :bottom; NIL when PLAN has no entry
-for OWNER."
+(defun owner-extent (plan owner child edge)
+  "The extent in PLAN that an edge move's fraction is of when OWNER moves EDGE of
+its open CHILD: OWNER's content along EDGE's axis, less the bars among the
+WEIGHT-SHARERS there when its rule gives them space of their own; NIL when PLAN
+has no entry for OWNER."
   (let ((entry (plan-container-entry plan owner)))
     (when entry
-      (let ((content (container-entry-content entry)))
-        (ecase edge
-          ((:left :right) (rect-width content))
-          ((:top :bottom) (rect-height content)))))))
+      (let* ((content (container-entry-content entry))
+             (extent (ecase edge
+                       ((:left :right) (rect-width content))
+                       ((:top :bottom) (rect-height content))))
+             (sharers (and (rule-collapses-p (container-rule owner))
+                           (weight-sharers owner child edge)))
+             (style (plan-style plan))
+             (params (rule-call-params owner (if (eq owner (plan-tree plan))
+                                                 style
+                                                 (nested-style style)))))
+        (if sharers
+            (loop for sharer in sharers
+                  for taken in (shared-extents sharers params extent)
+                  unless (minimised-p sharer) sum taken)
+            extent)))))
 
 (defun resize-edges (plan window point)
   "The DRAG-EDGEs a resize of WINDOW grabbed at POINT moves in PLAN: the grid
@@ -177,10 +186,10 @@ choice with the opposite-edge fallback; NIL when no edge can move."
             (path (lineage (plan-tree plan) window))
             (edges '()))
         (dolist (edge (grid-edges point rect) (nreverse edges))
-          (multiple-value-bind (owned owner)
+          (multiple-value-bind (owned owner child)
               (owned-edge path edge (opposite-side edge))
             (when owner
-              (let ((extent (owner-extent plan owner owned)))
+              (let ((extent (owner-extent plan owner child owned)))
                 (when (and extent (plusp extent))
                   (push (make-drag-edge :edge owned :extent extent)
                         edges))))))))))

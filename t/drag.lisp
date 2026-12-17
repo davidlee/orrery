@@ -201,6 +201,84 @@ grabbed at POINT, by the total delta DX DY."
     (is (= 300 (divider-after (evaluated-plan form :area area) 'b)))
     (is (= 210 (divider-after (resized-plan form 'b '(450 . 300) -90 0 area) 'b)))))
 
+(test weight-sharers-are-the-children-that-trade-weight-at-the-edge
+  (flet ((sharers (form window edge)
+           (mapcar #'child-item
+                   (handler-answer #'weight-sharers form window edge))))
+    (let ((form '(share-h () a (:minimised b) c)))
+      (is (equal '(a b c) (sharers form 'a :left)))
+      (is (equal '(a b c) (sharers form 'a :right)))
+      (is (null (sharers form 'a :top))))
+    (is (null (sharers '(run-h () a b) 'a :right)))
+    (with-rules ((plain :axis :horizontal)
+                 (custom :axis :horizontal :move-edge 'some-name))
+      (is (equal '(a b) (sharers `(,plain () a b) 'a :right)))
+      (is (null (sharers `(,custom () a b) 'a :right))))
+    (let ((form '(master-stack (:left-max 1) m a b (:minimised c))))
+      (is (equal '(b c) (sharers form 'b :top)))
+      (is (equal '(b c) (sharers form 'b :bottom)))
+      (is (equal '(a) (sharers form 'a :top)))
+      (is (null (sharers form 'b :left)))
+      (is (null (sharers form 'm :right))))))
+
+(defun check-boundary-follows (form before after grabbed pixels
+                               &key (axis :horizontal)
+                                 (style (test-style :bar-height 20)))
+  "Check that a pointer moving PIXELS along AXIS, with the side of GRABBED that
+faces the other window, moves the end of window BEFORE and the start of window
+AFTER, the open windows on either side of some bars in FORM, by as many pixels."
+  (flet ((boundary (plan)
+           (destructuring-bind ((x y width height) (next-x next-y next-width next-height))
+               (list (tile-form plan before) (tile-form plan after))
+             (declare (ignore next-width next-height))
+             (if (eq axis :horizontal)
+                 (list (+ x width) next-x)
+                 (list (+ y height) next-y)))))
+    (with-minimum-share
+      (let* ((area (rect 0 0 1000 620))
+             (plan (evaluated-plan form :area area :style style))
+             (third (if (eq grabbed before) 2 0))
+             (point (if (eq axis :horizontal)
+                        (grid-point plan grabbed third 1)
+                        (grid-point plan grabbed 1 third)))
+             (drag (grabbed-drag :resize (plan-tree plan) grabbed point
+                                 :area area :style style))
+             (moved (if (eq axis :horizontal)
+                        (resize-tree drag pixels 0)
+                        (resize-tree drag 0 pixels))))
+        (is (equal (mapcar (lambda (side) (+ side pixels)) (boundary plan))
+                   (boundary (evaluated-plan moved :area area :style style)))
+            "~S, ~S grabbed, ~S pixels" form grabbed pixels)))))
+
+(test a-resize-beside-a-bar-follows-the-pointer
+  (let ((plan (evaluated-plan '(share-h () a (:minimised b) c)
+                              :area (rect 0 0 1000 620)
+                              :style (test-style :bar-height 20))))
+    (is (equal '((0 0 490 620) (510 0 490 620))
+               (list (tile-form plan 'a) (tile-form plan 'c)))
+        "fixture: the bar is 20 wide"))
+  (check-boundary-follows '(share-h () a (:minimised b) c) 'a 'c 'a 90)
+  (check-boundary-follows '(share-h () a (:minimised b) c) 'a 'c 'a -90)
+  (check-boundary-follows '(share-h () a (:minimised b) c) 'a 'c 'c -90)
+  (check-boundary-follows '(share-h () a (:minimised b) (:minimised d) c) 'a 'c 'a 90)
+  (check-boundary-follows '(share-v () a (:minimised b) c) 'a 'c 'a 60 :axis :vertical)
+  (check-boundary-follows '(share-v () a (:minimised b) c) 'a 'c 'c -60 :axis :vertical)
+  (check-boundary-follows '(run-h (:width 1/2) a (:minimised b) c) 'a 'c 'a 60)
+  (check-boundary-follows '(run-h (:width 1/2) a (:minimised b) c) 'a 'c 'c -60)
+  ;; a nested container's gap, and so the room around its bars, is not the root's
+  (let ((style (test-style :bar-height 20 :inner-gap 4 :nested-gap 10)))
+    (check-boundary-follows '(share-h () a (:minimised b) c) 'a 'c 'a 90 :style style)
+    (check-boundary-follows '(share-h () x (share-v () a (:minimised b) c)) 'a 'c 'a 60
+                            :axis :vertical :style style))
+  ;; a rule that knows nothing of bars: b keeps its slot, so the two sides of the
+  ;; boundary are the slot apart, and still move together
+  (with-rules ((plain :axis :horizontal :style-params 'bar-params))
+    (with-rule-functions
+        ((plain (lambda (children params rect active)
+                  (share-h (mapcar #'opened-child children) params rect active))))
+      (check-boundary-follows `(,plain () a ((:minimised b) 2) c) 'a 'c 'a 90)
+      (check-boundary-follows `(,plain () a ((:minimised b) 2) c) 'a 'c 'c -90))))
+
 ;;; A step is a function of the start tree and the total delta
 
 (defun row-drag ()
@@ -602,6 +680,23 @@ float's move and its grow are the same either way."
           do (is (eq expected (drag-target (a-swap-drag-to (focused then) '(27 . 5))
                                            (focused now)))
                  "~A focused at the grab, ~A now" then now))))
+
+(test a-tile-cannot-be-dropped-on-a-bar
+  (let* ((area (rect 0 0 1000 620))
+         (style (test-style :bar-height 20))
+         (row (evaluated-plan '(share-h () a (:minimised b) c)
+                              :area area :style style))
+         (container (evaluated-plan
+                     '(share-h () a (:minimised (share-v () x y)) c)
+                     :area area :style style))
+         (column (evaluated-plan '(share-v () a (:minimised b) c)
+                                 :area area :style style)))
+    (is (null (swap-target-at row '(500 . 300))) "on the bar")
+    (is (eq 'c (swap-target-at row '(900 . 300))) "fixture: c is under 900")
+    (is (null (swap-target-at container '(500 . 300)))
+        "on a minimised container's bar")
+    (is (null (swap-target-at column '(500 . 310))) "on a bar between rows")
+    (is (eq 'c (swap-target-at column '(500 . 600))) "fixture: c is under 600")))
 
 (test a-drag-ends-when-a-float-is-added-removed-or-moved
   (let ((form '(share-h () a b)))

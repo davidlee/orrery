@@ -37,25 +37,30 @@ other child is the same object, and CHILDREN itself when AMOUNT is zero."
                       (t child)))
               children)))
 
-(defun trade-weight (children grower giver delta)
-  "CHILDREN with weight moved from GIVER to GROWER, both members of CHILDREN,
-so that GROWER's share of the list grows by what CLAMP-TRANSFER allows of
-DELTA. Their sum is kept and every other child is the same object. CHILDREN
-itself when nothing moves."
-  (let ((total (reduce #'+ children :key #'child-weight)))
+(defun trade-weight (children grower giver delta &optional (sharers children))
+  "CHILDREN with weight moved from GIVER to GROWER, both among SHARERS, the
+members of CHILDREN whose weights divide the space, so that GROWER's share of
+SHARERS grows by what CLAMP-TRANSFER allows of DELTA. Their sum is kept and
+every other child is the same object. CHILDREN itself when nothing moves."
+  (let ((total (reduce #'+ sharers :key #'child-weight)))
     (transfer children grower giver
               (* total (clamp-transfer (/ (child-weight grower) total)
                                        (/ (child-weight giver) total)
                                        delta))
               #'child-plus-weight)))
 
-(defun trade-edge (children child axis edge delta)
-  "CHILDREN with CHILD's EDGE moved by DELTA on AXIS: weight traded with the
-sibling that shares the edge. Nil when the edge has no sibling: it lies across
-AXIS, at an end of CHILDREN, or AXIS is nil."
-  (let* ((direction (axis-step axis edge))
-         (giver (and direction (neighbour children child direction))))
-    (and giver (trade-weight children child giver delta))))
+(defun trade-edge (rule children child axis edge delta)
+  "CHILDREN, which RULE lays out along AXIS, with CHILD's EDGE moved by DELTA:
+weight traded with the nearest open sibling on that side. Nil when the edge has
+none: it lies across AXIS, no child beyond it is open, or AXIS is nil. CHILDREN
+itself for a minimised CHILD, whose edges along AXIS do not move. Minimised
+children count in the shares only where RULE gives them space by weight."
+  (let* ((open (remove-if #'minimised-p children))
+         (direction (axis-step axis edge))
+         (giver (and direction (neighbour open child direction))))
+    (cond ((and direction (minimised-p child)) children)
+          (giver (trade-weight children child giver delta
+                               (if (rule-collapses-p rule) open children))))))
 
 ;;; Handlers
 
@@ -63,8 +68,9 @@ AXIS, at an end of CHILDREN, or AXIS is nil."
   "The edge-move handler of a rule without its own: trade weight along the
 rule's axis, as the design's axis table says. Nil when CHILD has no such
 edge in CONTAINER; CONTAINER itself when the edge cannot move."
-  (let ((traded (trade-edge (container-children container) child
-                            (rule-axis (container-rule container)) edge delta)))
+  (let* ((rule (container-rule container))
+         (traded (trade-edge rule (container-children container) child
+                             (rule-axis rule) edge delta)))
     (and traded (replace-children container traded))))
 
 (defun move-divider (container factor delta)
@@ -95,7 +101,8 @@ has no neighbour along that edge in its own column."
              (replace-children container (cons master (append left right))))
            (trade (column)
              (and (member child column)
-                  (trade-edge column child :vertical edge delta))))
+                  (trade-edge (container-rule container) column child
+                              :vertical edge delta))))
       (let ((traded (trade left)))
         (if traded
             (rebuild traded right)
@@ -138,11 +145,12 @@ the one that gains to +WIDEST-COLUMN+."
 (defun run-move-edge (container child edge delta)
   "The edge-move handler of run-h, DELTA being a fraction of the viewport: the
 :right edge of a column changes its width alone, and the :left edge trades width
-with the column before it. Widths are the ones shown (EFFECTIVE-RUN-WIDTH), and
+with the nearest open column before it. Widths are the ones shown (EFFECTIVE-RUN-WIDTH), and
 only a column that changes stores its own. Nil at :top and :bottom; CONTAINER
-itself at the first column's :left, and when nothing can move."
+itself at the first open column's :left, for a minimised CHILD, and when nothing
+can move."
   (let* ((children (container-children container))
-         (before (neighbour children child :previous)))
+         (before (neighbour (remove-if #'minimised-p children) child :previous)))
     (flet ((shown (child) (effective-run-width child (rule-params container))))
       (flet ((resized (giver)
                (replace-children
@@ -153,8 +161,25 @@ itself at the first column's :left, and when nothing can move."
                           (lambda (column amount)
                             (child-with column :width (+ (shown column) amount)))))))
         (case edge
-          (:right (resized nil))
+          (:right (if (minimised-p child) container (resized nil)))
           (:left (if before (resized before) container)))))))
+
+;;; What an edge's fraction is of
+
+(defun weight-sharers (container child edge)
+  "The children of CONTAINER, minimised ones included, whose weights say where
+EDGE of CHILD lies, or nil when no weight does: the edge moves a ratio or a
+width, lies across the rule's axis, or is another handler's than these."
+  (let ((rule (container-rule container))
+        (children (container-children container)))
+    (case (rule-handler rule :move-edge)
+      (default-move-edge (and (axis-step (rule-axis rule) edge) children))
+      (master-stack-move-edge
+       (and (axis-step :vertical edge)
+            (multiple-value-bind (left master right)
+                (master-columns children (rule-params container))
+              (declare (ignore master))
+              (find child (list left right) :test #'member)))))))
 
 ;;; The edit
 
@@ -183,12 +208,16 @@ ITEM is nil or :root."
 
 (defun run-edge-item (tree run edge)
   "The item of TREE whose EDGE is that of RUN, siblings, when their container's
-rule says it is not the run's as one child's (the run-edge trait), else nil."
+rule says it is not the run's as one child's (the run-edge trait), else nil. A
+bar's own edges do not move, so the open items of RUN say whose edge it is."
   (let* ((container (second (lineage tree (first run))))
          (run-edge (and (rest run)
                         (rule-traits-run-edge
-                         (rule-traits (container-rule container))))))
-    (and run-edge (funcall run-edge container run edge))))
+                         (rule-traits (container-rule container)))))
+         (open (and run-edge
+                    (remove-if (lambda (item) (minimised-p (tree-child tree item)))
+                               run))))
+    (and open (funcall run-edge container open edge))))
 
 (defun resize-selection (selection tree focus history edge delta)
   "Move EDGE of the run SELECTION covers in TREE, given FOCUS and HISTORY, by

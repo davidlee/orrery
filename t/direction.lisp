@@ -158,6 +158,24 @@ children of the container FORM, given INPUTS."
 (test entry-predecessor-ignores-inputs-it-does-not-know
   (is (eq 'b (predecessor-form '(host () a b c) :history '(b) :seat 1))))
 
+(test entry-predecessor-chooses-among-the-open-children
+  ;; history (b c) names only minimised b, so c; history (b) falls back to a
+  (let ((form '(host () a (:minimised b) c)))
+    (is (eq 'c (predecessor-form form :history '(b c))))
+    (is (eq 'a (predecessor-form form :history '(b))))
+    (is (eq 'c (predecessor-form form :entry-policy :last)))
+    (is (eq 'b (predecessor-form '(host () a b (:minimised c))
+                                 :entry-policy :last))))
+  (is (eq 'b (predecessor-form '(host () (:minimised a) b))))
+  (let ((form '(host () a (:minimised (overlay () x y)))))
+    (is (eq 'a (predecessor-form form :history '(x))))
+    (is (eq 'a (predecessor-form form :entry-policy :last))))
+  (let ((children (container-children
+                   (tree-of '(host () (:minimised a) (:minimised b))))))
+    (dolist (inputs (list '() '(:entry-policy :last) '(:history (a b))
+                          '(:history (a b) :entry-policy :last)))
+      (is (null (apply #'entry-predecessor children inputs)) "~S" inputs))))
+
 ;;; master-stack
 
 (test default-entry-of-an-empty-container-is-last-across-the-axis
@@ -899,3 +917,36 @@ nothing."
 (test tree-move-a-replace-answer-that-changes-nothing-returns-its-input
   (with-rules ((plain :step 'unchanged-step))
     (is (eq :unchanged (move-outcome `(,plain (:ratio 2/3) a b c) 'b :right)))))
+
+(test a-window-passes-a-minimised-neighbour-in-one-step
+  (dolist (inputs (list '(:history (b x) :entry-policy :after-recent)
+                        '(:entry-policy :last)))
+    (loop for (rule earlier later) in '((share-h :left :right)
+                                       (share-v :top :bottom)
+                                       (run-h :left :right)
+                                       (accordion :top :bottom)
+                                       (overlay :left :right))
+          do (dolist (neighbour '((:minimised b)
+                                  (:minimised (tabbed () x y))))
+               (let ((form `(,rule () a ,neighbour c)))
+                 (is (equal `(,rule () ,neighbour a c)
+                            (apply #'move-outcome form 'a later inputs)))
+                 (is (equal `(,rule () a c ,neighbour)
+                            (apply #'move-outcome form 'c earlier inputs))))))))
+
+(test a-window-never-enters-a-minimised-container
+  (let ((m '(:minimised (tabbed () x y))))
+    (is (equal `(share-h () (share-v () b a ,m c))
+               (move-outcome `(share-h () a (share-v () b ,m c)) 'a :right
+                             :history '(x))))
+    (is (equal `(share-h () (share-v () b ,m c a))
+               (move-outcome `(share-h () a (share-v () b ,m c)) 'a :right
+                             :entry-policy :last)))
+    (dolist (inputs (list '(:history (x)) '(:entry-policy :last)))
+      (is (equal `(share-h () (share-v () (:minimised b) ,m a))
+                 (apply #'move-outcome
+                        `(share-h () a (share-v () (:minimised b) ,m))
+                        'a :right inputs))))
+    (is (equal `(share-h () b a ,m c)
+               (move-outcome `(share-h () (share-v () a b) ,m c)
+                             'a :right)))))
