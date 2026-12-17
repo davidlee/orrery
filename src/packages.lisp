@@ -156,6 +156,11 @@ caller-owned memory, shared memory, and statx."))
    #:container-entry-content
    #:container-entry-visible-p
    #:container-entry-active #:hidden-entry
+   ;; presses on bars
+   #:+double-click-interval+ #:+drag-threshold+
+   #:press #:make-press #:press-subject #:press-cell #:press-shaded-p
+   #:clicks #:make-clicks #:clicks-press #:clicks-pressed #:clicks-released
+   #:clicks-dragged #:passes-threshold-p
    ;; the drag
    #:drag #:drag-p #:make-drag #:tile-drag-p #:drag-kind #:drag-cell #:drag-window #:drag-start
    #:drag-plan #:drag-edges #:drag-last-tree #:drag-point #:drag-target
