@@ -301,3 +301,30 @@ the pointer at POINT, on the title of the window NAME."
     (setf (seat-pointer-position seat) point)
     (manage-after-posting
      wm (lambda () (setf (seat-shell-interaction seat) :title-role)))))
+;;; A press on a bar WM draws (SL-036 PHASE-10), with its instant.
+
+(defun bar-press (wm subject instant)
+  "A mailbox message in which river reports that WM's first seat pressed, at INSTANT,
+the middle of what WM's chrome draws for SUBJECT, a window or a container: its title,
+its strip or its tab. The seat's pointer goes there now."
+  (flet ((region-in (item)
+           (find subject (chrome-item-press-regions item) :key #'press-region-subject)))
+    (let* ((seat (first (wm-seats wm)))
+           (item (find-if #'region-in (desired-chrome-of wm)))
+           (key (chrome-item-key item)))
+      (destructuring-bind ((x y width height) (left top))
+          (list (press-region-box (region-in item)) (rest (chrome-item-origin item)))
+        (setf (seat-pointer-position seat) (cons (+ left x (floor width 2))
+                                                 (+ top y (floor height 2)))))
+      (a-live-surface wm key key item)
+      (lambda () (record-press seat key instant)))))
+
+(defun press-bar (wm subject instant)
+  "The requests of WM's next manage sequence, in which BAR-PRESS's message runs, and
+of the render after it."
+  (let ((managed (manage-after-posting wm (bar-press wm subject instant))))
+    (append managed (let ((*wm* wm)) (rendered wm)))))
+
+(defun group-of (wm name)
+  "The container that holds the window NAME in WM's current cell."
+  (tree-container-of (cell-tree (presented-cell wm)) (called wm name)))

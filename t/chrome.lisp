@@ -4078,3 +4078,29 @@ does."
                    (loop for (fill text) on (step-colours (tab-steps plan))
                          by #'cddr collect (list fill text)))
             "a tab bar of a tree with nothing open is not all inactive")))))
+;;; A press region says whether its bar is a window's own title (SL-036 PHASE-10)
+
+(test a-press-region-knows-a-title-from-a-tab-and-a-strip
+  (flet ((titles (form history)
+           (loop for item in (desired-chrome (evaluated-plan form :history history
+                                                             :style (barred-style :title-bars t))
+                                             (constantly nil) #'princ-to-string
+                                             (first history) '() :cell :cell)
+                 append (loop for region in (chrome-item-press-regions item)
+                              when (press-region-title-p region)
+                                collect (press-region-subject region)))))
+    (is (equal '(a b) (titles '(share-h () a b) '(a))) "two tiles")
+    (is (equal '(b) (titles '(accordion () a b c) '(b))) "an accordion's open child")
+    (is (equal '() (titles '(accordion () a (share-v () b c)) '(b)))
+        "fixture: a title of a container's own")
+    (is (equal '() (titles '(tabbed () a b) '(a))) "tabs")
+    (is (equal '(a) (titles '(share-h () a (:minimised b)) '(a))) "a minimised tile")))
+
+(test a-bar-that-becomes-a-title-is-content-the-surface-must-draw
+  (flet ((item (title-p)
+           (sample-item '(:bar :child a)
+                        :press-regions (list (make-press-region
+                                              :box '(0 0 4 4) :window 'a :subject 'a
+                                              :cell :cell :title-p title-p)))))
+    (is (equal '((:draw (:bar :child a)))
+               (operation-keys (chrome-operations (list (item nil)) (list (item t))))))))

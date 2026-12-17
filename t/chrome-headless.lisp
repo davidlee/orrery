@@ -1383,3 +1383,38 @@ and not a neighbour's, and shows it (CHR-036, IMP-067)."
                                        (plan-placement (current-plan) b)))
                                "the pressed tab's window is not shown"))))
           (is-true (wm-alive-p) "river ended the session"))))))
+;;; The round trip of a minimised window (SL-036 PHASE-10)
+
+(test a-press-on-a-minimised-windows-bar-brings-it-back
+  "River hides a window that is minimised, its client alive, and delivers a press on its
+bar, after which the window is shown again, open and in focus."
+  (with-spawn-rules
+    (with-session (display (chrome-test-style))
+      (with-all-requests-observed
+        (with-observer
+          (spawn-windows 2)
+          (await-plan-sizes)
+          (let* ((leaves (named-windows '(a b)))
+                 (b (leaf 'b leaves)))
+            (flet ((sent (request)
+                     (count-if (lambda (entry) (request-on-p entry request (window-proxy b)))
+                               (observed-requests))))
+              (in-wm-settled (minimise-item *wm* (presented-cell) b))
+              (is-eventually (plusp (sent 'rwm:river-window-v1-hide)) "b was never hidden")
+              (let ((bar (live-bar-of-subject b))
+                    (box (placed-bar-box (settled-bar-of b))))
+                (is-true bar "b has no bar")
+                (is-eventually (strip-rendered-p (chrome-surface-surface bar)
+                                                 (observed-requests))
+                               "the bar's commit never closed a render")
+                (let ((shows (sent 'rwm:river-window-v1-show)))
+                  (with-held-modifiers (display)
+                    (with-virtual-pointer (display)
+                      (click-at (+ (first box) (floor (third box) 2))
+                                (+ (second box) (floor (fourth box) 2)))
+                      (is-eventually (eq b (primary-seat-focus))
+                                     "the press left the focus on ~S" (primary-seat-focus))
+                      (is-eventually (< shows (sent 'rwm:river-window-v1-show))
+                                     "b was never shown again"))))
+                (is (null (in-wm (cell-suppressed-windows (presented-cell)))))))
+            (is-true (wm-alive-p) "river ended the session")))))))

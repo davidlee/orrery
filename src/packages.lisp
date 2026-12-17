@@ -174,7 +174,7 @@ caller-owned memory, shared memory, and statx."))
    #:chrome-key-kind #:chrome-key-window #:shadow-key #:shadow-strip-rects
    #:shadow-strips #:swap-key #:pad-dim-key #:pad-dim-item #:desired-chrome
    #:press-region #:make-press-region #:press-region-box
-   #:press-region-window #:press-region-subject #:press-region-cell
+   #:press-region-window #:press-region-subject #:press-region-cell #:press-region-title-p
    #:press-boxes #:pressed-region
    #:chrome-operations #:rect-outline #:swap-outlines #:raise-operations
    #:stack-operations #:outline-operations
@@ -420,7 +420,7 @@ mailbox and gate locks."))
    #:write-float-box
    #:seat-bindings #:forget-occurrences #:*seat* #:*press* #:paint
    #:seat-switch #:seat-gesture #:seat-modifiers #:seat-watched #:seat-known #:seat-pointer-position
-   #:seat-shell-interaction #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats
+   #:seat-shell-interaction #:record-press #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats
    #:reconcile-cursor-themes
    #:reap-removed-seats
    #:seat-layer-seat #:seat-layer-focus #:seat-keyboard-window

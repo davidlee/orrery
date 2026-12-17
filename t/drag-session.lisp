@@ -1575,10 +1575,10 @@ over its windows names."
     (is (eq c (orrery.model::strip-focus-window c subject '()))
         "with every window covered the strip did not keep its own window")))
 
-(test a-press-on-a-strip-of-a-covered-window-opens-it-on-the-first-window-under-it-not-covered
-  ;; EX-5, EX-6: c's place is held by the pin, so the group opens on d, the first
-  ;; of its windows in tree order that the base still owns -- not on b, which the
-  ;; base's own history (c b d, less the covered c) would open it on.
+(test a-press-on-a-strip-of-a-covered-window-opens-it-on-the-last-used-not-covered
+  ;; c's place is held by the pin, so the group opens on b, which the base's own
+  ;; history (c b d, less the covered c) has next, and not on d, the first of its
+  ;; windows in tree order that the base still owns (SL-036 design § Restoring).
   (with-drag-session
     (let* ((wm (pinned-grab-wm :form *a-strip-subject*
                                :pinned (floats-in-box 'c)
@@ -1592,9 +1592,9 @@ over its windows names."
           "fixture: the base's own history would open the group on b")
       (a-live-surface wm (list :bar :child 'c) :strip-role
                       (a-strip-item c (the-tab-group base) base))
-      (is (equal '((:focus :seat d)) (pressed-chrome wm :strip-role))
-          "the strip did not open on the first window under it not covered")
-      (is (eq 'd (focused-name wm))))))
+      (is (equal '((:focus :seat b)) (pressed-chrome wm :strip-role))
+          "the strip did not open on the last used that is not covered")
+      (is (eq 'b (focused-name wm))))))
 
 (test a-press-on-a-strip-whose-windows-are-all-covered-focuses-the-pin
   ;; EX-5, EX-6: every window under the strip is covered, so the press keeps the

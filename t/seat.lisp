@@ -2507,3 +2507,152 @@ a mode with a pending switch over that history: it previews b, and that is sent.
       (is (equal '((:c :a :p) (:p :c)) (offered)))
       (mark-minimised wm :pins :p)
       (is (equal '((:c :a) (:c)) (offered))))))
+;;; Clicks and double-clicks on the bars of tiles and containers (SL-036 PHASE-10).
+;;; Each press names its instant, in milliseconds; 220 is the interval.
+
+(defmacro with-bars ((wm histories &rest arguments) &body body)
+  "Run BODY with WM, SEATED-WM's of HISTORIES and ARGUMENTS, drawn once under a style
+with a bar on every window."
+  `(with-titled-drag-session
+     (let ((,wm (seated-wm ,histories ,@arguments)))
+       (manage-after-posting ,wm)
+       (let ((*wm* ,wm)) (rendered ,wm))
+       ,@body)))
+
+(defun pressed-at (wm presses)
+  "Press the bars of PRESSES, (SUBJECT INSTANT) each, in turn, SUBJECT the name of a
+window of WM or a list with one, for the container that holds it; then name the window
+with the keyboard, and those the current cell has suppressed."
+  (loop for (subject instant) in presses
+        for sent = (press-bar wm (if (consp subject)
+                                     (group-of wm (first subject))
+                                     (called wm subject))
+                              instant)
+        do (is (null (calls-named :op-start-pointer sent)) "~S took hold" subject))
+  (cons (first (keyboards wm)) (suppressed-names (presented-cell wm))))
+
+(test a-press-on-a-tiles-title-focuses-and-a-second-within-the-interval-minimises
+  (loop for (case tree presses expected)
+          in '(("one click" (share-h () :a :b) ((:b 1000)) (:b))
+               ("the interval" (share-h () :a :b) ((:b 1000) (:b 1220)) (:a :b))
+               ("after the interval" (share-h () :a :b) ((:b 1000) (:b 1221)) (:b))
+               ("another tile" (share-h () :a :b) ((:b 1000) (:a 1100)) (:a))
+               ("an accordion's open child" (accordion () :b :a) ((:a 1000) (:a 1100))
+                (:b :a))
+               ("a strip, which the first press opens" (accordion () :a :b)
+                ((:b 1000) (:b 1100)) (:b))
+               ("a tab" (tabbed () :a :b) ((:b 1000) (:b 1100)) (:b))
+               ("a container's bar" (accordion () :a (share-v () :b :c))
+                (((:c) 1000) ((:c) 1100)) (:b)))
+        do (with-bars (wm '(((:base :b :a))) :tree tree)
+             (let ((answer (pressed-at wm presses)))
+               (is (equal expected answer) "~A: ~S" case answer)))))
+
+(test a-press-on-a-minimised-windows-bar-or-tab-restores-and-focuses-it
+  "The presses of the interval that follows do nothing, on it or on another."
+  (dolist (tree '((share-h () :a :b :c) (tabbed () :a :b :c) (accordion () :a :b :c)
+                  (master-stack () :a :b :c)))
+    (loop for (presses . expected) in '((((:b 1000)) :b)
+                                        (((:b 1000) (:b 1001)) :b)
+                                        (((:b 1000) (:b 1220)) :b)
+                                        (((:b 1000) (:a 1220)) :b)
+                                        (((:b 1000) (:a 1221)) :a))
+          do (with-bars (wm '(((:base :b :c :a))) :tree tree)
+               (minimise-in wm :base :b)
+               (manage-after-posting wm)
+               (let ((answer (pressed-at wm presses)))
+                 (is (equal expected answer) "~S ~S: ~S" tree presses answer))))))
+
+(defun group-press (group mark &key pads minimised (presses '(((:b) 1000))))
+  "PRESSED-AT of PRESSES in a WM of a and GROUP, side by side and then in tabs, with a
+in focus after c, d and b, and PADS in the shown pad: the two must agree. MINIMISED are
+the windows minimised first, and then GROUP itself with MARK."
+  (let ((answers
+          (loop for rule in '(share-h tabbed)
+                collect (with-bars (wm '(((:base :c :d :b :a))) :pads pads
+                                                                 :tree (list rule () :a group))
+                          (apply #'minimise-in wm :base minimised)
+                          (when mark
+                            (minimise-item wm (presented-cell wm) (group-of wm :b)))
+                          (manage-after-posting wm)
+                          (pressed-at wm presses)))))
+    (is (equal (first answers) (second answers)) "a bar and a tab differ: ~S" answers)
+    (first answers)))
+
+(defparameter *a-group* '(accordion () :b :c :d)
+  "A container with a bar of its own in a row and a tab in a tabbed container.")
+
+(test a-press-on-a-minimised-containers-bar-opens-it-and-focuses-its-most-recent-open-window
+  (is (equal '(:b) (group-press *a-group* t)) "b, the last used")
+  (is (equal '(:d :b) (group-press *a-group* t :minimised '(:b))) "d, the last that is open")
+  (is (equal '(:d) (group-press *a-group* t :pads '(:b))) "d, as a pad has b")
+  (is (equal '(:b) (group-press *a-group* t :presses '(((:b) 1000) (:a 1220))))
+      "the press that follows is ignored")
+  (is (equal '(:a :b :c :d) (group-press *a-group* t :minimised '(:b :c :d)))
+      "nothing open: it opens, and the focus stays")
+  (is (equal '(:a :b :c :d) (group-press *a-group* t :minimised '(:b :c :d)
+                                                     :pads '(:b :c :d)))
+      "nothing open here, and the pad shows them all")
+  (is (equal '(:a) (group-press *a-group* t :pads '(:b :c :d)))
+      "all open here, and all in the pad")
+  (is (equal '(:a :b :c :d) (group-press *a-group* t :minimised '(:b :c :d)
+                                                     :presses '(((:b) 1000) (:a 1220))))
+      "what opened nothing ignores the next press as well"))
+
+(test a-press-on-a-group-with-nothing-open-moves-no-focus
+  ;; An open container with nothing open has its own bar only as a tab.
+  (flet ((tab-press (minimised &rest pads)
+           (with-bars (wm '(((:base :c :d :b :a))) :pads pads
+                                                    :tree (list 'tabbed () :a *a-group*))
+             (apply #'minimise-in wm :base minimised)
+             (manage-after-posting wm)
+             (cons (first (pressed-at wm '(((:b) 1000))))
+                   (and (active-cell (primary-seat wm) wm)
+                        (eq (place-cell wm :pad) (active-cell (primary-seat wm) wm)))))))
+    (is (equal '(:a) (tab-press '(:b :c :d))) "nothing open")
+    (is (equal '(:a) (tab-press '(:b :c :d) :b :c :d)) "the pad shows them")
+    (is (equal '(:d) (tab-press '(:b))) "d, the last that is open")
+    (is (equal '(:d) (tab-press '() :b)) "d, as the pad has b")
+    (is (equal '(:b . t) (tab-press '() :b :c :d))
+        "each open one is in the pad, which takes the keyboard, as today")))
+
+(test a-restoring-press-ends-a-pending-switch-and-one-that-focuses-nothing-does-not
+  (loop for (subject . pending-p) in '((:d) ((:b) . t))
+        do (with-bars (wm '(((:base :e :a)))
+                          :tree '(share-h () :a (share-h () :b :c) :d :e))
+             (minimise-in wm :base :b :c :d)
+             (minimise-item wm (presented-cell wm) (group-of wm :b))
+             (manage-after-posting wm)
+             (let ((seat (primary-seat wm)))
+               (enter-mode seat '*test-release-keymap*
+                           (start-switch (switch-occurrences seat wm)))
+               (is (seat-switch seat) "fixture: no switch is pending")
+               (pressed-at wm (list (list subject 1000)))
+               (is (eq pending-p (and (seat-switch seat) t)) "~S" subject)))))
+
+(test a-slow-sequence-does-not-stretch-the-double-click-interval
+  "A press has the time at which river's event came, and not that of the sequence that
+acts on it: two within the interval, acted on far apart, are a double-click, and two
+further apart, acted on at one time, are none."
+  (loop for (second . expected) in '((1220 :a :b) (1221 :b))
+        do (with-bars (wm '(((:base :b :a))) :tree '(share-h () :a :b))
+             (with-clock (motion-instant now 1000)
+               (let* ((proxy (make-instance 'rwm:river-seat-v1))
+                      (seat (primary-seat wm))
+                      (b (called wm :b)))
+                 ;; River names the surface the bar was drawn on.
+                 (funcall (bar-press wm b 0))
+                 (setf (orrery.wm::seat-proxy seat) proxy)
+                 (flet ((event (instant &aux (surface (seat-shell-interaction seat)))
+                          (setf now instant)
+                          (posted-message-of
+                           wm (lambda ()
+                                (rwm:river-seat-v1-shell-surface-interaction
+                                 proxy surface)))))
+                   (let ((messages (list (event 1000) (event second))))
+                     (dolist (message messages)
+                       (incf now 5000)
+                       (manage-after-posting wm message))
+                     (is (equal expected (cons (first (keyboards wm))
+                                               (suppressed-names (presented-cell wm))))
+                         "the second at ~D" second))))))))

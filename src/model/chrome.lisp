@@ -33,20 +33,23 @@ right; nil for chrome that takes none."
 where it lies, in item coordinates. WINDOW: the window its caption names, the one
 the press focuses. SUBJECT: the window or container WINDOW must still belong to,
 what the WM checks. CELL: the cell the plan it was derived from is of, opaque
-here, so a press is acted on only while that cell is shown."
+here, so a press is acted on only while that cell is shown. TITLE-P: whether it is
+SUBJECT's own title, SUBJECT being a window, and not a tab or a folded strip."
   (box nil :read-only t)
   (window nil :read-only t)
   (subject nil :read-only t)
-  (cell nil :read-only t))
+  (cell nil :read-only t)
+  (title-p nil :read-only t))
 
 (defun same-press-region-p (a b)
   "Whether press regions A and B lie in the same box and name the same window,
-subject and cell: the same press, so a surface that carries one needs no new
-one."
+subject and cell, and are both a title or neither: the same press, so a surface that
+carries one needs no new one."
   (and (equal (press-region-box a) (press-region-box b))
        (eq (press-region-window a) (press-region-window b))
        (eq (press-region-subject a) (press-region-subject b))
-       (eq (press-region-cell a) (press-region-cell b))))
+       (eq (press-region-cell a) (press-region-cell b))
+       (eq (press-region-title-p a) (press-region-title-p b))))
 
 (defun press-boxes (item)
   "The boxes of ITEM's press regions: the input region its surface asks for."
@@ -1058,12 +1061,14 @@ names (BAR-CAPTION-WINDOW). None without a CELL."
   (when cell
     (destructuring-bind (x y width height) (placed-bar-box placed)
       (declare (ignore x y))
-      (loop for (item start . end) in (bar-press-spans (placed-bar-bar placed) width)
+      (loop with bar = (placed-bar-bar placed)
+            for (item start . end) in (bar-press-spans bar width)
             for window = (bar-caption-window item plan)
             when (and window (< start end))
               collect (make-press-region :box (list start 0 (- end start) height)
-                                         :window window :subject item
-                                         :cell cell)))))
+                                         :window window :subject item :cell cell
+                                         :title-p (and (eq :title (bar-kind bar))
+                                                       (not (container-p item))))))))
 
 (defun bar-items (plan label-of focused bars cell)
   "The bars of PLAN as chrome items, in bar-list order: one per placed bar in

@@ -198,10 +198,13 @@
   ;; Posts, like window_interaction: a press changes the seat only on the WM
   ;; thread. River names at most one surface per seat per manage sequence, and
   ;; the manage sequence resolves the name against the frame it hit tested
-  ;; (ACT-ON-PRESSES). A proxy no seat holds posts nothing.
-  (let ((seat (seat-of proxy)))
+  ;; (ACT-ON-PRESSES). The clock is read here, when the press arrives: a slow
+  ;; sequence does not stretch the time between two. A proxy no seat holds posts
+  ;; nothing.
+  (let ((seat (seat-of proxy))
+        (instant (motion-instant)))
     (when seat
-      (post (wm-mailbox *wm*) (lambda () (setf (seat-shell-interaction seat) surface-proxy))))))
+      (post (wm-mailbox *wm*) (lambda () (record-press seat surface-proxy instant))))))
 
 (defmethod river-seat-v1-op-delta ((proxy river-seat-v1) dx dy)
   ;; Posts, like pointer_position: the drag steps only on the WM thread. A

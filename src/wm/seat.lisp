@@ -18,6 +18,9 @@
   (known 0)                                   ; the bits MODIFIERS can vouch for
   (pointer-position nil)                      ; (x . y) global logical, or NIL
   (shell-interaction nil)                     ; the shell surface river named last, or NIL
+  (interaction-instant 0)                     ; when that press arrived, by MOTION-INSTANT
+  (clicks (make-clicks))                      ; the last press on a bar, and until when
+                                              ; presses are ignored (src/model/gesture.lisp)
   (drag nil)                                  ; a drag, :ending, or NIL
   (eating-p nil)                              ; whether the last eat request was ensure
   (xkb-seat nil)                              ; river_xkb_bindings_seat_v1, or NIL
@@ -254,6 +257,12 @@ USER-FOCUS. A removed seat changes nothing (DEC-020)."
 ;;; resolves it (design § Act on River's chosen surface), and the seat's pointer
 ;;; picks the region of it (CHR-036).
 
+(defun record-press (seat surface instant)
+  "Record a press of SEAT on SURFACE, a shell surface river named at INSTANT, for the
+next ACT-ON-PRESSES. A later press replaces it."
+  (setf (seat-shell-interaction seat) surface
+        (seat-interaction-instant seat) instant))
+
 (defun named-chrome-surface (wm role)
   "The live chrome-surface whose river role is ROLE, or nil: a surface river has
 unmapped takes no press by name."
@@ -274,18 +283,68 @@ cell leaves the region stale."
         (and (inside-p window subject)
              (inside-p subject (cell-tree cell))))))
 
-;; A press on a float's title moves the float; the drag session is in drag.lisp.
-(declaim (ftype (function (t t &optional t) t) grab-site))
+;; A press on a float's title takes hold of the float; the drag session is in
+;; drag.lisp. What opens and minimises an item is in context.lisp.
+(declaim (ftype (function (t t &optional t) t) grab-site)
+         (ftype (function (t t t) t) minimise-item)
+         (ftype (function (t t) t) restore-item))
 
-(defun press-chrome (wm seat role)
-  "Act on a press river reported on ROLE for SEAT. On a float's title it takes hold
-of the float, to move it (GRAB-SITE). Where that starts no drag, and on any other
-chrome, it focuses, by CLICK-FOCUS, the window STRIP-FOCUS-WINDOW answers for the
-window and subject of the region pressed (PRESSED-REGION) among its cell's windows
-(OWNED-WINDOWS), so a bar over windows a higher tier covers opens the cell on the
-first of them not covered, and keeps its own window when every one is. A press in
-no region, one whose cell is not one of SHOWN-CELLS or no longer draws its window
-\(HELD-WINDOWS), and one that no longer holds its window do nothing."
+(defun bar-focus (wm seat press)
+  "The window that PRESS, SEAT's on the bar of an open subject or of one just opened,
+focuses: the subject, a window; or the window SEAT focused last of those open in the
+subject, a container, that its cell owns (OWNED-WINDOWS), else the first. NIL when
+there is none: no other window will do, since a pad may show it."
+  (let ((subject (press-subject press))
+        (cell (press-cell press)))
+    (if (container-p subject)
+        (first (recent-first (owned-only (open-windows subject) (owned-windows wm cell))
+                             (seat-owned-history seat cell wm)))
+        subject)))
+
+(defun finish-click (wm seat instant)
+  "End SEAT's last press on a bar as a click, at INSTANT, when a float's bar is released
+or any other pressed: do what CLICKS-RELEASED says. What it restores is focused, by
+BAR-FOCUS."
+  (let* ((press (clicks-press (seat-clicks seat)))
+         (cell (press-cell press))
+         (subject (press-subject press)))
+    (multiple-value-bind (clicks outcome) (clicks-released (seat-clicks seat) instant)
+      (setf (seat-clicks seat) clicks)
+      (ecase outcome
+        (:minimise (minimise-item wm cell subject))
+        (:restore (restore-item cell subject)
+         (click-focus seat (bar-focus wm seat press) wm))
+        ((nil))))))
+
+(defun press-bar-region (wm seat region instant)
+  "Act on SEAT's press, at INSTANT, in REGION, which WM still shows. One that
+CLICKS-PRESSED does not ignore focuses an open subject: BAR-FOCUS, or the window REGION
+names when a higher tier covers every window open in the subject. A float's bar then
+takes hold of the float (GRAB-SITE), so its release ends the click. Any other bar, and
+one that can take no hold, ends it here."
+  (let* ((subject (press-region-subject region))
+         (cell (press-region-cell region))
+         (marks (occurrence-marks (cell-tree cell) (cell-floating cell) subject))
+         (press (make-press :subject subject :cell cell :time instant
+                            :shaded-p (eq :on (getf marks :minimised))
+                            :title-p (press-region-title-p region))))
+    (multiple-value-bind (clicks outcome) (clicks-pressed (seat-clicks seat) press)
+      (setf (seat-clicks seat) clicks)
+      (unless (or (eq :ignored outcome)
+                  (and (floating-entry (cell-floating cell) subject)
+                       (grab-site seat :swap subject)))
+        (when (eq :focus outcome)
+          (click-focus seat
+                       (or (bar-focus wm seat press)
+                           (and (open-windows subject) (press-region-window region)))
+                       wm))
+        (finish-click wm seat instant)))))
+
+(defun press-chrome (wm seat role instant)
+  "Act on a press river reported on ROLE for SEAT at INSTANT, in the region of it that
+holds the pointer (PRESSED-REGION), by PRESS-BAR-REGION. A press in no region, one
+whose cell is not one of SHOWN-CELLS or no longer draws its window (HELD-WINDOWS), and
+one that no longer holds its window do nothing."
   (let* ((chrome-surface (named-chrome-surface wm role))
          (region (and chrome-surface
                       (pressed-region (chrome-surface-item chrome-surface)
@@ -295,26 +354,18 @@ no region, one whose cell is not one of SHOWN-CELLS or no longer draws its windo
                (member (press-region-window region)
                        (held-windows wm (press-region-cell region)) :test #'eq)
                (press-region-holds-p region))
-      (let ((window (press-region-window region))
-            (subject (press-region-subject region))
-            (cell (press-region-cell region)))
-        (or (and (floating-entry (cell-floating cell) subject)
-                 (grab-site seat :swap subject))
-            (click-focus seat
-                         (strip-focus-window window subject
-                                             (owned-windows wm cell))
-                         wm))))))
+      (press-bar-region wm seat region instant))))
 
 (defun act-on-presses (wm)
   "Act on the shell surface interactions river reported since the last manage
-sequence: the primary seat's press on chrome focuses what it stands for. A
+sequence: the primary seat's press on chrome does what its bar says. A
 press another seat holds is dropped, its own focus being none of orrery's
 business, and the recording is consumed either way, so no press is acted on
 twice."
   (dolist (seat (wm-seats wm))
     (let ((role (shiftf (seat-shell-interaction seat) nil)))
       (when (and role (eq seat (primary-seat wm)))
-        (press-chrome wm seat role)))))
+        (press-chrome wm seat role (seat-interaction-instant seat))))))
 
 (defun remember-window (seat cell window)
   "Add WINDOW in CELL to SEAT's history last when it is not there already,

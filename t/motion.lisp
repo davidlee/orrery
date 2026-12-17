@@ -723,3 +723,37 @@ of the other scrolls the strip."
       (handoff-close (wm-motion-handoff wm))
       (is-drawn-at 0 wm (next-frame wm))
       (is (drag-p (grabbed wm (primary-seat wm) command)) "~S, after a slide" command))))
+;;; A press on a bar of a strip that slides (SL-036 PHASE-10)
+
+(test a-press-during-a-slide-opens-the-column-drawn-there
+  "Two columns are minimised, side by side. The press is where the one is drawn and where
+the other is at rest."
+  (with-chromed-strip (wm now operations
+                       :form `(run-h ,(slide-params) a d (:minimised b) (:minimised c) e))
+    (flet ((bar-x (name)
+             (second (chrome-item-origin
+                      (find (window-in wm name) (orrery.wm::live-chrome-items wm)
+                            :key (lambda (item)
+                                   (let ((region (first (chrome-item-press-regions item))))
+                                     (and region (press-region-subject region)))))))))
+      (frame-after wm (focusing wm 'e))
+      (let* ((far (camera-of wm))
+             (apart (- (bar-x 'c) (bar-x 'b))))
+        (is (< 20 apart far) "fixture: the bars are ~D apart, and the slide is ~D" apart far)
+        (setf now (+ 1000 (* 100 (- 1 (/ apart far)))))
+        (is-drawn-at apart wm (next-frame wm))
+        (let ((x (bar-x 'b)))
+          (setf (seat-pointer-position (primary-seat wm)) (cons (+ x 10) 300))
+          (manage-after-posting
+           wm (lambda ()
+                (record-press (primary-seat wm)
+                              (chrome-item-key
+                               (find x (orrery.wm::live-chrome-items wm)
+                                     :key (lambda (item)
+                                            (and (chrome-item-press-regions item)
+                                                 (second (chrome-item-origin item))))))
+                              now)))
+          (is (eq 'b (focused-name wm)) "~S opened" (focused-name wm))
+          (is (equal '(c) (suppressed-names (presented-cell wm))))
+          (setf now 2000)
+          (next-frame wm))))))
