@@ -302,12 +302,12 @@
 (test the-order-within-one-change
   "One pair of snapshots shows every event kind in the design's order, with old closed facts and new others."
   (let* ((base (event-snapshot))
-         (base-a (event-context base "ctxa"))
          (base-b (event-context base "ctxb"))
          (base-d (event-context base "ctxd"))
-         (base-e (event-context base "k3m9q2x"))
+         (minimised (with-minimised base "ctxa" 'a))
+         (base-e (event-context (with-minimised base "k3m9q2x" 'p nil) "k3m9q2x"))
          (mint (event-mint))
-         (ctxa (context-with base-a :ordinal 1))
+         (ctxa (context-with (event-context minimised "ctxa") :ordinal 1))
          (ctxb (context-with base-b
                              :name "chat"
                              :tree (container-with-rule (live-context-tree base-b)
@@ -352,7 +352,7 @@
             (list :contexts-reordered
                   :contexts '("ctxa" "ctxb" "ctxz" "ctxw"))
             (list :window-title
-                  :window (window-said 'a :title "a new title"))
+                  :window (window-said 'a :title "a new title" :minimised '("ctxa")))
             (list :window-title
                   :window (window-said 'b :title "b new title"))
             (list :window-changed
@@ -364,6 +364,12 @@
             (list :window-detached
                   :window (window-said 'f :contexts '("ctxa" "ctxb"))
                   :context (context-said "ctxd"))
+            (list :window-minimised
+                  :window (window-said 'a :title "a new title" :minimised '("ctxa"))
+                  :context (context-said "ctxa" :position 1))
+            (list :window-restored
+                  :window (window-said 'p :minimised '())
+                  :context (context-said "k3m9q2x"))
             (list :layout-changed
                   :context (context-said "ctxb" :name "chat" :position 2)
                   :containers (list (list :id "225" :rule 'share-h)))
@@ -388,6 +394,85 @@
         (let ((actual (change-events base snapshot)))
           (is (equal '() actual)
               "~A: expected no events, got ~S" description actual))))))
+
+;;; Minimised windows (SL-036 PHASE-08). An event is written as (NAME WINDOW
+;;; CONTEXT), and a window's fact as the ids of the contexts where it is minimised.
+
+(defun suppression-told (old new)
+  "The events between OLD and NEW as (NAME WINDOW-ID MINIMISED [CONTEXT-ID])."
+  (loop for (name . facts) in (change-events old new)
+        for window = (getf facts :window)
+        for context = (getf facts :context)
+        collect (list* name (getf window :id) (getf window :minimised)
+                       (and context (list (getf context :id))))))
+
+(defun tabbed-in-a (snapshot)
+  "The id of the base snapshot's tabbed container, which holds b and (c d)."
+  (container-id (tree-container-of (live-context-tree (event-context snapshot "ctxa")) 'b)))
+
+(test a-minimised-container-gives-an-event-for-each-window
+  "One event for each window that becomes suppressed or stops being so, whichever
+item carries the mark."
+  (let* ((base (event-snapshot))
+         (tabbed (tabbed-in-a base))
+         (folded (with-minimised base "ctxa" tabbed))
+         (both (with-minimised folded "ctxa" 'c)))
+    (flet ((told (name &rest windows)
+             (loop for window in windows
+                   collect (list name window
+                                 (and (eq name :window-minimised) '("ctxa")) "ctxa"))))
+      (is (equal (told :window-minimised "wb" "wc" "wd") (suppression-told base folded)))
+      (is (equal (told :window-restored "wb" "wc" "wd") (suppression-told folded base)))
+      (is (equal '() (suppression-told folded both))
+          "a mark inside a minimised container")
+      (is (equal '() (suppression-told both folded))
+          "a window restored in a container that stays minimised")
+      (is (equal (told :window-restored "wb" "wd")
+                 (suppression-told both (with-minimised base "ctxa" 'c)))
+          "the container restored around a minimised window"))))
+
+(test a-window-that-arrives-minimised-gives-no-minimise-event
+  "What opens, attaches, leaves or closes is told by that event alone, and the
+window's fact says where it is minimised."
+  (let* ((base (event-snapshot))
+         (shaded (with-minimised base "ctxb" 'f)))
+    (flet ((held (snapshot id window)
+             (with-minimised (with-floating snapshot id window) id window)))
+      (loop
+        for (what old new . expected)
+          in (list (list "opens" base (held (with-new-window base 'q) "ctxc" 'q)
+                         '(:window-opened "wq" ("ctxc")))
+                   (list "attaches" base (held base "ctxc" 'g)
+                         '(:window-attached "wg" ("ctxc") "ctxc"))
+                   (list "leaves" shaded (with-floating shaded "ctxb" 'f :present nil)
+                         '(:window-detached "wf" () "ctxb"))
+                   (list "moves" shaded
+                         (with-floating (with-floating shaded "ctxb" 'f :present nil)
+                           "ctxc" 'f)
+                         '(:window-attached "wf" () "ctxc")
+                         '(:window-detached "wf" () "ctxb"))
+                   (list "closes" shaded
+                         (without-event-window
+                          (reduce (lambda (snapshot id)
+                                    (with-floating snapshot id 'f :present nil))
+                                  '("ctxa" "ctxb" "ctxd") :initial-value shaded)
+                          'f)
+                         '(:window-closed "wf" ("ctxb"))))
+        do (is (equal expected (suppression-told old new))
+               "a window that ~A: ~S" what (suppression-told old new))))))
+
+(test a-window-is-told-for-each-context-where-it-is-minimised
+  "The ids of the fact, and the events of one window, are in display order, and a
+context that holds it open is in neither."
+  (let* ((base (event-snapshot))
+         (one (with-minimised base "ctxa" 'f))
+         (two (with-minimised one "ctxb" 'f)))
+    (is (equal '((:window-minimised "wf" ("ctxb" "ctxa") "ctxb")
+                 (:window-minimised "wf" ("ctxb" "ctxa") "ctxa"))
+               (suppression-told base two)))
+    (is (equal '((:window-minimised "wf" ("ctxb" "ctxa") "ctxb"))
+               (suppression-told one two)))
+    (is (equal '((:window-restored "wf" ("ctxa") "ctxb")) (suppression-told two one)))))
 
 (test a-tree-copied-with-equal-widths-sends-no-event
   "Widths are compared by value: an equal tree of other objects sends nothing."
@@ -635,11 +720,11 @@
   (format nil "{\"id\":\"~A\",\"name\":~A,\"position\":~A,\"role\":\"~A\"}"
           id name position role))
 
-(defun window-json (id app-id title contexts attributes)
-  "The JSON text of a window whose literal parts are APP-ID, TITLE, CONTEXTS
-and ATTRIBUTES."
-  (format nil "{\"id\":\"~A\",\"app_id\":~A,\"title\":~A,\"contexts\":~A,\"attributes\":~A}"
-          id app-id title contexts attributes))
+(defun window-json (id app-id title contexts attributes &optional (minimised "[]"))
+  "The JSON text of a window whose literal parts are APP-ID, TITLE, CONTEXTS,
+ATTRIBUTES and MINIMISED."
+  (format nil "{\"id\":\"~A\",\"app_id\":~A,\"title\":~A,\"contexts\":~A,\"minimised\":~A,\"attributes\":~A}"
+          id app-id title contexts minimised attributes))
 
 (defun snapshot-line (snapshot &key (instant 1796629000000)
                                  (offset-at (constantly 0)))
@@ -727,6 +812,19 @@ and ATTRIBUTES."
                                           (window-json "wf" "\"f app\"" "\"f title\""
                                                        "[\"ctxa\",\"ctxd\"]" "{}"))
                               (field-json "context" ctxb-json)))
+            (cons "window-minimised"
+                  (event-json "window_minimised"
+                              (field-json "window"
+                                          (window-json "wa" "\"a app\"" "\"a title\"" "[\"ctxa\"]"
+                                                       "{\"role\":\"scratch\"}" "[\"ctxa\"]"))
+                              (field-json "context" ctxa-json)))
+            (cons "window-restored"
+                  (event-json "window_restored"
+                              (field-json "window"
+                                          (window-json "wp" "\"p app\"" "\"p title\""
+                                                       "[\"k3m9q2x\"]" "{}"))
+                              (field-json "context"
+                                          (context-json "k3m9q2x" "\"term\"" "null" "pad"))))
             (cons "layout-changed"
                   (event-json "layout_changed"
                               (field-json "context" ctxb-json)
@@ -887,6 +985,8 @@ a window with no title or app id; a snapshot of nothing is exact too."
         "the table's window fields ~S are not the query's ~S"
         window-fields query-fields)
     (let ((wm (query-world)))
+      (mark-in-cell (context-cell (current-context wm)) (window-by-id wm "x")
+                    :minimised :on)
       (dolist (window (wm-windows wm))
         (setf (window-identifier window)
               (format nil "river-~A" (window-id window))))
@@ -1018,6 +1118,7 @@ a window with no title or app id; a snapshot of nothing is exact too."
                  "context_closed" "context_renamed" "contexts_reordered"
                  "window_opened" "window_closed" "window_title"
                  "window_changed" "window_attached" "window_detached"
+                 "window_minimised" "window_restored"
                  "layout_changed" "context_switched" "focus" "stopping")))
     (is (= (length *event-table*) (length names)))
     (is (null (unknown-event nil)))

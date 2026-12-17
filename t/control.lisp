@@ -1019,6 +1019,43 @@ verbatim key and a two-element list, \"b\" a one-element list."
     (is (equal (tab-joined "one two three" "foot" "@c") (fourth recorded)))
     (is (equal (tab-joined "" "term" "@e") (sixth recorded)))))
 
+(test a-window-item-names-the-contexts-where-the-window-is-minimised
+  "The ids are in display order, the sequence then the overlays, whatever was used
+last; a window held open, or in no context, has an empty array."
+  (let* ((wm (query-world))
+         (window (window-by-id wm "x")))
+    (setf (orrery.wm::window-floating-box window) (rect 0 0 1 1))
+    (add-floating (context-cell (pinned-context wm)) (child window))
+    (flet ((minimised (id &optional (query "windows"))
+             (array-list (item-field (or (find id (served-items wm query)
+                                               :key (lambda (item) (item-field item "id"))
+                                               :test #'string=)
+                                         (error "No item ~S." id))
+                                     "minimised"))))
+      (is (equal '() (minimised "x")))
+      (is (equal '() (minimised "o" "orphans")))
+      (let ((holding (append (context-sequence wm) (wm-overlays wm))))
+        (dolist (context (reverse holding))
+          (when (cell-holds-window-p (context-cell context) window)
+            (mark-in-cell (context-cell context) window :minimised :on)))
+        (is (equal (loop for context in holding
+                         when (cell-holds-window-p (context-cell context) window)
+                           collect (context-id context))
+                   (minimised "x"))))
+      (is (= 3 (length (minimised "x"))))
+      (mark-in-cell (context-cell (current-context wm)) window :minimised nil)
+      (is (= 2 (length (minimised "x"))))
+      (is (not (member (context-id (current-context wm)) (minimised "x")
+                       :test #'string=)))
+      (is (equal '() (minimised "c"))))))
+
+(test a-window-item-of-a-minimised-container-is-minimised
+  (let ((wm (named-tree-wm '(share-h () a (:minimised (share-v () b c))) 'a)))
+    (apply #'register-windows wm (tree-windows (cell-tree (presented-cell wm))))
+    (is (equal '(0 1 1)
+               (mapcar (lambda (item) (length (item-field item "minimised")))
+                       (served-items wm "windows"))))))
+
 (test the-windows-query-docstring-advertises-the-attributes-field
   ;; rejects: a field whose shape is only in a design document; COMMANDS
   ;; publishes each entry's doc, which is all a caller sees. The query's name is

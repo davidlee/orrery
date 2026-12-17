@@ -38,21 +38,26 @@ current."
 ;;; A window item: one shape for every query that lists windows, so one picker
 ;;; pipeline serves them all.
 
+(defun context-ids-where (predicate)
+  "The ids of the contexts whose cell PREDICATE accepts, in display order: the
+sequence, then the overlays."
+  (loop for context in (append (context-sequence *wm*) (wm-overlays *wm*))
+        when (funcall predicate (context-cell context))
+          collect (context-id context)))
+
 (defun window-item (window)
   "WINDOW as a plist for a window query: its id, app id and raw title, whether
-the current seat focuses it, the ids of the contexts holding it, in sequence
-order and then the overlays', and its attributes."
+the current seat focuses it, the ids of the contexts holding it and of those
+where it is minimised, both in display order, and its attributes."
   (list :id (window-id window)
         :app-id (window-app-id window)
         :title (window-title window)
         :focused (eq window (focused-window))
-        ;; sequence order, then the overlays': a pinned window lists the pinned
-        ;; context after the sequence contexts that hold it.
-        :contexts (mapcar #'context-id
-                          (let ((holding (window-contexts *wm* window)))
-                            (remove-if-not
-                             (lambda (context) (member context holding :test #'eq))
-                             (append (context-sequence *wm*) (wm-overlays *wm*)))))
+        :contexts (context-ids-where
+                   (lambda (cell) (cell-holds-window-p cell window)))
+        :minimised (context-ids-where
+                    (lambda (cell)
+                      (member window (cell-suppressed-windows cell) :test #'eq)))
         :attributes (window-attributes window)))
 
 (defmacro define-window-query (name doc windows)
@@ -61,15 +66,16 @@ window of the list the form WINDOWS returns."
   `(defquery ,name ()
      ,doc
      (:fields (id :id) (app-id :string) (title :string) (focused :boolean)
-              (contexts :ids) (attributes :attributes))
+              (contexts :ids) (minimised :ids) (attributes :attributes))
      (:line title app-id id)             ; the designator last (DEC-178)
      (mapcar #'window-item ,windows)))
 
 (define-window-query windows
   "Every adopted, open window, with its id, app id and raw title (null when it
 has none), whether the current seat focuses it, the ids of the contexts holding
-it (empty for an orphan), and its attributes: a JSON object of key to a string
-or an array of strings, {} when the window has none."
+it (empty for an orphan), the ids of those where it is minimised, itself or by a
+container around it, and its attributes: a JSON object of key to a string or an
+array of strings, {} when the window has none."
   (remove-if-not (lambda (window) (attachable-p *wm* window))
                  (wm-windows *wm*)))
 
@@ -97,32 +103,33 @@ with ARGUMENTS."
 after the point: 1/2 reads \"0.5\", 1/3 \"0.33\", 3/2 \"1.5\", 2 \"2\", 10 \"10\"."
   (string-right-trim "." (string-right-trim "0" (format nil "~,2f" size))))
 
-(defun tree-sizes-mark (child)
-  "The mark CHILD's tree line ends with: its weight, unless that is 1, the
-default, then its width, when it has one of its own."
+(defun tree-child-marks (child)
+  "What CHILD's tree line ends with: its weight, unless that is 1, the default,
+then its width, when it has one of its own, then whether it is minimised."
   (let ((weight (child-weight child))
         (width (child-width child)))
-    (format nil "~@[  ×~a~]~@[  width ~a~]"
+    (format nil "~@[  ×~a~]~@[  width ~a~]~:[~;  minimised~]"
             (and (/= weight 1) (tree-size-text weight))
-            (and width (tree-size-text width)))))
+            (and width (tree-size-text width))
+            (minimised-p child))))
 
-(defun tree-items (item depth sizes-mark)
+(defun tree-items (item depth marks)
   "The TREE query's items for ITEM, a container or a window, at DEPTH:
-ITEM's, its line ending with SIZES-MARK (empty for the root, which is no child),
+ITEM's, its line ending with MARKS (empty for the root, which is no child),
 then its children's, depth first and in order."
   (if (container-p item)
       (cons (list :depth depth :kind "container" :id (container-id item)
                   :text (tree-line depth "~(~a~)~@[ ~s~]~a"
                                    (container-rule item) (rule-params item)
-                                   sizes-mark))
+                                   marks))
             (loop for child in (container-children item)
                   append (tree-items (child-item child) (1+ depth)
-                                     (tree-sizes-mark child))))
+                                     (tree-child-marks child))))
       (list (list :depth depth :kind "window" :id (window-id item)
                   :text (tree-line depth "~:[ ~;*~]~a  ~s  @~a~a"
                                    (eq item (focused-window))
                                    (window-app-id item) (window-title item)
-                                   (window-id item) sizes-mark)))))
+                                   (window-id item) marks)))))
 
 (defquery tree (&optional (designator context nil))
   "The tree of one context: the current context, or the one DESIGNATOR names (a
@@ -131,7 +138,8 @@ number of its floating windows. One item a line: the context's own first, then
 each container and window of its tree, depth first, indented two spaces a
 level, ids as `@id`. A line ends with the item's weight when that is not 1, as
 `×2`, then its width when it has one of its own, as `width 0.33`: both to two
-decimal places. The tree's root has neither."
+decimal places; then `minimised` when the item itself is. The tree's root has
+none of these."
   (:fields (depth :integer) (kind :string) (id :id) (text :string))
   (:line text)
   (with-contexts ((context (or designator (current-context))))

@@ -8,7 +8,8 @@
 (defparameter *event-table*
   (let* ((context '(:item (:id :id) (:name :string) (:position :integer) (:role :symbol)))
          (window '(:item (:id :id) (:app-id :string) (:title :string)
-                         (:contexts :ids) (:attributes :attributes)))
+                         (:contexts :ids) (:minimised :ids)
+                         (:attributes :attributes)))
          (container '((:id :id) (:rule :symbol)))
          (focus `((:window ,window)
                   (:context ,context)
@@ -33,6 +34,8 @@
       (:window-changed (:window ,window))
       (:window-attached (:window ,window) (:context ,context))
       (:window-detached (:window ,window) (:context ,context))
+      (:window-minimised (:window ,window) (:context ,context))
+      (:window-restored (:window ,window) (:context ,context))
       (:layout-changed (:context ,context)
                        (:containers (:items ,@container)))
       (:context-switched (:context ,context))
@@ -96,23 +99,29 @@ sequence order (NIL for an overlay), and role; NIL for a NIL context."
   (append (tree-windows (live-context-tree context))
           (floating-windows (live-context-floating context))))
 
-(defun holding-contexts (snapshot window)
-  "The contexts of SNAPSHOT holding WINDOW, in display order."
-  (remove-if-not (lambda (context)
-                   (member window (context-windows context) :test #'eq))
-                 (context-order snapshot)))
+(defun context-suppressed-windows (context)
+  "The windows minimised in CONTEXT (see SUPPRESSED-WINDOWS)."
+  (suppressed-windows (live-context-tree context) (live-context-floating context)))
+
+(defun context-ids-with (snapshot window windows-of)
+  "The ids of the contexts of SNAPSHOT for which WINDOWS-OF, a function of a
+context, answers a list with WINDOW in it, in display order."
+  (loop for context in (context-order snapshot)
+        when (member window (funcall windows-of context) :test #'eq)
+          collect (live-context-id context)))
 
 (defun window-fact (snapshot window)
   "The WINDOW plist for WINDOW in SNAPSHOT: id, app id, title, its contexts'
-ids in display order, and attributes; NIL for a NIL window or one SNAPSHOT has
-no facts for."
+ids and those of the contexts where it is minimised, both in display order, and
+attributes; NIL for a NIL window or one SNAPSHOT has no facts for."
   (let ((facts (and window (snapshot-window-facts snapshot window))))
     (when facts
       (list :id (window-facts-id facts)
             :app-id (live-window-facts-app-id facts)
             :title (live-window-facts-title facts)
-            :contexts (mapcar #'live-context-id
-                              (holding-contexts snapshot window))
+            :contexts (context-ids-with snapshot window #'context-windows)
+            :minimised (context-ids-with snapshot window
+                                         #'context-suppressed-windows)
             :attributes (window-facts-attributes facts)))))
 
 (defun current-context (snapshot)
@@ -277,24 +286,41 @@ any, in display order."
         when windows
           collect (cons context windows)))
 
-;; Only windows in both snapshots have attachments and detachments: an opened
-;; or closed window's whole fact is already in its opened or closed event.
+;; Only windows in both snapshots have these events: an opened or closed
+;; window's whole fact is already in its opened or closed event.
+(defun window-context-events (name old new gains)
+  "The events NAME for GAINS, ((context . windows) ...): one for each window both
+snapshots hold and each context it is listed with; a closed context's facts come
+from OLD."
+  (loop for window in (windows-in-both old new)
+        append (loop for (context . gained) in gains
+                     when (member window gained :test #'eq)
+                       collect (list name
+                                     :window (window-fact new window)
+                                     :context (context-fact-in
+                                               new old (live-context-id context))))))
+
 (defun window-attachment-events (old new)
-  "The window_attached events, then the window_detached events, for windows
-both snapshots hold; a closed context's facts come from OLD."
-  (let ((windows (windows-in-both old new)))
-    (flet ((events (name gains)
-             (loop for window in windows
-                   append (loop for (context . gained) in gains
-                                when (member window gained :test #'eq)
-                                  collect (list name
-                                                :window (window-fact new window)
-                                                :context
-                                                (context-fact-in
-                                                 new old
-                                                 (live-context-id context)))))))
-      (append (events :window-attached (context-gains new old))
-              (events :window-detached (context-gains old new))))))
+  "The window_attached events, then the window_detached events."
+  (append (window-context-events :window-attached old new (context-gains new old))
+          (window-context-events :window-detached old new (context-gains old new))))
+
+(defun suppression-gains (gained other)
+  "The contexts both snapshots hold, each with the windows minimised there in
+GAINED and held open there in OTHER: (context . windows), in display order."
+  (loop for context in (contexts-in-both other gained)
+        for other-context = (snapshot-context other (live-context-id context))
+        collect (cons context
+                      (only-in (also-in (context-suppressed-windows context)
+                                        (context-windows other-context) :test #'eq)
+                               (context-suppressed-windows other-context)
+                               :test #'eq))))
+
+(defun window-suppression-events (old new)
+  "The window_minimised events, then the window_restored events. A window that
+arrives minimised, or leaves where it was minimised, has none."
+  (append (window-context-events :window-minimised old new (suppression-gains new old))
+          (window-context-events :window-restored old new (suppression-gains old new))))
 
 (defun layout-changed-events (old new)
   "The layout_changed events for contexts both snapshots hold whose trees have
@@ -347,6 +373,7 @@ name and a plist of facts; with NIL OLD, one snapshot event."
                                          #'live-window-facts-app-id
                                          #'window-facts-attributes))
        (window-attachment-events old new)
+       (window-suppression-events old new)
        (layout-changed-events old new)
        (window-events :window-closed old (windows-only-in old new))
        (context-events :context-closed old (contexts-only-in old new))

@@ -326,7 +326,7 @@ mailbox and gate locks."))
    #:cell #:presented-cell #:showing-cell #:cell-tree #:cell-plan #:cell-camera #:edit-tree
    #:edited-tree
    #:store-edited-trees #:*rules*
-   #:cell-windows #:cell-floating #:cell-holds-window-p #:floating-input
+   #:cell-windows #:cell-floating #:cell-holds-window-p #:cell-suppressed-windows #:floating-input
    #:floating-box #:edit-floating
    #:float-window #:unfloat-window #:add-floating #:edit-marks
    ;; contexts: the WM's most recently used list, its sequence, its overlays,

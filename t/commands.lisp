@@ -2741,6 +2741,19 @@ context's otherwise."
              (rest (tree-query-lines (named-tree-wm '(run-h (:width 1/3) a) 'a))))
       "a child without a width shows the root's"))
 
+(test a-tree-line-ends-with-the-minimised-mark
+  "It comes last, on the line of the item that carries the mark, and not on the
+lines of the windows in a minimised container."
+  (is (equal '("share-h"
+               "   editor  \"a\"  @a  ×2  width 0.5  minimised"
+               "  share-v  ×3  minimised"
+               "     editor  \"b\"  @b"
+               "     editor  \"c\"  @c  minimised")
+             (rest (tree-query-lines
+                    (named-tree-wm '(share-h () ((:minimised a) 2 1/2)
+                                     ((:minimised (share-v () b (:minimised c))) 3))
+                                   'b))))))
+
 (test the-tree-query-lists-the-tree-of-the-context-its-designator-names
   (let ((wm (named-tree-wm '(share-v () c) 'c
                            :contexts (list (list :name "web"

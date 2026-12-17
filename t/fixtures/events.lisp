@@ -10,7 +10,8 @@
 (defun event-snapshot ()
   "The base snapshot: three sequence contexts with ordinals 4, 2 and 7, then a
 pinned and a pad context, a tree, floating windows, a window in no context, a
-saved focus apart from the keyboard, a pad and a run."
+saved focus apart from the keyboard, a pad whose one window is minimised and a
+run."
   (snapshot-of
    :contexts
    (list (list :id "ctxa" :name "mail" :ordinal 4
@@ -20,7 +21,7 @@ saved focus apart from the keyboard, a pad and a run."
          (list :id "ctxc" :name "web" :ordinal 7 :tree '(master-stack ()))
          (list :id "ctxd" :role :pinned :ordinal 0 :floating '(f))
          (list :id "k3m9q2x" :role :pad :name "term" :ordinal 0
-               :tree '(share-h () p)))
+               :tree '(share-h () (:minimised p))))
    :windows '((a :attributes (("role" . "scratch")))
               (b) (c) (d) (e)
               (f :box (0 0 100 100))
@@ -62,6 +63,7 @@ saved focus apart from the keyboard, a pad and a run."
            :app-id (format nil "~(~A~) app" window)
            :title (format nil "~(~A~) title" window)
            :contexts contexts
+           :minimised (when (eq window 'p) contexts)
            :attributes (when (eq window 'a) '(("role" . "scratch"))))
      overrides)))
 
@@ -171,6 +173,25 @@ and params, and children with the same items, weights, marks and widths."
                                   (child-width child))))
                        (container-children container)))))
 
+;;; Minimised marks
+
+(defun with-minimised (snapshot id item &optional (mark :on))
+  "SNAPSHOT with MARK, :on or NIL, as the :minimised mark of ITEM, a window or a
+container id, in the context of ID: in its tree, or on its float."
+  (flet ((marked (marks) (with-mark marks :minimised mark)))
+    (let* ((context (event-context snapshot id))
+           (tree (live-context-tree context))
+           (floating (live-context-floating context)))
+      (if (find item floating :key #'child-item)
+          (with-event-context snapshot id
+            :floating (loop for entry in floating
+                            collect (if (eq item (child-item entry))
+                                        (child-with entry :marks (marked (child-marks entry)))
+                                        entry)))
+          (with-event-context snapshot id
+            :tree (tree-set-marks tree (or (and (stringp item) (find-container tree item)) item)
+                                  #'marked))))))
+
 ;;; An event's line
 
 (defun decoded-line (line)
@@ -272,6 +293,16 @@ event table, each snapshot differing from BASE in that one fact."
            (list :window-detached
                  :window (window-said 'f :contexts '("ctxa" "ctxd"))
                  :context (context-said "ctxb")))
+     (list "window-minimised"
+           (with-minimised base "ctxa" 'a)
+           (list :window-minimised
+                 :window (window-said 'a :minimised '("ctxa"))
+                 :context (context-said "ctxa")))
+     (list "window-restored"
+           (with-minimised base "k3m9q2x" 'p nil)
+           (list :window-restored
+                 :window (window-said 'p :minimised '())
+                 :context (context-said "k3m9q2x")))
      (list "layout-changed"
            (with-event-context
             base "ctxb"
