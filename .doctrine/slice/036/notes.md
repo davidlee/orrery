@@ -66,12 +66,63 @@ it subtracts `open-windows` from all the windows, and neither recurses, as `tree
 For later phases: a test tree takes `(:minimised ITEM-FORM)` as an item, and `tree-form`, `is-tree` and `cell-proxy-form` print it. `minimised-p` asks one child. `opened-child` opens a
 child and all it holds.
 
+### PHASE-02 (charter B, 2026-12-17)
+
+Commits `e1a582e8` and `c1d30c5c` (one test moved). Gate 20998, lint 0; integration 1223. RV-233: nine findings, six fixed, three tolerated.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| slots, stubs, exports; the census of NIL readers | sub-orchestrator | | four to change: `recent-child`, `active-leaf`, `active-occurrence`, `accordion` |
+| red 1: rules, camera | pi `implement` | $0.13 | 11 tests; every number right; one bad fixture argument |
+| red 2: plan, chrome, properties | pi `implement` | $0.26 | stopped at 60 requests without an answer and without a run of its tests: rules quoted as symbols, an unexported function inside a `handler-case` that hid the error, a property that read a placement as a rect, one wrong expectation. Mended by hand |
+| green | sub-orchestrator | | prepared while pi wrote the tests; no fault found by the first gate |
+| oracle | pi `judgement` | $0.08 | copies and orientation untested; two open floats; a run with no bar height |
+| review of the diff | pi `judgement` | $0.11 | a negative extent, an error in the design's own `bar-extent` when a bar is thinner than the border it shares; NIL readers and unmarked trees clean |
+
+Controls, each in a copy of the tree, all 28 caught by the final tests (22 only after the review's test):
+
+| broken | caught by |
+|---|---|
+| no cap; the room left out; by all the children; the room by one inset | `bar-extent-is-the-bar-and-its-room-at-most-an-equal-share`, `share-rules-give-a-minimised-child-its-bar-and-the-open-ones-the-rest`, `a-minimised-childs-bar-is-drawn-at-the-styles-bar-height` |
+| a negative extent | `a-bar-with-no-room-left-is-not-drawn` |
+| the fold skipped for a child the rule hid; a generic bar that stands | `a-rule-that-hides-a-minimised-child-still-gets-its-bar` |
+| the generic bar as high as its slot; the container's own height ignored | `a-rule-without-the-trait-gets-a-bar-for-a-minimised-child` |
+| a rule without the trait given NIL; one with it given a child | `a-rule-without-the-trait-is-given-a-child-when-nothing-is-open` |
+| `run-extent` by the container's own params | `a-strips-camera-reaches-a-minimised-column-at-its-end` |
+| `run-h` by the column's own width | `run-h-gives-a-minimised-column-a-bar-and-keeps-the-others-widths` |
+| `recent-child` without its first, or its second, fallback | `an-open-tab-shows-before-a-minimised-group` |
+| an empty group passed over | `active-child-agrees-with-reference` |
+| a hidden tab not proposed a size; a minimised window proposed one | `a-hidden-tab-is-still-proposed-its-size`; `a-minimised-window-is-proposed-no-size` |
+| suppressed by its own mark alone; a float's mark ignored | `a-window-is-suppressed-under-any-minimised-container` |
+| a copied placement loses `suppressed-p` | `a-copy-of-a-placement-keeps-that-its-window-is-suppressed` |
+| the topmost float, minimised or not; the bottommost open one | `with-no-open-tile-the-active-occurrence-is-the-topmost-open-float` |
+| an accordion opens its first child; opens a lone minimised one | `an-accordion-never-opens-a-minimised-child` |
+| the bar lies along the axis | `share-rules-give-a-minimised-child-its-bar-and-the-open-ones-the-rest` |
+| `share-v` without `:style-params` | `the-collapses-trait-is-declared-by-every-built-in-but-master-stack` |
+| `master-stack` shares by bars | `a-master-stack-still-splits-its-columns-by-weight-alone` |
+
+VA-1, read in the diff: `bar-extent` alone holds a bar's extent (the rules through `shared-extents` and `column-extents`, the generic bar through `bar-atop`); `rule-placements` is the one place that folds for a rule
+without the trait. In `t/`, the removed lines are two helpers' and one comment's: no expectation. The census of NIL readers is in the phase sheet, and the review found no other.
+
+EN-2: the four functions of SL-037 stand as design section 3 says. No variance.
+
+For later phases: **the interim test is `a-master-stack-still-splits-its-columns-by-weight-alone`, in `t/plan.lisp`**, and the path it holds is the local function `column` in `master-stack`; PHASE-04 deletes both. `weighted-extents` stays (`shared-extents` uses it).
+`placed-along (axis rect children extents)` lays out any row or column and folds the minimised. `column-extents` gives a run's real widths, `shared-extents` a share rule's. The params of both must be `rule-call-params`. `item-entries` takes `:request` and `:suppressed` as keywords now.
+
 ## Autonomy log
 
 - PHASE-01, decided (sub-orchestrator): `minimised-p` and `opened-child` in `tree.lisp`, beside what the design names; `tree-windows` takes `:unless`, so the two new queries share its walk.
 - PHASE-01, decided: a window that the destination holds already keeps its own mark there when the window is moved to it: it does not arrive, and `move-to-context` has always left that
   occurrence its own marks.
 - PHASE-01, decided: the tree literal takes `(:minimised ITEM-FORM)`, for this phase and those after it.
+- PHASE-02, decided (sub-orchestrator): one source commit, not one a seam: the rules' tests are red until the last seam.
+- PHASE-02, decided: `bar-extent` is never negative. The design's text gives -1 for a bar 2 high between boxes that share a 3 px border, and evaluation then fails, against EX-2. For audit: a word in the design.
+- PHASE-02, decided: an empty group counts as open in `recent-child`, though the design says "has an open window in it". `normalise` leaves no such group; a standing property has them, and EX-10 keeps it.
+- PHASE-02, decided: a container inside a minimised one records its active child as before: the marks in it are its own, and nothing of it shows.
+- PHASE-02, decided: an accordion whose `:strip-height` is 0 asks for no bars, so its minimised children take no space. It is given no `:bar-height`, as the design names four rules only.
+- PHASE-02, decided: a minimised float's placement has `suppressed-p` already, by EX-9's words; its bar is PHASE-05's.
+- PHASE-02, decided: a test literal `(:minimised 0)` marks the window 0; it was read as a window `:minimised` of weight 0.
+- PHASE-02, deferred: IMP-176, a bar of odd thickness at a half-pixel offset is one pixel off EX-3's "exactly", as any tile is today. The cure changes expectations that stood.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->

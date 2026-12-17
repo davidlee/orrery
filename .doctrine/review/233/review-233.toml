@@ -1,0 +1,236 @@
+id    = 233
+slug  = "sl-036-phase-02-rules-give-a-minimised-child-a-bar"
+title = "SL-036 PHASE-02: rules give a minimised child a bar"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Two pi reviews (oracle, diff); every finding settled; gate green."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Two pi reviews (oracle, diff); every finding settled; gate green on e1a582e8."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-036"
+phase = "PHASE-02"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "A bar thinner than the border it shares gives a negative extent"
+detail = "bar-extent: with no gap, no rings and a 3 px inner border the room is -3; a bar height of 2 gives -1, and the rect's type refuses it, so evaluate signals an error."
+disposition = "fix-now"
+response = "The extent is never below 0. Tested in the split and through a plan."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The extent is never below 0. Tested in the split and through a plan."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "A bar of odd extent at a half-pixel offset is drawn one pixel thinner or thicker than :bar-height"
+detail = "round-rect rounds each edge, halves to even: a bar 37 wide from 51.5 is drawn 36 wide. EX-3 says exactly :bar-height."
+disposition = "tolerated"
+response = "Every tile is rounded so today, and the design keeps the split exact. A half-up rounding would cure it but would change expectations that stood (EX-10). Logged, and a backlog item."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Every tile is rounded so today, and the design keeps the split exact. A half-up rounding would cure it but would change expectations that stood (EX-10). Logged, and a backlog item."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "No test sees a copied placement lose suppressed-p"
+detail = "placement-with could drop the new slot: a camera move or a zoom would then have a bar's size proposed to the client."
+disposition = "fix-now"
+response = "a-copy-of-a-placement-keeps-that-its-window-is-suppressed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "a-copy-of-a-placement-keeps-that-its-window-is-suppressed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "No test sees the orientation of a default request or of the generic bar"
+detail = "folded-request, title-request and bar-atop could answer :vertical."
+disposition = "fix-now"
+response = "a-bar-lies-flat-unless-its-child-collapsed-sideways, and an assertion on the generic bar."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "a-bar-lies-flat-unless-its-child-collapsed-sideways, and an assertion on the generic bar."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "The topmost open float was tested with one open float only"
+detail = "active-occurrence could answer the bottommost."
+disposition = "fix-now"
+response = "A row with two open floats."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A row with two open floats."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "A bar height of 0 was not tested for run-h, nor a container's own :bar-room"
+detail = "Both could be ignored."
+disposition = "fix-now"
+response = "One row each."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "One row each."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "An accordion given a minimised child as its active one opens it"
+detail = "(position active children) does not look at the mark."
+disposition = "tolerated"
+response = "The evaluator never passes one: recent-child picks by a history that holds no suppressed window, and its fallbacks are open children. The design filters the history at one point, so no reader guards for itself."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The evaluator never passes one: recent-child picks by a history that holds no suppressed window, and its fallbacks are open children. The design filters the history at one point, so no reader guards for itself."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "An empty container ahead of an open child is chosen as active"
+detail = "The design says: the first child that has an open window in it."
+disposition = "tolerated"
+response = "normalise leaves no empty container below a root. A tree without the mark must be laid out as before (EX-10), and active-child-agrees-with-reference has such trees: passing over an empty group breaks it (control 23)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "normalise leaves no empty container below a root. A tree without the mark must be laid out as before (EX-10), and active-child-agrees-with-reference has such trees: passing over an empty group breaks it (control 23)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "placements-with-requests repeated the body of rule-placements"
+detail = "t/rules.lisp."
+disposition = "fix-now"
+response = "Both read placements-of."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Both read placements-of."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
