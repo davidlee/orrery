@@ -3,12 +3,12 @@ version = 1
 
 id = 24
 slug = "tiled-composition-a-tree-leaf-that-names-a-whole-context"
-title = "Tiled composition: a tree leaf that names a whole context"
+title = "Tiled composition: a tree leaf that names a container or context elsewhere"
 kind = "idea"
 status = "open"
 resolution = ""                 # seeded empty so `backlog edit` sets it in place
 created = "2026-12-08"
-updated = "2026-12-08"
+updated = "2026-12-17"
 tags = []
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

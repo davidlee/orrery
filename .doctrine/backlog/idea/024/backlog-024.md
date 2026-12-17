@@ -1,8 +1,14 @@
-# IDE-024: Tiled composition: a tree leaf that names a whole context
+# IDE-024: Tiled composition: a tree leaf that names a container or context elsewhere
 
 <!-- Backlog item body — context, detail, links. The structured, queried fields
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
+
+**Ruled 2026-12-17 (user): the leaf may name a container, by id, as well as a
+whole context, by name; a window moved across the boundary is attached, not
+moved.** `RFC-003` §2.7 holds the current rulings, proposals and open questions,
+and governs wherever the text below differs: in particular the first rule under
+"Rules proposed", and cost 3's two-tree move. The rest is the 2026-12-08 record.
 
 Raised 2026-12-08 from the RFC-003 interrogation (its Outcome section).
 Agreed by the user as the shape for tiled composition when that work is taken
