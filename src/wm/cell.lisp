@@ -11,7 +11,7 @@
 ;;; Writers are few by design. EDIT-TREE and STORE-EDITED-TREES are the only
 ;;; writers of the tree, and both store only stamped trees. EDIT-FLOATING is the
 ;;; only writer of the floating list, so it is where a window that stops floating
-;;; remembers its box; its users are FLOAT-WINDOW, UNFLOAT-WINDOW, ADD-FLOATING,
+;;; remembers its box; its users are FLOAT-ITEM, UNFLOAT-ITEM, ADD-FLOATING,
 ;;; CELL-REMOVE-WINDOWS, CELL-REMOVE-FLOATS, FLOATING-BOX's setf, and EDIT-HOLDING-TREE
 ;;; and EDIT-MARKS on a float. REPLAN and EXPECT-DEPARTURE are the only writers of the plan, and REPLAN
 ;;; the only writer of the camera stored beside it. SET-HINT, TAKE-HINT, CLEAR-HINT and
@@ -191,7 +191,7 @@ not float there."
 
 (defun (setf floating-box) (box cell window)
   "Put CELL's float that holds WINDOW in BOX; return BOX. Nothing when it does not
-float there: a float is made with its box (FLOAT-WINDOW, ADD-FLOATING)."
+float there: a float is made with its box (FLOAT-ITEM, ADD-FLOATING)."
   (store-collections cell (cell-tree cell)
                      (with-entry (cell-%floating cell) window
                        (lambda (entry) (child-with entry :box box))))
@@ -215,20 +215,20 @@ recurses (see TREE-WINDOWS): it runs in PUBLISH-STATE, in MANAGE's cleanup, wher
 second walk of the stack after one exhaustion would be fatal."
   (and (member window (cell-windows cell) :test #'eq) t))
 
-(defun float-window (cell window box)
-  "Float WINDOW in CELL in BOX, a rect of fractions: move its child from the tree to
-the end of the floating list at weight 1, keeping its marks. Nothing when the tree
-does not hold WINDOW."
+(defun float-item (cell item box)
+  "Float ITEM, a window or a container, in CELL in BOX, a rect of fractions: move it from
+the tree to the end of the floating list (FLOATED). Nothing when the tree does not hold
+ITEM."
   (check-type box rect)
   (multiple-value-bind (tree floating)
-      (floated (cell-tree cell) (cell-%floating cell) window box)
+      (floated (cell-tree cell) (cell-%floating cell) item box)
     (store-collections cell tree floating)))
 
-(defun unfloat-window (cell window tree-position)
-  "Tile WINDOW in CELL again: remove its floating entry and insert it at
-TREE-POSITION carrying the entry's marks. Nothing when WINDOW does not float."
+(defun unfloat-item (cell item tree-position)
+  "Tile ITEM, a whole float of CELL or an item inside one: move it to TREE-POSITION with
+its marks (UNFLOATED). Nothing when ITEM does not float."
   (multiple-value-bind (tree floating)
-      (unfloated (cell-tree cell) (cell-%floating cell) window tree-position)
+      (unfloated (cell-tree cell) (cell-%floating cell) item tree-position)
     (store-collections cell tree floating)))
 
 (defun add-floating (cell child)

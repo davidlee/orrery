@@ -1754,7 +1754,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
          (source (presented-cell wm))
          (a (first (registered-windows wm :a)))
          (f (first (registered-windows wm :f))))
-    (float-window source f (apply #'rect *float-box*))
+    (float-item source f (apply #'rect *float-box*))
     (mark-in-cell source a :fullscreen :on)
     (mark-in-cell source f :fullscreen :on)
     (is (equal '(:on) (marks-in-cells wm a :minimised))

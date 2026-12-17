@@ -185,3 +185,70 @@ most recent last."
     (is (= 1 (length (warnings-from
                       (lambda () (run-command wm #'move-to-next-context))))))
     (is (equal '(((share-h () a b))) (floats-form wm)))))
+
+;;; Floating and tiling
+
+(defun toggled (wm)
+  "WM after TOGGLE-FLOATING, as (TREE-FORM FLOATS-FORM)."
+  (run-command wm #'toggle-floating)
+  (list (cell-form wm) (floats-form wm)))
+
+(defun toggle-wm (tiles focus levels)
+  "A WM of 800 by 600 that tiles the literal TILES, a new window going last, whose seat
+focuses FOCUS and has selected the container LEVELS above it."
+  (let ((wm (wm-with-output (make-test-wm :tree tiles :focus (list focus)) :out 800 600)))
+    (setf (context-new-window-policy (current-context wm)) :last)
+    (select-up wm levels)))
+
+(test a-selected-container-floats-as-one-and-comes-back-with-all-it-had
+  (let* ((*style* (bare-float-style))
+         (group '(master-stack (:ratio 3/5) (a 2) (:minimised b) (share-v () c d)))
+         (wm (toggle-wm `(share-h () x ,group) 'c 2)))
+    (is (equal (list '(share-h () x) `((,group))) (toggled wm)))
+    (is (eq (first-float wm) (selected-container wm)) "the float is selected")
+    (is (eq 'c (primary-focus wm)))
+    (is (equal (list `(share-h () x ,group) '()) (toggled wm)))
+    (is (equal (list group) (selected-form wm)))))
+
+(test a-container-floats-from-where-it-was-drawn
+  (let* ((*style* (bare-float-style))
+         (wm (toggle-wm '(share-h () x (share-v () a b)) 'a 1)))
+    (toggled wm)
+    ;; the right half of 800 by 600, moved by the offset
+    (is (equal '(416/800 16/600 400/800 600/600) (first-float-box wm)))))
+
+(test the-root-floats-as-one-container-and-leaves-an-empty-root
+  (let* ((*style* (bare-float-style))
+         (wm (toggle-wm '(master-stack (:ratio 3/5) a (share-v () b c)) 'a 1))
+         (root-id (container-id (cell-tree (presented-cell wm)))))
+    (is (equal '((master-stack (:ratio 3/5)) (((master-stack (:ratio 3/5) a (share-v () b c)))))
+               (toggled wm)))
+    (is (equal root-id (container-id (cell-tree (presented-cell wm)))))
+    (is (not (equal root-id (container-id (first-float wm)))))
+    (is (eq (first-float wm) (selected-container wm)))))
+
+(test a-scrolling-root-does-not-float
+  (let* ((*style* (bare-float-style))
+         (wm (toggle-wm '(run-h () a b) 'a 1))
+         (stored (cell-tree (presented-cell wm))))
+    (is (= 1 (length (command-warnings wm #'toggle-floating))))
+    (is (eq stored (cell-tree (presented-cell wm))))
+    (is (null (floats-form wm)))))
+
+(test containers-selected-as-a-run-float-each-by-itself
+  (let* ((*style* (bare-float-style))
+         (wm (started (toggle-wm '(share-h () (share-v () a b) (share-v () c d) x) 'a 1))))
+    (run-command wm #'span-forward)
+    (is (equal '((share-h () x) (((share-v () a b)) ((share-v () c d)))) (toggled wm)))
+    (is (null (seat-selection (wm-seat wm))))))
+
+(test an-item-inside-a-float-becomes-a-tile
+  (loop for (focus levels expected)
+          in '((c 0 ((share-h () x c) (((share-h () a b)))))
+               (c 1 ((share-h () x (share-v () b c)) ((a)))))
+        do (let* ((*style* (bare-float-style))
+                  (wm (float-tree-wm '(share-h () a (share-v () b c)) (list focus)
+                                     :tiles '(share-h () x))))
+             (setf (context-new-window-policy (current-context wm)) :last)
+             (is (equal expected (toggled (select-up wm levels))))
+             (is (eq focus (primary-focus wm))))))

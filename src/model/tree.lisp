@@ -679,7 +679,7 @@ ITEM is absent."
         tree)))
 
 (defun tree-remove-windows (tree windows)
-  "TREE without any of WINDOWS, normalised once. Windows not in TREE are
+  "TREE without any of WINDOWS, items, normalised once. Those not in TREE are
 ignored."
   (normalise (reduce #'remove-item windows :initial-value tree)))
 
@@ -1038,25 +1038,35 @@ in stored order, never in stacking order."
     (:tiled (tree-windows tree))
     (:floating (floating-windows floating))))
 
-(defun floated (tree floating window box)
-  "WINDOW's child moved from TREE to the end of FLOATING at weight 1 and with
-no width, in BOX, keeping its marks: (values tree* floating*). Both unchanged when
-WINDOW is not in TREE."
-  (let ((child (tree-child tree window)))
+(defun floated (tree floating item box)
+  "ITEM, a window or a container, moved from TREE to the end of FLOATING at weight 1
+and with no width, in BOX, keeping its marks: (values tree* floating*). TREE's root
+leaves an empty one behind, which keeps the id, and floats in a copy that has none.
+Both unchanged when ITEM is not in TREE."
+  (let* ((root-p (eq item tree))
+         (child (if root-p
+                    (child (rebuild-container tree :id nil))
+                    (tree-child tree item))))
     (if child
-        (values (tree-remove-windows tree (list window))
+        (values (if root-p
+                    (replace-children tree '())
+                    (tree-remove-windows tree (list item)))
                 (append floating (list (child-with (fresh-child child) :box box))))
         (values tree floating))))
 
-(defun unfloated (tree floating window tree-position)
-  "WINDOW inserted into TREE at TREE-POSITION carrying the marks, not the box, of
-its entry in FLOATING, which is removed: (values tree* floating*). Both unchanged when
-WINDOW does not float."
-  (let ((entry (floating-entry floating window)))
+(defun unfloated (tree floating item tree-position)
+  "ITEM, a whole float or an item inside one, inserted into TREE at TREE-POSITION
+carrying its marks and no box, and taken out of FLOATING: (values tree* floating*). Both
+unchanged when ITEM does not float. The float it leaves is for SETTLED-ENTRY to settle."
+  (let ((entry (holding-entry floating item)))
     (if entry
-        (values (tree-set-marks (tree-insert tree window tree-position)
-                                window (constantly (child-marks entry)))
-                (remove entry floating :test #'eq))
+        (values (tree-set-marks (tree-insert tree item tree-position)
+                                item (constantly (occurrence-marks tree floating item)))
+                (if (eq item (child-item entry))
+                    (remove entry floating :test #'eq)
+                    (with-entry floating item
+                      (lambda (entry)
+                        (reitem entry (remove-item (child-item entry) item))))))
         (values tree floating))))
 
 (defun occurrence-child (tree floating item)

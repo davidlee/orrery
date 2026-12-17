@@ -336,7 +336,7 @@ each a boolean but the context."
                (proxy (in-wm (window-proxy a)))
                (node (in-wm (orrery.wm::window-node a)))
                (start (length (observed-requests))))
-          (in-wm-settled (float-window (presented-cell) a (rect -1/4 1/4 1/2 1/2)))
+          (in-wm-settled (float-item (presented-cell) a (rect -1/4 1/4 1/2 1/2)))
           (await-plan-sizes)
           (destructuring-bind (x y width height) (shown-rect a)
             (declare (ignore height))

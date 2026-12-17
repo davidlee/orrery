@@ -1067,7 +1067,7 @@ a drag of KIND, :resize or :swap, by START-DRAG itself."
       (a-move-drag wm seat)
       (let ((sent (manage-after-posting
                    wm (lambda ()
-                        (unfloat-window (presented-cell wm) (window-in wm 'f) :last)))))
+                        (unfloat-item (presented-cell wm) (window-in wm 'f) :last)))))
         (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
         (is (eq :ending (seat-drag seat)))))))
 
@@ -1194,7 +1194,7 @@ third, the tile being (250 150 500 300)."
       (a-grow-drag wm seat)
       (let ((sent (manage-after-posting
                    wm (lambda ()
-                        (unfloat-window (presented-cell wm) (window-in wm 'f) :last)))))
+                        (unfloat-item (presented-cell wm) (window-in wm 'f) :last)))))
         (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
         (is (eq :ending (seat-drag seat)))))))
 

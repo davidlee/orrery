@@ -137,7 +137,7 @@ caller-owned memory, shared memory, and statx."))
    #:make-motion #:motion-offset #:easing-strip-p #:next-tick
    #:strip-after #:drawn-strip-plan #:drawn-strip-motion #:drawn-strip-offset
    #:plan-tiles #:padded-area #:item-entries #:leaf-insets #:leaf-outset
-   #:lifted-box #:lift-placement #:floating-tile #:moved-box
+   #:lifted-box #:lifted-item-box #:lift-placement #:floating-tile #:moved-box
    #:resized-tile #:resized-box #:stretched-box #:nudged-box #:side-extent
    #:side-offset #:float-room #:float-min-tile #:+float-min-side+
    #:show-floating #:floating-order #:show-camera #:unsendable-float #:unsendable-float-window
@@ -341,7 +341,7 @@ mailbox and gate locks."))
    #:cell-windows #:cell-floating #:cell-holds-window-p #:cell-suppressed-windows
    #:floating-box #:edit-floating
    #:cell-holding-tree #:edit-holding-tree
-   #:float-window #:unfloat-window #:add-floating #:edit-marks
+   #:float-item #:unfloat-item #:add-floating #:edit-marks
    ;; contexts: the WM's most recently used list, its sequence, its overlays,
    ;; and its names
    #:context #:context-id #:context-name #:context-cell #:context-policy

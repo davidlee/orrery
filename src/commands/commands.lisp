@@ -341,14 +341,14 @@ tile or its box."
   (toggle-zoom :maximized))
 
 (defun toggle-selection-floating ()
-  "Float every window selected, or tile it again, and show no tier: the first call
+  "Float every item selected, or tile it again, and show no tier: the first call
 of TOGGLE-FLOATING, to bind where the floats are to stay as they are. An overlay's
 press moves its window into the current context, tiles it there and focuses it
 \(DEC-278): a pad's window as a pin's. A window another overlay also holds is
 refused, naming that overlay, and nothing changes (OTHER-OVERLAY-HOLDING). A
 refused move changes nothing else."
   (if (not (keyboard-on-overlay-p))
-      (toggle-floating-in-context *wm* (current-seat) (selected-run-windows)
+      (toggle-floating-in-context *wm* (current-seat) (selected-run)
                                   (current-context))
       (let* ((seat (current-seat))
              (window (focused-window))
@@ -364,8 +364,8 @@ refused move changes nothing else."
                (take-focus seat window))))))
 
 (defcommand toggle-floating ()
-  "Float every window selected, showing the current context's floats, or tile it
-again. With the keyboard on a pin or a pad's window, tile that window in the
+  "Float every item selected, showing the current context's floats, or tile it
+again. A container floats as one, and a window in a floating container tiles by itself. With the keyboard on a pin or a pad's window, tile that window in the
 current context and focus it, and show nothing more (TOGGLE-SELECTION-FLOATING)."
   (let ((windows (unless (keyboard-on-overlay-p) (selected-run-windows))))
     (prog1 (toggle-selection-floating)

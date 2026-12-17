@@ -2001,11 +2001,11 @@ a hint on it and the seat's selection survive."
       (run-command wm #'toggle-floating)
       (is (equal (list a :bottom) (hint-data (cell-hint (presented-cell wm))))))))
 
-(test toggling-clears-the-seats-selection-both-ways
+(test toggling-windows-clears-the-seats-selection-both-ways
   (let ((*style* (bare-float-style)))
     (multiple-value-bind (wm a b) (toggle-floating-wm)
       (declare (ignore a))
-      (select-up wm 1)
+      (run-command wm #'span-forward)
       (is-true (seat-selection (wm-seat wm)) "fixture: nothing is selected")
       (run-command wm #'toggle-floating)
       (is (eq b (primary-focus wm)) "fixture: b floated")
@@ -3956,7 +3956,7 @@ minimised container, and the float f minimised in the hidden layer; a has the fo
                         :tree '(share-h () :a (share-v () :b (:minimised :c)
                                                 (:minimised (tabbed () :d :e)) :f))))
          (cell (presented-cell wm)))
-    (run-command wm #'select-parent)
+    (dotimes (i 3) (run-command wm #'span-forward))
     (run-command wm #'toggle-floating)
     (is (equal '(share-h () :a (share-v () (:minimised :c) (:minimised (tabbed () :d :e))))
                (proxy-form wm)))

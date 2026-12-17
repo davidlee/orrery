@@ -830,62 +830,78 @@ when it placed any."
         (window-arrived wm seat window context :focus focus))
       t)))
 
-(defun cell-tile-p (cell window)
-  "True when WINDOW is a tile in CELL's tree."
-  (tree-child (cell-tree cell) window))
+(defun cell-tile-p (cell item)
+  "True when ITEM is in CELL's tree, its root included."
+  (lineage (cell-tree cell) item))
 
-(defun lift-boxes (wm cell windows)
-  "The box each tiled window of WINDOWS takes when floated in CELL: the one it
-remembers from its last float, or one lifted from a fresh plan of CELL for them all, NIL where
-none can be made. The plan is computed only when some box is missing, and
-nothing is written."
-  (let* ((tiled (remove-if-not (lambda (window) (cell-tile-p cell window))
-                               windows))
-         (missing (remove-if #'window-remembered-box tiled))
-         (plan (and missing (fresh-plan wm cell))))
-    (mapcar (lambda (window)
-              (or (window-remembered-box window)
-                  (lifted-box (lift-placement plan window)
-                              (plan-area plan)
-                              (plan-style plan))))
-            tiled)))
+(defun lift-boxes (wm cell items)
+  "The box each of ITEMS that CELL tiles takes when floated there: the one a window
+remembers from its last float, or one lifted from a fresh plan of CELL for them all
+\(LIFTED-ITEM-BOX), NIL where none can be made. The plan is computed only when some box
+is missing, and nothing is written."
+  (flet ((remembered-box (item)
+           (and (not (container-p item)) (window-remembered-box item))))
+    (let* ((tiled (remove-if-not (lambda (item) (cell-tile-p cell item)) items))
+           (plan (and (notevery #'remembered-box tiled) (fresh-plan wm cell))))
+      (mapcar (lambda (item)
+                (or (remembered-box item) (lifted-item-box plan item)))
+              tiled))))
 
-(defun toggle-floating-in-context (wm seat windows context)
-  "Float every tiled window of WINDOWS in CONTEXT's cell, or tile every floating
-one when none of them is tiled. A missing box is lifted from one plan of the
-cell for them all, taken before the first floats, so nothing reflows under it;
-when a box cannot be made nothing changes. A suppressed window is passed over: out
-of the container that hides it it would open, and a bar's size is no size for it. The windows tile again at
-ENTRY-POSITION's place for SEAT. The window remembers its box, and keeps the
-marks, the focus and the context; SEAT's selection is cleared whenever the cell
-changed. Nothing when the cell holds none of WINDOWS. Tiling a float in a context
-that draws no tiles refuses and changes nothing; floating a tile there is allowed.
-True when it changed the cell."
+(defun toggle-floating-in-context (wm seat items context)
+  "Float every tiled one of ITEMS, windows and containers, in CONTEXT's cell, each as one
+float, or tile every floating one when none of them is tiled. A missing box is lifted from
+one plan of the cell for them all, taken before the first floats, so nothing reflows under
+it; when a box cannot be made nothing changes. The cell's root leaves an empty one behind;
+one of a root-only rule, which no float may have, is refused. An item with no open window
+is passed over: out of the container that hides it it would open, and a bar's size is no
+size for it. The items tile again at ENTRY-POSITION's place for SEAT. A window remembers
+its box, and each item keeps its marks, the focus and the context. Whenever the cell
+changed SEAT's selection is cleared, or stands for the container that moved when ITEMS is
+one, so that a second call undoes the first. Nothing when the cell holds none of ITEMS.
+Tiling a float in a context that draws no tiles refuses and changes nothing; floating a
+tile there is allowed. True when it changed the cell."
   (check-context-member wm context)
   (let* ((cell (context-cell context))
-         (windows (items-without windows (cell-suppressed-windows cell))))
+         (suppressed (cell-suppressed-windows cell))
+         (items (remove-if (lambda (item)
+                             (subsetp (item-windows item) suppressed :test #'eq))
+                           items))
+         (tiled (remove-if-not (lambda (item) (cell-tile-p cell item)) items)))
     (flet ((changed ()
              (when seat
-               (setf (seat-selection seat) nil))
-             t)
-           (tiled-p (window) (cell-tile-p cell window)))
-      (if (some #'tiled-p windows)
-          (let ((tiled (remove-if-not #'tiled-p windows))
-                (boxes (lift-boxes wm cell windows)))
-            (when (every #'identity boxes)
-              (loop for window in tiled
-                    for box in boxes
-                    do (float-window cell window box))
-              (clear-hint cell tiled)
-              (changed)))
-          (let ((floating (remove-if-not
-                           (lambda (window)
-                             (floating-entry (cell-floating cell) window))
-                           windows)))
-            (when (and floating (check-tiles-drawn context))
-              (dolist (window floating)
-                (unfloat-window cell window (entry-position context cell seat wm)))
-              (changed)))))))
+               (setf (seat-selection seat)
+                     (and (container-p (first items)) (null (rest items))
+                          (moved-container-selection seat cell (first items)))))
+             t))
+      (cond ((some (lambda (item)
+                     (and (eq item (cell-tree cell))
+                          (rule-root-only-p (container-rule item))))
+                   tiled)
+             (refuse "orrery: a root of rule ~(~A~) cannot float; nothing changed."
+                     (container-rule (cell-tree cell))))
+            (tiled
+             (let ((boxes (lift-boxes wm cell tiled)))
+               (when (every #'identity boxes)
+                 (mapc (lambda (item box) (float-item cell item box)) tiled boxes)
+                 (clear-hint cell (mapcan #'item-windows tiled))
+                 (changed))))
+            (t
+             (let ((floating (remove-if-not
+                              (lambda (item) (holding-entry (cell-floating cell) item))
+                              items)))
+               (when (and floating (check-tiles-drawn context))
+                 (dolist (item floating)
+                   (unfloat-item cell item (entry-position context cell seat wm)))
+                 (changed))))))))
+
+(defun moved-container-selection (seat cell container)
+  "SEAT's selection of CONTAINER, which just floated or tiled in CELL: of CONTAINER where
+the tree that holds the focus has it, else of that tree, the float a root became. NIL
+when the focus is not in it."
+  (let* ((focus (seat-focus seat cell))
+         (tree (cell-holding-tree cell focus)))
+    (selection-of (if (lineage tree container) container tree)
+                  tree focus (seat-stored-history seat))))
 
 (defun attach-to-context (wm seat windows context)
   "Place WINDOWS in CONTEXT; refuse and change nothing when CONTEXT draws no

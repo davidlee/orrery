@@ -932,11 +932,11 @@ holds it."
     (is (equal '(((share-v () (share-h () b c) d))) (floating-form cell)))
     (is (equalp (apply #'rect *float-box*) (floating-box cell 'd)))))
 
-(test float-window-without-a-box-signals-and-changes-nothing
+(test float-item-without-a-box-signals-and-changes-nothing
   (let* ((boxless (adopted-window :boxless :boxless-node))
          (cell (cell-with-floats `(master-stack () ,boxless) '()))
          (tree (cell-tree cell)))
-    (signals error (float-window cell boxless nil))
+    (signals error (float-item cell boxless nil))
     (is (eq tree (cell-tree cell)))
     (is (null (floating-form cell)))))
 
@@ -953,29 +953,29 @@ holds it."
       (is (null (floating-box tiled w)) "a tile was given a box")
       (is (null (floating-form tiled))))))
 
-(test float-window-moves-a-tile-with-its-marks-to-the-floats-and-unfloat-window-moves-it-back
+(test float-item-moves-a-tile-with-its-marks-to-the-floats-and-unfloat-window-moves-it-back
   (with-rules ((op))
     (let* ((b (boxed-window :b))
            (cell (cell-with-floats `(,op () a ,b c) (floats-in-box (boxed-window :f)))))
       (mark-in-cell cell b :maximized :on)
-      (float-window cell b (rect 0 0 1 1))
+      (float-item cell b (rect 0 0 1 1))
       (is-tree `(,op () a c) (cell-tree cell))
       (is (equal `((,b :maximized :on)) (cdr (floating-form cell)))
           "a float goes after the floats it joins")
-      (unfloat-window cell b '(:after a))
+      (unfloat-item cell b '(:after a))
       (is-tree `(,op () a ,b c) (cell-tree cell))
       (is (equal '(:maximized :on) (window-marks (cell-tree cell) b)))
       (is (= 1 (length (floating-form cell)))))))
 
-(test float-window-leaves-a-window-the-cell-does-not-tile-and-unfloat-window-one-that-does-not-float
+(test float-item-leaves-a-window-the-cell-does-not-tile-and-unfloat-window-one-that-does-not-float
   (with-rules ((op))
     (let* ((a (boxed-window :a))
            (f (boxed-window :f))
            (cell (cell-with-floats `(,op () ,a) (floats-in-box f)))
            (tree (cell-tree cell))
            (floats (floating-form cell)))
-      (float-window cell f (rect 0 0 1 1))
-      (unfloat-window cell a :last)
+      (float-item cell f (rect 0 0 1 1))
+      (unfloat-item cell a :last)
       (is (eq tree (cell-tree cell)))
       (is (equal floats (floating-form cell))))))
 
@@ -993,17 +993,17 @@ no other."
         (flet ((check (step names)
                  (is (members-once-p cell names) "after ~A: ~S" step
                      (mapcar #'window-proxy (cell-windows cell)))))
-          (float-window cell a (rect 0 0 1 1))
+          (float-item cell a (rect 0 0 1 1))
           (check "float a" '(:a :b :c))
-          (float-window cell a (rect 0 0 1 1))
+          (float-item cell a (rect 0 0 1 1))
           (check "float a again" '(:a :b :c))
           (add-floats cell (floats-in-box f))
           (check "add f" '(:a :b :c :f))
-          (unfloat-window cell a :last)
+          (unfloat-item cell a :last)
           (check "unfloat a" '(:a :b :c :f))
-          (unfloat-window cell a :last)
+          (unfloat-item cell a :last)
           (check "unfloat a again" '(:a :b :c :f))
-          (float-window cell c (rect 0 0 1 1))
+          (float-item cell c (rect 0 0 1 1))
           (check "float c" '(:a :b :c :f))
           (cell-remove-windows cell (list f b))
           (check "remove f and b" '(:a :c))

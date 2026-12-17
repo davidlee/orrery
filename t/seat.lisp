@@ -1715,7 +1715,7 @@ a mode with a pending switch over that history: it previews b, and that is sent.
          (cell (presented-cell wm))
          (f (window-in wm 'f)))
     (a-live-surface wm (list :bar :child f) :title-role (a-strip-item f f cell))
-    (unfloat-window cell f :last)
+    (unfloat-item cell f :last)
     (is-true (member f (tree-windows (cell-tree cell)) :test #'eq)
              "fixture: f is not a tile of the cell")
     (is (equal '((:focus :seat f)) (pressed-chrome wm :title-role))

@@ -946,28 +946,38 @@ origin camera, and no entry moves."
   (:documentation "A float's tile is outside river's signed 32-bit range."))
 
 (defun lifted-box (placement area style)
-  "The first box of a window floating with PLACEMENT in AREA under STYLE: the
-placement's tile, LEAF-OUTSET of its rect, moved by STYLE's float offset and
-written as fractions of the padded area. NIL when no box can be made: no
-placement, one not visible or without area, or a padded area without width or
-height, which no fraction could be taken of. The box is stored as computed, so
-a tile at the area's edge overhangs, as the placement clamp expects."
+  "The first box of a window floating with PLACEMENT in AREA under STYLE: TILE-BOX of the
+placement's tile, LEAF-OUTSET of its rect. NIL when no box can be made: no
+placement, one not visible or without area, or as TILE-BOX answers."
+  (and placement
+       (placement-visible-p placement)
+       (has-area-p (placement-rect placement))
+       (tile-box (leaf-outset (placement-rect placement) style) area style)))
+
+(defun tile-box (tile area style)
+  "The first box of what floats out of TILE in AREA under STYLE: TILE moved by STYLE's
+float offset and written as fractions of the padded area. NIL when that has no width or
+height, which no fraction could be taken of. The box is as computed, so a tile at the
+area's edge overhangs, as the placement clamp expects."
   (let ((padded (and area (padded-area area style))))
-    (when (and placement
-               (placement-visible-p placement)
-               (has-area-p (placement-rect placement))
-               padded
-               (has-area-p padded))
+    (when (and padded (has-area-p padded))
       (destructuring-bind (dx dy) (style-float-offset style)
-        (rect-fraction (rect-moved (leaf-outset (placement-rect placement) style)
-                                   dx dy)
-                       padded)))))
+        (rect-fraction (rect-moved tile dx dy) padded)))))
+
+(defun lifted-item-box (plan item)
+  "The first box of ITEM, a window or a container, floating out of PLAN's tiles: a
+container's own tile moved as TILE-BOX moves it, unless it is folded; else LIFTED-BOX of
+its LIFT-PLACEMENT. NIL when no box can be made."
+  (let ((entry (and (container-p item) (plan-container-entry plan item))))
+    (if (and entry (has-area-p (container-entry-content entry)))
+        (tile-box (container-entry-rect entry) (plan-area plan) (plan-style plan))
+        (lifted-box (lift-placement plan item) (plan-area plan) (plan-style plan)))))
 
 (defun lift-placement (plan window)
-  "The placement WINDOW lifts from when it floats out of PLAN's tiles, shown
+  "The placement WINDOW, an item, lifts from when it floats out of PLAN's tiles, shown
 there or not: its own when that has area, else, as for a folded window, that of
-the first window shown in the nearest container holding one. Nil when there is
-none."
+the first window shown in the nearest container holding one, itself included. Nil when
+there is none."
   (flet ((placed (window)
            (let ((placement (plan-placement plan window)))
              (and placement
@@ -976,7 +986,8 @@ none."
     (let ((own (placed window)))
       (if own
           (placement-with own :visible-p t)
-          (loop for container in (rest (lineage (plan-tree plan) window))
+          (loop for container in (remove-if-not #'container-p
+                                                (lineage (plan-tree plan) window))
                 thereis (loop for other in (tree-windows container)
                               for placement = (placed other)
                               when (and placement (placement-visible-p placement))

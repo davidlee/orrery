@@ -297,7 +297,7 @@ it is and no drag behind (IMP-158)."
                (a (leaf 'a leaves))
                (f (leaf 'f leaves)))
           (in-wm-settled (install-tree '(share-h () a f) leaves)
-                         (float-window (presented-cell) f (rect 1/4 1/4 1/4 1/4))
+                         (float-item (presented-cell) f (rect 1/4 1/4 1/4 1/4))
                          (setf (seat-focus (current-seat) (presented-cell)) a))
           (flet ((place () (in-wm (rect-form (placement-rect
                                               (plan-placement (current-plan) f)))))

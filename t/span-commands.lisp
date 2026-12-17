@@ -568,28 +568,16 @@ registered with river."
                        (tree-windows (cell-tree (presented-cell wm)))))
         "the tiles stayed as they were, and the float landed last")))
 
-(test toggle-floating-floats-the-hidden-windows-of-a-selection-too
-  (dolist (rule '(tabbed overlay))
-    (let* ((*style* (bare-float-style))
-           (wm (select-up (window-wm `(share-h () a (,rule () b c) d) '(a b c d) '(b))
-                          1))
-           (cell (presented-cell wm)))
-      (run-command wm #'toggle-floating)
-      (is (equal '(b c) (floating-proxies wm)) "~S" rule)
-      (is (apply #'equalp (mapcar (lambda (entry) (floating-box cell (car entry)))
-                                  (floating-form cell)))
-          "~S: the hidden one floats where the shown one was" rule))))
-
-(test a-folded-window-floats-where-the-open-child-of-its-container-is
+(test a-folded-container-floats-where-the-open-child-of-its-container-is
   (let* ((*style* (barred-style))
-         (wm (select-up (window-wm '(accordion () a (tabbed () b c)) '(a b c) '(a)) 1))
+         (wm (started (window-wm '(accordion () a (tabbed () b c)) '(a b c) '(a))))
          (cell (presented-cell wm)))
+    (run-command wm #'span-forward)
     (run-command wm #'toggle-floating)
-    (is (equal '(a b c) (floating-proxies wm)))
-    (destructuring-bind (a b c) (mapcar (lambda (entry) (floating-box cell (car entry)))
-                                        (floating-form cell))
-      (is (equalp a b))
-      (is (equalp a c)))))
+    (destructuring-bind (a tabbed) (cell-floating cell)
+      (is (eq 'a (window-proxy (child-item a))))
+      (is (equal '(b c) (mapcar #'window-proxy (item-windows (child-item tabbed)))))
+      (is (equalp (child-box a) (child-box tabbed))))))
 
 (test move-up-on-a-run-keeps-it-side-by-side-and-selected
   (let ((wm (started (history-wm '(share-h () a b c) 'a))))
