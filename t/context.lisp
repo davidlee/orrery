@@ -3024,7 +3024,8 @@ order: a window as its proxy, a container built of its windows' proxies."
            (mark-in-cell cell (called wm :c) :maximized :on)
            (restore-item cell (if (keywordp item)
                                   (called wm item)
-                                  (nth item (tree-containers (cell-tree cell)))))
+                                  (nth item (tree-containers (cell-tree cell))))
+                         wm)
            (is (equal expected (proxy-form wm)) "~S" item)
            (is (eq :on (getf (child-marks (tree-child (cell-tree cell) (called wm :c)))
                              :maximized))
@@ -3038,7 +3039,7 @@ order: a window as its proxy, a container built of its windows' proxies."
          (cell (presented-cell wm)))
     (minimise-in wm :base :f :g)
     (setf (tier-shown-p :floats wm) nil)
-    (restore-item cell (called wm :f))
+    (restore-item cell (called wm :f) wm)
     (is (equal '(:g) (mapcar #'window-proxy (cell-suppressed-windows cell))))
     (is-false (tier-shown-p :floats wm))))
 
@@ -3046,7 +3047,7 @@ order: a window as its proxy, a container built of its windows' proxies."
   (let* ((wm (seated-wm '(((:base :a))) :floats '(:f)))
          (cell (presented-cell wm))
          (stored (list (cell-tree cell) (cell-floating cell))))
-    (dolist (name '(:a :f)) (restore-item cell (called wm name)))
+    (dolist (name '(:a :f)) (restore-item cell (called wm name) wm))
     (is (every #'eq stored (list (cell-tree cell) (cell-floating cell))))))
 
 (test entering-a-context-raises-an-open-window
@@ -3170,7 +3171,7 @@ order: a window as its proxy, a container built of its windows' proxies."
            (item (if container-p (tree-container-of (cell-tree cell) b) b)))
       (set-hint cell b :right)
       (minimise-item wm cell item)
-      (restore-item cell item)
+      (restore-item cell item wm)
       (setf (seat-focus (wm-seat wm) cell) b)
       (attach-to-context wm (wm-seat wm) (list (called wm :n)) (current-context wm))
       (is (equal '(share-h () :a (share-v () :b :n :c)) (proxy-form wm))

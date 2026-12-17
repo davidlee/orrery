@@ -1833,25 +1833,74 @@ would have restored a shaded f, and minimised an open one pressed for the second
   (let ((toggle (toggling-shade wm)))
     (lambda () (funcall toggle) (funcall toggle))))
 
+(defun zooming (wm &rest marks)
+  "A message that gives f each of MARKS, :on or NIL, as its maximised mark in turn."
+  (lambda ()
+    (dolist (mark marks)
+      (mark-in-cell (presented-cell wm) (called wm 'f) :maximized mark))))
+
+(defun toggling-shade-twice-and-zooming (wm)
+  "A message that changes f's shade, changes it back, and then maximises f."
+  (let ((toggle (toggling-shade-twice wm))
+        (zoom (zooming wm :on)))
+    (lambda () (funcall toggle) (funcall zoom))))
+
 (test a-release-after-the-shade-changed-and-changed-back-does-nothing
   (dolist (between '(nil t))
-    (check-lost-holds between (list #'toggling-shade-twice))))
+    (check-lost-holds between (list #'toggling-shade-twice
+                                    #'toggling-shade-twice-and-zooming))))
 
 (test a-zoom-during-a-hold-leaves-it-a-click
   (loop for (floating expected . before)
           in `((,*shaded-float* (f :open 0 0))
                (,*middle-float* (a :shaded 0 0) ((:press f 1000)) ((:release 1050))))
-        do (with-titled-drag-session
-             (let ((wm (grab-ready-wm :floating floating)))
-               (is (equal expected
-                          (apply #'after-events wm
-                                 (append before
-                                         (list '((:press f 1100))
-                                               (list (lambda ()
-                                                       (mark-in-cell (presented-cell wm)
-                                                                     (called wm 'f)
-                                                                     :maximized :on))
-                                                     '(:release 1150)))))))))))
+        do (loop for marks in '((:on) (:on nil))
+                 do (with-titled-drag-session
+                      (let ((wm (grab-ready-wm :floating floating)))
+                        (is (equal expected
+                                   (apply #'after-events wm
+                                          (append before
+                                                  (list '((:press f 1100))
+                                                        (list (apply #'zooming wm marks)
+                                                              '(:release 1150))))))
+                            "~S ~S" expected marks))))))
+
+(defun writing-the-mark-again (wm)
+  "A message that opens f when it is open, and minimises it when it is minimised."
+  (lambda ()
+    (let ((cell (presented-cell wm))
+          (f (called wm 'f)))
+      (if (member f (cell-suppressed-windows cell))
+          (minimise-item wm cell f)
+          (restore-item cell f)))))
+
+(defun minimising-another (wm)
+  "A message that minimises b beside f."
+  (lambda () (minimise-item wm (presented-cell wm) (called wm 'b))))
+
+(defun minimising-f-elsewhere (wm)
+  "A message that has another context hold f as well, and opens and minimises it there."
+  (lambda ()
+    (let ((cell (context-cell (second (context-sequence wm))))
+          (f (called wm 'f)))
+      (add-floating cell (child f))
+      (minimise-item wm cell f))))
+
+(test a-mark-that-does-not-change-the-floats-shade-leaves-the-hold-a-click
+  (dolist (writing (list #'writing-the-mark-again #'minimising-another
+                         #'minimising-f-elsewhere))
+    (loop for (floating expected . before)
+            in `((,*shaded-float* (f :open 0 0))
+                 (,*middle-float* (a :shaded 0 0) ((:press f 1000)) ((:release 1050))))
+          do (with-titled-drag-session
+               (let ((wm (grab-ready-wm :floating floating :second-context t)))
+                 (is (equal expected
+                            (apply #'after-events wm
+                                   (append before
+                                           (list '((:press f 1100))
+                                                 (list (funcall writing wm)
+                                                       '(:release 1150))))))
+                     "~S ~S" writing expected))))))
 
 (defun covering (wm)
   "A message that pins f as well, over the cell where it is held."

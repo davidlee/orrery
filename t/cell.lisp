@@ -1336,7 +1336,7 @@ top."
           "~S: the history" claimed-p)
       (is-false (orrery.wm::window-minimize-requested-p window) "~S: kept" claimed-p)
       ;; it is asked once, not a preference
-      (restore-item cell window)
+      (restore-item cell window wm)
       (attach-to-context wm seat (list window) (trailing-context wm))
       (adopt-windows wm)
       (is (equal '() (mapcan #'suppressed-names (context-cells wm)))

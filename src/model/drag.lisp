@@ -10,7 +10,7 @@
                  (:constructor make-drag
                      (&key kind cell window start plan edges
                            (last-tree (plan-tree plan)) (point start)
-                           (past-threshold-p t))))
+                           (past-threshold-p t) shade-changed-p)))
   "One pointer drag. KIND is :resize, :swap, :move or :grow; CELL is the cell it
 acts on, compared with EQ only; WINDOW is the grabbed window; START is where the
 button went down, (x . y); PLAN is the plan of the state the grab leaves: the one
@@ -20,7 +20,8 @@ float's box the grab took, which are plain SIDE keywords; LAST-TREE is the tree 
 last wrote, initially the plan's; POINT is START plus the latest delta;
 PAST-THRESHOLD-P, true but for a drag begun on a float's bar, says whether the motion
 has made it a drag (PASSES-THRESHOLD-P): until then it moves nothing, and its release
-is a click."
+is a click. SHADE-CHANGED-P says whether its float was opened or minimised since the
+grab, which ends it below the threshold and is no matter past it."
   (kind nil :read-only t)
   (cell nil :read-only t)
   (window nil :read-only t)
@@ -29,7 +30,8 @@ is a click."
   (edges '() :read-only t)
   (last-tree nil :read-only t)
   (point nil :read-only t)
-  (past-threshold-p t :read-only t))
+  (past-threshold-p t :read-only t)
+  (shade-changed-p nil :read-only t))
 
 (defstruct (drag-edge (:copier nil))
   "One edge a resize moves: EDGE, :left, :right, :top or :bottom, and the
@@ -39,14 +41,16 @@ EXTENT of its owner's content along that edge's axis, fixed at the grab."
 
 (defun drag-updated (drag &key (point (drag-point drag))
                                 (last-tree (drag-last-tree drag))
-                                (past-threshold-p (drag-past-threshold-p drag)))
-  "DRAG with POINT, LAST-TREE and PAST-THRESHOLD-P replaced; every other slot is
-shared."
+                                (past-threshold-p (drag-past-threshold-p drag))
+                                (shade-changed-p (drag-shade-changed-p drag)))
+  "DRAG with POINT, LAST-TREE, PAST-THRESHOLD-P and SHADE-CHANGED-P replaced; every
+other slot is shared."
   (make-drag :kind (drag-kind drag) :cell (drag-cell drag)
              :window (drag-window drag) :start (drag-start drag)
              :plan (drag-plan drag) :edges (drag-edges drag)
              :point point :last-tree last-tree
-             :past-threshold-p past-threshold-p))
+             :past-threshold-p past-threshold-p
+             :shade-changed-p shade-changed-p))
 
 (defun drag-moved (drag dx dy)
   "DRAG after the total motion DX DY since its start: a new drag whose point
@@ -65,27 +69,14 @@ is its start plus that delta."
   "True when DRAG acts on a tile, as a :swap and a :resize do, and not on a float."
   (and (member (drag-kind drag) '(:swap :resize)) t))
 
-(defun shade-kept-p (drag floating)
-  "True when DRAG's float, by its child in FLOATING, a floating input, has been neither
-opened nor minimised since the grab. Each write of its marks makes a new child, so a new
-one with the marks of the old was changed and changed back. Other marks, a zoom's, are no
-matter."
-  (flet ((occurrence (floating)
-           (car (floating-input-entry floating (drag-window drag)))))
-    (let ((now (occurrence floating))
-          (grabbed (occurrence (plan-floating (drag-plan drag)))))
-      (or (eq now grabbed)
-          (and (eq (minimised-p now) (minimised-p grabbed))
-               (not (equal (child-marks now) (child-marks grabbed))))))))
-
 (defun drag-live-p (drag &key cell owned tree floating area history style camera
                                  locked-p window-closed-p)
   "True when DRAG may still act: CELL is DRAG's cell, the WM is not LOCKED-P and
 its window is not WINDOW-CLOSED-P and is in OWNED, the windows the cell owns on
 the display. A move's and a grow's premise is their float, whose box they rewrite
 on every step, so beyond that they read FLOATING alone. Below its threshold a move's
-premise is also the shade its float was pressed in, which a click obeys, and which
-nothing has changed since (SHADE-KEPT-P). A resize's and a swap's
+premise is also the shade its float was pressed in, which a click obeys: nothing has
+changed it since (DRAG-SHADE-CHANGED-P). A resize's and a swap's
 is the plan they were evaluated with: TREE is EQ the tree they last wrote and
 holds their window; FLOATING, AREA and STYLE equal the plan's; and HISTORY names
 the tiles of TREE in the plan's order, whatever floats are among them, nor does
@@ -99,7 +90,7 @@ them; a resize ignores it, since its own step may scroll the camera."
        (ecase (drag-kind drag)
          ((:move :grow) (and (floating-input-entry floating (drag-window drag))
                              (or (drag-past-threshold-p drag)
-                                 (shade-kept-p drag floating))))
+                                 (not (drag-shade-changed-p drag)))))
          ((:resize :swap)
           (let ((plan (drag-plan drag))
                 (tiles (tree-windows tree)))

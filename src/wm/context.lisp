@@ -704,6 +704,18 @@ refused; CONTEXT's own name changes nothing."
 
 ;;; Minimising
 
+(defun shade-item (wm cell item mark)
+  "Set the minimised mark of ITEM's occurrence in CELL to MARK, :on or NIL. Where that
+changes it, the press that a seat of WM holds on ITEM's bar there is lost: its release
+is no click (DRAG-SHADE-CHANGED-P)."
+  (let ((child (occurrence-child (cell-tree cell) (cell-floating cell) item)))
+    (when (and child (not (eq (minimised-p child) (eq :on mark))))
+      (edit-marks cell item (lambda (marks) (with-mark marks :minimised mark)))
+      (dolist (seat (wm-seats wm))
+        (let ((drag (seat-drag seat)))
+          (when (and (drag-p drag) (eq cell (drag-cell drag)) (eq item (drag-window drag)))
+            (setf (seat-drag seat) (drag-updated drag :shade-changed-p t))))))))
+
 (defun minimise-item (wm cell item)
   "Minimise ITEM, a window or a container, in CELL, and settle every live seat of
 WM: the one operation every caller that minimises goes through. Each seat's
@@ -714,7 +726,7 @@ remembers no open window in CELL, an overlay's, forgets the cell
 pinned does not take it. A pending switch loses each window that no cell shows
 open any more, and goes on from the next. CELL's hint on a window that this
 suppresses lapses, and stays so when the window is restored."
-  (edit-marks cell item (lambda (marks) (with-mark marks :minimised :on)))
+  (shade-item wm cell item :on)
   (let ((suppressed (cell-suppressed-windows cell)))
     (clear-hint cell suppressed)
     (dolist (seat (live-seats wm))
@@ -726,7 +738,7 @@ suppresses lapses, and stays so when the window is restored."
                                  (and (eq active cell)
                                       (departed-cell-p wm seat cell)))))))
 
-(defun restore-item (cell item)
+(defun restore-item (cell item &optional (wm *wm*))
   "Open ITEM, a window or a container, in CELL: clear the minimised mark of its
 occurrence there and of each container above it. Other marks, its siblings' among
 them, are kept, no hidden layer is shown and no focus moves. The one operation
@@ -734,7 +746,7 @@ every caller that restores goes through."
   ;; From the outside in: a write rebuilds the containers above its item only, so
   ;; those still to come are the cell's own.
   (dolist (each (reverse (or (lineage (cell-tree cell) item) (list item))))
-    (edit-marks cell each (lambda (marks) (with-mark marks :minimised nil)))))
+    (shade-item wm cell each nil)))
 
 (defun client-minimises (wm window)
   "Act on the request of WINDOW's client to be minimised: minimise the occurrence

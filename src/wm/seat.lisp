@@ -289,7 +289,7 @@ does a bar folded away with the container it is in."
 ;; drag.lisp. What opens and minimises an item is in context.lisp.
 (declaim (ftype (function (t t &optional t) t) grab-site)
          (ftype (function (t t t) t) minimise-item)
-         (ftype (function (t t) t) restore-item))
+         (ftype (function (t t &optional t) t) restore-item))
 
 (defun bar-focus (wm seat press)
   "The window that PRESS, SEAT's on the bar of an open subject or of one just opened,
@@ -312,7 +312,7 @@ BAR-FOCUS."
       (setf (seat-clicks seat) clicks)
       (ecase outcome
         (:minimise (minimise-item wm (press-cell press) (press-subject press)))
-        (:restore (restore-item (press-cell press) (press-subject press))
+        (:restore (restore-item (press-cell press) (press-subject press) wm)
          (click-focus seat (bar-focus wm seat press) wm))
         ((nil))))))
 
