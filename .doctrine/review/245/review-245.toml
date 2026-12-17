@@ -1,0 +1,243 @@
+id    = 245
+slug  = "code-review-review-of-sl-038"
+title = "code-review review of SL-038"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "pi-reviewers"
+responder = "claude"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Two independent pi (deepseek-flash) threads over SL-038's source delta f8051207..feb46c0e (src/ and t/, 43 files): one on correctness against the six risk areas of notes.md's reviewer's brief, one on maintainability, DRY and ADR-003 layering. Every candidate was re-read against the code; F-12 was reproduced by execution on the test fixtures; owner-style vs item-style, the :grow EQ contract and the picture zooms were traced by reading. Not examined: the integration (river) suites, which were not run. Verified clean by the correctness thread and spot-checked: format 8 bodies read as 9, CELL-HOLDS-WINDOW-P does not recurse, the two writers lose no box, mark or window on the paths traced.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-038"
+
+[[finding]]
+id = "F-1"
+status = "open"
+severity = "minor"
+title = "A float's picture keeps whole-plan slots: expected a self-contained plan, observed :zooms/:history/:stacking (and a plain float's :floating) inherited"
+detail = """
+Lens: maintainability (pi thread 2), verified.
+Expected: FLOAT-PICTURE yields "the plan of FLOAT alone", as its docstring and PLAN-PICTURES say.
+Observed: src/model/chrome.lisp:361-373 filters :windows/:containers/:bars/:style and replaces :tree/:floating only `(when (container-p float) ...)`. :zooms stay the tier plan's, read at chrome.lisp:777 `(null (plan-zooms picture))` (CONTAINER-SHADOW-STRIPS) and by SHADOW-STRIPS, whose docstring (chrome.lisp:743-751) justifies the test as "a tier's plan carries its own layer's zoom alone" - not true of a picture. A plain float's picture keeps the whole floating list, so FLOATING-CHROME-P / PLAN-LAYER read every float through it. PICTURE-CHROME forks on (container-p float) because of the asymmetry. Compare LAYER-PLAN (display.lisp:69-85), which filters :zooms for exactly this reason.
+Behaviour today: verified equal to before for the cases read (desired-chrome receives a tier plan, so a picture's zooms are the floating layer's; any zoomed float suppressed every float's shadow before too). The risk is the next reader of a picture slot.
+Suggestion: one picture invariant (tree = the float's item, :floating empty or the float alone, zooms of the float only), display-wide facts passed explicitly.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "open"
+severity = "minor"
+title = "Shared test helper outside t/fixtures/: STARTED is defined in t/span-commands.lisp and used by t/floating-containers.lisp (STD-003)"
+detail = """
+Lens: maintainability, verified.
+Expected (STD-003, required): shared test support lives in t/fixtures/, one helper per idea; each test file loads alone after the fixtures.
+Observed: t/span-commands.lisp:22 `(defun started (wm &optional (seat (wm-seat wm)))`; t/floating-containers.lisp:161 and :243 call it. It works only by load order, orrery.asd:195-196.
+Suggestion: move STARTED to t/fixtures/.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "open"
+severity = "minor"
+title = "New-window placement split across FOLLOWED-TREE and ENTRY-POSITION with an order-dependent hint, and a container built in the WM layer"
+detail = """
+Lens: maintainability / ADR-003, verified.
+Expected (ADR-003): the decision "which tree and position does a new window enter" is one pure model function; src/wm applies it.
+Observed: src/wm/context.lisp:786-802 FOLLOWED-TREE reads (cell-hint cell) without taking it; ENTRY-POSITION (776-784) takes it (TAKE-HINT clears). PLACE-IN-CONTEXT (827-850) must call them in that order. FOLLOWED-TREE also constructs `(container 'share-h :children ...)` for a hinted plain float - a tree decision in L2. Its second value, documented "that focus when it is in the tree", is bound as BESIDE and passed to EDIT-HOLDING-TREE as "the item whose holding tree to edit"; the name says neither.
+Also TOGGLE-FLOATING-IN-CONTEXT (context.lisp:855-911, ~57 lines) derives its moved item two ways in its two branches (`(cell-holding-tree cell (first windows))` vs `(and (null (rest items)) (first items))`).
+Suggestion: a model function returning (values tree position) from tree, floating, focus, hint and policy; the WM takes the hint once and applies.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "open"
+severity = "nit"
+title = "Undocumented EQ contract behind inner-edge :grow liveness"
+detail = """
+Lens: maintainability, verified; severity lowered from the thread's minor.
+Observed: src/model/drag.lisp:112 keeps a :grow with tree edges live only while `(eq (holding-tree ...) (drag-last-tree drag))`. src/wm/drag.lisp feeds DRAG-LAST-TREE from EDIT-HOLDING-TREE's return (src/wm/cell.lisp:163-172). A box write in between goes through EDIT-FLOATING -> SETTLED-ENTRY -> NORMALISE-CHILD -> STAMP-CHILD, and the drag survives only because each returns its argument when nothing changed.
+Mitigation found: t/drag-session.lisp a-grow-from-a-corner-moves-an-inner-edge-and-a-side-of-the-box drives two steps that write box and tree and asserts the drag lives, so a regression would fail a test.
+Expected: the contract stated where it is made - EDIT-FLOATING's docstring (an entry no edit changed comes back EQ) - not only implied by one session test.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "open"
+severity = "nit"
+title = "MOVE-EDGE passes changed-p through the edit's stop channel to choose a box stretch"
+detail = """
+Lens: maintainability, verified; severity lowered from minor.
+Observed: src/commands/commands.lisp:581-591 - the edit returns `(not (eq new-tree tree))` as the third value of EDIT-THROUGH-SEAT-SELECTION's edit, and a NIL result means "stretch the float's box" - the same NIL that also means the selection edit was skipped. Behaviour matches the deliberate "an inner edge at its limit moves the box" rule; the protocol is overloaded, not wrong.
+Suggestion: have the model say "no edge moved" explicitly and branch on that.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "open"
+severity = "nit"
+title = "Two model functions choose a plan item's style: OWNER-STYLE and ITEM-STYLE agree only because floating-style clears :nested-gap"
+detail = """
+Lens: maintainability, verified.
+Observed: src/model/drag.lisp:198-204 OWNER-STYLE gives FLOATING-STYLE to any container in a float; src/model/plan.lisp:642-649 ITEM-STYLE gives (nested-style (floating-style ...)) below depth 2. They agree because NESTED-STYLE (style.lisp:342-347) is the identity when :nested-gap is nil, which FLOATING-STYLE (349-354) sets. A future style key that nesting changes would split them.
+Suggestion: one function for "the style a container's rule sees in PLAN"; both callers read it.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "open"
+severity = "nit"
+title = "PLAN-HOLDING-TREE lives in drag.lisp and is re-derived inline at two sites"
+detail = """
+Lens: maintainability, verified.
+Observed: defined src/model/drag.lisp:226-229; inlined as `(holding-tree (plan-tree plan) (plan-floating plan) ...)` in src/model/plan.lisp:644 (ITEM-STYLE) and src/wm/wm.lisp:815-818.
+Suggestion: move it beside PLAN-LAYER in plan.lisp and use it at both sites.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "open"
+severity = "nit"
+title = "FLOAT-FOCUSED-P kept its name when its meaning narrowed to a plain float; WHOLE-FLOAT-SELECTED-P repeats its shape"
+detail = """
+Lens: maintainability / naming, verified.
+Observed: src/commands/commands.lisp:89-102. FLOAT-FOCUSED-P now means "a plain float, not a window in a floating container" (docstring) but its name says any float; its guards read the old name. WHOLE-FLOAT-SELECTED-P is the same `(and cell (floating-entry (cell-floating cell) X))` over a different X.
+Suggestion: rename (e.g. PLAIN-FLOAT-FOCUSED-P) and share the "is X a float's whole item" test.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "open"
+severity = "nit"
+title = "PICTURES-CHROME recovers picture membership by decoding chrome keys (CHROME-KEY-SUBJECT restates the key layout)"
+detail = """
+Lens: maintainability, verified; notes.md already records this as debt.
+Observed: src/model/chrome.lisp:375-398 - CHROME-KEY-SUBJECT re-encodes the key shapes the key constructors own; STACK-OPERATIONS re-parts a tier's chrome that DESIRED-CHROME just built picture by picture.
+Suggestion: hand chrome over already parted by picture, or key each item with its picture.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "open"
+severity = "nit"
+title = "LIFTED-ITEM-BOX exported for tests only"
+detail = """
+Lens: maintainability, verified.
+Observed: src/packages.lisp:140 exports LIFTED-ITEM-BOX; outside plan.lisp it is used only by t/span-commands.lisp:578-579 and t/floating-containers.lisp:351.
+Suggestion: drop the export; tests may reach the internal symbol.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-11"
+status = "withdrawn"
+severity = "nit"
+title = "a-floating-container-looks-as-it-does-tiled compares whole chrome-item structs with EQUALP (STD-002)"
+detail = """
+Lens: maintainability / tests, from the thread; cited lines t/floating-containers.lisp:369-380.
+Expected (STD-002): read private values through the owning module's readers.
+Observed: whole CHROME-ITEM structs compared with EQUALP, pinning every slot. Also t/fixtures/restart-state.lisp:238-241 binds WINDOW to what may now be a container literal (docstring says item).
+Suggestion: compare through CHROME-ITEM-KEY and the picture/content readers; rename the binding.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "withdraw"
+role = "raiser"
+note = """
+On re-reading t/floating-containers.lisp:369-389: the EQUALP compares the chrome of the same tree drawn tiled and drawn floating, two outputs of CHROME-BUT - "looks as it does tiled" is exactly that equality, so it states behaviour, not a pinned shape. The fixture binding name is too slight to carry a finding.
+"""
+
+[[finding]]
+id = "F-12"
+status = "open"
+severity = "major"
+title = "pin / send-to-pad on a window inside a floating container: expected refused-unchanged or sent, observed the window pulled out to the tiles and the float dissolved, under a 'nothing changed' warning"
+detail = """
+Lens: correctness (pi thread 1); verified by reading and by execution.
+Path: src/commands/tiers.lisp:43-50 SEND-FLOAT-FIRST-P decides "it tiles there" with `(not (floating-entry (cell-floating ...) window))`. FLOATING-ENTRY (src/model/tree.lisp:1007) is the entry that IS the item, so it is NIL for a window held inside a floating container, and the window is taken for a tile. CHECK-SENDABLE (52-65) passes: the window is not suppressed and LIFT-BOX finds a box from its float placement. SEND-TO-OVERLAY (67-76) then calls TOGGLE-FLOATING-IN-CONTEXT (src/wm/context.lisp:855-911): TILED is empty, so its third branch UNFLOAT-ITEMs the window into the source tiles. MOVE-TO-CONTEXT (context.lisp ~1001) then sees a tile bound for an overlay, CHECK-TILES-DRAWN refuses "a context outside the sequence draws no tiles; nothing changed.", and returns NIL.
+Reproduced (scratch script on the test fixtures: FLOAT-TREE-WM with real windows, float (share-h () a b), tiles (share-h () x), focus b, RUN-COMMAND PIN-WINDOW):
+  BEFORE floats (((share-h () a b)))  tiles (share-h () x)
+  WARN: orrery: a context outside the sequence draws no tiles; nothing changed.
+  RESULT NIL
+  AFTER  floats ((a))  tiles (share-h () x b)
+SEND-TO-PAD takes the same path; by reading, ENSURE-PAD (src/commands/pads.lisp) has already made the pad when the refusal comes, as CHECK-SENDABLE was meant to prevent ("asked before ENSURE-PAD, so a refusal makes no pad"). Not in the notes' deliberate list: that list covers a container or run refused a move, and one window going to a sequence context as a tile.
+Expected: refuse before any change, or send the window to the overlay as a plain float (it already floats). No test covers a window of a floating container sent to an overlay.
+Suggested fix: SEND-FLOAT-FIRST-P asks whether the window tiles (CELL-TILE-P); decide the in-a-float case explicitly in CHECK-SENDABLE / MOVE-TO-CONTEXT (HOLDING-ENTRY rather than FLOATING-ENTRY), with a test.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-13"
+status = "open"
+severity = "minor"
+title = "a-format-8-file-is-read reads no floating entry, the only shape whose checks changed from 8 to 9"
+detail = """
+Lens: correctness / test gap (pi thread 1); verified.
+Observed: t/saver.lisp:786-792 writes BODY-LITERAL under (header-for :format 8); CONTEXT-LITERAL (t/fixtures/restart-state.lisp:34-43) has `:floating ()`. The floating entry is the shape whose validation changed (FLOATING-ENTRY-PROBLEM in src/model/restart-state.lisp now takes IDS and accepts a container item), so the test would pass if a format-8 float were rejected or misread.
+By reading, the claim holds (a format-8 float is a string-item entry, accepted as before; the new id check concerns float containers, which 8 cannot hold) - the gap is in the evidence, not the code.
+Expected: the format-8 body carries a plain float (FLOATING-LITERAL with its window in the same context) and the test asserts the round trip.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
