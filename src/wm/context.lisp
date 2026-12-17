@@ -990,7 +990,7 @@ return NIL, the last with a refusal."
                                                       items))
                          held)))
              (ordered (recent-first arriving
-                                    (seat-focus-history seat source-cell wm)))
+                                    (seat-owned-history seat source-cell wm)))
              (departing (edited-tree
                          source-cell
                          (lambda (tree)

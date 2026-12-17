@@ -1972,10 +1972,13 @@ ORIENTATION NIL when the placement asks for no bar."
                    (all ((:minimised m) (:minimised n) (:minimised o)) 99
                      ((10 20 120 15) (10 35 120 15) (10 50 120 15))
                      (:strip :strip :strip))
-                   (alone ((:minimised m)) 99 ((10 20 120 20)) (:strip))))
-      (destructuring-bind (what children active forms kinds) row
+                   (alone ((:minimised m)) 99 ((10 20 120 20)) (:strip))
+                   ;; no room is kept for an open child there is not
+                   (low ((:minimised m) (:minimised n)) 99
+                     ((10 20 120 20) (10 40 120 20)) (:strip :strip) :open-min 60)))
+      (destructuring-bind (what children active forms kinds &rest own) row
         (let ((placed (placements-with-requests
-                       'accordion children :params params :active active)))
+                       'accordion children :params (append own params) :active active)))
           (is (equal forms (mapcar #'first placed)) "~A forms" what)
           (is (equal kinds (mapcar #'second placed)) "~A kinds" what)
           (is (every (lambda (p) (eq :horizontal (third p))) placed)

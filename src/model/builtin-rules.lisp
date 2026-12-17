@@ -450,6 +450,8 @@ and its identity survive a second child's arrival."
            (count (length children))
            (index (or (position active children :test #'eq)
                       (position-if-not #'minimised-p children)))
+           ;; with no open child, none needs room kept for it
+           (params (if index params (list* :open-min 0 params)))
            (strip (and positive (accordion-strip params tile count))))
       (cond ((not positive) (share-v children params rect active))
             ((and index (<= count 1)) (list (accordion-single params tile)))

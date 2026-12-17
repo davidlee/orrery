@@ -304,14 +304,12 @@ window. Nil for an empty container."
 
 (defun bar-caption-window (item plan)
   "The window that a bar or a tab of ITEM, a window or a container, is labelled
-with in PLAN: the most recent of its OPEN-WINDOWS, else, when none is open, the
-most recent by PLAN's stacking, which keeps the minimised ones. The first in tree
-order stands for windows no history names. Nil when ITEM holds none."
-  (flet ((recent (windows history)
-           (or (find-if (lambda (window) (member window windows :test #'eq)) history)
-               (first windows))))
-    (or (recent (open-windows item) (plan-history plan))
-        (recent (item-windows item) (plan-stacking plan)))))
+with in PLAN: the most recent of its OPEN-WINDOWS, or of all its windows when none
+is open, else the first of them in tree order. Nil when ITEM holds none. Read in
+PLAN's stacking, since its history leaves out what a minimised ITEM holds; a plan
+of EVALUATE alone has the history only."
+  (first (recent-first (or (open-windows item) (item-windows item))
+                       (or (plan-stacking plan) (plan-history plan)))))
 
 (defun active-leaf (container plan)
   "The child, at any depth, that holds the window reached from CONTAINER by
@@ -593,8 +591,9 @@ bars."
                          (- (rect-height rounded)
                             (- (rect-y box) (rect-y rounded)) height))))))
       (:strip
+       ;; negative insets, a shared border's, would make a box of no tile
        (values (let ((box (inset-tile rounded style)))
-                 (and (has-area-p box) box))
+                 (and (has-area-p rounded) (has-area-p box) box))
                (rect (rect-x rounded)
                      (+ (rect-y rounded) (rect-height rounded))
                      (rect-width rounded) 0))))))

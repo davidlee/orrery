@@ -2978,6 +2978,29 @@ order: a window as its proxy, a container built of its windows' proxies."
         (edit-marks cell (nth index (items)) (constantly '())))
       (is (equal before (proxy-form wm))))))
 
+(test a-minimised-groups-caption-is-the-window-last-used-in-it
+  (let* ((wm (seated-wm '(((:base :b :c :a))) :tree '(share-h () :a (tabbed () :b :c))))
+         (cell (presented-cell wm))
+         (group (second (tree-containers (cell-tree cell)))))
+    (minimise-item wm cell group)
+    (arranged wm)
+    (is (eq (called wm :c) (orrery.model::bar-caption-window group (cell-plan cell))))))
+
+(test a-minimised-group-moved-away-keeps-the-order-its-windows-were-used-in
+  (let* ((wm (seated-wm '(((:base :b :c :a)) ((:base :a)))
+                        :tree '(share-h () :a (tabbed () :b :c))))
+         (seat (first (wm-seats wm)))
+         (home (current-context wm))
+         (away (trailing-context wm))
+         (group (second (tree-containers (cell-tree (presented-cell wm))))))
+    (minimise-item wm (presented-cell wm) group)
+    (move-items-to-context wm seat (list group) away home)
+    (is (equal '(:c :b) (mapcar #'window-proxy
+                                (history-windows (seat-stored-history seat)
+                                                 (context-cell away)))))
+    (switch-to-context wm away)
+    (is (equal '(:c nil) (keyboards wm)))))
+
 (test entering-a-context-raises-an-open-window
   (let* ((wm (seated-wm '(((:base :a :b :c)) ((:base :b :a :c)))))
          (home (current-context wm)))

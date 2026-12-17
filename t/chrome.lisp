@@ -1475,6 +1475,21 @@ line where that is 0."
       (is (equal (framed 300 20 :left 0) (border below 'b)))
       (is (equal (framed 300 20) (border below 'c))))))
 
+(test shaded-floats-that-line-up-keep-their-whole-borders
+  ;; g's bar starts where f's ends, and h's lies just below it
+  (let* ((plan (evaluated-plan '(share-h () a)
+                               :floating (loop for (window x y) in '((f 1/10 1/6) (g 3/10 1/6)
+                                                                     (h 1/10 1/5))
+                                               collect `(,window (,x ,y 1/5 1/4)
+                                                                 (:minimised :on)))
+                               :area *wide-area* :style (flat-parted-style)))
+         (items (loop for window in '(f g h) collect (bar-item-of plan window))))
+    (is (equal '((:screen 100 100) (:screen 300 100) (:screen 100 120))
+               (mapcar #'chrome-item-origin items))
+        "fixture: the bars touch")
+    (dolist (item items)
+      (is (equal (framed 200 20) (nthcdr 2 (chrome-item-picture item)))))))
+
 (test a-minimised-bar-and-tab-take-the-minimised-pair-or-their-inactive-one
   (dolist (pair '((#x010101ff #x020202ff) nil))
     (let* ((style (flat-barred-style :bar-minimised pair))
@@ -1509,6 +1524,7 @@ line where that is 0."
   (loop for (item history stacking expected)
           in '(((share-h () x y z) (f y x) (f y x) y)
                ((share-h () x y z) () () x)
+               ((share-h () x y z) () (y x) y)
                ((share-h () (:minimised x) y z) (z) (x z) z)
                ((share-h () (:minimised x) y z) () (x) y)
                ((share-h () (:minimised (share-v () x y)) z) () (y) z)

@@ -4142,6 +4142,21 @@ rule without the collapses trait gives its children."
     (is (null (active (list (list 'f *float-box* '(:minimised :on))
                             (list 'g *float-box* '(:minimised :on))))))))
 
+;; The leaf insets are negative where boxes share a border: 3 pixels come back in
+;; the inset box of a tile that has none.
+(test a-bar-of-height-0-is-not-drawn-from-a-shared-border
+  (with-rules ((ruled))
+    (with-rule-functions
+        ((ruled (lambda (children params rect active)
+                  (declare (ignore params active))
+                  (column-slots rect (length children)))))
+      (dolist (rule (list 'share-h 'share-v 'run-h ruled))
+        (let ((plan (evaluated-plan `(,rule () (:minimised a) b)
+                                    :floating (floats-in-box '(f :minimised :on))
+                                    :style (flat-barred-style
+                                            :bar-height 0 :inner-border '(:width 3)))))
+          (is (null (bar-forms plan)) "~S: ~S" rule (bar-forms plan)))))))
+
 (test a-bar-with-no-room-left-is-not-drawn
   ;; barred-style's room around a bar is 16 (8 either side); five minimised
   ;; children share *tile*'s 60 rows, 12 each, less than that room: no strip
