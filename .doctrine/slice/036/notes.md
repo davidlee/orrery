@@ -262,6 +262,57 @@ a shaded float is its title bar, at the box's top without titles and where the t
 For later phases: `minimise-item (wm cell item)` is the one operation that minimises; `focusable-cell (window)` and `focusable-windows (wm cell)` say where a window may take the focus. `press-chrome` still offers `owned-windows`: PHASE-10. Test fixtures: `seated-wm`
 (several seats over base, pins and pad), `minimise-in`, `mark-minimised`, `keyboards`, in `t/fixtures/wm.lisp`.
 
+### PHASE-08 (charter F, 2026-12-17)
+
+Commits `eae77224` (EX-5, EX-6: events and queries), then in direct succession `4f0905d0` (CHR-045: the script and its steps) and `5acf25f8` (EX-1 to EX-4). Gate 21797, lint 0; integration 1230, in a fresh `nix develop`. RV-239: twelve findings, ten fixed, two tolerated.
+**`eae77224` is the last source commit that can be promoted without CHR-045's steps.** From `5acf25f8` on, a restart onto the promoted build, by a crash too, loses the arrangement unless CHR-045's script is already running. The promotion is one of its steps.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| tests, green, the script, the harness | sub-orchestrator | | by hand. Red first: 69 checks for the events and queries, 9 for the rest, and the river test of EX-4: the window reported no dimensions and did not close (ISS-048) |
+| oracle | pi `judgement` | $0.08 | seven gaps: four closed, one read, one the rule PHASE-01 tests already, one not a gap |
+| review of the diff | pi `judgement` | $0.09 | stopped at its request limit with no answer, and was resumed; four small findings, tolerated |
+| review of the script and its steps | Opus, read-only | | one blocker, six major, three minor: RV-239. All repaired but one minor, and every run rehearsed again |
+
+Five tests were green when written, since earlier phases satisfy them (the codec, the rebuilt tree, the saved focus, the saver); controls show that they can fail.
+
+Controls, 26, each in a copy of the tree, all caught. `src` did not change after they ran; a few of the tests were extended. 08 and 09 of the first table first failed for a wrong reason and were written again:
+
+| broken | caught by |
+|---|---|
+| an arriving window gives an event; the marked item alone gives one; a context read alone | `a-window-that-arrives-minimised-gives-no-minimise-event`, `a-minimised-container-gives-an-event-for-each-window`, `a-window-is-told-for-each-context-where-it-is-minimised` |
+| the kinds swapped; after `layout_changed`; before the attachments; a layout event for a mark | `the-order-within-one-change`, `changes-that-send-no-event` |
+| the query by the window's own mark; in order of use; without the overlays; the tree line with no mark | `a-window-item-of-a-minimised-container-is-minimised`, `a-window-item-names-the-contexts-where-the-window-is-minimised`, `a-tree-line-ends-with-the-minimised-mark` |
+| `proposed-p` never set; set by the first pass alone; no first proposal; the first pass before the tiers; only windows a context holds; only minimised ones; closed or unadopted ones too | `a-window-never-sent-a-size-is-sent-0-by-0-once` and its neighbours |
+| not set for a matched window | `a-matched-window-is-sent-no-first-proposal` |
+| format 6; the marks of a container, or of a float, dropped | `the-restart-state-format-is-seven`, `a-mark-round-trips-on-a-window-a-float-and-a-container` |
+| the mark out of the saver's comparison | `a-change-to-each-saved-fact-is-written`, `each-saved-fact-triggers-a-publish` |
+| the saved focus loses its minimised windows; the restored tree not normalised | `a-saved-focus-on-a-minimised-window-falls-to-the-next-open-one`, `a-restored-container-keeps-its-mark-or-passes-it-to-its-last-child` |
+
+VA-1, the cutover. `.doctrine/state/slice/036/p8-run.sh SCRATCH N RUN...` (gitignored) makes each run: a headless river in a runtime directory of its own, a copy of river's init with its loop, the orrery of `ec7ef7ae` (format 6) from a stable checkout inside a clone with no remote, then the script and the promotion inside the clone.
+The processes were known by the pids recorded at their start, and their environments were read from `/proc`: `XDG_RUNTIME_DIR` and `XDG_CONFIG_HOME` in the scratch directory, no `DISPLAY`, no `ORRERY_*`. The source and the script rehearsed are those committed, byte for byte. Five windows over two contexts and a pad; the one in the hidden pad had never been drawn.
+Every run first gave the script a wrong pid: `REFUSED: the parent of 2400575 is '2400573', not 2400569. Nothing was stopped or changed.`
+
+| run | what the script and orrery said | after it |
+|---|---|---|
+| the whole cutover | `NOT STOPPED: show each of these until it is drawn` names the pad's window, and orrery runs on; after it is shown: `5 windows checked; orrery stops.` `CONVERTED: ..., 5 windows` `DONE.` `The loop, 2400573, goes on.` | copy written 14:06:24.738, old orrery gone .763, new one started 14:06:25.766: the successor waited. Format 7, new code, the arrangement the same line for line |
+| the decoder refuses the file | `GIVING UP: the new orrery refuses the file` `NOT CONVERTED. The file is as it was, and [stable] is at ec7ef7ae..., the old code.` | file byte for byte the copy; old orrery back, format 6, arrangement the same |
+| a window arrives in a hidden pad after the check | `GIVING UP: 1 window came after the check: 66229030...` `NOT CONVERTED.` | as above |
+| the old orrery killed (-9) before the check | `GIVING UP: orrery ended, and its windows were not checked` `NOT CONVERTED.` | as above |
+| the same, with the promotion still at work | as above; the late promotion: `the stable checkout has local changes`; a second run of the script then converts | as above, then format 7, arrangement the same |
+| Ctrl-C | `GIVING UP: Interactive interrupt` `NOT CONVERTED.` | the loop goes on, the same orrery runs and answers, stable at the old code |
+| the script killed (-9) | the guard alone: `NOT CONVERTED.` `The loop goes on.` | as above |
+| its terminal closed | nothing could be said | as above |
+| the runtime directory closed to writing | `GIVING UP: Error opening ...: Permission denied` `NOT CONVERTED.` | old orrery back, arrangement the same |
+| `put`, the recovery by hand, after a conversion | `PUT: ... is now ...` | format 7, the arrangement the same |
+| a second run beside the first; the form before the promotion | `REFUSED: another run of this script is at work.`; `NOT STOPPED: the promotion of ... has not ended.` | nothing changed |
+
+The bookmarks `main` and `stable` stay on the new commit after each failure, and the next `just promote` completes.
+
+The user's own, read only. At 13:53:35, before the first rehearsal, and at 14:08:42, after the last: `main`, `stable` and the stable checkout at `f21667b4e2e8d5ef6abd758625696e50a6fbfcc1`, all three, both times. The state file went from `dbc7b8dc5a5ab6af` (13:48:37) to `ca34c4145d9e90d4` (14:07:13), format 6 both times: the live orrery's own saves, as no rehearsal had its path.
+
+For later phases: `propose-size` is the one sender of a size. A test that calls `arrange` over a window in a hidden place sees a first 0 x 0 for it unless the fixture sets `window-proposed-p`; `first-proposals` in `t/fixtures/requests.lisp` reads them. The events' and the window items' field `minimised` stands after `contexts`. PHASE-10/EN-2 needs the cutover rehearsed again if the upgrade is not done by then: `p8-update.sh` and `p8-run.sh`.
+
 ## Autonomy log
 
 - PHASE-01, decided (sub-orchestrator): `minimised-p` and `opened-child` in `tree.lisp`, beside what the design names; `tree-windows` takes `:unless`, so the two new queries share its walk.
@@ -304,6 +355,15 @@ For later phases: `minimise-item (wm cell item)` is the one operation that minim
 - PHASE-07, decided: a refused focus says nothing, as for a window no cell shows.
 - PHASE-07, noted: `group` towards a bar takes the next open window beyond it, since `neighbour-on` serves it too.
 - PHASE-07, noted: EX-6's arrivals are tested through an attach; every other way takes its place from `entry-position`.
+- PHASE-08, decided (sub-orchestrator): the script stands beside its chore, `.doctrine/backlog/chore/045/`: it is used once and is no part of `src` or `scripts`.
+- PHASE-08, decided: one process holds the loop stopped and another, its guard, resumes it, since a process killed with -9 cannot clean up. The guard reads the outcome from the file's own header.
+- PHASE-08, decided: after a failed run an empty file in the stable checkout makes `promote` refuse until the script runs again, so that a promotion that ends late cannot move the checkout alone.
+- PHASE-08, decided: the script has a second form, `put FILE`, for the recovery by hand: shell steps typed while no key works could leave the loop stopped.
+- PHASE-08, decided: a window no context holds is proposed 0 x 0 as well, by EX-3's words (every adopted window that river has not closed).
+- PHASE-08, decided: the `minimised` field stands after `contexts`, empty when there is none, in events and in both queries.
+- PHASE-08, decided: two fixtures in `t/context.lisp` mark their hidden windows as proposed, as when they arrived; what those tests expect did not change.
+- PHASE-08, noted: a context that opens or closes with a minimised window in it gives no minimise or restore event: EX-5 asks for windows a context holds in both snapshots.
+- PHASE-08, noted: `eae77224` was first made with one red test, mended and folded in before anything else was committed; no bookmark was on it.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
