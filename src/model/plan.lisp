@@ -1132,12 +1132,13 @@ a step the position clamp holds back moves nothing."
 
 (defun floating-order (floating positions)
   "FLOATING, a floating list, bottom to top: by focus recency in POSITIONS
-\(HISTORY-POSITIONS), least recent first; never-focused entries first in stored
-order; the sort stable. A new list; FLOATING is unchanged."
+\(HISTORY-POSITIONS), least recent first, a container by its most recent window;
+never-focused entries first in stored order; the sort stable. A new list; FLOATING is
+unchanged."
   (stable-sort (copy-list floating) #'>
                :key (lambda (entry)
                       (or (and positions
-                               (gethash (child-item entry) positions))
+                               (held-position (child-item entry) positions))
                           most-positive-fixnum))))
 
 (defun tile-under-title (tile title style)

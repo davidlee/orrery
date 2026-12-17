@@ -3035,3 +3035,88 @@ with the window or container.")
     (let* ((marked (tree-of '(share-h () (:minimised (share-v () j k)) l)))
            (container (tree-container-of marked 'j)))
       (is (equal '(j k) (open-windows container))))))
+
+;;; Floating containers: an entry whose item is a container
+
+(test the-tree-that-holds-an-item-is-its-floats-or-the-tiles
+  (let* ((tree (tree-of '(share-h () a b)))
+         (floating (floating-list-of '((p) ((share-h () c (share-v () d e))))))
+         (container (child-item (second floating))))
+    (is (eq tree (holding-tree tree floating 'a)))
+    (is (eq tree (holding-tree tree floating 'z)) "an item nothing holds is the tiles'")
+    (is (eq 'p (holding-tree tree floating 'p)) "a plain float is a tree of one item")
+    (dolist (item (list 'c 'e container (tree-container-of container 'd)))
+      (is (eq container (holding-tree tree floating item)))
+      (is (eq :floating (window-layer floating item))))
+    (is (equal '(p c d e) (floating-windows floating)))))
+
+(test a-floats-box-is-the-box-of-every-window-in-it
+  (let* ((box (apply #'rect *float-box*))
+         (floating (list (child (tree-of '(share-h () a (share-v () b c))) 1 nil nil box))))
+    (dolist (window '(a b c))
+      (is (eq box (floating-window-box floating window))))
+    (is (null (floating-window-box floating 'z)))))
+
+(test marks-inside-a-floating-container-are-read-and-written-there
+  (let* ((tree (tree-of '(share-h () a)))
+         (floating (floating-list-of '((p) ((share-h () c d)))))
+         (container (child-item (second floating))))
+    (flet ((minimised (item)
+             (multiple-value-bind (tree* floating*)
+                 (with-occurrence-marks tree floating item (constantly '(:minimised :on)))
+               (is (eq tree tree*))
+               (floating-list-form floating*))))
+      (is (equal '((p) ((share-h () c (:minimised d)))) (minimised 'd)))
+      (is (equal '((p) ((share-h () c d) :minimised :on)) (minimised container))))
+    (is (eq (second floating) (occurrence-child tree floating container)))
+    (is (eq 'd (child-item (occurrence-child tree floating 'd))))))
+
+(test without-windows-takes-them-out-of-a-floating-container
+  (let ((tree (tree-of '(share-h () a)))
+        (floating (floating-list-of '((p) ((share-h () c d e)) ((share-v () f g))))))
+    (multiple-value-bind (tree* floating*) (without-windows tree floating '(d))
+      (is (eq tree tree*))
+      (is (equal '((p) ((share-h () c e)) ((share-v () f g))) (floating-list-form floating*)))
+      (is (eq (third floating) (third floating*)) "a float that lost nothing was rebuilt"))
+    (is (eq floating (nth-value 1 (without-windows tree floating '(z)))))))
+
+(test suppressed-windows-counts-those-of-a-floating-container
+  (is (equal '(c e f)
+             (suppressed-windows
+              (tree-of '(share-h () a))
+              (floating-list-of '(((share-h () (:minimised c) d))
+                                  ((share-v () e f) :minimised :on)))))))
+
+(test an-item-in-a-minimised-float-is-folded-away-and-the-float-itself-is-not
+  (let* ((tree (tree-of '(share-h () a (:minimised (share-v () b c)))))
+         (floating (floating-list-of '((p :minimised :on)
+                                       ((share-h () d e) :minimised :on)
+                                       ((share-h () f (:minimised (share-v () g h)))))))
+         (container (child-item (second floating))))
+    (dolist (item '(b d g))
+      (is (folded-away-p tree floating item) "~S is folded away" item))
+    (dolist (item (list 'a 'p 'f container))
+      (is (not (folded-away-p tree floating item)) "~S has its own bar" item))))
+
+(test a-float-settles-as-its-windows-go
+  ;; The rule of a floating container makes no exception: one window left is a plain
+  ;; float, in the same box (RFC-003 R7)
+  (let ((box (apply #'rect *float-box*)))
+    (loop for (entry expected)
+            in '((((tabbed ())) nil)
+                 (((tabbed () (share-v ()))) nil)
+                 (((tabbed () (a 2))) ((a)))
+                 (((share-h () (tabbed () a))) ((a)))
+                 (((tabbed () (:minimised a))) ((a :minimised :on)))
+                 (((tabbed () a) :minimised :on) ((a :minimised :on)))
+                 (((tabbed () (:minimised (tabbed () a)))) ((a :minimised :on)))
+                 (((tabbed () (share-v () a b))) (((tabbed () (share-v () a b)))))
+                 (((share-h () (share-v () a b))) (((share-v () a b))))
+                 ((a :maximized :on) ((a :maximized :on))))
+          for settled = (settled-entry (child-with (first (floating-list-of (list entry)))
+                                                   :box box))
+          do (is (equal expected (floating-list-form (and settled (list settled))))
+                 "~S settled as ~S" entry settled)
+             (when settled
+               (is (eq box (child-box settled)))
+               (is (= 1 (child-weight settled)))))))

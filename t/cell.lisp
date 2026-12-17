@@ -878,10 +878,59 @@ output."
     (signals error (add-floating cell (child boxed)))
     (is (null (floating-form cell)))))
 
-(test add-floating-refuses-a-container
-  (let ((cell (cell-with-floats '(master-stack () a) '())))
-    (signals error (add-floating cell (child (container 'master-stack))))
-    (is (null (floating-form cell)))))
+(defun float-container (cell form)
+  "Float the container of the literal FORM in *FLOAT-BOX* in CELL; return it, as CELL
+holds it."
+  (add-floating cell (child (tree-of form) 1 nil nil (apply #'rect *float-box*)))
+  (child-item (first (last (cell-floating cell)))))
+
+(test a-floating-container-is-a-member-of-the-cell-with-an-id-on-each-container
+  (let* ((cell (cell-with-floats '(share-h () a) '()))
+         (container (float-container cell '(share-h () b (share-v () c d)))))
+    (is (equal '(a b c d) (cell-windows cell)))
+    (dolist (window '(a b d))
+      (is-true (cell-holds-window-p cell window)))
+    (is-false (cell-holds-window-p cell 'z))
+    (is (= 3 (length (remove-duplicates
+                      (mapcar #'container-id
+                              (append (tree-containers (cell-tree cell))
+                                      (tree-containers container))))))
+        "each container has an id of its own")))
+
+(test windows-leaving-a-floating-container-leave-a-plain-float-in-its-box
+  (destructuring-bind (b c) (adopted-windows :b :c)
+    (let* ((cell (cell-with-floats '(share-h () a) '()))
+           (box (rect 1/8 1/8 3/4 3/4)))
+      (float-container cell `(tabbed () ,b ,c))
+      (setf (floating-box cell c) box)
+      (cell-remove-windows cell (list b))
+      (is (equal `((,c)) (floating-form cell)))
+      (is (equalp box (floating-box cell c)))
+      (is (null (orrery.wm::window-remembered-box b)) "b had no box of its own to remember")
+      (cell-remove-windows cell (list c))
+      (is (null (floating-form cell)))
+      (is (equalp box (orrery.wm::window-remembered-box c))))))
+
+(test an-edit-of-the-holding-tree-is-stored-where-the-item-is
+  (let* ((cell (cell-with-floats '(share-h () a b) '()))
+         (tree (cell-tree cell)))
+    (float-container cell '(share-h () c d))
+    (edit-holding-tree cell 'c (lambda (held) (tree-swap held 'c :next)))
+    (is (equal '(((share-h () d c))) (floating-form cell)))
+    (is (eq tree (cell-tree cell)))
+    (let ((floating (cell-floating cell)))
+      (edit-holding-tree cell 'a (lambda (held) (tree-swap held 'a :next)))
+      (is-tree '(share-h () b a) (cell-tree cell))
+      (is (eq floating (cell-floating cell))))))
+
+(test a-new-root-for-a-floating-container-keeps-its-box
+  ;; An edit may put the root in a new container, so nothing may find the entry by id
+  (let ((cell (cell-with-floats '(share-h () a) '())))
+    (float-container cell '(share-h () b c))
+    (edit-holding-tree cell 'b (lambda (held)
+                                 (container 'share-v :children (list (child held) (child 'd)))))
+    (is (equal '(((share-v () (share-h () b c) d))) (floating-form cell)))
+    (is (equalp (apply #'rect *float-box*) (floating-box cell 'd)))))
 
 (test float-window-without-a-box-signals-and-changes-nothing
   (let* ((boxless (adopted-window :boxless :boxless-node))

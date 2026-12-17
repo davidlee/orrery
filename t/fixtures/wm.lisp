@@ -650,14 +650,15 @@ or floating, in WM's context order: a list of zoom-marks and NILs."
   (tree-form (cell-tree cell)))
 
 (defun floating-list-of (entries)
-  "A floating list from ENTRIES, each (WINDOW . MARKS): the entry for WINDOW
-with those marks, at weight 1."
-  (mapcar (lambda (entry) (child (car entry) 1 (cdr entry))) entries))
+  "A floating list from ENTRIES, each (ITEM . MARKS): the entry for ITEM, a window
+or the literal of a container, with those marks, at weight 1."
+  (mapcar (lambda (entry) (child (item-of (car entry)) 1 (cdr entry))) entries))
 
 (defun floating-list-form (floating)
-  "The literal for FLOATING, a floating list: ((WINDOW . MARKS) ...), in stored
+  "The literal for FLOATING, a floating list: ((ITEM . MARKS) ...), in stored
 order. The inverse of FLOATING-LIST-OF."
-  (mapcar (lambda (entry) (cons (child-item entry) (child-marks entry))) floating))
+  (mapcar (lambda (entry) (cons (item-form (child-item entry)) (child-marks entry)))
+          floating))
 
 (defun floating-form (cell)
   "The literal for CELL's floating list, as for FLOATING-LIST-FORM."

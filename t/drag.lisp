@@ -599,6 +599,20 @@ tile in PLAN."
              (is-false (drag-live-under drag :owned (remove window windows))
                        "~A stayed live though its window is not owned" kind))))
 
+(test a-move-of-a-window-in-a-floating-container-lives-while-its-float-holds-it-in-its-shade
+  (flet ((floating (form &rest marks)
+           (boxed-floating-list (list (list form *float-box* marks)))))
+    (let* ((held (floating '(share-h () f g)))
+           (drag (make-drag :kind :move :cell :cell :window 'f :start '(100 . 100)
+                            :past-threshold-p nil
+                            :plan (make-plan :floating held))))
+      (is-true (drag-live-under drag :floating held :owned '(f)))
+      (is-true (drag-live-under drag :floating (floating '(share-h () g f)) :owned '(f)))
+      (is-false (drag-live-under drag :floating (floating '(share-h () g h)) :owned '(f)))
+      (is-false (drag-live-under drag :floating (floating '(share-h () f g) :minimised :on)
+                                      :owned '(f))
+                "its float was folded since the grab"))))
+
 (test tile-drag-p-is-true-for-a-swap-and-a-resize-only
   (loop for (kind tile-p) in '((:swap t) (:resize t) (:move nil) (:grow nil))
         do (is (eq tile-p (tile-drag-p (make-drag :kind kind :plan (make-plan))))

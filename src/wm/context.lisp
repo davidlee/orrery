@@ -745,7 +745,8 @@ them, are kept, no hidden layer is shown and no focus moves. The one operation
 every caller that restores goes through."
   ;; From the outside in: a write rebuilds the containers above its item only, so
   ;; those still to come are the cell's own.
-  (dolist (each (reverse (or (lineage (cell-tree cell) item) (list item))))
+  (dolist (each (reverse (lineage (holding-tree (cell-tree cell) (cell-floating cell) item)
+                                  item)))
     (shade-item wm cell each nil)))
 
 (defun client-minimises (wm window)

@@ -73,7 +73,7 @@ is its start plus that delta."
   "True when DRAG's float, which FLOATING, a floating list, holds, has been neither
 opened nor minimised since the grab, nor replaced by an occurrence of the other shade."
   (flet ((shadedp (floating)
-           (minimised-p (floating-entry floating (drag-window drag)))))
+           (minimised-p (holding-entry floating (drag-window drag)))))
     (and (not (drag-shade-changed-p drag))
          (eq (shadedp floating) (shadedp (plan-floating (drag-plan drag)))))))
 
@@ -96,7 +96,7 @@ them; a resize ignores it, since its own step may scroll the camera."
        (eq cell (drag-cell drag))
        (member (drag-window drag) owned :test #'eq)
        (ecase (drag-kind drag)
-         ((:move :grow) (and (floating-entry floating (drag-window drag))
+         ((:move :grow) (and (holding-entry floating (drag-window drag))
                              (or (drag-past-threshold-p drag)
                                  (shade-kept-p drag floating))))
          ((:resize :swap)

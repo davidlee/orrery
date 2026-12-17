@@ -3042,6 +3042,14 @@ order: a window as its proxy, a container built of its windows' proxies."
     (is (equal '(:g) (mapcar #'window-proxy (cell-suppressed-windows cell))))
     (is-false (tier-shown-p :floats wm))))
 
+(test restoring-a-window-in-a-floating-container-opens-the-float-and-what-holds-it
+  (let ((cell (cell-with-floats
+               '(share-h () a)
+               `(((share-h () b (:minimised (share-v () (:minimised c) d)))
+                  ,*float-box* (:minimised :on))))))
+    (restore-item cell 'c (make-test-wm))
+    (is (equal '(((share-h () b (share-v () c d)))) (floating-form cell)))))
+
 (test restoring-what-is-open-writes-nothing
   (let* ((wm (seated-wm '(((:base :a))) :floats '(:f)))
          (cell (presented-cell wm))

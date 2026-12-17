@@ -283,7 +283,7 @@ does a bar folded away with the container it is in."
              (cell-holds-window-p cell window)
              (and (inside-p window subject)
                   (inside-p subject (cell-tree cell))))
-         (not (folded-away-p (cell-tree cell) subject)))))
+         (not (folded-away-p (cell-tree cell) (cell-floating cell) subject)))))
 
 ;; A press on a float's title takes hold of the float; the drag session is in
 ;; drag.lisp. What opens and minimises an item is in context.lisp.

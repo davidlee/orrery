@@ -3,11 +3,11 @@
 (in-package #:orrery/tests)
 
 (defun boxed-floating-list (specs)
-  "The floating list of SPECS, (WINDOW BOX [MARKS]) each as MAKE-TEST-WM's
-:FLOATING takes them, BOX a list of fractions (x y width height): each child at
+  "The floating list of SPECS, (ITEM BOX [MARKS]) each as MAKE-TEST-WM's
+:FLOATING takes them, ITEM a window or the literal of a container, BOX a list of fractions (x y width height): each child at
 weight 1 carrying its marks and its box."
-  (loop for (window box marks) in specs
-        collect (child window 1 marks nil (apply #'rect box))))
+  (loop for (item box marks) in specs
+        collect (child (item-of item) 1 marks nil (apply #'rect box))))
 
 (defun floating-order-windows (floating positions)
   "The windows FLOATING-ORDER puts FLOATING, a floating list, in: bottom to top,

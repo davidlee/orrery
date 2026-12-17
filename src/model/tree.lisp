@@ -330,14 +330,20 @@ so it does not count."
   "The windows of TREE and FLOATING that are minimised or lie under a
 minimised container, in tree order then stored order. A hidden window is not
 suppressed for that, and a suppressed one may have its bar in view."
-  (append (items-without (tree-windows tree) (open-windows tree))
-          (floating-windows (remove-if-not #'minimised-p floating))))
+  (flet ((closed-windows (item)
+           (items-without (item-windows item) (open-windows item))))
+    (append (closed-windows tree)
+            (loop for entry in floating
+                  for item = (child-item entry)
+                  append (if (minimised-p entry)
+                             (item-windows item)
+                             (closed-windows item))))))
 
-(defun folded-away-p (tree item)
-  "True when a container of TREE that holds ITEM is minimised: ITEM has no bar of its
-own in view, whatever its own mark."
-  (loop for container in (rest (lineage tree item))
-          thereis (let ((child (tree-child tree container)))
+(defun folded-away-p (tree floating item)
+  "True when a container that holds ITEM, in TREE or in a float of FLOATING, is
+minimised: ITEM has no bar of its own in view, whatever its own mark."
+  (loop for container in (rest (lineage (holding-tree tree floating item) item))
+          thereis (let ((child (occurrence-child tree floating container)))
                     (and child (minimised-p child)))))
 
 (defun strip-focus-window (window subject owned)
@@ -471,13 +477,16 @@ kept; CONTAINER itself when ENTRY equals the entry it has."
 that has none: a container before the containers inside it, in order. TREE
 itself when no container lacks an id."
   (let ((id (or (container-id tree) (funcall mint)))
-        (children (mapcar (lambda (child)
-                            (let ((item (child-item child)))
-                              (if (container-p item)
-                                  (reitem child (stamp-ids item mint))
-                                  child)))
+        (children (mapcar (lambda (child) (stamp-child child mint))
                           (container-children tree))))
     (rebuild-container (replace-children tree children) :id id)))
+
+(defun stamp-child (child mint)
+  "CHILD with its item stamped (STAMP-IDS) when that is a container."
+  (let ((item (child-item child)))
+    (if (container-p item)
+        (reitem child (stamp-ids item mint))
+        child)))
 
 (defun edit-container (tree target fn)
   "TREE, normalised, with FN (container to container) applied to the container
@@ -987,26 +996,40 @@ unchanged."
                                      :marks (funcall function (child-marks old)))))
         tree)))
 
-;;; Floating: a list of children beside the tree
+;;; Floating: a list of children beside the tree. An entry's item is a tree: a
+;;; container, or a window, which is a tree of one item.
 
 (defun floating-windows (floating)
-  "The windows of FLOATING, a floating list, in stored order."
-  (mapcar #'child-item floating))
+  "The windows of FLOATING, a floating list, in stored order, those of a container
+in tree order."
+  (loop for entry in floating append (item-windows (child-item entry))))
 
-(defun floating-entry (floating window)
-  "WINDOW's entry in FLOATING, a child, or NIL when it does not float."
-  (find window floating :key #'child-item :test #'eq))
+(defun floating-entry (floating item)
+  "The entry of FLOATING, a child, that is ITEM: a window that floats alone or a whole
+floating container. NIL for an item inside one (see HOLDING-ENTRY)."
+  (find-child floating item))
+
+(defun holding-entry (floating item)
+  "The entry of FLOATING, a child, that holds ITEM, a window or a container: the one
+that is ITEM, or whose container has ITEM at any depth. NIL when ITEM does not float."
+  (find-if (lambda (entry) (lineage (child-item entry) item)) floating))
+
+(defun holding-tree (tree floating item)
+  "The tree that holds ITEM: its float's item when one of FLOATING holds it, else
+TREE, the tiles."
+  (let ((entry (holding-entry floating item)))
+    (if entry (child-item entry) tree)))
 
 (defun floating-window-box (floating window)
-  "The box WINDOW floats in in FLOATING, a floating list: a rect of fractions, or
-NIL when it does not float."
-  (let ((entry (floating-entry floating window)))
+  "The box of the float of FLOATING, a floating list, that holds WINDOW: a rect of
+fractions, or NIL when it does not float."
+  (let ((entry (holding-entry floating window)))
     (and entry (child-box entry))))
 
 (defun window-layer (floating window)
-  "WINDOW's layer: :floating when FLOATING, a floating list, holds an entry for
-it, and :tiled otherwise."
-  (if (floating-entry floating window) :floating :tiled))
+  "WINDOW's layer: :floating when a float of FLOATING, a floating list, holds it,
+and :tiled otherwise."
+  (if (holding-entry floating window) :floating :tiled))
 
 (defun layer-windows (tree floating layer)
   "The windows of LAYER, :tiled or :floating: TREE's in tree order, FLOATING's
@@ -1039,7 +1062,8 @@ WINDOW does not float."
 (defun occurrence-child (tree floating item)
   "The child that is ITEM's occurrence, a window's or a container's, in TREE or
 FLOATING, whichever holds it, or NIL when neither does."
-  (or (tree-child tree item) (floating-entry floating item)))
+  (or (floating-entry floating item)
+      (tree-child (holding-tree tree floating item) item)))
 
 (defun occurrence-marks (tree floating window)
   "The marks of WINDOW's occurrence in TREE or FLOATING, whichever holds it, or
@@ -1047,10 +1071,10 @@ NIL when neither does."
   (let ((child (occurrence-child tree floating window)))
     (and child (child-marks child))))
 
-(defun with-entry (floating window function)
-  "FLOATING with WINDOW's entry replaced by FUNCTION of it; FLOATING itself when
-nothing changes or WINDOW does not float."
-  (let* ((entry (floating-entry floating window))
+(defun with-entry (floating item function)
+  "FLOATING with the entry holding ITEM replaced by FUNCTION of it; FLOATING itself
+when nothing changes or ITEM does not float."
+  (let* ((entry (holding-entry floating item))
          (new (and entry (funcall function entry))))
     (if (eq new entry)
         floating
@@ -1065,22 +1089,25 @@ comes back EQ."
       (values tree
               (with-entry floating window
                 (lambda (entry)
-                  (child-with entry :marks (funcall function (child-marks entry))))))))
+                  (let ((held (child-item entry)))
+                    (if (eq held window)
+                        (child-with entry :marks (funcall function (child-marks entry)))
+                        (reitem entry (tree-set-marks held window function)))))))))
 
 (defun without-windows (tree floating windows)
   "TREE and FLOATING without any of WINDOWS: (values tree* floating*). The tree
 is normalised once when it holds one of them. A collection holding none comes
-back EQ."
+back EQ, and so does a float. A container may be left for SETTLED-ENTRY to settle."
   (values (if (some (lambda (window) (tree-child tree window)) windows)
               (tree-remove-windows tree windows)
               tree)
-          (if (some (lambda (entry)
-                      (member (child-item entry) windows :test #'eq))
-                    floating)
-              (remove-if (lambda (entry)
-                           (member (child-item entry) windows :test #'eq))
-                         floating)
-              floating)))
+          (let ((kept (loop for entry in floating
+                            for item = (child-item entry)
+                            if (container-p item)
+                              collect (reitem entry (tree-remove-windows item windows))
+                            else unless (member item windows :test #'eq)
+                                   collect entry)))
+            (if (same-members-p kept floating) floating kept))))
 
 ;;; Normalise
 
@@ -1099,17 +1126,31 @@ nothing changed."
     (if (container-p item)
         (let ((item (normalise-container item)))
           (cond ((null (container-children item)) nil)
-                ((collapsible-p item)
-                 (let ((last (first (container-children item))))
-                   (child-with last
-                               :weight (child-weight child)
-                               :width (child-width child)
-                               :marks (if (minimised-p child)
-                                          (with-mark (child-marks last)
-                                                     :minimised :on)
-                                          (child-marks last)))))
+                ((collapsible-p item) (only-child-in-place (reitem child item)))
                 (t (reitem child item))))
         child)))
+
+(defun only-child-in-place (child)
+  "The only child of the container CHILD holds, put where CHILD is: with CHILD's
+weight, width and box and its own marks, minimised when CHILD is too."
+  (let ((only (first (container-children (child-item child)))))
+    (child-with only
+                :weight (child-weight child)
+                :width (child-width child)
+                :box (child-box child)
+                :marks (if (minimised-p child)
+                           (with-mark (child-marks only) :minimised :on)
+                           (child-marks only)))))
+
+(defun settled-entry (entry)
+  "ENTRY of a floating list, normalised (NORMALISE-CHILD): NIL when no window is left
+in it, and a plain float in ENTRY's box when one is, whatever the rule that held it."
+  (let ((settled (normalise-child entry)))
+    (if (and settled
+             (container-p (child-item settled))
+             (null (rest (item-windows (child-item settled)))))
+        (settled-entry (only-child-in-place settled))
+        settled)))
 
 (defun normalise-container (container)
   "CONTAINER with its children normalised, bottom up. CONTAINER itself when

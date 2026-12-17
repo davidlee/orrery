@@ -3438,6 +3438,14 @@ SHARE of its own extent in AREA with STYLE, as (x y width height)."
     (is (eq 'f (car (last (floating-order-windows floating positions))))
         "floating-order did not put the most recently focused float last")))
 
+(test floating-order-ranks-a-container-by-its-most-recent-window
+  (let ((floating (boxed-floating-list
+                   (loop for item in '(f (share-h () c (share-v () d e)) g)
+                         collect (list item *float-box*)))))
+    (is (equal '(g f c d e)
+               (floating-order-windows floating (history-positions '(e f g c)))))
+    (is (equal '(c d e g f) (floating-order-windows floating (history-positions '(f g)))))))
+
 (test floating-order-puts-the-never-focused-floats-first-in-their-stored-order
   ;; f2 was focused after f4, so f4 is the less recent of the two; the sort is
   ;; stable, so the never-focused floats keep the order they are stored in.

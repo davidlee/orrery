@@ -12,8 +12,8 @@
 ;;; writers of the tree, and both store only stamped trees. EDIT-FLOATING is the
 ;;; only writer of the floating list, so it is where a window that stops floating
 ;;; remembers its box; its users are FLOAT-WINDOW, UNFLOAT-WINDOW, ADD-FLOATING,
-;;; CELL-REMOVE-WINDOWS, CELL-REMOVE-FLOATS, FLOATING-BOX's setf and EDIT-MARKS on a
-;;; float. REPLAN and EXPECT-DEPARTURE are the only writers of the plan, and REPLAN
+;;; CELL-REMOVE-WINDOWS, CELL-REMOVE-FLOATS, FLOATING-BOX's setf, and EDIT-HOLDING-TREE
+;;; and EDIT-MARKS on a float. REPLAN and EXPECT-DEPARTURE are the only writers of the plan, and REPLAN
 ;;; the only writer of the camera stored beside it. SET-HINT, TAKE-HINT, CLEAR-HINT and
 ;;; EXPECT-DEPARTURE are the only writers of the insertion hint. Everything
 ;;; else reads CELL-TREE, the floating list through CELL-FLOATING, CELL-PLAN
@@ -141,15 +141,29 @@ first."
         (cell-%tree other-cell) other-tree))
 
 (defun edit-floating (cell function)
-  "Replace CELL's floating list with the result of calling FUNCTION on it;
-return the new list. Each window that no longer floats there remembers the box it
-had (REMEMBER-BOX). The only writer of the floating list."
-  (let ((old (cell-%floating cell))
-        (new (funcall function (cell-%floating cell))))
+  "Replace CELL's floating list with the result of calling FUNCTION on it, each entry
+settled (SETTLED-ENTRY) and its containers stamped with CELL's minter; return the new
+list. Each window that floated alone there and no longer does remembers the box it had
+\(REMEMBER-BOX). The only writer of the floating list."
+  (let* ((old (cell-%floating cell))
+         (new (loop for entry in (funcall function old)
+                    for settled = (settled-entry entry)
+                    when settled collect (stamp-child settled (cell-%minter cell)))))
     (setf (cell-%floating cell) new)
     (dolist (entry old new)
-      (unless (floating-entry new (child-item entry))
-        (remember-box (child-item entry) (child-box entry))))))
+      (let ((item (child-item entry)))
+        (unless (or (container-p item) (floating-entry new item))
+          (remember-box item (child-box entry)))))))
+
+(defun edit-holding-tree (cell item function)
+  "Replace the tree of CELL that holds ITEM (HOLDING-TREE) with the result of calling
+FUNCTION on it, where it is stored: in the float that holds ITEM, or as CELL's tree."
+  (if (holding-entry (cell-%floating cell) item)
+      (edit-floating cell (lambda (floating)
+                            (with-entry floating item
+                              (lambda (entry)
+                                (reitem entry (funcall function (child-item entry)))))))
+      (edit-tree cell function)))
 
 (defun cell-remove-floats (cell)
   "Empty CELL's floating list: what its windows remember of it is their boxes."
@@ -165,12 +179,12 @@ of one collection leaves the other the same object."
     (edit-floating cell (constantly floating))))
 
 (defun floating-box (cell window)
-  "The box WINDOW floats in in CELL, a rect of fractions, or NIL when it does not
-float there."
+  "The box of CELL's float that holds WINDOW, a rect of fractions, or NIL when it does
+not float there."
   (floating-window-box (cell-%floating cell) window))
 
 (defun (setf floating-box) (box cell window)
-  "Float WINDOW, a float of CELL, in BOX there; return BOX. Nothing when it does not
+  "Put CELL's float that holds WINDOW in BOX; return BOX. Nothing when it does not
 float there: a float is made with its box (FLOAT-WINDOW, ADD-FLOATING)."
   (store-collections cell (cell-tree cell)
                      (with-entry (cell-%floating cell) window
@@ -189,20 +203,11 @@ windows in stored order."
   (suppressed-windows (cell-tree cell) (cell-%floating cell)))
 
 (defun cell-holds-window-p (cell window)
-  "True when WINDOW is a member of CELL: a leaf of its tree or an entry of its
-floating list. A cell holds a window at most once (invariant 1), so membership
-is the whole test. The containers still to visit are an explicit list, and nothing
-here recurses: it runs in PUBLISH-STATE, in MANAGE's cleanup, where a second
-walk of the stack after one exhaustion would be fatal."
-  (flet ((entry-of-p (entry) (eq (child-item entry) window)))
-    (or (some #'entry-of-p (cell-%floating cell))
-        (loop with pending = (list (cell-tree cell))
-              for container = (pop pending)
-              while container
-              thereis (loop for entry in (container-children container)
-                            when (entry-of-p entry) return t
-                            when (container-p (child-item entry))
-                              do (push (child-item entry) pending))))))
+  "True when WINDOW is a member of CELL: a leaf of its tree or of a float. A cell holds
+a window at most once (invariant 1), so membership is the whole test. Nothing here
+recurses (see TREE-WINDOWS): it runs in PUBLISH-STATE, in MANAGE's cleanup, where a
+second walk of the stack after one exhaustion would be fatal."
+  (and (member window (cell-windows cell) :test #'eq) t))
 
 (defun float-window (cell window box)
   "Float WINDOW in CELL in BOX, a rect of fractions: move its child from the tree to
@@ -221,18 +226,16 @@ TREE-POSITION carrying the entry's marks. Nothing when WINDOW does not float."
     (store-collections cell tree floating)))
 
 (defun add-floating (cell child)
-  "Append CHILD to CELL's floating list. CHILD must hold a window and have a box;
-the caller ensures CELL does not already hold that window \(invariant 1)."
-  (let ((item (child-item child)))
-    (when (container-p item)
-      (error "orrery: a container cannot float: ~S" item))
-    (unless (child-box child)
-      (error "orrery: ~A has no box to float in." item))
-    (edit-floating cell (lambda (floating) (append floating (list child))))))
+  "Append CHILD, which holds a window or a container, to CELL's floating list. CHILD
+must have a box; the caller ensures CELL does not already hold any window in it
+\(invariant 1)."
+  (unless (child-box child)
+    (error "orrery: ~A has no box to float in." (child-item child)))
+  (edit-floating cell (lambda (floating) (append floating (list child)))))
 
 (defun edit-marks (cell window function)
   "Replace the marks of WINDOW's occurrence in CELL by FUNCTION of them, in
-whichever collection holds it; WINDOW may be a container of the tree. Nothing
+whichever collection holds it; WINDOW may be a container. Nothing
 when CELL does not hold WINDOW."
   (multiple-value-bind (tree floating)
       (with-occurrence-marks (cell-tree cell) (cell-%floating cell)
