@@ -957,6 +957,16 @@ TRANSFER-WINDOW did, and leaves the keyboard as it does."
             (reveal-float window))
           outcome)))))
 
+(defun open-and-focus (window)
+  "Open WINDOW, with each container it is in, in the cell that shows it, then focus
+it there: the end of every route of FOCUS-WINDOW, so that none focuses a window
+still minimised. Nothing without a seat or a shown cell that holds WINDOW: a focus
+refused changes no mark."
+  (when-let ((seat (current-seat))
+             (cell (showing-cell window)))
+    (restore-item cell window)
+    (user-focus seat window)))
+
 (defcommand focus-window ((window window))
   "Focus WINDOW where a shown cell shows it, the pinned cell as readily as the
 base, so the current context stays current: the focus a pin takes without
@@ -966,10 +976,10 @@ current (DEC-179) and shows its floats when WINDOW is one. Otherwise, when the
 hidden pins float it, show them and focus it there (DEC-322). A window in no
 context is refused, and so is one only a pad holds: this does not summon the pad,
 which is the user's act. So is a tile of the pinned context, which draws none.
-Discards a pending switch, as a click does."
+Where it is focused, a minimised WINDOW opens, with each container it is in
+(OPEN-AND-FOCUS). Discards a pending switch, as a click does."
   (if (showing-cell window)
-      (when-let ((seat (current-seat)))
-        (user-focus seat window))
+      (open-and-focus window)
       (let* ((holding (window-contexts *wm* window))
              (context (find-if (lambda (context) (sequence-context-p *wm* context))
                                holding)))
@@ -977,9 +987,9 @@ Discards a pending switch, as a click does."
               ;; No shown cell holds it, so pins that float it are hidden.
               ((floating-entry (cell-floating (context-cell (pinned-context *wm*)))
                                window)
-               (when-let ((seat (current-seat)))
+               (when (current-seat)
                  (setf (tier-shown-p :pinned) t)
-                 (user-focus seat window)))
+                 (open-and-focus window)))
               (holding
                (refuse "orrery: window ~A is only in a context outside the sequence; nothing changed."
                        (window-id window)))
@@ -987,12 +997,13 @@ Discards a pending switch, as a click does."
                (refuse "orrery: window ~A is in no context." (window-id window)))))))
 
 (defun focus-in-context (window context)
-  "Make CONTEXT current and focus WINDOW, which it holds, there, showing its
-floats when WINDOW is one of them. Without a seat it does nothing."
-  (when-let ((seat (current-seat)))
+  "Make CONTEXT current, then open and focus WINDOW, which it holds, there
+(OPEN-AND-FOCUS), showing its floats when WINDOW is one of them. Without a seat it
+does nothing."
+  (when (current-seat)
     (switch-to-context *wm* context)
     (reveal-float window)
-    (user-focus seat window)))
+    (open-and-focus window)))
 
 ;;; Raise or run (IMP-071)
 

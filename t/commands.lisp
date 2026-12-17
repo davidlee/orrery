@@ -3734,3 +3734,67 @@ ARGUMENTS, one seat after the other."
       (is (equal '(:b :b) (keyboards-after wm #'toggle-pinned-focus)))
       (minimise-in wm :pins :p :r)
       (is (equal '(:b :b) (keyboards-after wm #'toggle-pinned-focus)) "no pin is open"))))
+
+;;; Focusing a minimised window by name (SL-036 PHASE-09)
+
+(defun by-name-wm (seats)
+  "A WM of SEATS seats on a: b and c are in a minimised container and minimised
+themselves, as are the floats f and g, the pins p and q and the pad's r."
+  (let ((wm (seated-wm (subseq '(((:base :a)) ((:base :a))) 0 seats)
+                       :tree '(share-h () :a (:minimised (share-v () :b :c)))
+                       :floats '(:f :g) :pins '(:p :q) :pads '(:r))))
+    (minimise-in wm :base :b :c :f :g)
+    (minimise-in wm :pins :p :q)
+    (minimise-in wm :pad :r)
+    wm))
+
+(defun suppressed-names (cell)
+  "The names of CELL's suppressed windows, as SEATED-WM takes them."
+  (mapcar #'window-proxy (cell-suppressed-windows cell)))
+
+(test focusing-a-minimised-window-by-name-opens-it
+  ;; HIDDEN is the tier hidden before, or :context when another context is current
+  (loop for (place name hidden left) in
+        '((:base :b nil (:c :f :g)) (:base :b :context (:c :f :g))
+          (:base :f nil (:b :c :g)) (:base :f :floats (:b :c :g)) (:base :f :context (:b :c :g))
+          (:pins :p nil (:q)) (:pins :p :pinned (:q)) (:pad :r nil ()))
+        do (let* ((wm (by-name-wm 2))
+                  (cell (place-cell wm place))
+                  (others (remove cell (mapcar (lambda (place) (place-cell wm place))
+                                               '(:base :pins :pad))))
+                  (before (mapcar #'suppressed-names others))
+                  (seat (second (wm-seats wm))))
+             (case hidden
+               ((nil))
+               (:context (switch-to-context wm (trailing-context wm)))
+               (t (setf (tier-shown-p hidden wm) nil)))
+             (is (null (warnings-from
+                        (lambda () (run-command-as wm seat #'focus-window (called wm name))))))
+             (is (equal (list (called wm name) cell)
+                        (multiple-value-list (keyboard-focus seat wm)))
+                 "~S, ~S hidden: the keyboard" name hidden)
+             (is (equal left (suppressed-names cell)) "~S, ~S hidden" name hidden)
+             (is (equal before (mapcar #'suppressed-names others))
+                 "~S: another cell's marks" name))))
+
+(test a-refused-focus-keeps-the-mark
+  ;; no seat takes the focus on any route, and no pad is summoned for it
+  (loop for (seats place name hidden) in
+        '((1 :pad :r :pad) (0 :base :b nil) (0 :base :f :floats) (0 :base :b :context)
+          (0 :pins :p :pinned))
+        do (let* ((wm (by-name-wm seats))
+                  (cell (place-cell wm place))
+                  (before (suppressed-names cell)))
+             (case hidden
+               ((nil))
+               (:context (switch-to-context wm (trailing-context wm)))
+               (t (setf (tier-shown-p hidden wm) nil)))
+             (warnings-from (lambda () (run-command wm #'focus-window (called wm name))))
+             (is (equal before (suppressed-names cell)) "~D seats, ~S" seats name)
+             (is (equal (subseq '(:a) 0 seats) (keyboards wm))))))
+
+(test raise-or-run-opens-a-minimised-window
+  (let ((wm (by-name-wm 1)))
+    (setf (window-app-id (called wm :b)) "app")
+    (run-command wm #'raise-or-run "app" "false")
+    (is (equal '(:b) (keyboards wm)))))

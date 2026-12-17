@@ -3001,6 +3001,54 @@ order: a window as its proxy, a container built of its windows' proxies."
     (switch-to-context wm away)
     (is (equal '(:c nil) (keyboards wm)))))
 
+;;; Restoring (SL-036 PHASE-09)
+
+(defparameter *nested-minimised*
+  '(share-h () :a (:minimised (share-v () (:minimised :b)
+                                (:minimised (tabbed () (:minimised :c) (:minimised :d))))))
+  "c and d two minimised containers deep, each minimised itself.")
+
+(test restoring-an-item-opens-its-containers-and-leaves-its-siblings
+  ;; an item is a window's name, or a container's place in TREE-CONTAINERS
+  (loop for (item expected) in
+        '((:b (share-h () :a (share-v () :b #1=(:minimised (tabbed () . #2=((:minimised :c)
+                                                                         (:minimised :d)))))))
+          (:c (share-h () :a (share-v () (:minimised :b) (tabbed () :c (:minimised :d)))))
+          (1 (share-h () :a (share-v () (:minimised :b) #1#)))
+          (2 (share-h () :a (share-v () (:minimised :b) (tabbed () . #2#))))
+          (0 #3=(share-h () :a (:minimised (share-v () (:minimised :b) #1#))))
+          (:a #3#))
+        for wm = (seated-wm '(((:base :a))) :tree *nested-minimised* :pads '(:b :c))
+        for cell = (presented-cell wm)
+        do (minimise-in wm :pad :b :c)
+           (mark-in-cell cell (called wm :c) :maximized :on)
+           (restore-item cell (if (keywordp item)
+                                  (called wm item)
+                                  (nth item (tree-containers (cell-tree cell)))))
+           (is (equal expected (proxy-form wm)) "~S" item)
+           (is (eq :on (getf (child-marks (tree-child (cell-tree cell) (called wm :c)))
+                             :maximized))
+               "~S: a zoom mark went" item)
+           (is (equal '(:b :c) (mapcar #'window-proxy
+                                       (cell-suppressed-windows (place-cell wm :pad))))
+               "~S: opened in the pad too" item)))
+
+(test restoring-a-float-opens-it-alone-and-shows-no-hidden-layer
+  (let* ((wm (seated-wm '(((:base :a))) :floats '(:f :g)))
+         (cell (presented-cell wm)))
+    (minimise-in wm :base :f :g)
+    (setf (tier-shown-p :floats wm) nil)
+    (restore-item cell (called wm :f))
+    (is (equal '(:g) (mapcar #'window-proxy (cell-suppressed-windows cell))))
+    (is-false (tier-shown-p :floats wm))))
+
+(test restoring-what-is-open-writes-nothing
+  (let* ((wm (seated-wm '(((:base :a))) :floats '(:f)))
+         (cell (presented-cell wm))
+         (stored (list (cell-tree cell) (cell-floating cell))))
+    (dolist (name '(:a :f)) (restore-item cell (called wm name)))
+    (is (every #'eq stored (list (cell-tree cell) (cell-floating cell))))))
+
 (test entering-a-context-raises-an-open-window
   (let* ((wm (seated-wm '(((:base :a :b :c)) ((:base :b :a :c)))))
          (home (current-context wm)))

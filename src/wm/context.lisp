@@ -724,6 +724,16 @@ open any more, and goes on from the next."
                                  (and (eq active cell)
                                       (departed-cell-p wm seat cell)))))))
 
+(defun restore-item (cell item)
+  "Open ITEM, a window or a container, in CELL: clear the minimised mark of its
+occurrence there and of each container above it. Other marks, its siblings' among
+them, are kept, no hidden layer is shown and no focus moves. The one operation
+every caller that restores goes through."
+  ;; From the outside in: a write rebuilds the containers above its item only, so
+  ;; those still to come are the cell's own.
+  (dolist (each (reverse (or (lineage (cell-tree cell) item) (list item))))
+    (edit-marks cell each (lambda (marks) (with-mark marks :minimised nil)))))
+
 ;;; Memberships: joining and leaving a context
 
 (defun check-attachable (wm window)
