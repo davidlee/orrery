@@ -100,15 +100,16 @@ signals."
           (error condition)))))
 
 (defun read-restart-file (path session unreadable)
-  "Read the regular file at PATH: its header, then, when the header is of this
-format and SESSION, its body. Answer the saved state, or NIL after one report;
-UNREADABLE, a function of the reason, answers for a bad header or body."
+  "Read the regular file at PATH: its header, then, when the header is of a format
+read here (RESTART-FORMAT-READABLE-P) and of SESSION, its body. Answer the saved
+state, or NIL after one report; UNREADABLE, a function of the reason, answers for a bad
+header or body."
   (with-open-file (stream path :direction :input :external-format :utf-8)
     (multiple-value-bind (format stored-session problem)
         (reading-silently (lambda () (read-restart-header stream)))
       (cond
         (problem (funcall unreadable problem))
-        ((/= format +restart-state-format+)
+        ((not (restart-format-readable-p format))
          (report-restart-state "~A has format ~D, not ~D; starting fresh"
                                path format +restart-state-format+)
          nil)

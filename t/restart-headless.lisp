@@ -131,11 +131,11 @@ KEYBOARD-PLACE."
                (keyboard-place (current-seat) wm))))
 
 (defun arrange-windows ()
-  "Make an arrangement every part of the restart state shows: three windows in
+  "Make an arrangement every part of the restart state shows: five windows in
 the context \"mail\", the second moved to \"code\", the root's rule and a param
-set to non-default values, the newest window floating, and the oldest focused.
-Leaves \"mail\" current."
-  (spawn-windows 3)
+set to non-default values, the third window floating, the last two floating as one
+container, and the oldest focused. Leaves \"mail\" current."
+  (spawn-windows 5)
   (in-wm
     (let* ((mail (current-context))
            (windows (tree-windows (cell-tree (context-cell mail)))))
@@ -148,6 +148,10 @@ Leaves \"mail\" current."
       (edit-tree (presented-cell)
                  (lambda (tree) (tree-set-param tree :root :ratio 2/3)))
       (focus-window (third windows))
+      (toggle-floating)
+      (focus-window (fifth windows))
+      (group-up)
+      (select-parent)
       (toggle-floating)
       (focus-window (first windows)))))
 
@@ -174,6 +178,10 @@ Leaves \"mail\" current."
                 (release-restore-hold wm)
                 (is-eventually (not (wm-held-p wm)) "the hold was never released")
                 (arrange-windows)
+                (is (equal '(1 2) (in-wm (mapcar (lambda (entry)
+                                                   (length (item-windows (child-item entry))))
+                                                 (cell-floating (presented-cell)))))
+                    "fixture: a window and a container of two do not float")
                 (multiple-value-bind (base-file base-window) (spawn-recording-window)
                   (multiple-value-bind (file pad-window) (spawn-recording-window)
                     (setf pad-file file)

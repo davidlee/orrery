@@ -97,18 +97,19 @@ when every one did. Below protocol 4 this is the restore's one report."
   "The new context SAVED-CONTEXT describes: a new cell of WM's minter holding
 its saved tree and floating list, and its saved id, role, ordinal (none outside
 the sequence), name, policy, visited-p and floats-shown-p. The tree is normalised
-only when its rebuild dropped a window or a rule fell back, and each of the
-rebuild's notes is reported."
+only when its rebuild dropped a window or a rule fell back; the floats are settled, as
+every edit of them does (EDIT-FLOATING). Each of the rebuild's notes is reported."
   (multiple-value-bind (tree notes changed-p)
       (tree-from-saved (saved-context-tree saved-context)
                        #'resolve-rule resolve-window)
-    (dolist (note notes)
-      (say-guarded "restart state: ~A" note))
     (let ((cell (make-cell :minter (wm-minter wm)
-                           :tree (if changed-p (normalise tree) tree)
-                           :floating (floating-from-saved
-                                      (saved-context-floating saved-context)
-                                      resolve-window))))
+                           :tree (if changed-p (normalise tree) tree))))
+      (multiple-value-bind (floating floating-notes)
+          (floating-from-saved (saved-context-floating saved-context)
+                               #'resolve-rule resolve-window)
+        (edit-floating cell (constantly floating))
+        (dolist (note (append notes floating-notes))
+          (say-guarded "restart state: ~A" note)))
       (let* ((role (saved-context-role saved-context))
              (context (make-context (saved-context-id saved-context)
                                     ;; an overlay has no place in the sequence

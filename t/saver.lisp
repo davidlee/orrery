@@ -761,15 +761,15 @@ not marked, and is replaced by the first save with no .bad."
             "the first save left something beside the file")))))
 
 (test a-file-of-another-format-is-refused-with-both-numbers-and-replaced
-  (check-foreign-file-is-replaced (header-for :format 9)
-                                  "9" (princ-to-string +restart-state-format+)))
+  (check-foreign-file-is-replaced (header-for :format 99)
+                                  "99" (princ-to-string +restart-state-format+)))
 
 (test a-file-of-another-session-is-refused-and-replaced
   (check-foreign-file-is-replaced (header-for :session '(1 2 3 4)) "session"))
 
 (test the-format-is-checked-before-the-session
-  (check-foreign-file-is-replaced (header-for :format 9 :session '(1 2 3 4))
-                                  "9" (princ-to-string +restart-state-format+)))
+  (check-foreign-file-is-replaced (header-for :format 99 :session '(1 2 3 4))
+                                  "99" (princ-to-string +restart-state-format+)))
 
 (test a-format-2-file-is-reported-and-starts-fresh
   ;; the header is checked first, so the reported line names both numbers; the
@@ -782,6 +782,14 @@ not marked, and is replaced by the first save with no .bad."
   ;; malformed body the helper writes is never decoded (DEC-262)
   (check-foreign-file-is-replaced (header-for :format 7)
                                   "7" (princ-to-string +restart-state-format+)))
+
+(test a-format-8-file-is-read
+  (with-state-path (path)
+    (let ((body (body-literal)))
+      (put-text path (restart-file-text body (header-for :format 8)))
+      (multiple-value-bind (saved lines) (read-result path (constantly nil))
+        (is (equal body (and saved (saved-state-form saved))))
+        (is (null lines))))))
 
 (test an-unreadable-file-is-set-aside-at-the-first-save
   (with-state-path (path)

@@ -264,7 +264,7 @@ caller-owned memory, shared memory, and statx."))
    #:+max-attribute-key-length+ #:+max-attribute-value-length+
    #:+max-attribute-array-length+ #:+max-attribute-keys+ #:+max-attribute-bytes+
    ;; restart state
-   #:+restart-state-format+ #:+restart-state-max-bytes+
+   #:+restart-state-format+ #:restart-format-readable-p #:+restart-state-max-bytes+
    #:+restart-state-max-depth+ #:restart-state-fits-p
    ;; the box check a window claim makes of a box from user config
    #:box-problem

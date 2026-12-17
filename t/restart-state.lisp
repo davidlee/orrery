@@ -775,6 +775,23 @@ decode fails the calling test."
     ("an identifier twice in the floating list"
      (with-floating-entries (floating-literal "deadbeef0001")
                             (floating-literal "deadbeef0001" :weight 2)))
+    ("an identifier in the tree and inside a floating container"
+     (with-floating-entries (floating-literal (saved-tree-literal :id "h5t2v6c"))))
+    ("an identifier in two floats, one a container"
+     (with-floating-entries (floating-literal "deadbeef0001")
+                            (floating-literal (saved-tree-literal
+                                               :id "h5t2v6c"
+                                               :children (list (saved-child-literal
+                                                                "deadbeef0001"))))))
+    ("an identifier inside a floating container with no facts"
+     (with-floating-entries (floating-literal (saved-tree-literal
+                                               :id "h5t2v6c"
+                                               :children (list (saved-child-literal
+                                                                "ffffffffffff"))))))
+    ("a floating container that is malformed"
+     (with-floating-entries (floating-literal '(:container "h5t2v6c"))))
+    ("a floating container with the id of one in the tree"
+     (with-floating-entries (floating-literal (empty-tree-literal "p7w4n8d"))))
     ("a nested tree identifier with no facts"
      (in-context :tree (saved-tree-literal
                         :children (list (saved-child-literal
@@ -1115,19 +1132,21 @@ text names ran, even with *READ-EVAL* true outside the codec."
 
 (test a-floating-entry-with-no-window-is-dropped-and-the-rest-stands
   (let ((resolve-window (window-resolver '(("f" . f) ("g" . g)))))
-    (multiple-value-bind (children changed-p)
+    (multiple-value-bind (children notes changed-p)
         (floating-from-saved (list (floating-literal "f")
                                    (floating-literal "unknown" :weight 2)
                                    (floating-literal "g" :weight 3/2 :marks '(:maximized :on)
                                                          :box '(0 0 1 1)))
-                             resolve-window)
+                             #'resolve-saved-rule resolve-window)
       (is (equal `((f 1 () ,*float-box*) (g 3/2 (:maximized :on) (0 0 1 1)))
                  (loop for child in children
                        collect (list (child-item child) (child-weight child)
                                      (child-marks child) (rect-form (child-box child))))))
+      (is (null notes))
       (is-true changed-p))
-    (multiple-value-bind (children changed-p)
-        (floating-from-saved (list (floating-literal "f")) resolve-window)
+    (multiple-value-bind (children notes changed-p)
+        (floating-from-saved (list (floating-literal "f")) #'resolve-saved-rule resolve-window)
+      (declare (ignore notes))
       (is (equal '(f) (mapcar #'child-item children)))
       (is-false changed-p "nothing was dropped"))))
 
@@ -1636,13 +1655,15 @@ back as data, as the codec reads it, not scanned for its print."
                  (is (null pad) "~A came back as the current pad" description)
                  (is (and note (search id note)) "~A: the note is ~S" description note))))))
 
-(test the-restart-state-format-is-eight
-  ;; a format 7 file is reported and discarded, so the first start after the
-  ;; change begins fresh: no migration code reads it
-  (is (= 8 +restart-state-format+))
+(test the-restart-state-format-is-nine
+  (is (= 9 +restart-state-format+))
   (with-input-from-string (stream (encode-snapshot (snapshot-of)))
-    (is (= 8 (nth-value 0 (read-restart-header stream)))
-        "the header the encoder writes is not format 8")))
+    (is (= 9 (nth-value 0 (read-restart-header stream)))
+        "the header the encoder writes is not format 9")))
+
+(test the-formats-read-are-eight-and-nine
+  ;; a body of format 8 is one of format 9 that floats no container
+  (is (equal '(8 9) (remove-if-not #'restart-format-readable-p (alexandria:iota 12)))))
 
 (test a-mark-round-trips-on-a-window-a-float-and-a-container
   (let* ((snapshot (snapshot-of
@@ -1658,11 +1679,46 @@ back as data, as the codec reads it, not scanned for its print."
                  (mapcar (lambda (entry) (cons (child-item entry) (child-marks entry)))
                          floating))))))
 
-(test the-windows-of-a-floating-container-are-saved-as-floats-in-its-box
-  (let ((saved (round-trip (snapshot-of
-                            :contexts '((:tree (share-h () a)
-                                         :floating (((share-h () b (tabbed () c d))))))))))
-    (is (equal (saved-state-form (round-trip (snapshot-of
-                                              :contexts '((:tree (share-h () a)
-                                                           :floating (b c d))))))
-               (saved-state-form saved)))))
+;;; A float that holds a container
+
+(test a-floating-container-round-trips-whole
+  (let* ((snapshot (snapshot-of
+                    :contexts '((:tree (share-h () a)
+                                 :floating (f ((master-stack (:ratio 3/5) (b 2) (:minimised c)
+                                                             (tabbed () d e))
+                                               1 (:minimised :on) (1/8 1/4 1/2 1/3)))))))
+         (live (live-context-floating (first (snapshot-contexts snapshot)))))
+    (multiple-value-bind (saved notes) (round-trip snapshot)
+      (is (null notes))
+      (multiple-value-bind (tree floating changed-p)
+          (rebuild-context (first (saved-state-contexts saved)) (snapshot-window-alist snapshot))
+        (declare (ignore tree))
+        (is-false changed-p)
+        (is (equal (mapcar #'detailed-child-form live) (mapcar #'detailed-child-form floating)))
+        (is (every #'equalp (mapcar #'child-box live) (mapcar #'child-box floating))))
+      (is (subsetp (mapcar #'container-id (tree-containers (child-item (second live))))
+                   (saved-state-ids saved) :test #'equal)
+          "a new id could be one of the float's"))))
+
+(test what-a-floating-container-cannot-save-is-noted-as-in-the-tiles
+  (let ((form '(share-h (:ratio a) b c)))
+    (flet ((notes (context)
+             (nth-value 1 (round-trip (snapshot-of :contexts (list context))))))
+      (is (= 1 (length (notes (list :floating (list (list form)))))))
+      (is (equal (notes (list :tree form)) (notes (list :floating (list (list form)))))))))
+
+(test a-floating-container-keeps-what-comes-back-of-it
+  (flet ((rebuilt (item)
+           (multiple-value-bind (floating notes changed-p)
+               (floating-from-saved (list (floating-literal item)) #'resolve-saved-rule
+                                    (window-resolver '(("a" . a) ("b" . b))))
+             (is-true changed-p)
+             (list (floating-list-form floating) (length notes)))))
+    (is (equal '((((master-stack () a b))) 0)
+               (rebuilt (saved-tree-form (saved-child-literal "a") (saved-child-literal :gone)
+                                         (saved-child-literal "b") (saved-child-literal "z")))))
+    (let ((*rules* '(share-v)))
+      (is (equal '((((share-v () a b))) 1)
+                 (rebuilt (saved-tree-literal :rule '("ORRERY.MODEL" "NO-SUCH-RULE")
+                                              :children (list (saved-child-literal "a")
+                                                              (saved-child-literal "b")))))))))

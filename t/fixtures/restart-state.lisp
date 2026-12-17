@@ -26,10 +26,10 @@ An override of a key DEFAULTS lacks is an error: a typo must not pass silently."
 container: by default at weight 1 without marks or width."
   (list weight marks width item))
 
-(defun floating-literal (identifier &key (weight 1) marks (box *float-box*))
-  "The saved form of a floating entry of the window IDENTIFIER: by default at weight
-1 without marks, in *FLOAT-BOX*."
-  (list weight marks box identifier))
+(defun floating-literal (item &key (weight 1) marks (box *float-box*))
+  "The saved form of a floating entry holding ITEM, an identifier or a saved container:
+by default at weight 1 without marks, in *FLOAT-BOX*."
+  (list weight marks box item))
 
 (defun context-literal (&rest overrides)
   "A valid context of the file's body: one master-stack container holding one
@@ -333,10 +333,11 @@ either rebuild dropped or replaced something."
     (multiple-value-bind (tree notes tree-changed-p)
         (tree-from-saved (saved-context-tree saved-context)
                          #'resolve-saved-rule resolve-window)
-      (multiple-value-bind (floating floating-changed-p)
+      (multiple-value-bind (floating floating-notes floating-changed-p)
           (floating-from-saved (saved-context-floating saved-context)
-                               resolve-window)
-        (values tree floating (or tree-changed-p floating-changed-p) notes)))))
+                               #'resolve-saved-rule resolve-window)
+        (values tree floating (or tree-changed-p floating-changed-p)
+                (append notes floating-notes))))))
 
 (defun detailed-child-form (child)
   "CHILD as (weight marks width item-form), also for a restored floating child,

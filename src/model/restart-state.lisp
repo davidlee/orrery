@@ -8,9 +8,14 @@
 
 ;;; Bounds and the format number
 
-(defconstant +restart-state-format+ 8
-  "The format number a restart-state header carries: 8 since a floating entry has
-its own box. Every change to the saved shapes bumps it.")
+(defconstant +restart-state-format+ 9
+  "The format number a restart-state header carries: 9 since a floating entry may hold
+a container. Every change to the saved shapes bumps it.")
+
+(defun restart-format-readable-p (format)
+  "True when the decoder reads a body of FORMAT: the one the encoder writes, or 8, whose
+every body is one of format 9 that floats no container."
+  (<= 8 format +restart-state-format+))
 
 (defconstant +restart-state-max-bytes+ (* 16 1024 1024)
   "The most bytes of text a restart-state file may hold: 16 MiB.")
@@ -263,15 +268,18 @@ saved container at DEPTH; nil when it is. Container ids go into IDS."
          (saved-tree-problem item ids depth))
         (t "a tree item is neither a window, :gone nor a container")))
 
-(defun saved-child (weight marks width item)
-  "The saved form of a tree child: (weight marks width item), WIDTH nil when the
-child has none of its own."
-  (list weight marks width item))
+(defun saved-child (weight marks place item)
+  "The saved form of a child: (weight marks place item). PLACE is the width of a tree
+child, nil when it has none of its own, and the box of a floating entry."
+  (list weight marks place item))
 
 (defun saved-child-fields (child)
-  "The fields of CHILD, a well-formed saved tree child: (values weight marks width
-item)."
+  "The fields of CHILD, a well-formed saved child: (values weight marks place item)."
   (values-list child))
+
+(defun saved-child-item (child)
+  "The saved item of CHILD, a well-formed saved child."
+  (nth-value 3 (saved-child-fields child)))
 
 (defun parts-problem (form count what)
   "A problem string when FORM is not a proper list of COUNT parts; nil when it
@@ -322,32 +330,37 @@ as one, with every id registered in IDS; nil when it is."
                (params-problem (fourth tree))
                (children-problem (fifth tree) ids (1+ depth))))))
 
-(defun floating-entry-problem (entry)
-  "A problem string when ENTRY is not (weight marks box identifier); nil when it
-is."
+(defun floating-entry-problem (entry ids)
+  "A problem string when ENTRY is not (weight marks box item), its item a window
+identifier or a saved container, a tree of its own; nil when it is. Container ids go
+into IDS."
   (or (parts-problem entry 4 "floating entry")
-      (destructuring-bind (weight marks box identifier) entry
+      (multiple-value-bind (weight marks box item) (saved-child-fields entry)
         (cond ((weight-and-marks-problem weight marks "floating entry"))
               ((null box) "a floating entry has no box")
               ((box-problem box))
-              ((not (stringp identifier)) "a floating entry names no identifier")))))
+              ((eq item :gone) "a floating entry holds nothing")
+              ((item-problem item ids 1))))))
 
-(defun floating-problem (floating)
-  "A problem string when FLOATING is not a list of (weight marks box identifier);
-nil when it is."
+(defun floating-problem (floating ids)
+  "A problem string when FLOATING is not a list of well-formed floating entries; nil
+when it is. Container ids go into IDS."
   (cond ((not (alexandria:proper-list-p floating))
          "the floating list is not a list")
         (t (loop for entry in floating
-                 for problem = (floating-entry-problem entry)
+                 for problem = (floating-entry-problem entry ids)
                  when problem return problem))))
 
-(defun tree-identifiers (tree)
-  "The identifier strings a saved TREE holds, in depth-first order."
-  (loop for child in (fifth tree)
-        for item = (nth-value 3 (saved-child-fields child))
-        append (cond ((stringp item) (list item))
-                     ((eq item :gone) '())
-                     (t (tree-identifiers item)))))
+(defun saved-container-children (item)
+  "The saved children of ITEM, a saved item; nil when it is no container."
+  (and (consp item) (fifth item)))
+
+(defun item-identifiers (item)
+  "The identifier strings ITEM, a saved item, holds, in depth-first order."
+  (if (stringp item)
+      (list item)
+      (loop for child in (saved-container-children item)
+            append (item-identifiers (saved-child-item child)))))
 
 (defun membership-problem (tree floating facts)
   "A problem string when TREE or FLOATING, both well formed, breaks membership:
@@ -367,8 +380,10 @@ identifier to its window-facts."
                (loop for identifier in identifiers
                      for problem = (hold identifier what)
                      when problem return problem)))
-      (or (hold-all (tree-identifiers tree) "tree")
-          (hold-all (mapcar #'fourth floating) "floating list")))))
+      (or (hold-all (item-identifiers tree) "tree")
+          (hold-all (loop for entry in floating
+                          append (item-identifiers (saved-child-item entry)))
+                    "floating list")))))
 
 (defun register-id (id ids what)
   "ID registered in IDS, the ids the file has used; a problem string when ID is
@@ -495,7 +510,7 @@ A context without a :ROLE, the only field it may leave out, is a :SEQUENCE one."
                        "a pad is saved with its floats hidden")
                       (t (or (register-id id ids "context")
                              (saved-tree-problem tree ids 1)
-                             (floating-problem floating)
+                             (floating-problem floating ids)
                              (membership-problem tree floating facts)))))
           (if problem
               (values nil problem)
@@ -678,22 +693,22 @@ nothing is repaired."
         (values nil problem)
         (decode-body-form form))))
 
-(defun saved-tree-ids (tree)
-  "The ids of a saved TREE's containers, depth first."
-  (cons (second tree)
-        (loop for child in (fifth tree)
-              for item = (nth-value 3 (saved-child-fields child))
-              when (and (consp item) (eq (first item) :container))
-                append (saved-tree-ids item))))
+(defun item-container-ids (item)
+  "The ids of the containers in ITEM, a saved item, its own first, depth first."
+  (and (consp item)
+       (cons (second item)
+             (loop for child in (saved-container-children item)
+                   append (item-container-ids (saved-child-item child))))))
 
 (defun saved-state-ids (saved-state)
   "Every orrery id SAVED-STATE holds: its contexts', containers' and windows',
 in no particular order. Seeds the minter."
   (append
    (mapcar #'saved-context-id (saved-state-contexts saved-state))
-   (mapcan (lambda (context)
-             (saved-tree-ids (saved-context-tree context)))
-           (saved-state-contexts saved-state))
+   (loop for context in (saved-state-contexts saved-state)
+         append (item-container-ids (saved-context-tree context))
+         append (loop for entry in (saved-context-floating context)
+                      append (item-container-ids (saved-child-item entry))))
    (mapcar #'window-facts-id (saved-state-windows saved-state))))
 
 (defun restored-minter (saved-state &key (generate (random-id-generator)))
@@ -801,26 +816,24 @@ the rest of the entry is kept."
                        notes)))
     (values kept (nreverse notes))))
 
-(defun encode-tree-item (child facts)
-  "CHILD, a tree child, as the saved (weight marks width item): (values form
-notes). An item without facts is written as :gone."
-  (let ((item (child-item child)))
-    (multiple-value-bind (form notes)
-        (if (container-p item)
-            (encode-tree item facts)
-            (values (or (window-identifier item facts) :gone) nil))
-      (values (saved-child (child-weight child) (child-marks child)
-                           (child-width child) form)
-              notes))))
+(defun encode-saved-item (item facts)
+  "ITEM, a window or a container, as a saved item: (values form notes). A window without
+facts is written as :gone."
+  (if (container-p item)
+      (encode-tree item facts)
+      (values (or (window-identifier item facts) :gone) '())))
 
-(defun encode-tree-children (children facts)
-  "CHILDREN, a container's children, as saved forms: (values forms notes)."
+(defun encode-children (children facts place)
+  "CHILDREN, a list of child, as saved children: (values forms notes). PLACE is a
+function of a child answering its saved place (see SAVED-CHILD)."
   (let ((forms '())
         (notes '()))
     (dolist (child children)
-      (multiple-value-bind (form child-notes) (encode-tree-item child facts)
-        (push form forms)
-        (setf notes (nconc notes child-notes))))
+      (multiple-value-bind (item item-notes) (encode-saved-item (child-item child) facts)
+        (push (saved-child (child-weight child) (child-marks child)
+                           (funcall place child) item)
+              forms)
+        (setf notes (nconc notes item-notes))))
     (values (nreverse forms) notes)))
 
 (defun encode-tree (tree facts)
@@ -829,7 +842,7 @@ notes). An item without facts is written as :gone."
     (multiple-value-bind (params param-notes)
         (encode-params (container-params tree))
       (multiple-value-bind (children child-notes)
-          (encode-tree-children (container-children tree) facts)
+          (encode-children (container-children tree) facts #'child-width)
         (values (list :container (container-id tree) rule params children)
                 (if rule-note
                     (cons rule-note (nconc param-notes child-notes))
@@ -840,15 +853,11 @@ notes). An item without facts is written as :gone."
   (and box (list (rect-x box) (rect-y box) (rect-width box) (rect-height box))))
 
 (defun encode-floating (floating facts)
-  "FLOATING, a list of child, as saved entries, leaving out windows with no facts.
-The format holds no floating container yet (IMP-093), so each window of one is saved as
-a float of its own in the container's box: the group is lost, and no window is."
-  (loop for child in floating
-        append (loop for window in (item-windows (child-item child))
-                     for identifier = (window-identifier window facts)
-                     when identifier
-                       collect (list (child-weight child) (child-marks child)
-                                     (encode-box (child-box child)) identifier))))
+  "FLOATING, a list of child, as saved entries: (values forms notes), leaving out a
+window that has no facts and floats alone."
+  (multiple-value-bind (forms notes)
+      (encode-children floating facts (lambda (child) (encode-box (child-box child))))
+    (values (remove :gone forms :key #'saved-child-item) notes)))
 
 (defun encode-focus (focus facts)
   "FOCUS, ((context-id . window) ...), as ((context-id . identifier) ...),
@@ -871,17 +880,18 @@ leaving out entries whose window has no facts."
   "CONTEXT, a live-context, as the saved context form: (values form notes)."
   (multiple-value-bind (tree notes)
       (encode-tree (live-context-tree context) facts)
-    (values (list :id (live-context-id context)
-                  :role (live-context-role context)
-                  :ordinal (live-context-ordinal context)
-                  :name (live-context-name context)
-                  :policy (live-context-policy context)
-                  :visited (live-context-visited-p context)
-                  :floats-shown (live-context-floats-shown-p context)
-                  :tree tree
-                  :floating (encode-floating (live-context-floating context)
-                                             facts))
-            notes)))
+    (multiple-value-bind (floating floating-notes)
+        (encode-floating (live-context-floating context) facts)
+      (values (list :id (live-context-id context)
+                    :role (live-context-role context)
+                    :ordinal (live-context-ordinal context)
+                    :name (live-context-name context)
+                    :policy (live-context-policy context)
+                    :visited (live-context-visited-p context)
+                    :floats-shown (live-context-floats-shown-p context)
+                    :tree tree
+                    :floating floating)
+              (nconc notes floating-notes)))))
 
 (defun encode-restart-state (snapshot session stream)
   "Write the restart state of SNAPSHOT for SESSION to STREAM, under standard IO
@@ -943,23 +953,30 @@ default rule ~A"
                           container-id saved-rule (param-name default))
                   t)))))
 
-(defun child-from-saved (saved-child resolve-rule resolve-window)
-  "The child SAVED-CHILD, (weight marks width item), describes:
-\(values child notes changed-p). CHILD is nil when the item is a window that
-resolves to nothing, or :gone: a closed window is dropped, and dropping it
-reports a change but is not noted."
-  (multiple-value-bind (weight marks width item)
-      (saved-child-fields saved-child)
-    (cond ((eq item :gone)
-           (values nil nil t))
-          ((stringp item)
-           (let ((window (funcall resolve-window item)))
-             (if window
-                 (values (child window weight marks width) nil nil)
-                 (values nil nil t))))
-          (t (multiple-value-bind (container notes changed-p)
-                 (tree-from-saved item resolve-rule resolve-window)
-               (values (child container weight marks width) notes changed-p))))))
+(defun item-from-saved (item resolve-rule resolve-window)
+  "What ITEM, a saved item, describes: (values item notes changed-p). Nil for a window
+that resolves to nothing and for :gone: a closed window is dropped, which is a change
+but is not noted."
+  (if (consp item)
+      (tree-from-saved item resolve-rule resolve-window)
+      (let ((window (and (stringp item) (funcall resolve-window item))))
+        (values window '() (null window)))))
+
+(defun children-from-saved (saved-children make-child resolve-rule resolve-window)
+  "The children SAVED-CHILDREN describe, less those whose item is gone: (values children
+notes changed-p). MAKE-CHILD makes each, a function of (item weight marks place)."
+  (let ((children '())
+        (notes '())
+        (changed-p nil))
+    (dolist (saved-child saved-children)
+      (multiple-value-bind (weight marks place saved-item) (saved-child-fields saved-child)
+        (multiple-value-bind (item item-notes item-changed-p)
+            (item-from-saved saved-item resolve-rule resolve-window)
+          (when item
+            (push (funcall make-child item weight marks place) children))
+          (setf notes (nconc notes item-notes)
+                changed-p (or changed-p item-changed-p)))))
+    (values (nreverse children) notes changed-p)))
 
 (defun tree-from-saved (saved-tree resolve-rule resolve-window)
   "SAVED-TREE, a saved container form, rebuilt: (values container notes
@@ -974,35 +991,20 @@ when CHANGED-P."
   (destructuring-bind (id saved-rule params saved-children) (rest saved-tree)
     (multiple-value-bind (rule rule-note rule-changed-p)
         (rule-from-saved saved-rule id resolve-rule)
-      (let ((children '())
-            (notes (if rule-note (list rule-note) '()))
-            (changed-p rule-changed-p))
-        (dolist (saved-child saved-children)
-          (multiple-value-bind (child child-notes child-changed-p)
-              (child-from-saved saved-child resolve-rule resolve-window)
-            (when child
-              (push child children))
-            (setf notes (nconc notes child-notes)
-                  changed-p (or changed-p child-changed-p))))
-        (values (container rule :id id :params params
-                           :children (nreverse children))
-                notes
-                changed-p)))))
+      (multiple-value-bind (children notes children-changed-p)
+          (children-from-saved saved-children #'child resolve-rule resolve-window)
+        (values (container rule :id id :params params :children children)
+                (if rule-note (cons rule-note notes) notes)
+                (or rule-changed-p children-changed-p))))))
 
-(defun floating-from-saved (saved-entries resolve-window)
-  "The floating list SAVED-ENTRIES, ((weight marks box identifier) ...), describes:
-\(values children changed-p). Each entry whose identifier RESOLVE-WINDOW answers
-nothing for is dropped and sets CHANGED-P; the rest keep their weight, marks and
-box, in saved order."
-  (let ((children '())
-        (changed-p nil))
-    (dolist (entry saved-entries)
-      (destructuring-bind (weight marks box identifier) entry
-        (let ((window (funcall resolve-window identifier)))
-          (if window
-              (push (child window weight marks nil (box-from-saved box)) children)
-              (setf changed-p t)))))
-    (values (nreverse children) changed-p)))
+(defun floating-from-saved (saved-entries resolve-rule resolve-window)
+  "The floating list SAVED-ENTRIES, ((weight marks box item) ...), describes: (values
+children notes changed-p), as for the children of TREE-FROM-SAVED. An entry whose window
+is gone is dropped. A container is as its rebuild left it, for SETTLED-ENTRY to settle."
+  (children-from-saved saved-entries
+                       (lambda (item weight marks box)
+                         (child item weight marks nil (box-from-saved box)))
+                       resolve-rule resolve-window))
 
 ;;; Comparing snapshots: SAME-SAVED-STATE-P is what the saver checks, and
 ;;; SNAPSHOT-EQUAL adds the live facts the publish point also checks. Trees,

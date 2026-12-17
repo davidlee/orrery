@@ -3225,3 +3225,31 @@ d, focused c, then b, then a."
       (adopt-windows wm)
       (is (same-set-p (list b c d n) (cell-suppressed-windows (presented-cell wm))))
       (is (notany #'orrery.wm::window-minimize-requested-p (list* n matched))))))
+
+;;; A float that holds a container (SL-038)
+
+(defun floating-container-state ()
+  "A saved state of one context, cxa, that tiles a and floats b, c and d in a container."
+  (saved-state-named
+   (list (context-literal :id "cxa" :ordinal 1
+                          :tree (container-literal "ka2" '("a"))
+                          :floating (list (floating-literal
+                                           (container-literal "kb2" '("b" "c" "d"))))))
+   '("a" "b" "c" "d") :focus '(("cxa" . "c") ("cxa" . "a"))))
+
+(defun floats-restored (&rest names)
+  "The floats of the WM restored from FLOATING-CONTAINER-STATE when the windows NAMES came
+back, each window by its identifier; then the first float's id, NIL for a window's."
+  (multiple-value-bind (wm windows) (restored-wm (floating-container-state) names)
+    (let* ((floating (cell-floating (presented-cell wm)))
+           (item (and floating (child-item (first floating)))))
+      (is (every (lambda (entry) (equalp (apply #'rect *float-box*) (child-box entry))) floating))
+      (list (named-by-identifier windows (floating-list-form floating))
+            (and (container-p item) (container-id item))))))
+
+(test a-floating-container-comes-back-with-the-windows-that-do
+  (destructuring-bind (b c d) (mapcar #'identifier-named '("b" "c" "d"))
+    (is (equal `((((share-h () ,b ,c ,d))) "kb2") (floats-restored "a" "b" "c" "d")))
+    (is (equal `((((share-h () ,b ,d))) "kb2") (floats-restored "a" "b" "d")))
+    (is (equal `(((,c)) nil) (floats-restored "a" "c")) "one window is a plain float")
+    (is (equal '(() nil) (floats-restored "a")))))
