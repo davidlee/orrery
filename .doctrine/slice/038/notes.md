@@ -15,3 +15,21 @@ take these commits.
 - `cell-holds-window-p` is now membership in `cell-windows`, which does not recurse.
 - `edit-holding-tree` is the one writer for an edited tree, named as the plan proposed.
 - The unit suite takes 9.7 s against a budget of 5 s, with and without this change.
+
+## Step 2: the tree commands act in it
+
+The first question of the run is answered: **selection works across the boundary**, and it
+needs no lineage that spans two trees. Every command below `call-with-selection` got the
+right tree from `cell-holding-tree`, with no case of its own.
+
+- `grow-*` and `shrink-*` ask no "is this an outer edge": they try the edge inside the
+  float, and where no container moves it they stretch the box. A whole float, plain or not,
+  has no container, so it is the same rule. One consequence: an inner edge that is at its
+  limit moves the box too.
+- `selection-in-tree` did change, against `design.md` § 1: a tabbed float with one container
+  in it, given a transparent rule, sheds its root, and the selected root is then the new one.
+- `group-*` in a float takes neighbours from that float only, so another float that lies
+  nearer does not stop it.
+- One window of a floating container moved to another context arrives as a tile. Nothing
+  rules on it; a container or a run is refused, as agreed.
+- `unwrap` gives the children weight 1 at a root, as in the tiles.

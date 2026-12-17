@@ -14,7 +14,9 @@ An entry's item is the tree.
 | in a floating container | the entry's container |
 | a plain float | the entry's window: a tree of one item |
 
-`call-with-selection` supplies it, and no function in `src/model/selection.lisp` changes.
+`call-with-selection` supplies it. In `src/model/selection.lisp` only `selection-in-tree`
+changes (corrected 2026-12-18): a float may shed its root when it settles, which the cell's
+tree never does, and a selected root then stands for the new one.
 
 **Probed.** With a floating container as the tree and its root selected, the selected
 unit is the root. `select-parent` stops there and `select-child` returns to the window.
@@ -26,8 +28,8 @@ So *the whole float is selected* is one test: the selected unit is the tree, and
 is an entry's item. Two commands ask it:
 
 - `move-*`: whole float selected, move the box; otherwise edit the tree.
-- `grow-*`, `shrink-*`: the same, and also move the box's edge when a selected window's
-  edge is the container's outer edge.
+- `grow-*`, `shrink-*`: need no test (corrected 2026-12-18). They move the edge inside the
+  float, and the box's when no container in it moves that edge, as for a whole float.
 
 **The eight `float-focused-p` guards stay as they are** (corrected 2026-12-17; the first
 sketch dropped them, as the RFC expects). The test asks whether the focused window *is* an
