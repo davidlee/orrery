@@ -123,7 +123,8 @@ caller-owned memory, shared memory, and statx."))
    #:border-box #:plan-layer #:plan-box
    ;; the plan
    #:plan #:make-plan #:plan-windows #:plan-containers #:plan-style
-   #:plan-tree #:plan-floating #:plan-area #:plan-history #:plan-camera
+   #:plan-tree #:plan-floating #:plan-area #:plan-history #:plan-stacking
+   #:plan-camera
    #:plan-bars #:bar-kind #:bar-subject #:bar-bounds #:bar-reserve #:bar-active-p
    #:bar-request-kind #:bar-request-height #:bar-request-orientation
    #:plan-current-p #:origin-camera #:camera-rect #:camera-following #:camera-within #:camera-x

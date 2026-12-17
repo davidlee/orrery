@@ -51,11 +51,11 @@ tiles its plan gave: its outlines and its drop may act only on what the user saw
 
 (defun cell-plan-current-p (wm cell)
   "True when CELL's stored plan was evaluated and shown from CELL as it is now:
-its tree, floating list, area, focus history, style and camera, the inputs
-PLAN-INPUTS answers for CELL."
-  (multiple-value-bind (area history style camera) (plan-inputs wm cell)
+its tree, floating list, area, focus history, style, camera and stacking, the
+inputs PLAN-INPUTS answers for CELL."
+  (multiple-value-bind (area history style camera stacking) (plan-inputs wm cell)
     (plan-current-p (cell-plan cell) (cell-tree cell) (floating-input cell)
-                    area history style camera)))
+                    area history style camera stacking)))
 
 (defun display-as-rendered-p (wm)
   "True when the layers shown are those the last render drew: WM-RENDERED-LAYERS

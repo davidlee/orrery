@@ -3,7 +3,7 @@
 ;;;; The evaluator, the plan and the operations. See design § Evaluator and
 ;;;; plan.
 ;;;;
-;;;; A plan has ten parts: its window entries, an alist
+;;;; A plan has eleven parts: its window entries, an alist
 ;;;; ((window . placement) ...) in tree order for the tiles, then the floats
 ;;;; bottom to top, each placement's rect its tile rounded to integers, then
 ;;;; inset by the gap share and reserved rings; its
@@ -14,9 +14,9 @@
 ;;;; each a bar record; the tree it was evaluated from; the floating
 ;;;; input, ((child . box) ...), it was shown with; the style it was evaluated
 ;;;; with; the area it was evaluated in; the focus history that picked each
-;;;; container's active child; the zoom it shows, nil in a rule plan; and the
-;;;; camera its tiles and container entries are moved by, nil until
-;;;; SHOW-CAMERA records one.
+;;;; container's active child; the stacking, the windows its floats were stacked
+;;;; by; the zoom it shows, nil in a rule plan; and the camera its tiles and
+;;;; container entries are moved by, nil until SHOW-CAMERA records one.
 ;;;;
 ;;;; Operations are what an applier sends to put a plan on screen: pure data,
 ;;;; each a proper list headed by its kind.
@@ -39,7 +39,9 @@ shared bar and its children's bars, in child order, before the bars inside
 those children (see BAR). TREE: the tree EVALUATE was given. FLOATING: ((child .
 box) ...), the floating input the plan was shown with. STYLE: the style the
 plan was evaluated with. AREA: the rect it was evaluated in. HISTORY: the
-focus history that picked each container's active child. ZOOMS: an alist
+focus history that picked each container's active child. STACKING: the windows
+its floats are stacked by, most recent first, minimised ones included, which
+HISTORY may leave out; nil in a rule plan from EVALUATE. ZOOMS: an alist
 ((window . zoom) ...) of the zooms the plan shows, at most one per layer, the
 tiles' first, or nil when it shows none; a rule plan from EVALUATE always has
 nil, a shown plan names each window that shows a zoom. CAMERA: the camera its
@@ -57,6 +59,7 @@ or a shown plan loses it."
   (style nil :read-only t)
   (area nil :read-only t)
   (history nil :read-only t)
+  (stacking '() :read-only t)
   (zooms '() :read-only t)
   (camera nil :read-only t))
 
@@ -73,6 +76,7 @@ The one place, with PLAN, that names the plan's slots for a copy."
                        :style (plan-style plan)
                        :area (plan-area plan)
                        :history (plan-history plan)
+                       :stacking (plan-stacking plan)
                        :zooms (plan-zooms plan)
                        :camera (plan-camera plan)))))
 
@@ -1114,19 +1118,19 @@ STYLE, and takes the place of the top inner border."
                   0 0 0)
       tile))
 
-(defun show-floating (plan floating)
+(defun show-floating (plan floating stacking)
   "PLAN with one window entry per floating entry of FLOATING, ((child . box)
-...) appended after the tiles, bottom to top in FLOATING-ORDER, and FLOATING
-recorded. Each float is placed by FLOATING-TILE in PLAN's area with PLAN's
-style, always visible. Under the style's :title-bars each wears a title above
-that tile's box, published after PLAN's bars: the title moves no float, so it can
-lie off the screen. Signals unsendable-float when a float's tile, title included,
-cannot be sent. An empty FLOATING changes no entry."
+...) appended after the tiles, bottom to top in the FLOATING-ORDER of STACKING,
+windows most recent first, and both recorded. Each float is placed by
+FLOATING-TILE in PLAN's area with PLAN's style, always visible. Under the
+style's :title-bars each wears a title above that tile's box, published after
+PLAN's bars: the title moves no float, so it can lie off the screen. Signals
+unsendable-float when a float's tile, title included, cannot be sent. An empty
+FLOATING changes no entry."
   (let ((style (plan-style plan))
-        (history (plan-history plan))
         (windows '())
         (bars '()))
-    (loop for (child . box) in (floating-order floating (history-positions history))
+    (loop for (child . box) in (floating-order floating (history-positions stacking))
           for window = (child-item child)
           for bare = (floating-tile box (plan-area plan) style)
           for title = (ordinary-title-request window (placement bare) t nil style)
@@ -1134,7 +1138,7 @@ cannot be sent. An empty FLOATING changes no entry."
           do (unless (sendable-rect-p tile)
                (error 'unsendable-float :window window))
              (multiple-value-bind (entries containers titles)
-                 (item-entries window tile t history style :request title
+                 (item-entries window tile t '() style :request title
                                :suppressed (and (minimised-p child)
                                                 (list window)))
                (declare (ignore containers))
@@ -1144,7 +1148,8 @@ cannot be sent. An empty FLOATING changes no entry."
              (append entries (apply #'append (reverse added)))))
       (plan-with plan :windows (after (plan-windows plan) windows)
                  :bars (after (plan-bars plan) bars)
-                 :floating floating))))
+                 :floating floating
+                 :stacking stacking))))
 
 (defun plan-placement (plan window)
   "The placement of WINDOW in PLAN, or nil."
@@ -1174,16 +1179,18 @@ the same child (EQ) at each position, each with an EQUALP box."
                      (equalp (cdr entry) (cdr other))))
               a b)))
 
-(defun plan-current-p (plan tree floating area history style camera)
+(defun plan-current-p (plan tree floating area history style camera stacking)
   "True when PLAN was evaluated from TREE in AREA with HISTORY and STYLE, and
-shown with the floating input FLOATING from the camera CAMERA: PLAN-TREE is EQ
-TREE, PLAN-STYLE is EQ STYLE, PLAN-AREA and PLAN-HISTORY are EQUAL to AREA and
-HISTORY (EQUALP for the area), PLAN-FLOATING holds the same children (EQ) with
-the same boxes (EQUALP) as FLOATING, and PLAN-CAMERA is EQUALP CAMERA."
+shown from the camera CAMERA with the floating input FLOATING stacked by
+STACKING: PLAN-TREE is EQ TREE, PLAN-STYLE is EQ STYLE, PLAN-AREA is EQUALP
+AREA, PLAN-HISTORY and PLAN-STACKING are EQUAL to HISTORY and STACKING,
+PLAN-FLOATING holds the same children (EQ) with the same boxes (EQUALP) as
+FLOATING, and PLAN-CAMERA is EQUALP CAMERA."
   (and (eq (plan-tree plan) tree)
        (eq (plan-style plan) style)
        (equalp (plan-area plan) area)
        (equal (plan-history plan) history)
+       (equal (plan-stacking plan) stacking)
        (same-floating-p (plan-floating plan) floating)
        (equalp (plan-camera plan) camera)))
 

@@ -805,7 +805,7 @@ MAKE-TEST-WM."
   (let ((wm (make-test-wm :tree *outline-form* :seats seats :focus '(c)
                           :contexts contexts)))
     (replan (presented-cell wm) (rect 0 0 400 300) '(c) (outline-style)
-            (origin-camera))
+            (origin-camera) '(c))
     (when stale
       (edit-tree (presented-cell wm) (lambda (old) (tree-set-rule old :root 'share-v))))
     wm))

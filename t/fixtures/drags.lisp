@@ -4,15 +4,16 @@
 
 (defun grabbed-drag (kind tree window point
                      &key (area *wide-area*) history (style (make-style))
-                       (cell :cell) (edges nil edges-p) floating)
+                       (cell :cell) (edges nil edges-p) floating
+                       (stacking history))
   "A drag of KIND (:resize or :swap) on WINDOW, grabbed at POINT, (x . y), in the
 plan of TREE evaluated in AREA with HISTORY and STYLE, with the floats FLOATING
-as EVALUATED-PLAN takes them. TREE is a named tree keyword, a tree literal or a
+and their STACKING as EVALUATED-PLAN takes them. TREE is a named tree keyword, a tree literal or a
 tree. A resize takes the edges RESIZE-EDGES picks at POINT, unless EDGES gives
 them as (edge extent) specs."
   (let ((plan (evaluated-plan (if (keywordp tree) (named-form tree) tree)
                               :history history :area area :style style
-                              :floating floating)))
+                              :floating floating :stacking stacking)))
     (make-drag :kind kind :cell cell :window window :start point :plan plan
                :edges (cond (edges-p
                              (loop for (edge extent) in edges

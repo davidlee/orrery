@@ -26,14 +26,16 @@ so the last is the float drawn on top, the front float."
     (remove-if-not (lambda (window) (member window floats :test #'eq))
                    (mapcar #'car (plan-windows plan)))))
 
-(defun evaluated-plan (form &key history (area *tile*) (style (make-style)) floating)
+(defun evaluated-plan (form &key history (area *tile*) (style (make-style))
+                              floating (stacking history))
   "The plan EVALUATE builds in AREA, with STYLE, from FORM: a tree, or a tree
 literal that is stamped first, so its containers have ids. With FLOATING, specs
-as for BOXED-FLOATING-INPUT, the plan SHOW-FLOATING makes of it."
+as for BOXED-FLOATING-INPUT, the plan SHOW-FLOATING makes of it, the floats
+stacked by STACKING, by default the HISTORY."
   (let ((plan (evaluate (if (container-p form) form (stamped form))
                         area history style)))
     (if floating
-        (show-floating plan (boxed-floating-input floating))
+        (show-floating plan (boxed-floating-input floating) stacking)
         plan)))
 
 (defun window-form (plan window)

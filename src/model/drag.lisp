@@ -63,7 +63,8 @@ the display. A move's and a grow's premise is their float, whose box they rewrit
 on every step, so beyond that they read FLOATING alone. A resize's and a swap's
 is the plan they were evaluated with: TREE is EQ the tree they last wrote and
 holds their window; FLOATING, AREA and STYLE equal the plan's; and HISTORY names
-the tiles of TREE in the plan's order, whatever floats are among them. A swap
+the tiles of TREE in the plan's order, whatever floats are among them, nor does
+it matter how those are stacked. A swap
 needs CAMERA to equal the plan's too, since it hit-tests tiles where the user saw
 them; a resize ignores it, since its own step may scroll the camera."
   (and (not locked-p)
@@ -82,7 +83,8 @@ them; a resize ignores it, since its own step may scroll the camera."
                                  (plan-history plan) style
                                  (if (eq :swap (drag-kind drag))
                                      camera
-                                     (plan-camera plan)))
+                                     (plan-camera plan))
+                                 (plan-stacking plan))
                  (lineage tree (drag-window drag))))))))
 
 (defun drag-target (drag plan &optional above)

@@ -244,10 +244,11 @@ tile, and WINDOWS have left the tiles."
     (when (and hint (member (hint-target hint) windows))
       (setf (cell-%hint cell) nil))))
 
-(defun evaluate-cell (cell area history style camera)
+(defun evaluate-cell (cell area history style camera stacking)
   "The rule plan of CELL's tree and floating list in AREA with STYLE, where
-HISTORY is the focus history, most recent first, and CAMERA the camera it is
-shown from: the tiles, then the floats (see SHOW-CAMERA and SHOW-FLOATING).
+HISTORY is the focus history, most recent first, CAMERA the camera it is shown
+from and STACKING the windows the floats are stacked by: the tiles, then the
+floats (see SHOW-CAMERA and SHOW-FLOATING).
 The empty plan without an AREA, or after warning when evaluation fails. Stores
 nothing."
   (if area
@@ -255,7 +256,8 @@ nothing."
           (show-floating (show-camera (evaluate (cell-%tree cell) area history
                                                 style)
                                       camera)
-                         (floating-input cell))
+                         (floating-input cell)
+                         stacking)
         (error (condition)
           (warn "orrery: evaluating the layout failed: ~A" condition)
           (make-plan)))
@@ -269,10 +271,11 @@ fullscreen window covers. The constructor takes both and neither changes."
   (requested-p nil :read-only t)
   (output-rect nil :read-only t))
 
-(defun replan (cell area history style camera &key zoom (owned nil owned-p))
+(defun replan (cell area history style camera stacking
+               &key zoom (owned nil owned-p))
   "Store and return the rule plan of CELL's tree and floating list in AREA, as
-EVALUATE-CELL computes it from the focus history HISTORY and the camera CAMERA,
-shown with SHOW-ZOOM when :zoom, a ZOOM-INPUTS, is given (the zoom its active
+EVALUATE-CELL computes it from the focus history HISTORY, the camera CAMERA and
+the floats' STACKING, shown with SHOW-ZOOM when :zoom, a ZOOM-INPUTS, is given (the zoom its active
 window's marks and client requests resolve to); the rule plan otherwise. When
 :owned is given, a list of the windows CELL's tiers own, SHOW-ZOOM shows no
 zoom for a subject outside it. The stored plan is emptied first, so a condition
@@ -280,7 +283,7 @@ that escapes evaluation leaves it empty. Then, when the plan has a camera, it
 is stored in the cell: a failed evaluation answers the empty plan, whose camera
 is nil, so the cell keeps the camera it had."
   (setf (cell-%plan cell) (make-plan))
-  (let* ((plan (evaluate-cell cell area history style camera))
+  (let* ((plan (evaluate-cell cell area history style camera stacking))
          (shown-camera (plan-camera plan)))
     (when shown-camera
       (setf (cell-%camera cell) shown-camera))

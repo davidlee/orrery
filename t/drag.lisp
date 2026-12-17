@@ -568,6 +568,16 @@ tile in PLAN."
                               :history '(a b))
              "~A ended when the windows that are no tiles left its history" kind)))
 
+(test a-tile-drag-outlives-a-change-of-the-floats-stacking
+  ;; the plan's stacking is not its history: s is shaded, and only the one has it
+  (dolist (kind '(:resize :swap))
+    (let ((drag (grabbed-drag kind '(share-h () a b) 'a *grab-point*
+                              :history '(f g a b) :stacking '(f s g a b)
+                              :floating (floats-in-box 'f 'g 's))))
+      (dolist (history '((f g a b) (g f a b)))
+        (is-true (drag-live-under drag :history history)
+                 "~A ended on history ~S" kind history)))))
+
 (test a-drag-ends-when-a-tile-enters-or-leaves-its-history
   (loop for (grabbed . later) in '(((a b) (b a) (a) (b) (a f) (f b a))
                                    ((a) (a b) (f a b)))

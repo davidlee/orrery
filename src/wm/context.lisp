@@ -427,13 +427,13 @@ window survives where it was is kept. Returns NIL."
 (defun front-float (cell wm)
   "The window of the float CELL draws on top, among those ATTACHABLE-P allows:
 the last live entry of FLOATING-ORDER over CELL's floating input, ordered by the
-primary seat's history, the one CELL's plan is built from (PLAN-INPUTS). A float
+stacking CELL's plan is built from (PLAN-INPUTS). A float
 river closed before the next reap is no target, so the one below it is front. NIL when
 CELL floats nothing live (design § Focus, DEC-283)."
   (loop for entry in (reverse (floating-order
                                (floating-input cell)
                                (history-positions
-                                (nth-value 1 (plan-inputs wm cell)))))
+                                (nth-value 4 (plan-inputs wm cell)))))
         for window = (child-item (car entry))
         when (attachable-p wm window)
           return window))

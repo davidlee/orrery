@@ -1325,7 +1325,7 @@ third, the tile being (250 150 500 300)."
                                (cell-tree (pinned-cell wm))
                                (floating-input (pinned-cell wm))
                                (wm-area wm) '() *style*
-                               (cell-camera (pinned-cell wm)))
+                               (cell-camera (pinned-cell wm)) '())
                "fixture: the empty pinned cell's stored plan is not current")
       (let ((drag (grabbed wm seat)))
         (is (drag-p drag) "an ordinary base drag did not start")

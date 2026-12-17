@@ -609,7 +609,7 @@
                                  :area '(0 0 100 100)))
              (cell (presented-cell wm))
              (style (make-style)))
-        (replan cell (rect 0 0 100 100) '() style (origin-camera))
+        (replan cell (rect 0 0 100 100) '() style (origin-camera) '())
         (let* ((before (find-if
                         (lambda (tier)
                           (and (eq cell (tier-cell tier))
@@ -617,7 +617,7 @@
                         (wm-tiers wm)))
                (before-form (window-form (tier-plan before) a)))
           (is-true before "wm-tiers has no tiled tier for the current cell")
-          (replan cell (rect 0 0 400 100) '() style (origin-camera))
+          (replan cell (rect 0 0 400 100) '() style (origin-camera) '())
           (let* ((after (find-if
                          (lambda (tier)
                            (and (eq cell (tier-cell tier))
