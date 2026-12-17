@@ -1281,7 +1281,7 @@ top."
         for wm = (apply #'seated-wm '(((:base :a)) ((:base :b)))
                         (loop for key in keys append (list key '(:b))))
         do (when hidden (setf (tier-shown-p hidden wm) nil))
-           (ask-minimise wm (called wm :b))
+           (act-on-minimise wm (called wm :b))
            (is (equal `((,expected :b)) (places-minimised wm)) "~S, ~S hidden" keys hidden)
            (is (equal '(:a nil) (keyboards wm)) "~S: the keyboards" keys)
            (is-false (orrery.wm::window-minimize-requested-p (called wm :b)) "kept")))
@@ -1292,12 +1292,24 @@ top."
          (home (current-context wm)))
     (apply #'register-windows wm (append (wm-windows wm) (list orphan)))
     (dolist (tier '(:floats :pinned :pad)) (setf (tier-shown-p tier wm) nil))
-    (dolist (name '(:f :p :q :o)) (ask-minimise wm (called wm name)))
+    (dolist (name '(:f :p :q :o)) (act-on-minimise wm (called wm name)))
     (is (equal '() (places-minimised wm)))
     (switch-to-context wm (trailing-context wm))
-    (ask-minimise wm (called wm :b))
+    (act-on-minimise wm (called wm :b))
     (is (equal '() (suppressed-names (context-cell home))) "another context's b")
     (is (notany #'orrery.wm::window-minimize-requested-p (wm-windows wm)) "kept")))
+
+(test a-request-is-acted-on-after-the-commands-queued-before-it
+  "The occurrence in view is the one the display shows once they have run."
+  (let* ((wm (seated-wm '(((:base :b :a)))))
+         (previous (current-context wm))
+         (next (trailing-context wm)))
+    (attach-to-context wm (wm-seat wm) (list (called wm :b)) next)
+    (post (wm-mailbox wm) (lambda () (switch-to-context wm next)))
+    (act-on-minimise wm (called wm :b))
+    (is (eq next (current-context wm)) "fixture")
+    (is (equal '((:b) nil) (list (suppressed-names (context-cell next))
+                                 (suppressed-names (context-cell previous)))))))
 
 (test an-early-request-marks-the-occurrence-before-its-first-size
   ;; placed by the rules, or claimed by the pad a seat has just summoned

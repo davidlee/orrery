@@ -2599,6 +2599,33 @@ the windows minimised first, and then GROUP itself with MARK."
                                                      :presses '(((:b) 1000) (:e 1220))))
       "what opened nothing ignores the next press as well"))
 
+(test a-press-opens-a-container-and-nothing-inside-it
+  (with-bars (wm '(((:base :b :c :a))) :tree '(share-h () :a (share-v () :b :c)))
+    (minimise-in wm :base :b :c)
+    (minimise-item wm (presented-cell wm) (group-of wm :b))
+    (manage-after-posting wm)
+    (pressed-at wm '(((:b) 1000)))
+    (is (equal '(share-h () :a (share-v () (:minimised :b) (:minimised :c)))
+               (proxy-form wm)))))
+
+(test a-press-on-a-bar-that-a-minimise-in-its-drain-took-away-does-nothing
+  ;; the column that holds b, itself or in a container, is minimised before the press
+  ;; on b's title, or on its own bar, is acted on: neither is drawn any more
+  (loop for (minimised presses column expected)
+          in '((() ((:b 1000)) (share-v () :b :c) (share-v () :b :c))
+               ((:b) () (share-v () :b :c) (share-v () (:minimised :b) :c))
+               ((:b) () (share-v () :c (share-h () :b :d))
+                (share-v () :c (share-h () (:minimised :b) :d))))
+        do (with-bars (wm '(((:base :c :a :b))) :tree `(share-h () :a ,column))
+             (apply #'minimise-in wm :base minimised)
+             (manage-after-posting wm)
+             (pressed-at wm presses)
+             (manage-after-posting wm (bar-press wm (called wm :b) 1100)
+                                   (lambda ()
+                                     (minimise-item wm (presented-cell wm) (group-of wm :c))))
+             (is (equal `(share-h () :a (:minimised ,expected)) (proxy-form wm)))
+             (is (equal '(:a) (keyboards wm))))))
+
 (test a-press-on-a-group-with-nothing-open-moves-no-focus
   ;; An open container with nothing open has its own bar only as a tab.
   (flet ((tab-press (minimised &rest pads)

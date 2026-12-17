@@ -1681,6 +1681,8 @@ render after each."
                 ((:press f 1000)) ((:release 1050)))
                ("a shaded one, clicked twice" ,*shaded-float* (f :open 0 0)
                 ((:press f 1000)) ((:release 1050)) ((:press f 1100)) ((:release 1150)))
+               ("a press ignored takes no hold" ,*shaded-float* (f :open 0 0)
+                ((:press f 1000)) ((:release 1050)) ((:press f 1100)) ((:move 50 0)))
                ("another bar, an interval from a late release" ,*shaded-float*
                 (f :open 0 0)
                 ((:press f 1000)) ((:release 2000)) ((:press a 2220)))
@@ -1825,6 +1827,42 @@ would have restored a shaded f, and minimised an open one pressed for the second
 (test a-release-after-the-shade-changed-by-other-means-does-nothing
   (dolist (between '(nil t))
     (check-lost-holds between (list #'toggling-shade))))
+
+(defun toggling-shade-twice (wm)
+  "A message that changes f's shade and changes it back."
+  (let ((toggle (toggling-shade wm)))
+    (lambda () (funcall toggle) (funcall toggle))))
+
+(test a-release-after-the-shade-changed-and-changed-back-does-nothing
+  (dolist (between '(nil t))
+    (check-lost-holds between (list #'toggling-shade-twice))))
+
+(test a-zoom-during-a-hold-leaves-it-a-click
+  (loop for (floating expected . before)
+          in `((,*shaded-float* (f :open 0 0))
+               (,*middle-float* (a :shaded 0 0) ((:press f 1000)) ((:release 1050))))
+        do (with-titled-drag-session
+             (let ((wm (grab-ready-wm :floating floating)))
+               (is (equal expected
+                          (apply #'after-events wm
+                                 (append before
+                                         (list '((:press f 1100))
+                                               (list (lambda ()
+                                                       (mark-in-cell (presented-cell wm)
+                                                                     (called wm 'f)
+                                                                     :maximized :on))
+                                                     '(:release 1150)))))))))))
+
+(defun covering (wm)
+  "A message that pins f as well, over the cell where it is held."
+  (lambda ()
+    (let ((pins (context-cell (pinned-context wm)))
+          (f (called wm 'f)))
+      (setf (floating-box pins f) (floating-box (presented-cell wm) f))
+      (add-floating pins (child f)))))
+
+(test a-release-after-a-higher-tier-took-the-float-does-nothing
+  (check-lost-holds nil (list #'covering)))
 
 (test a-hold-whose-shade-changed-is-no-drag-either
   (with-titled-drag-session

@@ -78,7 +78,7 @@ caller-owned memory, shared memory, and statx."))
    #:container-children
    #:child #:child-item #:child-weight #:child-width #:child-marks #:tree-child
    #:zoom #:zoom-mark #:mark-key #:marks #:with-mark #:tree-set-marks
-   #:toggled-marks #:minimised-p #:open-windows #:suppressed-windows
+   #:toggled-marks #:minimised-p #:open-windows #:suppressed-windows #:folded-away-p
    #:tree-windows #:strip-focus-window #:inside-p #:tree-container-of
    #:find-container #:same-item-p #:item-in-tree #:stamp-ids
    #:policy-position #:new-window-policy #:recent-tile
@@ -371,7 +371,7 @@ mailbox and gate locks."))
    #:make-window #:announce-window #:window-by-id #:window-id #:window-proxy
    #:window-width #:window-height #:window-size #:window-min-size
    #:window-min-width #:window-min-height
-   #:window-closed-p #:window-title #:window-app-id #:window-label
+   #:window-closed-p #:window-new-p #:window-title #:window-app-id #:window-label
    #:window-fullscreen-requested-p #:window-maximize-requested-p
    #:window-informed-zoom #:window-proposed-p #:window-zoom-requested-p
    #:window-attributes #:write-window-attributes #:window-identifier

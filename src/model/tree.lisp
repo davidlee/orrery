@@ -329,6 +329,13 @@ suppressed for that, and a suppressed one may have its bar in view."
   (append (items-without (tree-windows tree) (open-windows tree))
           (floating-windows (remove-if-not #'minimised-p floating))))
 
+(defun folded-away-p (tree item)
+  "True when a container of TREE that holds ITEM is minimised: ITEM has no bar of its
+own in view, whatever its own mark."
+  (loop for container in (rest (lineage tree item))
+          thereis (let ((child (tree-child tree container)))
+                    (and child (minimised-p child)))))
+
 (defun strip-focus-window (window subject owned)
   "The window a press on a folded strip, a tab or a title standing for SUBJECT
 focuses: WINDOW when OWNED holds it; else the first window under SUBJECT, in

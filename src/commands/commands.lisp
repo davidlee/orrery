@@ -975,26 +975,27 @@ else in the most recently used context of the sequence that does, which becomes
 current (DEC-179) and shows its floats when WINDOW is one. Otherwise, when the
 hidden pins float it, show them and focus it there (DEC-322). A window in no
 context is refused, and so is one only a pad holds: this does not summon the pad,
-which is the user's act. So is a tile of the pinned context, which draws none.
+which is the user's act. So is a tile of the pinned context, which draws none, and a
+window river has closed and orrery has not yet removed.
 Where it is focused, a minimised WINDOW opens, with each container it is in
 (OPEN-AND-FOCUS). Discards a pending switch, as a click does."
-  (if (showing-cell window)
-      (open-and-focus window)
-      (let* ((holding (window-contexts *wm* window))
-             (context (find-if (lambda (context) (sequence-context-p *wm* context))
-                               holding)))
-        (cond (context (focus-in-context window context))
-              ;; No shown cell holds it, so pins that float it are hidden.
-              ((floating-entry (cell-floating (context-cell (pinned-context *wm*)))
-                               window)
-               (when (current-seat)
-                 (setf (tier-shown-p :pinned) t)
-                 (open-and-focus window)))
-              (holding
-               (refuse "orrery: window ~A is only in a context outside the sequence; nothing changed."
-                       (window-id window)))
-              (t
-               (refuse "orrery: window ~A is in no context." (window-id window)))))))
+  (let* ((holding (window-contexts *wm* window))
+         (context (find-if (lambda (context) (sequence-context-p *wm* context))
+                           holding)))
+    (cond ((window-closed-p window)
+           (refuse "orrery: window ~A has closed." (window-id window)))
+          ((showing-cell window) (open-and-focus window))
+          (context (focus-in-context window context))
+          ;; No shown cell holds it, so pins that float it are hidden.
+          ((floating-entry (cell-floating (context-cell (pinned-context *wm*))) window)
+           (when (current-seat)
+             (setf (tier-shown-p :pinned) t)
+             (open-and-focus window)))
+          (holding
+           (refuse "orrery: window ~A is only in a context outside the sequence; nothing changed."
+                   (window-id window)))
+          (t
+           (refuse "orrery: window ~A is in no context." (window-id window))))))
 
 (defun focus-in-context (window context)
   "Make CONTEXT current, then open and focus WINDOW, which it holds, there

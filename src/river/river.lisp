@@ -119,10 +119,16 @@
     (client-requests *wm* (window-of proxy) :maximized nil)))
 
 ;;; The request is made once and not kept: nothing minimises the window again after
-;;; it is restored (DEC-336). *CLIENT-MAXIMIZE* has no say in it.
+;;; it is restored (DEC-336). *CLIENT-MAXIMIZE* has no say in it. It moves keyboards,
+;;; so it posts, and the display it reads is the one the commands queued before it
+;;; leave. Before the window's adoption it writes a flag of the window alone, and at
+;;; once: a restore, which runs before the mailbox, drops it.
 
 (defmethod river-window-v1-minimize-requested ((proxy river-window-v1))
-  (client-minimises *wm* (window-of proxy)))
+  (let ((window (window-of proxy)))
+    (if (window-new-p window)
+        (client-minimises *wm* window)
+        (post (wm-mailbox *wm*) (lambda () (client-minimises *wm* window))))))
 
 ;;; river_output_v1
 

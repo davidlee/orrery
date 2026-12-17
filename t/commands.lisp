@@ -3780,16 +3780,41 @@ themselves, as are the floats f and g, the pins p and q and the pad's r."
           (0 :pins :p :pinned))
         do (let* ((wm (by-name-wm seats))
                   (cell (place-cell wm place))
+                  (before (suppressed-names cell))
+                  (context nil))
+             (case hidden
+               ((nil))
+               (:context (switch-to-context wm (trailing-context wm)))
+               (t (setf (tier-shown-p hidden wm) nil)))
+             (setf context (current-context wm))
+             (warnings-from (lambda () (run-command wm #'focus-window (called wm name))))
+             (is (equal before (suppressed-names cell)) "~D seats, ~S" seats name)
+             (is (equal (subseq '(:a) 0 seats) (keyboards wm)))
+             (is (eq context (current-context wm)) "~S switched for nothing" name)
+             (unless (member hidden '(nil :context))
+               (is-false (tier-shown-p hidden wm) "~S shown for nothing" hidden)))))
+
+(test focusing-a-window-that-just-closed-keeps-the-marks
+  ;; river has closed the window, and orrery has not yet removed it. No context is
+  ;; entered and no tier shown for it.
+  (loop for (place name hidden) in '((:base :b nil) (:base :b :context) (:base :f :floats)
+                                     (:pins :p :pinned))
+        do (let* ((wm (by-name-wm 1))
+                  (cell (place-cell wm place))
                   (before (suppressed-names cell)))
              (case hidden
                ((nil))
                (:context (switch-to-context wm (trailing-context wm)))
                (t (setf (tier-shown-p hidden wm) nil)))
-             (warnings-from (lambda () (run-command wm #'focus-window (called wm name))))
-             (is (equal before (suppressed-names cell)) "~D seats, ~S" seats name)
-             (is (equal (subseq '(:a) 0 seats) (keyboards wm)))
-             (unless (member hidden '(nil :context))
-               (is-false (tier-shown-p hidden wm) "~S shown for nothing" hidden)))))
+             (setf (orrery.wm::window-closed-p (called wm name)) t)
+             (let ((context (current-context wm))
+                   (keyboards (keyboards wm)))
+               (is-refused-unchanged wm "has closed" #'focus-window (called wm name))
+               (is (equal before (suppressed-names cell)) "~S" name)
+               (is (equal keyboards (keyboards wm)) "~S" name)
+               (is (eq context (current-context wm)) "~S" name)
+               (unless (member hidden '(nil :context))
+                 (is-false (tier-shown-p hidden wm) "~S" hidden))))))
 
 (test raise-or-run-opens-a-minimised-window
   (let ((wm (by-name-wm 1)))
@@ -3869,6 +3894,14 @@ themselves, as are the floats f and g, the pins p and q and the pad's r."
     (run-command-as wm (second (wm-seats wm)) #'restore-last)
     (is (equal '(:b :c) (suppressed-names (presented-cell wm))))
     (is (equal '(:a :a) (keyboards wm)) "each remembers the one open window")))
+
+(test restore-last-without-a-seat-opens-nothing
+  (let ((wm (seated-wm '() :floats '(:f))))
+    (minimise-in wm :base :b :f)
+    (setf (tier-shown-p :floats wm) nil)
+    (run-command wm #'restore-last)
+    (is (equal '(:b :f) (suppressed-names (presented-cell wm))))
+    (is-false (tier-shown-p :floats wm))))
 
 (test restore-last-keeps-the-mark-of-a-pad-that-shows-the-window
   ;; the pad, or the pins, covers b

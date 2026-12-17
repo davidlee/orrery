@@ -712,9 +712,11 @@ keyboard falls to the next open window of its own history in CELL
 remembers no open window in CELL, an overlay's, forgets the cell
 \(DEPARTED-CELL-P), so its keyboard returns to the base and the next window to be
 pinned does not take it. A pending switch loses each window that no cell shows
-open any more, and goes on from the next."
+open any more, and goes on from the next. CELL's hint on a window that this
+suppresses lapses, and stays so when the window is restored."
   (edit-marks cell item (lambda (marks) (with-mark marks :minimised :on)))
   (let ((suppressed (cell-suppressed-windows cell)))
+    (clear-hint cell suppressed)
     (dolist (seat (live-seats wm))
       (drop-from-switch seat (lambda (occurrence)
                                (let ((window (occurrence-window occurrence)))

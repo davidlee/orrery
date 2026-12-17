@@ -3160,6 +3160,22 @@ order: a window as its proxy, a container built of its windows' proxies."
                                  (proxy-form wm))
                           "~S, seat ~D" policy index)))))
 
+(test a-hint-lapses-once-its-target-has-been-minimised
+  ;; b is open and in focus again when n arrives
+  (dolist (container-p '(nil t))
+    (let* ((wm (seated-wm '(((:base :a :b))) :tree '(share-h () :a (share-v () :b :c))
+                                             :pins '(:n)))
+           (cell (presented-cell wm))
+           (b (called wm :b))
+           (item (if container-p (tree-container-of (cell-tree cell) b) b)))
+      (set-hint cell b :right)
+      (minimise-item wm cell item)
+      (restore-item cell item)
+      (setf (seat-focus (wm-seat wm) cell) b)
+      (attach-to-context wm (wm-seat wm) (list (called wm :n)) (current-context wm))
+      (is (equal '(share-h () :a (share-v () :b :n :c)) (proxy-form wm))
+          "the container: ~S" container-p))))
+
 (test an-arrival-finds-a-context-with-nothing-open
   (let* ((wm (seated-wm '(((:base :a :b)) ((:base :b :a))) :tree '(share-h () :a :b)
                         :pins '(:n)))

@@ -1085,9 +1085,15 @@ else, so that a reader is seen to work without MINIMISE-ITEM."
   (mapcar #'window-proxy (cell-suppressed-windows cell)))
 
 (defun ask-minimise (wm window)
-  "Deliver WINDOW's request to be minimised to WM. WINDOW is lent a river_window_v1 for
-it, which the handler is a method of, since a proxy here is often a name."
+  "Deliver WINDOW's request to be minimised to WM, and leave what it posts in the
+mailbox. WINDOW is lent a river_window_v1 for it, which the handler is a method of,
+since a proxy here is often a name."
   (let ((name (shiftf (orrery.wm::window-proxy window)
                       (make-instance 'rwm:river-window-v1))))
     (deliver-window-event wm #'rwm:river-window-v1-minimize-requested window)
     (setf (orrery.wm::window-proxy window) name)))
+
+(defun act-on-minimise (wm window)
+  "ASK-MINIMISE, then run WM's mailbox, as the next manage sequence does."
+  (ask-minimise wm window)
+  (let ((*wm* wm)) (orrery.wm::drain (wm-mailbox wm))))

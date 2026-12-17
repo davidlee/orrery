@@ -143,6 +143,9 @@ title at the release, unless a motion made it a drag, which is :move."
      ((:press 0 nil) (:press 50 nil :kind :bar)) (:focus :focus))
     (:open-container-bar-double :bar box c
      ((:press 0 nil) (:press 100 nil)) (:focus :focus))
+    ;; The first press lost its hold when the float was opened by other means.
+    (:open-press-after-a-shaded-one :float-title w c
+     ((:press 0 t) (:press 100 nil) (:release 130)) (:focus))
     (:minimised-window-double :bar w c
      ((:press 0 t) (:press 100 nil)) (:restore))))
 
