@@ -764,7 +764,7 @@ the other is at rest."
   (loop for (step . expected) in `(((100 20) :shaded ,(* 100 1000/960) ,(* 20 600/580))
                                    ((3 4) :open 0 0))
         do (with-chromed-strip (wm now operations
-                                :floating '((f (1/4 1/4 1/2 1/2) (:minimised :on))))
+                                :floating *shaded-float*)
              (let ((seat (primary-seat wm)))
                (is-drawn-at 960 wm (frame-after wm (focusing wm 'd)))
                (setf now 1050)

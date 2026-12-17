@@ -1621,20 +1621,6 @@ over its windows names."
 ;;; Gestures on a float's bar (SL-036 PHASE-10). It acts on the release, as its press
 ;;; may begin a drag. The bar is *MIDDLE-FLOAT*'s title, and a has the focus at first.
 
-(defparameter *shaded-float* '((f (1/4 1/4 1/2 1/2) (:minimised :on)))
-  "*MIDDLE-FLOAT*, minimised: its title alone shows, (250 130 500 20).")
-
-(defun float-state (wm)
-  "(FOCUS SHADE DX DY): the window with the keyboard, whether f is :open or :shaded, and
-how far in pixels it has moved from where *MIDDLE-FLOAT* has it."
-  (let* ((cell (presented-cell wm))
-         (f (called wm 'f))
-         (box (floating-box cell f)))
-    (list (focused-name wm)
-          (if (member f (cell-suppressed-windows cell)) :shaded :open)
-          (* 1000 (- (rect-x box) 1/4))
-          (* 600 (- (rect-y box) 1/4)))))
-
 (defun gesture-message (wm event)
   "EVENT as a mailbox message: (:press NAME INSTANT) on that window's bar, (:move DX DY),
 the total since the press, (:release INSTANT), or a function, itself."

@@ -80,6 +80,20 @@ a grab here picks the :right edge, the divider between a and b.")
   "GRAB-READY-WM's :FLOATING for the float f over the middle of the cell, x 250
 to 750: it covers *GRAB-POINT* and the divider between a and b.")
 
+(defparameter *shaded-float* '((f (1/4 1/4 1/2 1/2) (:minimised :on)))
+  "*MIDDLE-FLOAT*, minimised: its title alone shows, (250 130 500 20).")
+
+(defun float-state (wm)
+  "(FOCUS SHADE DX DY): the window with the keyboard, whether f is :open or :shaded, and
+how far in pixels it has moved from where *MIDDLE-FLOAT* has it."
+  (let* ((cell (presented-cell wm))
+         (f (called wm 'f))
+         (box (floating-box cell f)))
+    (list (focused-name wm)
+          (if (member f (cell-suppressed-windows cell)) :shaded :open)
+          (* 1000 (- (rect-x box) 1/4))
+          (* 600 (- (rect-y box) 1/4)))))
+
 (defmacro with-drag-session (&body body)
   "Run BODY with the root keymap, cancel keys, minimum share, style and rules
 the drag session tests set themselves, never the shipped ones (STD-001)."
