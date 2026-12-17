@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a28222-b3ec-7460-a862-b65fef4b3ed3"
+recorded_at = "2026-12-17T03:54:02.092264679Z"
+kind = "friction"
+summary = "a pi judgement review ran out of requests before it answered, again"
+detail = "SL-036 PHASE-09, as in PHASE-08: 42 requests, told to answer by 25, no answer. Resuming the session with 'write the answer now' gave it at once for under a cent."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
