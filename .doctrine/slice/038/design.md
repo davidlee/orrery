@@ -1,0 +1,133 @@
+# Design: floating containers
+
+A sketch, not a managed design run. Corrected in place as the code teaches.
+"Probed" means run against the model on 2026-12-17, from a script outside the repo.
+"Read" means read from the code and not run.
+
+## 1. Which tree holds the focus
+
+An entry's item is the tree.
+
+| The focus is | The tree the selection functions are given |
+|---|---|
+| a tile | the cell's tree, as now |
+| in a floating container | the entry's container |
+| a plain float | the entry's window: a tree of one item |
+
+`call-with-selection` supplies it, and no function in `src/model/selection.lisp` changes.
+
+**Probed.** With a floating container as the tree and its root selected, the selected
+unit is the root. `select-parent` stops there and `select-child` returns to the window.
+Swap, promote and resize change nothing, `move-*` answers `:no-subject`, `unwrap` answers
+`:root`, and `cycle-rule` changes the rule inside. With a bare window as the tree, all of
+them return it unchanged and none signals.
+
+So *the whole float is selected* is one test for both kinds of float: the selected unit
+is the tree, and the tree is an entry's item. Two commands ask it:
+
+- `move-*`: whole float selected, move the box; otherwise edit the tree.
+- `grow-*`, `shrink-*`: the same, and also move the box's edge when a selected window's
+  edge is the container's outer edge.
+
+A plain float is always wholly selected, which is what those commands do with it today.
+The eight `float-focused-p` guards go. No selection spans two trees.
+
+`cycle-root-rule` still names the tiled root. A root-only rule is refused inside a float,
+because `root-only-refused-p` compares with the cell's own root (read).
+
+## 2. Writing it back
+
+One writer, `edit-focus-tree`, stores an edited tree where it came from: the cell's tree
+through `edit-tree`, or the entry through `edit-floating`.
+
+`edit-floating` gains three duties, since it is the only writer of the list:
+
+- stamp ids on containers, as `edit-tree` does;
+- drop an entry left empty, and turn one left with a single window into a plain float
+  that keeps the box (R7);
+- remember a box only for a window that floated alone and no longer does.
+
+Two corrections to the handover, both probed:
+
+- **Finding an entry by container id fails.** `move-up` on a window in a side-by-side
+  float wraps the root in a new container, which has a new id. The writer has the old
+  item in hand and replaces that. Anything that must outlast an edit finds the entry by
+  a window it holds.
+- **R7 is nearly `normalise-child`,** but that drops the box, and it keeps a tabbed
+  container of one window. R7 makes no exception for the rule, so the step tests for one
+  window.
+
+## 3. Who holds a window
+
+`floating-entry` answers today for "the entry that is this window" and "the entry that
+holds it". They become two functions. `plan-layer`, `cell-holds-window-p`,
+`without-windows`, `occurrence-child`, `suppressed-windows` and the floor of
+`floating-order` ask the second. `plan-layer` has some 15 callers, which then need no
+change of their own.
+
+## 4. Floating and tiling
+
+`toggle-floating` takes the selected items, not their windows.
+
+| Selected | Result |
+|---|---|
+| a container in the tiles | floats as one, its box lifted from where it was drawn |
+| several siblings in the tiles | each floats by itself, as now; group first to float one |
+| a whole floating container | becomes tiles as a group, where a new window would go (DEC-183) |
+| a window or inner container in one | becomes a tile or a tiled group (R3) |
+| the cell's root | **the question below** |
+
+Today a selected container floats as separate windows, so the first row changes a
+command in use. `IMP-093` asks for it.
+
+## 5. The picture: what to look at first
+
+`show-floating` already lays an entry out with `item-entries`. It starts to keep the
+container entries that returns, and passes the history, so a tabbed float opens the right
+child.
+
+```
+ tiles ─────────────────────────────┐
+ │        ┌──────────┬──────────┐   │
+ │        │ a        │ b  focus │   │   one box, one shadow round it
+ │        │          │  ring    │   │   children as in a nested container
+ │        └──────────┴──────────┘▒  │   no extra title for the group
+ │         ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒  │
+ └──────────────────────────────────┘
+```
+
+- **Children** look as they do in the tiles: their own titles when titles are on, a tab
+  bar for a tabbed container, a ring on the focused window.
+- **Shadow:** one round the box. Drawn per window, as floats have it now, each would fall
+  on its neighbour.
+- **Gap inside:** the tiles below show through it. Build the normal gap and no gap, and
+  choose from the two pictures.
+- **Stacking:** a float and all its chrome are one unit, ordered by the most recent
+  window inside (DEC-182). Within it the order is the tiles' order, so the code that
+  stacks a tier is used for each float.
+- **Folded:** the whole float is one bar, as a folded plain float is.
+
+## 6. Set aside
+
+- **A lineage that spans two trees,** each level knowing where it is stored. The RFC
+  supposed it. § 1 needs none of it. An embed still may, since its leaf has siblings in
+  the host.
+- **A struct for a floating tree.** The entry is already a `child` with a box (DEC-189).
+
+## 7. Deliberate edges
+
+- **A restart loses the group.** `encode-floating` skips an entry that is not a window
+  (read), so nothing is saved for one. It blocks promotion and not the look.
+- Dragging any window of the float moves the whole float. R6 rules a swap, later.
+- `group-*` from a float does nothing across floats; inside one it works.
+
+## Question for the user
+
+1. **Floating with the cell's root selected.** Proposed: its children float as one
+   container with the root's rule, and an empty root stays. A scrolling root is refused,
+   since that rule works only at a cell's root. The alternative is today's result, every
+   window floating alone.
+
+Settled: `IMP-180` (the plan's floating input stops carrying a second copy of each box)
+goes first, as its own work by another agent (user, 2026-12-17). The floating list this
+design speaks of is then one list of `child`, in the cell and in the plan.
