@@ -196,6 +196,32 @@ Controls, 21, each in a copy of the tree, all caught. 18 and 19 are caught only 
 
 Not shown by any test, and equivalent today: `front-float` and `cell-plan-current-p` reading the history for the stacking. `plan-inputs` answers one list twice until PHASE-07.
 
+### PHASE-06 (charter D, 2026-12-17)
+
+Commit `97bc0f18`. Gate 21493, lint 0; integration 1223, in a fresh `nix develop`. `just perturb style` passes. RV-237: seven findings, four fixed, three tolerated.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| green and tests | sub-orchestrator | | prepared while PHASE-05's controls ran and applied together: **the tests were not run red before the code**; the controls stand in for that. Of the repairs, only the active tab's was seen red |
+| oracle | pi `judgement` | $0.07 | one fault in the code: an active minimised tab with the pair unset; a minimised group's bar untested |
+| review of the diff | pi `judgement` | $0.10 | the same gap for the group; the turn and the sides worked out and found right |
+
+Controls, 28, each in a copy of the tree, all caught in the end. 23 was not caught at first (the base style of the test had no bar pairs). 27 and 28 are caught only by the rows the reviews asked for. 17, 18, 23, 27 and 28 ran on the committed source, the others before the last repairs:
+
+| broken | caught by |
+|---|---|
+| turned the other way; not at all; before every step | `a-vertical-bar-is-the-horizontal-picture-turned`, `text-on-a-vertical-bar-starts-at-the-bottom` |
+| the caller of `paint` drops the orientation | `a-vertical-items-picture-reaches-its-buffer-turned` |
+| the sides not mapped, or swapped; the picture not composed lying down | `a-turned-bar-leaves-out-the-border-it-shares`, `a-vertical-bar-holds-the-picture-of-one-lying-down` |
+| the orientation left out of `same-chrome-content-p` | `a-bar-that-turns-without-changing-size-is-drawn-again` |
+| the request's orientation lost; a moved bar without its orientation or its mark | `a-vertical-bar-moves-with-its-tile` and others |
+| a tile's, a float's, a group's bar not marked; every strip marked; no fallback; the fallbacks swapped; the tab never minimised; an active tab that keeps its colours | `a-minimised-bar-and-tab-take-the-minimised-pair-or-their-inactive-one` |
+| the caption without the stacking, or its last fallback; blind to what is open; the open windows read by the stacking | `bar-caption-window-prefers-an-open-window-then-the-stacking-then-the-first`, `a-group-with-nothing-open-has-a-label-and-a-press-region`, `a-folded-containers-press-names-the-window-its-caption-comes-from` |
+| the label, or the press region, by the active leaf | `a-group-with-nothing-open-has-a-label-and-a-press-region` |
+| `style-with` drops the pair; the pair not checked | `style-with-changes-each-slot-and-keeps-the-rest`, `make-style-rejects-bad-bar-and-tab-colours` |
+
+The look on a live river is not checked: VA-1 leaves it to PHASE-07.
+
 ## Autonomy log
 
 - PHASE-01, decided (sub-orchestrator): `minimised-p` and `opened-child` in `tree.lisp`, beside what the design names; `tree-windows` takes `:unless`, so the two new queries share its walk.
@@ -228,6 +254,10 @@ Not shown by any test, and equivalent today: `front-float` and `cell-plan-curren
 - PHASE-05, decided: a shaded bar is no higher than its box, and a style with bars 0 high draws none.
 - PHASE-05, noted: a pad that shows only shaded floats draws no dim, as one that shows only minimised tiles. The design is silent.
 - PHASE-05, noted for PHASE-10: a resize by the pointer over a shaded float changes its stored box unseen. The design has no row for it.
+- PHASE-06, decided (sub-orchestrator): `paint` takes the orientation as a required argument, so that a caller cannot leave it out.
+- PHASE-06, decided: `bar-caption-window` reads the history for open windows and the stacking only when none is open; a plan made by `evaluate` alone has no stacking.
+- PHASE-06, decided: the mark of a tab is read from the child in the container its bar names; the `:tab` bar holds no copy.
+- PHASE-06, decided: the shipped style leaves `:bar-minimised` unset. The text for `docs/configuration.md` is PHASE-11's.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->

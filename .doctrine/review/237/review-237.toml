@@ -1,0 +1,185 @@
+id    = 237
+slug  = "sl-036-phase-06-upright-coloured-and-labelled-bars"
+title = "SL-036 PHASE-06: upright, coloured and labelled bars"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Two pi reviews (oracle, diff) and the controls; every finding settled; gate green."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-036"
+phase = "PHASE-06"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "With :bar-minimised unset, a minimised tab that is its container's active child kept the active colours"
+detail = "tab-colours fell through to the active and focused pairs; EX-4 gives it :tab-inactive."
+disposition = "fix-now"
+response = "A minimised child answers first, with the pair or :tab-inactive. The test was red before. Control 28 is caught."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A minimised child answers first, with the pair or :tab-inactive. The test was red before. Control 28 is caught."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "No test says a minimised container's bar is marked"
+detail = "Every colour assertion minimised a window (EX-4)."
+disposition = "fix-now"
+response = "A row for a group. Control 27 is caught."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A row for a group. Control 27 is caught."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "No test says style-with keeps the bar pairs when another slot changes"
+detail = "The base style of the test left them all unset. A control found it, not a review."
+disposition = "fix-now"
+response = "The base sets the four bar pairs. Control 23 is caught."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The base sets the four bar pairs. Control 23 is caught."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "The border steps were gathered through multiple-value-call and values-list"
+detail = "apply over a multiple-value-bind is plainer."
+disposition = "fix-now"
+response = "Rewritten."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Rewritten."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "The published :tab bar does not say which of its tabs is minimised"
+detail = "The mark is on each child of the container the bar names, and tab-colours reads it there."
+disposition = "tolerated"
+response = "EX-4 allows it: the tab in the bar says it. A copy on the bar would be a second source."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "EX-4 allows it: the tab in the bar says it. A copy on the bar would be a second source."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "A group whose active descent ends in an empty container has a label and a press region where it had none"
+detail = "(share-h () (share-v ()) a) as a tab, with no window of it in the history. normalise leaves no such tree."
+disposition = "tolerated"
+response = "The design asks for it: a caption is found in any container that holds a window."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The design asks for it: a caption is found in any container that holds a window."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "chrome-item-form leaves the orientation out"
+detail = "A comparison of whole chrome forms would not show a turn."
+disposition = "tolerated"
+response = "The tests of the turn read the orientation itself."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The tests of the turn read the orientation itself."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
