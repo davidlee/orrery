@@ -106,7 +106,7 @@ What follows from the ruling: while a window's only float so far is still up, th
 remembers nothing, so its first float in a second context lifts its tile in place.
 
 The format is 8. `CHR-046` has the conversion of the live file, rehearsed, for the first
-promotion. `REV-042` has the canon, for the user's approval. `IMP-180` is what this leaves
+promotion. `REV-042` has the canon, approved by the user and applied on 2026-12-17. `IMP-180` is what this leaves
 to simplify.
 
 | run | result |

@@ -122,8 +122,10 @@ either as a leaf of the tree or as an entry of the floating list (DEC-096,
 DEC-187). Membership is derived from cells, never stored apart. Each
 membership is an **occurrence**, and per-occurrence state lives on its
 record: the child for a tile, the floating entry for a float (DEC-100).
-A window's floating box is per window, behind a cell-taking accessor
-(DEC-180).
+A float's box is part of that record, read and written by cell and window
+(`floating-box`, DEC-180). `edit-floating` is the only writer of a cell's floating
+list: when an entry goes, the window remembers its box (`remember-box`), and its
+next float, in any context, starts from it.
 
 - `window-contexts` answers the contexts that hold a window.
   `cell-holds-window-p` asks a single cell.

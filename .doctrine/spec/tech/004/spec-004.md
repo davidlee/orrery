@@ -43,9 +43,9 @@ been visited, whether its floats are shown (SPEC-003 § Hidden tiers), and
 its place in the most-recently-used order. The first
 sequence context is the current one. Per cell: the tree (each container's
 id, rule and params; each child's weight, marks and width; each leaf's window) and
-the floating list (each entry's window, weight and marks). Per window: river's
+the floating list (each entry's window, weight, marks and box). Per window: river's
 identifier (`river_window_v1.identifier`, protocol v4), orrery's id, the
-floating box, the attributes, and the client's two zoom requests,
+box it remembers from its last float, the attributes, and the client's two zoom requests,
 fullscreen and maximise (DEC-193, DEC-201). Per primary seat: its stored
 focus history, as `(context id . window)` pairs, which also carries each
 container's active child and the float stacking (DEC-195). A window in no
@@ -75,7 +75,7 @@ Two forms, each on its own line (the body is wrapped here), under
 `$XDG_RUNTIME_DIR`:
 
 ```
-(:orrery-restart-state :format 6 :session (DEVICE INODE CTIME-S CTIME-NS))
+(:orrery-restart-state :format 8 :session (DEVICE INODE CTIME-S CTIME-NS))
 (:contexts (CONTEXT ...) :windows (WINDOW ...)
  :focus ((CONTEXT-ID . IDENTIFIER) ...) :pad PAD)
 
@@ -85,7 +85,7 @@ WINDOW    (:identifier :id :box :attributes :fullscreen-requested :maximize-requ
 tree      (:container ID (PACKAGE-NAME SYMBOL-NAME) PARAMS (CHILD ...))
 CHILD     (WEIGHT MARKS WIDTH ITEM)      WIDTH: ratio | integer | nil
 ITEM      identifier | :gone | tree
-floating  ((WEIGHT MARKS IDENTIFIER) ...)       box: (X Y WIDTH HEIGHT) | nil
+floating  ((WEIGHT MARKS BOX IDENTIFIER) ...)   box: (X Y WIDTH HEIGHT); a window's may be nil
 ```
 
 The codec is pure and lives in L1 (DEC-194). It shares nothing with the
@@ -107,7 +107,7 @@ note. A leaf whose window has no facts is written `:gone`, and a floating or
 focus entry whose window has no facts is left out, without a note. The
 encoder neither prunes nor normalises.
 
-**Format.** `+restart-state-format+` is 6. Every change to a saved shape
+**Format.** `+restart-state-format+` is 8. Every change to a saved shape
 bumps it (DEC-194). A file of another format is reported, with both
 numbers, and orrery starts fresh. No migration exists. If a change is ever
 worth carrying across, it is written as a pure function from format N to
@@ -115,7 +115,9 @@ N+1. History: 1 at SL-017; 2 when params became one entry per rule and
 `:first-in-focused` joined the policies (REV-024, DEC-206); 3 when a context
 gained its role (DEC-262); 4 when the body gained `:pad` (DEC-290); 5 when
 every tree child gained its width (DEC-306); 6 when a context gained
-`:floats-shown` (SL-035, DEC-317). A width above 2 is valid, since
+`:floats-shown` (SL-035, DEC-317); 7 when a child's marks could say that it is
+minimised (SL-036, DEC-325); 8 when a floating entry gained its box (IMP-094).
+A width above 2 is valid, since
 only its display is capped (SPEC-002). A floating entry has no width. The
 role is the only field a saved context may leave out; it reads as `:sequence`.
 
@@ -359,6 +361,7 @@ tests use a private runtime directory (ISS-022).
 - Codec and format: DEC-194, DEC-206 (format 2), DEC-262 (format 3, role,
   partition), DEC-290 and DEC-291 (format 4, the pad), DEC-306 (format 5, the
   width of a tree child), DEC-317 (format 6, the flag of a context's floats),
+  DEC-325 (format 7, the minimised mark), DEC-180's note (format 8, a float's box),
   DEC-085 and DEC-090
   (ids in the file).
 - Restore: DEC-195, DEC-199, DEC-200, DEC-257, DEC-258, DEC-261, DEC-285,
