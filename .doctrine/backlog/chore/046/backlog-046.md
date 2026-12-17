@@ -120,3 +120,10 @@ adapted, in `.doctrine/state/imp-094` (gitignored).
 A copy of the live file converts too. It held no float at the time, so only its header
 changed. Not run again, since the code is CHR-045's: the script killed, its terminal
 closed, the directory closed to writing.
+
+## Closed, not run (2026-12-17)
+
+The build was promoted at 19:30 (`d8c45408`) without the script, and orrery started fresh:
+the live file is of format 8 with new context and window ids, and no `.format-7-*` copy
+exists. What was not carried over was one terminal in a default layout. The live file needs
+no conversion now. The scripts stay as the pattern for the next format.

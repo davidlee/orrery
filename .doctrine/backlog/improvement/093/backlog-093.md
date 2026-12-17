@@ -65,3 +65,32 @@ window lands" above (it follows the focus, R2), the unfloating of one window
 A container's box is stored on its floating entry, which `IMP-094` provides and
 now comes first. Still to settle: how it looks (borders, tab bars, stacking, folding),
 which wants a prototype.
+
+## What IMP-094 left, 2026-12-17 (read from the code at `9b65bc80`, not run)
+
+The box is on the entry now (`child-box`), so the lines above about one box per window
+(QUE-004) and `window-floating-box` are history. `write-float-box`, `floating-box` and its
+setf find the entry by its item and would take a container as they are. `add-floating`
+still refuses one. What would go wrong past that refusal:
+
+- **An entry is found by `eq` on its item** (`floating-entry`). Containers are immutable, so
+  every edit inside a floating container makes a new item. `edit-floating` would then take
+  the old entry as gone and call `remember-box` on a container, which has no such slot. The
+  entry of a container needs finding by container id, and only windows remember a box.
+- **`edit-floating` stamps no ids.** `edit-tree` and `store-edited-trees` do, and the id of
+  every container rests on it.
+- **These take an entry's item to be a window, and do not look inside it:**
+  `floating-windows` (so `cell-windows`, `layer-windows` and `suppressed-windows`),
+  `cell-holds-window-p`, `window-layer`, `without-windows`, `occurrence-child`,
+  `encode-floating` and `floating-entry-problem`.
+- **`floating-order`** looks the item up in positions keyed by window, so a container would
+  always lie at the bottom. It needs the most recent window inside.
+- **`show-floating`** already places through `item-entries`, as DEC-189 meant, but drops
+  the container entries that returns, passes no history (so no active child) and asks for
+  a title as for a window.
+- **The saved form** holds an identifier where it needs an item, so the restart-state
+  format goes to 9, and the live file is owed a conversion again at the first promotion
+  (the scripts of CHR-046 do for a start).
+
+Where the tree commands meet the cell's one tree: `call-with-selection` (`src/wm/seat.lisp`),
+with the eight `float-focused-p` guards in `src/commands/commands.lisp`.
