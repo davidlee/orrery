@@ -137,6 +137,39 @@ Controls, each in a copy of the tree, all 19 caught by the final tests (11, 14 a
 
 VA-1: the gate is green, and `check-boundary-follows` (`t/drag.lisp`) compares the two sides of the boundary, read from the plans before and after, with the pixels the pointer moved.
 
+### PHASE-04 (charter C, 2026-12-17)
+
+Commits `4fb0cfa4`, `ddc8ed89` (a test only). Gate 21309, lint 0; integration 1223. RV-235: seven findings, four fixed, three tolerated (one is IMP-178).
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| red, three briefs: layout; steps and edits; properties | pi `implement` | $0.35 | a duplicate row with wrong values in the layout table; properties whose trials asserted nothing; the third stopped at its request limit. Mended by hand |
+| green | sub-orchestrator | | prepared meanwhile, applied in one go |
+| review of the diff | pi `judgement` | $0.24 | the vanished group (IMP-178), two gaps in the tests, one duplicate |
+| oracle | pi `judgement` | $0.35 | the first run ended at its context limit without an answer; the second gave four gaps: one real, one for audit, two equivalent |
+
+Controls, 31, each in a copy of the tree. 25, 29 and 31 are caught only by the reviews' tests; 05 is not caught, and is an equivalent change (only open children trade, and those of a shown column are all dealt to the same side):
+
+| broken | caught by |
+|---|---|
+| placements with the master first; the side columns laid out the wrong way round | `a-master-stacks-placements-are-in-child-order-and-cover-the-rect` |
+| the dealt columns read for the laid-out ones: layout, step, divider, sharers | `a-side-column-with-no-open-window-gives-up-its-width`, `a-step-in-a-column-keeps-the-columns-and-the-master`, `a-resize-in-a-side-column-follows-the-pointer` |
+| a side laid out for any child; the one side shown without the other's bars | `master-stack-columns-are-those-laid-out` |
+| the master is the first child, open or not | `the-first-open-child-is-the-master` and 12 more |
+| `with-master` at the front, or at the index alone | `with-master-puts-the-master-back-and-keeps-it-the-first-open-child` |
+| the children rebuilt master first: mirror, resize, hop, bar passed | `a-mirror-keeps-the-master-behind-a-bar`, `a-resize-keeps-the-order-of-the-children`, `a-master-stack-step-chooses-among-the-open-windows`, `a-window-passes-a-bar-in-a-column-of-a-master-stack` |
+| a bar passed by its plain position, or with the columns left to change; the master not passing its bars | `a-window-passes-a-bar-in-a-column-of-a-master-stack` |
+| a hop that leaves a bar alone in its column | `a-master-stack-step-chooses-among-the-open-windows` |
+| arrivals placed without the bars before the master; beside the first child | `an-arrival-lands-in-the-column-it-was-sent-to` |
+| the leaving child not told; its group judged without collapsing | `the-last-open-window-to-leave-the-masters-group-becomes-the-master` |
+| a mirror, a refit with nothing open | `with-nothing-open-no-edit-changes-a-master-stack`, `bars-of-a-master-stack-with-nothing-open-can-be-grouped` |
+| a bar's edge moves; the other column's bars subtracted | `a-bars-edges-do-not-move-in-a-master-stack`, `weight-sharers-are-the-children-that-trade-weight-at-the-edge` |
+| no trait, no style params | `the-collapses-trait-is-declared-by-every-built-in` |
+
+`verify-vt` found VT-3 short of `master-stack-columns`: the properties read it only through a fixture. The placements property now also asks that the columns laid out are those the reader answers (`ddc8ed89`).
+
+VA-1 and EX-9: the gate is green; `rg 'cons master' src` finds one line, a count in `master-stack-refit`. No expectation for a `master-stack` without bars is edited. The lines taken out of `t/` are the interim test of PHASE-02, the `master-stack` rows and the name of the trait's test, the fixture of one property (its children are now children, not integers), and `columns-of`, refactored to share its body.
+
 ## Autonomy log
 
 - PHASE-01, decided (sub-orchestrator): `minimised-p` and `opened-child` in `tree.lisp`, beside what the design names; `tree-windows` takes `:unless`, so the two new queries share its walk.
@@ -155,6 +188,14 @@ VA-1: the gate is green, and `check-boundary-follows` (`t/drag.lisp`) compares t
 - PHASE-03, decided: `trade-weight` takes the children that share as an optional argument: the function is exported for rules in a config.
 - PHASE-03, decided: a run that ends in a bar is resized at its last open item (`run-edge-item`), as an edge beside a bar is the nearest open window's.
 - PHASE-03, deferred: IMP-177, a run with a bar inside it grows by more than the step asked for.
+- PHASE-04, decided (sub-orchestrator): one source commit, not one a seam: the trait, the columns and the steps are red without each other.
+- PHASE-04, decided: a step past a bar in a side column keeps the windows in the columns they show in. `:left-max` becomes 0 or `:all` only where the new order would deal an open window to the side that is not laid out.
+- PHASE-04, decided: the master passes bars `:top` and `:bottom` when it shares one column with them.
+- PHASE-04, decided: a hop needs another open window left in its column; without one the column would vanish, and the step goes out of the container.
+- PHASE-04, decided: every edge of a bar in a `master-stack` is held, as along its rule's axis elsewhere.
+- PHASE-04, decided: mirrored twice, one of two bars that stood before the master can still stand there (RV-235). It follows from the design's rule for the index; its prose says they end up after. For audit: a word in the design.
+- PHASE-04, deferred: IMP-178, a window of the left column becomes the master when the master's one-window group vanishes; older than the slice.
+- PHASE-04, noted: a run made wholly of bars is gathered into an open container for an edit, which would then be the master. The keyboard cannot select one today.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->

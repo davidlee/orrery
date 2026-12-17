@@ -1,0 +1,185 @@
+id    = 235
+slug  = "sl-036-phase-04-a-master-stack-with-bars"
+title = "SL-036 PHASE-04: a master-stack with bars"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Two pi reviews (oracle, diff); every finding settled; gate green."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-036"
+phase = "PHASE-04"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "A window of the left column becomes the master when the master's group vanishes"
+detail = "(master-stack (:left-max 1) (accordion () x) c d), x sent :right, gives c x d. It was so before this slice, and needs no minimised window."
+disposition = "tolerated"
+response = "Outside the slice, which names only the group whose rest is minimised. IMP-178."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Outside the slice, which names only the group whose rest is minimised. IMP-178."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "No test asks master-stack-refit about a master-stack with nothing open"
+detail = "Its master is then NIL; with the NIL counted among the left column, the suite stayed green (EX-6)."
+disposition = "fix-now"
+response = "bars-of-a-master-stack-with-nothing-open-can-be-grouped. Control 25 is caught."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "bars-of-a-master-stack-with-nothing-open-can-be-grouped. Control 25 is caught."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "No test hops to the other column past a bar that stands before the master"
+detail = "The hop could rebuild the children with the master first (EX-2)."
+disposition = "fix-now"
+response = "Two rows in *master-stack-choice-cases*. Control 29 is caught."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Two rows in *master-stack-choice-cases*. Control 29 is caught."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "No test passes a bar in a column while another stands before the master"
+detail = "bar-pass-answer could rebuild the children with the master first (EX-4)."
+disposition = "fix-now"
+response = "A row in *bar-pass-cases*. Control 31 is caught."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A row in *bar-pass-cases*. Control 31 is caught."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "Inserting at an index was written twice"
+detail = "with-master and place-child each spliced a list."
+disposition = "fix-now"
+response = "insert-nth in lists.lisp serves both."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "insert-nth in lists.lisp serves both."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Mirrored twice, two bars before the master do not both come back before it, nor both go after"
+detail = "(master-stack (:left-max 1) b* e* a c d) gives b* a e* c d. The design's prose says such bars end up after the master."
+disposition = "tolerated"
+response = "It follows from the design's own rule: the master goes back at its index before the edit, or before the first open child. The master and the columns' windows are right; only the place of a bar in child order differs. For audit: a word in the design."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "It follows from the design's own rule: the master goes back at its index before the edit, or before the first open child. The master and the columns' windows are right; only the place of a bar in child order differs. For audit: a word in the design."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "Three readers could read either pair of columns, or the first child, and no test would tell"
+detail = "The trade within a column (control 05), the run's edge, and the count in the refit answer the same both ways: bars neither trade nor stand at a run's edge, and the bar in first place and the master count alike."
+disposition = "tolerated"
+response = "Equivalent changes, checked by hand. The code reads what the design names."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Equivalent changes, checked by hand. The code reads what the design names."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
