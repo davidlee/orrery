@@ -3891,18 +3891,31 @@ sometimes with one or two minimised windows of their own before them."
   (let ((children (container-children tree)))
     (and (minimised-p (first children)) (notevery #'minimised-p children))))
 
+(defun placed-columns (children placements)
+  "CHILDREN and their PLACEMENTS as (CHILD . PLACEMENT), in lists of those at one
+x, leftmost first."
+  (let* ((placed (mapcar #'cons children placements))
+         (left-of (lambda (pair) (rect-x (placement-rect (cdr pair))))))
+    (loop for x in (sort (remove-duplicates (mapcar left-of placed)) #'<)
+          collect (remove x placed :key left-of :test-not #'=))))
+
+(defun columns-as-read (children params)
+  "The lists of CHILDREN that share a column, leftmost first, as
+MASTER-STACK-COLUMNS reads them under PARAMS: one list when it answers no side."
+  (multiple-value-bind (left master right) (master-stack-columns children params)
+    (if (or left right)
+        (remove nil (list left (list master) right))
+        (list children))))
+
 (defun master-stack-defect (children params rect placements)
   "What is wrong with PLACEMENTS, those master-stack called with PARAMS gives
 CHILDREN in RECT, or nil. Read by where each child is: the children at one x are
 a column that share-v could have placed (PLACEMENTS-DEFECT); while any child is
 open the columns fill RECT's width, each holds an open one, and the first open
-child has one to itself when there are several."
-  (let* ((placed (mapcar #'cons children placements))
-         (left-of (lambda (pair) (rect-x (placement-rect (cdr pair)))))
-         (master (find-if-not #'minimised-p children))
-         (end (rect-x rect))
-         (columns (loop for x in (sort (remove-duplicates (mapcar left-of placed)) #'<)
-                        collect (remove x placed :key left-of :test-not #'=))))
+child has one to itself when there are several. They are those COLUMNS-AS-READ."
+  (let ((master (find-if-not #'minimised-p children))
+        (end (rect-x rect))
+        (columns (placed-columns children placements)))
     (or (loop for column in columns
               for column-children = (mapcar #'car column)
               for (x nil width) = (rect-form (placement-rect (cdr (first column))))
@@ -3919,7 +3932,10 @@ child has one to itself when there are several."
                         (return (list :master-shares-the-column-at x))))
                  (incf end width))
         (when (and master (/= end (+ (rect-x rect) (rect-width rect))))
-          (list :columns-end-at end)))))
+          (list :columns-end-at end))
+        (let ((read (columns-as-read children params)))
+          (unless (equal read (mapcar (lambda (column) (mapcar #'car column)) columns))
+            (list :columns-read-as read))))))
 
 (test a-master-stacks-placements-are-in-child-order-and-cover-the-rect
   (with-fixed-random-state
