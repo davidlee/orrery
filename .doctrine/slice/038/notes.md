@@ -176,9 +176,9 @@ of the grid's sides.
 - Liveness: a `:grow` with inner edges also needs its float's tree `eq` the one it
   last wrote, so a window closing in the float ends the drag rather than being
   written back.
-- Decided by the agent, offered to the user and not yet tried by them: a corner with one
-  inner edge and one outer edge moves both; an inner edge at its limit stops, where
-  `grow-*` would then stretch the box.
+- Decided by the agent: a corner with one inner edge and one outer edge moves both; an
+  inner edge at its limit stops, where `grow-*` would then stretch the box. The user
+  tried it after promotion: "works good".
 - Tests: `grow-edges` over a pair (inner, outer, both corners, plain float), liveness,
   and two session tests (inner edge; corner over two steps). Gate 22890, integration
   1249, perturb passed, lint 0.
