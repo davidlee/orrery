@@ -2,16 +2,29 @@
 
 ;;; The applier half of binding reconciliation, and the only code that
 ;;; creates, enables or destroys river binding objects. The decision itself is
-;;; BINDING-OPERATIONS. Creating and destroying dispatch on the designator's
+;;; BINDING-OPERATIONS, over triggers: what river binds for a designator
+;;; (DESIGNATOR-TRIGGER). Creating and destroying dispatch on the trigger's
 ;;; type here and nowhere else (DEC-114). See design § One binding table, one
 ;;; reconcile step.
-;;; Also the press side: BINDING-OF finds a binding's seat and designator, and
-;;; PRESS-BINDING turns a press into work for the mailbox. See design
-;;; § Dispatch.
+;;; Also the press side: BINDING-OF finds a binding's seat and trigger, and
+;;; PRESS-BINDING and SCROLL-BINDING turn a press and a scroll into work for the
+;;; mailbox. See design § Dispatch.
 
-(defgeneric make-binding-object (designator seat wm)
+(defvar *scroll-threshold* 30
+  "How far a touchpad scrolls for one step of a wheel binding, in the distance
+wl_pointer.axis reports. A mouse wheel steps once a notch, whatever this is.")
+
+(defvar *scroll-cooldown* 150
+  "Milliseconds after a step of a wheel binding in which its scrolling is dropped.")
+
+(defclass axis-binding (river-axis-binding-v1)
+  ((scroll :initform (make-scroll) :accessor axis-binding-scroll
+           :documentation "Its SCROLL: how far it is towards its next step."))
+  (:documentation "River's binding of one SCROLL-AXIS."))
+
+(defgeneric make-binding-object (trigger seat wm)
   (:documentation
-   "Create and enable DESIGNATOR's river binding object for SEAT."))
+   "Create and enable TRIGGER's river binding object for SEAT."))
 
 (defmethod make-binding-object ((key key) seat wm)
   (let ((binding (river-xkb-bindings-v1-get-xkb-binding
@@ -28,6 +41,14 @@
     (river-pointer-binding-v1-enable binding)
     binding))
 
+(defmethod make-binding-object ((axis scroll-axis) seat wm)
+  (let ((binding (river-axis-bindings-v1-get-axis-binding
+                  (wm-axis-bindings wm) (seat-proxy seat)
+                  (make-instance 'axis-binding)
+                  (scroll-axis-orientation axis) (scroll-axis-modifiers axis))))
+    (river-axis-binding-v1-enable binding)
+    binding))
+
 (defgeneric destroy-binding-object (object)
   (:documentation "Destroy OBJECT, a river binding object."))
 
@@ -37,54 +58,84 @@
 (defmethod destroy-binding-object ((object river-pointer-binding-v1))
   (river-pointer-binding-v1-destroy object))
 
+(defmethod destroy-binding-object ((object river-axis-binding-v1))
+  (river-axis-binding-v1-destroy object))
+
+(defun bindable-triggers (wm keymap)
+  "The triggers of KEYMAP that the river WM is connected to can bind: no
+SCROLL-AXIS when it does not offer river_axis_bindings_v1, as stock river does not."
+  (let ((triggers (keymap-triggers keymap)))
+    (if (wm-axis-bindings wm)
+        triggers
+        (remove-if #'scroll-axis-p triggers))))
+
 (defun reconcile-bindings (wm)
   "Make each seat of WM hold exactly the binding objects its active keymap
 asks for. A seat with no keymap reconciles to the empty keymap."
   (dolist (seat (wm-seats wm))
     (let ((live (alexandria:hash-table-keys (seat-bindings seat)))
-          (desired (keymap-keys (seat-active-keymap seat))))
-      (loop for (op . designator) in (binding-operations live desired)
+          (desired (bindable-triggers wm (seat-active-keymap seat))))
+      (loop for (op . trigger) in (binding-operations live desired)
             do (ecase op
                  (:destroy
                   (destroy-binding-object
-                   (gethash designator (seat-bindings seat)))
-                  (remhash designator (seat-bindings seat)))
+                   (gethash trigger (seat-bindings seat)))
+                  (remhash trigger (seat-bindings seat)))
                  (:create
-                  (setf (gethash designator (seat-bindings seat))
-                        (make-binding-object designator seat wm))))))))
+                  (setf (gethash trigger (seat-bindings seat))
+                        (make-binding-object trigger seat wm))))))))
 
 (defun binding-of (wm proxy)
-  "The seat and designator, a key or a button, that binding object PROXY
-belongs to, or NIL. Searches every seat's bindings; there are few, so no reverse
-table is kept."
+  "The seat and trigger that binding object PROXY belongs to, or NIL. Searches
+every seat's bindings; there are few, so no reverse table is kept."
   (dolist (seat (wm-seats wm))
-    (maphash (lambda (designator binding)
+    (maphash (lambda (trigger binding)
                (when (eq binding proxy)
-                 (return-from binding-of (values seat designator))))
+                 (return-from binding-of (values seat trigger))))
              (seat-bindings seat))))
 
-(defun press-binding (wm proxy)
-  "Work for a press of PROXY: a thunk that runs the target its designator has
-now in its seat's active keymap, or NIL when it has none. A target that signals
+(defun press-work (seat designator)
+  "Work for a press of DESIGNATOR on SEAT: a thunk that runs the target it has now
+in the seat's active keymap, or NIL when it has none. A target that signals
 an error is reported as a warning naming its designator and target, and does
 not escape the thunk: one broken binding must not take the mailbox worker down
 with it (IMP-012). Only ERROR is caught, as in RUN-CONTAINED: a
 storage-condition is a spent heap, not a broken binding."
+  (let ((target (keymap-lookup (seat-active-keymap seat) designator)))
+    (when target
+      (lambda ()
+        (handler-case (run-target seat target designator)
+          (error (condition)
+            (warn "orrery: ~S is bound to ~S, which failed: ~A"
+                  (key-string designator) target condition)))))))
+
+(defun press-binding (wm proxy)
+  "The PRESS-WORK of a press of PROXY, a key's or a button's binding object, or
+NIL when no seat holds it."
   (multiple-value-bind (seat designator) (binding-of wm proxy)
-    (let ((target (and seat
-                       (keymap-lookup (seat-active-keymap seat) designator))))
-      (when target
-        (lambda ()
-          (handler-case (run-target seat target designator)
-            (error (condition)
-              (warn "orrery: ~S is bound to ~S, which failed: ~A"
-                    (key-string designator) target condition))))))))
+    (when seat (press-work seat designator))))
+
+(defun scroll-binding (wm proxy value value120)
+  "Note in PROXY, an AXIS-BINDING, that river reports VALUE and VALUE120 scrolled.
+The PRESS-WORK of the wheel scrolled when that makes a step (SCROLL-BY), or NIL."
+  (multiple-value-bind (seat axis) (binding-of wm proxy)
+    (when seat
+      (multiple-value-bind (scroll step)
+          (scroll-by (axis-binding-scroll proxy) value value120 (motion-instant)
+                     :threshold *scroll-threshold* :cooldown *scroll-cooldown*)
+        (setf (axis-binding-scroll proxy) scroll)
+        (when step
+          (press-work seat (scroll-axis-wheel axis step)))))))
+
+(defun stop-scroll (proxy)
+  "Note in PROXY, an AXIS-BINDING, that its scrolling has stopped."
+  (setf (axis-binding-scroll proxy) (scroll-stopped (axis-binding-scroll proxy))))
 
 (defvar *press* nil
-  "The key or button whose binding is running its target, or NIL.")
+  "The key, button or wheel whose binding is running its target, or NIL.")
 
 (defun run-target (seat target designator)
-  "Run TARGET for a press of DESIGNATOR, a key or a button, on SEAT, unless SEAT
+  "Run TARGET for a press of DESIGNATOR on SEAT, unless SEAT
 has been removed since. TARGET runs with *SEAT* and *PRESS* bound. A one-shot
 mode ends first, so a command may enter another mode (DEC-054); a keymap target
 becomes SEAT's mode."

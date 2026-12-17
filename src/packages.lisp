@@ -189,13 +189,17 @@ caller-owned memory, shared memory, and statx."))
    #:change-queue-close
    ;; gate
    #:make-gate #:through-gate #:close-gate #:gate-open-p
-   ;; keys and buttons
+   ;; keys, buttons and wheels
    #:key #:key-keysym #:key-modifiers
    #:button #:button-code #:button-modifiers
+   #:scroll-axis #:scroll-axis-p #:scroll-axis-orientation #:scroll-axis-modifiers
+   #:scroll-axis-wheel #:designator-trigger
    #:parse-key #:key-string #:designator-with-modifiers #:invalid-key
+   ;; scroll accumulation
+   #:make-scroll #:scroll-by #:scroll-stopped
    ;; keymaps
    #:keymap #:empty-keymap #:keymap-bind #:keymap-unbind
-   #:keymap-lookup #:keymap-keys #:target-kind #:keymap-target-p
+   #:keymap-lookup #:keymap-keys #:keymap-triggers #:target-kind #:keymap-target-p
    #:keymap-exit #:keymap-held #:keymap-cancel-p #:keymap-eats-p
    #:parse-exit-rule #:keymap-with-cancel-keys
    #:invalid-exit-rule #:invalid-exit-rule-designator
@@ -227,6 +231,7 @@ caller-owned memory, shared memory, and statx."))
    #:leaf-placement #:make-chrome-item #:chrome-item-p
    #:placed-bars #:bar-tab-steps #:placed-bar-bar #:placed-bar-box
    #:make-key #:key-p #:make-button #:button-p
+   #:make-wheel #:make-scroll-axis
    #:invalid-key-text #:invalid-key-token
    #:invalid-key-reason #:keymap-p
    ;; control
@@ -308,6 +313,7 @@ mailbox and gate locks."))
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1
+        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-axis-bindings-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-workspace-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/viewporter/viewporter
         #:com.andrewsoutar.cl-wayland-client.protocol/staging/single-pixel-buffer/single-pixel-buffer-v1)
@@ -323,7 +329,7 @@ mailbox and gate locks."))
    #:wm-display
    #:wm-display-name #:wm-manager #:wm-mailbox #:wm-gate #:wm-seats #:wm-outputs
    #:wm-motion-handoff
-   #:wm-xkb-bindings #:wm-layer-shell #:wm-workspace-manager #:wm-viewporter
+   #:wm-xkb-bindings #:wm-axis-bindings #:wm-layer-shell #:wm-workspace-manager #:wm-viewporter
    #:wm-single-pixel-buffers #:wm-compositor #:wm-shm
    ;; chrome: buffer release (river) and teardown (session)
    #:release-buffer #:destroy-all-chrome
@@ -393,7 +399,8 @@ mailbox and gate locks."))
    #:enter-mode #:leave-mode #:end-gesture #:leave-every-mode #:unbound-key
    #:modifiers-changed #:step-switch #:enter-keymap #:leave-keymap
    ;; binding presses
-   #:press-binding
+   #:press-binding #:scroll-binding #:stop-scroll
+   #:*scroll-threshold* #:*scroll-cooldown*
    ;; the drag session: a press starts it, river's events step and finish it
    #:start-drag #:drag-step #:drag-finish #:end-drag #:settle-drags
    ;; outputs
@@ -445,6 +452,7 @@ mailbox and gate locks."))
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1
+        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-axis-bindings-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-workspace-v1)
   (:import-from #:com.andrewsoutar.cl-wayland-client/core
                 #:wayland-proxy #:dispatch-wayland-event)
@@ -461,6 +469,7 @@ mailbox and gate locks."))
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1
+        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-axis-bindings-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-workspace-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/viewporter/viewporter
         #:com.andrewsoutar.cl-wayland-client.protocol/staging/single-pixel-buffer/single-pixel-buffer-v1)
@@ -629,7 +638,7 @@ mailbox and gate locks."))
    #:clamp-transfer #:trade-weight
    ;; the cell
    #:presented-cell #:showing-cell #:cell-tree #:cell-plan #:edit-tree #:*rules*
-   #:*new-window-policy*
+   #:*new-window-policy* #:*scroll-threshold* #:*scroll-cooldown*
    ;; tree edits, for EDIT-TREE at the REPL
    #:container #:child #:tree-windows #:tree-set-rule #:tree-set-param
    ;; read-only WM state, for the REPL and tests
@@ -740,4 +749,8 @@ would stop at the first frame of each slide.
 
 Start a fresh Lisp image once more after SL-036 lands: it adds slots to the structs
 rule-traits, style, plan, placement, window, seat and drag, so a running image cannot be
-reloaded across it."))
+reloaded across it.
+
+Start a fresh Lisp image once more after IMP-064 lands: START binds the global
+that wheel bindings need, so in a running image reloaded across it wheels do
+nothing."))

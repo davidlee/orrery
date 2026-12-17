@@ -272,6 +272,80 @@ names the key and the target, and the press does not escape its thunk."
         "the warning does not name the target: ~S" texts)
     (is (eq '*root-keymap* (seat-keymap seat)) "the failing press left a mode")))
 
+;;; Wheels (IMP-064): the two directions of an axis share one river binding, and
+;;; what river says was scrolled becomes presses of one wheel or the other.
+
+(defun wheel-requests (wm)
+  "The axis binding requests one RECONCILE-BINDINGS of WM sends, oldest first."
+  (requests-sent *manage-requests* (lambda () (orrery.wm::reconcile-bindings wm))
+                 :results (list (cons :get-axis-binding
+                                      (lambda (manager seat binding orientation modifiers)
+                                        (declare (ignore manager seat orientation modifiers))
+                                        binding)))))
+
+(defun scroll-from-river (wm &rest deltas)
+  "Deliver DELTAS, each (VALUE VALUE120) or :STOP, to the one binding object WM's
+first seat holds, as river does, and run what the handlers posted."
+  (let ((proxy (first (alexandria:hash-table-values
+                       (seat-bindings (first (wm-seats wm)))))))
+    (dolist (delta deltas)
+      (mapc #'funcall
+            (posted-by-river
+             wm (lambda ()
+                  (if (eq delta :stop)
+                      (axis-bindings:river-axis-binding-v1-stop proxy)
+                      (axis-bindings:river-axis-binding-v1-delta
+                       proxy (first delta) (second delta)))))))))
+
+(test the-directions-of-a-wheel-share-one-binding-object
+  (let* ((*root-keymap* (test-keymap "Super+WheelUp" 'record-seat
+                                     "Super+WheelDown" 'record-other))
+         (seat (make-seat :seat-proxy))
+         (wm (make-test-wm :seats (list seat) :axis-bindings :axis-bindings))
+         (sent (wheel-requests wm)))
+    (is (equal '(:get-axis-binding :enable-axis-binding) (kinds sent)))
+    (destructuring-bind (manager seat-proxy binding orientation modifiers)
+        (rest (first sent))
+      (is (equal '(:axis-bindings :seat-proxy :vertical 64)
+                 (list manager seat-proxy orientation modifiers)))
+      (setf *root-keymap* (keymap-unbind *root-keymap* (parse-key "Super+WheelUp")))
+      (is (null (wheel-requests wm)) "unbinding one direction touched river")
+      (setf *root-keymap* (test-keymap))
+      (is (equal (list (list :destroy-axis-binding binding)) (wheel-requests wm))))))
+
+(test without-axis-bindings-a-wheel-is-left-unbound
+  "Stock river does not offer the protocol: wheels do nothing, keys still bind."
+  (let* ((*root-keymap* (test-keymap "Super+WheelUp" 'record-seat "Super+x" 'record-seat))
+         (wm (make-test-wm :seats (list (make-seat :seat-proxy)))))
+    (is (equal '(:get-binding :enable-binding) (kinds (wheel-requests wm))))
+    (is (null (wheel-requests wm)) "a later sequence tried again")))
+
+(test scrolling-runs-the-target-of-the-direction-scrolled
+  (let* ((log (make-log))
+         (*scroll-threshold* 30)
+         (*scroll-cooldown* 0)
+         (*root-keymap* (test-keymap "Super+WheelUp" (recorder :up log)
+                                     "Super+WheelDown" (recorder :down log)))
+         (wm (make-test-wm :seats (list (make-seat :seat-proxy))
+                           :axis-bindings :axis-bindings)))
+    (wheel-requests wm)
+    (scroll-from-river wm '(15 120) '(-15 -120))
+    (is (equal '(:down :up) (log-names log)))
+    (scroll-from-river wm '(20 0) :stop '(20 0))
+    (is (equal '(:down :up) (log-names log)) "the distance outlived the stop")
+    (scroll-from-river wm '(10 0))
+    (is (equal '(:down :up :down) (log-names log)))))
+
+(test an-unbound-direction-runs-nothing
+  (let* ((log (make-log))
+         (*scroll-cooldown* 0)
+         (*root-keymap* (test-keymap "Super+WheelUp" (recorder :up log)))
+         (wm (make-test-wm :seats (list (make-seat :seat-proxy))
+                           :axis-bindings :axis-bindings)))
+    (wheel-requests wm)
+    (scroll-from-river wm '(15 120))
+    (is (null (log-names log)))))
+
 ;;; Modes on seats. Every test binds *CANCEL-KEYS* to non-default keys and reads
 ;;; no shipped keymap; its root is a test keymap let-bound to *ROOT-KEYMAP*. The
 ;;; mode targets are *TEST-KEYMAP* and *TEST-SUBMAP* (one-shot), *TEST-STICKY-KEYMAP*

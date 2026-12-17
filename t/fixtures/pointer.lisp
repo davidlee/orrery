@@ -75,6 +75,15 @@ thread: a point the pointer is over WINDOW at."
     (cons (+ (rect-x rect) (floor (rect-width rect) 2))
           (+ (rect-y rect) (floor (rect-height rect) 2)))))
 
+(defun scroll-notches (axis notches)
+  "Scroll a wheel NOTCHES steps along AXIS, :vertical-scroll or :horizontal-scroll,
+positive down or right, sent with one flush."
+  (pointer-queue
+   (lambda () (vp:zwlr-virtual-pointer-v1-axis-source *virtual-pointer* :wheel))
+   (lambda () (vp:zwlr-virtual-pointer-v1-axis-discrete
+               *virtual-pointer* (pointer-time) axis (* 15 notches) notches))
+   #'pointer-frame))
+
 (defun click-at (x y &optional (designator "MouseLeft"))
   "Move the pointer to (X . Y) and press and release the button DESIGNATOR names."
   (pointer-move-to x y)

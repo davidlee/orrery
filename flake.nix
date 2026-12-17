@@ -43,26 +43,22 @@
           fiveam
         ]);
 
-    # river from main, for river-workspace-v1 (IMP-062, CHR-017): no tag
-    # carries it yet, and upstream does not install its XML, so it is copied
-    # in beside the other protocols. Its Zig dependencies match 0.5.2's, so
-    # nixpkgs' zigDeps hash still holds. Re-pin deliberately; expect churn.
+    # river from the user's fork: upstream main plus river-axis-bindings-v1, the
+    # wheel bindings upstream does not carry (IMP-064, IDE-033 § 9, RFC-005).
+    # orrery needs the protocol to build, not to run. The commit is tagged
+    # axis-bindings-1, so a rebase of the branch cannot lose it. Its Zig
+    # dependencies match 0.5.2's, so nixpkgs' zigDeps hash still holds. Re-pin
+    # deliberately: rebase the fork, tag it, then change rev and hash.
     river = pkgs:
-      pkgs.river.overrideAttrs (old: {
+      pkgs.river.overrideAttrs {
         version = "0.6.0-dev"; # versionCheckHook compares river -version
         src = pkgs.fetchFromCodeberg {
-          owner = "river";
+          owner = "davlee";
           repo = "river";
-          rev = "f2be3c4dd2353e0a7f6d3bfc36942325878f3426";
-          hash = "sha256-soYOcCES+t/ratDtD8Tvq3o8OBSHhyI5HeSHTexrKUE=";
+          rev = "ad1de751cc340858090e1ed1a3bb473cf6465150";
+          hash = "sha256-rMT51BXld6BcFlseNR7pqxYaNnBSxGAC52+qGi4p5+Y=";
         };
-        postInstall =
-          (old.postInstall or "")
-          + ''
-            install -Dm644 protocol/river-workspace-v1.xml \
-              $out/share/river-protocols/stable/river-workspace-v1.xml
-          '';
-      });
+      };
 
     # Shared libraries CFFI opens at runtime by soname.
     # cairo draws WM chrome (tab bars, frames) into shm buffers (IDE-001).

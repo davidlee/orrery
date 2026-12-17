@@ -1,4 +1,4 @@
-;;;; Keymaps: immutable values from designators, keys or buttons, to targets.
+;;;; Keymaps: immutable values from designators, keys, buttons or wheels, to targets.
 ;;;;
 ;;;; A keymap is a value: binding or unbinding returns a new keymap and leaves
 ;;;; the old one alone, so the WM thread reads a keymap with no lock (C-28).
@@ -10,7 +10,7 @@
 (defstruct (keymap (:constructor %make-keymap
                        (entries &key (exit :one-shot) (held 0)
                                      (cancel-p t) (eats-p t))))
-  "Keys and buttons and their targets, as an alist in insertion order, with the
+  "Keys, buttons and wheels and their targets, as an alist in insertion order, with the
 options that say how the keymap behaves as a mode (DEC-054, DEC-056): ignored
 at root.
 
@@ -45,8 +45,14 @@ keys. Signals INVALID-EXIT-RULE for a bad EXIT."
   (cdr (assoc key (keymap-entries keymap) :test #'equalp)))
 
 (defun keymap-keys (keymap)
-  "The designators, keys and buttons, KEYMAP binds, in insertion order."
+  "The designators, keys, buttons and wheels, KEYMAP binds, in insertion order."
   (mapcar #'car (keymap-entries keymap)))
+
+(defun keymap-triggers (keymap)
+  "What river is to bind for KEYMAP: the trigger of each designator, once, in
+insertion order."
+  (remove-duplicates (mapcar #'designator-trigger (keymap-keys keymap))
+                     :test #'equalp :from-end t))
 
 (defun keymap-bind (keymap key target)
   "A keymap like KEYMAP but with KEY bound to TARGET.

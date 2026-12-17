@@ -11,6 +11,7 @@
                "com.andrewsoutar.cl-wayland-client"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1"
+               "com.andrewsoutar.cl-wayland-client.protocol/stable/river-axis-bindings-v1"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-workspace-v1"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/viewporter/viewporter"
@@ -49,6 +50,7 @@
                              (:file "handoff")
                              (:file "gate")
                              (:file "keys")
+                             (:file "scroll")
                              (:file "keymap")
                              (:file "focus-history")
                              (:file "mode")
@@ -175,6 +177,7 @@
                (:file "handoff")
                (:file "gate")
                (:file "keys")
+               (:file "scroll")
                (:file "keymap")
                (:file "focus-history")
                (:file "mode")

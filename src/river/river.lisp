@@ -230,22 +230,28 @@
 
 (defmethod wl-buffer-release ((proxy wl-buffer)) (release-buffer *wm* proxy))
 
-;;; river_xkb_binding_v1 and river_pointer_binding_v1
+;;; river_xkb_binding_v1, river_pointer_binding_v1 and river_axis_binding_v1
 ;;;
-;;; Only pressed is handled: released and stop_repeat keep the generated no-ops
-;;; (DEC-010: a drag ends on op_release, never on a binding's released).
+;;; Of a key's or a button's events, only pressed is handled: released and
+;;; stop_repeat keep the generated no-ops (DEC-010: a drag ends on op_release,
+;;; never on a binding's released).
 
-(defun post-press (proxy)
-  "Post the work of a press of binding PROXY for the mailbox, if its designator
-has a target there; a proxy no seat holds posts nothing."
-  (let ((work (press-binding *wm* proxy)))
-    (when work (post (wm-mailbox *wm*) work))))
+(defun post-work (work)
+  "Post WORK, a binding's, to the mailbox; nothing when it is NIL, as for a
+binding no seat holds or a designator with no target."
+  (when work (post (wm-mailbox *wm*) work)))
 
 (defmethod river-xkb-binding-v1-pressed ((proxy river-xkb-binding-v1))
-  (post-press proxy))
+  (post-work (press-binding *wm* proxy)))
 
 (defmethod river-pointer-binding-v1-pressed ((proxy river-pointer-binding-v1))
-  (post-press proxy))
+  (post-work (press-binding *wm* proxy)))
+
+(defmethod river-axis-binding-v1-delta ((proxy river-axis-binding-v1) value value120)
+  (post-work (scroll-binding *wm* proxy value value120)))
+
+(defmethod river-axis-binding-v1-stop ((proxy river-axis-binding-v1))
+  (stop-scroll proxy))
 
 ;;; river_xkb_bindings_seat_v1
 ;;;

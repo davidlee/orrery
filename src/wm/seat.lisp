@@ -33,7 +33,7 @@
   (keyboard-window nil)                       ; the window river last gave its keyboard,
                                               ; as far as orrery knows, or NIL
   (sent-cursor-theme nil)                     ; the theme last sent set_xcursor_theme, or NIL
-  (bindings (make-hash-table :test 'equalp))  ; designator -> binding object
+  (bindings (make-hash-table :test 'equalp))  ; trigger -> binding object
   (%active-cell nil)                          ; the cell it last took the focus
                                               ; in; read with ACTIVE-CELL
   (%focus-history '() :type list)             ; occurrences; read with SEAT-HISTORY

@@ -156,6 +156,39 @@
     (is (= #x77 (key-keysym key)))
     (is (= 65 (key-modifiers key)))))
 
+;;; Wheels: written and parsed like keys; river binds the axis of one (IMP-064).
+
+(test a-wheel-names-the-side-it-scrolls-towards
+  (loop for (name side) in '(("WheelUp" :top) ("WheelDown" :bottom)
+                             ("WheelLeft" :left) ("WheelRight" :right))
+        do (let ((wheel (parse-key (format nil "super+~(~A~)" name))))
+             (is (equalp (make-wheel side 64) wheel) "~A parsed to ~S" name wheel)
+             (is (equalp wheel (parse-key wheel)))
+             (is (string= (format nil "Super+~A" name) (key-string wheel))))))
+
+(test a-wheel-takes-further-modifiers
+  (is (equalp (parse-key "Super+Ctrl+WheelUp")
+              (designator-with-modifiers (parse-key "Ctrl+WheelUp") 64))))
+
+(test both-directions-of-a-wheel-are-one-river-binding
+  (flet ((trigger (designator) (designator-trigger (parse-key designator))))
+    (is (equalp (make-scroll-axis :vertical 64) (trigger "Super+WheelUp")))
+    (is (equalp (trigger "Super+WheelUp") (trigger "Super+WheelDown")))
+    (is (equalp (trigger "Super+WheelLeft") (trigger "Super+WheelRight")))
+    (is (not (equalp (trigger "Super+WheelUp") (trigger "Super+WheelLeft"))))
+    (is (not (equalp (trigger "Super+WheelUp") (trigger "Ctrl+WheelUp"))))))
+
+(test a-key-or-a-button-is-its-own-river-binding
+  (dolist (designator '("Super+x" "Super+MouseLeft"))
+    (is (equalp (parse-key designator) (designator-trigger (parse-key designator))))))
+
+(test a-step-along-an-axis-is-the-wheel-scrolled
+  (loop for (name step) in '(("WheelUp" -1) ("WheelDown" 1)
+                             ("WheelLeft" -1) ("WheelRight" 1))
+        do (let ((wheel (parse-key (format nil "Super+~A" name))))
+             (is (equalp wheel (scroll-axis-wheel (designator-trigger wheel) step))
+                 "~A" name))))
+
 ;;; Buttons: written and parsed like keys (DEC-113).
 
 (test button-spellings-are-one-button

@@ -7,6 +7,8 @@
                     (#:rwm #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1)
                     (#:xkb-bindings
                      #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1)
+                    (#:axis-bindings
+                     #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-axis-bindings-v1)
                     (#:layer-shell
                      #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1)
                     (#:workspace

@@ -1306,6 +1306,18 @@ contain 1-16 strings. Each payload and resulting record has at most
   ("Super+Shift+Tab" swap-last)
   ("Super+MouseLeft" drag-under-pointer)
   ("Super+MouseRight" drag-resize)
+
+  ;; WHEEL, or a touchpad's scroll. Shift turns an up-and-down wheel sideways,
+  ;; as applications do.
+  ("Super+WheelUp" previous-context)
+  ("Super+WheelDown" next-context)
+  ("Super+Ctrl+WheelUp" carry-to-previous-context)
+  ("Super+Ctrl+WheelDown" carry-to-next-context)
+  ("Super+WheelLeft" "Super+Shift+WheelUp" focus-left)
+  ("Super+WheelRight" "Super+Shift+WheelDown" focus-right)
+  ("Super+Ctrl+WheelLeft" "Super+Ctrl+Shift+WheelUp" move-left)
+  ("Super+Ctrl+WheelRight" "Super+Ctrl+Shift+WheelDown" move-right)
+
   ("Super+Shift+q" close-window)
   ("Super+Escape" *passthrough-keymap*)
 

@@ -1093,17 +1093,20 @@ decides it."
 ;;; Binding objects: the river proxies a seat holds per key or button.
 
 (defun seat-binding (key-string)
-  "The binding object the current seat holds for KEY-STRING, a key or a button, or NIL."
+  "The binding object the current seat holds for KEY-STRING, a key, a button or a
+wheel, or NIL."
   (primary-seat-value
-   (lambda (seat) (gethash (parse-key key-string) (seat-bindings seat)))))
+   (lambda (seat)
+     (gethash (designator-trigger (parse-key key-string)) (seat-bindings seat)))))
 
 (defun seat-binding-count ()
   "How many binding objects the current seat holds, or NIL without a seat."
   (primary-seat-value (lambda (seat) (hash-table-count (seat-bindings seat)))))
 
 (defun binding-object-p (object)
-  "True when OBJECT is a river-xkb-binding-v1 or river-pointer-binding-v1 proxy."
-  (typep object '(or xkb-bindings:river-xkb-binding-v1 rwm:river-pointer-binding-v1)))
+  "True when OBJECT is a proxy of one of river's three binding interfaces."
+  (typep object '(or xkb-bindings:river-xkb-binding-v1 rwm:river-pointer-binding-v1
+                  axis-bindings:river-axis-binding-v1)))
 
 (defun await-binding (key-string)
   "Wait until the seat holds a binding object for KEY-STRING; fail the test if

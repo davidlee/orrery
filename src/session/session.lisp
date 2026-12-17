@@ -84,6 +84,11 @@ WM. If a global cannot be bound, release those bound, and the connection."
                                           'river-window-manager-v1)
                            :xkb-bindings (bind "river_xkb_bindings_v1"
                                                'river-xkb-bindings-v1)
+                           ;; Optional: without it wheels cannot be bound
+                           ;; (stock river).
+                           :axis-bindings (bind "river_axis_bindings_v1"
+                                                'river-axis-bindings-v1
+                                                :if-absent nil)
                            ;; Optional: without it river closes layer
                            ;; surfaces, and orrery still runs.
                            :layer-shell (bind "river_layer_shell_v1"
@@ -149,6 +154,7 @@ and the ticker ends."
                                                        (wm-compositor wm) (wm-shm wm)
                                                        (wm-layer-shell wm)
                                                        (wm-workspace-manager wm)
+                                                       (wm-axis-bindings wm)
                                                        (wm-xkb-bindings wm)
                                                        (wm-manager wm)))))
     (wl-display-disconnect (wm-display wm))

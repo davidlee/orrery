@@ -178,6 +178,9 @@ hide. Written only by context.lisp and restore.")
 is the primary seat.")
    (xkb-bindings :initarg :xkb-bindings :reader wm-xkb-bindings
                  :documentation "The river_xkb_bindings_v1 global proxy.")
+   (axis-bindings :initarg :axis-bindings :initform nil :reader wm-axis-bindings
+                  :documentation "The river_axis_bindings_v1 global proxy, or NIL
+when river does not offer it. Bound, wheels can be bound (IMP-064).")
    (layer-shell :initarg :layer-shell :initform nil :reader wm-layer-shell
                 :documentation "The river_layer_shell_v1 global proxy, or NIL
 when river does not offer it. Bound, it lets layer surfaces show (IMP-039).")

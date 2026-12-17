@@ -120,7 +120,7 @@ policy, and the style a plan is evaluated in (STD-001)."
 
 (defun make-test-wm (&key tree plan (seats (list (make-seat :seat))) focus area
                        (manager (river-manager)) (xkb-bindings :xkb-bindings)
-                       layer-shell
+                       axis-bindings layer-shell
                        workspace-manager contexts minter floating
                        subscribers pending-restore held-p on-restore-failed)
   "A WM built by hand. TREE is its first context's tree, a tree or a tree literal
@@ -137,7 +137,7 @@ context's cell, :FLOATING as above for the cell's floats, and :NAME its name. Th
 that is blank, unnamed and not last is collected, and a trailing blank one is
 added. MANAGER is the window manager global, by default a stand-in bound at an
 up-to-date version (RIVER-MANAGER); XKB-BINDINGS a keyword stand-in the request
-recorders ignore; LAYER-SHELL the river_layer_shell_v1 proxy and
+recorders ignore; AXIS-BINDINGS the river_axis_bindings_v1 proxy, LAYER-SHELL the river_layer_shell_v1 proxy and
 WORKSPACE-MANAGER the river_workspace_manager_v1 proxy, each by default NIL: not
 bound. SUBSCRIBERS, PENDING-RESTORE, HELD-P and ON-RESTORE-FAILED are the WM's
 initargs of those names (state subscribers, the restore it waits for, whether the hold is on, and what its failure calls), by
@@ -162,6 +162,7 @@ plan from that, never from the literal."
                      (name-context wm context name))))))
       (let ((wm (make-instance
                  'wm :minter minter :manager manager :xkb-bindings xkb-bindings
+                     :axis-bindings axis-bindings
                      :layer-shell layer-shell :workspace-manager workspace-manager
                      :cell (new-cell tree plan)
                      :subscribers subscribers :pending-restore pending-restore

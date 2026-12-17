@@ -47,6 +47,25 @@ are the same ones the [control socket](control-socket.md) uses.
 | MouseLeft | `drag-under-pointer` | drag a floating window, or a tiled one onto the window to swap with |
 | MouseRight | `drag-resize` | resize the window under the pointer |
 
+### Wheel
+
+A touchpad's scroll counts as a wheel. This needs a river that offers
+`river-axis-bindings-v1`, such as the one `flake.nix` builds; on any other river
+these do nothing.
+
+| Super+ | command | does |
+|---|---|---|
+| WheelUp / WheelDown | `previous-context` / `next-context` | switch context |
+| Ctrl+WheelUp / Ctrl+WheelDown | `carry-to-previous-context` / `carry-to-next-context` | move the selection there and follow it |
+| WheelLeft / WheelRight, or Shift+WheelUp / Shift+WheelDown | `focus-left` / `focus-right` | focus the window on that side |
+| the same with Ctrl | `move-left` / `move-right` | move the selection towards that side |
+
+After a step, scrolling is ignored for `orrery:*scroll-cooldown*` milliseconds
+(150). A touchpad steps once per `orrery:*scroll-threshold*` of distance (30;
+raise it if it steps too readily). River binds both directions at once, so if you
+bind only `Super+WheelUp`, `Super+WheelDown` does nothing, but the window under
+the pointer doesn't see it either.
+
 Moving walks the selection through the tree, in and out of containers. Push
 it past the edge of the whole arrangement and it lands beside everything, as a
 new column or row. A run stays together when it leaves its container.
