@@ -840,13 +840,15 @@ notes). An item without facts is written as :gone."
   (and box (list (rect-x box) (rect-y box) (rect-width box) (rect-height box))))
 
 (defun encode-floating (floating facts)
-  "FLOATING, a list of child, as saved entries, leaving out entries whose
-window has no facts."
+  "FLOATING, a list of child, as saved entries, leaving out windows with no facts.
+The format holds no floating container yet (IMP-093), so each window of one is saved as
+a float of its own in the container's box: the group is lost, and no window is."
   (loop for child in floating
-        for identifier = (window-identifier (child-item child) facts)
-        when identifier
-          collect (list (child-weight child) (child-marks child)
-                        (encode-box (child-box child)) identifier)))
+        append (loop for window in (item-windows (child-item child))
+                     for identifier = (window-identifier window facts)
+                     when identifier
+                       collect (list (child-weight child) (child-marks child)
+                                     (encode-box (child-box child)) identifier))))
 
 (defun encode-focus (focus facts)
   "FOCUS, ((context-id . window) ...), as ((context-id . identifier) ...),

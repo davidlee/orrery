@@ -220,7 +220,8 @@ windows come sorted by identifier, since the design fixes no order for them."
   "The live-context of the context LITERAL, a plist (:tree :floating :name
 :policy :visited-p :floats-shown-p :id :role :ordinal), at POSITION. :tree is a
 tree-of form, or a container; its containers get ids from MINT. :floating is a
-list of (window [weight [marks [box]]]), in *FLOAT-BOX* by default. :role is :SEQUENCE unless the literal says
+list of (item [weight [marks [box]]]), in *FLOAT-BOX* by default, an item a window or
+a container literal. :role is :SEQUENCE unless the literal says
 otherwise, and :ordinal overrides POSITION, as an overlay's saved state says 0.
 The id defaults to ctxa for the first context, ctxb for the second and so on: a
 valid minted id, which c1 would not be. :floats-shown-p defaults to T."
@@ -236,7 +237,8 @@ valid minted id, which c1 would not be. :floats-shown-p defaults to T."
      :floating (loop for entry in floating
                      collect (destructuring-bind (window &optional (weight 1) marks (box *float-box*))
                                  (alexandria:ensure-list entry)
-                               (child window weight marks nil (apply #'rect box)))))))
+                               (child (if (consp window) (stamped window mint) window)
+                                        weight marks nil (apply #'rect box)))))))
 
 (defun snapshot-of (&key (contexts (list ())) windows without-facts focus pad
                        keyboard run)
@@ -260,7 +262,8 @@ RUN-LITERAL), or NIL."
          (named (append (mapcar #'first windows)
                         (loop for context in live
                               append (tree-windows (live-context-tree context))
-                              append (mapcar #'child-item
+                              append (mapcan (lambda (child)
+                                               (copy-list (item-windows (child-item child))))
                                              (live-context-floating context)))
                         (mapcar #'cdr focus)))
          (with-facts (remove-if (lambda (window) (member window without-facts))

@@ -1657,3 +1657,12 @@ back as data, as the codec reads it, not scanned for its print."
       (is (equal '((f :minimised :on :maximized :on) (g))
                  (mapcar (lambda (entry) (cons (child-item entry) (child-marks entry)))
                          floating))))))
+
+(test the-windows-of-a-floating-container-are-saved-as-floats-in-its-box
+  (let ((saved (round-trip (snapshot-of
+                            :contexts '((:tree (share-h () a)
+                                         :floating (((share-h () b (tabbed () c d))))))))))
+    (is (equal (saved-state-form (round-trip (snapshot-of
+                                              :contexts '((:tree (share-h () a)
+                                                           :floating (b c d))))))
+               (saved-state-form saved)))))
