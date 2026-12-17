@@ -183,5 +183,6 @@ unfloat of step 3 keep entering the tiles, so the choice is the adopter's and no
 
 `just integration` and `just perturb`. Finish `notes.md` with the deliberate
 edges and a reviewer's brief. `/harvest`, then the outcome on `IMP-093`. The user chooses:
-promote in place, or re-slice. Promotion owes persistence (restart-state format 9 and the live
-file's conversion) **before** the code reaches `main`, and the revisions of ADR-004 and ADR-005.
+promote in place, or re-slice. Promotion owes the revisions of ADR-004, ADR-005 and SPEC-004.
+(2026-12-18: steps 1 to 5 reached `main` before persistence did, by the user's choice.
+Persistence is done since: format 9, which reads a file of format 8, so no conversion.)

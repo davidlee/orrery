@@ -112,28 +112,39 @@ every float, plain ones too, and a nested gap.
   join that pad. No floating container can be in a pad, and adoption places only in the
   current context. Owed with the first way to put one there.
 
-## A restart, before persistence is done
+## Saved across a restart (`16790a8b`)
 
-The user means to promote before step 7. Run on a headless river at `90dfc5b1`: after a
-restart the windows of a floating container were **in no context**, since
-`encode-floating` left the whole entry out. As a stopgap it now saves each window as a float
-of its own in the container's box. The group, its rule and the marks inside it are lost.
-The file format stays at 8. Persistence proper (format 9) is still owed and replaces this.
+- A floating entry is saved as `(weight marks box item)`, the item an identifier or a
+  container, as a tree child's is. Tree children and floats now share the encoder
+  (`encode-children`), the checks (`item-problem`) and the rebuild (`children-from-saved`).
+  The stopgap of `66f99d05`, which saved the windows as separate floats, is gone.
+- A float that lost windows over the restart is settled by `edit-floating`, so one window
+  left is a plain float in the box (R7).
+- The format is 9, and **a file of format 8 is still read** (`restart-format-readable-p`):
+  each body of 8 is one of 9 that floats no container. So the live file needs no conversion
+  and no cutover script as in CHR-046. DEC-194 allows a migration when a change warrants it;
+  this one is empty. The agent chose this and the user has not ruled on it. SPEC-004 still says "No
+  migration exists" and format 8.
+- Going back to code of format 8 starts fresh, as with every format before.
+- A group that the stopgap already split in a format 8 file stays split.
+- From reading, not run: a float whose saved rule no longer resolves takes the default rule,
+  the first of `*rules*`, even a root-only one. A nested container in the tiles does the same.
+- `t/restart-headless.lisp` restarts orrery on a headless river with a container of two floating.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · steps 4 and 5 of plan.md: drawn, floats gapless; the user means to promote · aadbe2c9
+fresh-as-of: 2026-12-18 · plan.md step 6 and persistence done; the rest of step 7 open · 16790a8b
 
 ### Produced
-- Steps 1 to 3: containers in the floating list, tree commands inside them, toggling
-  (commits fc6d602d, aa9431a9, a44abc32)
-- Step 4: the drawing (commit 90dfc5b1), checked in captures from a headless river
-- Floats without gaps (commit aadbe2c9); a restart keeps a floating container's windows (66f99d05)
+- Steps 1 to 4: containers in the floating list, tree commands, toggling, drawing
+  (commits fc6d602d, aa9431a9, a44abc32, 90dfc5b1); floats without gaps (aadbe2c9)
+- Step 6: a new window enters the floating container with the focus (6ee9e027)
+- Persistence: format 9, reading 8 (16790a8b)
 - nothing minted: what is left is inside this run's plan, under IMP-093
 
 ### Learned
 - nothing beyond the notes above
 
 ### Open
-- no records; persistence of floating containers, and the revisions of ADR-004 and ADR-005,
-  are owed (`plan.md` step 7)
+- no records; owed under `plan.md` step 7: `just perturb` (POL-002), the revisions of
+  ADR-004, ADR-005 and SPEC-004, and the user's choice to keep it in place or re-slice
