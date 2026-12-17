@@ -156,6 +156,8 @@ rulings followed, then a report that `toggle-floating` did nothing on a whole fl
   happens at root after a restart, this inference is wrong.
 - Seen on the way, not changed: a root floated and tiled again comes back nested, as
   `(master-stack (master-stack a b))`.
+- After promotion the user tried a split float, a floated run and Super+l on a whole float:
+  "that all works". The inferred cause of the earlier Super+l report stands.
 
 ## A resize drag inside a floating container (user, 2026-12-18)
 
@@ -185,8 +187,8 @@ of the grid's sides.
 
 ## Reviewer's brief
 
-The code is the eight `feat`/`fix` commits from `fc6d602d` to `16790a8b`, and the one that
-the section above describes. Read `design.md`
+The code is the eight `feat`/`fix` commits from `fc6d602d` to `16790a8b`, then `44092890`
+(split and runs) and `28dbd7c9` (the resize drag), which the two sections above describe. Read `design.md`
 for the shape; the rulings are R1 to R7 in RFC-003's command targets. The question for the
 review is whether to keep this code in place or re-slice.
 
@@ -209,6 +211,11 @@ Where a mistake would do most harm, worst first:
 5. **Commands** (`src/commands/commands.lisp`). The `float-focused-p` guards stay, and mean
    a plain float only. Look for a command that still reads `cell-tree` where it should read
    the holding tree.
+6. **The resize drag** (`grow-edges`, `drag-live-p` in `src/model/drag.lisp`;
+   `drag-step-live` in `src/wm/drag.lisp`). A `:grow` writes its box, then its float's tree,
+   and stays live only while that tree is `eq` the one it wrote. Look for an edit by the
+   box writer that replaces the tree, and for a tile `:resize` that behaves differently now
+   that it writes through `edit-holding-tree`.
 
 Deliberate, so not findings:
 
@@ -217,7 +224,7 @@ Deliberate, so not findings:
 - A run takes a box, not the ones its windows remember; tiled again, it is a group.
 - A container or a run in a float is refused a move to another context; one window goes,
   and arrives as a tile.
-- An inner edge at its limit moves the box.
+- An inner edge at its limit moves the box under `grow-*`; a drag stops there.
 - A whole float's folded bar can be clicked but not dragged.
 - A floating container cannot reach a pad or a pin.
 
@@ -227,14 +234,16 @@ maximised window of a float keeping the tiles' gap.
 
 Checks: on the code of `16790a8b`, the gate 22849 checks and integration 1249, none failing,
 lint 0. On `b8b829e2`, the same code, `just perturb` passed whole (POL-002). On `44092890`,
-which adds the split and the run: gate 22866, integration 1249, perturb, all passing.
+which adds the split and the run: gate 22866, integration 1249, perturb, all passing. On
+`28dbd7c9`: gate 22890, integration 1249, lint 0; perturb passed on its first version, not
+rerun after a refactor of names.
 
 Not tested: pressing a bar inside a float. Not captured: nested containers, accordions, a
 zoomed window of a float, the user's own style.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · plan.md done; split and runs built after the user's first try; the review and the user's choice open · 44092890
+fresh-as-of: 2026-12-18 · plan.md done; split, runs and the resize drag built and confirmed by the user after promotion; the review and the user's choice open · 3985dd7f
 
 ### Produced
 - Steps 1 to 4: containers in the floating list, tree commands, toggling, drawing
@@ -242,6 +251,7 @@ fresh-as-of: 2026-12-18 · plan.md done; split and runs built after the user's f
 - Step 6: a new window enters the floating container with the focus (6ee9e027)
 - Persistence: format 9, reading 8 (16790a8b)
 - A split plain float and a selected run become floating containers (44092890)
+- A resize drag inside a floating container moves its inner edges (28dbd7c9), per RFC-003
 - The reviewer's brief above, and the outcome on IMP-093
 - nothing minted: what is left is inside this run's plan, under IMP-093
 
