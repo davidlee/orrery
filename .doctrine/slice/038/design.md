@@ -79,7 +79,7 @@ change of their own.
 | several siblings in the tiles | each floats by itself, as now; group first to float one |
 | a whole floating container | becomes tiles as a group, where a new window would go (DEC-183) |
 | a window or inner container in one | becomes a tile or a tiled group (R3) |
-| the cell's root | **the question below** |
+| the cell's root | its children float as one, with the root's rule; a scrolling root is refused |
 
 Today a selected container floats as separate windows, so the first row changes a
 command in use. `IMP-093` asks for it.
@@ -144,13 +144,14 @@ neighbours and zoom read.
 - `group-*` from a float does nothing across floats; inside one it works.
 - Moving a container or a run out of a float to another context is refused, with a message.
 
-## Question for the user
+## Settled by the user
 
-1. **Floating with the cell's root selected.** Proposed: its children float as one
-   container with the root's rule, and an empty root stays. A scrolling root is refused,
-   since that rule works only at a cell's root. The alternative is today's result, every
-   window floating alone.
+**The sketch is agreed** (user, 2026-12-18).
 
-Settled: `IMP-180` (the plan's floating input stops carrying a second copy of each box)
+**Floating with the cell's root selected** (user, 2026-12-18): its children float as one
+container with the root's rule, and an empty root stays. A scrolling root is refused, since
+that rule works only at a cell's root.
+
+`IMP-180` (the plan's floating input stops carrying a second copy of each box)
 goes first, as its own work by another agent (user, 2026-12-17). The floating list this
 design speaks of is then one list of `child`, in the cell and in the plan.

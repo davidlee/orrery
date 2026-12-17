@@ -6,9 +6,10 @@ avoided because `IMP-180` moves them: find functions by name.
 
 ## Standing rules
 
-- **Where:** a jj workspace, `.worktrees/sl-038`, from the commit that ends `IMP-180`. Copy
-  the untracked `.envrc` in and run `direnv allow`, or it builds the root checkout's source.
-  Not on `main` and not in the live session.
+- **Where:** the main workspace (user, 2026-12-18; the first plan had a workspace of its
+  own). Other sessions share the working copy, so commit by explicit path. The run's commits
+  then sit under whatever is committed next: `just promote` must not take them before
+  persistence is done (step 7). Not in the live session.
 - **Gate:** `nix develop -c just gate` at the end of each step. Red, green, refactor.
 - **Commit** each step, code and `.doctrine` apart. Add a few lines to `notes.md`: what
   landed, what the code corrected. A correction goes into `design.md` where it was wrong.
@@ -131,7 +132,8 @@ behaviour. Build the floats with `add-floating` for now.
   `lift-placement` does now for a folded one.
 - `floated` and `unfloated` take an item. `unfloated` also takes one out of a container
   entry (R3). The entry point is `entry-position`, unchanged.
-- The cell's root selected: **by the user's answer** (`design.md`, last section).
+- The cell's root selected: its children float as one, with the root's
+  rule; a scrolling root is refused (`design.md`, "Settled by the user").
 - Tests whose meaning changes: `t/span-commands.lisp`
   `toggle-floating-floats-the-hidden-windows-of-a-selection-too`, and maybe `t/commands.lisp`
   `floating-a-run-leaves-its-minimised-members-in-the-tiles`. A run of sibling windows still
@@ -164,7 +166,7 @@ front one; whole float selected; folded; and the first two without the inner gap
 
 ## Step 5. The user looks
 
-In `just nested`, from the workspace. Traps, in `mem_01a2591215bf7353b69cc6fa40452ef8`: set
+In `just nested`. Traps, in `mem_01a2591215bf7353b69cc6fa40452ef8`: set
 a mid-tone background, and serve slynk on a port the live session does not hold. Expect one
 rework. **This is the gate:** go no further until the user has looked.
 
@@ -179,7 +181,7 @@ unfloat of step 3 keep entering the tiles, so the choice is the adopter's and no
 
 ## Step 7. Close
 
-`just integration` and `just perturb` in the workspace. Finish `notes.md` with the deliberate
+`just integration` and `just perturb`. Finish `notes.md` with the deliberate
 edges and a reviewer's brief. `/harvest`, then the outcome on `IMP-093`. The user chooses:
 promote in place, or re-slice. Promotion owes persistence (restart-state format 9 and the live
 file's conversion) **before** the code reaches `main`, and the revisions of ADR-004 and ADR-005.
