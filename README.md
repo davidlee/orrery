@@ -59,6 +59,8 @@ Currently supported:
 integrations:
 
 - set & retrieve metadata for integration
+- orrery cli (all commands, layout introspection; JSON support)
+- event stream API for consumers (orrery subscribe)
 - bar support (noctalia tested; others might work)
 - noctalia for:
   - notifications
@@ -74,7 +76,6 @@ integrations:
   - rename context
 - screensharing, etc works for me (tm)
 - emacs (via SLYNK/SLIME)
-- terminal (cli, JSON API)
 
 ## Try it
 
