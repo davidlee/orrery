@@ -8,5 +8,5 @@ with a second seat: it focuses a pad's or a pinned window only, then the pad is 
 
 The default keys for next, previous and the other layer all start from a focused window, so they do not help; a click does.
 
-To decide: whether a seat without a history takes the context's active window (the layout's own answer), or stays on nothing. SL-036's
-design says only that "the keyboard is back in the current context".
+Decided (user, 2026-12-17): a seat without a history in the context takes the context's active window, the layout's own answer.
+SL-036's design says only that "the keyboard is back in the current context". Not built in SL-036: the hole is older than that slice.
