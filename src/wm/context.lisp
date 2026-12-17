@@ -773,15 +773,21 @@ otherwise refuse and return NIL, so the caller changes nothing."
          (refuse "orrery: ~A is not an adopted, open window of this WM." window)
          nil)))
 
-(defun entry-position (context cell seat &optional (wm *wm*))
-  "The tree position for a window entering CELL for SEAT on WM: CONTEXT's
-policy, the most recent tile SEAT focused there, and CELL's hint, which is
-taken. That recent tile is the focused one or the one focused before a
-float, so a hint on it applies while a float has the focus."
+(defun entry-position (context cell seat &optional (wm *wm*) (tree (cell-tree cell)))
+  "The tree position for a window entering TREE, CELL's tiles or the container of one
+of its floats, for SEAT on WM: CONTEXT's policy, the window of TREE that SEAT
+focused most recently, and CELL's hint, which is taken. In the tiles that window is
+the focused one or the one focused before a float, so a hint on it applies while a
+float has the focus."
   (policy-position (context-policy context)
-                   (recent-tile (seat-focus-history seat cell wm)
-                                (cell-tree cell))
+                   (recent-tile (seat-focus-history seat cell wm) tree)
                    (take-hint cell)))
+
+(defun focus-in-container (wm seat cell)
+  "The window SEAT has in focus in CELL when a container holds it, the tiles' root or a
+float's; NIL for a plain float, which has no tree to enter, and without a focus."
+  (let ((focus (seat-focus seat cell wm)))
+    (and (container-p (cell-holding-tree cell focus)) focus)))
 
 (defun window-arrived (wm seat window context &key (focus t))
   "Give SEAT the focus on WINDOW in CONTEXT's cell when FOCUS and CONTEXT is
@@ -804,12 +810,13 @@ is remembered, and last when each takes the focus, FOCUSED-P."
                                :from-end t))))
     (if focused-p (reverse recent) recent)))
 
-(defun place-in-context (wm seat windows context &key (focus t) marks)
+(defun place-in-context (wm seat windows context &key (focus t) marks follow)
   "Put WINDOWS in CONTEXT's cell at one ENTRY-POSITION, in their order and as
-one run, then WINDOW-ARRIVED for each, in ARRIVAL-ORDER, which takes the focus
-only when FOCUS is true: a quiet adoption places a window without disturbing the
-restored focus. Each enters with MARKS. A
-window the cell already holds is left alone. NIL when it holds them all:
+one run: in its tiles or, when FOLLOW, as adoption asks, in the floating container that
+holds SEAT's focus there, if one does (RFC-003, R2). Then WINDOW-ARRIVED for each, in
+ARRIVAL-ORDER, which takes the focus only when FOCUS is true: a quiet adoption places a
+window without disturbing the restored focus. Each enters with MARKS. A window the cell
+already holds is left alone. NIL when it holds them all:
 nothing changes and the hint stays. The caller has checked eligibility
 \(ATTACH-TO-CONTEXT) or is adoption, which places a window no cell holds; true
 when it placed any."
@@ -818,13 +825,16 @@ when it placed any."
          (entering (remove-if (lambda (window) (cell-holds-window-p cell window))
                               windows)))
     (when entering
-      (let ((tree-position (entry-position context cell seat wm)))
-        (edit-tree cell
-                   (lambda (tree)
-                     (tree-insert-run tree
-                                    (mapcar (lambda (window) (child window 1 marks))
-                                            entering)
-                                    tree-position))))
+      (let* ((beside (and follow (focus-in-container wm seat cell)))
+             (tree-position (entry-position context cell seat wm
+                                            (cell-holding-tree cell beside))))
+        (edit-holding-tree cell beside
+                           (lambda (tree)
+                             (tree-insert-run tree
+                                              (mapcar (lambda (window)
+                                                        (child window 1 marks))
+                                                      entering)
+                                              tree-position))))
       (dolist (window (arrival-order seat entering
                                      (and focus (eq context (current-context wm)))))
         (window-arrived wm seat window context :focus focus))

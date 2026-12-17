@@ -415,3 +415,52 @@ first."
     (is (equal '(((share-h () a ((share-h () b d) 2))) (c)) (floats-form wm)))
     (run-command wm #'focus-right)
     (is (eq 'c (primary-focus wm)))))
+
+;;; Where a new window goes (RFC-003, R2)
+
+(defun adopted-into (wm &key (policy :after-focused) minimised-p)
+  "WM after it adopts a new window n under POLICY, one whose client asked to be minimised
+when MINIMISED-P, as (TREE-FORM FLOATS-FORM), n in them by its name."
+  (let ((new (identified-window 'n :adopted-p nil)))
+    (setf (orrery.wm::window-minimize-requested-p new) minimised-p
+          (context-new-window-policy (current-context wm)) policy)
+    (register-windows wm new)
+    (adopt-windows wm)
+    (subst 'n new (list (cell-form wm) (floats-form wm)))))
+
+(test a-new-window-enters-the-float-that-holds-the-focus-by-the-policy
+  (loop for (policy expected) in '((:after-focused (share-h () a (share-v () b n c)))
+                                   (:first-in-focused (share-h () a (share-v () n b c)))
+                                   (:first (share-h () n a (share-v () b c)))
+                                   (:last (share-h () a (share-v () b c) n)))
+        do (let* ((wm (float-tree-wm '(share-h () a (share-v () b c)) '(x b)))
+                  (box (first-float-box wm)))
+             (is (equal `((share-h () x y) ((,expected))) (adopted-into wm :policy policy))
+                 "~S" policy)
+             (is (equal box (first-float-box wm)) "~S moved the box" policy)
+             (is (eq (first (wm-windows wm)) (primary-focus wm)) "~S" policy))))
+
+(test a-split-in-a-float-places-the-next-new-window-there
+  (let ((wm (float-tree-wm '(share-h () a b) '(b a))))
+    (run-command wm #'split-down)
+    (is (equal '((share-h () x y) (((share-h () (share-v () a n) b)))) (adopted-into wm)))))
+
+(test a-new-window-joins-the-tiles-from-a-tile-and-from-a-plain-float
+  (dolist (focus '(x p))
+    (let ((wm (float-tree-wm '(share-h () a b) (list 'a 'x focus) :others '(p))))
+      (is (equal '((share-h () x n y) (((share-h () a b)) (p))) (adopted-into wm))
+          "from ~S" focus))))
+
+(test a-window-minimised-before-adoption-enters-the-float-and-leaves-the-focus
+  (let ((wm (float-tree-wm '(share-h () a b) '(a))))
+    (is (equal '((share-h () x y) (((share-h () a (:minimised n) b))))
+               (adopted-into wm :minimised-p t)))
+    (is (eq 'a (primary-focus wm)))))
+
+(test an-attached-window-joins-the-tiles-whatever-has-the-focus
+  (let ((wm (float-tree-wm '(share-h () a b) '(x a)))
+        (window (identified-window 'n)))
+    (register-windows wm window)
+    (attach-to-context wm (wm-seat wm) (list window) (current-context wm))
+    (is (member window (tree-windows (cell-tree (presented-cell wm)))))
+    (is (equal '(((share-h () a b))) (floats-form wm)))))
