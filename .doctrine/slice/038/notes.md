@@ -45,3 +45,47 @@ right tree from `cell-holding-tree`, with no case of its own.
 - `float-window` and `unfloat-window` are now `float-item` and `unfloat-item`.
 - Tests whose meaning changed: the three that floated a selected container's windows apart
   now select a run, or check the one container.
+
+## Step 4: draw it (code in, `90dfc5b1`; nothing rendered yet)
+
+The second question has a first answer: **drawing each floating container as a picture of
+its own works in the model**. `plan-pictures` splits the plan, and `desired-chrome` and
+`stack-operations` go through it. The functions that ask "tiled or floating?" were left
+alone, except `frame-bar`'s shared-tab case, which no longer asks for the layer.
+A plan that floats no container is one picture, the plan itself, so it goes the old way.
+
+- A test holds a floating container's chrome equal to that of the same container tiled in
+  the same rectangle, its shadow apart, over five trees and two styles. Others cover the
+  one shadow, the stacking of two containers and a plain float, a folded float, a zoomed
+  window of a float, and focus and group across floats.
+- `stack-operations` gets its chrome as a flat list, so `pictures-chrome` parts it again by
+  reading the keys. A refactoring for promotion: hand the chrome over already parted.
+- The one shadow is carried by the first shown window of the float, since a shadow item is
+  anchored to a window. None is drawn for a folded float or while a window is zoomed.
+- The gap switch is `*floating-container-gap*` (`src/model/plan.lisp`, exported): NIL is the
+  style's gap, 0 is none. Only its NIL case is tested. It goes once the user has chosen.
+- The selection outline now goes to whichever tier has the focus, read in the tree that
+  holds it.
+- Pressing a bar inside a float, or a whole float's folded bar, now finds its container
+  (`press-region-holds-p`). No test covers it.
+- From reading, not run: a whole float's folded bar can be clicked but not dragged.
+  `grab-site` compares the subject with the window under the pointer, and a container never
+  matches. A folded plain float can be dragged by its bar.
+
+Owed: the captures of `plan.md` step 4, including the two without the gap.
+
+## Harvest
+<!-- single-copy: updated in place each harvest; ids only, never restated content -->
+fresh-as-of: 2026-12-18 · step 4 of plan.md, code in, captures owed · 90dfc5b1
+
+### Produced
+- Steps 1 to 3: containers in the floating list, tree commands inside them, toggling
+  (commits fc6d602d, aa9431a9, a44abc32)
+- Step 4: the drawing code (commit 90dfc5b1)
+- nothing minted: what is left is inside this run's plan, under IMP-093
+
+### Learned
+- nothing beyond the notes above
+
+### Open
+- no records; the inner gap is the user's choice at step 5 (`design.md` § 5)
