@@ -106,8 +106,8 @@ child.
   bar for a tabbed container, a ring on the focused window.
 - **Shadow:** one round the box. Drawn per window, as floats have it now, each would fall
   on its neighbour.
-- **Gap inside:** the tiles below show through it. Build the normal gap and no gap, and
-  choose from the two pictures.
+- **Gap inside:** none. Floats, plain ones too, have no gaps whatever the tiles have (user,
+  2026-12-18, `notes.md`).
 - **Stacking:** a float and all its chrome are one unit, ordered by the most recent
   window inside (DEC-182). Within it the order is the tiles' order.
 - **Folded:** the whole float is one bar, as a folded plain float is.

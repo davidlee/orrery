@@ -62,8 +62,7 @@ A plan that floats no container is one picture, the plan itself, so it goes the 
   reading the keys. A refactoring for promotion: hand the chrome over already parted.
 - The one shadow is carried by the first shown window of the float, since a shadow item is
   anchored to a window. None is drawn for a folded float or while a window is zoomed.
-- The gap switch is `*floating-container-gap*` (`src/model/plan.lisp`, exported): NIL is the
-  style's gap, 0 is none. Only its NIL case is tested. It goes once the user has chosen.
+- The gap switch of the first version is gone: see "Floats have no gaps" below.
 - The selection outline now goes to whichever tier has the focus, read in the tree that
   holds it.
 - Pressing a bar inside a float, or a whole float's folded bar, now finds its container
@@ -81,27 +80,48 @@ agent from the images. They needed no change to the code.
   overlapping floats the one with the focus lies whole on top, chrome included, both ways
   round. The selection outline goes round the whole box, and a folded float is one bar
   labelled with its window used last and a count ("b +1").
-- The shadow is one shape round the box. With the gap there is one flaw: between the rings
-  at the foot of the gap, 2 by 3 pixels of the shadow's hidden part show, twice as dark
-  as the rest. It can be seen in the pixels, hardly by eye at the default opacity.
-- Gap: the default 8 leaves 2 pixels of background between the two rings. With 0 the box is
-  4 pixels larger on each side, since the gap's outer half goes too, and the focused
-  window's ring covers its neighbour's edge.
+- The shadow is one shape round the box.
 - Not captured: nested containers, accordions, a zoomed window of a float, the user's
   own style.
 
+## Floats have no gaps (user, 2026-12-18)
+
+"Floats should always render without gaps, irrespective of tile layer style." This covers
+every float, plain ones too, and a nested gap.
+
+- `floating-style` (`src/model/style.lisp`) is the one statement of it. `show-floating`,
+  `item-style`, `float-picture`, `lifted-item-box` and `write-float-box` go through it.
+- A tile that floats keeps its size and leaves its gap behind. A float whose box was made
+  before this shows half the old gap larger on each side.
+- With no gap the focused window's ring covers its neighbour's edge in the float, as it
+  does between tiles without a gap.
+- A maximised window of a float still takes the tiles' gap, as a maximised tile does. The
+  ruling was not taken to reach it: it is no longer drawn as a float.
+- `worked-float-style` in the tests gets its inset of 7 from a ring, since a float has no
+  gap to inset it.
+
+## A restart, before persistence is done
+
+The user means to promote before step 7. Run on a headless river at `90dfc5b1`: after a
+restart the windows of a floating container were **in no context**, since
+`encode-floating` left the whole entry out. As a stopgap it now saves each window as a float
+of its own in the container's box. The group, its rule and the marks inside it are lost.
+The file format stays at 8. Persistence proper (format 9) is still owed and replaces this.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · step 4 of plan.md done, the user's look (step 5) next · 90dfc5b1
+fresh-as-of: 2026-12-18 · steps 4 and 5 of plan.md: drawn, floats gapless; the user means to promote · aadbe2c9
 
 ### Produced
 - Steps 1 to 3: containers in the floating list, tree commands inside them, toggling
   (commits fc6d602d, aa9431a9, a44abc32)
 - Step 4: the drawing (commit 90dfc5b1), checked in captures from a headless river
+- Floats without gaps (commit aadbe2c9); a restart keeps a floating container's windows (66f99d05)
 - nothing minted: what is left is inside this run's plan, under IMP-093
 
 ### Learned
 - nothing beyond the notes above
 
 ### Open
-- no records; the inner gap is the user's choice at step 5 (`design.md` § 5)
+- no records; persistence of floating containers, and the revisions of ADR-004 and ADR-005,
+  are owed (`plan.md` step 7)
