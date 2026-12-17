@@ -3798,3 +3798,137 @@ themselves, as are the floats f and g, the pins p and q and the pad's r."
     (setf (window-app-id (called wm :b)) "app")
     (run-command wm #'raise-or-run "app" "false")
     (is (equal '(:b) (keyboards wm)))))
+
+;;; The commands that minimise, restore and detach (SL-036 PHASE-09)
+
+(test minimise-marks-what-the-selection-covers
+  ;; the first seat's keyboard is on a throughout; the second's is where PLACE says
+  (flet ((check (what place focus expected &key (selecting '()) left)
+           (let* ((wm (seated-wm `(((:base :a)) ((:base :b) (,place ,focus)))
+                                 :tree '(share-h () :a (share-v () :b :c :d))
+                                 :floats '(:f) :pins '(:p) :pads '(:q)))
+                  (seat (second (wm-seats wm))))
+             (dolist (command selecting)
+               (run-command-as wm seat command))
+             (is (null (warnings-from (lambda () (run-command-as wm seat #'minimise))))
+                 "~A: warned" what)
+             (is (equal expected (proxy-form wm)) "~A" what)
+             (is (equal left (loop for place in '(:base :pins :pad)
+                                   append (suppressed-names (place-cell wm place))))
+                 "~A: minimised" what)
+             (is (eq :a (first (keyboards wm))) "~A: the other seat" what)
+             (is-false (member (second (keyboards wm)) left) "~A: the keyboard" what))))
+    (let ((tree '(share-h () :a (share-v () :b :c :d))))
+      (check "a window" :base :c '(share-h () :a (share-v () :b (:minimised :c) :d))
+             :left '(:c))
+      (check "a container" :base :c '(share-h () :a (:minimised (share-v () :b :c :d)))
+             :selecting (list #'select-parent) :left '(:b :c :d))
+      (check "a run" :base :c '(share-h () :a (share-v () :b (:minimised :c) (:minimised :d)))
+             :selecting (list #'start-span #'span-forward) :left '(:c :d))
+      (check "a float" :base :f tree :left '(:f))
+      (check "a pin" :pins :p tree :left '(:p))
+      (check "a pad's window" :pad :q tree :left '(:q)))))
+
+(test minimise-refuses-the-root
+  (let ((wm (seated-wm '(((:base :a))) :tree '(share-h () :a :b))))
+    (run-command wm #'select-parent)
+    (let ((before (proxy-form wm)))
+      (is-refused-unchanged wm "root" #'minimise)
+      (is (equal before (proxy-form wm))))))
+
+(test minimise-without-a-focused-window-does-nothing
+  (let ((wm (seated-wm '(()) :tree '(share-h () :a :b))))
+    (is (null (command-warnings wm #'minimise)))
+    (is (equal '(share-h () :a :b) (proxy-form wm)))))
+
+(test restore-last-opens-each-minimised-window-in-turn
+  ;; the latest used first, then d, never used; f floats in the hidden layer, and
+  ;; the pad's q is not of the current context
+  (dolist (rule '(share-h overlay))
+    (let* ((wm (seated-wm '(((:base :a :f :c :b)))
+                          :tree `(,rule () :a :b (:minimised (share-v () :c :d)))
+                          :floats '(:f) :pads '(:q)))
+           (cell (presented-cell wm)))
+      (minimise-in wm :base :a :b :c :d :f)
+      (minimise-in wm :pad :q)
+      (setf (tier-shown-p :floats wm) nil)
+      (is (equal '(nil) (keyboards wm)) "fixture: nothing is open")
+      (loop for (window left floats-p) in '((:b (:a :c :d :f)) (:c (:a :d :f))
+                                            (:f (:a :d) t) (:a (:d) t) (:d () t) (:d () t))
+            do (is (null (command-warnings wm #'restore-last)))
+               (is (equal (list window) (keyboards wm)) "~S: the keyboard" rule)
+               (is (equal left (suppressed-names cell)) "~S, ~S" rule window)
+               (is (eq floats-p (tier-shown-p :floats wm)) "~S, ~S: the floats" rule window))
+      (is (equal '(:q) (suppressed-names (place-cell wm :pad)))))))
+
+(test restore-last-reads-the-history-of-the-seat-that-asks
+  (let ((wm (seated-wm '(((:base :a :b :c)) ((:base :c :b :a))))))
+    (minimise-in wm :base :a :b :c)
+    (run-command-as wm (second (wm-seats wm)) #'restore-last)
+    (is (equal '(:b :c) (suppressed-names (presented-cell wm))))
+    (is (equal '(:a :a) (keyboards wm)) "each remembers the one open window")))
+
+(test restore-last-keeps-the-mark-of-a-pad-that-shows-the-window
+  ;; the pad, or the pins, covers b
+  (loop for (place key) in '((:pad :pads) (:pins :pins))
+        do (loop for (covered-p keyboard) in '((nil :b) (t :c))
+                 for wm = (seated-wm `(((,place :b) (:base :a :b :c))) key '(:b))
+                 do (minimise-in wm :base :a :b)
+                    (when covered-p (minimise-in wm place :b))
+                    (is (equal '(:c) (keyboards wm)) "fixture")
+                    (run-command wm #'restore-last)
+                    (is (equal '(:a) (suppressed-names (presented-cell wm))))
+                    (is (equal (and covered-p '(:b)) (suppressed-names (place-cell wm place)))
+                        "~S opened b too" place)
+                    (is (equal (list keyboard) (keyboards wm)) "~S: the keyboard" place)
+                    (run-command wm #'restore-last)
+                    (is (equal '() (suppressed-names (presented-cell wm)))
+                        "~S: the same window again" place))))
+
+(defun minimised-mix-wm ()
+  "A WM whose current context has b minimised, also in the pad, c and d in a
+minimised container, and the float f minimised in the hidden layer; a has the focus."
+  (let ((wm (seated-wm '(((:base :b :a)))
+                       :tree '(share-h () :a :b (:minimised (share-v () :c :d)) :e)
+                       :floats '(:f :g) :pads '(:b))))
+    (minimise-in wm :base :b :f)
+    (minimise-in wm :pad :b)
+    (setf (tier-shown-p :floats wm) nil)
+    wm))
+
+(test detach-minimised-takes-every-minimised-window-out-of-the-current-context
+  (let* ((wm (minimised-mix-wm))
+         (texts (command-warnings wm #'detach-minimised)))
+    (is (equal '(share-h () :a :e) (proxy-form wm)))
+    (is (equal '(:a :e :g) (mapcar #'window-proxy (cell-windows (presented-cell wm)))))
+    (is (equal '(:c :d :f) (mapcar #'window-proxy (orphans wm))))
+    (is (equal '(1 t) (list (length texts) (and (search "3 windows" (first texts)) t)))
+        "not one detach: ~S" texts)
+    (is (equal '(:b) (suppressed-names (place-cell wm :pad))) "the pad's b")
+    (is (equal '(:a) (keyboards wm)))
+    (is-false (tier-shown-p :floats wm))
+    (is (null (command-warnings wm #'detach-minimised)) "nothing minimised")))
+
+(test detach-minimised-passes-a-window-that-just-closed
+  (let ((wm (minimised-mix-wm)))
+    (setf (orrery.wm::window-closed-p (called wm :c)) t)
+    (command-warnings wm #'detach-minimised)
+    (is (equal '(:c) (suppressed-names (presented-cell wm))))
+    (is (equal '(:d :f) (mapcar #'window-proxy (orphans wm))))))
+
+(test floating-a-run-leaves-its-minimised-members-in-the-tiles
+  (let* ((*style* (bare-float-style))
+         (wm (seated-wm '(((:base :b)))
+                        :tree '(share-h () :a (share-v () :b (:minimised :c)
+                                                (:minimised (tabbed () :d :e)) :f))))
+         (cell (presented-cell wm)))
+    (run-command wm #'select-parent)
+    (run-command wm #'toggle-floating)
+    (is (equal '(share-h () :a (share-v () (:minimised :c) (:minimised (tabbed () :d :e))))
+               (proxy-form wm)))
+    (is (equal '(:b :f) (mapcar #'window-proxy (floating-windows (cell-floating cell)))))
+    (is (notany (lambda (name) (floating-box cell (called wm name))) '(:c :d :e))
+        "a window left in the tiles was given a box")
+    (is-false (run-command wm #'toggle-floating-in-context wm (wm-seat wm)
+                           (list (called wm :c)) (current-context wm))
+              "nothing open to float")))

@@ -822,14 +822,16 @@ nothing is written."
   "Float every tiled window of WINDOWS in CONTEXT's cell, or tile every floating
 one when none of them is tiled. A missing box is lifted from one plan of the
 cell for them all, taken before the first floats, so nothing reflows under it;
-when a box cannot be made nothing changes. The windows tile again at
+when a box cannot be made nothing changes. A suppressed window is passed over: out
+of the container that hides it it would open, and a bar's size is no size for it. The windows tile again at
 ENTRY-POSITION's place for SEAT. The box stays on the window, and with it the
 marks, the focus and the context; SEAT's selection is cleared whenever the cell
 changed. Nothing when the cell holds none of WINDOWS. Tiling a float in a context
 that draws no tiles refuses and changes nothing; floating a tile there is allowed.
 True when it changed the cell."
   (check-context-member wm context)
-  (let ((cell (context-cell context)))
+  (let* ((cell (context-cell context))
+         (windows (items-without windows (cell-suppressed-windows cell))))
     (flet ((changed ()
              (when seat
                (setf (seat-selection seat) nil))

@@ -90,6 +90,7 @@
                 :components ((:file "commands")
                              (:file "queries")
                              (:file "tiers" :depends-on ("commands"))
+                             (:file "minimise" :depends-on ("commands"))
                              (:file "pads" :depends-on ("commands" "tiers")))))
   :in-order-to ((test-op (test-op "orrery/tests"))))
 

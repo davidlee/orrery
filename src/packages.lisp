@@ -561,6 +561,8 @@ mailbox and gate locks."))
    #:show-tier #:hide-tier #:toggle-show-tier
    #:toggle-show-floats #:toggle-show-pinned #:toggle-show-pad-tier
    #:pin #:unpin #:pin-window
+   ;; minimising
+   #:minimise #:restore-last #:detach-minimised
    ;; pads
    #:pad-definition #:*pads* #:*default-pad-box* #:define-pad
    #:send-to-pad #:show-pad #:hide-pad #:toggle-show-pad

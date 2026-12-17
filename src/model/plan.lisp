@@ -308,8 +308,10 @@ with in PLAN: the most recent of its OPEN-WINDOWS, or of all its windows when no
 is open, else the first of them in tree order. Nil when ITEM holds none. Read in
 PLAN's stacking, since its history leaves out what a minimised ITEM holds; a plan
 of EVALUATE alone has the history only."
-  (first (recent-first (or (open-windows item) (item-windows item))
-                       (or (plan-stacking plan) (plan-history plan)))))
+  (let ((windows (or (open-windows item) (item-windows item))))
+    (or (find-if (lambda (window) (member window windows :test #'eq))
+                 (or (plan-stacking plan) (plan-history plan)))
+        (first windows))))
 
 (defun active-leaf (container plan)
   "The child, at any depth, that holds the window reached from CONTAINER by
@@ -834,7 +836,9 @@ result cannot be used."
 (defun evaluate (tree area history style)
   "The plan of TREE in AREA, a rect, evaluated with STYLE: the root is laid out
 in AREA inset by STYLE's padding (top right bottom left). HISTORY lists
-windows, most recent first, and picks each container's active child. An empty
+windows, most recent first, and picks each container's active child: the caller
+leaves out the suppressed ones, as SEAT-FOCUS-HISTORY does, or a minimised child is
+taken for the open one. An empty
 container has no container entry and its rule is not called. The plan records
 its TREE, STYLE, AREA and HISTORY, with no floating input. A rule with a reserve
 function lays out the content left after the reserve, which the plan's bar list

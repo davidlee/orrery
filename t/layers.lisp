@@ -270,3 +270,7 @@ layer exports."
           do (is (eq :external (nth-value 1 (find-symbol (symbol-name name)
                                                          "ORRERY")))
                  "~S is not exported from ORRERY" name)))
+
+(test the-minimise-commands-are-in-the-facade
+  (dolist (name '(minimise restore-last detach-minimised))
+    (is (eq :external (nth-value 1 (find-symbol (symbol-name name) "ORRERY"))) "~A" name)))
