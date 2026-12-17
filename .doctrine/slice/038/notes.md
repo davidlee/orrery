@@ -157,6 +157,32 @@ rulings followed, then a report that `toggle-floating` did nothing on a whole fl
 - Seen on the way, not changed: a root floated and tiled again comes back nested, as
   `(master-stack (master-stack a b))`.
 
+## A resize drag inside a floating container (user, 2026-12-18)
+
+The user found that a mouse resize anywhere in a floating container moved the box only;
+the keys were fine. RFC-003's `drag-resize` row (an inner edge resizes the children, an
+outer edge the box) was ruled and never built: `site-drag` gave every float a `:grow`
+of the grid's sides.
+
+- `grow-edges` (`src/model/drag.lisp`) takes, for each edge the grid picks over the
+  pressed window, the `drag-edge` of the container in its float that owns that exact
+  edge, else the box's side. No opposite-edge fallback: an outer edge moves the box.
+- One `:grow` carries both. A step writes the box's sides from the grab's box, then
+  `resize-tree` from the grab's float tree through `edit-holding-tree`. A tile's
+  `:resize` now writes through `edit-holding-tree` too, which for a tile is `edit-tree`.
+- `resize-tree`, `owner-extent` and `make-drag`'s `last-tree` read the tree that holds
+  the window (`plan-holding-tree`); `owner-style` gives a float's containers the
+  floating style.
+- Liveness: a `:grow` with inner edges also needs its float's tree `eq` the one it
+  last wrote, so a window closing in the float ends the drag rather than being
+  written back.
+- Decided by the agent, offered to the user and not yet tried by them: a corner with one
+  inner edge and one outer edge moves both; an inner edge at its limit stops, where
+  `grow-*` would then stretch the box.
+- Tests: `grow-edges` over a pair (inner, outer, both corners, plain float), liveness,
+  and two session tests (inner edge; corner over two steps). Gate 22890, integration
+  1249, perturb passed, lint 0.
+
 ## Reviewer's brief
 
 The code is the eight `feat`/`fix` commits from `fc6d602d` to `16790a8b`, and the one that
