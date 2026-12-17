@@ -619,18 +619,20 @@ the cell."
       (is (eq mine (nth-value 2 (plan-inputs wm)))))))
 
 (test the-stacking-reaches-the-stored-plan-and-a-change-of-it-makes-it-stale
-  (let* ((wm (make-test-wm :tree '(share-h () a b) :focus '(a b)
-                           :area '(0 0 800 600)))
-         (cell (presented-cell wm)))
-    (multiple-value-bind (area history style camera stacking) (plan-inputs wm cell)
-      (is (equal '(b a) stacking) "the windows the cell owns, most recent first")
-      (flet ((current-p (given)
-               (replan cell area history style camera given)
-               (orrery.wm::cell-plan-current-p wm cell)))
-        (is (equal '(b f a) (plan-stacking (replan cell area history style camera
-                                                   '(b f a)))))
-        (is-true (current-p (copy-list stacking)))
-        (is-false (current-p '(a b)) "a plan of another stacking is current")))))
+  (destructuring-bind (a b f) (adopted-windows :a :b :f)
+    (let* ((wm (make-test-wm :tree (list 'share-h nil a b) :focus (list a f b)
+                             :floating (floats-in-box (list f :minimised :on))
+                             :area '(0 0 800 600)))
+           (cell (presented-cell wm)))
+      (multiple-value-bind (area history style camera stacking) (plan-inputs wm cell)
+        (is (equal (list b f a) stacking) "the windows the cell owns, shaded ones too")
+        (flet ((replanned (given)
+                 (replan cell area history style camera given)))
+          (is (equal (list f a b) (plan-stacking (replanned (list f a b)))))
+          (is-false (orrery.wm::cell-plan-current-p wm cell)
+                    "a plan of another stacking is current")
+          (replanned (copy-list stacking))
+          (is-true (orrery.wm::cell-plan-current-p wm cell)))))))
 
 (test fresh-plan-evaluates-the-cell-and-stores-nothing
   (with-zero-style

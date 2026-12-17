@@ -1957,6 +1957,14 @@ INNER-GAP and a reserved ring of 2 whose shadow has OFFSETS."
   (is (null (shadow-strips-of
              (shadowed-plan '(3) :tiles '((a 0 0 5 5) (f 10 20 100 50 :hidden)))))))
 
+(test a-shaded-float-casts-no-shadow
+  (flet ((shadowed (&rest marks)
+           (shadow-chrome-keys
+            (evaluated-plan '(share-h () a) :floating (floats-in-box (cons 'f marks))
+                                            :style (shadow-style '(3) :bar-height 20)))))
+    (is (equal '((:shadow f 0 :right) (:shadow f 0 :bottom)) (shadowed)) "fixture: open")
+    (is (null (shadowed :minimised :on)))))
+
 (test a-float-without-area-casts-no-shadow
   (is (null (shadow-strips-of
              (shadowed-plan '(3) :tiles '((a 0 0 5 5) (f 10 20 0 50)))))))
@@ -2629,6 +2637,22 @@ selection outline, the swap outlines.")
                      '((:ring a :top) (:ring c :top)
                        (:bar :child a) (:bar :child d) (:bar :child c))
                      'a))))
+
+(test a-shaded-floats-bar-is-raised-above-the-tiles
+  ;; b is a minimised tile, f a shaded float, g an open one
+  (flet ((raised (stacking)
+           (let ((plan (evaluated-plan '(share-h () a (:minimised b))
+                                       :stacking stacking :style (flat-barred-style)
+                                       :floating (floats-in-box '(f :minimised :on) 'g))))
+             (one-cell-raise plan (desired-chrome plan (reported-sizes plan)
+                                                  #'string 'a '())
+                             'a))))
+    (is (equal '((:top a) (:raise-chrome (:bar :child b))
+                 (:raise-chrome (:bar :child f)) (:top g))
+               (raised '(g f))))
+    (is (equal '((:top a) (:raise-chrome (:bar :child b)) (:top g)
+                 (:raise-chrome (:bar :child f)))
+               (raised '(f g))))))
 
 (test shadow-strips-are-never-raised
   (let ((keys '((:shadow c 0 :right) (:shadow c 0 :bottom) (:shadow d 1 :right))))

@@ -1079,7 +1079,8 @@ windows."
 
 (defun floating-raise-operations (plan desired)
   "Raise each visible float in plan order, with its ring strips and title just
-below it."
+below it. A shaded float has its bar and rings raised in its place, and no
+window."
   (when (plan-floating plan)
     (let ((chrome (make-hash-table :test #'eq)))
       (dolist (item desired)
@@ -1087,9 +1088,11 @@ below it."
           (when (floating-chrome-p plan key)
             (push (list :raise-chrome key) (gethash (chrome-key-window key) chrome)))))
       (loop for (window . placement) in (plan-windows plan)
-            when (and (placement-visible-p placement)
+            for visible-p = (placement-visible-p placement)
+            when (and (or visible-p (placement-suppressed-p placement))
                       (eq :floating (plan-layer plan window)))
-              nconc (nreconc (gethash window chrome) (list (list :top window)))))))
+              nconc (nreconc (gethash window chrome)
+                             (and visible-p (list (list :top window))))))))
 
 (defun raises-of-kinds (desired kinds &optional (keep #'identity))
   "The raise of each item of DESIRED whose key is of KINDS and that KEEP

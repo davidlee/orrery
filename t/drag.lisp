@@ -573,7 +573,7 @@ tile in PLAN."
   (dolist (kind '(:resize :swap))
     (let ((drag (grabbed-drag kind '(share-h () a b) 'a *grab-point*
                               :history '(f g a b) :stacking '(f s g a b)
-                              :floating (floats-in-box 'f 'g 's))))
+                              :floating (floats-in-box 'f 'g '(s :minimised :on)))))
       (dolist (history '((f g a b) (g f a b)))
         (is-true (drag-live-under drag :history history)
                  "~A ended on history ~S" kind history)))))

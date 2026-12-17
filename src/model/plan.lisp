@@ -545,6 +545,12 @@ its first boxes reach back over. Exact: no rounding."
     (inset-rect (apply #'inset-rect area (style-padding style))
                 overlap 0 0 overlap)))
 
+(defun top-of-box (box height)
+  "The rect a title HEIGHT high takes at the top of BOX, the inset box it shares
+with its client: BOX's left and width, and HEIGHT rounded, no more than BOX's."
+  (rect (rect-x box) (rect-y box) (rect-width box)
+        (min (round height) (rect-height box))))
+
 (defun request-reserve (request rounded style)
   "The reserve a placement's bar REQUEST cuts from its rounded tile ROUNDED
 under STYLE, and the rect evaluation takes in its place: (values reserve
@@ -562,10 +568,8 @@ bars."
     (ecase (bar-request-kind request)
       (:title
        (let* ((box (inset-tile rounded style))
-              (height (min (round (bar-request-height request))
-                           (rect-height box)))
-              (reserve (rect (rect-x box) (rect-y box)
-                             (rect-width box) height)))
+              (reserve (top-of-box box (bar-request-height request)))
+              (height (rect-height reserve)))
          (when (has-area-p reserve)
            (values reserve
                    (rect (rect-x rounded) (+ (rect-y box) height)
@@ -1118,15 +1122,22 @@ STYLE, and takes the place of the top inner border."
                   0 0 0)
       tile))
 
+(defun shaded-tile (tile style)
+  "The tile whose box is the place a title has in TILE, a float's, under STYLE:
+where the float's bar lies while it is minimised."
+  (box-outset (top-of-box (inset-tile tile style) (style-bar-height style)) style))
+
 (defun show-floating (plan floating stacking)
   "PLAN with one window entry per floating entry of FLOATING, ((child . box)
 ...) appended after the tiles, bottom to top in the FLOATING-ORDER of STACKING,
 windows most recent first, and both recorded. Each float is placed by
 FLOATING-TILE in PLAN's area with PLAN's style, always visible. Under the
 style's :title-bars each wears a title above that tile's box, published after
-PLAN's bars: the title moves no float, so it can lie off the screen. Signals
-unsendable-float when a float's tile, title included, cannot be sent. An empty
-FLOATING changes no entry."
+PLAN's bars: the title moves no float, so it can lie off the screen. A minimised
+float is a folded strip where its title would be, at the top of its box without
+titles (SHADED-TILE); its box is recorded as it was. Signals unsendable-float when
+a float's tile, title included, cannot be sent. An empty FLOATING changes no
+entry."
   (let ((style (plan-style plan))
         (windows '())
         (bars '()))
@@ -1134,13 +1145,15 @@ FLOATING changes no entry."
           for window = (child-item child)
           for bare = (floating-tile box (plan-area plan) style)
           for title = (ordinary-title-request window (placement bare) t nil style)
-          for tile = (tile-under-title bare title style)
+          for shaded-p = (minimised-p child)
+          for open = (tile-under-title bare title style)
+          for tile = (if shaded-p (shaded-tile open style) open)
           do (unless (sendable-rect-p tile)
                (error 'unsendable-float :window window))
              (multiple-value-bind (entries containers titles)
-                 (item-entries window tile t '() style :request title
-                               :suppressed (and (minimised-p child)
-                                                (list window)))
+                 (item-entries window tile t '() style
+                               :request (if shaded-p (folded-request) title)
+                               :suppressed (and shaded-p (list window)))
                (declare (ignore containers))
                (push entries windows)
                (push titles bars)))
@@ -1223,22 +1236,23 @@ between it and its tile's edge is drawn by nothing, and hits nothing."
 
 (defun plan-hit-rects (plan)
   "The rects HIT-TILE hits PLAN's items in, in plan order: (window rect) for each
-visible window, rect being the window's shown frame (PLAN-ITEM-FRAMES) grown by
+visible window and each float that shows by its bar alone, as a shaded one does,
+rect being the window's shown frame (PLAN-ITEM-FRAMES), the bar there, grown by
 the rings STYLE draws around it (HIT-RECT)."
   (let ((style (plan-style plan)))
     (loop for (window frame nil visible-p) in (plan-item-frames
                                                plan (placed-bars plan))
-          when visible-p
+          when (or visible-p (eq :floating (plan-layer plan window)))
             collect (list window (hit-rect frame style)))))
 
 (defun hit-tile (plan point)
-  "The window under POINT, (x . y), in PLAN, or nil: the visible float whose
+  "The window under POINT, (x . y), in PLAN, or nil: the float, shaded or not, whose
 HIT-RECT holds POINT that is last in plan order, the topmost; else, of the
 shown tiles holding POINT, the focused window of PLAN's own history, then the
 earlier in plan order. A window is hit in its shown frame (see
 PLAN-ITEM-FRAMES: its title or shared tab bar included) grown by the rings drawn
 around it, so that a press on a window's own border or title is a press on the
-window. A folded strip has its own activation path. A client larger than its
+window. A tile's folded strip has its own activation path. A client larger than its
 placement is clipped to it, and river's hit test follows the clip (QUE-011), so
 the part clipped away takes no press. Never on a shadow, which lies outside.
 Hidden entries never hit."
@@ -1307,8 +1321,7 @@ TITLE is, at the top of TILE's inset box, and for the window itself
 rather than for the group whose title gave the height. Its bounds are the inset
 box the bar and client share. NIL when no bar would paint."
   (let* ((box (inset-tile tile style))
-         (reserve (rect (rect-x box) (rect-y box) (rect-width box)
-                        (maximised-title-height title box))))
+         (reserve (top-of-box box (maximised-title-height title box))))
     (when (has-area-p reserve)
       (bar :title window box reserve nil))))
 

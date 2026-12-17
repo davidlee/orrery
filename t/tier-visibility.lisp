@@ -128,6 +128,26 @@ CONTEXTS further, on a 100 by 100 area; every window it holds is registered."
       (is-true (tier-shown-p :pinned wm) "floats hid pins")
       (is-true (member p (held-windows wm (pinned-cell wm)) :test #'eq) "pinned"))))
 
+(test a-shaded-floats-bar-is-hidden-with-its-layer
+  (destructuring-bind (a f) (adopted-windows :a :f)
+    (let* ((*style* (flat-barred-style))
+           (wm (make-test-wm :tree (list 'share-h nil a) :area '(0 0 1000 600)
+                             :floating (floats-in-box (list f :minimised :on)))))
+      (loop for shown-p in '(t nil)
+            do (setf (tier-shown-p :floats wm) shown-p)
+               (arranged wm)
+               (is (eq shown-p (some (lambda (tier)
+                                       (and (find f (plan-bars (tier-plan tier))
+                                                  :key #'bar-subject)
+                                            t))
+                                     (wm-tiers wm)))
+                   "floats shown: ~A" shown-p)
+               ;; minimising ends no membership: held as an open float would be
+               (is (eq shown-p (and (member f (held-windows wm (presented-cell wm))
+                                            :test #'eq)
+                                    t))
+                   "held, floats shown: ~A" shown-p)))))
+
 (test tiles-may-be-placed-where-the-floats-are-hidden
   (let* ((wm (make-test-wm :floating (floats-in-box (boxed-window :f))))
          (context (current-context wm))

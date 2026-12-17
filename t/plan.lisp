@@ -3476,6 +3476,75 @@ SHARE of its own extent in AREA with STYLE, as (x y width height)."
     (is (eq 'f4 (car (last (drawn-floats shown))))
         "fixture: the most recently focused float is not the one drawn on top")))
 
+;;; A shaded float: minimised, so its bar alone shows. *FLOAT-BOX* in *WIDE-AREA*
+;;; under WORKED-FLOAT-STYLE is the tile (252 152 496 296), whose box, 7 less on
+;;; every side, is (259 159 482 282). A bar is 20 high.
+
+(defun shaded-plan (&key titles-p (marks '(:minimised :on)) (box *float-box*)
+                         inner-border (bar-height 20))
+  "The plan of the tile A and the float F in BOX with MARKS, shaded by default."
+  (evaluated-plan '(share-h () a) :floating (list (list 'f box marks))
+                                  :area *wide-area*
+                                  :style (worked-float-style
+                                          :title-bars titles-p
+                                          :inner-border inner-border
+                                          :bar-height bar-height)))
+
+(defun float-bar-form (plan kind)
+  "The rect of the one bar PLAN publishes for F, which is of KIND."
+  (let ((bars (remove 'f (plan-bars plan) :key #'bar-subject :test-not #'eq)))
+    (is (equal (list kind) (mapcar #'bar-kind bars)))
+    (and bars (rect-form (bar-reserve (first bars))))))
+
+(test a-shaded-float-is-its-title-where-the-title-was
+  ;; with titles the bar ends where the box starts, at 159, or 2 below that where
+  ;; the title takes the place of an inner border of 2; a box of 6, from a tile of
+  ;; 592/30 = 20, has no room for more bar than that without titles
+  (loop for (titles-p inner-border box expected)
+          in '((t nil #1=(1/4 1/4 1/2 1/2) (259 139 482 20))
+               (t #2=(:width 2) #1# (259 141 482 20))
+               (nil nil #1# (259 159 482 20))
+               (nil #2# #1# (259 159 482 20))
+               (nil nil #3=(1/4 1/4 1/2 1/30) (259 159 482 6))
+               (t nil #3# (259 139 482 20)))
+        for arguments = (list :titles-p titles-p :box box :inner-border inner-border)
+        for shaded = (apply #'shaded-plan arguments)
+        for open = (apply #'shaded-plan :marks '() arguments)
+        do (is (equal expected (float-bar-form shaded :strip)) "~S" arguments)
+           (when titles-p
+             (is (equal expected (float-bar-form open :title)) "open, ~S" arguments))
+           (is (equal box (rect-form (plan-box shaded 'f))) "the box kept")
+           (is-false (placement-visible-p (plan-placement shaded 'f)))
+           (is (equal '(a) (mapcar #'second (arrange-operations shaded)))
+               "a size was proposed"))
+  (is (equal '(259 159 482 30) (float-bar-form (shaded-plan :bar-height 30) :strip)))
+  (is (null (plan-bars (shaded-plan :bar-height 0))) "a bar of no height"))
+
+(test a-shaded-float-is-hit-on-its-bar-alone
+  ;; the ring of 3 round the bar is the float's too, as round a window
+  (loop for (titles-p . rows) in '((nil ((300 . 157) f) ((300 . 178) f)
+                                        ((300 . 183) a) ((300 . 300) a))
+                                   (t ((300 . 137) f) ((300 . 158) f)
+                                      ((300 . 163) a) ((300 . 300) a)))
+        for plan = (shaded-plan :titles-p titles-p)
+        do (is (eq 'f (hit-tile (shaded-plan :titles-p titles-p :marks '())
+                                '(300 . 300)))
+               "fixture: f lies there when open")
+           (loop for (point window) in rows
+                 do (is (eq window (hit-tile plan point))
+                        "~S, titles ~S" point titles-p)))
+  (let ((above (list (a-tier (layer-plan (shaded-plan) :floating))))
+        (tiles (tiled-plan '((a 0 0 100 600) (b 100 0 900 600)))))
+    (is (null (drag-target (a-swap-drag-to tiles '(300 . 165)) tiles above))
+        "a tile was dropped through the bar")
+    (is (eq 'b (drag-target (a-swap-drag-to tiles '(300 . 300)) tiles above)))))
+
+(test render-hides-a-shaded-floats-client
+  (let ((plan (shaded-plan :titles-p t)))
+    (is (equal '((:hide f))
+               (remove 'f (render-operations plan nil (reported-sizes plan))
+                       :key #'second :test-not #'eq)))))
+
 (test a-shaded-float-keeps-its-place-among-the-floats
   ;; the history that picks the active children has lost g, which is minimised;
   ;; h was focused before g, and g before f
