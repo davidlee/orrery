@@ -170,6 +170,32 @@ Controls, 31, each in a copy of the tree. 25, 29 and 31 are caught only by the r
 
 VA-1 and EX-9: the gate is green; `rg 'cons master' src` finds one line, a count in `master-stack-refit`. No expectation for a `master-stack` without bars is edited. The lines taken out of `t/` are the interim test of PHASE-02, the `master-stack` rows and the name of the trait's test, the fixture of one property (its children are now children, not integers), and `columns-of`, refactored to share its body.
 
+### PHASE-05 (charter D, 2026-12-17)
+
+Commits `d6abce01` (the signatures), `1d158e83` (the shaded float). Gate 21398, lint 0; integration 1223. RV-236: eight findings, six fixed, two tolerated.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| red and green, both commits | sub-orchestrator | | 25 failures before the green, each for the behaviour that was missing |
+| oracle | pi `judgement` | $0.13 | stopped at its request limit, answered when resumed: a fixture that shaded no float, the stacking's shaded floats, membership, the order of the raises |
+| review of the diff | pi `judgement` | $0.16 | stopped likewise; the bar's height tested at 20 alone, one duplicate, a float too small for its client |
+
+Controls, 21, each in a copy of the tree, all caught. 18 and 19 are caught only by the tests the reviews asked for. Ten were run again after those repairs; 01 to 03, 07 to 09, 13 to 15 and 17 were not, and their tests changed only by added or stricter assertions:
+
+| broken | caught by |
+|---|---|
+| floats ordered by the filtered history | `a-shaded-float-keeps-its-place-among-the-floats` |
+| the stacking left out of `plan-current-p`; not kept by the plan, or by its copies | `a-plan-is-current-for-the-stacking-its-floats-were-stacked-by`, `every-copy-of-a-plan-keeps-its-stacking`, `the-stacking-reaches-the-stored-plan-and-a-change-of-it-makes-it-stale` |
+| `plan-inputs` with no stacking, or without the shaded floats | `the-stacking-reaches-the-stored-plan-and-a-change-of-it-makes-it-stale` |
+| a tile's drag judged by the new history, or by the plan's history in place of its stacking | `a-tile-drag-outlives-a-change-of-the-floats-stacking` and the drags' own |
+| the shaded bar not raised; its window raised; the tiers raised top to bottom | `a-shaded-floats-bar-is-raised-above-the-tiles` |
+| the bar at the top of the box with titles on; higher than its box; no higher than 20; over the whole tile; the title and client kept | `a-shaded-float-is-its-title-where-the-title-was` |
+| a shaded float that cannot be hit, or is hit over its box | `a-shaded-float-is-hit-on-its-bar-alone` |
+| within one tier, the floats raised before the focused tile | `stack-operations-raises-a-pad-dim-item-first-in-its-tier`, `a-pad-dim-raises-after-the-pin-and-before-pad-rings-and-outline`: the pad's tests alone. RV-236's F-4 first credited the shaded float's |
+| a shadow; not suppressed | `a-shaded-float-casts-no-shadow`, `a-window-is-suppressed-under-any-minimised-container` |
+
+Not shown by any test, and equivalent today: `front-float` and `cell-plan-current-p` reading the history for the stacking. `plan-inputs` answers one list twice until PHASE-07.
+
 ## Autonomy log
 
 - PHASE-01, decided (sub-orchestrator): `minimised-p` and `opened-child` in `tree.lisp`, beside what the design names; `tree-windows` takes `:unless`, so the two new queries share its walk.
@@ -196,6 +222,12 @@ VA-1 and EX-9: the gate is green; `rg 'cons master' src` finds one line, a count
 - PHASE-04, decided: mirrored twice, one of two bars that stood before the master can still stand there (RV-235). It follows from the design's rule for the index; its prose says they end up after. For audit: a word in the design.
 - PHASE-04, deferred: IMP-178, a window of the left column becomes the master when the master's one-window group vanishes; older than the slice.
 - PHASE-04, noted: a run made wholly of bars is gathered into an open container for an edit, which would then be the master. The keyboard cannot select one today.
+- PHASE-05, decided (sub-orchestrator): two source commits, the signature change first and alone; the tests were written by hand, as a brief would have cost more than the work.
+- PHASE-05, decided: the `stacking` is a required positional argument of `evaluate-cell`, `replan` and `plan-current-p`, so that no caller can leave it out. `plan-inputs` answers the owned windows for it and for the history until PHASE-07 filters the history.
+- PHASE-05, decided: a shaded bar is hit with its rings, as any window's frame is, and so it stands in the way of a tile dropped beneath it.
+- PHASE-05, decided: a shaded bar is no higher than its box, and a style with bars 0 high draws none.
+- PHASE-05, noted: a pad that shows only shaded floats draws no dim, as one that shows only minimised tiles. The design is silent.
+- PHASE-05, noted for PHASE-10: a resize by the pointer over a shaded float changes its stored box unseen. The design has no row for it.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->

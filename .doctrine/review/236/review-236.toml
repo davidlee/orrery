@@ -1,0 +1,208 @@
+id    = 236
+slug  = "sl-036-phase-05-shaded-floats-and-the-stacking-order"
+title = "SL-036 PHASE-05: shaded floats and the stacking order"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Two pi reviews (oracle, diff); every finding settled; gate green."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-036"
+phase = "PHASE-05"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "The test of a tile's drag marked no float"
+detail = "a-tile-drag-outlives-a-change-of-the-floats-stacking called s shaded and marked none."
+disposition = "fix-now"
+response = "s is minimised in the fixture."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "s is minimised in the fixture."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "No test says the stacking holds a shaded float"
+detail = "plan-inputs could leave the minimised windows out of it (EX-2); the cell's test had only open tiles."
+disposition = "fix-now"
+response = "The test has a shaded float between two tiles. Control 18 is caught."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The test has a shaded float between two tiles. Control 18 is caught."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "No test says a shaded float is still held by its cell"
+detail = "A reader of membership could leave it out (design section 4)."
+disposition = "fix-now"
+response = "a-shaded-floats-bar-is-hidden-with-its-layer asks held-windows too."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "a-shaded-floats-bar-is-hidden-with-its-layer asks held-windows too."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "The order of the raises was tested with no tile focused"
+detail = "The floats' raises could come before the focused tile's (EX-4)."
+disposition = "fix-now"
+response = "The test focuses a. Control 20 is caught."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The test focuses a. Control 20 is caught."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "The shaded bar was only tested 20 and 0 high"
+detail = "A cap of 20 stayed green (EX-1)."
+disposition = "fix-now"
+response = "A row with a bar 30 high. Control 19 is caught."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A row with a bar 30 high. Control 19 is caught."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "maximised-title-bar wrote the top of a box out again"
+detail = "top-of-box answers the same rect."
+disposition = "fix-now"
+response = "It calls top-of-box. tab-reserve keeps its own: it does not round a height from its params."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "It calls top-of-box. tab-reserve keeps its own: it does not round a height from its params."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "A float too small for its client can now be hit on its title"
+detail = "An open float whose box leaves no room for its client draws a title; a press on it did nothing, and now takes the float."
+disposition = "tolerated"
+response = "What the user sees is what a press finds, as for a shaded one. The docstring says so."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "What the user sees is what a press finds, as for a shaded one. The docstring says so."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "Nothing tells front-float, or cell-plan-current-p, reading the stacking from reading the history"
+detail = "plan-inputs answers one list twice until PHASE-07 filters the history."
+disposition = "tolerated"
+response = "Equivalent until then. PHASE-07's charter asks for a control of each."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Equivalent until then. PHASE-07's charter asks for a control of each."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
