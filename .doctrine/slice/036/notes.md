@@ -390,6 +390,195 @@ VA-1, read: `motion-instant` is read for gestures in `src/river/river.lisp` only
 
 For later phases: `bar-press`, `press-bar` and `group-of` (`t/fixtures/drags.lisp`) press what the WM draws for a window or a container, at an instant; `with-bars`, `pressed-at` (`t/seat.lisp`) and `after-events`, `float-state` (`t/drag-session.lisp`) run gestures. PHASE-11 owes `docs/architecture.md` a row for `model/gesture.lisp`.
 
+### Checkpoint 2, PHASE-09 and PHASE-10 as one diff (charter I, 2026-12-17)
+
+Repairs: `49cba5e7`, `397bbec2`, `72bb9c65`. Gate at `72bb9c65`'s source: 22502 checks, lint 0. RV-243: twelve findings, ten repaired, two tolerated, all verified by Codex, concluded. No Claude worker.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| the whole diff | Codex, strong tier | | F-1 to F-7: what a command, a close or a client's request queued in the drain of a press or a release does to it |
+| events and gestures | pi `judgement` | $0.11 | F-9 in part; called clean three of the races that Codex found |
+| the tests | pi `judgement` | $0.15 | F-9, guards that no test held; one finding wrong, as it misread a tree literal |
+| the repairs | pi `judgement` | $0.14 | F-10. Stopped at its request limit with no answer, and was resumed |
+| verify, three times | Codex | | F-4 contested twice and F-11, F-12 raised on the same function: a comparison of children, then of marks, was not enough. The one writer of the mark now tells the held drag, and the release compares the shade as well |
+
+Every repair was seen red first (13, 11, 6 and 2 checks). Controls, 31, in a copy, all caught; those on the functions changed later ran again on `72bb9c65`, with those of PHASE-07, 09 and 10 that touch them:
+
+| broken | caught by |
+|---|---|
+| a closed window focused; a command without a seat that switches, shows or opens | `focusing-a-window-that-just-closed-keeps-the-marks`, `a-refused-focus-keeps-the-mark`, `restore-last-without-a-seat-opens-nothing` |
+| every request posted; every request at once | `an-early-request-marks-the-occurrence-before-its-first-size`, `a-request-is-acted-on-after-the-commands-queued-before-it` |
+| the hint kept, or cleared for the item alone | `a-hint-lapses-once-its-target-has-been-minimised` |
+| a bar folded away is pressed; only its parent looked at; its own mark counted | `a-press-on-a-bar-that-a-minimise-in-its-drain-took-away-does-nothing`, `a-press-on-a-minimised-windows-bar-or-tab-restores-and-focuses-it` |
+| the hold: kept when the shade changed back, or its float was replaced; lost by a mark that changes nothing, another float's, or another cell's; lost past the threshold; not checked for ownership | `a-release-after-the-shade-changed-and-changed-back-does-nothing`, `a-release-after-the-float-was-replaced-by-an-open-one-does-nothing`, `a-mark-that-does-not-change-the-floats-shade-leaves-the-hold-a-click`, `a-drag-goes-on-when-only-the-mark-changes`, `a-release-after-a-higher-tier-took-the-float-does-nothing` |
+| a restore without the containers above, that opens what is inside, drops the other marks, shows the floats or leaves the focus | `restoring-an-item-opens-its-containers-and-leaves-its-siblings`, `restoring-a-float-opens-it-alone-and-shows-no-hidden-layer`, `a-floats-bar-acts-on-its-release` |
+
+### PHASE-11 (charter I, 2026-12-17; in progress: EX-4, EX-5, VH-1 and VH-2 are the user's)
+
+Commits `f7781c1e` (the facade's docstring, two gaps of the table below), `16d74e8d` and `e742e0ac` (tests, from the two readings below), `595f2c20` (the documents). pi `judgement` drafted the table of key tests ($0.07); every name in it was found again in its file, and its gaps were closed or judged here.
+
+**Closing runs** on `e742e0ac`, whose `src` is that of `f7781c1e`, each in a fresh `nix develop`, nothing else compiling, a short `TMPDIR`: gate 22523 checks, 0 failed, lint 0; integration 189 tests, 1240 checks, 11.4 s; `just perturb` (POL-002): pass, every default changed at once in one run of both suites. The first run, on `f7781c1e`, failed: `a-hint-lapses-once-its-target-has-been-minimised`, a test of checkpoint 2, took its window's place from the shipped `*new-window-policy*`. It binds the policy now (`16d74e8d`).
+
+**The cutover, again (EN-2)**, with the code of `f7781c1e`, from `f21667b4`, the build that runs now. The clone has no remote, and its git root and its stable worktree are its own.
+
+| run | outcome | no key worked for |
+|---|---|---|
+| the whole cutover, with no fasl of orrery's own code in the cache of the stable checkout | five windows, format 7, the arrangement the same; then `put`, the same | 4.3 s |
+| the same, with the fasls of the old build there | the same | 3.3 s |
+| the decoder refuses the file | `NOT CONVERTED`; the old orrery is back on its file, byte for byte the copy; the arrangement the same | |
+| the old orrery killed while the promotion is at work, then the script once more | the late promotion is refused; then converted, the arrangement the same | |
+
+The time is from the stop to the new init file, the loop's pause of a second included; the rehearsal's init file is small, and the user's own loads on top. CHR-045 says so now, in place of "perhaps a minute".
+The user's own, read only, at 16:29:17 and at 16:31:49: `main`, `stable` and the stable checkout at `f21667b4`, the state file `a15bea279e12fb9e`, format 6, both times.
+
+**VA-1**: the diff of `t/` since `d1b970ca`, searched as a whole; each phase's was read line by line at its review. No test reads the user's config: the one new `load-init-file` is the tests' own directory. Every new helper was looked up in every file: `float-state` and the shaded float's literal were used by `t/drag-session.lisp` and `t/motion.lisp`, and moved to `t/fixtures/drags.lisp` (`e742e0ac`). The perturbed run covers the shipped defaults.
+
+| criterion | state |
+|---|---|
+| EX-1, VT-1 to VT-5 | met. The samples of `docs/control-socket.md` are the output of a headless run, compared with its lines by value |
+| EX-2, VA-1 | met, on `e742e0ac`. A later change of source needs the three runs again |
+| EX-3, EX-6, VA-2 | met: the two lists below, compared item by item with the design |
+| EN-2 | met, as above |
+| EX-4, VH-1 | open: the user's |
+| EX-5, VH-2 | open: the user's |
+
+#### The design's key tests, and what covers each (EX-3)
+
+| the design says | file: tests |
+|---|---|
+| For every sharing rule, the placements are in child order and cover the rect exactly while any child is open, and each minimised child takes the ... | properties: `placements-are-in-child-order-and-cover-the-rect`, `a-master-stacks-placements-are-in-child-order-and-cover-the-rect`; rules: `share-rules-give-a-minimised-child-its-bar-and-the-open-ones-the-rest`, `run-h-gives-a-minimised-column-a-bar-and-keeps-the-others-widths`, `a-minimised-childs-bar-is-drawn-at-the-styles-bar-height` |
+| With every child minimised, the bars lie at the start of the rect, and an accordion shows strips only. | rules: `every-child-minimised-packs-the-bars-at-the-start`, `an-accordion-never-opens-a-minimised-child` |
+| More bars than fit still leave every open child some space. | rules: `more-bars-than-fit-leave-every-open-child-some-space` |
+| Minimise then restore gives the same tree and the same plan. | properties: `minimise-then-restore-gives-the-same-plan` |
+| Master-stack gives each of the layouts drawn in section 3, and each child gets its own placement when a bar stands before the master. | rules: `a-side-column-with-no-open-window-gives-up-its-width`, `master-stack-columns-are-those-laid-out`, `the-first-open-child-is-the-master`; properties: `a-master-stacks-placements-are-in-child-order-and-cover-the-rect` |
+| A window entering a master-stack lands in the column it was sent to, or becomes the master, for each count of bars before the master. | direction: `an-arrival-lands-in-the-column-it-was-sent-to` |
+| The last open window that leaves the master's group becomes the master when the group collapses into a bar, sent left or right, and goes to its ... | direction: `the-last-open-window-to-leave-the-masters-group-becomes-the-master` |
+| A resize or a mirror with a minimised child before the master keeps the same master; a resize also keeps the order. With every child minimised, ... | rules: `a-resize-keeps-the-children-and-the-master-in-their-places`, `a-mirror-keeps-the-master-behind-a-bar-and-swaps-the-dealt-columns`, `a-bars-edges-do-not-move-in-a-master-stack`; direction: `a-mirror-keeps-the-master-behind-a-bar`, `with-nothing-open-a-master-stack-takes-no-step`; properties: `a-resize-keeps-the-order-of-the-children`, `with-nothing-open-no-edit-changes-a-master-stack` |
+| A moved window passes a bar and never enters a minimised container, under every rule and entry policy. | direction: `a-window-passes-a-minimised-neighbour-in-one-step`, `a-window-passes-a-bar-in-a-column-of-a-master-stack`, `a-window-never-enters-a-minimised-container`; neighbour: `a-direction-passes-a-minimised-bar`; properties: `an-open-window-never-enters-a-minimised-container`; context: `an-arrival-never-lands-in-a-minimised-container` |
+| A strip's camera reaches a minimised column at its end. | camera: `a-strips-camera-reaches-a-minimised-column-at-its-end` |
+| In a tabbed container, an open window shows in preference to a minimised group, and to a group whose windows are all minimised. | plan: `an-open-tab-shows-before-a-minimised-group` |
+| A resize beside a bar moves the boundary by as much as the pointer moved, for each row of the extent table in section 3. | drag: `a-resize-beside-a-bar-follows-the-pointer`, `a-resize-in-a-side-column-follows-the-pointer` |
+| A rule from a user's config shows a bar for a minimised child, also one it would have hidden. | plan: `a-rule-without-the-trait-gets-a-bar-for-a-minimised-child`, `a-rule-that-hides-a-minimised-child-still-gets-its-bar` |
+| Minimising a window leaves a one-child container elsewhere in the tree as it was. | tree: `setting-a-mark-leaves-a-one-child-container-alone`; context: `minimising-writes-the-mark-and-nothing-else` |
+| No suppressed window is the focus, the active child, the zoom subject, a switch's candidate or a summoned pad's target, for any history. | properties: `no-suppressed-window-is-ever-chosen`; seat: `a-suppressed-window-takes-no-focus`, `the-switcher-leaves-out-suppressed-windows`, `a-preview-ends-when-its-window-is-minimised`; plan: `a-tree-with-nothing-open-evaluates`; zoom: `a-minimised-fullscreen-window-shows-no-zoom`; pads: `a-summon-passes-a-shaded-float`; neighbour: `a-tiers-layout-never-answers-a-minimised-window`; commands: `another-layer-answers-an-open-window` |
+| A minimised container stays minimised through an edit inside it. | tree: `an-edit-inside-a-minimised-container-keeps-its-mark`, `a-container-child-that-is-edited-loses-its-zooms-and-stays-minimised` |
+| `focus-window` opens the window and its containers, and leaves its siblings and other contexts alone. | commands: `focusing-a-minimised-window-by-name-opens-it`; context: `restoring-an-item-opens-its-containers-and-leaves-its-siblings` |
+| A refused focus changes no mark. | commands: `a-refused-focus-keeps-the-mark` |
+| In a tabbed container, a press on the tab of a minimised group opens the group and focuses its most recent open window. A press on the tab of an ... | seat: `a-press-on-a-minimised-containers-bar-opens-it-and-focuses-its-most-recent-open-window`, `a-press-on-a-group-with-nothing-open-moves-no-focus` |
+| With everything minimised there is no focus, and a press on the bar or tab of any minimised child opens it, a container's whose windows are all ... | context: `minimising-gives-each-seat-its-next-open-window`; plan: `a-tree-with-nothing-open-evaluates`; seat: `a-press-on-a-minimised-windows-bar-or-tab-restores-and-focuses-it`, `a-press-on-a-minimised-containers-bar-opens-it-and-focuses-its-most-recent-open-window`, `a-press-on-a-group-with-nothing-open-moves-no-focus` |
+| Next and previous pass a minimised window. | commands: `next-and-previous-pass-a-minimised-window`, `a-sibling-step-passes-a-minimised-window`, `a-side-command-passes-a-minimised-window`, `focus-last-passes-a-minimised-window` |
+| Minimising the last open window of a pad or the pins returns the keyboard, and a window pinned later does not take it. | context: `minimising-the-last-open-window-of-an-overlay-returns-the-keyboard`, `a-window-pinned-later-does-not-take-the-keyboard` |
+| A turned bar draws the horizontal picture rotated, checked by reading pixels. | paint: `a-vertical-bar-is-the-horizontal-picture-turned`, `text-on-a-vertical-bar-starts-at-the-bottom`; chrome-applier: `a-vertical-items-picture-reaches-its-buffer-turned` |
+| A minimised bar and tab take `:bar-minimised`, and fall back when it is unset. A container's label follows section 4's order. | chrome: `a-minimised-bar-and-tab-take-the-minimised-pair-or-their-inactive-one`, `bar-caption-window-prefers-an-open-window-then-the-stacking-then-the-first`, `a-group-with-nothing-open-has-a-label-and-a-press-region`, `a-folded-containers-press-names-the-window-its-caption-comes-from`; context: `a-minimised-groups-caption-is-the-window-last-used-in-it` |
+| Shading keeps the box; a shaded float stays raised above tiles and keeps its place among floats. | plan: `a-shaded-float-is-its-title-where-the-title-was`, `a-shaded-float-keeps-its-place-among-the-floats`; chrome: `a-shaded-floats-bar-is-raised-above-the-tiles`; cell: `a-shaded-float-keeps-its-rank-while-the-keyboard-passes-it` |
+| A table of presses, motions and releases with times gives the outcome of each row in section 6. | gesture: `a-table-of-presses-and-releases-gives-the-designs-outcomes` |
+| A drag that returns to its start is not a click. | drag-session: `a-drag-that-returns-to-its-start-is-not-a-click` |
+| A release does nothing when the window closed or changed shade during the hold, the close and the release in one drain included. Under a ... | drag-session: `a-release-after-a-close-in-the-same-drain-does-nothing`, `a-release-after-the-shade-changed-by-other-means-does-nothing`, `a-release-after-the-shade-changed-and-changed-back-does-nothing`, `a-lock-or-a-switch-that-ends-a-hold-restores-and-minimises-nothing`, `a-release-after-a-higher-tier-took-the-float-does-nothing`, `a-press-restores-a-shaded-float-where-no-drag-can-start`, `a-release-after-the-float-was-replaced-by-an-open-one-does-nothing`, `a-mark-that-does-not-change-the-floats-shade-leaves-the-hold-a-click` |
+| A press on a shaded bar leaves a pending switch alone. | seat: `a-press-on-a-shaded-bar-leaves-a-pending-switch-alone` |
+| After a float held for longer than the interval is released and restored, a press on another bar is ignored until the interval has passed. | gesture: `presses-are-ignored-for-one-interval-after-a-restore` |
+| A request marks the occurrence in view only, and is ignored when there is none, a float in a hidden layer included. | cell: `a-request-minimises-the-occurrence-in-view`, `a-request-with-no-occurrence-in-view-is-ignored` |
+| `minimise` marks a window, each item of a run, or a container, and refuses the root. `restore-last` works through every minimised window in ... | commands: `minimise-marks-what-the-selection-covers`, `minimise-refuses-the-root`, `restore-last-opens-each-minimised-window-in-turn`, `restore-last-keeps-the-mark-of-a-pad-that-shows-the-window`, `detach-minimised-takes-every-minimised-window-out-of-the-current-context`, `detach-minimised-passes-a-window-that-just-closed`, `floating-a-run-leaves-its-minimised-members-in-the-tiles`; context: `minimising-writes-the-mark-and-nothing-else` |
+| An early request marks the new occurrence before its first size proposal, with and without a claim. | cell: `an-early-request-marks-the-occurrence-before-its-first-size` |
+| A minimised client is sent no size, and a hidden tab still is. An adopted window never sent a size is sent 0 × 0, once, whether it is minimised ... | plan: `a-minimised-window-is-proposed-no-size`, `a-hidden-tab-is-still-proposed-its-size`; cell: `a-window-never-sent-a-size-is-sent-0-by-0-once`; restore: `a-matched-window-is-sent-no-first-proposal` |
+| Moving to another context lands open; attaching leaves the first occurrence minimised. | context: `a-window-moved-to-another-context-lands-open`, `a-container-moved-to-another-context-opens-what-it-holds`, `attaching-leaves-the-first-occurrence-minimised` |
+| After a restart whose saved focus is suppressed, the keyboard is on the most recent open window. | restore: `a-saved-focus-on-a-minimised-window-falls-to-the-next-open-one` |
+| The mark survives the codec on windows, floats and containers; a format 6 file starts fresh. | restart-state: `a-mark-round-trips-on-a-window-a-float-and-a-container`, `the-restart-state-format-is-seven`; saver: `a-format-6-file-is-reported-and-starts-fresh` |
+| Events and queries report a container's windows one by one. | events: `a-minimised-container-gives-an-event-for-each-window`, `a-window-is-told-for-each-context-where-it-is-minimised`; control: `a-window-item-of-a-minimised-container-is-minimised` |
+| On river: a minimised window is hidden, and a press on its bar brings it back. | chrome-headless: `a-press-on-a-minimised-windows-bar-brings-it-back` |
+| On river: a window claimed by a hidden pad starts and closes. | pads-headless: `a-window-in-a-hidden-pad-starts-and-closes` |
+
+Closed while the table was made: a step past a bar in a `tabbed` container, and under both entry policies in a `master-stack`. Left: a close in a drain before the release has no test over two drains; that a closed window ends a drag is `a-drag-is-not-live-while-locked-or-once-its-window-closed`'s (drag); `focus-window` opens deeper containers by `restore-item`, where they are tested.
+
+#### What reconcile owes (EX-6)
+
+From the design's § Reconcile owes:
+
+- PRD-002's glossary: minimised, shade, fold, shelve, suppressed.
+- DEC-156: minimise is now advertised. DEC-154: marks are no longer only zooms. DEC-193 and DEC-194: the new mark, and format 7.
+- DEC-034: hidden tabs are still sent sizes; suppressed windows are not.
+- DEC-326: a window never sent a size is sent 0 x 0 once, in a hidden pad or layer too, and one that no context holds as well.
+- **ISS-048 is to be resolved at close.**
+- DEC-250's names: `bar-activation` is `strip-focus-window`, and `bar-window` is `bar-destination`.
+- The specs that cover bars, the plan and the restart state.
+
+A word in the design, from the log:
+
+- `bar-extent` stops at 0; the text gives -1 for a bar 2 high between boxes that share a 3 px border.
+- Mirrored twice, one of two bars that stood before the master can still stand there; the prose says they end up after it (RV-235).
+- IMP-176: a bar of odd thickness at a half-pixel offset is one pixel off "exactly" (EX-3 of PHASE-02).
+- A press region and a press say whether the bar is a title (`title-p`); the design's list of slots has none.
+- A test of SL-029 expected a container's bar to focus the first window in tree order; it now expects the last used. So do the tests of the capabilities expect `:minimize`.
+- A lost hold is also one whose shade changed and changed back, or whose float was replaced by one of the other shade; PHASE-10's log said otherwise, and RV-243 withdrew it.
+- A client's request is acted on in the order of the commands queued before it, but at once for a window not yet adopted.
+
+Where the design is silent, and what happens today:
+
+- A pad that shows only shaded floats draws no dim.
+- A pointer resize over a shaded float changes its stored box, unseen but for the bar's width. **The user's question.**
+- `toggle-floating` on a pin or a pad's window that the context holds minimised drops the pin and leaves the window a bar (ISS-054). **The user's question.**
+- A second press by touch while the mouse holds a float takes the last press; a touch on a float's bar starts a hold that only the mouse ends (RSK-012, RV-243 F-1).
+- An empty group counts as open in `recent-child`; `group` towards a bar takes the next open window beyond it; a container that refuses a focus says nothing.
+- An accordion whose `:strip-height` is 0 draws no bars for its minimised children.
+
+#### For the user: VH-1, the upgrade
+
+Write in the last column what you saw. The steps, the commands and what to do when something fails are in CHR-045 (`doctrine show CHR-045`, or `.doctrine/backlog/chore/045/backlog-045.md`). This table says only what to check. Do not run `just promote` by itself first.
+
+| step | do | it should | result |
+|---|---|---|---|
+| 1 | CHR-045, steps 1 and 2 | print `READY` and the two things to do; everything still works | |
+| 2 | write down LOOP, and CHR-045's line for when no key works | be at hand away from the screen | |
+| 3 | CHR-045, step 3: the `just promote` line | run the gate and integration, then say `main and stable at ...` | |
+| 4 | CHR-045, step 4: the `load` form, and show the windows it names | say `N windows checked; orrery stops.` Keys stop for some seconds | |
+| 5 | look at the first terminal | `CONVERTED: ... N windows`, then `DONE.` | |
+| 6 | look at each context and each pad | every window is where it was, floats and pins too | |
+| 7 | in the new REPL, `orrery.model:+restart-state-format+` | say 7 | |
+| 8 | in the REPL: `(orrery:call-in-wm (lambda () (count 0 (orrery:wm-windows orrery:*wm*) :key (function orrery:window-width))))` | say 0 | |
+| 9 | CHR-045, step 5 | leave no `.worktrees/cutover` | |
+
+To start fresh in place of steps 1 to 6: just promote and restart. Say so here.
+
+#### For the user: VH-2, the bars and the gestures
+
+In your own session, after VH-1. First, in the REPL (nothing is written to your config):
+
+```lisp
+(orrery:bind "Super+n" 'orrery:minimise)
+(orrery:bind "Super+Shift+n" 'orrery:restore-last)
+(defun rule (name)
+  "Give the container of the selection the rule NAME."
+  (orrery:call-in-wm (lambda () (orrery:set-rule name))))
+```
+
+Use an empty context with three or four terminals, some with a long title. Titles on the tiles must be on (your config has them).
+
+| step | do | it should | result |
+|---|---|---|---|
+| 1 | `(rule 'orrery:share-h)`, focus the middle window, Super+n | shrink to a narrow column; its title reads from bottom to top, sharp, and cut off cleanly when long; the others take the room; the keyboard goes to the window used before | |
+| 2 | click that bar | open in its old place with the keyboard | |
+| 3 | `(rule 'orrery:share-v)`, then Super+n on one | a row as high as a bar | |
+| 4 | `(rule 'orrery:master-stack)`; minimise the master, then a window of the stack | the next window is the master, and the bars stand as rows in a side column | |
+| 5 | there, minimise all of a side column | the column goes, and its bars join the other column or stand under the master | |
+| 6 | `(rule 'orrery:tabbed)`, Super+n, then click the tab | stay a tab, in the minimised colours; the click opens it | |
+| 7 | `(rule 'orrery:accordion)`, Super+n | be one of the folded strips; the next window is open | |
+| 8 | `(rule 'orrery:run-h)`, Super+n on a column | a narrow column; the strip still scrolls to it | |
+| 9 | `(rule 'orrery:overlay)`, Super+n, then Super+Shift+n | vanish with no bar, then come back with the keyboard | |
+| 10 | select a container of two (Super+i), Super+n; click its bar | one bar with the title of the window used last; the click opens it and that window has the keyboard | |
+| 11 | click the title of a tile; double-click it; drag it | focus; minimise; the drag does nothing more than the click | |
+| 12 | click, quickly, a minimised bar twice | open it, and no more: the second click does nothing | |
+| 13 | float a window with a title (Super+v); double-click the title | only the title is left, where it was: shaded | |
+| 14 | drag the shaded bar | it moves, still shaded | |
+| 15 | click the shaded bar | it opens on the release, where the bar is, with the keyboard | |
+| 16 | drag the title of the open float by a few pixels, then by many | nothing below about 8 pixels; then it moves. The release minimises nothing | |
+| 17 | double-click a little slower and a little faster | judge 220 ms: name a better number if it is wrong for you | |
+| 18 | in a `run-h` strip wider than the screen, with a bar in view: move the focus so that it slides, and press the bar during the slide | open what you saw under the pointer | |
+| 19 | minimise three windows, then Super+Shift+n three times | open them one by one, the last used first | |
+| 20 | minimise two windows, then in the REPL `(orrery:call-in-wm (function orrery:detach-minimised))` | both leave the context; `orrery orphans` lists them, and `orrery attach-orphans` brings them back, open | |
+| 21 | `mpv --idle --force-window --window-minimized=yes` | open as a bar; a click on it shows it | |
+| 22 | the minimise button of a program that draws one | minimise it | |
+| 23 | leave a tile, a float and a container minimised; restart orrery (Super+Ctrl+Shift+r) | come back minimised, each in its place; a click opens each | |
+| 24 | look at the colours | `:bar-minimised` is unset, so a minimised bar looks like an inactive one. Say whether you want it apart | |
+
 ## Autonomy log
 
 - PHASE-01, decided (sub-orchestrator): `minimised-p` and `opened-child` in `tree.lisp`, beside what the design names; `tree-windows` takes `:unless`, so the two new queries share its walk.
@@ -460,10 +649,17 @@ For later phases: `bar-press`, `press-bar` and `group-of` (`t/fixtures/drags.lis
 - PHASE-10, noted: a touch that presses another bar while the mouse holds a float takes the last press, and the release then does nothing.
 - PHASE-10, noted for audit: a resize by the pointer over a shaded float still changes its stored box unseen. Neither a criterion nor the design has a row for it, so it stays as it was.
 - PHASE-10, noted: RSK-012 (river reports no release when the button is up before the sequence of the press ends) now also covers a click on a float's bar, which would stay held.
+- Checkpoint 2, decided (sub-orchestrator): a hint lapses when its target is minimised, as the design says "suppressed since"; before, it applied again after a restore.
+- Checkpoint 2, decided: a client's request to be minimised waits its turn behind the commands already queued; that of a window not yet adopted is taken at once.
+- Checkpoint 2, decided: `focus-window` refuses a window that has just closed, with a message, before it switches a context or shows a tier.
+- Checkpoint 2, decided: any change of shade during a hold loses it, though it is changed back in the same drain. This replaces PHASE-10's decision.
+- Checkpoint 2, deferred: ISS-054, for the user: tiling a pin or a pad's window that the context holds minimised.
+- Checkpoint 2, noted: RSK-012 also covers a touch on a float's bar, which starts a hold that no touch release ends; older than the slice.
+- PHASE-11, decided (sub-orchestrator): the cutover is rehearsed from `f21667b4`, the build that runs now, and no longer from the last commit of format 6.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · plan reviewed and agreed by both reviewers, phase sheets made, ready; no phase started · design locked at run revision 86
+fresh-as-of: 2026-12-17 · PHASE-01 to PHASE-10 done, both checkpoints concluded · PHASE-11 in progress: only the user's steps are open (EX-4, EX-5, VH-1, VH-2) · nothing promoted
 
 ### Produced
 - Inquiry: 13 questions, accepted by the user as sufficient to draft
@@ -480,6 +676,11 @@ fresh-as-of: 2026-12-16 · plan reviewed and agreed by both reviewers, phase she
 - RV-224, plan review of sequencing (Codex): concluded, 13 findings,
   all verified
 - SL-036 is sequenced after SL-037
+- RV-232 to RV-243: the reviews of the phases and of the two checkpoints; all concluded
+- minted: CHR-045 (the upgrade of the live session, ready, not run), IMP-176, IMP-177, IMP-178,
+  ISS-051 (ruled by the user, deferred), ISS-052, ISS-053, ISS-054
+- the documents: `docs/layout.md` § Minimised windows, `docs/keys.md` § Minimising,
+  `docs/control-socket.md`, `docs/configuration.md`, `docs/session.md`, `docs/architecture.md`
 
 ### Learned
 - Code findings the draft carries: § Critical re-read, below
@@ -492,12 +693,10 @@ fresh-as-of: 2026-12-16 · plan reviewed and agreed by both reviewers, phase she
 
 ### Open
 - ISS-048 is fixed by § Size proposals (design section 4); resolve it when the slice closes
-- SL-037 lands first: PHASE-02/EN-2 and PHASE-10/EN-3 hold the gates. PHASE-01
-  does not wait for it
-- The live session's upgrade is placed: script, rehearsal and chore in PHASE-08,
-  the run at the first promotion with PHASE-08, PHASE-11 at the latest. The chore
-  is not created yet
-- Human check of vertical labels and gestures (design section 9): PHASE-11
+- The live session's upgrade: CHR-045, rehearsed with the final code; VH-1 in § Review passes, PHASE-11
+- The human check of vertical labels and gestures: VH-2, the same place
+- Two outcomes the design does not give, for the user: ISS-054, and a pointer resize over a shaded float
+- What reconcile owes: § Review passes, PHASE-11
 
 ## Design surface triage (exploring, 2026-12-16)
 

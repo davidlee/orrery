@@ -73,3 +73,8 @@ delayed `manage_finish`.
 
 SL-036 PHASE-10 (2026-12-17): a click on a float's bar, shaded or open, goes through the same operation, so in this window
 a click would leave the float held, and a shaded one unopened, until the next press and release. Not observed.
+
+SL-036, checkpoint 2 (2026-12-17, RV-243 F-1, Codex, from river's source; not observed): a touch can reach it. A tap on a float's bar starts the
+same pointer operation when the pointer happens to rest on that float, and lifting the finger sends no `op_release`. The float then follows the pointer until the
+next click ends the operation. Older than SL-036 for an open float's title; a shaded float also stays shaded until then. River does not say
+whether a press was a touch.

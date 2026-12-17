@@ -1,0 +1,392 @@
+id    = 243
+slug  = "checkpoint-2-phase-09-and-phase-10-as-one-diff"
+title = "Checkpoint 2: PHASE-09 and PHASE-10 as one diff"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "codex"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Checkpoint 2 complete. Reviewed c2-src.diff and c2-t.diff for PHASE-09 and PHASE-10 against locked design sections 5–7, phase criteria, autonomy notes and RV-241/RV-242. Verified that checked src, t and orrery.asd match ed1b11b9. Raised F-1 through F-7 as established. After raising, throwaway SBCL fixtures reproduced F-2, F-3, F-4, F-5 and F-7. F-1 is traced through source, including the pinned River revision f2be3c4 (Seat.zig touchPointSendDown at 701, interact at 766, shell event at 889, pointer operation start at 1162 and Cursor.zig pointer release at 558). The older quick-mouse case appears gated by Seat.processEvents. For F-6 the in-memory loss-of-ownership mutant and the unmodified full unit suite both passed all 22,404 checks. A focused control then showed that the real code keeps the base mark and keyboard on A while the mutant clears the base mark and focuses the pad's W. No live River run.
+
+The ordinary focus-by-name paths restore before user-focus. The closed Lisp object can still clear the group's mark and enter internal focus history before reaping. No duplicate application was established for a single client request, while F-5 shows the outgoing occurrence marked out of mailbox order. O1's literal history wording conflicts with its narrower stated purpose; no new harm against RV-241 F-5 established. O2's existing attachment preserves its mark, while toggle-floating's pin loss violates the focused-tile contract (F-7). O3 has the touchscreen path in F-1. O4's modifier resize is unspecified for a shaded float; the code changes the hidden box. O5 agrees with the autonomy notes and tested boundaries.
+"""
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Raiser verification of repair commit 49cba5e7 from source and the committed regression oracles. Verified F-1 and F-7 as tolerated with RSK-012 and ISS-054 respectively. Verified the dispositions on F-2, F-3, F-5, F-6, F-8, F-9 and F-10 by replaying the original traces or inspecting the new oracle. Contested F-4: minimise, restore, then zoom in the release drain bypasses the new child/mark comparison and still lets the old click undo the restore. Raised F-11 for the converse regression in the repair: two zoom-only changes returning to equal marks cancel a valid second click even though shade never changes. No builds, tests or River sessions were run in this pass.
+"""
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Reviewed src and t at 397bbec2 from source. Verified F-4 and F-11 by replaying the original command orderings against the sticky shade-change flag and reading the added regression assertions. Raised F-12 for the new stale hold across a pair of move-window commands: replacing the shaded occurrence with an open one bypasses shade-item, so the old release can steal focus. No builds or tests were run.
+"""
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Verified F-12 against 72bb9c65 from source and the committed regression. A shaded grab replaced by an open float fails shade-kept-p before a below-threshold release can focus it. An open float moved away and back during the same drain keeps the hold if again owned in its original cell: both shade values are open and no shade change was recorded, so a second click still minimises it. Checked the new predicate's caller, missing-entry guard, threshold bypass and interaction with the sticky shade flag. Found no new fault introduced by this commit in that pass. No builds or tests ran.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-036"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "A touch on a float bar starts a mouse grab with no matching release"
+detail = """
+Worked out from source, including the River input path. Leave the mouse pointer on a shaded float bar with no mouse button down, then tap that same bar on a touchscreen. River's Seat.zig touchPointSendDown calls interact, which sends the same shell_surface_interaction as a mouse press (lines 729–734, 794–803, 917–918). Orrery receives no device identity here (src/river/river.lisp:197). src/wm/seat.lisp:331–339 takes a hold and src/wm/drag.lisp:159–173 sends op_start_pointer. River starts the mouse operation even with no button down (Seat.zig:1198–1205). The finger lifting cannot produce Cursor.zig:570–574's pointer op_release. If the user then moves the mouse and River reports motion over 8 px, src/wm/drag.lisp:191–201 moves the still-shaded float without a button down. Even without that motion, the tap leaves it shaded and the live drag blocks new grabs on every seat at src/wm/drag.lisp:151–153. This is a newly exposed route to the RSK-012 failure, independent of the speculative quick-mouse-click ordering. Design says a click on a shaded bar “restores and focuses”; “motion passes the threshold” while held starts a drag, and “release” ends the hold. No live River run was made.
+"""
+disposition = "tolerated"
+response = "True from the source, and older than the slice for an open float's title. It needs a touch while the pointer rests on that same float, and river does not say whether a press was a touch. RSK-012 now says so; the next click ends the operation."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "True from the source, and older than the slice for an open float's title. It needs a touch while the pointer rests on that same float, and river does not say whether a press was a touch. RSK-012 now says so; the next click ends the operation."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Accepted as tolerated, with the behaviour still present. RSK-012 records the touch path, its pointer-position precondition, the shaded case and the next pointer click as recovery. Earlier source analysis stands. No live check in this turn.
+"""
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "A queued title press can independently minimise a child after its container closes"
+detail = """
+Worked out from source. With tile W open in container G, click W's own title once. Within 220 ms River delivers another press on that title from the drawn frame. In the press's manage sequence a queued command (for example, a control call to minimise a selection of G) minimises G before act-on-presses. src/wm/wm.lisp:402–427 drains commands before acting on the latched press. src/wm/context.lisp:263–284 keeps W in held-windows even though G now suppresses it, so src/wm/seat.lisp:350–355 still accepts the old title region and lines 323–328 read W's own unmarked child as open. The focus guard refuses W, but finish-click at lines 304–315 and 334–339 still puts a separate minimised mark on W. When G is opened again, W unexpectedly stays minimised. Design requires “the same open subject” for a double-click and “a press is still checked against the display first: its cell must be shown, must hold the window, and must still draw it” (section 6, lines 441 and 480). The command to minimise G only marks G.
+"""
+disposition = "fix-now"
+response = "Repaired: press-region-holds-p refuses a bar whose subject is in a minimised container (folded-away-p). Test: a-press-on-a-bar-that-a-minimise-in-its-drain-took-away-does-nothing, seen red; it has a nested container as well."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: press-region-holds-p refuses a bar whose subject is in a minimised container (folded-away-p). Test: a-press-on-a-bar-that-a-minimise-in-its-drain-took-away-does-nothing, seen red; it has a nested container as well."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Source replay at 49cba5e7: after the drain marks G, press-region-holds-p checks folded-away-p on W (or the nested subject). Its lineage includes marked G, so the latched stale region never reaches clicks-pressed or minimise-item. The guard skips the subject's own mark and leaves its visible restoration bar actionable. Regression rows check a queued second title press and nested hidden bars. No test run.
+"""
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "Focusing a just-closed Lisp window object unminimises its surviving group"
+detail = """
+Worked out from source. In the current context put W and two open siblings in a minimised group G. A Lisp binding or call-in-wm closure already holds the W object and calls the public (focus-window W). River delivers closed for W (src/river/river.lisp:62–63), then manage drains that call before reap-closed-windows (src/wm/wm.lisp:402–415). src/commands/commands.lisp:960–982 checks seat and showing-cell only. showing-cell/focusable-cell (src/wm/context.lisp:78–99) accept W while its membership is still present. restore-item clears G's mark, user-focus records W, then reaping W leaves its live siblings exposed. The socket's id resolver already checks attachable-p (src/wm/wm.lisp:484–489), so this trace uses the Lisp entry point, where defcommand emits an ordinary defun (src/session/command-table.lisp:131–148). This breaks the design's “may it be focused there?” gate and “refuse; every mark stays as it was” (section 5, lines 385–389). W cannot receive the keyboard, yet the group loses the user's mark and the pending switch can end.
+"""
+disposition = "fix-now"
+response = "Repaired: focus-window refuses a window river has closed, before anything else. Test: focusing-a-window-that-just-closed-keeps-the-marks, seen red on each route."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: focus-window refuses a window river has closed, before anything else. Test: focusing-a-window-that-just-closed-keeps-the-marks, seen red on each route."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Source replay at 49cba5e7: focus-window reads memberships, then checks window-closed-p before open-and-focus and before any display or focus change. The direct Lisp call with the reaping still pending therefore cannot clear G or enter W in history. The committed regression checks suppression and keyboards on each route. No test run.
+"""
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "major"
+title = "A held second click defeats an explicit restore in the release drain"
+detail = """
+Worked out from source. Click an open floating title and release. Within 220 ms press its title a second time and hold still. In the release drain, before op_release's queued work, run minimise on the focused float and then focus-window on that same float (the latter restores it). src/model/drag.lisp:68–96 compares only initial and final shade, so the below-threshold hold remains live. src/wm/drag.lisp:230–252 then calls finish-click, which at src/wm/seat.lisp:308–314 minimises W as the second of the pair. The user's most recent explicit restore is undone and W loses keyboard focus. The inverse order on a held shaded float similarly undoes a later explicit minimisation. Section 6 says the held press is “lost when its window closes or is opened or minimised by other means before the release” and a lost press restores or minimises nothing (lines 457 and 467); PHASE-10/EX-8 explicitly covers release liveness. RV-242 F-6 tolerated the same-shade comparison on the basis that the release did what the user saw. This ordering shows the harm, an older held gesture overwrites the later explicit decision in the very drain that applies it.
+"""
+disposition = "fix-now"
+response = "Repaired again: shade-item, the one writer of the mark, sets shade-changed-p on the drag held on that float in that cell, where the mark changes. Tests, seen red: the shade changed back and then a zoom; a zoom set and cleared. Also a mark written again, another item, and the same float in another context, which leave the hold."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: shade-kept-p compares the float's child as well, which each write of its marks makes new; a zoom alone leaves the hold, as before. Tests: a-release-after-the-shade-changed-and-changed-back-does-nothing, a-zoom-during-a-hold-leaves-it-a-click, each seen red. This withdraws the toleration of RV-242 F-6."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The original two-write trace is blocked, but one additional ordinary command restores the failure. Start with an open, unzoomed float W and a held second press. Before the release, in the same drain, run minimise, then (focus-window W), then toggle-maximized on the now-focused W. At src/model/drag.lisp:75–79 the current and grabbed children differ, both are open, and their marks differ by :maximized, so shade-kept-p returns true. The WM's move-release path still calls finish-click and minimises W, undoing the explicit restore despite EX-8. The pure shade round trip and one zoom-only edit are tested separately. Neither row exercises their combination. Worked out from commit source, no test run.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired again: shade-item, the one writer of the mark, sets shade-changed-p on the drag held on that float in that cell, where the mark changes. Tests, seen red: the shade changed back and then a zoom; a zoom set and cleared. Also a mark written again, another item, and the same float in another context, which leave the hold."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Source replay at 397bbec2: minimise and restore of the held float in its own cell both go through shade-item, which sets the sticky flag on that drag. A subsequent zoom write edits the occurrence but does not clear the drag flag. Both a motion sample and the release consult drag-live-p before acting below threshold, and reject that hold. The changed-back-plus-zoom regression covers the contested ordering. No test run.
+"""
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "major"
+title = "A client minimise bypasses a pending context switch and marks the outgoing copy"
+detail = """
+Worked out from source. The current context A and another context B both hold W open, with no overlay copy. A control command to switch to B is already in the mailbox for the next manage. Before manage_start River delivers W's minimize_requested in that same sequence. src/river/river.lisp:124–125 calls client-minimises immediately rather than putting its work behind the switch. src/wm/context.lisp:78–90,737–745 marks A's occurrence, also mutating seats through minimise-item at lines 707–725. The mailbox then runs the earlier switch (src/wm/wm.lisp:400–406); B presents W open and A's copy is unexpectedly marked on return. A corresponding hide/show-pad command can swap which copy is hit. Section 7 requires the occurrence showing-cell answers, and SPEC-006 § The seat and its focus (lines 189–195) requires River handlers' seat changes to be posted to the mailbox, with exceptions for removed and layer focus only. Evaluating showing-cell at the ordered point gives B. The window-only pre-adoption flag has no seat side effect. This is one request applied once, to the wrong copy in the command order, not a duplicate application.
+"""
+disposition = "fix-now"
+response = "Repaired: the handler posts, but a window not yet adopted takes its flag at once, since a restore runs before the mailbox and must drop it. Test: a-request-is-acted-on-after-the-commands-queued-before-it, seen red."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: the handler posts, but a window not yet adopted takes its flag at once, since a restore runs before the mailbox and must drop it. Test: a-request-is-acted-on-after-the-commands-queued-before-it, seen red."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+The adopted-window event at src/river/river.lisp:129–132 now appends work behind the already-posted switch. The closure calls showing-cell via client-minimises after that switch, so the outgoing mark stays clear and the incoming occurrence is marked. Pre-adoption events keep the synchronous flag for normal adoption or discard on saved-state match. The test exercises the handler and queued order rather than calling the model directly. Source only.
+"""
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "The unit suite accepts a held float click after its occurrence loses display ownership"
+detail = """
+Reproduced the coverage gap with an in-memory mutant of src/model/drag.lisp:89–96. Keep the owned-window check for drags past threshold, bypass it only for below-threshold holds. Both the normal just test and the full mutated unit suite passed all 22,404 checks. The scenario enabled by the mutant follows from source: hold the shaded float W of the current context; before release, show a pad holding its own open W. The base cell is still in shown-cells and still contains the same shaded float, but it no longer draws W. A release in that drain would run finish-click on the old base press, clear that occurrence's mark, and may focus the pad's W. The design says “its cell must be shown, must hold the window, and must still draw it” (section 6, line 480) and says what restores is the pressed occurrence (section 5, lines 366–373). Existing tests for close, lock, switch away and shade changes do not exercise loss of display ownership while the original cell is still shown. The coverage result is measured for the unit suite. The mutant's bad release is worked out from source, and River integration was not run.
+"""
+disposition = "fix-now"
+response = "Test added: a-release-after-a-higher-tier-took-the-float-does-nothing. Your mutation now fails it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Test added: a-release-after-a-higher-tier-took-the-float-does-nothing. Your mutation now fails it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+The committed covering fixture adds an open copy in the shown pins before release while keeping the grabbed float in the still-shown base cell. It asserts a live hold before the loss and samples both the marks and keyboard on each side of the release. The ownership check is what distinguishes that state from the same valid hold. The earlier mutant would now change the shaded base mark and/or the keyboard and fail the equality. Source-only oracle review.
+"""
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "major"
+title = "Toggle-floating removes the only open copy of a pin without delivering the focused tile"
+detail = """
+Worked out from source. Focus the open pinned W while the current context holds W minimised, possibly under a minimised container. Run toggle-floating. src/commands/commands.lisp:343–357 calls transfer-window, which reaches src/wm/context.lisp:951–953 and detaches the pin because the destination already holds W. If the base copy is a shaded float, toggle-floating-in-context filters it out at lines 851–853; if it is a tile, the command goes straight to take-focus, which refuses the suppressed W. The open pin is gone, the base stays minimised, and the keyboard falls elsewhere. restore-last can recover W in this context, but cannot recover the lost pin across contexts. This is the concrete harm behind RV-241 F-3: the operation takes away the existing visible overlay even though it cannot deliver its promised “focused tile” (SPEC-003 lines 181–187, DEC-278). SL-036 design section 5 says new arrivals land open, and section 7 says to leave suppressed run members in the tiles, but it has no rule authorising this destructive collision with a pre-existing mark. Attaching to an existing base occurrence while keeping the overlay is a different path and does not have this loss.
+"""
+disposition = "tolerated"
+response = "Reproduced by you, and the design is silent on it: section 5 speaks of a window that moves in, and here the context holds it already. What should happen is the user's to say, so the behaviour stays and ISS-054 has the options."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Reproduced by you, and the design is silent on it: section 5 speaks of a window that moves in, and here the context holds it already. What should happen is the user's to say, so the behaviour stays and ISS-054 has the options."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Accepted as tolerated under the user's direction. The duplicate-destination branch still removes the overlay and leaves the base mark, and ISS-054 records the lost pin, the focused-tile promise and the available design choices. No repair is claimed.
+"""
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "A hint on a window minimised and restored applies again"
+detail = 'src/wm/context.lisp minimise-item (RV-241 F-5, put to this review as O1): the design, section 5, says a hint "whose target has been suppressed since is ignored". Raised by the sub-orchestrator after both reviewers read the sentence as history. Reproduced by a test.'
+disposition = "fix-now"
+response = "Repaired: minimise-item clears the cell's hint on a window it suppresses, as floating one does. Test: a-hint-lapses-once-its-target-has-been-minimised, seen red for the window and for its container."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: minimise-item clears the cell's hint on a window it suppresses, as floating one does. Test: a-hint-lapses-once-its-target-has-been-minimised, seen red for the window and for its container."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+At src/wm/context.lisp:717–719 minimise-item clears the hint immediately after marking any ancestor or the target itself. Restoring and refocusing the target cannot bring the hint back. The regression then attaches a window at a position that distinguishes the normal policy from the old hint, for both a marked leaf and a marked container. Source only.
+"""
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "Guards that no test held"
+detail = "pi, tests thread: a press ignored in the pause could take hold of an open float; a lost press on a shaded bar counted as the first of two; focus-window switched context, and restore-last opened, with no seat; the own mark of a container opened by a press was read by no test. Worked out from the diff, then shown by controls."
+disposition = "fix-now"
+response = "Tests added; a control shows that each can fail."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Tests added; a control shows that each can fail."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+The added or strengthened oracles distinguish all five cases: a move after the ignored press detects an accidental float hold; the shaded then open title row rejects a spurious minimise; the seatless focus row compares context identity; the seatless restore checks both marks and hidden floats; the container press compares the entire tree literal, including the cleared parent mark and the retained child marks. Verified by reading the tests. The responder's control runs are recorded separately.
+"""
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "major"
+title = "focus-window on a window that just closed enters its context or shows its tier"
+detail = "src/commands/commands.lisp (pi, checking the repair of F-3): the refusal came after switch-to-context, reveal-float and the pinned tier. Reproduced by a test."
+disposition = "fix-now"
+response = "Repaired with F-3: the refusal comes first, and the test checks the context and the hidden tiers on each route."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired with F-3: the refusal comes first, and the test checks the context and the hidden tiers on each route."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+The closed-window branch precedes focus-in-context, reveal-float and the pin visibility write in 49cba5e7. Membership lookup before the guard is read-only. The regression uses the direct Lisp route with a still-present closed window, checks current-context identity and checks hidden float and pin visibility. Source only.
+"""
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "minor"
+title = "Two zoom-only writes cancel a valid float double-click"
+detail = """
+Introduced by 49cba5e7; worked out from source, no test run. Start with open float W with :maximized :off, an ordinary state after previously toggling maximisation off (src/model/tree.lisp:142–154). Click and release its title, then hold the second press within 220 ms without moving. Before the release work in its drain, run toggle-maximized twice on the focused W. The two edits create two new occurrence children through child-with (src/model/tree.lisp:115–126,1045–1058), and the final marks equal the grabbed marks (:maximized :off). Shade never changes. src/model/drag.lisp:75–79 now reads different child identity with equal marks as a shade transition, so click-of-drag-p rejects the hold and its release never minimises W (src/wm/drag.lisp:230–252). Before this commit the shade-only check admitted the click. The design says an open float's second click minimises it and describes lost holds in terms of closing, lock, switch or actual opening/minimising (§6, lines 414–416, 449–467). This is the converse of contested F-4. The new zoom test writes a zoom once and leaves different final marks, so it does not catch the regression.
+"""
+disposition = "fix-now"
+response = "Repaired again: shade-item, the one writer of the mark, sets shade-changed-p on the drag held on that float in that cell, where the mark changes. Tests, seen red: the shade changed back and then a zoom; a zoom set and cleared. Also a mark written again, another item, and the same float in another context, which leave the hold."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired again: shade-item, the one writer of the mark, sets shade-changed-p on the drag held on that float in that cell, where the mark changes. Tests, seen red: the shade changed back and then a zoom; a zoom set and cleared. Also a mark written again, another item, and the same float in another context, which leave the hold."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Source replay at 397bbec2: both toggle-maximized writes go through toggle-zoom/edit-marks rather than shade-item. Neither can signal a shade transition. The hold no longer compares children or zoom marks, so the still-live second release minimises W even when its two zoom writes returned to the original marks. The added zoom set/clear regression exercises equal final marks in the same drain. No test run.
+"""
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "major"
+title = "A held shaded bar can focus a replacement occurrence after a round trip between contexts"
+detail = """
+Introduced by 397bbec2; worked out from source. In current context A, hold shaded float W's bar without crossing the threshold. In one drain before the pointer delta and release, use move-window with explicit source and destination to move W from A to B and then back to A, then focus another open tile X. Both moves go through move-to-context (src/commands/commands.lisp:939–958, src/wm/context.lisp:977–993). They remove and insert occurrences using opened-child and never call shade-item, so the original hold's shade-changed-p stays false even though its original shaded occurrence is gone and the replacement in A is open. At release A is still shown, W is again an owned float in A, and src/model/drag.lisp:86–93 therefore accepts the old hold. The recorded shaded press takes the restore branch in src/wm/seat.lisp:309–316, takes focus away from X, and starts the 220 ms pause as if it had opened the replacement. The parent commit rejected this trace because the current shade differs from the grabbed shade. Design section 6 says a held press is lost when its window “is opened or minimised by other means before the release” and a lost hold restores nothing (line 467). This reproducer only needs ordinary commands queued ahead of the release in one drain. No build or test run.
+"""
+disposition = "fix-now"
+response = "Reproduced, red first: a-release-after-the-float-was-replaced-by-an-open-one-does-nothing. shade-kept-p asks both: no write changed the shade since the grab, and the shade now is the one pressed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Reproduced, red first: a-release-after-the-float-was-replaced-by-an-open-one-does-nothing. shade-kept-p asks both: no write changed the shade since the grab, and the shade now is the one pressed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Source replay at 72bb9c65: a below-threshold hold starts on the shaded float in A. The round trip replaces it with an open entry in A without setting shade-changed-p, but the new shade-kept-p compares that open entry with the shaded entry in the grab plan and rejects the release. The committed test samples shade and keyboard around the release after focusing A's other window, in the same and separate drains. No test run.
+"""
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

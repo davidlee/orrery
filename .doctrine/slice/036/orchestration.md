@@ -391,3 +391,5 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
 - checkpoint 1: `8b317008` · gate 21810, integration 1230 · RV-240, 10 findings, 7 repaired, 1 deferred · 7 controls caught · Codex, three turns · pi $0.41
 - PHASE-09: `cf942b63`, `23e80f06`, `8cb9ed61`, `cc7adb6a` · gate 22063, integration 1230 · oracle 12 gaps, 5 closed · RV-241, 3 of 7 repaired · 41 controls caught · pi $0.25
 - PHASE-10: `60cb47e2`, `00b2d751`, `5600db59`, `ed1b11b9` · gate 22405, integration 1240 · oracle 10 gaps, 3 closed · RV-242, 3 of 8 repaired · 48 controls caught · the river test 40 times · pi $0.32
+- checkpoint 2: `49cba5e7`, `397bbec2`, `72bb9c65` · gate 22502 · RV-243, 12 findings, 10 repaired, 1 deferred · 31 controls caught · Codex, four turns · pi $0.40
+- PHASE-11: `f7781c1e`, `16d74e8d`, `e742e0ac`, `595f2c20` · gate 22523 checks, 0 failed, lint 0 · perturb pass · the cutover rehearsed again, 4.3 s without keys from cold · pi $0.07 · open: VH-1, VH-2

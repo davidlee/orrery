@@ -25,7 +25,8 @@ They find the state file and the stable checkout from the running orrery itself.
 
 Have Emacs connected to orrery's REPL (port 4008) and two terminals in `~/dev/orrery`.
 While the script waits, everything works as usual. From the stop until the new
-orrery has loaded (it compiles first, perhaps a minute), no key works.
+orrery has compiled and loaded, no key works: 4.3 seconds in the rehearsal, with nothing
+of orrery compiled before. What your own init file loads comes on top.
 
 **If no key works and nothing comes back**: Ctrl-Alt-F3, log in, `kill -CONT LOOP`. So
 write LOOP down in step 2.
@@ -99,3 +100,5 @@ and at `READY`, `(orrery:stop)` in the REPL. Windows opened since are placed as 
 
 On a headless river in a clone, from format 6 to this code; the outputs are in SL-036's notes,
 § Review passes, PHASE-08. One review of the script, by Opus: RV-239.
+Again with the code of `f7781c1e` after PHASE-10, from `f21667b4`, the build that runs
+now: the same notes, PHASE-11.
