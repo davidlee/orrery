@@ -925,7 +925,8 @@ nothing."
                                        (share-v :top :bottom)
                                        (run-h :left :right)
                                        (accordion :top :bottom)
-                                       (overlay :left :right))
+                                       (overlay :left :right)
+                                       (tabbed :left :right))
           do (dolist (neighbour '((:minimised b)
                                   (:minimised (tabbed () x y))))
                (let ((form `(,rule () a ,neighbour c)))
@@ -1092,8 +1093,9 @@ nothing."
 
 (test a-window-passes-a-bar-in-a-column-of-a-master-stack
   (loop for (form window side expected) in *bar-pass-cases*
-        do (is (equal expected (move-outcome form window side))
-               "~S ~S towards ~S" form window side)))
+        do (dolist (policy '(:after-recent :last))
+             (is (equal expected (move-outcome form window side :entry-policy policy))
+                 "~S ~S towards ~S under ~S" form window side policy))))
 
 (defparameter *master-stack-choice-cases*
   '(((master-stack () (:minimised b) a c d) c :left ()

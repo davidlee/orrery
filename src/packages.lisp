@@ -692,6 +692,10 @@ With the context's new-window policy :last, a new window joins the strip's
 end. run-h is allowed only at a cell's root: set-rule and group refuse it,
 with a warning, anywhere else, and cycle-rule never offers it there.
 
+minimise shrinks the focused window, or what is selected, to its bar; restore-last
+opens the one used last, and detach-minimised takes every minimised window out of the
+context. No key is bound to them.
+
 Start a fresh Lisp image once, after this split lands: an image that loaded
 the old single orrery package holds symbols such as orrery::start that
 conflict with the layer packages' symbols of the same names when the new
@@ -732,4 +736,8 @@ struct child, so a running image cannot be reloaded across it.
 
 Start a fresh Lisp image once more after SL-037 lands: START makes the thread
 that moves a strip as it slides, so in a running image reloaded across it a strip
-would stop at the first frame of each slide."))
+would stop at the first frame of each slide.
+
+Start a fresh Lisp image once more after SL-036 lands: it adds slots to the structs
+rule-traits, style, plan, placement, window, seat and drag, so a running image cannot be
+reloaded across it."))
