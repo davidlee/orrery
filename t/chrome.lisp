@@ -671,15 +671,13 @@ in COLUMN."
 
 (test a-bars-lower-edge-below-a-floats-first-row-cuts-its-top-ring
   ;; f is in the tabbed container and also floats at (1/10 1/60 1/5 1/6) of the
-  ;; area, its tile (100 10 200 100). The container's bar is (0 0) 1000 x 20, its
-  ;; seam row 20. f's float placement is the tile inset by the gap share 5 and
-  ;; the ring 3, (108 18 184 84): first row 18, above the seam, so the bar holds
-  ;; f and reaches below its first row (20 > 18) and the top strip gives way.
-  ;; That strip is planned (105 15 190 3), rows 15 to 17, cut above row 20: it
-  ;; keeps nothing. Moved down to (1/10 1/50 ...) the tile is (100 12 200 100),
-  ;; the placement (108 20 184 84) and its first row 20 the seam itself, which
-  ;; no bar reaches below: the strip, planned (105 17 190 3), then keeps all
-  ;; three rows, the bottom one painting over the bar's last row 19.
+  ;; area, its tile (100 10 200 100). The container's bar is 20 high below the
+  ;; gap share 5 and the ring 3, its seam row 28. f's float placement is the tile inset by the ring 3, (103 13 194 94):
+  ;; first row 13, above the seam, so the bar holds f and reaches below its first row
+  ;; (28 > 13) and the top strip gives way. That strip is planned (100 10 200 3), rows
+  ;; 10 to 12, cut above row 28: it keeps nothing. Moved down to (1/10 1/24 ...) the
+  ;; tile is (100 25 200 100) and the placement's first row 28 the seam itself, which no
+  ;; bar reaches below: the strip, planned (100 25 200 3), then keeps all three rows.
   (labels ((plan (box)
              (evaluated-plan '(tabbed () (share-v () (f 1) (a 999)))
                              :area *wide-area* :style (barred-style)
@@ -691,20 +689,20 @@ in COLUMN."
              (find '(:ring f :top) (strips-of plan)
                    :key #'chrome-item-key :test #'equal)))
     (let ((cut (plan '(1/10 1/60 1/5 1/6))))
-      (is (equal '(108 18 184 84) (rect-form (placement-rect (float-rect cut)))))
-      (is (equal '(((:ring f :top) (:screen 105 15) 190 3))
+      (is (equal '(103 13 194 94) (rect-form (placement-rect (float-rect cut)))))
+      (is (equal '(((:ring f :top) (:screen 100 10) 200 3))
                  (chrome-geometry (list (strip cut))))
-          "the strip lies 3 outside the item: screen (105 15) 190 x 3")
+          "the strip lies 3 outside the item: screen (100 10) 200 x 3")
       (is (null (chrome-item-picture (strip cut)))
           "a strip whose every row is above the bar's seam keeps none")
-      (is (equal '((:fill 2 0 186 1 #x111111ff) (:fill 0 1 190 2 #x222222ff)
-                   (:fill 0 0 2 1 #x222222ff) (:fill 188 0 2 1 #x222222ff))
+      (is (equal '((:fill 2 0 196 1 #x111111ff) (:fill 0 1 200 2 #x222222ff)
+                   (:fill 0 0 2 1 #x222222ff) (:fill 198 0 2 1 #x222222ff))
                  (strip-picture cut 'f :bottom))
           "the strips below the seam are untouched"))
-    (let ((touch (plan '(1/10 1/30 1/5 1/6))))
-      (is (equal '(108 28 184 84) (rect-form (placement-rect (float-rect touch)))))
-      (is (equal '((:fill 2 2 186 1 #x111111ff) (:fill 0 0 190 2 #x222222ff)
-                   (:fill 0 2 2 1 #x222222ff) (:fill 188 2 2 1 #x222222ff))
+    (let ((touch (plan '(1/10 1/24 1/5 1/6))))
+      (is (equal '(103 28 194 94) (rect-form (placement-rect (float-rect touch)))))
+      (is (equal '((:fill 2 2 196 1 #x111111ff) (:fill 0 0 200 2 #x222222ff)
+                   (:fill 0 2 2 1 #x222222ff) (:fill 198 2 2 1 #x222222ff))
                  (strip-picture touch 'f :top))
           "a first row on the seam gives way to nothing"))))
 
@@ -3862,10 +3860,10 @@ does."
             "the empty shown pad asks for a pad dim")))))
 
 (test a-pad-window-placed-but-invisible-asks-for-no-pad-dim
-  ;; RV-156 F-4: a float too small for its style's gap has a placement in the
+  ;; RV-156 F-4: a float too small for its style's ring has a placement in the
   ;; plan but no area, so placement-visible-p is false and no dim is asked for.
   (let* ((colour #x11223344)
-         (style (test-style :inner-gap 30 :pad-dim colour))
+         (style (test-style :rings '((15 0 0)) :pad-dim colour))
          (tiny-box '(0 0 1/50 1/50)))
     (with-saved-style
       (setf *style* style)

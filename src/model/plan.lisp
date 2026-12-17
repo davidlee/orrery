@@ -638,23 +638,13 @@ CARVED-CONTENT without area, and that is all there is."
         ((eq style child-style) tile)
         (t (box-outset box child-style))))
 
-(defparameter *floating-container-gap* nil
-  "PROTOTYPE (SL-038): the inner gap between the windows of a floating container, or NIL
-for the style's. The look decides which stays.")
-
-(defun floating-container-style (style)
-  "STYLE as it applies inside a floating container (*FLOATING-CONTAINER-GAP*)."
-  (if *floating-container-gap*
-      (style-with style :inner-gap *floating-container-gap*)
-      style))
-
 (defun item-style (plan item)
   "The style ITEM, a window or a container, has its tile inset by in PLAN: the
-NESTED-STYLE when the container around it is nested, in the tiles or in its float."
+NESTED-STYLE when the container around it is nested, and the FLOATING-STYLE in a float."
   (let* ((tree (holding-tree (plan-tree plan) (plan-floating plan) item))
-         (style (if (or (eq tree (plan-tree plan)) (not (container-p tree)))
+         (style (if (eq tree (plan-tree plan))
                     (plan-style plan)
-                    (floating-container-style (plan-style plan)))))
+                    (floating-style (plan-style plan)))))
     (if (nthcdr 2 (lineage tree item))
         (nested-style style)
         style)))
@@ -979,11 +969,16 @@ area's edge overhangs, as the placement clamp expects."
 (defun lifted-item-box (plan item)
   "The first box of ITEM, a window or a container, floating out of PLAN's tiles: a
 container's own tile moved as TILE-BOX moves it, unless it is folded; else LIFTED-BOX of
-its LIFT-PLACEMENT. NIL when no box can be made."
-  (let ((entry (and (container-p item) (plan-container-entry plan item))))
+its LIFT-PLACEMENT. In the FLOATING-STYLE, so it keeps its size and the tile's gap
+stays behind. NIL when no box can be made."
+  (let* ((entry (and (container-p item) (plan-container-entry plan item)))
+         (area (plan-area plan))
+         (style (floating-style (plan-style plan))))
     (if (and entry (has-area-p (container-entry-content entry)))
-        (tile-box (container-entry-rect entry) (plan-area plan) (plan-style plan))
-        (lifted-box (lift-placement plan item) (plan-area plan) (plan-style plan)))))
+        (tile-box (leaf-outset (inset-tile (container-entry-rect entry) (plan-style plan))
+                               style)
+                  area style)
+        (lifted-box (lift-placement plan item) area style))))
 
 (defun lift-placement (plan window)
   "The placement WINDOW, an item, lifts from when it floats out of PLAN's tiles, shown
@@ -1183,22 +1178,20 @@ where the float's bar lies while it is minimised."
 appended after the tiles, bottom to top in the FLOATING-ORDER of STACKING,
 windows most recent first, and both recorded. A window gives one window entry, and a
 container what ITEM-ENTRIES gives for it, its active children by PLAN's history. Each float is placed by
-FLOATING-TILE in PLAN's area with PLAN's style, always visible. Under the
+FLOATING-TILE in PLAN's area with the FLOATING-STYLE of PLAN's, always visible. Under the
 style's :title-bars each wears a title above that tile's box, published after
 PLAN's bars: the title moves no float, so it can lie off the screen. A minimised
 float, a container whole, is a folded strip where its title would be, at the top of its box without
 titles (SHADED-TILE); its box is recorded as it was. Signals unsendable-float when
 a float's tile, title included, cannot be sent. An empty FLOATING changes no
 entry."
-  (let ((suppressed (suppressed-windows (plan-tree plan) floating))
+  (let ((style (floating-style (plan-style plan)))
+        (suppressed (suppressed-windows (plan-tree plan) floating))
         (windows '())
         (containers '())
         (bars '()))
     (loop for child in (floating-order floating (history-positions stacking))
           for item = (child-item child)
-          for style = (if (container-p item)
-                          (floating-container-style (plan-style plan))
-                          (plan-style plan))
           for bare = (floating-tile (child-box child) (plan-area plan) style)
           for title = (ordinary-title-request item (placement bare) t nil style)
           for shaded-p = (minimised-p child)

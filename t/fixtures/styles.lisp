@@ -97,12 +97,12 @@ KEYS (test-style keywords) override or add to them."
   (apply #'test-style (append keys '(:float-offset (16 16) :float-margin 32))))
 
 (defun worked-float-style (&rest keys)
-  "The style of the floating worked example: padding 4 on every side, inner gap
-8, one reserved ring of 3 (so a tile is inset by 7 on every side) and a
-float-margin of 32; KEYS (test-style keywords) override it."
+  "The style of the floating worked example: padding 4 on every side, no gap, which a
+float would not have, one reserved ring of 7 (so a tile is inset by 7 on every side) and
+a float-margin of 32; KEYS (test-style keywords) override it."
   (apply #'test-style
-         (append keys (list :padding '(4 4 4 4) :inner-gap 8
-                            :rings '((3 0 0)) :float-margin 32))))
+         (append keys (list :padding '(4 4 4 4) :rings '((7 0 0))
+                            :float-margin 32))))
 
 (defun flat-barred-style (&rest keys)
   "BARRED-STYLE without a gap share or reserved ring, so a bar spans its tile.

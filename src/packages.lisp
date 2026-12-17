@@ -87,7 +87,7 @@ caller-owned memory, shared memory, and statx."))
    #:tree-unwrap #:tree-unwrap-spread #:tree-insert-run
    #:tree-to-end #:tree-sibling
    #:floated #:unfloated #:floating-windows #:floating-entry
-   #:holding-entry #:holding-tree #:+no-least+ #:*floating-container-gap* #:settled-entry #:stamp-child
+   #:holding-entry #:holding-tree #:+no-least+ #:floating-style #:settled-entry #:stamp-child
    #:floating-window-box #:with-entry
    #:window-layer #:layer-windows
    #:occurrence-child #:occurrence-marks #:with-occurrence-marks #:without-windows

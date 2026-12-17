@@ -346,6 +346,13 @@ STYLE: some do even where it has a gap, as in an accordion."
         style
         (style-with style :inner-gap gap))))
 
+(defun floating-style (style)
+  "STYLE, or NIL, as it applies to floats: without gaps, whatever the tiles have."
+  (if (or (null style)
+          (and (zerop (style-inner-gap style)) (null (style-nested-gap style))))
+      style
+      (style-with style :inner-gap 0 :nested-gap nil)))
+
 (defun container-border-width (style)
   "How wide a line STYLE draws around each nested container, 0 for none: it has
 none without an inner border, whose colours the line takes."

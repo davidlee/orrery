@@ -711,8 +711,8 @@ on *WIDE-AREA* under STYLE."
         when (eq window (second operation))
           collect (first operation)))
 
-(defparameter *no-room-style* (test-style :inner-gap 30)
-  "A gap whose shares leave the tiny box no area.")
+(defparameter *no-room-style* (test-style :rings '((15 0 0)))
+  "A reserved ring that leaves the tiny box no area.")
 
 (test ending-a-fullscreen-float-that-has-no-area-exits-and-hides-it-without-proposing-or-positioning
   (let* ((zoomed (show-in-output (tiny-float-plan *no-room-style* '(:fullscreen :on))))

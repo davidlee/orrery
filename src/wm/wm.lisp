@@ -618,12 +618,12 @@ shaded float keeps its place among the floats. The only place they are chosen."
 (defun write-float-box (wm cell window box function)
   "Set WINDOW's float box in CELL to (FUNCTION BOX AREA STYLE): BOX is the box
 the edit starts from, and AREA and STYLE are the rendered ones the edit is
-displayed with, read by PLAN-INPUTS of CELL, so an edit a clamp held back leaves
+displayed with, STYLE the FLOATING-STYLE, read by PLAN-INPUTS of CELL, so an edit a clamp held back leaves
 no blind zone. The one writer both a moving and a resizing of a float's box go
 through."
   (multiple-value-bind (area history style) (plan-inputs wm cell)
     (declare (ignore history))
-    (setf (floating-box cell window) (funcall function box area style))))
+    (setf (floating-box cell window) (funcall function box area (floating-style style)))))
 
 ;;; A resize reads one thing no other box edit does: the least extent WINDOW's
 ;;; client will take. Both of the calls that resize -- a grow drag and the

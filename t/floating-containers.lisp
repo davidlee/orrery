@@ -280,6 +280,26 @@ first."
     (is (equal '(400 300 200 150) (window-form plan 'c)))
     (is (equal '(0 0 800 600) (window-form plan 'x)))))
 
+(test floats-have-no-gaps-whatever-the-tiles-have
+  (flet ((places (&rest gaps)
+           (let ((plan (float-plan '(((share-h () a (share-v () b c))) (f))
+                                   :style (apply #'bare-float-style gaps))))
+             (mapcar (lambda (window) (window-form plan window)) '(a b c f)))))
+    (is (equal '((200 150 200 300) (400 150 200 150) (400 300 200 150) (200 150 400 300))
+               (places)))
+    (is (equal (places) (places :inner-gap 20 :nested-gap 8)))))
+
+(test a-tile-that-floats-keeps-its-size-and-leaves-its-gap-behind
+  (dolist (form '(b (share-v () b c)))
+    (let* ((style (bare-float-style :inner-gap 20))
+           (tree (stamped `(share-h () a ,form)))
+           (item (child-item (second (container-children tree))))
+           (plan (evaluated-plan tree :area (rect 0 0 800 600) :style style)))
+      ;; the right half less 10 on each side, moved by the offset of 16
+      (is (equal '(426 26 380 580)
+                 (rect-form (floating-tile (lifted-item-box plan item) (rect 0 0 800 600)
+                                           (floating-style style))))))))
+
 (test a-tabbed-float-shows-the-window-focused-last-in-it
   (dolist (history '((a b) (b a)))
     (let ((plan (float-plan '(((tabbed () a b))) :history history)))
@@ -296,7 +316,7 @@ first."
     (is (null (chrome-but plan '(:bar :frame) nil)))))
 
 (test a-floating-container-looks-as-it-does-tiled
-  ;; but for its shadow, and whatever else floats
+  ;; without gaps, but for its shadow, and whatever else floats
   (loop for (form . history) in '(((share-h () a b) b a)
                                   ((tabbed () a b) b a)
                                   ((share-h () a (tabbed () b c)) c a)
@@ -305,7 +325,7 @@ first."
         do (dolist (style (list (barred-style) (barred-style :title-bars t :container-border 2)))
              (let* ((tree (stamped form))
                     (tiled (evaluated-plan tree :area (apply #'rect *floated-tile*)
-                                                :style style :history history))
+                                                :style (floating-style style) :history history))
                     (floating (float-plan (list (list tree) '(f))
                                           :style style :history history))
                     (focused (first history)))

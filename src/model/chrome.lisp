@@ -368,9 +368,9 @@ and, for a container, with it as the tree and nothing floating."
            :windows (of-float (plan-windows plan) #'car)
            :containers (of-float (plan-containers plan) #'container-entry-container)
            :bars (of-float (plan-bars plan) #'bar-subject)
+           :style (floating-style (plan-style plan))
            (when (container-p float)
-             (list :tree float :floating '()
-                   :style (floating-container-style (plan-style plan)))))))
+             (list :tree float :floating '())))))
 
 (defun chrome-key-subject (key)
   "What the chrome KEY names is of: a window or the id of a container; NIL for an outline

@@ -3528,11 +3528,11 @@ SHARE of its own extent in AREA with STYLE, as (x y width height)."
   (is (null (plan-bars (shaded-plan :bar-height 0))) "a bar of no height"))
 
 (test a-shaded-float-is-hit-on-its-bar-alone
-  ;; the ring of 3 round the bar is the float's too, as round a window
+  ;; the ring of 7 round the bar is the float's too, as round a window
   (loop for (titles-p . rows) in '((nil ((300 . 157) f) ((300 . 178) f)
-                                        ((300 . 183) a) ((300 . 300) a))
+                                        ((300 . 187) a) ((300 . 300) a))
                                    (t ((300 . 137) f) ((300 . 158) f)
-                                      ((300 . 163) a) ((300 . 300) a)))
+                                      ((300 . 167) a) ((300 . 300) a)))
         for plan = (shaded-plan :titles-p titles-p)
         do (is (eq 'f (hit-tile (shaded-plan :titles-p titles-p :marks '())
                                 '(300 . 300)))
