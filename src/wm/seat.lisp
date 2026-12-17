@@ -305,14 +305,12 @@ there is none: no other window will do, since a pad may show it."
   "End SEAT's last press on a bar as a click, at INSTANT, when a float's bar is released
 or any other pressed: do what CLICKS-RELEASED says. What it restores is focused, by
 BAR-FOCUS."
-  (let* ((press (clicks-press (seat-clicks seat)))
-         (cell (press-cell press))
-         (subject (press-subject press)))
+  (let ((press (clicks-press (seat-clicks seat))))
     (multiple-value-bind (clicks outcome) (clicks-released (seat-clicks seat) instant)
       (setf (seat-clicks seat) clicks)
       (ecase outcome
-        (:minimise (minimise-item wm cell subject))
-        (:restore (restore-item cell subject)
+        (:minimise (minimise-item wm (press-cell press) (press-subject press)))
+        (:restore (restore-item (press-cell press) (press-subject press))
          (click-focus seat (bar-focus wm seat press) wm))
         ((nil))))))
 
@@ -324,9 +322,9 @@ takes hold of the float (GRAB-SITE), so its release ends the click. Any other ba
 one that can take no hold, ends it here."
   (let* ((subject (press-region-subject region))
          (cell (press-region-cell region))
-         (marks (occurrence-marks (cell-tree cell) (cell-floating cell) subject))
+         (child (occurrence-child (cell-tree cell) (cell-floating cell) subject))
          (press (make-press :subject subject :cell cell :time instant
-                            :shaded-p (eq :on (getf marks :minimised))
+                            :shaded-p (minimised-p child)
                             :title-p (press-region-title-p region))))
     (multiple-value-bind (clicks outcome) (clicks-pressed (seat-clicks seat) press)
       (setf (seat-clicks seat) clicks)

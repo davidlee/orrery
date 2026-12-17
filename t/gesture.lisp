@@ -179,6 +179,10 @@ title at the release, unless a motion made it a drag, which is :move."
     (:ignored-press-on-a-tab :bar w c
      ((:press 0 t) (:press 100 nil :subject f :kind :bar))
      (:restore))
+    (:ignored-press-on-a-shaded-bar :bar w c
+     ((:press 0 t) (:press 100 t :subject x) (:press 150 t :subject f :kind :float-title)
+      (:release 160))
+     (:restore))
     ;; 250 is 150 ms after the ignored press at 100, but it was no first press.
     (:ignored-press-is-no-first-press :bar w c
      ((:press 0 t)
@@ -193,4 +197,11 @@ title at the release, unless a motion made it a drag, which is :move."
      (:focus :focus))))
 
 (test presses-are-ignored-for-one-interval-after-a-restore
-  (check-gestures *gesture-ignore-cases*))
+  (check-gestures *gesture-ignore-cases*)
+  (is (eq :ignored
+          (nth-value 1 (clicks-pressed
+                        (clicks-dragged
+                         (clicks-released
+                          (clicks-pressed (make-clicks) (make-press :shaded-p t)) 0))
+                        (make-press :time 220))))
+      "a drag with a modifier ended the interval"))

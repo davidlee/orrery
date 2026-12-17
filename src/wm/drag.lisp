@@ -139,7 +139,8 @@ op_start_pointer for it, as SEND-FOCUS writes state before its request. Return t
 drag. Every guard must hold, else NIL and nothing sent: the WM is unlocked,
 SEAT's slot is NIL and no seat of the WM holds a running drag, and SEAT's pointer
 is over a window a tier of the display draws, as DRAG-START-SITE finds it: over
-PRESSED, when river has said which window the press was for. What the site gives
+PRESSED, when river has said which window's bar the press was on, and the drag then
+starts below its threshold (DRAG-PAST-THRESHOLD-P). What the site gives
 the gesture is SITE-DRAG's. The press is a press on that window, so it takes the
 focus, as a click does, whether or not a drag follows it: a float comes to the
 front, since floats stack by focus recency, and a press the gesture has nothing
@@ -226,21 +227,17 @@ replace an op_end river is still to apply."
   (setf (seat-drag seat) :ending)
   (river-seat-v1-op-end (seat-proxy seat)))
 
-(defun click-of-drag-p (seat drag)
-  "True when the release of DRAG, SEAT's, is a click: it never passed its threshold, it
-is live, as the release may come with what ends it in one drain, and no press on
-another bar, a touch's, came after its own."
-  (let ((press (clicks-press (seat-clicks seat))))
-    (and (not (drag-past-threshold-p drag))
-         (drag-live-in-p *wm* drag)
-         press
-         (eq (drag-window drag) (press-subject press)))))
+(defun click-of-drag-p (drag)
+  "True when the release of DRAG is a click: it never passed its threshold, and it is
+live, as the release may come in one drain with what ends it."
+  (and (not (drag-past-threshold-p drag))
+       (drag-live-in-p *wm* drag)))
 
 (defun drag-finish (seat &optional instant)
   "Finish SEAT's drag on river's op_release, which arrived at INSTANT: a running drag
 that is still a click (CLICK-OF-DRAG-P) acts as one first (FINISH-CLICK), but not
-without an INSTANT, and a running :swap drag drops; then any running drag ends, so river is sent op_end and the slot becomes :ending;
-nothing otherwise. A resize has written its last step already, so ending needs
+without an INSTANT, and a running :swap drag drops; then any running drag ends, so
+river is sent op_end and the slot becomes :ending; nothing otherwise. A resize has written its last step already, so ending needs
 no liveness check (C-150); a swap drops only when the display is as the last
 render drew it (DISPLAY-AS-RENDERED-P, so a summon or a hide in the same drain
 abandons the drop), when it is live against the plan of the tree as it is now,
@@ -248,10 +245,10 @@ exchanging its window and the target with TREE-SWAP-ITEMS. The target is
 DRAG-TARGET's in the cell's stored plan, the one last drawn, with the tiers above
 the drag's tiles tier, as the outlines' is, so it is none the user cannot see.
 Both are read less their closed windows (OPEN-PLAN, POINTER-TIERS). An abandoned
-drop ends the drag all the same. Focus stays where it was."
+drop ends the drag all the same. A drop leaves the focus where it was."
   (let ((drag (seat-drag seat)))
     (when (drag-p drag)
-      (when (and instant (click-of-drag-p seat drag))
+      (when (and instant (click-of-drag-p drag))
         (finish-click *wm* seat instant))
       (when (and (eq :swap (drag-kind drag))
                  (display-as-rendered-p *wm*)

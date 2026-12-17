@@ -2564,13 +2564,13 @@ with the keyboard, and those the current cell has suppressed."
                  (is (equal expected answer) "~S ~S: ~S" tree presses answer))))))
 
 (defun group-press (group mark &key pads minimised (presses '(((:b) 1000))))
-  "PRESSED-AT of PRESSES in a WM of a and GROUP, side by side and then in tabs, with a
+  "PRESSED-AT of PRESSES in a WM of a, GROUP and e, side by side and then in tabs, with a
 in focus after c, d and b, and PADS in the shown pad: the two must agree. MINIMISED are
 the windows minimised first, and then GROUP itself with MARK."
   (let ((answers
           (loop for rule in '(share-h tabbed)
                 collect (with-bars (wm '(((:base :c :d :b :a))) :pads pads
-                                                                 :tree (list rule () :a group))
+                                                                 :tree (list rule () :a group :e))
                           (apply #'minimise-in wm :base minimised)
                           (when mark
                             (minimise-item wm (presented-cell wm) (group-of wm :b)))
@@ -2596,7 +2596,7 @@ the windows minimised first, and then GROUP itself with MARK."
   (is (equal '(:a) (group-press *a-group* t :pads '(:b :c :d)))
       "all open here, and all in the pad")
   (is (equal '(:a :b :c :d) (group-press *a-group* t :minimised '(:b :c :d)
-                                                     :presses '(((:b) 1000) (:a 1220))))
+                                                     :presses '(((:b) 1000) (:e 1220))))
       "what opened nothing ignores the next press as well"))
 
 (test a-press-on-a-group-with-nothing-open-moves-no-focus

@@ -89,7 +89,7 @@ caller-owned memory, shared memory, and statx."))
    #:floated #:unfloated #:floating-windows #:floating-entry
    #:floating-input-entry
    #:window-layer #:layer-windows
-   #:occurrence-marks #:with-occurrence-marks #:without-windows
+   #:occurrence-child #:occurrence-marks #:with-occurrence-marks #:without-windows
    #:container-rotated #:container-mirrored #:rule-mirrored #:container-equalised
    #:tree-group
    #:tree-set-rule #:tree-set-param #:container-with-rule #:edit-container

@@ -1024,11 +1024,15 @@ WINDOW does not float."
                 (remove entry floating :test #'eq))
         (values tree floating))))
 
+(defun occurrence-child (tree floating item)
+  "The child that is ITEM's occurrence, a window's or a container's, in TREE or
+FLOATING, whichever holds it, or NIL when neither does."
+  (or (tree-child tree item) (floating-entry floating item)))
+
 (defun occurrence-marks (tree floating window)
   "The marks of WINDOW's occurrence in TREE or FLOATING, whichever holds it, or
 NIL when neither does."
-  (let ((child (or (tree-child tree window)
-                   (floating-entry floating window))))
+  (let ((child (occurrence-child tree floating window)))
     (and child (child-marks child))))
 
 (defun with-occurrence-marks (tree floating window function)

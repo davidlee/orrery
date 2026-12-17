@@ -1828,10 +1828,12 @@ would have restored a shaded f, and minimised an open one pressed for the second
 
 (test a-hold-whose-shade-changed-is-no-drag-either
   (with-titled-drag-session
-    (let ((wm (grab-ready-wm :floating *shaded-float*)))
-      (is (equal '(a :open 0 0)
-                 (after-events wm '((:press f 1000)) (list (toggling-shade wm))
-                               '((:move 100 0))))))))
+    (loop for (floating shade) in `((,*shaded-float* :open) (,*middle-float* :shaded))
+          for wm = (grab-ready-wm :floating floating)
+          do (is (equal (list 'a shade 0 0)
+                        (after-events wm '((:press f 1000)) (list (toggling-shade wm))
+                                      '((:move 100 0))))
+                 "~S" shade))))
 
 (test a-drag-goes-on-when-only-the-mark-changes
   (loop for (floating shade) in `((,*shaded-float* :open) (,*middle-float* :shaded))

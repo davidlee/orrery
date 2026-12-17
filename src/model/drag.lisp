@@ -77,9 +77,9 @@ at the grab."
   "True when DRAG may still act: CELL is DRAG's cell, the WM is not LOCKED-P and
 its window is not WINDOW-CLOSED-P and is in OWNED, the windows the cell owns on
 the display. A move's and a grow's premise is their float, whose box they rewrite
-on every step, so beyond that they read FLOATING alone; until DRAG is past its
-threshold its release is a click, which obeys the shade it was pressed in, so that too
-must stand (SHADE-KEPT-P). A resize's and a swap's
+on every step, so beyond that they read FLOATING alone. Below its threshold a move's
+premise is also the shade its float was pressed in, which a click obeys
+\(SHADE-KEPT-P). A resize's and a swap's
 is the plan they were evaluated with: TREE is EQ the tree they last wrote and
 holds their window; FLOATING, AREA and STYLE equal the plan's; and HISTORY names
 the tiles of TREE in the plan's order, whatever floats are among them, nor does
