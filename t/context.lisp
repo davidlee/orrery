@@ -2211,28 +2211,6 @@ outlined in its current cell, or NIL when none is."
         (is (equal (list 'share-h nil a) (cell-form wm)))
         (is (equal (list w y) (orphans wm)))))))
 
-(test toggling-a-run-floats-each-tiled-window-from-one-layout
-  (with-zero-style
-    (destructuring-bind (a b) (adopted-windows :a :b)
-      (let* ((wm (make-test-wm :tree (list 'share-h nil a b) :focus (list a b)
-                               :area '(0 0 100 100)))
-             (cell (presented-cell wm))
-             (plan (fresh-plan wm cell))
-             (expected (mapcar (lambda (window)
-                                 (lifted-box (plan-placement plan window)
-                                             (plan-area plan) (plan-style plan)))
-                               (list a b))))
-        (register-windows wm a b)
-        (is-true (toggle-floating-in-context wm (current-seat wm) (list a b)
-                                             (current-context wm)))
-        (is (not (equalp (first expected) (second expected)))
-            "fixture: one layout gives the two windows different boxes")
-        (is (equalp expected (mapcar (lambda (window) (floating-box cell window))
-                                     (list a b)))
-            "a box came from a layout the first float had already changed")
-        (is (equal (list a b) (mapcar #'car (floating-form cell))))
-        (is (null (tree-windows (cell-tree cell))))))))
-
 (test toggling-a-mixed-run-floats-the-tiled-windows-only
   (with-zero-style
     (destructuring-bind (a b f) (adopted-windows :a :b :f)

@@ -41,7 +41,7 @@ are the same ones the [control socket](control-socket.md) uses.
 | z / Shift+z | `promote` / `demote` | the selection to first / last place |
 | w | `cycle-rule` | the rule of the selection's container, through `orrery:*rules*` |
 | Shift+w | `cycle-root-rule` | the same, for the root container |
-| v | `toggle-floating` | float every window selected, lifted in place from its tile or back where it last floated, or tile it again |
+| v | `toggle-floating` | float what is selected, or tile it again. One window floats where its tile was, or where it last floated; a container or a run floats as one, its windows sharing a box |
 | f | `toggle-fullscreen` | |
 | m | `toggle-maximized` | |
 | MouseLeft | `drag-under-pointer` | drag a floating window, or a tiled one onto the window to swap with |
@@ -146,7 +146,7 @@ Both take one arrow and then exit. Space backs out.
 
 | key | command | does |
 |---|---|---|
-| arrow, in split-mode | `split-left` … | the next new window goes on that side of the focused one |
+| arrow, in split-mode | `split-left` … | the next new window goes on that side of the focused one; a floating window shares its box with it |
 | arrow, in group-mode | `group-left` … | group the selection with its neighbour on that side; a neighbour that is folded, tabbed or in an overlay brings its whole container |
 
 ### selection-mode
@@ -159,6 +159,7 @@ Starts a run from the selected item; grow it, then group it or act on it.
 | h v m o t a | groups the run into a new container, one letter per rule (`share-h`, `share-v`, `master-stack`, `overlay`, `tabbed`, `accordion`), selects it and leaves; with one container selected, sets its rule |
 | Super+i | raises the selection to the container holding the run |
 | Super+Shift+i | lowers it, shrinking a run to its anchor |
+| Super+v | floats the run as one and leaves: `toggle-floating` |
 | space | leaves, keeping the run |
 | Escape, Ctrl+g | leaves, shrinking the run to its anchor |
 
@@ -187,6 +188,7 @@ Rearranges the children of the selection's container. Space leaves.
 | u | `unwrap` | dissolves the selected containers; their children take their place |
 | o | `pick-orphan` | leave the mode, choose a window in no context in noctalia's picker and attach it to this one |
 | Super+i / Super+Shift+i | `select-parent` / `select-child` | as at root |
+| Super+v | `toggle-floating` | as at root |
 | Super+`.` / Super+`,` | `focus-next-sibling` / `focus-previous-sibling` | as at root |
 
 Other keys do nothing.

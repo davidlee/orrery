@@ -59,7 +59,7 @@ happens (RV-164 F-4)."
                  (window-id window)))
         ((and (send-float-first-p window source overlay)
               (or (member window (cell-suppressed-windows (context-cell source)))
-                  (some #'null (lift-boxes *wm* (context-cell source) (list window)))))
+                  (null (lift-box *wm* (context-cell source) (list window)))))
          (refuse "orrery: window ~A could not be floated; nothing moved."
                  (window-id window)))
         (t t)))

@@ -90,6 +90,9 @@ where FROM shows them, when FROM's children were gathered into one child or one
 was spread out (see RULE-REFITTED), or is nil for none needed. RUN-EDGE names
 the function (container run edge) -> item that says whose EDGE is that of RUN,
 items of the container, or is nil when it is always the run's as one child's.
+RUN-RULE names the function (container run) -> rule that says which rule keeps RUN
+arranged as it is in a container of its own, or is nil for the container's (see
+RUN-RULE).
 COLLAPSES: the rule places its minimised children itself; the evaluator puts a
 bar in the slot of each minimised child of any other."
   (axis nil :read-only t)
@@ -106,6 +109,7 @@ bar in the slot of each minimised child of any other."
   (stacked-p nil :read-only t)
   (refit nil :read-only t)
   (run-edge nil :read-only t)
+  (run-rule nil :read-only t)
   (collapses nil :read-only t))
 
 (defun rule-traits (rule)

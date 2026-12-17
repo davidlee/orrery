@@ -555,7 +555,9 @@ registered with river."
     (is (equal '(a) (mapcar #'window-proxy
                             (tree-windows (cell-tree (presented-cell wm)))))
         "the run's tiles are freed")
-    (is (equal '(b c) (floating-proxies wm)) "both of them float")))
+    (is (equal '(b c) (mapcar #'window-proxy
+                              (floating-windows (cell-floating (presented-cell wm)))))
+        "both of them float")))
 
 (test toggle-floating-with-a-float-focused-tiles-that-float-alone
   (let ((*style* (bare-float-style))
@@ -570,14 +572,11 @@ registered with river."
 
 (test a-folded-container-floats-where-the-open-child-of-its-container-is
   (let* ((*style* (barred-style))
-         (wm (started (window-wm '(accordion () a (tabbed () b c)) '(a b c) '(a))))
-         (cell (presented-cell wm)))
-    (run-command wm #'span-forward)
-    (run-command wm #'toggle-floating)
-    (destructuring-bind (a tabbed) (cell-floating cell)
-      (is (eq 'a (window-proxy (child-item a))))
-      (is (equal '(b c) (mapcar #'window-proxy (item-windows (child-item tabbed)))))
-      (is (equalp (child-box a) (child-box tabbed))))))
+         (wm (window-wm '(accordion () a (tabbed () b c)) '(a b c) '(a)))
+         (plan (fresh-plan wm))
+         (folded (child-item (second (container-children (plan-tree plan))))))
+    (is (equalp (lifted-item-box plan (first (tree-windows (plan-tree plan))))
+                (lifted-item-box plan folded)))))
 
 (test move-up-on-a-run-keeps-it-side-by-side-and-selected
   (let ((wm (started (history-wm '(share-h () a b c) 'a))))

@@ -341,15 +341,18 @@ tile or its box."
   (toggle-zoom :maximized))
 
 (defun toggle-selection-floating ()
-  "Float every item selected, or tile it again, and show no tier: the first call
-of TOGGLE-FLOATING, to bind where the floats are to stay as they are. An overlay's
+  "Float what is selected as one, or tile it again, and show no tier: the first call
+of TOGGLE-FLOATING, to bind where the floats are to stay as they are. A change ends
+selection-mode. An overlay's
 press moves its window into the current context, tiles it there and focuses it
 \(DEC-278): a pad's window as a pin's. A window another overlay also holds is
 refused, naming that overlay, and nothing changes (OTHER-OVERLAY-HOLDING). A
 refused move changes nothing else."
   (if (not (keyboard-on-overlay-p))
-      (toggle-floating-in-context *wm* (current-seat) (selected-run)
-                                  (current-context))
+      (let ((seat (current-seat)))
+        (when (toggle-floating-in-context *wm* seat (selected-run) (current-context))
+          (when seat (end-gesture seat))
+          t))
       (let* ((seat (current-seat))
              (window (focused-window))
              (current (current-context))
@@ -364,8 +367,9 @@ refused move changes nothing else."
                (take-focus seat window))))))
 
 (defcommand toggle-floating ()
-  "Float every item selected, showing the current context's floats, or tile it
-again. A container floats as one, and a window in a floating container tiles by itself. With the keyboard on a pin or a pad's window, tile that window in the
+  "Float what is selected, showing the current context's floats, or tile it
+again. A run or a container floats as one, and a window in a floating container tiles by
+itself. With the keyboard on a pin or a pad's window, tile that window in the
 current context and focus it, and show nothing more (TOGGLE-SELECTION-FLOATING)."
   (let ((windows (unless (keyboard-on-overlay-p) (selected-run-windows))))
     (prog1 (toggle-selection-floating)
@@ -683,8 +687,9 @@ says so, as a refusal; the others are silent, so a held key does not speak."
 (defun split (side)
   "Hint that the focused cell's next new window goes on SIDE of the focused
 window, if that window still has the primary seat's focus when the new one
-arrives. Nothing while a float has the focus."
-  (unless (float-focused-p)
+arrives. A float then holds both in its box. Nothing with the keyboard on an overlay,
+where no new window goes."
+  (unless (keyboard-on-overlay-p)
     (when-let ((window (focused-window)))
       (set-hint (focused-cell) window side))))
 
@@ -1238,6 +1243,7 @@ contain 1-16 strings. Each payload and resulting record has at most
   ;; a mode's keys are not looked up in the root keymap
   ("Super+i" select-parent)
   ("Super+Shift+i" select-child)
+  ("Super+v" toggle-floating)
   ;; a command with an argument is bound with a lambda (README § Commands)
   ("period" (lambda () (adjust-left-max 1)))
   ("comma" (lambda () (adjust-left-max -1)))
@@ -1258,7 +1264,8 @@ contain 1-16 strings. Each payload and resulting record has at most
   ("Right" "Down" "Super+Right" "Super+Down" span-forward)
   ("Left" "Up" "Super+Left" "Super+Up" span-backward)
   ("Super+i" select-parent)
-  ("Super+Shift+i" select-child))
+  ("Super+Shift+i" select-child)
+  ("Super+v" toggle-floating))
 
 (defkeymap *root-keymap*
   ("Super+Left" focus-left)

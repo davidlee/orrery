@@ -137,7 +137,7 @@ caller-owned memory, shared memory, and statx."))
    #:make-motion #:motion-offset #:easing-strip-p #:next-tick
    #:strip-after #:drawn-strip-plan #:drawn-strip-motion #:drawn-strip-offset
    #:plan-tiles #:padded-area #:item-entries #:leaf-insets #:leaf-outset
-   #:lifted-box #:lifted-item-box #:lift-placement #:floating-tile #:moved-box
+   #:lifted-box #:lifted-item-box #:lifted-run-box #:lift-placement #:floating-tile #:moved-box
    #:resized-tile #:resized-box #:stretched-box #:nudged-box #:side-extent
    #:side-offset #:float-room #:float-min-tile #:+float-min-side+
    #:show-floating #:floating-order #:show-camera #:unsendable-float #:unsendable-float-window
@@ -365,7 +365,7 @@ mailbox and gate locks."))
    #:window-contexts #:window-cells #:cell-context #:attachable-p #:orphans
    #:attach-to-context
    #:detach-from-context #:move-to-context #:move-items-to-context
-   #:lift-boxes #:toggle-floating-in-context
+   #:lift-box #:toggle-floating-in-context
    #:last-visited-context
    #:tidy-contexts #:switch-to-context #:name-context #:swap-contexts
    #:remove-context

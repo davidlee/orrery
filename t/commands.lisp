@@ -2001,11 +2001,12 @@ a hint on it and the seat's selection survive."
       (run-command wm #'toggle-floating)
       (is (equal (list a :bottom) (hint-data (cell-hint (presented-cell wm))))))))
 
-(test toggling-windows-clears-the-seats-selection-both-ways
+(test toggling-a-window-clears-the-seats-selection-both-ways
   (let ((*style* (bare-float-style)))
     (multiple-value-bind (wm a b) (toggle-floating-wm)
       (declare (ignore a))
       (run-command wm #'span-forward)
+      (run-command wm #'select-child)
       (is-true (seat-selection (wm-seat wm)) "fixture: nothing is selected")
       (run-command wm #'toggle-floating)
       (is (eq b (primary-focus wm)) "fixture: b floated")
@@ -2501,8 +2502,13 @@ focused after a selection made on a tile."
 (test stepping-to-a-sibling-does-nothing-while-a-float-has-the-focus
   (is-inert-with-a-float-focused #'focus-next-sibling))
 
-(test splitting-sets-no-hint-while-a-float-has-the-focus
-  (is-inert-with-a-float-focused #'split-right))
+(test splitting-sets-no-hint-while-a-pin-has-the-focus
+  (with-zero-style
+    (let* ((wm (pin-next-wm :base-focus 'a))
+           (cell (run-command wm #'orrery.commands::focused-cell)))
+      (is-true (run-command wm #'orrery.commands::keyboard-on-overlay-p) "fixture: a pin")
+      (run-command wm #'split-right)
+      (is (null (cell-hint cell))))))
 
 (test cycle-root-rule-still-changes-the-root-while-a-float-has-the-focus
   (let ((*rules* *cycle-rules*)
@@ -3546,7 +3552,7 @@ lines of the windows in a minimised container."
       (is (equal run (run-command wm #'orrery.commands::selected-run-windows)) "fixture: run")
       (is-true (run-command wm #'toggle-floating) "refused")
       (dolist (window run)
-        (is-true (floating-in-p (current-context wm) window) "a tile still")
+        (is-true (holding-entry (cell-floating (presented-cell wm)) window) "a tile still")
         (is (eq (presented-cell wm) (showing-cell window wm)) "not in view")))))
 
 (test a-refused-toggle-floating-shows-nothing

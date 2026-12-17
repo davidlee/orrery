@@ -980,6 +980,20 @@ stays behind. NIL when no box can be made."
                   area style)
         (lifted-box (lift-placement plan item) area style))))
 
+(defun lifted-run-box (plan items)
+  "The first box of ITEMS, siblings in PLAN's tiles, floating as one: round the
+LIFTED-ITEM-BOX of each, and no larger than the area, which a strip's columns can pass.
+NIL when one has none."
+  (flet ((fitted (start extent)
+           (if (> extent 1) (list 0 1) (list start extent))))
+    (let ((boxes (mapcar (lambda (item) (lifted-item-box plan item)) items)))
+      (when (every #'identity boxes)
+        (let ((box (reduce #'rect-union boxes)))
+          (destructuring-bind ((x width) (y height))
+              (list (fitted (rect-x box) (rect-width box))
+                    (fitted (rect-y box) (rect-height box)))
+            (rect x y width height)))))))
+
 (defun lift-placement (plan window)
   "The placement WINDOW, an item, lifts from when it floats out of PLAN's tiles, shown
 there or not: its own when that has area, else, as for a folded window, that of

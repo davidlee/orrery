@@ -783,11 +783,23 @@ float has the focus."
                    (recent-tile (seat-focus-history seat cell wm) tree)
                    (take-hint cell)))
 
-(defun focus-in-container (wm seat cell)
-  "The window SEAT has in focus in CELL when a container holds it, the tiles' root or a
-float's; NIL for a plain float, which has no tree to enter, and without a focus."
-  (let ((focus (seat-focus seat cell wm)))
-    (and (container-p (cell-holding-tree cell focus)) focus)))
+(defun followed-tree (wm seat cell)
+  "The tree of CELL a new window follows SEAT's focus into, and that focus when it is in
+the tree, as (values tree focus): the container that holds the focus, the tiles' root or a
+float's. A plain float is one of itself alone, with its marks, while CELL's hint is on it,
+as SPLIT leaves it; otherwise it has none to enter, and the tree is the tiles."
+  (let* ((focus (seat-focus seat cell wm))
+         (tree (cell-holding-tree cell focus))
+         (hint (cell-hint cell)))
+    (cond ((container-p tree) (values tree focus))
+          ((and hint (eq focus (hint-target hint)))
+           (values (container 'share-h
+                              :children (list (child focus 1 (occurrence-marks
+                                                              (cell-tree cell)
+                                                              (cell-floating cell)
+                                                              focus))))
+                   focus))
+          (t (values (cell-tree cell) nil)))))
 
 (defun window-arrived (wm seat window context &key (focus t))
   "Give SEAT the focus on WINDOW in CONTEXT's cell when FOCUS and CONTEXT is
@@ -812,8 +824,8 @@ is remembered, and last when each takes the focus, FOCUSED-P."
 
 (defun place-in-context (wm seat windows context &key (focus t) marks follow)
   "Put WINDOWS in CONTEXT's cell at one ENTRY-POSITION, in their order and as
-one run: in its tiles or, when FOLLOW, as adoption asks, in the floating container that
-holds SEAT's focus there, if one does (RFC-003, R2). Then WINDOW-ARRIVED for each, in
+one run: in its tiles or, when FOLLOW, as adoption asks, in the tree SEAT's focus there
+leads to (FOLLOWED-TREE; RFC-003, R2). Then WINDOW-ARRIVED for each, in
 ARRIVAL-ORDER, which takes the focus only when FOCUS is true: a quiet adoption places a
 window without disturbing the restored focus. Each enters with MARKS. A window the cell
 already holds is left alone. NIL when it holds them all:
@@ -825,16 +837,16 @@ when it placed any."
          (entering (remove-if (lambda (window) (cell-holds-window-p cell window))
                               windows)))
     (when entering
-      (let* ((beside (and follow (focus-in-container wm seat cell)))
-             (tree-position (entry-position context cell seat wm
-                                            (cell-holding-tree cell beside))))
-        (edit-holding-tree cell beside
-                           (lambda (tree)
-                             (tree-insert-run tree
-                                              (mapcar (lambda (window)
-                                                        (child window 1 marks))
-                                                      entering)
-                                              tree-position))))
+      (multiple-value-bind (tree beside)
+          (if follow (followed-tree wm seat cell) (cell-tree cell))
+        (let ((tree-position (entry-position context cell seat wm tree)))
+          (edit-holding-tree cell beside
+                             (constantly
+                              (tree-insert-run tree
+                                               (mapcar (lambda (window)
+                                                         (child window 1 marks))
+                                                       entering)
+                                               tree-position)))))
       (dolist (window (arrival-order seat entering
                                      (and focus (eq context (current-context wm)))))
         (window-arrived wm seat window context :focus focus))
@@ -844,30 +856,24 @@ when it placed any."
   "True when ITEM is in CELL's tree, its root included."
   (lineage (cell-tree cell) item))
 
-(defun lift-boxes (wm cell items)
-  "The box each of ITEMS that CELL tiles takes when floated there: the one a window
-remembers from its last float, or one lifted from a fresh plan of CELL for them all
-\(LIFTED-ITEM-BOX), NIL where none can be made. The plan is computed only when some box
-is missing, and nothing is written."
-  (flet ((remembered-box (item)
-           (and (not (container-p item)) (window-remembered-box item))))
-    (let* ((tiled (remove-if-not (lambda (item) (cell-tile-p cell item)) items))
-           (plan (and (notevery #'remembered-box tiled) (fresh-plan wm cell))))
-      (mapcar (lambda (item)
-                (or (remembered-box item) (lifted-item-box plan item)))
-              tiled))))
+(defun lift-box (wm cell items)
+  "The box ITEMS, siblings CELL tiles, take when they float there as one: the one a sole
+window remembers from its last float, else one lifted from a fresh plan of CELL
+\(LIFTED-RUN-BOX). NIL when none can be made. Nothing is written."
+  (destructuring-bind (item &rest others) items
+    (or (and (null others) (not (container-p item)) (window-remembered-box item))
+        (lifted-run-box (fresh-plan wm cell) items))))
 
 (defun toggle-floating-in-context (wm seat items context)
-  "Float every tiled one of ITEMS, windows and containers, in CONTEXT's cell, each as one
-float, or tile every floating one when none of them is tiled. A missing box is lifted from
-one plan of the cell for them all, taken before the first floats, so nothing reflows under
-it; when a box cannot be made nothing changes. The cell's root leaves an empty one behind;
-one of a root-only rule, which no float may have, is refused. An item with no open window
+  "Float the tiled ones of ITEMS, siblings, windows and containers, in CONTEXT's cell as
+one float (FLOATED) in their LIFT-BOX, or tile every floating one when none of them is
+tiled. When no box can be made nothing changes. The cell's root leaves an empty one
+behind; one of a root-only rule, which no float may have, is refused. An item with no open window
 is passed over: out of the container that hides it it would open, and a bar's size is no
 size for it. The items tile again at ENTRY-POSITION's place for SEAT. A window remembers
 its box, and each item keeps its marks, the focus and the context. Whenever the cell
-changed SEAT's selection is cleared, or stands for the container that moved when ITEMS is
-one, so that a second call undoes the first. Nothing when the cell holds none of ITEMS.
+changed SEAT's selection is cleared, or stands for the container that moved when one did,
+so that a second call moves it back. Nothing when the cell holds none of ITEMS.
 Tiling a float in a context that draws no tiles refuses and changes nothing; floating a
 tile there is allowed. True when it changed the cell."
   (check-context-member wm context)
@@ -877,11 +883,11 @@ tile there is allowed. True when it changed the cell."
                              (subsetp (item-windows item) suppressed :test #'eq))
                            items))
          (tiled (remove-if-not (lambda (item) (cell-tile-p cell item)) items)))
-    (flet ((changed ()
+    (flet ((changed (moved)
              (when seat
                (setf (seat-selection seat)
-                     (and (container-p (first items)) (null (rest items))
-                          (moved-container-selection seat cell (first items)))))
+                     (and (container-p moved)
+                          (moved-container-selection seat cell moved))))
              t))
       (cond ((some (lambda (item)
                      (and (eq item (cell-tree cell))
@@ -890,11 +896,12 @@ tile there is allowed. True when it changed the cell."
              (refuse "orrery: a root of rule ~(~A~) cannot float; nothing changed."
                      (container-rule (cell-tree cell))))
             (tiled
-             (let ((boxes (lift-boxes wm cell tiled)))
-               (when (every #'identity boxes)
-                 (mapc (lambda (item box) (float-item cell item box)) tiled boxes)
-                 (clear-hint cell (mapcan #'item-windows tiled))
-                 (changed))))
+             (let ((box (lift-box wm cell tiled))
+                   (windows (mapcan #'item-windows tiled)))
+               (when box
+                 (float-item cell tiled box)
+                 (clear-hint cell windows)
+                 (changed (cell-holding-tree cell (first windows))))))
             (t
              (let ((floating (remove-if-not
                               (lambda (item) (holding-entry (cell-floating cell) item))
@@ -902,7 +909,7 @@ tile there is allowed. True when it changed the cell."
                (when (and floating (check-tiles-drawn context))
                  (dolist (item floating)
                    (unfloat-item cell item (entry-position context cell seat wm)))
-                 (changed))))))))
+                 (changed (and (null (rest items)) (first items))))))))))
 
 (defun moved-container-selection (seat cell container)
   "SEAT's selection of CONTAINER, which just floated or tiled in CELL: of CONTAINER where

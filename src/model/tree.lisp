@@ -1038,19 +1038,48 @@ in stored order, never in stacking order."
     (:tiled (tree-windows tree))
     (:floating (floating-windows floating))))
 
-(defun floated (tree floating item box)
-  "ITEM, a window or a container, moved from TREE to the end of FLOATING at weight 1
-and with no width, in BOX, keeping its marks: (values tree* floating*). TREE's root
-leaves an empty one behind, which keeps the id, and floats in a copy that has none.
-Both unchanged when ITEM is not in TREE."
-  (let* ((root-p (eq item tree))
-         (child (if root-p
-                    (child (rebuild-container tree :id nil))
-                    (tree-child tree item))))
+(defun run-rule (container run)
+  "The rule that keeps RUN, siblings in CONTAINER, arranged as it is in a container of
+its own below a root: CONTAINER's, unless that is root-only, and then the share along its
+axis, or as its run-rule trait says."
+  (let* ((rule (container-rule container))
+         (handler (rule-traits-run-rule (rule-traits rule))))
+    (cond (handler (funcall handler container run))
+          ((rule-root-only-p rule) (if (eq :vertical (rule-axis rule)) 'share-v 'share-h))
+          (t rule))))
+
+(defun run-container (container run)
+  "A new container of RUN, siblings in CONTAINER, alone: CONTAINER without an id or its
+other children, under RUN-RULE. The children keep their weights and marks, not their
+widths."
+  (rebuild-container container
+                     :id nil
+                     :rule (run-rule container run)
+                     :children (loop for child in (container-children container)
+                                     when (member (child-item child) run :test #'eq)
+                                       collect (child-with child :width nil))))
+
+(defun floating-child (tree items)
+  "The child that ITEMS, siblings in TREE, float as: a sole item's own, TREE's root as a
+copy without an id, a run in one container (RUN-CONTAINER). NIL when TREE lacks them."
+  (destructuring-bind (item &rest others) items
+    (let ((container (second (lineage tree item))))
+      (cond ((eq item tree) (child (rebuild-container tree :id nil)))
+            ((null container) nil)
+            (others (child (run-container container items)))
+            (t (tree-child tree item))))))
+
+(defun floated (tree floating items box)
+  "ITEMS, a window, a container or a list of siblings, moved from TREE to the end of
+FLOATING as one float (FLOATING-CHILD) at weight 1 and with no width, in BOX, a sole item
+keeping its marks: (values tree* floating*). TREE's root leaves an empty one behind, which
+keeps the id. Both unchanged when ITEMS are not in TREE."
+  (let* ((items (alexandria:ensure-list items))
+         (child (floating-child tree items)))
     (if child
-        (values (if root-p
+        (values (if (eq (first items) tree)
                     (replace-children tree '())
-                    (tree-remove-windows tree (list item)))
+                    (tree-remove-windows tree items))
                 (append floating (list (child-with (fresh-child child) :box box))))
         (values tree floating))))
 

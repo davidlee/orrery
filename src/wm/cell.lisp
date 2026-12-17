@@ -216,9 +216,9 @@ second walk of the stack after one exhaustion would be fatal."
   (and (member window (cell-windows cell) :test #'eq) t))
 
 (defun float-item (cell item box)
-  "Float ITEM, a window or a container, in CELL in BOX, a rect of fractions: move it from
-the tree to the end of the floating list (FLOATED). Nothing when the tree does not hold
-ITEM."
+  "Float ITEM, a window, a container or a list of siblings, in CELL as one float in BOX, a
+rect of fractions: move it from the tree to the end of the floating list (FLOATED).
+Nothing when the tree does not hold ITEM."
   (check-type box rect)
   (multiple-value-bind (tree floating)
       (floated (cell-tree cell) (cell-%floating cell) item box)

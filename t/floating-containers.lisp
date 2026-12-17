@@ -235,12 +235,63 @@ focuses FOCUS and has selected the container LEVELS above it."
     (is (eq stored (cell-tree (presented-cell wm))))
     (is (null (floats-form wm)))))
 
-(test containers-selected-as-a-run-float-each-by-itself
+;;; A run of siblings floats as one
+
+(defun run-toggled (tiles focus &key (steps 1) (levels 0))
+  "The WM of TOGGLE-WM for TILES, FOCUS and LEVELS after a run STEPS longer than its
+anchor floated, and what TOGGLED answered."
+  (let ((wm (started (toggle-wm tiles focus levels))))
+    (loop repeat steps do (run-command wm #'span-forward))
+    (values wm (toggled wm))))
+
+(test a-run-floats-as-one-container-arranged-as-it-was
+  (loop for (tiles focus steps expected)
+          in '(((share-h () a (b 2) c) a 1 ((share-h () c) (((share-h () a (b 2))))))
+               ((tabbed () a b c) a 1 ((tabbed () c) (((tabbed () a b)))))
+               ((accordion () a b c) a 1 ((accordion () c) (((accordion () a b)))))
+               ;; with its master, a master-stack; without, the stack's column
+               ((master-stack (:ratio 3/5) a b c) a 1
+                ((master-stack (:ratio 3/5) c) (((master-stack (:ratio 3/5) a b)))))
+               ((master-stack () a b c) b 1 ((master-stack () a) (((share-v () b c)))))
+               ;; a float does not scroll
+               ((run-h () a b c) a 1 ((run-h () c) (((share-h () a b)))))
+               ;; every child of the root
+               ((share-h () a b) a 1 ((share-h ()) (((share-h () a b)))))
+               ((run-h () a b) a 1 ((run-h ()) (((share-h () a b))))))
+        do (let ((*style* (bare-float-style)))
+             (is (equal expected (nth-value 1 (run-toggled tiles focus :steps steps)))
+                 "~S" tiles))))
+
+(test a-run-of-containers-floats-as-one
+  (let ((*style* (bare-float-style)))
+    (is (equal '((share-h () x) (((share-h () (share-v () a b) (share-v () c d)))))
+               (nth-value 1 (run-toggled '(share-h () (share-v () a b) (share-v () c d) x)
+                                         'a :levels 1))))))
+
+(test a-floated-run-covers-its-tiles-is-selected-and-tiles-again-as-a-group
   (let* ((*style* (bare-float-style))
-         (wm (started (toggle-wm '(share-h () (share-v () a b) (share-v () c d) x) 'a 1))))
-    (run-command wm #'span-forward)
-    (is (equal '((share-h () x) (((share-v () a b)) ((share-v () c d)))) (toggled wm)))
-    (is (null (seat-selection (wm-seat wm))))))
+         (wm (run-toggled '(share-h () a b c d) 'b)))
+    ;; the middle half of 800 by 600, moved by the offset
+    (is (equal '(216/800 16/600 400/800 600/600) (first-float-box wm)))
+    (is (eq (first-float wm) (selected-container wm)))
+    (is (eq 'b (primary-focus wm)))
+    (is (equal '((share-h () a d (share-h () b c)) ()) (toggled wm)))))
+
+(test a-run-longer-than-the-screen-floats-no-wider-than-it
+  (let* ((*style* (bare-float-style))
+         (wm (run-toggled '(run-h (:width 1/2) a b c d) 'a :steps 2)))
+    (destructuring-bind (x y width height) (first-float-box wm)
+      (declare (ignore y))
+      (is (equal '(0 1 1) (list x width height))))))
+
+(test floating-the-selection-ends-selection-mode-and-not-shape-mode
+  (let* ((*style* (bare-float-style))
+         (wm (run-toggled '(share-h () a b c) 'a))
+         (seat (wm-seat wm)))
+    (is (eq '*root-keymap* (seat-keymap seat)))
+    (enter-mode seat 'shape-mode)
+    (run-command wm #'toggle-floating)
+    (is (eq 'shape-mode (seat-keymap seat)))))
 
 (test an-item-inside-a-float-becomes-a-tile
   (loop for (focus levels expected)
@@ -450,6 +501,35 @@ when MINIMISED-P, as (TREE-FORM FLOATS-FORM), n in them by its name."
     (let ((wm (float-tree-wm '(share-h () a b) (list 'a 'x focus) :others '(p))))
       (is (equal '((share-h () x n y) (((share-h () a b)) (p))) (adopted-into wm))
           "from ~S" focus))))
+
+(test a-split-plain-float-takes-the-next-new-window-beside-it-in-its-box
+  (loop for (command expected) in '((split-right (share-h () p n)) (split-left (share-h () n p))
+                                    (split-down (share-v () p n)) (split-up (share-v () n p)))
+        do (let* ((p (identified-window 'p))
+                  (wm (float-tree-wm p (list 'x p)))
+                  (box (first-float-box wm)))
+             (run-command wm command)
+             (is (equal `((share-h () x y) ((,expected))) (subst 'p p (adopted-into wm)))
+                 "~S" command)
+             (is (equal box (first-float-box wm)) "~S" command)
+             (is (eq (first (wm-windows wm)) (primary-focus wm)) "~S" command))))
+
+(test a-split-on-a-float-lapses-when-the-focus-has-left-it
+  (let ((wm (float-tree-wm 'p '(x p))))
+    (run-command wm #'split-right)
+    (setf (seat-focus (wm-seat wm) (presented-cell wm)) 'x)
+    (is (equal '((share-h () x n y) ((p))) (adopted-into wm)))))
+
+(test a-split-maximised-float-keeps-its-mark-on-the-window
+  (let* ((p (identified-window 'p))
+         (wm (float-tree-wm p (list p)))
+         (cell (presented-cell wm)))
+    (edit-marks cell p (constantly '(:maximized :on)))
+    (run-command wm #'split-right)
+    (adopted-into wm)
+    (is (container-p (first-float wm)) "fixture: p shares its float")
+    (is (equal '(:maximized :on)
+               (occurrence-marks (cell-tree cell) (cell-floating cell) p)))))
 
 (test a-window-minimised-before-adoption-enters-the-float-and-leaves-the-focus
   (let ((wm (float-tree-wm '(share-h () a b) '(a))))
