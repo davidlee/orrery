@@ -779,9 +779,9 @@ or a style."
 read bottom to top: DESIRED-CHROME of the tier's own plan, given the focus only
 by the tier whose cell is the keyboard's and holds its window (TIER-FOCUS), so
 the keyboard's ring is the focused one and no other tier's is (DEC-260); the
-selection outline only by the tiles tier of CELL, read against its tree with
-WINDOW: a selection applies only under the focus it was made in (DEC-083), so
-its cell is the keyboard's; the swap drag only by the tiles tier of the drag's cell, read against the tiers
+selection outline only by that tier too, read against the tree that holds its WINDOW, the
+tiles' or a float's: a selection applies only under the focus it was made in (DEC-083);
+the swap drag only by the tiles tier of the drag's cell, read against the tiers
 above it, whose windows it may not target; and strips whose press carries the
 tier's cell. Only the drawn tiers of TIERS (DRAWN-TIERS) ask for anything: no
 tier above one whose plan shows a fullscreen window does, since river draws
@@ -801,14 +801,19 @@ answers."
           collect (when (member tier drawn :test #'eq)
                     (let ((plan (tier-plan tier))
                           (tiles-p (eq :tiled (tier-layer tier)))
-                          (that-cell (tier-cell tier)))
+                          (that-cell (tier-cell tier))
+                          (focus (tier-focus tier window cell)))
                       (append
                        (and (eq that-cell pad-cell) (pad-dim-chrome plan output))
                        (desired-chrome
                         plan #'window-size #'window-label
-                        (tier-focus tier window cell)
-                        (and tiles-p (eq cell that-cell)
-                             (outlined-items seat (plan-tree plan) window))
+                        focus
+                        (and focus
+                             (outlined-items seat
+                                             (holding-tree (plan-tree plan)
+                                                           (plan-floating plan)
+                                                           focus)
+                                             focus))
                         :cell that-cell
                         :above (rest tail)
                         :drag (and tiles-p drag
@@ -818,8 +823,7 @@ answers."
 (defun wm-desired-chrome (wm)
   "The chrome the display asks for: TIER-CHROME of WM's tiers, joined bottom to
 top. The focus rings go to the tier holding the window the primary seat's
-keyboard focus names, the selection outline (DEC-008, DEC-081) to the tiles
-tier of the keyboard's cell alone, the running swap drag's outlines to the tiles tier of
+keyboard focus names, as does the selection outline (DEC-008, DEC-081), the running swap drag's outlines to the tiles tier of
 the drag's cell, a tier above one showing a fullscreen window draws none, and
 the shown pad's tier begins with the pad dim while it draws a window."
   (multiple-value-bind (window cell) (keyboard-focus (primary-seat wm) wm)

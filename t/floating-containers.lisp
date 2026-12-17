@@ -252,3 +252,146 @@ focuses FOCUS and has selected the container LEVELS above it."
              (setf (context-new-window-policy (current-context wm)) :last)
              (is (equal expected (toggled (select-up wm levels))))
              (is (eq focus (primary-focus wm))))))
+
+;;; Drawing
+
+(defparameter *floated-tile* '(200 150 400 300)
+  "The tile of *FLOAT-BOX* in 800 by 600 without padding.")
+
+(defun float-plan (items &key (style (bare-float-style)) history (tiles '(share-h () x)))
+  "The plan, in 800 by 600 under STYLE, of TILES and ITEMS, trees, windows or entries
+\(ITEM . MARKS), floating in *FLOAT-BOX*, the windows of HISTORY focused, most recent
+first."
+  (evaluated-plan tiles :area (rect 0 0 800 600) :style style :history history
+                        :floating (apply #'floats-in-box items)))
+
+(defun chrome-but (plan kinds focused)
+  "The chrome PLAN asks for with FOCUSED in focus, less that of KINDS and of x, a tile."
+  (remove-if (lambda (item)
+               (let ((key (chrome-item-key item)))
+                 (or (member (chrome-key-kind key) kinds)
+                     (eq 'x (chrome-key-window key)))))
+             (desired-chrome plan (reported-sizes plan) #'title-of focused nil)))
+
+(test a-floating-container-is-laid-out-in-the-tile-of-its-box
+  (let ((plan (float-plan '(((share-h () a (share-v () b c)))))))
+    (is (equal '(200 150 200 300) (window-form plan 'a)))
+    (is (equal '(400 150 200 150) (window-form plan 'b)))
+    (is (equal '(400 300 200 150) (window-form plan 'c)))
+    (is (equal '(0 0 800 600) (window-form plan 'x)))))
+
+(test a-tabbed-float-shows-the-window-focused-last-in-it
+  (dolist (history '((a b) (b a)))
+    (let ((plan (float-plan '(((tabbed () a b))) :history history)))
+      (dolist (window '(a b))
+        (is (eq (eq window (first history))
+                (placement-visible-p (plan-placement plan window))))))))
+
+(test a-minimised-floating-container-is-one-bar
+  (let* ((tree (stamped '(share-h () a b)))
+         (plan (float-plan (list (list tree :minimised :on)) :style (barred-style))))
+    (is (equal (list (list :strip tree))
+               (mapcar (lambda (bar) (list (bar-kind bar) (bar-subject bar))) (plan-bars plan))))
+    (is (notany (lambda (window) (placement-visible-p (plan-placement plan window))) '(a b)))
+    (is (null (chrome-but plan '(:bar :frame) nil)))))
+
+(test a-floating-container-looks-as-it-does-tiled
+  ;; but for its shadow, and whatever else floats
+  (loop for (form . history) in '(((share-h () a b) b a)
+                                  ((tabbed () a b) b a)
+                                  ((share-h () a (tabbed () b c)) c a)
+                                  ((accordion () a (share-h () b c)) a b)
+                                  ((share-v () a (share-h () (tabbed () b) c)) x))
+        do (dolist (style (list (barred-style) (barred-style :title-bars t :container-border 2)))
+             (let* ((tree (stamped form))
+                    (tiled (evaluated-plan tree :area (apply #'rect *floated-tile*)
+                                                :style style :history history))
+                    (floating (float-plan (list (list tree) '(f))
+                                          :style style :history history))
+                    (focused (first history)))
+               (is (null (set-exclusive-or
+                          (chrome-but tiled '(:shadow) focused)
+                          (remove 'f (chrome-but floating '(:shadow) focused)
+                                  :key (lambda (item)
+                                         (chrome-key-window (chrome-item-key item))))
+                          :test #'equalp))
+                   "~S under titles ~A" form (style-title-bars style))))))
+
+(test a-floating-container-casts-one-shadow-the-shadow-of-a-plain-float
+  (let ((style (barred-style :float-shadow '((3 6) #x00000014))))
+    (flet ((shadows (item)
+             (let ((plan (float-plan (list (list item)) :style style :tiles '(share-h ()))))
+               (loop for shadow in (chrome-of-kind :shadow
+                                                   (desired-chrome plan (reported-sizes plan)
+                                                                   #'title-of nil nil))
+                     for (nil window dx dy) = (chrome-item-origin shadow)
+                     for rect = (placement-rect (plan-placement plan window))
+                     collect (list (+ dx (rect-x rect)) (+ dy (rect-y rect))
+                                   (chrome-item-width shadow) (chrome-item-height shadow))))))
+      (is (equal (shadows 'f) (shadows '(share-h () a (share-v () b c))))))))
+
+(test floats-stack-whole-the-one-focused-last-on-top
+  (let* ((style (barred-style :title-bars t))
+         (mint (counting-minter))
+         (rear (stamped '(share-h () a b) mint))
+         (front (stamped '(tabbed () c d) mint)))
+    (loop for (history . order) in '(((c a) (f) (a b) (c d))
+                                     ((b c) (f) (c d) (a b))
+                                     ((f d b) (a b) (c d) (f)))
+          for plan = (float-plan (list (list rear) '(f) (list front))
+                                 :style style :history history)
+          for raised = (loop for (nil what)
+                               in (stack-operations
+                                   plan (desired-chrome plan (reported-sizes plan) #'title-of
+                                                        (first history) nil)
+                                   (first history))
+                             collect (if (consp what)
+                                         (orrery.model::chrome-key-subject what)
+                                         what))
+          do (flet ((places (windows)
+                      (loop for subject in raised
+                            for place from 0
+                            when (or (member subject windows)
+                                     (loop for tree in (list rear front)
+                                             thereis (and (equal windows (item-windows tree))
+                                                          (find-container tree subject))))
+                              collect place)))
+               (loop for (lower higher) on (mapcar #'places order)
+                     while higher
+                     do (is (< (reduce #'max lower) (reduce #'min higher))
+                            "~S: ~S" history raised))))))
+
+(test every-shown-window-of-a-floating-container-is-raised
+  (let* ((plan (float-plan (list (list (stamped '(share-h () a (tabbed () b c))))) :history '(c a)))
+         (raised (loop for (kind window) in (stack-operations plan '() 'c)
+                       when (eq :top kind) collect window)))
+    (is (equal '(a c) (sort raised #'string<)))))
+
+(test a-maximised-window-of-a-float-hides-the-rest-of-it
+  (let* ((tree (stamped '(share-h () (tabbed () a b) c)))
+         (plan (show-in-output
+                (show-floating (evaluated-plan '(share-h () x) :area *wide-area* :history '(c a))
+                               (list (child (tree-set-marks tree 'c (constantly '(:maximized :on)))
+                                            1 '() nil (apply #'rect *float-box*)))
+                               '(c a)))))
+    (is (eq :maximized (plan-zoom-of plan 'c)))
+    (is (placement-visible-p (plan-placement plan 'x)))
+    (is (not (placement-visible-p (plan-placement plan 'a))))
+    (is (equal '(x) (loop for entry in (remove-if-not #'container-entry-visible-p
+                                                      (plan-containers plan))
+                          append (item-windows (container-entry-container entry)))))))
+
+(test focusing-sideways-crosses-from-one-float-to-another-and-grouping-does-not
+  (let* ((*style* (bare-float-style))
+         (wm (wm-with-output
+              (make-test-wm :tree '(share-h () x) :focus '(c b)
+                            :floating '(((share-h () a b d) (0 0 1/2 1)) (c (1/2 0 1/2 1))))
+              :out 800 600)))
+    (run-command wm #'focus-right)
+    (is (eq 'd (primary-focus wm)))
+    (run-command wm #'group-right)
+    (is (equal '(((share-h () a b d)) (c)) (floats-form wm)))
+    (run-command wm #'group-left)
+    (is (equal '(((share-h () a ((share-h () b d) 2))) (c)) (floats-form wm)))
+    (run-command wm #'focus-right)
+    (is (eq 'c (primary-focus wm)))))

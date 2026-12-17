@@ -334,20 +334,19 @@ plan does not show, or one PREDICATE refuses, is skipped."
 (defun active-occurrence (plan)
   "The child whose zoom PLAN shows, or nil when PLAN has no window: the child of
 the first window of PLAN's history with an entry in it, whichever layer holds
-it; else the tree's active leaf; else the child of the topmost float that is not
-minimised, the last such window entry, since floats follow the tiles. Reads no
+it; else the tree's active leaf; else the child of the topmost window a float shows,
+the last such window entry, since floats follow the tiles. Reads no
 container entry but through ACTIVE-LEAF, so it answers for a plan of an empty
 tree. It reads PLAN-TREE: a hand-built plan with no tree has no tiled
 occurrence."
   (let* ((floats (plan-floating plan))
          (window (recent-entry-window plan)))
-    (or (and window
-             (or (tree-child (plan-tree plan) window)
-                 (floating-entry floats window)))
-        (active-leaf (plan-tree plan) plan)
-        (loop with open = (remove-if #'minimised-p floats)
-              for (window) in (reverse (plan-windows plan))
-                thereis (floating-entry open window)))))
+    (flet ((occurrence (window) (occurrence-child (plan-tree plan) floats window)))
+      (or (and window (occurrence window))
+          (active-leaf (plan-tree plan) plan)
+          (loop for (window . placed) in (reverse (plan-windows plan))
+                when (and (placement-visible-p placed) (holding-entry floats window))
+                  return (occurrence window))))))
 
 ;;; Leaf step
 
@@ -639,11 +638,24 @@ CARVED-CONTENT without area, and that is all there is."
         ((eq style child-style) tile)
         (t (box-outset box child-style))))
 
+(defparameter *floating-container-gap* nil
+  "PROTOTYPE (SL-038): the inner gap between the windows of a floating container, or NIL
+for the style's. The look decides which stays.")
+
+(defun floating-container-style (style)
+  "STYLE as it applies inside a floating container (*FLOATING-CONTAINER-GAP*)."
+  (if *floating-container-gap*
+      (style-with style :inner-gap *floating-container-gap*)
+      style))
+
 (defun item-style (plan item)
   "The style ITEM, a window or a container, has its tile inset by in PLAN: the
-NESTED-STYLE when the container around it is nested."
-  (let ((style (plan-style plan)))
-    (if (nthcdr 2 (lineage (plan-tree plan) item))
+NESTED-STYLE when the container around it is nested, in the tiles or in its float."
+  (let* ((tree (holding-tree (plan-tree plan) (plan-floating plan) item))
+         (style (if (or (eq tree (plan-tree plan)) (not (container-p tree)))
+                    (plan-style plan)
+                    (floating-container-style (plan-style plan)))))
+    (if (nthcdr 2 (lineage tree item))
         (nested-style style)
         style)))
 
@@ -1167,39 +1179,45 @@ where the float's bar lies while it is minimised."
   (box-outset (top-of-box (inset-tile tile style) (style-bar-height style)) style))
 
 (defun show-floating (plan floating stacking)
-  "PLAN with one window entry per entry of FLOATING, a floating list,
+  "PLAN with the entries of each float of FLOATING, a floating list,
 appended after the tiles, bottom to top in the FLOATING-ORDER of STACKING,
-windows most recent first, and both recorded. Each float is placed by
+windows most recent first, and both recorded. A window gives one window entry, and a
+container what ITEM-ENTRIES gives for it, its active children by PLAN's history. Each float is placed by
 FLOATING-TILE in PLAN's area with PLAN's style, always visible. Under the
 style's :title-bars each wears a title above that tile's box, published after
 PLAN's bars: the title moves no float, so it can lie off the screen. A minimised
-float is a folded strip where its title would be, at the top of its box without
+float, a container whole, is a folded strip where its title would be, at the top of its box without
 titles (SHADED-TILE); its box is recorded as it was. Signals unsendable-float when
 a float's tile, title included, cannot be sent. An empty FLOATING changes no
 entry."
-  (let ((style (plan-style plan))
+  (let ((suppressed (suppressed-windows (plan-tree plan) floating))
         (windows '())
+        (containers '())
         (bars '()))
     (loop for child in (floating-order floating (history-positions stacking))
-          for window = (child-item child)
+          for item = (child-item child)
+          for style = (if (container-p item)
+                          (floating-container-style (plan-style plan))
+                          (plan-style plan))
           for bare = (floating-tile (child-box child) (plan-area plan) style)
-          for title = (ordinary-title-request window (placement bare) t nil style)
+          for title = (ordinary-title-request item (placement bare) t nil style)
           for shaded-p = (minimised-p child)
           for open = (tile-under-title bare title style)
           for tile = (if shaded-p (shaded-tile open style) open)
           do (unless (sendable-rect-p tile)
-               (error 'unsendable-float :window window))
-             (multiple-value-bind (entries containers titles)
-                 (item-entries window tile t '() style
+               (error 'unsendable-float :window (first (item-windows item))))
+             (multiple-value-bind (window-entries container-entries item-bars)
+                 (item-entries item tile t (plan-history plan) style
                                :request (if shaded-p (folded-request) title)
                                :minimised-p shaded-p
-                               :suppressed (and shaded-p (list window)))
-               (declare (ignore containers))
-               (push entries windows)
-               (push titles bars)))
+                               :suppressed suppressed)
+               (push window-entries windows)
+               (push container-entries containers)
+               (push item-bars bars)))
     (flet ((after (entries added)
              (append entries (apply #'append (reverse added)))))
       (plan-with plan :windows (after (plan-windows plan) windows)
+                 :containers (after (plan-containers plan) containers)
                  :bars (after (plan-bars plan) bars)
                  :floating floating
                  :stacking stacking))))
@@ -1374,8 +1392,8 @@ the bar, flush with it and inset on its other sides."
 (defun zoom-hides-p (zoom subject-layer layer)
   "True for every entry of LAYER under a :fullscreen ZOOM, and for LAYER EQUAL
 to SUBJECT-LAYER, the layer of the zoom's own window, under a :maximized one.
-The zoom's subject is placed by the caller before this is asked. Container
-entries are of the :tiled layer, and a bar is of its subject's."
+The zoom's subject is placed by the caller before this is asked. A container entry is
+of its container's layer, and a bar is of its subject's."
   (or (eq zoom :fullscreen) (eq layer subject-layer)))
 
 (defun subject-tile (plan)
@@ -1394,9 +1412,9 @@ subject."
 hidden, a maximised WINDOW's title bar published, and (WINDOW . ZOOM) recorded in
 PLAN-ZOOMS after the zooms already there. OUTPUT-RECT is the whole output.
 
-A zoom hides by layer. A maximised tile hides the other tiles, every container
-entry and the tiles' bars; every float keeps its title and the placement the rule
-plan gave it. A maximised float hides the other floats and their titles, and
+A zoom hides by layer. A maximised tile hides the other tiles, their container
+entries and bars; every float keeps its bars and the placement the rule
+plan gave it. A maximised window of a float hides the rest of the floats, and
 keeps every tile entry, container entry and bar of the tiles. Either shows one
 title for the window, carved from the padded maximised tile, when a title
 represented it before (MAXIMISED-TITLE). A fullscreen window, of either layer,
@@ -1404,7 +1422,6 @@ hides every other entry, every container entry and every bar."
   (let* ((style (plan-style plan))
          (layer (plan-layer plan window))
          (maximised (eq zoom :maximized))
-         (tiles-hidden (zoom-hides-p zoom layer :tiled))
          (padded (and maximised (padded-area (plan-area plan) style)))
          (title (and maximised (maximised-title plan window)))
          (bar (and title (maximised-title-bar window title padded style))))
@@ -1421,9 +1438,12 @@ hides every other entry, every container entry and every bar."
                                                      (plan-layer plan entry-window))
                                                     (hidden-placement placed))
                                                    (t placed))))
-               :containers (if tiles-hidden
-                               (mapcar #'hidden-entry (plan-containers plan))
-                               (plan-containers plan))
+               :containers (loop for entry in (plan-containers plan)
+                                 for container = (container-entry-container entry)
+                                 collect (if (zoom-hides-p zoom layer
+                                                           (plan-layer plan container))
+                                             (hidden-entry entry)
+                                             entry))
                :bars (append (and bar (list bar))
                              (remove-if (lambda (bar)
                                           (zoom-hides-p

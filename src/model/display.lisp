@@ -67,9 +67,8 @@ removed: no window entry and no bar."
     (plan-without plan (append covered empty))))
 
 (defun layer-plan (plan layer)
-  "PLAN restricted to LAYER: :TILED keeps the tiled entries, every container and
-the bars of both; :FLOATING keeps the floating entries, their titles and no
-container. Each keeps only the zooms whose window is of LAYER, so a tier shows a
+  "PLAN restricted to LAYER: the window and container entries of that layer, and the
+bars of both. Each keeps only the zooms whose window is of LAYER, so a tier shows a
 zoom only when it holds the zoom's subject. Every other slot is kept."
   (check-type layer (member :tiled :floating))
   (flet ((of-layer (entries subject)
@@ -78,7 +77,7 @@ zoom only when it holds the zoom's subject. Every other slot is kept."
                           entries)))
     (plan-with plan
                :windows (of-layer (plan-windows plan) #'car)
-               :containers (when (eq :tiled layer) (plan-containers plan))
+               :containers (of-layer (plan-containers plan) #'container-entry-container)
                :bars (of-layer (plan-bars plan) #'bar-subject)
                :zooms (of-layer (plan-zooms plan) #'car))))
 

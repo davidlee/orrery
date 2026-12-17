@@ -275,7 +275,7 @@ unmapped takes no press by name."
 (defun press-region-holds-p (region)
   "Whether REGION still holds in its cell: the window it names is its subject and
 the cell holds it, tiled or floating, or is inside its subject, a container still
-in the cell's tree; and no container around its subject is minimised. A window gone,
+in the cell's tree or in a float; and no container around its subject is minimised. A window gone,
 moved out of its subject or moved out of the cell leaves the region stale, and so
 does a bar folded away with the container it is in."
   (let ((window (press-region-window region))
@@ -284,7 +284,7 @@ does a bar folded away with the container it is in."
     (and (if (eq subject window)
              (cell-holds-window-p cell window)
              (and (inside-p window subject)
-                  (inside-p subject (cell-tree cell))))
+                  (lineage (cell-holding-tree cell subject) subject)))
          (not (folded-away-p (cell-tree cell) (cell-floating cell) subject)))))
 
 ;; A press on a float's title takes hold of the float; the drag session is in
