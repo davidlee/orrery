@@ -163,7 +163,10 @@ the drag."
                                ;; drag holds a fresh plan of the state it leaves,
                                ;; which ARRANGE stores later in this sequence.
                                :plan (fresh-plan wm cell)
-                               :edges edges))
+                               :edges edges
+                               ;; Only a press on a float's bar names what it
+                               ;; pressed, and may yet be a click.
+                               :past-threshold-p (null pressed)))
               (when (tile-drag-p (seat-drag seat))
                 (setf (wm-tile-drag-since-render-p wm) t))
               (river-seat-v1-op-start-pointer (seat-proxy seat))
@@ -177,25 +180,30 @@ resize writes RESIZE-TREE through the drag's cell unless that tree equals the on
 the drag last wrote, and records the tree stored; a move rewrites its float's
 box, and a :grow its box's edges, from the box the grab found, so that each is a
 function of the total motion; then the drag's point moves, for every kind. A step
-that changes nothing leaves the tree EQ, so a resize drag stays live."
+that changes nothing leaves the tree EQ, so a resize drag stays live. Below its
+threshold a drag writes nothing; past it, no press before it counts for a double-click
+\(CLICKS-DRAGGED)."
   (flet ((write-box (function)
            (write-float-box *wm* (drag-cell drag) (drag-window drag)
                             (plan-box (drag-plan drag) (drag-window drag))
                             function)))
-    (ecase (drag-kind drag)
-      (:resize
-       (let ((tree (resize-tree drag dx dy)))
-         (unless (tree-equal-p tree (drag-last-tree drag))
-           (setf drag (drag-wrote drag
-                                  (edit-tree (drag-cell drag) (constantly tree)))))))
-      (:move
-       (write-box (lambda (box area style) (moved-box box area style dx dy))))
-      (:grow
-       (write-box (lambda (box area style)
-                    (resized-float-box (drag-window drag) box area style
-                                       (drag-edges drag) dx dy))))
-      (:swap nil)))
-  (setf (seat-drag seat) (drag-moved drag dx dy)))
+    (setf drag (drag-moved drag dx dy))
+    (when (drag-past-threshold-p drag)
+      (setf (seat-clicks seat) (clicks-dragged (seat-clicks seat)))
+      (ecase (drag-kind drag)
+        (:resize
+         (let ((tree (resize-tree drag dx dy)))
+           (unless (tree-equal-p tree (drag-last-tree drag))
+             (setf drag (drag-wrote drag
+                                    (edit-tree (drag-cell drag) (constantly tree)))))))
+        (:move
+         (write-box (lambda (box area style) (moved-box box area style dx dy))))
+        (:grow
+         (write-box (lambda (box area style)
+                      (resized-float-box (drag-window drag) box area style
+                                         (drag-edges drag) dx dy))))
+        (:swap nil))))
+  (setf (seat-drag seat) drag))
 
 (defun drag-step (seat dx dy)
   "Step SEAT's drag by DX DY, river's total motion since the grab: a live drag
@@ -218,9 +226,20 @@ replace an op_end river is still to apply."
   (setf (seat-drag seat) :ending)
   (river-seat-v1-op-end (seat-proxy seat)))
 
-(defun drag-finish (seat)
-  "Finish SEAT's drag on river's op_release: a running :swap drag first drops, then
-any running drag ends, so river is sent op_end and the slot becomes :ending;
+(defun click-of-drag-p (seat drag)
+  "True when the release of DRAG, SEAT's, is a click: it never passed its threshold, it
+is live, as the release may come with what ends it in one drain, and no press on
+another bar, a touch's, came after its own."
+  (let ((press (clicks-press (seat-clicks seat))))
+    (and (not (drag-past-threshold-p drag))
+         (drag-live-in-p *wm* drag)
+         press
+         (eq (drag-window drag) (press-subject press)))))
+
+(defun drag-finish (seat &optional instant)
+  "Finish SEAT's drag on river's op_release, which arrived at INSTANT: a running drag
+that is still a click (CLICK-OF-DRAG-P) acts as one first (FINISH-CLICK), but not
+without an INSTANT, and a running :swap drag drops; then any running drag ends, so river is sent op_end and the slot becomes :ending;
 nothing otherwise. A resize has written its last step already, so ending needs
 no liveness check (C-150); a swap drops only when the display is as the last
 render drew it (DISPLAY-AS-RENDERED-P, so a summon or a hide in the same drain
@@ -232,6 +251,8 @@ Both are read less their closed windows (OPEN-PLAN, POINTER-TIERS). An abandoned
 drop ends the drag all the same. Focus stays where it was."
   (let ((drag (seat-drag seat)))
     (when (drag-p drag)
+      (when (and instant (click-of-drag-p seat drag))
+        (finish-click *wm* seat instant))
       (when (and (eq :swap (drag-kind drag))
                  (display-as-rendered-p *wm*)
                  (drag-live-in-p *wm* drag)

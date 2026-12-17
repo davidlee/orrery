@@ -757,3 +757,24 @@ the other is at rest."
           (is (equal '(c) (suppressed-names (presented-cell wm))))
           (setf now 2000)
           (next-frame wm))))))
+
+(test a-shaded-float-is-held-while-the-strip-slides
+  "It is dragged, or clicked, by its bar, and the strip slides on."
+  ;; The padding leaves 960 by 580, of which FLOAT-STATE reckons in 1000 by 600.
+  (loop for (step . expected) in `(((100 20) :shaded ,(* 100 1000/960) ,(* 20 600/580))
+                                   ((3 4) :open 0 0))
+        do (with-chromed-strip (wm now operations
+                                :floating '((f (1/4 1/4 1/2 1/2) (:minimised :on))))
+             (let ((seat (primary-seat wm)))
+               (is-drawn-at 960 wm (frame-after wm (focusing wm 'd)))
+               (setf now 1050)
+               (is-drawn-at 480 wm (frame-after wm (bar-press wm (called wm 'f) 1050)))
+               (is (drag-p (seat-drag seat)) "the press took no hold")
+               (setf now 1060)
+               (is-drawn-at 384 wm (frame-after wm (lambda ()
+                                                     (apply #'drag-step seat step))))
+               (setf now 1080)
+               (is-drawn-at 192 wm (frame-after wm (lambda () (drag-finish seat 1080))))
+               (let ((state (float-state wm)))
+                 (is (equal (cons (if (eq :open (first expected)) 'f 'd) expected) state)
+                     "~S: ~S" step state))))))

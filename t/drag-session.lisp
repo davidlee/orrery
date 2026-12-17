@@ -1618,3 +1618,264 @@ over its windows names."
                  (multiple-value-list
                   (keyboard-focus (first (wm-seats wm)) wm)))
           "the keyboard did not reach the pin in the pinned cell"))))
+;;; Gestures on a float's bar (SL-036 PHASE-10). It acts on the release, as its press
+;;; may begin a drag. The bar is *MIDDLE-FLOAT*'s title, and a has the focus at first.
+
+(defparameter *shaded-float* '((f (1/4 1/4 1/2 1/2) (:minimised :on)))
+  "*MIDDLE-FLOAT*, minimised: its title alone shows, (250 130 500 20).")
+
+(defun float-state (wm)
+  "(FOCUS SHADE DX DY): the window with the keyboard, whether f is :open or :shaded, and
+how far in pixels it has moved from where *MIDDLE-FLOAT* has it."
+  (let* ((cell (presented-cell wm))
+         (f (called wm 'f))
+         (box (floating-box cell f)))
+    (list (focused-name wm)
+          (if (member f (cell-suppressed-windows cell)) :shaded :open)
+          (* 1000 (- (rect-x box) 1/4))
+          (* 600 (- (rect-y box) 1/4)))))
+
+(defun gesture-message (wm event)
+  "EVENT as a mailbox message: (:press NAME INSTANT) on that window's bar, (:move DX DY),
+the total since the press, (:release INSTANT), or a function, itself."
+  (let ((seat (first (wm-seats wm))))
+    (if (functionp event)
+        event
+        (destructuring-bind (kind one &optional two) event
+          (ecase kind
+            (:press (bar-press wm (called wm one) two))
+            (:move (lambda () (drag-step seat one two)))
+            (:release (lambda () (drag-finish seat one))))))))
+
+(defun after-events (wm &rest sequences)
+  "FLOAT-STATE of WM after SEQUENCES, the events of one manage sequence each, with a
+render after each."
+  (dolist (events sequences (float-state wm))
+    (apply #'manage-after-posting wm
+           (loop for event in events collect (gesture-message wm event)))
+    (let ((*wm* wm)) (rendered wm))))
+
+(defun gesture-state (floating &rest sequences)
+  "AFTER-EVENTS of SEQUENCES in a fresh WM whose float is FLOATING."
+  (with-titled-drag-session
+    (apply #'after-events (grab-ready-wm :floating floating) sequences)))
+
+(test a-floats-bar-acts-on-its-release
+  (loop for (case floating expected . sequences)
+          in `(("an open one, pressed" ,*middle-float* (f :open 0 0)
+                ((:press f 1000)))
+               ("an open one, clicked" ,*middle-float* (f :open 0 0)
+                ((:press f 1000)) ((:release 1050)))
+               ("a second press, held" ,*middle-float* (f :open 0 0)
+                ((:press f 1000)) ((:release 1050)) ((:press f 1220)))
+               ("a second press, released late" ,*middle-float* (a :shaded 0 0)
+                ((:press f 1000)) ((:release 1050)) ((:press f 1220)) ((:release 2000)))
+               ("a second press too late" ,*middle-float* (f :open 0 0)
+                ((:press f 1000)) ((:release 1050)) ((:press f 1221)) ((:release 1230)))
+               ("a second press in the sequence of the first release" ,*middle-float*
+                (a :shaded 0 0)
+                ((:press f 1000)) ((:release 1050) (:press f 1100)))
+               ("a shaded one, held" ,*shaded-float* (a :shaded 0 0)
+                ((:press f 1000)))
+               ("a shaded one, clicked" ,*shaded-float* (f :open 0 0)
+                ((:press f 1000)) ((:release 1050)))
+               ("a shaded one, clicked twice" ,*shaded-float* (f :open 0 0)
+                ((:press f 1000)) ((:release 1050)) ((:press f 1100)) ((:release 1150)))
+               ("another bar, an interval from a late release" ,*shaded-float*
+                (f :open 0 0)
+                ((:press f 1000)) ((:release 2000)) ((:press a 2220)))
+               ("another bar, after that interval" ,*shaded-float* (a :open 0 0)
+                ((:press f 1000)) ((:release 2000)) ((:press a 2221))))
+        do (is (equal expected (apply #'gesture-state floating sequences)) "~A" case)))
+
+(test a-press-takes-hold-of-a-floats-bar-below-the-threshold
+  (loop for (floating focused) in `((,*middle-float* f) (,*shaded-float* a))
+        do (with-titled-drag-session
+             (let* ((wm (grab-ready-wm :floating floating))
+                    (seat (first (wm-seats wm)))
+                    (sent (press-bar wm (called wm 'f) 1000)))
+               (is (equal '((:op-start-pointer :seat)) (calls-named :op-start-pointer sent)))
+               (is (eq focused (focused-name wm)))
+               (is (eq :move (drag-kind (seat-drag seat))))
+               (is-false (drag-past-threshold-p (seat-drag seat)))
+               (after-events wm '((:move 9 0)))
+               (is-true (drag-past-threshold-p (seat-drag seat)))
+               (after-events wm '((:move 0 0)))
+               (is-true (drag-past-threshold-p (seat-drag seat)) "it did not stay true")))))
+
+(test a-float-held-by-its-bar-moves-once-the-motion-passes-the-threshold
+  (loop for (expected . motions) in '(((0 0) (8 0)) ((0 0) (5 -6)) ((9 0) (9 0))
+                                      ((100 50) (100 50)) ((3 4) (9 0) (3 4))
+                                      ((0 0) (-9 0) (0 0)))
+        do (is (equal (list* 'f :open expected)
+                      (apply #'gesture-state *middle-float* '((:press f 1000))
+                             (loop for motion in motions collect `((:move ,@motion)))))
+               "~S" motions)))
+
+(test a-tremor-within-the-threshold-leaves-a-click-a-click
+  (is (equal '(f :open 0 0)
+             (gesture-state *shaded-float* '((:press f 1000)) '((:move 8 0))
+                            '((:release 1050)))))
+  (is (equal '(a :shaded 0 0)
+             (gesture-state *middle-float* '((:press f 1000)) '((:release 1050))
+                            '((:press f 1100)) '((:move 0 -8)) '((:release 1150))))))
+
+(test a-drag-that-returns-to-its-start-is-not-a-click
+  (is (equal '(a :shaded 0 0)
+             (gesture-state *shaded-float* '((:press f 1000)) '((:move 9 0))
+                            '((:move 0 0) (:release 1050)))))
+  (is (equal '(f :open 0 0)
+             (gesture-state *middle-float* '((:press f 1000)) '((:release 1050))
+                            '((:press f 1100)) '((:move 9 0)) '((:move 0 0))
+                            '((:release 1150))))
+      "nor the second of two")
+  (is (equal '(f :open 0 0)
+             (gesture-state *middle-float* '((:press f 1000)) '((:move 9 0))
+                            '((:move 0 0)) '((:release 1050)) '((:press f 1100))
+                            '((:release 1150))))
+      "nor the first of two"))
+
+(test a-shaded-float-is-dragged-shaded
+  (is (equal '(a :shaded 100 50)
+             (gesture-state *shaded-float* '((:press f 1000)) '((:move 100 50))
+                            '((:release 1500)))))
+  (is (equal '(f :open 100 50)
+             (gesture-state *shaded-float* '((:press f 1000)) '((:move 100 50))
+                            '((:release 1500)) '((:press f 1600)) '((:release 1650))))
+      "it opens at the new place"))
+
+(test a-drag-with-a-modifier-moves-from-the-first-pixel-and-is-no-click
+  (dolist (case `((,*middle-float* f :open) (,*shaded-float* a :shaded)))
+    (destructuring-bind (floating . state) case
+      (with-titled-drag-session
+        (let* ((wm (grab-ready-wm :floating floating))
+               (grab (pressing (first (wm-seats wm)) *on-the-floats-title*)))
+          (is (equal (append state '(1 0)) (after-events wm (list grab) '((:move 1 0)))))
+          (is (equal (append state '(0 0))
+                     (after-events wm '((:move 0 0)) '((:release 1050))))))))))
+
+(test a-drag-with-a-modifier-comes-between-two-clicks
+  (with-titled-drag-session
+    (let ((wm (grab-ready-wm :floating *middle-float*)))
+      (after-events wm '((:press a 1000)))
+      (after-events wm (list (pressing (first (wm-seats wm)) *on-the-floats-title*))
+                    '((:move 1 0)) '((:release 1050)))
+      (is (equal '(a :open 1 0) (after-events wm '((:press a 1100))))))))
+
+;;; What loses a hold
+
+(defun locking (wm)
+  "What river's lock event has the mailbox run."
+  (first (session-event-work wm #'rwm:river-window-manager-v1-session-locked)))
+
+(defun state-around-release (floating losing before between)
+  "FLOAT-STATE just before and just after the release of a press on f's bar, read in the
+drain that runs it. FLOATING is the float, and LOSING makes, of the WM, a message that
+loses the hold. BEFORE are the sequences before the last press; BETWEEN is true when
+LOSING has a sequence of its own, and false when it shares the release's."
+  (with-titled-drag-session
+    (let* ((wm (grab-ready-wm :floating floating :second-context t))
+           (states '())
+           (read (lambda () (push (float-state-of-first wm) states)))
+           (loss (funcall losing wm)))
+      (apply #'after-events wm (append before '(((:press f 1100)))))
+      (is (drag-p (seat-drag (first (wm-seats wm)))) "fixture: the press took no hold")
+      (apply #'manage-after-posting wm
+             (append (if between (progn (manage-after-posting wm loss) '()) (list loss))
+                     (list read (gesture-message wm '(:release 1150)) read)))
+      (is (= 2 (length states)) "fixture: the drain stopped")
+      (nreverse states))))
+
+(defun float-state-of-first (wm)
+  "The shade f has in each cell of WM, and the window with the keyboard."
+  (list (marks-in-cells wm (called wm 'f) :minimised) (focused-name wm)))
+
+(defun closing (wm) (closing-item (called wm 'f)))
+
+(defun switching-away (wm)
+  (lambda () (switch-to-context wm (second (context-sequence wm)))))
+
+(defun check-lost-holds (between losses)
+  "Check for each of LOSSES, functions of the WM, that the release does nothing: a click
+would have restored a shaded f, and minimised an open one pressed for the second time."
+  (dolist (losing losses)
+    (loop for (floating . before)
+            in `((,*shaded-float*)
+                 (,*middle-float* ((:press f 1000)) ((:release 1050))))
+          do (destructuring-bind (one other)
+                 (state-around-release floating losing before between)
+               (is (equal one other) "~S: ~S, then ~S" losing one other)))))
+
+(test a-release-after-a-close-in-the-same-drain-does-nothing
+  (check-lost-holds nil (list #'closing)))
+
+(test a-lock-or-a-switch-that-ends-a-hold-restores-and-minimises-nothing
+  (dolist (between '(nil t))
+    (check-lost-holds between (list #'locking #'switching-away))))
+
+(defun toggling-shade (wm)
+  "A message that opens f when it is shaded and minimises it when it is open."
+  (lambda ()
+    (let ((cell (presented-cell wm))
+          (f (called wm 'f)))
+      (if (member f (cell-suppressed-windows cell))
+          (restore-item cell f)
+          (minimise-item wm cell f)))))
+
+(test a-release-after-the-shade-changed-by-other-means-does-nothing
+  (dolist (between '(nil t))
+    (check-lost-holds between (list #'toggling-shade))))
+
+(test a-hold-whose-shade-changed-is-no-drag-either
+  (with-titled-drag-session
+    (let ((wm (grab-ready-wm :floating *shaded-float*)))
+      (is (equal '(a :open 0 0)
+                 (after-events wm '((:press f 1000)) (list (toggling-shade wm))
+                               '((:move 100 0))))))))
+
+(test a-drag-goes-on-when-only-the-mark-changes
+  (loop for (floating shade) in `((,*shaded-float* :open) (,*middle-float* :shaded))
+        do (with-titled-drag-session
+             (let ((wm (grab-ready-wm :floating floating)))
+               (is (equal (list 'a shade 100 0)
+                          (after-events wm '((:press f 1000)) '((:move 50 0))
+                                        (list (toggling-shade wm)) '((:move 100 0)))))
+               (is (drag-p (seat-drag (first (wm-seats wm)))))
+               (is (equal (list 'a shade 100 0) (after-events wm '((:release 1050)))))))))
+
+(test a-press-restores-a-shaded-float-where-no-drag-can-start
+  (with-titled-drag-session
+    (let ((wm (grab-ready-wm :floating *shaded-float*)))
+      (mark-in-cell (presented-cell wm) (called wm 'a) :maximized :on)
+      (after-events wm '())
+      (is (equal '(f :open 0 0) (after-events wm '((:press f 1000)))))
+      (is (null (seat-drag (first (wm-seats wm)))))))
+  (is (equal '(a :shaded 0 0)
+             (gesture-state '((f (1/4 1/4 1/2 1/2) (:maximized :on)))
+                            '((:press f 1000)) '((:press f 1100))))
+      "a maximised float's second press"))
+
+(test a-release-of-one-bar-after-a-press-on-another-does-nothing
+  ;; A touch can press a tile's title while the mouse holds the float.
+  (is (equal '(b :shaded 0 0)
+             (gesture-state *shaded-float* '((:press f 1000)) '((:press b 1100))
+                            '((:release 1150)))))
+  (is (equal '(a :shaded 0 0)
+             (gesture-state *shaded-float* '((:press f 1000)) '((:press b 1100))
+                            '((:press b 1200)) '((:release 1250))))
+      "nor after two, which minimise b"))
+
+(test a-release-has-the-time-at-which-river-reported-it
+  (with-titled-drag-session
+    (with-clock (motion-instant now 1000)
+      (let* ((proxy (make-instance 'rwm:river-seat-v1))
+             (wm (grab-ready-wm :floating *shaded-float*
+                                :seats (list (make-seat proxy)))))
+        (after-events wm '((:press f 1000)))
+        (setf now 2000)
+        (let ((release (posted-message-of
+                        wm (lambda () (rwm:river-seat-v1-op-release proxy)))))
+          (setf now 9000)
+          (is (equal '(f :open 0 0) (after-events wm (list release))))
+          (is (equal '(f :open 0 0) (after-events wm '((:press a 2220)))))
+          (is (equal '(a :open 0 0) (after-events wm '((:press a 2221))))))))))

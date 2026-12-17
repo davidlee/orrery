@@ -214,9 +214,11 @@
       (post (wm-mailbox *wm*) (lambda () (drag-step seat dx dy))))))
 
 (defmethod river-seat-v1-op-release ((proxy river-seat-v1))
-  (let ((seat (seat-of proxy)))
+  ;; The clock is read here, as for the press on a bar that the release ends.
+  (let ((seat (seat-of proxy))
+        (instant (motion-instant)))
     (when seat
-      (post (wm-mailbox *wm*) (lambda () (drag-finish seat))))))
+      (post (wm-mailbox *wm*) (lambda () (drag-finish seat instant))))))
 
 ;;; wl_buffer: river no longer reads a chrome buffer.
 

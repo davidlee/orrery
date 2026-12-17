@@ -2656,3 +2656,33 @@ further apart, acted on at one time, are none."
                      (is (equal expected (cons (first (keyboards wm))
                                                (suppressed-names (presented-cell wm))))
                          "the second at ~D" second))))))))
+
+(test a-press-on-a-shaded-bar-leaves-a-pending-switch-alone
+  "Until its release, which restores the float and ends the switch."
+  (with-bars (wm '(((:base :f :b :a))) :tree '(share-h () :a :b) :floats '(:f))
+    (minimise-in wm :base :f)
+    (manage-after-posting wm)
+    (let ((seat (primary-seat wm)))
+      (enter-mode seat '*test-release-keymap*
+                  (start-switch (switch-occurrences seat wm)))
+      (manage-after-posting wm)
+      (let ((*wm* wm)) (rendered wm))
+      (press-bar wm (called wm :f) 1000)
+      (is (drag-p (seat-drag seat)) "fixture: the press took no hold")
+      (is (seat-switch seat) "the press ended the switch")
+      (is (equal '(:b) (keyboards wm)) "the switch previews ~S" (keyboards wm))
+      (manage-after-posting wm (lambda () (drag-finish seat 1050)))
+      (is (null (seat-switch seat)))
+      (is (equal '(:f) (keyboards wm))))))
+
+(test a-click-restores-a-shaded-pin-in-its-own-cell
+  (with-bars (wm '(((:base :a))) :tree '(share-h () :a) :floats '(:p) :pins '(:p))
+    (minimise-in wm :base :p)
+    (minimise-in wm :pins :p)
+    (manage-after-posting wm)
+    (let ((*wm* wm)) (rendered wm))
+    (press-bar wm (called wm :p) 1000)
+    (manage-after-posting wm (lambda () (drag-finish (primary-seat wm) 1050)))
+    (is (equal '(:p) (keyboards wm)))
+    (is (equal '(() (:p)) (list (suppressed-names (pinned-cell wm))
+                                (suppressed-names (presented-cell wm)))))))
