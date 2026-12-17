@@ -279,6 +279,35 @@ AFTER, the open windows on either side of some bars in FORM, by as many pixels."
       (check-boundary-follows `(,plain () a ((:minimised b) 2) c) 'a 'c 'a 90)
       (check-boundary-follows `(,plain () a ((:minimised b) 2) c) 'a 'c 'c -90))))
 
+(defparameter *master-stack-resize-moves*
+  '(((master-stack () m a (:minimised b) c) a c a 60 :vertical)
+    ((master-stack () m a (:minimised b) c) a c c -60 :vertical)
+    ((master-stack (:left-max 1) m (:minimised b) a c)
+     a c a 60 :vertical)
+    ((master-stack (:left-max 2) m a c d (:minimised b))
+     a c a 60 :vertical)
+    ((master-stack () (:minimised b) m a c) a c a 60 :vertical)
+    ((master-stack () m a (:minimised b)) m a m 60 :horizontal)
+    ((master-stack (:left-max 1) m (:minimised b) a c)
+     m a m 60 :horizontal)
+    ((master-stack (:left-max 1) m a c) m c m 60 :horizontal)
+    ((master-stack (:left-max 1) m a c) a m a -60 :horizontal)
+    ((master-stack () (:minimised b) m a) m a m 60 :horizontal))
+  "Each row: (FORM BEFORE AFTER GRABBED PIXELS AXIS) for check-boundary-follows.")
+
+(test a-resize-in-a-side-column-follows-the-pointer
+  (let ((plan (evaluated-plan '(master-stack () m a (:minimised b) c)
+                              :area (rect 0 0 1000 620)
+                              :style (test-style :bar-height 20))))
+    (is (equal '((0 0 500 620) (500 0 500 300) (500 320 500 300))
+               (list (tile-form plan 'm) (tile-form plan 'a)
+                     (tile-form plan 'c)))
+        "fixture: the side column's bar is 20 high"))
+  (loop for (form before after grabbed pixels axis)
+          in *master-stack-resize-moves*
+        do (check-boundary-follows form before after grabbed pixels
+                                   :axis axis)))
+
 ;;; A step is a function of the start tree and the total delta
 
 (defun row-drag ()

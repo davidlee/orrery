@@ -35,14 +35,27 @@ window, :all when only LEFT does (the master on the right)."
                    (t (list :left-max :all)))))
     `(master-stack (,@params ,@cap) ,master ,@left ,@right)))
 
+(defun column-items (reader container)
+  "The columns READER, MASTER-COLUMNS or MASTER-STACK-COLUMNS, reads of the
+master-stack CONTAINER, as (LEFT MASTER RIGHT): the items of its left column, its
+master item or nil, and the items of its right column."
+  (multiple-value-bind (left master right)
+      (funcall reader (container-children container) (rule-params container))
+    (list (mapcar #'child-item left) (and master (child-item master))
+          (mapcar #'child-item right))))
+
 (defun columns-of (form)
-  "The columns the master-stack literal FORM shows, as (LEFT MASTER RIGHT): the
-items of its left column, its master item, and the items of its right column."
-  (let ((container (tree-of form)))
-    (multiple-value-bind (left master right)
-        (master-columns (container-children container) (rule-params container))
-      (list (mapcar #'child-item left) (and master (child-item master))
-            (mapcar #'child-item right)))))
+  "The columns the master-stack literal FORM deals its children to, as
+COLUMN-ITEMS answers them; they are the ones it shows while nothing is minimised."
+  (column-items #'master-columns (tree-of form)))
+
+(defun shown-columns (container)
+  "The columns the master-stack CONTAINER lays out, as COLUMN-ITEMS answers them."
+  (column-items #'master-stack-columns container))
+
+(defun shown-master (container)
+  "The item of the master of the master-stack CONTAINER, nil with nothing open."
+  (second (shown-columns container)))
 
 ;;; Rules written as data in the tests, and a reserve, that ask for bars
 ;;; (SL-024). A bar request rides a placement, so a rule may ask for one for any

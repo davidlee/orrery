@@ -84,49 +84,77 @@ stack."
 :bottom."
   (if (eq side :top) (cons child column) (append column (list child))))
 
-(defun hop-answer (master left right child side into-left params)
+(defun hop-answer (master index left right child side into-left params)
   "The step answer (:replace CHILDREN ENTRY) of a hop: CHILD, a window of one
 side column, moves to the same end of the other (the left one when INTO-LEFT),
 and the rule's params entry PARAMS takes :left-max as the visible left count
-plus one when CHILD joins the left column, minus one when it leaves."
+plus one when CHILD joins the left column, minus one when it leaves. INDEX is
+the place of MASTER among the children (WITH-MASTER)."
   (multiple-value-bind (new-left new-right)
       (if into-left
           (values (at-end left child side) (remove child right))
           (values (remove child left) (at-end right child side)))
     (list :replace
-          (cons master (append new-left new-right))
+          (with-master master (append new-left new-right) index)
           (params-with params :left-max (+ (length left) (if into-left 1 -1))))))
 
-(defun column-step (left right params master child side)
-  "The step of CHILD, a window of a side column: towards the master it swaps
-with it, outwards it answers nil, along its column it steps to the neighbour
-there, and at the column's end it hops into the other column when that one
-holds a window and its own holds at least two; nil otherwise."
+(defun bar-pass-answer (container child answer)
+  "The step answer (:replace CHILDREN ENTRY) of CHILD, a window of a
+side column CONTAINER, a master-stack, shows, that passes a bar there by ANSWER,
+a position in that column. The master and the columns shown stay: where the
+new order would deal an open window to the side that shows none, :left-max
+becomes 0 or :all, so that all stay in the one column."
+  (let ((params (rule-params container))
+        (children (container-children container)))
+    (multiple-value-bind (left master right) (master-stack-columns children params)
+      (flet ((moved (column)
+               (if (member child column) (move-child column child answer) column)))
+        (let* ((left (moved left))
+               (children (with-master master (append left (moved right))
+                                      (position master children))))
+          (list :replace children
+                (if (equal left (master-stack-columns children params))
+                    params
+                    (params-with params :left-max (if left :all 0)))))))))
+
+(defun column-step (container left right master child side)
+  "The step of CHILD, a window of the side column LEFT or RIGHT that CONTAINER, a
+master-stack, shows: towards the master it swaps with it, outwards it answers
+nil, along its column it steps to the neighbour there, and at the column's end it
+hops into the other column when that one is shown and its own keeps an open
+window; nil otherwise."
   (let* ((in-left (member child left))
          (column (if in-left left right))
          (other (if in-left right left))
-         (facing (if in-left :right :left)))
+         (facing (if in-left :right :left))
+         (step (step-toward column child (axis-step :vertical side))))
     (cond ((eq side facing) (swap-with master))
           ((eq side (opposite-side facing)) nil)
-          ((step-toward column child (axis-step :vertical side)))
-          ((and other (rest column))
-           (hop-answer master left right child side (not in-left) params)))))
+          ((and step (minimised-p (second step)))
+           (bar-pass-answer container child step))
+          (step)
+          ((and other (notevery #'minimised-p (remove child column)))
+           (hop-answer master (position master (container-children container))
+                       left right child side (not in-left)
+                       (rule-params container))))))
 
 (defun master-stack-step (container child side &rest inputs &key &allow-other-keys)
-  "The step handler of master-stack over the columns MASTER-COLUMNS reads: the
-master swaps towards a side column that holds a window with that column's
-ENTRY-PREDECESSOR under INPUTS; a column window swaps towards the master with
-it, steps :top and :bottom within its own column, and hops at its column's end
-into the other column as (:replace CHILDREN ENTRY), CHILDREN the parent's
-children reordered and ENTRY its rule's params with a new :left-max. Nil
-otherwise, on a lone child's every side, and for an empty container."
-  (let ((children (container-children container))
-        (params (rule-params container)))
-    (multiple-value-bind (left master right) (master-columns children params)
-      (when master
-        (cond ((eq child master) (master-step left right side inputs))
-              ((or (member child left) (member child right))
-               (column-step left right params master child side)))))))
+  "The step handler of master-stack over the columns MASTER-STACK-COLUMNS reads:
+the master swaps towards a side column with that column's ENTRY-PREDECESSOR under
+INPUTS, and passes the bars it shares the one column with; a column window swaps
+towards the master with it, steps :top and :bottom within its own column, and
+hops at its column's end into the other column as (:replace CHILDREN ENTRY),
+CHILDREN the parent's children reordered and ENTRY its rule's params with a new
+:left-max. Nil otherwise, on a lone child's every side, and with no child open."
+  (let ((children (container-children container)))
+    (multiple-value-bind (left master right)
+        (master-stack-columns children (rule-params container))
+      (cond ((null master) nil)
+            ((not (eq child master))
+             (and (or (member child left) (member child right))
+                  (column-step container left right master child side)))
+            ((or left right) (master-step left right side inputs))
+            (t (step-toward children master (axis-step :vertical side)))))))
 
 (defun accordion-step (container child side &rest inputs &key &allow-other-keys)
   "The step handler of accordion: CHILD changes places with the neighbour
@@ -144,30 +172,46 @@ an end and across the axis, leaving the climb and the root wrap to answer."
                (rule-params container)))))
 
 (defun column-top (container side)
-  "The container position that puts a newcomer at the top of CONTAINER's
-column on SIDE (:left or :right) of the master, or nil when that column will
-not exist once it is in: with A the left count after the insertion, :left
-exists when A >= 1, after the master, and :right when A is below the new stack
-size, after the child at index A."
-  (let* ((children (container-children container))
+  "The container position that puts a newcomer at the top of CONTAINER's column
+on SIDE (:left or :right) of the master, below the bars that stand before the
+master, or nil when that column will not exist once it is in, or no child is
+open. It is after the master, or the newcomer would be the first open child. With
+M bars before the master and A the left count after the insertion, :left exists
+when A is above M, after the master, and :right when A is below the new stack
+size, after the child at index A or M, whichever is later."
+  (let* ((params (rule-params container))
+         (children (container-children container))
+         (master (nth-value 1 (master-columns children params)))
          (stack-size (length children))
-         (left (left-count (getf (rule-params container) :left-max 0) stack-size)))
-    (when children
-      (ecase side
-        (:left (and (plusp left) (list :after (first children))))
-        (:right (and (< left stack-size) (list :after (nth left children))))))))
+         (left (left-count (getf params :left-max 0) stack-size)))
+    (when master
+      (let ((index (position master children)))
+        (ecase side
+          (:left (and (> left index) (list :after master)))
+          (:right (and (< left stack-size)
+                       (list :after (nth (max left index) children)))))))))
 
-(defun master-stack-beside (container child side &rest inputs &key &allow-other-keys)
+(defun minimised-without-p (child leaving)
+  "True when CHILD, a container's, is a bar once LEAVING, a child somewhere in
+it, is gone: its one other child is minimised, and takes its place."
+  (let ((left (normalise-child
+               (reitem child (remove-item (child-item child)
+                                          (child-item leaving))))))
+    (and left (minimised-p left))))
+
+(defun master-stack-beside (container child side &key leaving &allow-other-keys)
   "The beside handler of master-stack: :left and :right of the master, at
 COLUMN-TOP of that side, else before the master; :top and :bottom of a column
-window, before and after it; nil on the other sides and in an empty container."
-  (declare (ignore inputs))
-  (let ((master (first (container-children container))))
-    (cond ((null master) nil)
-          ((eq child master)
-           (and (member side '(:left :right))
-                (or (column-top container side) (list :before master))))
-          (t (toward (axis-step :vertical side) child)))))
+window, before and after it; nil on the other sides and in an empty container.
+LEAVING is the child on its way out of the master, if any: where that leaves a
+bar there (MINIMISED-WITHOUT-P), it goes just after it, and is the master."
+  (let ((master (nth-value 1 (master-columns (container-children container)
+                                             (rule-params container)))))
+    (cond ((null child) nil)
+          ((not (eq child master)) (toward (axis-step :vertical side) child))
+          ((not (member side '(:left :right))) nil)
+          ((and leaving (minimised-without-p master leaving)) (list :after master))
+          (t (or (column-top container side) (list :before master))))))
 
 (defun master-stack-entry (container side &rest inputs &key &allow-other-keys)
   "The entry handler of master-stack: a window travelling :right arrives on the
@@ -182,17 +226,20 @@ side, else :first, so it becomes the master; :last travelling :top or :bottom;
           (t :last))))
 
 (defun master-stack-mirror (container)
-  "CONTAINER, a master-stack, mirrored: the master keeps its place, the whole
-left column and the whole right one exchange places, and everywhere each
-column keeps its order and every child its weight and width. :left-max becomes the old
-right count, :all when only the right column held windows and 0 when only the
-left. CONTAINER itself for a lone master or no children."
-  (let ((params (rule-params container)))
-    (multiple-value-bind (left master right)
-        (master-columns (container-children container) params)
-      (if (or left right)
+  "CONTAINER, a master-stack, mirrored: the master stays the master, the whole
+left column and the whole right one, as dealt, exchange places, and everywhere
+each column keeps its order and every child its weight and width. Bars that stood
+before the master can end up after it. :left-max becomes the old right count,
+:all when only the right column held children and 0 when only the left.
+CONTAINER itself for a lone master, with no child open, and for no children."
+  (let ((params (rule-params container))
+        (children (container-children container)))
+    (multiple-value-bind (left master right) (master-columns children params)
+      (if (and master (or left right))
           (container-with-rule-params
-           (replace-children container (cons master (append right left)))
+           (replace-children container
+                             (with-master master (append right left)
+                                          (position master children)))
            (params-with params :left-max
                         (cond ((null left) :all)
                               ((null right) 0)
@@ -253,9 +300,10 @@ sibling, which TAKE-STEP takes."
   "The root of LINEAGE, (P . above), with CHILD, a member of P, taken out of P
 and its item placed at weight 1 with no width beside the subtree holding it in
 the nearest ancestor whose beside handler has a place towards SIDE. Nil when
-none has."
+none has. The handlers are told that CHILD is :leaving, as what it leaves behind
+can decide the place."
   (multiple-value-bind (answer tail)
-      (apply #'climb-answer lineage :beside side inputs)
+      (apply #'climb-answer lineage :beside side :leaving child inputs)
     (when answer
       (destructuring-bind (holder ancestor &rest above) tail
         (let* ((holder-child (find-child (container-children ancestor) holder))

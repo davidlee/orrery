@@ -115,27 +115,50 @@ it has no stack."
     (with-left-count container (min n (max 0 (+ visible delta))))))
 
 (defun master-columns (children params)
-  "The columns of a master-stack with CHILDREN and its PARAMS entry, as
-\(values left master right): two lists of children, in order, around the master
-child. All three nil when CHILDREN is empty."
-  (let* ((stack (rest children))
+  "The columns CHILDREN of a master-stack are dealt to under its PARAMS entry, as
+\(values left master right): the first open child, nil when none is, and around it
+two lists of the others, in order. What :left-max means is read from these; what
+is shown, from MASTER-STACK-COLUMNS."
+  (let* ((master (find-if-not #'minimised-p children))
+         (stack (remove master children))
          (count (left-count (getf params :left-max 0) (length stack))))
-    (values (subseq stack 0 count) (first children) (nthcdr count stack))))
+    (values (subseq stack 0 count) master (nthcdr count stack))))
+
+(defun master-stack-columns (children params)
+  "The columns a master-stack with CHILDREN and its PARAMS entry shows, as
+MASTER-COLUMNS answers those it deals: a side column is laid out only while it
+holds an open child, and the other then holds every child but the master, in
+order. With neither, both lists are nil: all of CHILDREN share one column."
+  (multiple-value-bind (left master right) (master-columns children params)
+    (flet ((open-p (column) (notevery #'minimised-p column)))
+      (cond ((and (open-p left) (open-p right)) (values left master right))
+            ((open-p left) (values (append left right) master '()))
+            ((open-p right) (values '() master (append left right)))
+            (t (values '() master '()))))))
+
+(defun with-master (master others index)
+  "OTHERS with MASTER inserted at INDEX, or before their first open child when
+that comes sooner, so that MASTER is still the first open child."
+  (insert-nth others master
+              (min index (or (position-if-not #'minimised-p others) index))))
 
 (defun master-stack-refit (container from)
   "CONTAINER, a master-stack of the windows of the master-stack FROM with some
 children gathered into one or spread out of one, keeping the windows in the
-columns FROM has them in. A child gathered from both columns goes left; what is
+columns FROM deals them to. A child gathered from both columns goes left; what is
 spread out of FROM's master goes left when FROM has a left column, so that it
 stays beside the new master."
   (multiple-value-bind (left master)
       (master-columns (container-children from) (rule-params from))
     (let ((lefts (mapcan (lambda (child) (item-windows (child-item child)))
-                         (if left (cons master left) '()))))
-      (with-left-count container
-        (count-if (lambda (child)
-                    (intersection (item-windows (child-item child)) lefts))
-                  (rest (container-children container)))))))
+                         (if (and left master) (cons master left) left))))
+      (multiple-value-bind (left master right)
+          (master-columns (container-children container) (rule-params container))
+        (declare (ignore master))
+        (with-left-count container
+          (count-if (lambda (child)
+                      (intersection (item-windows (child-item child)) lefts))
+                    (append left right)))))))
 
 (defun outer-item (container items edge)
   "Whose EDGE is that of ITEMS, items of CONTAINER side by side in screen order:
@@ -151,7 +174,7 @@ items, when RUN lies in several columns: one in the column RUN reaches furthest
 to at :left or :right, and CONTAINER itself at :top and :bottom. Nil when RUN
 lies in one column."
   (multiple-value-bind (left master right)
-      (master-columns (container-children container) (rule-params container))
+      (master-stack-columns (container-children container) (rule-params container))
     (let ((items (loop for column in (list left (list master) right)
                        for item = (find-if (lambda (item) (member item run))
                                            (mapcar #'child-item column))
@@ -160,34 +183,28 @@ lies in one column."
         (outer-item container items edge)))))
 
 (defun master-stack (children params rect active)
-  "Place CHILDREN in the columns MASTER-COLUMNS reads. The columns that hold a
-window share the width, from one split in screen order: the master at :ratio
-and each side column (1 − :ratio) / 2, so only :all puts the master on the
-right, and a lone master fills RECT. A side column shares its height among its
-windows by weight, minimised or not; the master's own weight is ignored. One
-placement per child, the master first, then the side columns in child order."
+  "Place CHILDREN in the columns MASTER-STACK-COLUMNS reads. Those laid out share
+the width, from one split in screen order: the master at :ratio and each side
+column (1 - :ratio) / 2, so only :all puts the master on the right. A side column
+shares its height as share-v does, a minimised child taking a bar's row; with no
+side column all of CHILDREN share RECT so, and a lone master fills it. The
+master's own weight is ignored. One placement per child, in child order."
   (declare (ignore active))
-  (multiple-value-bind (left master right) (master-columns children params)
-    (when master
-      (let* ((ratio (master-ratio params))
-             (sides (count-if #'identity (list left right)))
-             (side (if (zerop sides) 0 (/ (- 1 ratio) sides)))
-             (weights (list (if left side 0)
-                            (if (zerop sides) 1 ratio)
-                            (if right side 0)))
-             (rects (loop for (x . width) in (split-weighted (rect-x rect)
-                                                            (rect-width rect)
-                                                            weights)
-                          collect (rect x (rect-y rect) width
-                                        (rect-height rect)))))
-        (destructuring-bind (left-rect master-rect right-rect) rects
-          (flet ((column (children rect)
-                   (placed-along :vertical rect children
-                                 (weighted-extents children
-                                                   (rect-height rect)))))
-            (append (list (placement master-rect))
-                    (column left left-rect)
-                    (column right right-rect))))))))
+  (multiple-value-bind (left master right) (master-stack-columns children params)
+    (if (or left right)
+        (let* ((ratio (master-ratio params))
+               (side (/ (- 1 ratio) (count-if #'identity (list left right))))
+               (placed (loop for column in (list left (list master) right)
+                             for (x . width)
+                               in (split-weighted (rect-x rect) (rect-width rect)
+                                                  (list (if left side 0) ratio
+                                                        (if right side 0)))
+                             nconc (mapcar #'cons column
+                                           (share :vertical column params
+                                                  (rect x (rect-y rect) width
+                                                        (rect-height rect)))))))
+          (loop for child in children collect (cdr (assoc child placed))))
+        (share :vertical children params rect))))
 
 ;;; run-h
 
@@ -465,7 +482,9 @@ layout, so it passes."
       (make-rule-traits :axis :vertical :transparent-p t :collapses t
                         :style-params 'bar-params)
       (rule-traits 'master-stack)
-      (make-rule-traits :transparent-p t :move-edge 'master-stack-move-edge
+      (make-rule-traits :transparent-p t :collapses t
+                        :style-params 'bar-params
+                        :move-edge 'master-stack-move-edge
                         :step 'master-stack-step :beside 'master-stack-beside
                         :entry 'master-stack-entry :mirror 'master-stack-mirror
                         :refit 'master-stack-refit

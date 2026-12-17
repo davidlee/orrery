@@ -1813,7 +1813,7 @@ answers there were, and how many of them were hops."
   ;; every cap, those above the stack size included, and every size
   (dolist (cap '(nil 0 1 2 3 4 5 6 :all))
     (loop for size from 0 to 8
-          for children = (alexandria:iota size)
+          for children = (mapcar #'child (alexandria:iota size))
           do (multiple-value-bind (left master right)
                  (master-columns children (and cap (list :left-max cap)))
                (is (equal (rest children) (append left right))
@@ -3869,3 +3869,189 @@ its RUN-EXTENT does."
                     (plan-literal (evaluated-plan restored :history history
                                                   :style style)))
             "~S: restoring ~S changed the plan" literal target)))))
+
+;;; SL-036 master-stack with bars: placements, resize, steps
+
+(defun gen-master-stack-with-bars ()
+  "A generator of master-stack literals of 1 to 7 windows, some minimised,
+sometimes with one or two minimised windows of their own before them."
+  (let ((forms (gen-tree-literal :rules '(master-stack) :max-depth 0
+                                 :max-children 7 :allow-empty nil)))
+    (lambda ()
+      (destructuring-bind (rule params &rest children)
+          (mark-some-children-minimised (funcall forms))
+        (let ((bars (if (chance-p 3) 0 (random-between 1 2))))
+          (list* rule params
+                 (append (loop for i below bars
+                               collect (list :minimised (- (1+ i))))
+                         children)))))))
+
+(defun bar-before-master-p (tree)
+  "True when a minimised child stands before an open one in TREE, a master-stack."
+  (let ((children (container-children tree)))
+    (and (minimised-p (first children)) (notevery #'minimised-p children))))
+
+(defun master-stack-defect (children params rect placements)
+  "What is wrong with PLACEMENTS, those master-stack called with PARAMS gives
+CHILDREN in RECT, or nil. Read by where each child is: the children at one x are
+a column that share-v could have placed (PLACEMENTS-DEFECT); while any child is
+open the columns fill RECT's width, each holds an open one, and the first open
+child has one to itself when there are several."
+  (let* ((placed (mapcar #'cons children placements))
+         (left-of (lambda (pair) (rect-x (placement-rect (cdr pair)))))
+         (master (find-if-not #'minimised-p children))
+         (end (rect-x rect))
+         (columns (loop for x in (sort (remove-duplicates (mapcar left-of placed)) #'<)
+                        collect (remove x placed :key left-of :test-not #'=))))
+    (or (loop for column in columns
+              for column-children = (mapcar #'car column)
+              for (x nil width) = (rect-form (placement-rect (cdr (first column))))
+              for defect = (placements-defect
+                            'share-v column-children params
+                            (rect x (rect-y rect) width (rect-height rect))
+                            (mapcar #'cdr column))
+              do (cond (defect (return defect))
+                       ((/= x end) (return (list :column-at x :not end)))
+                       ((and master (every #'minimised-p column-children))
+                        (return (list :no-open-child-at x)))
+                       ((and (rest columns) (rest column)
+                             (member master column-children))
+                        (return (list :master-shares-the-column-at x))))
+                 (incf end width))
+        (when (and master (/= end (+ (rect-x rect) (rect-width rect))))
+          (list :columns-end-at end)))))
+
+(test a-master-stacks-placements-are-in-child-order-and-cover-the-rect
+  (with-fixed-random-state
+    (let ((bars-before 0) (two-sides 0) (closed 0)
+          (rect (rect 10 20 400 300)))
+      (for-all ((form (gen-master-stack-with-bars))
+                (bar-height (lambda () (random-between 0 40)))
+                (bar-room (lambda () (random-between 0 20))))
+        (let* ((tree (tree-of form))
+               (children (container-children tree))
+               (params (list* :bar-height bar-height :bar-room bar-room
+                              (rule-params tree)))
+               (defect (master-stack-defect
+                        children params rect
+                        (master-stack children params rect nil))))
+          (is (null defect) "~S under ~S: ~S" form params defect)
+          (cond ((every #'minimised-p children) (incf closed))
+                ((bar-before-master-p tree) (incf bars-before)))
+          (destructuring-bind (left master right) (shown-columns tree)
+            (declare (ignore master))
+            (when (and left right) (incf two-sides)))))
+      (is (plusp bars-before) "no trial had a bar before the master")
+      (is (plusp two-sides) "no trial had two side columns")
+      (is (plusp closed) "no trial had nothing open"))))
+
+(test a-resize-keeps-the-order-of-the-children
+  (with-fixed-random-state
+    (let ((hard 0))
+      (for-all ((form (gen-master-stack-with-bars)))
+        (let ((tree (tree-of form))
+              (defects '()))
+          (dolist (window (open-windows tree))
+            (dolist (edge *sides*)
+              (dolist (delta '(1/10 -1/10))
+                (let ((moved (tree-move-edge tree window edge delta)))
+                  (when (and (bar-before-master-p tree) (not (eq moved tree)))
+                    (incf hard))
+                  (unless (and (equal (tree-windows tree) (tree-windows moved))
+                               (equal (shown-columns tree) (shown-columns moved)))
+                    (push (list window edge delta (tree-form moved)) defects))))))
+          (is (null defects) "~S: reordered, or in other columns: ~S" form defects)))
+      (is (plusp hard) "no resize changed a tree with a bar before the master"))))
+
+(test with-nothing-open-no-edit-changes-a-master-stack
+  (with-fixed-random-state
+    (let ((stacked 0))
+      (for-all ((form (gen-master-stack-with-bars))
+                (history (gen-history))
+                (policy (lambda ()
+                          (alexandria:random-elt '(:after-recent :last)))))
+        (let* ((tree (tree-of form))
+               (closed (reduce (lambda (tree child)
+                                 (tree-set-marks tree (child-item child)
+                                                 (constantly '(:minimised :on))))
+                               (container-children tree) :initial-value tree))
+               (children (container-children closed)))
+          (when (rest children) (incf stacked))
+          (dolist (child children)
+            (let ((window (child-item child)))
+              (dolist (side *sides*)
+                (is (eq closed (tree-move closed window side :history history
+                                          :entry-policy policy))
+                    "~S: moving ~S ~S changed the tree" form window side))
+              (dolist (edge *sides*)
+                (dolist (delta '(1/10 -1/10))
+                  (is (eq closed (tree-move-edge closed window edge delta))
+                      "~S: edge ~S ~S ~S changed the tree"
+                      form window edge delta)))))
+          (is (eq closed (rule-mirrored closed))
+              "~S: mirror changed the tree" form)))
+      (is (plusp stacked) "no trial had more than one minimised child"))))
+
+(defun column-step-defects (tree)
+  "Three values: the (WINDOW SIDE MOVED) of every step of an open side-column
+window of TREE, a master-stack, towards a neighbour in its column that did not
+just exchange the two there; how many of the steps passed a bar; and how many
+there were."
+  (destructuring-bind (left master right) (shown-columns tree)
+    (loop with defects = '() and passed = 0 and steps = 0
+          for window in (remove master (open-windows tree))
+          for column = (if (member window left) left right)
+          do (loop for (side direction) in '((:top :previous) (:bottom :next))
+                   for other = (neighbour column window direction)
+                   when other
+                     do (flet ((stepped (shown)
+                                 (if (eq shown column)
+                                     (swap-members column window other)
+                                     shown)))
+                          (let ((moved (tree-move tree window side)))
+                            (incf steps)
+                            (when (minimised-p (tree-child tree other)) (incf passed))
+                            (unless (equal (list (stepped left) master (stepped right))
+                                           (shown-columns moved))
+                              (push (list window side (tree-form moved)) defects)))))
+          finally (return (values defects passed steps)))))
+
+(test a-step-in-a-column-keeps-the-columns-and-the-master
+  (with-fixed-random-state
+    (let ((passed 0) (bar-before 0))
+      (for-all ((form (gen-master-stack-with-bars)))
+        (let ((tree (tree-of form)))
+          (multiple-value-bind (defects bars steps) (column-step-defects tree)
+            (is (null defects) "~S: ~S" form defects)
+            (incf passed bars)
+            (when (bar-before-master-p tree) (incf bar-before steps)))))
+      (is (plusp passed) "no step passed a bar")
+      (is (plusp bar-before) "no step had a bar before the master"))))
+
+(test an-open-window-never-enters-a-minimised-container
+  (with-fixed-random-state
+    (let ((minimised-containers 0) (changed 0))
+      (for-all ((form (gen-tree-literal :max-depth 2 :allow-empty nil))
+                (side (lambda () (alexandria:random-elt *sides*)))
+                (policy (lambda () (alexandria:random-elt '(:after-recent :last)))))
+        (let* ((tree (tree-of (mark-some-children-minimised form)))
+               (windows (tree-windows tree))
+               (open (open-windows tree))
+               (history (subseq (alexandria:shuffle (copy-list windows))
+                                0 (random-between 0 (length windows))))
+               (window (and open (alexandria:random-elt open)))
+               (moved (if window
+                          (tree-move tree window side
+                                     :history history :entry-policy policy)
+                          tree)))
+          (when (some (lambda (child)
+                        (and (container-p (child-item child)) (minimised-p child)))
+                      (tree-children tree))
+            (incf minimised-containers))
+          (unless (eq moved tree) (incf changed))
+          (is (and (or (null window) (member window (open-windows moved)))
+                   (same-windows-p (tree-windows moved) windows))
+              "~S: ~S ~S by ~S with ~S gave ~S" (tree-form tree) window side policy
+              history (tree-form moved))))
+      (is (plusp minimised-containers) "no tree held a minimised container")
+      (is (plusp changed) "no move changed the tree"))))

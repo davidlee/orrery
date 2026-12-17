@@ -96,9 +96,12 @@ columns, moved by DELTA: weight traded within that column alone, among the
 windows stacked above and below CHILD. Nil when CHILD is in no side column, or
 has no neighbour along that edge in its own column."
   (multiple-value-bind (left master right)
-      (master-columns (container-children container) (rule-params container))
+      (master-stack-columns (container-children container) (rule-params container))
     (flet ((rebuild (left right)
-             (replace-children container (cons master (append left right))))
+             (replace-children
+              container
+              (with-master master (append left right)
+                           (position master (container-children container)))))
            (trade (column)
              (and (member child column)
                   (trade-edge (container-rule container) column child
@@ -115,9 +118,9 @@ that faces a column holding a window moves the divider there, and both
 dividers when two columns hold windows; a column window's :top and :bottom
 trade with the window above or below it in its own column. Nil for an empty
 container, a lone master, an edge towards an empty column, and a column
-window's outer edge."
+window's outer edge; CONTAINER itself for a minimised CHILD."
   (multiple-value-bind (left master right)
-      (master-columns (container-children container) (rule-params container))
+      (master-stack-columns (container-children container) (rule-params container))
     (let ((sides (count-if #'identity (list left right))))
       (flet ((column-edge (facing)
                ;; a column window: its edge facing the master moves the
@@ -125,7 +128,8 @@ window's outer edge."
                (if (eq edge facing)
                    (move-divider container (- sides) delta)
                    (move-stack-edge container child edge delta))))
-        (cond ((eq child master)
+        (cond ((minimised-p child) container)
+              ((eq child master)
                (and (case edge (:left left) (:right right))
                     (move-divider container sides delta)))
               ((member child left) (column-edge :right))
@@ -177,7 +181,7 @@ width, lies across the rule's axis, or is another handler's than these."
       (master-stack-move-edge
        (and (axis-step :vertical edge)
             (multiple-value-bind (left master right)
-                (master-columns children (rule-params container))
+                (master-stack-columns children (rule-params container))
               (declare (ignore master))
               (find child (list left right) :test #'member)))))))
 

@@ -23,6 +23,10 @@ nil: at an end, unless WRAP goes round; when ITEM is not in LIST."
   "LIST with the elements A and B exchanged."
   (mapcar (lambda (x) (cond ((eq x a) b) ((eq x b) a) (t x))) list))
 
+(defun insert-nth (list item index)
+  "LIST with ITEM inserted, to stand at INDEX."
+  (append (subseq list 0 index) (cons item (nthcdr index list))))
+
 (defun same-members-p (a b)
   "True when lists A and B hold the same objects in the same order."
   (and (= (length a) (length b)) (every #'eq a b)))

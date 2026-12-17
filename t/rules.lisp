@@ -1805,16 +1805,15 @@ ORIENTATION NIL when the placement asks for no bar."
     (is-true (placement-suppressed-p (hidden-placement placed)))
     (is-false (placement-suppressed-p (placement *tile*)))))
 
-(test the-collapses-trait-is-declared-by-every-built-in-but-master-stack
-  (dolist (rule '(share-h share-v run-h accordion tabbed overlay))
+(test the-collapses-trait-is-declared-by-every-built-in
+  (dolist (rule '(share-h share-v master-stack run-h accordion tabbed overlay))
     (is-true (rule-collapses-p rule) "~S does not declare :collapses" rule))
-  (is-false (rule-collapses-p 'master-stack) "master-stack declares :collapses")
   (is-false (rule-collapses-p (make-symbol "UNTRAITED")))
   (with-rules ((ruled :collapses t))
     (is-true (rule-collapses-p ruled) "a made rule with :collapses"))
   (loop for (rule params) in '((share-h bar-params) (share-v bar-params)
                                (run-h bar-params) (accordion accordion-params)
-                               (master-stack nil) (tabbed nil) (overlay nil))
+                               (master-stack bar-params) (tabbed nil) (overlay nil))
         do (is (eq params (rule-style-params rule))
                "~S style params" rule)))
 
@@ -2103,3 +2102,200 @@ rule R with :collapses; EDGE is :BEFORE or :AFTER R's edge along its axis.")
   (is (equal '(share-v () ((share-h () a (:minimised b)) 6/5) (c 4/5))
              (move-edge-form '(share-v () (share-h () a (:minimised b)) c)
                              'b :bottom 1/10))))
+
+;;; master-stack with bars
+
+(defparameter *master-stack-column-cases*
+  '((1 (a b c d)
+     ((b) a (c d)) ((b) a (c d)))
+    (1 (a (:minimised b) c d)
+     ((b) a (c d)) (() a (b c d)))
+    (1 (a b (:minimised c) (:minimised d))
+     ((b) a (c d)) ((b c d) a ()))
+    (1 (a (:minimised b) (:minimised c) (:minimised d))
+     ((b) a (c d)) (() a ()))
+    (1 ((:minimised a) b c d)
+     ((a) b (c d)) (() b (a c d)))
+    (2 (a (:minimised b) c d)
+     ((b c) a (d)) ((b c) a (d)))
+    (:all (a (:minimised b) c)
+     ((b c) a ()) ((b c) a ()))
+    (1 ((:minimised a) (:minimised b) (:minimised c))
+     ((a) nil (b c)) (() nil ())))
+  "Each row: (LEFT-MAX CHILDREN DEALT LAID), children in tree-literal form;
+DEALT is MASTER-COLUMNS and LAID is MASTER-STACK-COLUMNS, both as items.")
+
+(test master-stack-columns-are-those-laid-out
+  (loop for (cap forms dealt laid) in *master-stack-column-cases*
+        for container = (tree-of `(master-stack (:left-max ,cap) ,@forms))
+        do (is (equal dealt (column-items #'master-columns container))
+               "dealt ~S ~S" cap forms)
+           (is (equal laid (shown-columns container)) "shown ~S ~S" cap forms)))
+
+(defparameter *master-stack-bar-layouts*
+  '((1 (a b c d)
+     (((40 20 60 60) nil nil) ((10 20 30 60) nil nil)
+      ((100 20 30 30) nil nil) ((100 50 30 30) nil nil)))
+    (1 (a (:minimised b) c d)
+     (((10 20 60 60) nil nil)
+      ((70 20 60 12) :strip :horizontal)
+      ((70 32 60 24) nil nil) ((70 56 60 24) nil nil)))
+    (1 (a (:minimised b) (:minimised c) (:minimised d))
+     (((10 20 120 24) nil nil)
+      ((10 44 120 12) :strip :horizontal)
+      ((10 56 120 12) :strip :horizontal)
+      ((10 68 120 12) :strip :horizontal)))
+    (1 (a b (:minimised c) (:minimised d))
+     (((70 20 60 60) nil nil) ((10 20 60 36) nil nil)
+      ((10 56 60 12) :strip :horizontal)
+      ((10 68 60 12) :strip :horizontal)))
+    (2 (a (:minimised b) c d)
+     (((40 20 60 60) nil nil)
+      ((10 20 30 12) :strip :horizontal)
+      ((10 32 30 48) nil nil) ((100 20 30 60) nil nil)))
+    (1 ((:minimised a) (:minimised b) (:minimised c) (:minimised d))
+     (((10 20 120 12) :strip :horizontal)
+      ((10 32 120 12) :strip :horizontal)
+      ((10 44 120 12) :strip :horizontal)
+      ((10 56 120 12) :strip :horizontal))))
+  "Each row: (LEFT-MAX CHILDREN EXPECTED), placements with requests in child
+order in *tile*, params :bar-height 10 :bar-room 2 and no :ratio.")
+
+(test a-side-column-with-no-open-window-gives-up-its-width
+  (loop for (cap children expected) in *master-stack-bar-layouts*
+        do (is (equal expected
+                      (placements-with-requests
+                       'master-stack children
+                       :params `(:left-max ,cap :bar-height 10 :bar-room 2)
+                       :active 99))
+               "~S ~S" cap children)))
+
+(defparameter *master-stack-first-open*
+  '((1 ((:minimised a) b c d)
+     (((70 20 60 12) :strip :horizontal)
+      ((10 20 60 60) nil nil)
+      ((70 32 60 24) nil nil) ((70 56 60 24) nil nil)))
+    (0 ((:minimised a) (:minimised b) c d)
+     (((70 20 60 12) :strip :horizontal)
+      ((70 32 60 12) :strip :horizontal)
+      ((10 20 60 60) nil nil) ((70 44 60 36) nil nil))))
+  "Each row: (LEFT-MAX CHILDREN EXPECTED) with the first open child as master,
+params :bar-height 10 :bar-room 2 in *tile*.")
+
+(test the-first-open-child-is-the-master
+  (loop for (cap children expected) in *master-stack-first-open*
+        do (is (equal expected
+                      (placements-with-requests
+                       'master-stack children
+                       :params `(:left-max ,cap :bar-height 10 :bar-room 2)
+                       :active 99))
+               "~S ~S" cap children))
+  (let ((plan (evaluated-plan
+               '(master-stack (:left-max 1) a (:minimised b) c)
+               :style (test-style :bar-height 10))))
+    (is (equal '(70 30 60 50) (window-form plan 'c))
+        "the bar height comes from the style")))
+
+(defparameter *with-master-cases*
+  '((a ((:minimised b) c d) 0 (a b c d))
+    (a ((:minimised b) c d) 1 (b a c d))
+    (a ((:minimised b) c d) 2 (b a c d))
+    (a ((:minimised b) (:minimised c)) 2 (b c a))
+    (a ((:minimised b) (:minimised c)) 1 (b a c))
+    (a (c d) 1 (a c d))
+    (a () 0 (a)))
+  "Each row: (MASTER OTHERS INDEX EXPECTED-ITEMS) for WITH-MASTER.")
+
+(test with-master-puts-the-master-back-and-keeps-it-the-first-open-child
+  (loop for (master others index items) in *with-master-cases*
+        do (let ((result (with-master (child-of master)
+                                     (mapcar #'child-of others)
+                                     index)))
+             (is (equal items (mapcar #'child-item result))
+                 "~S ~S ~D" master others index))))
+
+(defparameter *master-stack-resize-forms*
+  '(((master-stack () (:minimised b) a c d)
+     c :bottom 1/10
+     (master-stack () (:minimised b) a (c 6/5) (d 4/5)))
+    ((master-stack () (:minimised b) a c d)
+     d :top 1/10
+     (master-stack () (:minimised b) a (c 4/5) (d 6/5)))
+    ((master-stack () (:minimised b) a c d)
+     a :right 1/10
+     (master-stack (:ratio 3/5) (:minimised b) a c d))
+    ((master-stack () (:minimised b) a c d)
+     c :left 1/10
+     (master-stack (:ratio 2/5) (:minimised b) a c d))
+    ((master-stack () a (b 1) (:minimised c) d)
+     b :bottom 1/10
+     (master-stack () a (b 6/5) (:minimised c) (d 4/5))))
+  "Each row: (FORM WINDOW EDGE DELTA EXPECTED) for master-stack-move-edge.")
+
+(test a-resize-keeps-the-children-and-the-master-in-their-places
+  (loop for (form window edge delta expected) in *master-stack-resize-forms*
+        do (is (equal expected (move-edge-form form window edge delta))
+               "~S ~S ~S" form window edge))
+  (let ((moved (move-edge-form
+                '(master-stack (:left-max 1) (:minimised b) a c d)
+                'a :right 1/20)))
+    (destructuring-bind (rule params &rest children) moved
+      (is (eq 'master-stack rule))
+      (is (= 11/20 (getf params :ratio)))
+      (is (equal '((:minimised b) a c d) children))))
+  (is (null (handler-result
+             'master-stack-move-edge
+             '(master-stack (:left-max 1) (:minimised b) a c d)
+             'a :left 1/10)))
+  (let ((form '(master-stack (:left-max 1) a
+                             (:minimised b) (:minimised c))))
+    (dolist (edge *sides*)
+      (is (null (handler-result 'master-stack-move-edge form 'a edge 1/10))
+          "~S" edge))))
+
+(test a-bars-edges-do-not-move-in-a-master-stack
+  (dolist (delta '(1/10 -1/10))
+    (let ((form '(master-stack (:left-max 1) a (:minimised b) c d)))
+      (dolist (edge *sides*)
+        (is-edge-move-noop form 'b edge delta)))
+    (let ((form '(master-stack () (:minimised a) (:minimised b))))
+      (dolist (window '(a b))
+        (dolist (edge *sides*)
+          (is-edge-move-noop form window edge delta))))))
+
+(defparameter *master-stack-mirrors*
+  '(((master-stack (:left-max 1) (:minimised b) a c d)
+     (master-stack (:left-max 2) a c d (:minimised b)))
+    ((master-stack (:left-max 1) (:minimised b) (:minimised e) a c d)
+     (master-stack (:left-max 3) (:minimised e) a c d (:minimised b)))
+    ((master-stack (:left-max 0) a (:minimised b) c)
+     (master-stack (:left-max :all) a (:minimised b) c)))
+  "Each row: (FORM MIRRORED) for master-stack-mirror.")
+
+(test a-mirror-keeps-the-master-behind-a-bar-and-swaps-the-dealt-columns
+  (loop for (form mirrored) in *master-stack-mirrors*
+        do (is (equal mirrored (mirrored-form form)) "~S" form))
+  (is (equal '(master-stack (:left-max 1) a (:minimised b) c d)
+             (mirrored-form
+              '(master-stack (:left-max 2) a c d (:minimised b))))
+      "mirrored twice")
+  (let ((tree (tree-of '(master-stack (:left-max 1)
+                                      (:minimised a) (:minimised b)
+                                      (:minimised c)))))
+    (is (eq tree (master-stack-mirror tree)))
+    (is (eq tree (rule-mirrored tree)))))
+
+(test bars-of-a-master-stack-with-nothing-open-can-be-grouped
+  ;; the group is open, so it is the master
+  (is-tree '(master-stack (:left-max 1)
+             ((tabbed () (:minimised a) (:minimised b)) 2) (:minimised c))
+           (tree-group (tree-of '(master-stack (:left-max 1) (:minimised a)
+                                  (:minimised b) (:minimised c)))
+                       'a '(a b) 'tabbed))
+  ;; gathered for an edit of the run, which asks the rule to keep the columns
+  (is-tree '(master-stack (:left-max 1)
+             ((overlay () (:minimised a) (:minimised b)) 2) (:minimised c))
+           (orrery.model::tree-gather
+            (tree-of '(master-stack (:left-max 1) (:minimised a) (:minimised b)
+                       (:minimised c)))
+            'a '(a b))))

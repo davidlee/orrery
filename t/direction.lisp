@@ -950,3 +950,182 @@ nothing."
     (is (equal `(share-h () b a ,m c)
                (move-outcome `(share-h () (share-v () a b) ,m c)
                              'a :right)))))
+
+;;; master-stack with bars
+
+(defparameter *arrival-cases*
+  '((:enter 1 ((:minimised b) a c d) :left (x (:minimised b) a c d))
+    (:enter 1 ((:minimised b) a c d) :right ((:minimised b) a x c d))
+    (:enter 2 ((:minimised b) a c d) :left ((:minimised b) a x c d))
+    (:enter 2 ((:minimised b) a c d) :right ((:minimised b) a c x d))
+    (:enter 1 ((:minimised b) (:minimised e) a c) :left
+     (x (:minimised b) (:minimised e) a c))
+    (:enter 1 ((:minimised b) (:minimised e) a c) :right
+     ((:minimised b) (:minimised e) a x c))
+    (:enter 3 ((:minimised b) (:minimised e) a c) :left
+     ((:minimised b) (:minimised e) a x c))
+    (:enter 3 ((:minimised b) (:minimised e) a c) :right
+     ((:minimised b) (:minimised e) a c x))
+    (:enter :all ((:minimised b) a c) :left ((:minimised b) a x c))
+    (:enter :all ((:minimised b) a c) :right (x (:minimised b) a c))
+    (:enter 0 ((:minimised b) a c) :left (x (:minimised b) a c))
+    (:enter 0 ((:minimised b) a c) :right ((:minimised b) a x c))
+    (:enter 1 (a (:minimised b) c) :left (a x (:minimised b) c))
+    (:enter 1 (a (:minimised b) c) :right (a (:minimised b) x c))
+    (:enter 1 ((:minimised b) (:minimised e)) :left
+     (x (:minimised b) (:minimised e)))
+    (:enter 1 ((:minimised b) (:minimised e)) :right
+     (x (:minimised b) (:minimised e)))
+    (:beside 1 ((:minimised b) a c d) :left ((:minimised b) x a c d))
+    (:beside 1 ((:minimised b) a c d) :right ((:minimised b) a x c d))
+    (:beside 2 ((:minimised b) a c d) :left ((:minimised b) a x c d))
+    (:beside 2 ((:minimised b) a c d) :right ((:minimised b) a c x d)))
+  "Arrivals into a master-stack: (VIA LEFT-MAX CHILDREN SIDE EXPECTED-CHILDREN).")
+
+(test an-arrival-lands-in-the-column-it-was-sent-to
+  (loop for (via left-max children side expected-children) in *arrival-cases*
+        for form = `(master-stack (:left-max ,left-max) ,@children)
+        for actual = (ecase via
+                       (:enter (entered-form form side))
+                       (:beside (tree-form
+                                 (tree-insert (tree-of form) 'x
+                                              (list :beside 'a side)))))
+        do (is (equal (restacked form expected-children) actual)
+               "~S via ~S from ~S" form via side)))
+
+(defparameter *group-leave-cases*
+  '((1 ((share-v () x (:minimised y)) c d) :left ((:minimised y) x c d))
+    (1 ((share-v () x (:minimised y)) c d) :right ((:minimised y) x c d))
+    (0 ((share-v () x (:minimised y)) c d) :left ((:minimised y) x c d))
+    (0 ((share-v () x (:minimised y)) c d) :right ((:minimised y) x c d))
+    (1 ((:minimised b) (share-v () x (:minimised y)) c d) :left
+     ((:minimised b) (:minimised y) x c d))
+    (1 ((:minimised b) (share-v () x (:minimised y)) c d) :right
+     ((:minimised b) (:minimised y) x c d))
+    (1 ((share-v () x (:minimised (tabbed () y z))) c d) :left
+     ((:minimised (tabbed () y z)) x c d))
+    (1 ((share-v () x (:minimised (tabbed () y z))) c d) :right
+     ((:minimised (tabbed () y z)) x c d))
+    (1 ((share-v () (accordion () x) (:minimised y)) c d) :left
+     ((:minimised y) x c d))
+    (1 ((share-v () (accordion () x) (:minimised y)) c d) :right
+     ((:minimised y) x c d))
+    (1 ((share-v () x (:minimised y) (:minimised z)) c d) :left
+     ((share-v () (:minimised y) (:minimised z)) x c d))
+    (1 ((share-v () x (:minimised y) (:minimised z)) c d) :right
+     ((share-v () (:minimised y) (:minimised z)) c x d))
+    (0 ((share-v () x (:minimised y) (:minimised z)) c d) :left
+     (x (share-v () (:minimised y) (:minimised z)) c d))
+    (0 ((share-v () x (:minimised y) (:minimised z)) c d) :right
+     ((share-v () (:minimised y) (:minimised z)) x c d))
+    (1 ((:minimised b) (share-v () x (:minimised y) (:minimised z)) c d)
+     :left
+     ((:minimised b) x (share-v () (:minimised y) (:minimised z)) c d))
+    (1 ((:minimised b) (share-v () x (:minimised y) (:minimised z)) c d)
+     :right
+     ((:minimised b) (share-v () (:minimised y) (:minimised z)) x c d))
+    (1 ((share-v () (share-h () x (:minimised z)) (:minimised y)) c d)
+     :left
+     ((share-v () (:minimised z) (:minimised y)) x c d))
+    (1 ((share-v () x y) c d) :right (y c x d)))
+  "x leaves the master-stack group: (LEFT-MAX CHILDREN SIDE EXPECTED).")
+
+(test the-last-open-window-to-leave-the-masters-group-becomes-the-master
+  (loop for (left-max children side expected-children) in *group-leave-cases*
+        for form = `(master-stack (:left-max ,left-max) ,@children)
+        do (is (equal (restacked form expected-children)
+                      (move-outcome form 'x side))
+               "~S ~S towards ~S" form 'x side)))
+
+(defparameter *swap-master-cases*
+  '(((master-stack () a c (:minimised b))
+     (master-stack () (:minimised b) c a) c)
+    ((master-stack () a (:minimised b) c)
+     (master-stack () (:minimised b) a c) a))
+  "Swapping a and b: (FORM EXPECTED MASTER).")
+
+(test trading-the-master-for-a-bar-makes-the-next-open-child-the-master
+  (loop for (form expected master) in *swap-master-cases*
+        for moved = (tree-swap-items (tree-of form) 'a 'b)
+        do (is-tree expected moved)
+           (is (eq master (shown-master moved)) "master of ~S" (tree-form moved))))
+
+(defparameter *mirror-bar-cases*
+  '(((master-stack (:left-max 1) (:minimised b) a c d)
+     a (() a (b c d)))
+    ((master-stack (:left-max 1) (:minimised b) (:minimised e) a c d)
+     a (() a (b e c d))))
+  "Mirrors: (FORM MASTER COLUMNS-OF-ITEMS).")
+
+(test a-mirror-keeps-the-master-behind-a-bar
+  (loop for (form master columns) in *mirror-bar-cases*
+        for once = (rule-mirrored (tree-of form))
+        for twice = (rule-mirrored once)
+        do (is (eq master (shown-master once)) "~S mirrored" form)
+           (is (equal columns (shown-columns twice)) "~S mirrored twice" form)))
+
+(defparameter *bar-pass-cases*
+  '(((master-stack () a (:minimised b) c d) c :top
+     (master-stack () a c (:minimised b) d))
+    ((master-stack () a c (:minimised b) d) c :bottom
+     (master-stack () a (:minimised b) c d))
+    ((master-stack () a (:minimised (tabbed () y z)) c) c :top
+     (master-stack () a c (:minimised (tabbed () y z))))
+    ((master-stack () (:minimised b) a c d) c :top
+     (master-stack () a c (:minimised b) d))
+    ((master-stack () (:minimised b) a c (:minimised d)) c :bottom
+     (master-stack () (:minimised b) a (:minimised d) c))
+    ((master-stack (:left-max 1) a (:minimised b) c d) c :top
+     (master-stack (:left-max 0) a c (:minimised b) d))
+    ((master-stack (:left-max 1) a c (:minimised b) (:minimised d)) c :bottom
+     (master-stack (:left-max :all) a (:minimised b) c (:minimised d)))
+    ((master-stack (:left-max 2) a (:minimised b) c d) c :top
+     (master-stack (:left-max 2) a c (:minimised b) d))
+    ((master-stack (:left-max 1) a (:minimised b) (:minimised c)) a :bottom
+     (master-stack (:left-max 1) (:minimised b) a (:minimised c)))
+    ((master-stack () (:minimised b) a) a :top
+     (master-stack () a (:minimised b)))
+    ((master-stack () a (:minimised b)) a :top :unchanged)
+    ((master-stack () a (:minimised b)) a :left :unchanged)
+    ((master-stack () a (:minimised b)) a :right :unchanged))
+  "Passing bars: (FORM WINDOW SIDE EXPECTED).")
+
+(test a-window-passes-a-bar-in-a-column-of-a-master-stack
+  (loop for (form window side expected) in *bar-pass-cases*
+        do (is (equal expected (move-outcome form window side))
+               "~S ~S towards ~S" form window side)))
+
+(defparameter *master-stack-choice-cases*
+  '(((master-stack () (:minimised b) a c d) c :left ()
+     (master-stack () (:minimised b) c a d))
+    ((master-stack () (:minimised b) a c d) a :right (:history (d))
+     (master-stack () (:minimised b) d c a))
+    ((master-stack () a c (:minimised d)) a :right (:entry-policy :last)
+     (master-stack () c a (:minimised d)))
+    ((master-stack () a c (:minimised d)) a :right
+     (:history (d c) :entry-policy :after-recent)
+     (master-stack () c a (:minimised d)))
+    ((master-stack (:left-max 1) a c (:minimised b)) a :left ()
+     (master-stack (:left-max 1) c a (:minimised b)))
+    ((master-stack (:left-max 1) a c (:minimised b)) a :right () :unchanged)
+    ((master-stack (:left-max 2) (:minimised b) a c d e) d :top ()
+     (master-stack (:left-max 3) a d (:minimised b) c e))
+    ((master-stack (:left-max 2) (:minimised b) a c d e) e :bottom ()
+     (master-stack (:left-max 3) (:minimised b) a c e d))
+    ((master-stack (:left-max 1) a c d (:minimised e)) d :top ()
+     :unchanged))
+  "Master-stack steps: (FORM WINDOW SIDE INPUTS EXPECTED).")
+
+(test a-master-stack-step-chooses-among-the-open-windows
+  (loop for (form window side inputs expected) in *master-stack-choice-cases*
+        do (is (equal expected (apply #'move-outcome form window side inputs))
+               "~S ~S towards ~S with ~S" form window side inputs)))
+
+(test with-nothing-open-a-master-stack-takes-no-step
+  (dolist (window '(a b c))
+    (dolist (side *sides*)
+      (is (eq :unchanged
+              (move-outcome '(master-stack (:left-max 1) (:minimised a)
+                              (:minimised b) (:minimised c))
+                            window side))
+          "~S towards ~S" window side))))

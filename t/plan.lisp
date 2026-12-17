@@ -3925,23 +3925,6 @@ rule without the collapses trait gives its children."
             (is-false (eq :never-called seen) "the rule was not called")
             (is (null seen) "a collapsing rule got ~S, not NIL" seen)))))))
 
-(test a-master-stack-still-splits-its-columns-by-weight-alone
-  ;; interim, until PHASE-04 gives master-stack the trait: its rule still
-  ;; counts b's weight 2, so the open children keep their slots and b's bar
-  ;; sits at the top of the 30-high slot its weight won (right column, x 70)
-  (let* ((unmarked (evaluated-plan
-                    '(master-stack (:left-max 0) m (a 1) (b 2) (c 1))
-                    :style (flat-barred-style)))
-         (marked (evaluated-plan
-                  '(master-stack (:left-max 0) m (a 1) ((:minimised b) 2)
-                                 (c 1))
-                  :style (flat-barred-style))))
-    (is (equal (mapcar (lambda (w) (window-form unmarked w)) '(m a c))
-               (mapcar (lambda (w) (window-form marked w)) '(m a c)))
-        "marking b changed an open child's placement")
-    (is (equal '((:strip b (70 35 60 20) (70 35 60 20) nil))
-               (bar-forms marked)))))
-
 (test a-window-is-suppressed-under-any-minimised-container
   (let ((plan (evaluated-plan
                '(share-h () (:minimised a)

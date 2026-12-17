@@ -1137,6 +1137,13 @@ the tree and the selection it was given."
     (is (eq tree new-tree) "~S by ~S gave ~S" edge delta (tree-form new-tree))
     (is (eq selection kept) "~S by ~S changed the selection" edge delta)))
 
+(test a-run-of-the-master-and-a-bar-resizes-at-the-masters-edge
+  ;; the bar is in the side column, but no edge of the run is its
+  (let ((form '(master-stack () m (:minimised b) c)))
+    (is (equal '(master-stack (:ratio 3/5) m (:minimised b) c)
+               (resized-in-stack form 'm 'b :right)))
+    (is-run-unmoved form 'm 'b :left 1/10)))
+
 (test a-run-hops-whole-from-one-column-of-a-master-stack-to-the-other
   (is (equal '(master-stack (:left-max 3) a b d e c)
              (moved-in-stack '(master-stack (:left-max 1) a b c d e)

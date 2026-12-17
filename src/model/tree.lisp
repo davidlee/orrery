@@ -193,7 +193,7 @@ container, any inside it. Zoom marks stay."
                    (destructuring-bind (side sibling) container-position
                      (+ (position sibling children :test #'eq)
                         (ecase side (:before 0) (:after 1)))))))
-    (append (subseq children 0 index) (list new) (nthcdr index children))))
+    (insert-nth children new index)))
 
 (defun move-child (children child container-position)
   "CHILDREN with CHILD, a member, moved to CONTAINER-POSITION: a container
