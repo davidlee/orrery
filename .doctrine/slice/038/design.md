@@ -22,15 +22,19 @@ Swap, promote and resize change nothing, `move-*` answers `:no-subject`, `unwrap
 `:root`, and `cycle-rule` changes the rule inside. With a bare window as the tree, all of
 them return it unchanged and none signals.
 
-So *the whole float is selected* is one test for both kinds of float: the selected unit
-is the tree, and the tree is an entry's item. Two commands ask it:
+So *the whole float is selected* is one test: the selected unit is the tree, and the tree
+is an entry's item. Two commands ask it:
 
 - `move-*`: whole float selected, move the box; otherwise edit the tree.
 - `grow-*`, `shrink-*`: the same, and also move the box's edge when a selected window's
   edge is the container's outer edge.
 
-A plain float is always wholly selected, which is what those commands do with it today.
-The eight `float-focused-p` guards go. No selection spans two trees.
+**The eight `float-focused-p` guards stay as they are** (corrected 2026-12-17; the first
+sketch dropped them, as the RFC expects). The test asks whether the focused window *is* an
+entry's item, so it is true of a plain float only, and a window in a floating container
+passes it with no third case. Dropping them would break tests that rule a plain float
+inert: `select-parent` would replace the seat's selection, `start-span` would enter its
+mode, and `focus-sibling` would end a pending switch. No selection spans two trees.
 
 `cycle-root-rule` still names the tiled root. A root-only rule is refused inside a float,
 because `root-only-refused-p` compares with the cell's own root (read).
@@ -103,9 +107,27 @@ child.
 - **Gap inside:** the tiles below show through it. Build the normal gap and no gap, and
   choose from the two pictures.
 - **Stacking:** a float and all its chrome are one unit, ordered by the most recent
-  window inside (DEC-182). Within it the order is the tiles' order, so the code that
-  stacks a tier is used for each float.
+  window inside (DEC-182). Within it the order is the tiles' order.
 - **Folded:** the whole float is one bar, as a folded plain float is.
+
+### Drawing it as a picture of its own (proposed, not tried)
+
+Eight places in `src/model/chrome.lisp` ask whether a window is tiled or floating, and a
+window in a floating container wants the tiled answer in nearly all. Rather than change
+each, derive chrome per *picture*, as DEC-260 does per tier:
+
+```
+plan ─┬─ the tiles and the plain floats, as now ──────> chrome, stack
+      └─ each floating container: a plan whose tree is ─> chrome, stack
+         that container, with no floats
+```
+
+In such a plan every window is a tile, so seams, cuts, the shared tab bar's frame and
+`item-style` (which counts levels from `plan-tree`) come out right, and one float's bars
+cannot cut another's. `desired-chrome` and `stack-operations` are where the split goes.
+Two things are extra: the stack must raise every visible window of the float, not the
+focused one alone, and the one shadow round the box. The flat plan stays what hit testing,
+neighbours and zoom read.
 
 ## 6. Set aside
 
@@ -120,6 +142,7 @@ child.
   (read), so nothing is saved for one. It blocks promotion and not the look.
 - Dragging any window of the float moves the whole float. R6 rules a swap, later.
 - `group-*` from a float does nothing across floats; inside one it works.
+- Moving a container or a run out of a float to another context is refused, with a message.
 
 ## Question for the user
 
