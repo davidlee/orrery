@@ -42,7 +42,7 @@ This answers "Seeding" above. "Pinned windows" needs no exception: a pin is one
 occurrence with one box. "Hot-plug graft" stays with `IMP-004`. This item now
 comes before `IMP-093`, so that a box never has two homes.
 
-## Sketch, 2026-12-17 (agent; not yet agreed)
+## Sketch (agreed by the user, 2026-12-17)
 
 ```
 today      window.floating-box  <- every cell reads and writes it
@@ -84,3 +84,7 @@ Canon owed when it lands: `REQ-016`'s fourth criterion, `ADR-005`'s "one
 exception, for now" on the box, and notes on `DEC-180` and `QUE-004`.
 
 Start after `SL-036` lands: both change `child`'s users and the restart format.
+`CHR-045` holds SL-036's conversion of the live state file, a pattern for this one.
+
+Written by reading the code while SL-036 was at phase 7 of 11, and nothing was
+run. Check each function named here against the code as it lands.
