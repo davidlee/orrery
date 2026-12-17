@@ -3645,3 +3645,79 @@ context's otherwise."
                (is-true (floating-in-p other x) "~A: no float there" places)
                (is-true (tier-shown-p :floats wm) "~A: floats hidden" places)
                (is (eq x (primary-focus wm)) "~A: keyboard" places)))))
+
+;;; Moving past minimised windows (SL-036 PHASE-07). Two seats in every row.
+
+(defun keyboards-after (wm command &rest arguments)
+  "The names each seat of WM has its keyboard on once COMMAND has run for it with
+ARGUMENTS, one seat after the other."
+  (dolist (seat (wm-seats wm) (keyboards wm))
+    (apply #'run-command-as wm seat command arguments)))
+
+(test next-and-previous-pass-a-minimised-window
+  (flet ((wm ()
+           (let ((wm (seated-wm '(((:base :e :a)) ((:base :h :a :f)))
+                                :tree '(share-h () :a :b (share-v () :c :d) :e)
+                                :floats '(:f :g :h))))
+             (minimise-in wm :base :b :g)
+             (minimise-item wm (presented-cell wm)
+                            (second (tree-containers (cell-tree (presented-cell wm)))))
+             wm)))
+    (is (equal '(:e :h) (keyboards-after (wm) #'focus-next)))
+    (is (equal '(:e :h) (keyboards-after (wm) #'focus-previous)))))
+
+(test a-sibling-step-passes-a-minimised-window
+  ;; in the open container d was focused last, but is minimised
+  (let ((wm (seated-wm '(((:base :e :c :d :a)) ((:base :c :d :a :e)))
+                       :tree '(share-h () :a :b (share-v () :c :d) :e))))
+    (minimise-in wm :base :b :d)
+    (is (equal '(:c :a) (keyboards-after wm #'focus-next-sibling)))
+    (minimise-in wm :base :c)
+    (is (equal '(:e :e) (keyboards-after wm #'focus-previous-sibling)))))
+
+(test a-side-command-passes-a-minimised-window
+  (let ((wm (seated-wm '(((:base :a)) ((:base :b :c))))))
+    (minimise-in wm :base :b)
+    (is (equal '(:c :c) (keyboards-after wm #'focus-right)))
+    (is (equal '(:a :a) (keyboards-after wm #'focus-left)))
+    (run-command wm #'group :right 'tabbed)
+    (is (equal '(share-h () ((tabbed () :a :c) 2) (:minimised :b)) (proxy-form wm)))))
+
+(test a-folded-containers-strip-leads-to-an-open-window-of-the-cell
+  ;; the pins cover c, the container's most recent window; d is minimised
+  (loop for (group expected) in '(((tabbed () :c :d) :b)
+                                  ((tabbed () :c :d :e) :e))
+        for wm = (seated-wm '(((:base :c :b)) ((:base :b)))
+                            :tree (list 'accordion nil :b group) :pins '(:c))
+        do (minimise-in wm :base :d)
+           (is (equal (list expected expected) (keyboards-after wm #'focus-down))
+               "into ~S" group)
+           (is (every (lambda (seat) (eq (presented-cell wm) (seat-stored-cell seat)))
+                      (wm-seats wm)))))
+
+(test focus-last-passes-a-minimised-window
+  (let ((wm (seated-wm '(((:base :a :b :c)) ((:base :b :c :a :b))))))
+    (minimise-in wm :base :b)
+    (is (equal '(:c :a) (keyboards wm)) "fixture")
+    (is (equal '(:a :c) (keyboards-after wm #'focus-last)))))
+
+(test another-layer-answers-an-open-window
+  ;; the first seat's history answers f and p; the second remembers no float and
+  ;; no pin, so the layout answers the topmost open one, h and r
+  (flet ((wm ()
+           (let ((wm (seated-wm '(((:pins :p :q) (:base :f :g :b :a)) ((:base :b :a)))
+                                :floats '(:f :h :g) :pins '(:p :r :q))))
+             (arranged wm)
+             (minimise-in wm :base :g)
+             (minimise-in wm :pins :q)
+             wm)))
+    (is (equal '(:f :h) (keyboards-after (wm) #'focus-other-layer)))
+    (is (equal '(:p :r) (keyboards-after (wm) #'toggle-pinned-focus)))
+    (let ((wm (wm)))
+      (minimise-in wm :base :f :h)
+      (is (equal '(:p :r) (keyboards-after wm #'focus-other-layer)) "no float is open")
+      ;; the stored plan still has a as the tiles' active leaf
+      (minimise-in wm :base :a)
+      (is (equal '(:b :b) (keyboards-after wm #'toggle-pinned-focus)))
+      (minimise-in wm :pins :p :r)
+      (is (equal '(:b :b) (keyboards-after wm #'toggle-pinned-focus)) "no pin is open"))))

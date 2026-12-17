@@ -4072,3 +4072,124 @@ there were."
               history (tree-form moved))))
       (is (plusp minimised-containers) "no tree held a minimised container")
       (is (plusp changed) "no move changed the tree"))))
+
+;;; No suppressed window is ever chosen (SL-036 PHASE-07)
+
+(defun random-names (names most)
+  "At most MOST of NAMES, in random order."
+  (subseq (alexandria:shuffle (copy-list names))
+          0 (random-between 0 (min most (length names)))))
+
+(defun random-seated-form (names depth)
+  "A tree literal holding NAMES, nested to DEPTH."
+  (list* (alexandria:random-elt *built-in-rules*) '()
+         (loop while names
+               collect (let ((some (loop repeat (random-between 1 3)
+                                         while names collect (pop names))))
+                         (if (and (plusp depth) (chance-p 2))
+                             (random-seated-form some (1- depth))
+                             (progn (setf names (append (rest some) names))
+                                    (first some)))))))
+
+(defun gen-seated-state ()
+  "A generator of WMs with two seats, random windows tiled, floating, pinned and in
+the pad, some in several of them, and random histories. A seat may have a pending
+switch, started before random windows and containers are minimised and zoomed."
+  (lambda ()
+    (let* ((names '(:a :b :c :d :e :f))
+           (tiles (random-names names 6))
+           (floats (random-names (set-difference names tiles) 2))
+           (places (list (list* :base (append tiles floats))
+                         (list* :pins (random-names names 3))
+                         (list* :pad (random-names names 3))))
+           (wm (seated-wm (loop repeat 2
+                                collect (loop repeat 4
+                                              for (place . held) = (alexandria:random-elt places)
+                                              collect (cons place (random-names
+                                                                   held (length held)))))
+                          :tree (random-seated-form tiles 2) :floats floats
+                          :pins (rest (second places)) :pads (rest (third places)))))
+      (dolist (seat (wm-seats wm))
+        (when (chance-p 2)
+          (setf (seat-gesture seat) (start-switch (switch-occurrences seat wm)))))
+      (loop for (place) in places
+            for cell = (place-cell wm place)
+            do (dolist (item (append (cell-windows cell) (rest (tree-containers (cell-tree cell)))))
+                 (when (chance-p 3)
+                   (edit-marks cell item (lambda (marks) (with-mark marks :minimised :on))))
+                 (when (and (not (container-p item)) (chance-p 4))
+                   (mark-in-cell cell item :fullscreen :on))))
+      wm)))
+
+(defun reference-suppressed-p (cell window)
+  "True when WINDOW, or a container it is in, is minimised in CELL: read from the
+marks on the way from the root, not by SUPPRESSED-WINDOWS."
+  (flet ((marked-p (child) (and child (minimised-p child))))
+    (or (marked-p (floating-entry (cell-floating cell) window))
+        (some (lambda (item) (marked-p (tree-child (cell-tree cell) item)))
+              (lineage (cell-tree cell) window)))))
+
+(defun choices (wm)
+  "What WM's readers choose, as (READER CELL WINDOW), WINDOW possibly NIL."
+  (let ((pad (find-context wm "pad")))
+    (append
+     (loop for seat in (wm-seats wm)
+           for (window cell) = (multiple-value-list (keyboard-focus seat wm))
+           for candidate = (orrery.wm::pending-candidate seat wm)
+           collect (list :focus cell window)
+           when candidate
+             collect (list :candidate (occurrence-cell candidate)
+                           (occurrence-window candidate))
+           append (loop for occurrence in (switch-occurrences seat wm)
+                        collect (list :switcher (occurrence-cell occurrence)
+                                      (occurrence-window occurrence)))
+           collect (list :summon (context-cell pad)
+                         (orrery.wm::summon-target pad seat wm))
+           append (loop for shown in (shown-cells wm)
+                        collect (list :cell-window shown
+                                      (cell-window (wm-tiers wm) shown
+                                                   (seat-history seat wm)))))
+     (loop for cell in (shown-cells wm)
+           for plan = (cell-plan cell)
+           for leaf = (orrery.model::active-leaf (plan-tree plan) plan)
+           for active = (active-occurrence plan)
+           collect (list :active-leaf cell (and leaf (child-item leaf)))
+           collect (list :active-occurrence cell (and active (child-item active)))
+           append (loop for (window) in (plan-zooms plan)
+                        collect (list :zoom cell window))))))
+
+(test no-suppressed-window-is-ever-chosen
+  (let ((chosen '()) (minimised-containers 0) (passed-candidates 0) (lost-overlays 0))
+    (with-fixed-random-state
+      (for-all ((wm (gen-seated-state)))
+        (arranged wm)
+        (let ((defects (loop for (reader cell window) in (choices wm)
+                             when window
+                               do (pushnew reader chosen)
+                               and when (reference-suppressed-p cell window)
+                                     collect (list reader (window-proxy window)))))
+          (is (null defects) "~S in ~S" defects (proxy-form wm)))
+        (dolist (cell (shown-cells wm))
+          (is (notany #'minimised-p
+                      (remove nil (mapcar #'container-entry-active
+                                          (plan-containers (cell-plan cell)))))
+              "a container of ~S has a minimised active child" (proxy-form wm)))
+        (when (some (lambda (item)
+                      (let ((child (tree-child (cell-tree (presented-cell wm)) item)))
+                        (and child (minimised-p child))))
+                    (tree-containers (cell-tree (presented-cell wm))))
+          (incf minimised-containers))
+        (dolist (seat (wm-seats wm))
+          (when (and (seat-switch seat) (null (orrery.wm::pending-candidate seat wm)))
+            (incf passed-candidates))
+          (let ((stored (seat-stored-cell seat)))
+            (when (and stored (not (eq stored (presented-cell wm)))
+                       (null (seat-focus seat stored wm)))
+              (incf lost-overlays))))))
+    (is (subsetp '(:focus :candidate :switcher :summon :cell-window :active-leaf
+                   :active-occurrence :zoom)
+                 chosen)
+        "a reader never chose: ~S" chosen)
+    (loop for count in (list minimised-containers passed-candidates lost-overlays)
+          for case in '("minimised containers" "suppressed candidates" "overlays with none open")
+          do (is (< 5 count) "only ~D trials had ~A" count case))))

@@ -2455,8 +2455,9 @@ a mode with a pending switch over that history: it previews b, and that is sent.
             (funcall focuser seat (called wm name) wm)
             (is (every #'eq before (seat-state seat)) "~S wrote for ~S" focuser name))))
       (is (equal '(:a :c) (keyboards wm)))
-      (is (eq :on (first (marks-in-cells wm (called wm :b) :minimised)))
-          "~S restored the window" focuser))))
+      (dolist (name '(:b :p))
+        (is (equal '(:on) (marks-in-cells wm (called wm name) :minimised))
+            "~S restored ~S" focuser name)))))
 
 (test a-refused-focus-leaves-a-pending-switch-alone
   (dolist (focuser '(take-focus user-focus click-focus))

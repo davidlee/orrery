@@ -438,14 +438,24 @@ are one item, so this is the rect the style's rings frame from outside."
         (bar-bounds (placed-bar-bar own))
         (client-box placed style))))
 
+(defun plan-suppressed-windows (plan)
+  "The windows PLAN's tree and floating input suppress (SUPPRESSED-WINDOWS): a bar
+that stands for one is no destination. None in a plan without a tree, the empty
+one's."
+  (when (plan-tree plan)
+    (suppressed-windows (plan-tree plan) (mapcar #'car (plan-floating plan)))))
+
 (defun plan-item-rects (plan bars)
-  "PLAN's displayed items as (window . rect) in plan order: the frames
-PLAN-ITEM-FRAMES gives — what the picture shows. A window whose own bar BARS has
+  "The items of PLAN a directional move may go to, as (window . rect) in plan order:
+the frames PLAN-ITEM-FRAMES gives — what the picture shows — less the bars of
+suppressed windows. A window whose own bar BARS has
 is visible through that bar — a folded strip shows while its client does not —
 and its item is its frame, the bar's bounds; a shared tab pane is the whole tab
 frame. Else it shows only when its placement does."
-  (loop for (window rect) in (plan-item-frames plan bars)
-        collect (cons window rect)))
+  (loop with suppressed = (plan-suppressed-windows plan)
+        for (window rect) in (plan-item-frames plan bars)
+        unless (member window suppressed :test #'eq)
+          collect (cons window rect)))
 
 (defun bar-destination (plan bar)
   "The window BAR of PLAN stands for as a destination of a directional move, when
@@ -463,12 +473,14 @@ covered. NIL for any other bar."
 (defun folded-container-rects (plan bars)
   "The (window . rect) entries a container's bar adds to PLAN's items: for each
 placed bar of BARS that stands for a window (BAR-DESTINATION), that window in the
-box the bar is painted in. An entry is a destination only, so it joins neither
+box the bar is painted in, unless the container is suppressed, as that window then
+is. An entry is a destination only, so it joins neither
 PLAN-ITEM-RECTS nor PLAN-ITEM-FRAMES: nothing draws it, nothing hit-tests it, and
 no direction is measured from it."
-  (loop for placed in bars
+  (loop with suppressed = (plan-suppressed-windows plan)
+        for placed in bars
         for window = (bar-destination plan (placed-bar-bar placed))
-        when window
+        when (and window (not (member window suppressed :test #'eq)))
           collect (cons window (box-rect (placed-bar-box placed)))))
 
 (defun shown-item-rect (plan bars item)
@@ -476,7 +488,7 @@ no direction is measured from it."
 are placed: a container's visible entry, a window's item, or the strip ITEM is
 folded to. Nil when the picture shows no part of it."
   (or (visible-container-rect plan item)
-      (cdr (assoc item (plan-item-rects plan bars) :test #'eq))
+      (second (assoc item (plan-item-frames plan bars) :test #'eq))
       (let ((strip (subject-bar item bars)))
         (and strip (box-rect (placed-bar-box strip))))))
 

@@ -131,14 +131,14 @@ listed. Below the root (ROOT-P false), root-only rules are not offered."
 (defun focus-in-layer-order (direction)
   "Focus the window DIRECTION (:next or :previous) of the focused one in its
 layer's order, wrapping: the tree's order for a tile, the floating list's stored
-order for a float, less the windows the focused cell does not own. Does nothing
+order for a float, less the windows that may not take the focus in that cell
+\(FOCUSABLE-WINDOWS). Does nothing
 without a focus in its layer."
   (when-let* ((window (focused-window))
               (cell (showing-cell window))
               (layer (window-layer (cell-floating cell) window))
-              (owned (owned-windows *wm* cell))
               (target (neighbour (owned-only (cell-layer-windows cell layer)
-                                             owned)
+                                             (focusable-windows *wm* cell))
                                  window direction :wrap t)))
     (take-focus (current-seat) target)))
 
@@ -386,7 +386,8 @@ otherwise select one level below the selection, stopping at the focused window."
 
 (defun focus-sibling (direction)
   "Focus the DIRECTION sibling of the current seat's selected item in the focused
-cell and select it, passing over a sibling whose windows the cell does not own.
+cell and select it, passing over a sibling with no window that may take the focus
+there (FOCUSABLE-WINDOWS).
 Nothing without a focus, at the root, or for an only child. Nothing while a
 float has the focus: that test comes before END-GESTURE, which otherwise goes
 first, as for CLICK-FOCUS.
@@ -395,11 +396,11 @@ SIBLING-STEP holds every decision."
     (when-let ((seat (current-seat))
                (cell (focused-cell)))
       (end-gesture seat)
-      (let* ((owned (owned-windows *wm* cell))
-             (history (owned-only (seat-focus-history seat cell) owned)))
+      (let* ((focusable (focusable-windows *wm* cell))
+             (history (owned-only (seat-focus-history seat cell) focusable)))
         (multiple-value-bind (sibling window)
             (call-with-selection #'sibling-step seat cell history direction
-                                 owned)
+                                 focusable)
           (when sibling
             (take-focus seat window)
             ;; TAKE-FOCUS replaced the focus and the stored history: read them now.
@@ -620,16 +621,17 @@ manage sequence. An invalid value signals here, and nothing is changed."
 
 (defun neighbour-on (side cell windows)
   "The window on SIDE of WINDOWS, in their layer, in CELL's fresh plan less the
-windows CELL does not own, and the folded container it was reached through, if
-any (PLAN-NEIGHBOUR); NIL without WINDOWS, and for a window CELL does not own.
-A folded container answers the first window under it CELL owns
-\(STRIP-FOCUS-WINDOW), and is passed over when it holds none."
+windows that may not take the focus there (FOCUSABLE-WINDOWS), and the folded
+container it was reached through, if any (PLAN-NEIGHBOUR); NIL without WINDOWS,
+and for a window CELL does not own. A folded container answers the first window
+under it that may take the focus (STRIP-FOCUS-WINDOW), and is passed over when it
+holds none."
   (when windows
-    (let* ((owned (owned-windows *wm* cell))
-           (plan (owned-plan (fresh-plan *wm* cell) owned)))
+    (let* ((focusable (focusable-windows *wm* cell))
+           (plan (owned-plan (fresh-plan *wm* cell) focusable)))
       (multiple-value-bind (window folded)
           (plan-neighbour plan windows side :into-folds t)
-        (values (if folded (strip-focus-window window folded owned) window)
+        (values (if folded (strip-focus-window window folded focusable) window)
                 folded)))))
 
 (defun focus (side)

@@ -343,6 +343,35 @@ style, shown from the origin camera with HISTORY: columns a b c d at canvas x 0,
     (is (equal '(984 0 500 800) (rect-form (placement-rect (plan-placement plan 'd)))))
     (is (eq 'd (plan-neighbour plan (list 'c) :right)))))
 
+;;; Directional focus past a bar (SL-036 PHASE-07)
+
+(test a-direction-passes-a-minimised-bar
+  ;; a minimised window or container, or one inside a minimised container, is no
+  ;; destination; an accordion's other strips are
+  (loop for (form history window side expected)
+          in '(((share-h () a (:minimised b) c) (a) a :right c)
+               ((share-h () a (:minimised b) c) (c) c :left a)
+               ((share-h () a (:minimised (share-v () b d)) c) (a) a :right c)
+               ((share-h () a (:minimised (share-v () (share-h () b d) e)) c) (a) a :right c)
+               ((share-h () a (:minimised b)) (a) a :right nil)
+               ((share-h () a (:minimised (tabbed () b c))) (a) a :right nil)
+               ((accordion () a (:minimised b) c) (a) a :bottom c)
+               ((accordion () a (:minimised b) c) (c) c :top a)
+               ((accordion () a (:minimised (tabbed () b d)) (tabbed () c e)) (a)
+                a :bottom c)
+               ((accordion () a (tabbed () (:minimised b) d)) (a) a :bottom d)
+               ((accordion () a (tabbed () (:minimised b))) (a) a :bottom nil))
+        do (is (eq expected (plan-neighbour (barred-plan form :history history)
+                                            (list window) side :into-folds t))
+               "~S of ~S in ~S" side window form))
+  ;; f, g and h stand left to right, g shaded
+  (let ((plan (evaluated-plan '(share-h ()) :style (barred-style) :area *wide-area*
+                              :floating '((f (0 1/4 1/8 1/2) ())
+                                          (g (3/8 1/4 1/8 1/2) (:minimised :on))
+                                          (h (3/4 1/4 1/8 1/2) ())))))
+    (is (eq 'h (plan-neighbour plan '(f) :right :into-folds t)))
+    (is (eq 'f (plan-neighbour plan '(h) :left :into-folds t)))))
+
 ;;; Directional focus across an accordion (SL-024 PHASE-07 EX-6)
 
 (test directional-focus-crosses-an-accordions-items

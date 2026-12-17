@@ -2953,6 +2953,43 @@ order: a window as its proxy, a container built of its windows' proxies."
                      collect (first (marks-in-cells wm (called wm name) :minimised))))
         "no window is restored to fill the gap")))
 
+(test minimising-writes-the-mark-and-nothing-else
+  ;; a window, a container and a float, whose box is kept
+  (let* ((wm (seated-wm '(((:base :a :b :f)) ((:base :f :b :a)))
+                        :tree '(share-h () (:a 2) ((share-v () (:b 3) :c) 5)) :floats '(:f)))
+         (cell (presented-cell wm))
+         (before (proxy-form wm)))
+    (flet ((kept ()
+             (append (mapcar #'seat-stored-history (wm-seats wm))
+                     (mapcar #'cdr (floating-input cell))))
+           (items ()
+             (list (called wm :a) (called wm :f) (second (tree-containers (cell-tree cell))))))
+      (let ((kept (kept)))
+        (dolist (index '(0 1 2))
+          (minimise-item wm cell (nth index (items))))
+        (is (equal '(share-h () ((:minimised :a) 2)
+                     ((:minimised (share-v () (:b 3) :c)) 5))
+                   (proxy-form wm)))
+        (is-true (minimised-p (first (cell-floating cell))))
+        (is (every #'eq kept (kept)) "a stored history or a box was written"))
+      (dolist (index '(0 1 2))
+        (edit-marks cell (nth index (items)) (constantly '())))
+      (is (equal before (proxy-form wm))))))
+
+(test entering-a-context-raises-an-open-window
+  (let* ((wm (seated-wm '(((:base :a :b :c)) ((:base :b :a :c)))))
+         (home (current-context wm)))
+    (switch-to-context wm (trailing-context wm))
+    (is (equal '(nil nil) (keyboards wm)) "fixture: a blank context")
+    (mark-in-cell (context-cell home) (called wm :c) :minimised :on)
+    (switch-to-context wm home)
+    (is (equal '(:b :a) (keyboards wm)))
+    (is (equal '(:b :a)
+               (loop for seat in (wm-seats wm)
+                     collect (window-proxy (occurrence-window
+                                            (first (seat-stored-history seat))))))
+        "a minimised window was raised")))
+
 (test minimising-takes-its-windows-from-a-pending-switch
   ;; the container minimised holds c, the first seat's focus, and b, the second
   ;; seat's candidate
@@ -3026,3 +3063,34 @@ order: a window as its proxy, a container built of its windows' proxies."
     (detach-from-context wm (list (called wm :q)) (pinned-context wm))
     (is (equal '(:a :b) (keyboards wm)))
     (is (equal '(nil nil) (stored-places wm)))))
+
+(test an-arrival-never-lands-in-a-minimised-container
+  ;; a is the first seat's most recent open tile; the second remembers none
+  (loop for (policy first second)
+          in '((:after-focused (:a :n 1) (:a 1 :n))
+               (:first-in-focused (:n :a 1) (:n :a 1))
+               (:first (:n :a 1) (:n :a 1))
+               (:last (:a 1 :n) (:a 1 :n)))
+        do (loop for index below 2
+                 for expected in (list first second)
+                 do (let* ((wm (seated-wm '(((:base :a :c :b)) ((:base :c :b)))
+                                          :tree '(share-h () :a (share-v () :b :c))
+                                          :pins '(:n)))
+                           (cell (presented-cell wm))
+                           (seat (nth index (wm-seats wm))))
+                      (set-hint cell (called wm :b) :bottom)
+                      (minimise-item wm cell (second (tree-containers (cell-tree cell))))
+                      (setf (context-new-window-policy (current-context wm)) policy)
+                      (attach-to-context wm seat (list (called wm :n)) (current-context wm))
+                      (is (equal `(share-h () ,@(substitute '(:minimised (share-v () :b :c))
+                                                            1 expected))
+                                 (proxy-form wm))
+                          "~S, seat ~D" policy index)))))
+
+(test an-arrival-finds-a-context-with-nothing-open
+  (let* ((wm (seated-wm '(((:base :a :b)) ((:base :b :a))) :tree '(share-h () :a :b)
+                        :pins '(:n)))
+         (seat (second (wm-seats wm))))
+    (minimise-in wm :base :a :b)
+    (attach-to-context wm seat (list (called wm :n)) (current-context wm))
+    (is (equal '(share-h () (:minimised :a) (:minimised :b) :n) (proxy-form wm)))))
