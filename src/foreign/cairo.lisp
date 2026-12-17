@@ -105,6 +105,15 @@
 (defcfun "cairo_clip" :void
   (context :pointer))
 
+(defcfun "cairo_translate" :void
+  (context :pointer)
+  (x real-double)
+  (y real-double))
+
+(defcfun "cairo_rotate" :void
+  (context :pointer)
+  (angle real-double))
+
 ;;; Toy text
 
 (defcfun "cairo_select_font_face" :void

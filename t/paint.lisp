@@ -13,16 +13,16 @@
 opaque and transparent pixels; premultiplication is not undone."
   (logior (ash (ldb (byte 24 0) word) 8) (ldb (byte 8 24) word)))
 
-(defun painted (picture width height &key (fill +sentinel+))
-  "Paint PICTURE into WIDTH x HEIGHT pixels of foreign memory pre-filled with
-FILL, and answer a function (x y) -> colour (#xRRGGBBAA) over the result. A
-painter error propagates."
+(defun painted (picture width height &key (fill +sentinel+) (orientation :horizontal))
+  "Paint PICTURE in ORIENTATION into WIDTH x HEIGHT pixels of foreign memory
+pre-filled with FILL, and answer a function (x y) -> colour (#xRRGGBBAA) over the
+result. A painter error propagates."
   (let* ((count (* width height))
          (memory (cffi:foreign-alloc :uint32 :count count
                                          :initial-element fill)))
     (unwind-protect
          (progn
-           (paint picture memory width height)
+           (paint picture memory width height orientation)
            (let ((pixels (make-array count)))
              (dotimes (index count)
                (setf (aref pixels index)
@@ -112,6 +112,34 @@ the offending pixels."
         "some pixel inside the rect is drawn")
     (is (null (not-transparent-outside pixel 100 30 (list rect))))))
 
+;;; The turn. A vertical bar's picture is composed lying down and read from bottom
+;;; to top: its left end is at the bottom, its top edge on the left.
+
+(test a-vertical-bar-is-the-horizontal-picture-turned
+  ;; 12 by 5 lying down; pixel (x y) standing is pixel ((11 - y) x) lying
+  (let* ((picture '((:fill 0 0 12 5 #x808080FF) (:fill 1 1 3 2 #xFF0000FF)
+                    (:fill 8 3 4 1 #x0000FFFF)))
+         (lying (painted picture 12 5))
+         (standing (painted picture 5 12 :orientation :vertical)))
+    (is (null (wrong-inside standing 5 12 '(1 8 2 3) #xFF0000FF)))
+    (is (null (wrong-inside standing 5 12 '(3 0 1 4) #x0000FFFF)))
+    (is (null (pixels-where standing 5 12
+                            (lambda (x y colour)
+                              (/= colour (funcall lying (- 11 y) x))))))))
+
+(test text-on-a-vertical-bar-starts-at-the-bottom
+  ;; the rect (5 3 60 20) of a picture 80 by 26 stands at (3 15 20 60); one
+  ;; letter takes less than 20 of its length
+  (let* ((picture (text-picture "i" '(5 3 60 20)))
+         (lying (painted picture 80 26))
+         (standing (painted picture 26 80 :orientation :vertical)))
+    (is (null (not-transparent-outside lying 80 26 '((5 3 20 20)))))
+    (is (null (not-transparent-outside standing 26 80 '((3 55 20 20)))))
+    (is-true (pixels-where standing 26 80 (lambda (x y colour)
+                                            (declare (ignore x y))
+                                            (/= colour 0)))
+             "no text was drawn")))
+
 (test text-clip-ends-with-its-step
   (let* ((picture (append (text-picture "Hello" '(0 0 10 10))
                           '((:fill 20 0 5 5 #x00FF00FF))))
@@ -160,7 +188,7 @@ error (an undefined PAINT, a type error) is not the painter refusing."
                 "cairo surface"))
            (is (painter-refusal
                 (lambda ()
-                  (paint '((:fill 0 0 2 1 #xFF0000FF)) memory width height))
+                  (paint '((:fill 0 0 2 1 #xFF0000FF)) memory width height :horizontal))
                 "cairo surface"))
            (is (null (loop for index below (* width height)
                            unless (= +sentinel+
@@ -185,7 +213,7 @@ error (an undefined PAINT, a type error) is not the painter refusing."
                                +map-shared+ fd 0))
            (is (not (map-failed-p pointer)))
            (unless (map-failed-p pointer)
-             (paint '((:fill 0 0 16 16 #xFF0000FF)) pointer side side)
+             (paint '((:fill 0 0 16 16 #xFF0000FF)) pointer side side :horizontal)
              (is (= #xFF0000FF
                     (argb-word-colour (cffi:mem-aref pointer :uint32 0))))))
       (when (and pointer (not (map-failed-p pointer)))

@@ -1165,6 +1165,7 @@ a font of size 0 to 14."
                     :bar-focused (random-colour-pair)
                     :bar-active (random-colour-pair)
                     :bar-inactive (random-colour-pair)
+                    :bar-minimised (and (chance-p 2) (random-colour-pair))
                     :title-bars (chance-p 2)
                     :font-family "Sans" :font-size (random-between 0 14))))))
 

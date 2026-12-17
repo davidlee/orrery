@@ -19,7 +19,8 @@
 (defstruct (style (:constructor %make-style
                       (inner-gap padding rings bar-height title-bars
                        tab-focused tab-active tab-inactive
-                       bar-focused bar-active bar-inactive bar-border
+                       bar-focused bar-active bar-inactive bar-minimised
+                       bar-border
                        font-family font-size selection-width
                        selection-colour pad-dim float-offset float-margin
                        float-shadow inner-border outer-border
@@ -39,6 +40,7 @@ the style and must not be modified."
   (bar-focused nil :read-only t)
   (bar-active nil :read-only t)
   (bar-inactive nil :read-only t)
+  (bar-minimised nil :read-only t)
   (bar-border 0 :read-only t)
   (font-family nil :read-only t)
   (font-size 0 :read-only t)
@@ -197,7 +199,7 @@ window. Signals an error on an invalid value."
 (defun make-style (&key (inner-gap 0) (padding '(0 0 0 0)) (rings '())
                      (bar-height 0) (title-bars nil)
                      tab-focused tab-active tab-inactive
-                     bar-focused bar-active bar-inactive
+                     bar-focused bar-active bar-inactive bar-minimised
                      (bar-border 0)
                      font-family (font-size 0) (selection-width 0)
                      (selection-colour 0) (pad-dim #x00000033)
@@ -209,10 +211,12 @@ chrome, and the float values and the pad dim at their defaults. PADDING is (top 
 left); RINGS are `ring`s, innermost first, reserved before unreserved; each
 TAB-* and BAR-* is nil or (fill text) colour designators, the TAB-* pairs for a
 shared tab bar and the BAR-* pairs for a title or folded strip, independent of
-each other; BAR-BORDER is the one colour of the border a bar draws inside
-its box, over its fill, and wants to read on every face, so it is not a pair;
-TITLE-BARS gives every visible tiled window an ordinary title. SELECTION-* are the selection
-outline's width in pixels and its colour. PAD-DIM is the colour of the wash
+each other, but for BAR-MINIMISED, which a minimised bar and a minimised tab take
+alike, each its inactive pair when it is nil; BAR-BORDER is the one colour of the
+border a bar draws inside its box, over its fill, and wants to read on every face,
+so it is not a pair; TITLE-BARS gives every visible tiled window an ordinary
+title. SELECTION-* are the selection outline's width in pixels and its colour.
+PAD-DIM is the colour of the wash
 under a shown pad's windows. FLOAT-OFFSET is the two integers a
 new float's box is offset by; FLOAT-MARGIN is how much of a clamped float stays
 inside the area; FLOAT-SHADOW is nil or (offsets colour) for the strips cast
@@ -238,6 +242,7 @@ value."
                (checked-colour-pair :bar-focused bar-focused)
                (checked-colour-pair :bar-active bar-active)
                (checked-colour-pair :bar-inactive bar-inactive)
+               (checked-colour-pair :bar-minimised bar-minimised)
                (checked-colour :bar-border bar-border)
                (checked-font-family font-family)
                (checked-count :font-size font-size)
@@ -268,6 +273,7 @@ replaced. Checked as by `make-style`; an unknown keyword signals an error."
                        :bar-focused (style-bar-focused style)
                        :bar-active (style-bar-active style)
                        :bar-inactive (style-bar-inactive style)
+                       :bar-minimised (style-bar-minimised style)
                        :bar-border (style-bar-border style)
                        :font-family (style-font-family style)
                        :font-size (style-font-size style)

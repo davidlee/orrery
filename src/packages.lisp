@@ -18,6 +18,7 @@
    #:cairo-surface-status #:cairo-surface-flush #:cairo-surface-destroy
    #:cairo-create #:cairo-status #:cairo-destroy #:cairo-save #:cairo-restore
    #:cairo-set-source-rgba #:cairo-rectangle #:cairo-fill #:cairo-clip
+   #:cairo-translate #:cairo-rotate
    #:cairo-select-font-face #:cairo-set-font-size
    #:cairo-font-ascent-descent
    #:cairo-move-to #:cairo-show-text #:cairo-status-to-string
@@ -43,7 +44,8 @@ caller-owned memory, shared memory, and statx."))
    #:style #:make-style #:style-inner-gap #:style-padding #:style-rings
    #:style-bar-height #:style-title-bars #:style-tab-focused
    #:style-tab-active #:style-tab-inactive #:style-bar-focused
-   #:style-bar-active #:style-bar-inactive #:style-bar-border
+   #:style-bar-active #:style-bar-inactive #:style-bar-minimised
+   #:style-bar-border
    #:style-font-family #:style-font-size
    #:style-selection-width #:style-selection-colour #:style-pad-dim
    #:style-float-offset #:style-float-margin #:style-float-shadow
@@ -126,6 +128,7 @@ caller-owned memory, shared memory, and statx."))
    #:plan-tree #:plan-floating #:plan-area #:plan-history #:plan-stacking
    #:plan-camera
    #:plan-bars #:bar-kind #:bar-subject #:bar-bounds #:bar-reserve #:bar-active-p
+   #:bar-orientation #:bar-minimised-p #:bar-caption-window
    #:bar-request-kind #:bar-request-height #:bar-request-orientation
    #:plan-current-p #:origin-camera #:camera-rect #:camera-following #:camera-within #:camera-x
    #:camera-then #:offset-camera #:frame-plan
@@ -159,7 +162,8 @@ caller-owned memory, shared memory, and statx."))
    #:grid-edges #:nearest-edge
    ;; desired chrome
    #:chrome-item #:chrome-item-key #:chrome-item-origin #:chrome-item-width
-   #:chrome-item-height #:chrome-item-picture #:chrome-item-press-regions
+   #:chrome-item-height #:chrome-item-orientation #:chrome-item-picture
+   #:chrome-item-press-regions
    #:chrome-key-kind #:chrome-key-window #:shadow-key #:shadow-strip-rects
    #:shadow-strips #:swap-key #:pad-dim-key #:pad-dim-item #:desired-chrome
    #:press-region #:make-press-region #:press-region-box
@@ -602,7 +606,8 @@ mailbox and gate locks."))
    #:ring-reserved-p #:style-inner-gap #:style-padding #:style-rings
    #:style-bar-height #:style-title-bars #:style-tab-focused
    #:style-tab-active #:style-tab-inactive #:style-bar-focused
-   #:style-bar-active #:style-bar-inactive #:style-bar-border
+   #:style-bar-active #:style-bar-inactive #:style-bar-minimised
+   #:style-bar-border
    #:style-font-family #:style-font-size
    #:style-selection-width #:style-selection-colour #:style-pad-dim
    #:style-float-offset #:style-float-margin #:style-float-shadow

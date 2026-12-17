@@ -13,16 +13,18 @@ SELECTION-KEY. ORIGIN is where it sits: (:window window dx dy), or
 \(:window-below window dx dy) for a shadow strip, relative to its window's
 client, the client being the window as sized by the client itself, or
 \(:screen x y). WIDTH and HEIGHT are its planned size. PICTURE is the list of
-its drawing steps in item coordinates, painted in order: (:fill x y width
-height colour), and (:text string x y width height colour family size),
-STRING on one line from the left of its rect, centred vertically and clipped
-to it. Colours are integers #xRRGGBBAA. PRESS-REGIONS are the parts of it that
-take a press, PRESS-REGIONs that do not overlap, left to right; nil for chrome
-that takes none."
+its drawing steps, painted in order, in item coordinates or, when ORIENTATION is
+:vertical, in those of the item lying down, HEIGHT wide and WIDTH high, which the
+painter turns: (:fill x y width height colour), and (:text string x y width height
+colour family size), STRING on one line from the left of its rect, centred
+vertically and clipped to it. Colours are integers #xRRGGBBAA. PRESS-REGIONS are
+the parts of it that take a press, PRESS-REGIONs that do not overlap, left to
+right; nil for chrome that takes none."
   (key nil :read-only t)
   (origin nil :read-only t)
   (width 0 :read-only t)
   (height 0 :read-only t)
+  (orientation :horizontal :read-only t)
   (picture '() :read-only t)
   (press-regions '() :read-only t))
 
@@ -693,14 +695,15 @@ theirs."
 ;;; Tab bar pictures, in bar coordinates. A bar is its band, so its tabs share
 ;;; the whole of its width; its edge is a border drawn after them.
 
-(defun border-steps (width height line colour &key (bottom-p t) (right-p t))
+(defun border-steps (width height line colour
+                     &key (bottom-p t) (right-p t) (left-p t))
   "A border LINE wide inside a bar WIDTH by HEIGHT, cut short where the bar has
-no room for it. A bar that follows below or to the right supplies the shared
+no room for it. A bar that follows on one of these sides supplies the shared
 line. The side columns still reach the last row when the bottom line belongs to
 the bar below."
   (let* ((top (min line height))
          (bottom (if bottom-p (min line (- height top)) 0))
-         (left (min line width))
+         (left (if left-p (min line width) 0))
          (right (if right-p (min line (- width left)) 0))
          (side (- height top bottom)))
     (append (fill-steps (list 0 0 width top) colour)
@@ -740,10 +743,13 @@ size on the left and right."
 
 (defun tab-colours (child active style focused-p)
   "The (fill text) colours of the tab of CHILD in a shared tab bar, ACTIVE being
-its container's active child, or nil: STYLE's focused colours for the active
-child when the container holds the focus (FOCUSED-P), its active colours
-otherwise, its inactive colours for every other child."
-  (cond ((not (eq child active))
+its container's active child, or nil: STYLE's minimised bar colours for a
+minimised child, or its inactive ones when it has none; its focused colours for
+the active child when the container holds the focus (FOCUSED-P), its active
+colours otherwise, its inactive colours for every other child."
+  (cond ((minimised-p child)
+         (or (style-bar-minimised style) (style-tab-inactive style)))
+        ((not (eq child active))
          (style-tab-inactive style))
         (focused-p (style-tab-focused style))
         (t (style-tab-active style))))
@@ -782,11 +788,12 @@ drawn over them."
                                       style)))))))
 
 (defun child-bar-state (bar focused-p active-p)
-  "The state BAR's face takes: :inactive for a folded strip, else :focused when
-its subject is or holds the focused window (FOCUSED-P), :active when its
-subject is its parent layout's active child (ACTIVE-P), and :inactive
-otherwise."
-  (cond ((eq :strip (bar-kind bar)) :inactive)
+  "The state BAR's face takes: :minimised when its subject is, :inactive for any
+other folded strip, else :focused when its subject is or holds the focused window
+(FOCUSED-P), :active when its subject is its parent layout's active child
+(ACTIVE-P), and :inactive otherwise."
+  (cond ((bar-minimised-p bar) :minimised)
+        ((eq :strip (bar-kind bar)) :inactive)
         (focused-p :focused)
         (active-p :active)
         (t :inactive)))
@@ -799,20 +806,29 @@ flattened, so its title stays active while the seat's focus is elsewhere."
       (maximised-title-p plan bar)))
 
 (defun state-colours (state style)
-  "STYLE's (fill text) bar pair for STATE: :focused, :active or :inactive. The
-bar pairs, not the tab's: a title or folded strip is a bar of its own, and its
-palette answers to its subject's state."
+  "STYLE's (fill text) bar pair for STATE: :focused, :active, :inactive or
+:minimised, the inactive pair when the style has no minimised one. The bar pairs,
+not the tab's: a title or folded strip is a bar of its own, and its palette
+answers to its subject's state."
   (ecase state
     (:focused (style-bar-focused style))
     (:active (style-bar-active style))
-    (:inactive (style-bar-inactive style))))
+    (:inactive (style-bar-inactive style))
+    (:minimised (or (style-bar-minimised style) (style-bar-inactive style)))))
+
+(defun lying-size (placed)
+  "The (values width height) of the picture of PLACED, a bar: its box's, exchanged
+for a vertical bar, whose picture is composed lying down."
+  (destructuring-bind (width height) (cddr (placed-bar-box placed))
+    (if (eq :vertical (bar-orientation (placed-bar-bar placed)))
+        (values height width)
+        (values width height))))
 
 (defun child-bar-steps (placed plan label-of state)
   "The face steps of PLACED, a title or folded strip of PLAN: its subject's label,
 inset as a tab's is, in STATE's pair."
   (let ((style (plan-style plan)))
-    (destructuring-bind (x y width height) (placed-bar-box placed)
-      (declare (ignore x y))
+    (multiple-value-bind (width height) (lying-size placed)
       (tab-face-steps (item-label (bar-subject (placed-bar-bar placed))
                                   plan label-of)
                       (list 0 0 width height)
@@ -856,20 +872,25 @@ line between them."
 focused where its subject is or holds the focused window, and taking a press in
 PRESS-REGIONS. FOLLOW-BOTTOM-P and FOLLOW-RIGHT-P: another bar follows it
 below or to the right, so it leaves that edge to the line the following bar
-draws."
-  (let ((bar (placed-bar-bar placed)))
+draws. The turn that stands a vertical bar up makes its picture's left edge the
+bottom one on screen, and its bottom edge the right one."
+  (let* ((bar (placed-bar-bar placed))
+         (sides (if (eq :vertical (bar-orientation bar))
+                    (list :left-p (not follow-bottom-p) :bottom-p (not follow-right-p))
+                    (list :bottom-p (not follow-bottom-p) :right-p (not follow-right-p))))
+         (border (multiple-value-bind (width height) (lying-size placed)
+                   (apply #'border-steps width height
+                          (bar-line-width (plan-style plan))
+                          (bar-line-colour (plan-style plan)) sides))))
     (destructuring-bind (x y width height) (placed-bar-box placed)
       (make-chrome-item
        :key (bar-item-key bar)
        :origin (list :screen x y)
        :width width :height height
+       :orientation (bar-orientation bar)
        :picture (append (bar-personal-steps placed plan label-of
                                             (bar-holds-p bar focused))
-                        (border-steps width height
-                                      (bar-line-width (plan-style plan))
-                                      (bar-line-colour (plan-style plan))
-                                      :bottom-p (not follow-bottom-p)
-                                      :right-p (not follow-right-p)))
+                        border)
        :press-regions press-regions))))
 
 ;;; The selection outline and the swap outlines. One outline is a frame of
@@ -991,15 +1012,10 @@ child through PLAN's container entries; nil when there is none."
   (let ((child (active-leaf container plan)))
     (when child (child-item child))))
 
-(defun item-active-window (item plan)
-  "The window ITEM of PLAN shows first: itself when it is a window, its
-ACTIVE-WINDOW when it is a container, nil when that holds none."
-  (if (container-p item) (active-window item plan) item))
-
 (defun item-label (item plan label-of)
-  "The label of ITEM in PLAN's bar: the LABEL-OF of its ITEM-ACTIVE-WINDOW,
+  "The label of ITEM in PLAN's bar: the LABEL-OF of its BAR-CAPTION-WINDOW,
 followed by \" +N\" when it holds N other windows, or \"\" when it has none."
-  (let ((window (item-active-window item plan))
+  (let ((window (bar-caption-window item plan))
         (others (1- (length (item-windows item)))))
     (cond ((null window) "")
           ((plusp others)
@@ -1026,12 +1042,12 @@ tab bar is each child's tab."
 (defun bar-press-regions (placed plan cell)
   "The press regions of PLACED, a bar of PLAN drawn from CELL: one for each of its
 BAR-PRESS-SPANS that has a column and holds a window, on the window its caption
-names (ITEM-ACTIVE-WINDOW). None without a CELL."
+names (BAR-CAPTION-WINDOW). None without a CELL."
   (when cell
     (destructuring-bind (x y width height) (placed-bar-box placed)
       (declare (ignore x y))
       (loop for (item start . end) in (bar-press-spans (placed-bar-bar placed) width)
-            for window = (item-active-window item plan)
+            for window = (bar-caption-window item plan)
             when (and window (< start end))
               collect (make-press-region :box (list start 0 (- end start) height)
                                          :window window :subject item
@@ -1159,12 +1175,13 @@ one cell raises what one plan raised."
   (find key items :key #'chrome-item-key :test #'equal))
 
 (defun same-chrome-content-p (a b)
-  "Whether chrome items A and B show the same picture at the same size, and
-what a press on each would do. The input region follows the press regions, so a
-press that changes without the picture changing is a change of content: the
-surface must commit to carry the new region."
+  "Whether chrome items A and B show the same picture at the same size and turned
+the same way, and what a press on each would do. The input region follows the
+press regions, so a press that changes without the picture changing is a change of
+content: the surface must commit to carry the new region."
   (and (equal (chrome-item-width a) (chrome-item-width b))
        (equal (chrome-item-height a) (chrome-item-height b))
+       (eq (chrome-item-orientation a) (chrome-item-orientation b))
        (equal (chrome-item-picture a) (chrome-item-picture b))
        (let ((regions (chrome-item-press-regions a))
              (others (chrome-item-press-regions b)))
@@ -1175,8 +1192,8 @@ surface must commit to carry the new region."
   "Operations that turn the LIVE chrome items into the DESIRED ones, matched by
 key: (:destroy key) for each live key not desired, in LIVE's order; then
 (:create item) for each desired key not live; then (:move item) for each item
-whose origin alone differs; then (:draw item) for each whose width, height or
-picture differs, a draw carrying the origin too. The last three are in
+whose origin alone differs; then (:draw item) for each whose content differs
+\(SAME-CHROME-CONTENT-P), a draw carrying the origin too. The last three are in
 DESIRED's order, ITEM being the desired item. An item that matches needs no
 operation."
   (let ((moves '()) (draws '()) (creates '()))

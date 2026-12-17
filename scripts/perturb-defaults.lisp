@@ -34,6 +34,7 @@
                  :bar-focused (list \"#222222\" \"#dddddd\")
                  :bar-active (list \"#333333\" \"#cccccc\")
                  :bar-inactive (list \"#444444\" \"#bbbbbb\")
+                 :bar-minimised (list \"#555555\" \"#aaaaaa\")
                  :selection-width 5 :selection-colour \"#00ffff\"
                  :pad-dim \"#ff00ff66\"
                  :font-family \"DejaVu Sans\" :font-size 17

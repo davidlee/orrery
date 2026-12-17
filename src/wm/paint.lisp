@@ -58,8 +58,16 @@ clipped to it."
 the painter and the buffers that hold its pixels."
   (cairo-format-stride-for-width +cairo-format-argb32+ width))
 
-(defun paint (picture pointer width height)
+(defun turn-upright (context height)
+  "Turn what is drawn on CONTEXT next from lying to standing: a picture HEIGHT
+wide, from its lower left corner upwards."
+  (cairo-translate context 0 height)
+  (cairo-rotate context (/ pi -2)))
+
+(defun paint (picture pointer width height orientation)
   "Paint PICTURE onto POINTER, which holds (argb32-stride WIDTH) x HEIGHT bytes.
+With ORIENTATION :vertical the picture is one composed lying down, HEIGHT wide and
+WIDTH high, and is turned a quarter anticlockwise: it reads from bottom to top.
 Clears exactly those bytes to transparent, then paints the steps in order.
 Signals for an unknown step or when cairo refuses the surface or fails a step;
 a refused size writes nothing. Cairo objects are destroyed on every exit."
@@ -73,6 +81,8 @@ a refused size writes nothing. Cairo objects are destroyed on every exit."
            (clear-pixels pointer stride height)
            (setf context (cairo-create surface))
            (check-status (cairo-status context) "context")
+           (when (eq :vertical orientation)
+             (turn-upright context height))
            (dolist (step picture)
              (paint-step context step))
            (check-status (cairo-status context) "context after painting")

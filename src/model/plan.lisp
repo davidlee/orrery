@@ -82,7 +82,8 @@ The one place, with PLAN, that names the plan's slots for a copy."
 
 ;;; The bars a plan publishes
 
-(defstruct (bar (:constructor bar (kind subject bounds reserve active-p))
+(defstruct (bar (:constructor bar (kind subject bounds reserve active-p
+                                   &key (orientation :horizontal) minimised-p))
                 (:copier nil))
   "A bar evaluation publishes: its KIND, :tab for a container's shared tab bar,
 :title for a bar a placement requested, or :strip for a folded strip; its
@@ -91,20 +92,24 @@ other, a container when the request rode a container child; its BOUNDS, the
 rect its RESERVE was cut from: the subject's rounded tile, or for a shared tab
 bar the rounded rect its rule laid out in a tile a title or strip on the
 container's own placement has already carved; its RESERVE, the rectangle removed
-from that rect; and ACTIVE-P, whether the subject is its parent layout's active
-child. A painted box is clipped to BOUNDS. Bounds and reserve coincide for a
+from that rect; ACTIVE-P, whether the subject is its parent layout's active
+child; ORIENTATION, which way it lies, :horizontal or :vertical; and MINIMISED-P,
+whether the subject is minimised: for a :tab bar each child says so of its own
+tab. A painted box is clipped to BOUNDS. Bounds and reserve coincide for a
 folded strip and differ for a title and a shared tab bar. See design § Rules and
 published bars."
   (kind nil :read-only t)
   (subject nil :read-only t)
   (bounds nil :read-only t)
   (reserve nil :read-only t)
-  (active-p nil :read-only t))
+  (active-p nil :read-only t)
+  (orientation :horizontal :read-only t)
+  (minimised-p nil :read-only t))
 
 (defun bar-with (bar &key (bounds (bar-bounds bar)) (reserve (bar-reserve bar)))
-  "BAR with its BOUNDS and RESERVE replaced, and its kind, subject and active-p
-kept."
-  (bar (bar-kind bar) (bar-subject bar) bounds reserve (bar-active-p bar)))
+  "BAR with its BOUNDS and RESERVE replaced, and every other slot kept."
+  (bar (bar-kind bar) (bar-subject bar) bounds reserve (bar-active-p bar)
+       :orientation (bar-orientation bar) :minimised-p (bar-minimised-p bar)))
 
 (defun plan-zoom-of (plan window)
   "The zoom PLAN shows WINDOW in, or nil."
@@ -296,6 +301,17 @@ window. Nil for an empty container."
       (or (recent-tile history item)
           (first (tree-windows item)))
       item))
+
+(defun bar-caption-window (item plan)
+  "The window that a bar or a tab of ITEM, a window or a container, is labelled
+with in PLAN: the most recent of its OPEN-WINDOWS, else, when none is open, the
+most recent by PLAN's stacking, which keeps the minimised ones. The first in tree
+order stands for windows no history names. Nil when ITEM holds none."
+  (flet ((recent (windows history)
+           (or (find-if (lambda (window) (member window windows :test #'eq)) history)
+               (first windows))))
+    (or (recent (open-windows item) (plan-history plan))
+        (recent (item-windows item) (plan-stacking plan)))))
 
 (defun active-leaf (container plan)
   "The child, at any depth, that holds the window reached from CONTAINER by
@@ -634,35 +650,42 @@ NESTED-STYLE when the container around it is nested."
   "Whether RECT starts on RESERVE's lower edge."
   (= (rect-y rect) (+ (rect-y reserve) (rect-height reserve))))
 
-(defun item-entries (item rect visible-p history style &key request suppressed)
+(defun requested-bar (request subject bounds reserve active-p minimised-p)
+  "The bar that REQUEST publishes for SUBJECT; the rest are the BAR's own slots."
+  (bar (bar-request-kind request) subject bounds reserve active-p
+       :orientation (bar-request-orientation request) :minimised-p minimised-p))
+
+(defun item-entries (item rect visible-p history style
+                     &key request suppressed minimised-p)
   "The plan entries ITEM contributes when laid out in RECT. Answers (values
 WINDOW-ENTRIES CONTAINER-ENTRIES BARS). REQUEST is the bar ITEM itself asks
-for, if any; its bar comes first. A window gives one entry, (item .
-PLACEMENT), RECT through the leaf step; an empty container gives none; a
-container with children gives its own entry then its children's, in tree
-pre-order and tree order, exactly as EVALUATE's visit does. VISIBLE-P is
-inherited by a container's children and combined with each placement's own
-visibility. When STYLE's :title-bars is on, every visible tiled window whose
-placement asks for no bar of its own is given an ordinary title before the
-leaf step, except where a shared tab row already supplies its title; a nested
-layout's leaves are titled at their own level, not from above. HISTORY picks each container's active child; a rule's reserve
-leaves the content its children are laid out in. BARS is the one flat list the
-plan publishes: a container's shared tab bar, then the bar each child's
-placement requests, in child order, then each nested container's own bars in
-child order, each contributing the same shape in turn. A request rides a
-placement, so a container child carries one too: a title carves a top reserve
-before the nested rule runs, and the rule lays out the remainder; a folded
-strip hides the child's own content, leaf or container, and leaves it
-zero-height content, keeping its entries. Nothing that would paint nothing is published, and nothing inside a
-container that is not visible: the bars of a container's children are
-published only while the container itself is. The placement of each window of
-SUPPRESSED is marked so (PLACEMENT-SUPPRESSED-P). Signals invalid-placements when
-a rule's or a reserve's result cannot be used."
+for, if any; its bar comes first, and says whether ITEM is MINIMISED-P. A window
+gives one entry, (item . PLACEMENT), RECT through the leaf step; an empty
+container gives none; a container with children gives its own entry then its
+children's, in tree pre-order and tree order, exactly as EVALUATE's visit does.
+VISIBLE-P is inherited by a container's children and combined with each
+placement's own visibility. When STYLE's :title-bars is on, every visible tiled
+window whose placement asks for no bar of its own is given an ordinary title
+before the leaf step, except where a shared tab row already supplies its title; a
+nested layout's leaves are titled at their own level, not from above. HISTORY
+picks each container's active child; a rule's reserve leaves the content its
+children are laid out in. BARS is the one flat list the plan publishes: a
+container's shared tab bar, then the bar each child's placement requests, in child
+order, then each nested container's own bars in child order, each contributing the
+same shape in turn. A request rides a placement, so a container child carries one
+too: a title carves a top reserve before the nested rule runs, and the rule lays
+out the remainder; a folded strip hides the child's own content, leaf or
+container, and leaves it zero-height content, keeping its entries. Nothing that
+would paint nothing is published, and nothing inside a container that is not
+visible: the bars of a container's children are published only while the container
+itself is. The placement of each window of SUPPRESSED is marked so
+(PLACEMENT-SUPPRESSED-P). Signals invalid-placements when a rule's or a reserve's
+result cannot be used."
   (let ((windows '())
         (containers '())
         (nested-style (nested-style style)))
-    (labels ((visit (item rect style visible-p active-p request parent-box
-                     parent-lines &optional shared-title)
+    (labels ((visit (item rect style visible-p active-p minimised-p request
+                     parent-box parent-lines &optional shared-title)
                ;; (values the bar ITEM's placement asks for, the bars inside it).
                ;; STYLE is the one ITEM's tile is inset by. PARENT-LINES are the container borders inside PARENT-BOX, the
                ;; box of the container around ITEM; nil and nil for the tree's
@@ -673,11 +696,11 @@ a rule's or a reserve's result cannot be used."
                                  '(0 0 0 0))))
                  (if (container-p item)
                      (visit-container item rect tile box style visible-p
-                                      active-p request lines)
+                                      active-p minimised-p request lines)
                      (visit-window item rect tile box style visible-p active-p
-                                   request lines shared-title))))
-             (visit-window (window rect tile box style visible-p active-p request
-                            lines shared-title)
+                                   minimised-p request lines shared-title))))
+             (visit-window (window rect tile box style visible-p active-p
+                            minimised-p request lines shared-title)
                ;; the window's entry, and the bar its placement asks for;
                ;; SHARED-TITLE says a shared tab bar directly titles the window
                (let ((strip (strip-request-p request)))
@@ -700,11 +723,11 @@ a rule's or a reserve's result cannot be used."
                                                           lines)))
                          windows)
                    (values (and visible-p reserve
-                                (bar (bar-request-kind request) window box
-                                     reserve active-p))
+                                (requested-bar request window box reserve
+                                               active-p minimised-p))
                            '()))))
              (visit-container (container rect tile box style visible-p active-p
-                               request lines)
+                               minimised-p request lines)
                (if (null (container-children container))
                    (values nil '())
                    (let* ((nested-p (not (eq container item)))
@@ -787,14 +810,15 @@ a rule's or a reserve's result cannot be used."
                                                      (placement-rect placed))
                                                  child-style
                                                  child-visible (eq child active)
+                                                 (minimised-p child)
                                                  child-request
                                                  box inner-lines titled-p)
                                         (when child-bar (push child-bar child-bars))
                                         (push inside inside-bars)))
                              (values
                               (and visible-p carved
-                                   (bar (bar-request-kind request) container box
-                                        carved active-p))
+                                   (requested-bar request container box carved
+                                                  active-p minimised-p))
                               (append
                                (when shared-p
                                  (list (bar :tab container
@@ -804,7 +828,7 @@ a rule's or a reserve's result cannot be used."
                                (loop for bars in (nreverse inside-bars)
                                      append bars)))))))))))
       (multiple-value-bind (own inside)
-          (visit item rect style visible-p nil request nil nil)
+          (visit item rect style visible-p nil minimised-p request nil nil)
         (values (nreverse windows) (nreverse containers)
                 (if own (cons own inside) inside))))))
 
@@ -1153,6 +1177,7 @@ entry."
              (multiple-value-bind (entries containers titles)
                  (item-entries window tile t '() style
                                :request (if shaded-p (folded-request) title)
+                               :minimised-p shaded-p
                                :suppressed (and shaded-p (list window)))
                (declare (ignore containers))
                (push entries windows)

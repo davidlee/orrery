@@ -488,6 +488,27 @@ their wl objects are recorded and dropped. A freed buffer frees nothing more."
   (requests-sent *applier-requests*
                  (lambda () (mapc #'orrery.wm::free-buffer (remove nil buffers)))))
 
+(test a-vertical-items-picture-reaches-its-buffer-turned
+  ;; the left half of the picture lying down, 8 by 4, is the lower half on screen
+  (let ((buffer nil)
+        (wm (chrome-test-wm)))
+    (unwind-protect
+         (progn
+           (requests-sent *applier-requests*
+                          (lambda ()
+                            (setf buffer
+                                  (prepare-buffer
+                                   wm (make-chrome-item
+                                       :key (list :bar 0) :origin (list :screen 0 0)
+                                       :width 4 :height 8 :orientation :vertical
+                                       :picture '((:fill 0 0 4 4 #xff0000ff))))))
+                          :results *constructor-results*)
+           (is (equal '(0 0 #xffff0000 #xffff0000)
+                      (loop for (x y) in '((0 0) (3 3) (0 4) (3 7))
+                            collect (cffi:mem-aref (buffer-pointer buffer) :uint32
+                                                   (+ x (* 4 y)))))))
+      (release-real-buffers buffer))))
+
 (defun live-chrome (kind &key press-regions)
   "A WM whose live table shows a 4x4 item of KIND, :screen or :below, taking a
 press in PRESS-REGIONS, on a chrome-surface holding a real buffer. Four values: the

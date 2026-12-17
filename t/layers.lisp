@@ -217,8 +217,8 @@ reference in a higher layer's file, and files directly under src/, are not."
     ring-focused ring-unfocused ring-reserved-p style-inner-gap style-padding
     style-rings style-bar-height style-title-bars style-tab-focused
     style-tab-active style-tab-inactive style-bar-focused style-bar-active
-    style-bar-inactive style-bar-border style-font-family style-font-size
-    style-selection-width style-selection-colour style-pad-dim
+    style-bar-inactive style-bar-minimised style-bar-border style-font-family
+    style-font-size style-selection-width style-selection-colour style-pad-dim
     style-float-offset style-float-margin style-float-shadow style-inner-border
     style-outer-border style-container-border style-nested-gap style-with)
   "The facade's names from below the commands: every one is curated.")

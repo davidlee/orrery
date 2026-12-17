@@ -104,7 +104,8 @@ what it allocated and signals."
         (setf (buffer-proxy buffer)
               (wl-shm-pool-create-buffer (buffer-pool buffer) (make-instance 'wl-buffer)
                                          0 width height stride :argb8888))
-        (paint (chrome-item-picture item) (buffer-pointer buffer) width height)
+        (paint (chrome-item-picture item) (buffer-pointer buffer) width height
+               (chrome-item-orientation item))
         buffer))))
 
 (defun prepare-single-pixel-buffer (wm item)

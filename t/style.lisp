@@ -35,6 +35,7 @@
     (is (null (style-bar-focused style)))
     (is (null (style-bar-active style)))
     (is (null (style-bar-inactive style)))
+    (is (null (style-bar-minimised style)))
     (is (eql 0 (style-bar-border style)))
     (is (null (style-tab-focused style)))
     (is (null (style-tab-active style)))
@@ -58,6 +59,7 @@
                             :bar-focused '(#xff0000ff "#00ff00")
                             :bar-active '("#0000ff80" "#ffffff")
                             :bar-inactive '(0 1)
+                            :bar-minimised '(2 "#333333")
                             :bar-border "#a1a1a1"
                             :font-family "Some Font" :font-size 13
                             :selection-width 3 :selection-colour "#83a598")))
@@ -72,6 +74,7 @@
     (is (equal '(#xff0000ff #x00ff00ff) (style-bar-focused style)))
     (is (equal '(#x0000ff80 #xffffffff) (style-bar-active style)))
     (is (equal '(0 1) (style-bar-inactive style)))
+    (is (equal '(2 #x333333ff) (style-bar-minimised style)))
     (is (eql #xa1a1a1ff (style-bar-border style)))
     (is (string= "Some Font" (style-font-family style)))
     (is (eql 13 (style-font-size style)))
@@ -186,7 +189,7 @@
 (test make-style-rejects-bad-bar-and-tab-colours
   ;; one constructor path for both palettes: a bar pair is checked like a tab's
   (dolist (slot '(:tab-focused :tab-active :tab-inactive
-                  :bar-focused :bar-active :bar-inactive))
+                  :bar-focused :bar-active :bar-inactive :bar-minimised))
     (let ((one '("#000000")) (three '("#000000" "#111111" "#222222"))
           (bad-colour '("#000000" "#12")) (atom "#000000") (empty '(0 1 . 2)))
       (signals error (make-style slot one))
@@ -323,14 +326,16 @@
                            :rings '((2 "#000000" "#ffffff"))
                            :bar-height 20 :font-family "F" :font-size 9
                            :tab-focused '(1 2) :tab-active '(3 4)
-                           :tab-inactive '(5 6)))
+                           :tab-inactive '(5 6)
+                           :bar-focused '(19 20) :bar-active '(21 22)
+                           :bar-inactive '(23 24) :bar-minimised '(25 26)))
          (ring (make-ring :width 7 :unfocused "#d79921")))
     (flet ((same-but (slot style)
              ;; every slot but SLOT, as in BASE
              (dolist (other '(:inner-gap :padding :bar-height :font-family
                               :font-size :tab-focused :tab-active
                               :tab-inactive :title-bars :bar-focused
-                              :bar-active :bar-inactive))
+                              :bar-active :bar-inactive :bar-minimised))
                (unless (eq other slot)
                  (is (equal (slot-of base other) (slot-of style other))
                      "~S changed with ~S" other slot)))
@@ -364,6 +369,9 @@
       (let ((new (style-with base :bar-inactive '(15 16))))
         (is (equal '(15 16) (style-bar-inactive new)))
         (same-but :bar-inactive new))
+      (let ((new (style-with base :bar-minimised '(17 18))))
+        (is (equal '(17 18) (style-bar-minimised new)))
+        (same-but :bar-minimised new))
       (let ((new (style-with base :title-bars t)))
         (is (eq t (style-title-bars new)))
         (same-but :title-bars new))
@@ -394,7 +402,8 @@
     (:title-bars (style-title-bars style))
     (:bar-focused (style-bar-focused style))
     (:bar-active (style-bar-active style))
-    (:bar-inactive (style-bar-inactive style))))
+    (:bar-inactive (style-bar-inactive style))
+    (:bar-minimised (style-bar-minimised style))))
 
 (test style-with-keeps-and-changes-the-selection-slots
   (let* ((base (make-style :inner-gap 3 :selection-width 2

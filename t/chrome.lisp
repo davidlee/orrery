@@ -1424,6 +1424,145 @@ all the bar's own: nothing abuts it on its right")
             "and tab-active once the focus is outside: the tabs do follow")
         (is (not (equal focused elsewhere)) "a focus change repaints the tabs")))))
 
+;;; Minimised children: turned bars, their colours, captions and presses. Under
+;;; FLAT-PARTED-STYLE a bar is 20 thick with a border of 1 in #x888888ff, and
+;;; b's in *WIDE-AREA* is (980 0 20 600): lying down, a picture 600 by 20.
+
+(defun framed (width height &key (left 1) (bottom 1))
+  "The border steps of a picture WIDTH by HEIGHT, without its LEFT or its BOTTOM
+line where that is 0."
+  (append (list (list :fill 0 0 width 1 #x888888ff))
+          (when (= left 1) (list (list :fill 0 1 1 (- height 1 bottom) #x888888ff)))
+          (when (= bottom 1) (list (list :fill 0 (1- height) width 1 #x888888ff)))
+          (list (list :fill (1- width) 1 1 (- height 1 bottom) #x888888ff))))
+
+(test a-vertical-bar-holds-the-picture-of-one-lying-down
+  (flet ((item (rule width height)
+           (bar-item-of (barred-plan `(,rule () a (:minimised b))
+                                     :style (flat-parted-style)
+                                     :area (rect 0 0 width height))
+                        'b)))
+    (let ((standing (item 'share-h 1000 600))
+          (lying (item 'share-v 600 1000)))
+      (is (equal '(((:bar :child b) (:screen 980 0) 20 600)
+                   ((:bar :child b) (:screen 0 980) 600 20))
+                 (chrome-geometry (list standing lying))))
+      (is (equal '(:vertical :horizontal)
+                 (mapcar #'chrome-item-orientation (list standing lying))))
+      (is (equal (append '((:fill 0 0 600 20 #x0000f1ff)
+                           (:text "title of b" 5 0 590 20 #x0000f2ff "Sans" 10))
+                         (framed 600 20))
+                 (chrome-item-picture standing)))
+      (is (equal (chrome-item-picture lying) (chrome-item-picture standing))))))
+
+(test a-turned-bar-leaves-out-the-border-it-shares
+  ;; the right edge on screen is the picture's bottom, the bottom edge its left
+  (flet ((border (plan window)
+           (nthcdr 2 (chrome-item-picture (bar-item-of plan window)))))
+    (let ((beside (barred-plan '(share-h () a (:minimised b) (:minimised c))
+                               :style (flat-parted-style)))
+          (below (barred-plan '(share-v () (share-h () (:minimised b) x)
+                                (share-h () (:minimised c) y))
+                              :style (flat-parted-style))))
+      (is (equal '((:screen 960 0) (:screen 980 0) (:screen 0 0) (:screen 0 300))
+                 (loop for plan in (list beside below)
+                       append (loop for window in '(b c)
+                                    collect (chrome-item-origin
+                                             (bar-item-of plan window)))))
+          "fixture: c follows b, to the right and then below")
+      (is (equal (framed 600 20 :bottom 0) (border beside 'b)))
+      (is (equal (framed 600 20) (border beside 'c)))
+      (is (equal (framed 300 20 :left 0) (border below 'b)))
+      (is (equal (framed 300 20) (border below 'c))))))
+
+(test a-minimised-bar-and-tab-take-the-minimised-pair-or-their-inactive-one
+  (dolist (pair '((#x010101ff #x020202ff) nil))
+    (let* ((style (flat-barred-style :bar-minimised pair))
+           (bar (or pair (style-bar-inactive style))))
+      (flet ((plan (form &rest options)
+               (apply #'barred-plan form :history '(a) :style style options))
+             (face (plan window) (step-colours (personal-steps-of plan window 'a))))
+        (is (equal bar (face (plan '(share-h () a (:minimised b))) 'b)) "a tile's")
+        (is (equal bar (face (evaluated-plan '(share-h () a) :style style
+                                             :floating (floats-in-box '(f :minimised :on)))
+                             'f))
+            "a shaded float's")
+        (let ((stack (plan '(accordion () a b (:minimised c)))))
+          (is (equal (style-bar-inactive style) (face stack 'b))
+              "b is folded, not minimised")
+          (is (equal bar (face stack 'c))))
+        (is (equal (append (style-tab-focused style)
+                           (or pair (style-tab-inactive style))
+                           (style-tab-inactive style))
+                   (step-colours (tab-steps (plan '(tabbed () a (:minimised b) c))
+                                            :focused 'a)))
+            "tabs")
+        (flet ((second-child (plan) (second (container-children (plan-tree plan)))))
+          (let ((group (plan '(share-h () a (:minimised (share-v () b c))))))
+            (is (equal bar (face group (child-item (second-child group)))) "a group's"))
+          (let ((tab (second-child (plan '(tabbed () a (:minimised b))))))
+            (is (equal (or pair (style-tab-inactive style))
+                       (orrery.model::tab-colours tab tab style t))
+                "the tab of an active child")))))))
+
+(test bar-caption-window-prefers-an-open-window-then-the-stacking-then-the-first
+  (loop for (item history stacking expected)
+          in '(((share-h () x y z) (f y x) (f y x) y)
+               ((share-h () x y z) () () x)
+               ((share-h () (:minimised x) y z) (z) (x z) z)
+               ((share-h () (:minimised x) y z) () (x) y)
+               ((share-h () (:minimised (share-v () x y)) z) () (y) z)
+               ((share-h () (:minimised x) (:minimised y) (:minimised z)) (a) (a z y) z)
+               ((share-h () (:minimised x) (:minimised y) (:minimised z)) () (a) x)
+               ((share-h () (:minimised (share-v () x y)) (:minimised z)) () (y z) y)
+               (x (y) (y) x))
+        for plan = (evaluated-plan `(share-h () a (:minimised ,item))
+                                   :floating (floats-in-box 'f)
+                                   :history history :stacking stacking)
+        for subject = (child-item (second (container-children (plan-tree plan))))
+        do (is (eq expected (bar-caption-window subject plan)) "~S, ~S, ~S"
+               item history stacking))
+  (is (null (bar-caption-window (stamped '(share-h ())) (make-plan)))))
+
+(test a-group-with-nothing-open-has-a-label-and-a-press-region
+  ;; c was used after b; the history without minimised windows has neither
+  (loop for (name form) in '(("a minimised group's bar"
+                              (share-h () a (:minimised #1=(share-v () (:minimised b)
+                                                                    (:minimised c)))))
+                             ("its tab" (tabbed () a (:minimised #1#)))
+                             ("an open group's tab" (tabbed () a #1#)))
+        for plan = (evaluated-plan form :style (flat-barred-style) :area *wide-area*
+                                        :history '(a) :stacking '(a c b)
+                                        :floating (floats-in-box 'f))
+        for item = (first (bars-of plan :cell :cell))
+        for region = (first (last (chrome-item-press-regions item)))
+        do (is (equal "title of c +1"
+                      (second (find :text (chrome-item-picture item)
+                                    :key #'first :from-end t)))
+               "~A" name)
+           (is (eq 'c (and region (press-region-window region))) "~A" name)
+           (is-true (and region (container-p (press-region-subject region))) "~A" name)))
+
+(test a-vertical-strip-is-pressed-over-its-whole-box
+  (let ((item (bar-item-of (barred-plan '(share-h () a (:minimised b))
+                                        :style (flat-parted-style))
+                           'b :cell :cell)))
+    (is (equal '((0 0 20 600)) (press-boxes item)))
+    (is (equal '(b) (mapcar #'press-region-window (chrome-item-press-regions item))))))
+
+(test a-vertical-bar-moves-with-its-tile
+  ;; columns of 500, a bar of 20 and 500: showing c scrolls by 20, so b's bar, at
+  ;; 500, shows at 480, and at 487 in a frame 7 right of rest
+  (let ((shown (show-camera (barred-plan '(run-h (:width 1/2 :margin 0)
+                                           a (:minimised b) c)
+                                         :history '(c) :style (flat-parted-style))
+                            (origin-camera))))
+    (loop for (plan x) in (list (list shown 480) (list (frame-plan shown 7) 487))
+          for bar = (first (plan-bars plan))
+          do (is (equal (list x 0 20 600) (rect-form (bar-reserve bar))))
+             (is (eq :vertical (bar-orientation bar)))
+             (is-true (bar-minimised-p bar)))))
+
 ;;; desired-chrome
 
 (test desired-chrome-is-the-strips-then-the-bars
@@ -2066,6 +2205,16 @@ press in PRESS-REGIONS."
                                :press-regions (list (a-region :cell :now)))))
     (is-chrome-operations `((:draw ,(chrome-item-form desired)))
                           (chrome-operations (list live) (list desired)))))
+
+(test a-bar-that-turns-without-changing-size-is-drawn-again
+  (flet ((item (orientation)
+           (make-chrome-item :key '(:bar :child b) :origin '(:screen 0 0)
+                             :width 20 :height 20 :orientation orientation
+                             :picture '((:fill 0 0 20 1 #xff0000ff)))))
+    (is (equal '((:draw (:bar :child b)))
+               (operation-keys (chrome-operations (list (item :horizontal))
+                                                  (list (item :vertical))))))
+    (is (null (chrome-operations (list (item :vertical)) (list (item :vertical)))))))
 
 (test a-gained-or-lost-press-region-is-content-the-surface-must-draw
   (let ((one (sample-item '(:bar 0) :press-regions (list (a-region :cell :now))))
