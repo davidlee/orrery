@@ -454,14 +454,14 @@ open float there, neither shaded nor closed by river before the next reap
 
 (defun front-float (cell wm)
   "The window of the float CELL draws on top, among those SUMMONABLE-P allows:
-the last such entry of FLOATING-ORDER over CELL's floating input, ordered by the
+the last such entry of FLOATING-ORDER over CELL's floating list, ordered by the
 stacking CELL's plan is built from (PLAN-INPUTS). NIL when there is none (design
 § Focus, DEC-283)."
   (loop for entry in (reverse (floating-order
-                               (floating-input cell)
+                               (cell-floating cell)
                                (history-positions
                                 (nth-value 4 (plan-inputs wm cell)))))
-        for window = (child-item (car entry))
+        for window = (child-item entry)
         when (summonable-p wm cell window)
           return window))
 

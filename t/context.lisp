@@ -2962,7 +2962,7 @@ order: a window as its proxy, a container built of its windows' proxies."
          (before (proxy-form wm)))
     (flet ((kept ()
              (append (mapcar #'seat-stored-history (wm-seats wm))
-                     (mapcar #'cdr (floating-input cell))))
+                     (mapcar #'child-box (cell-floating cell))))
            (items ()
              (list (called wm :a) (called wm :f) (second (tree-containers (cell-tree cell))))))
       (let ((kept (kept)))

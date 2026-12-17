@@ -47,7 +47,7 @@
     (is (null (plan-zoom-of floating 'a))
         "the floating layer kept the tile's zoom")))
 
-(test a-layers-plan-still-names-its-cells-tree-history-and-floating-input
+(test a-layers-plan-still-names-its-cells-tree-history-and-floating-list
   (let ((plan (show-camera (split-layer-plan) (origin-camera))))
     (is-true (plan-camera plan) "fixture: the plan has no camera")
     (dolist (layer '(:tiled :floating))
@@ -57,7 +57,7 @@
         (is (equal (plan-history plan) (plan-history layered))
             "~S lost the plan's history" layer)
         (is (equal (plan-floating plan) (plan-floating layered))
-            "~S lost the floating input" layer)
+            "~S lost the floating list" layer)
         (is (eq (plan-style plan) (plan-style layered))
             "~S lost the plan's style" layer)
         (is (eq (plan-area plan) (plan-area layered))

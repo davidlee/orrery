@@ -87,7 +87,7 @@ caller-owned memory, shared memory, and statx."))
    #:tree-unwrap #:tree-unwrap-spread #:tree-insert-run
    #:tree-to-end #:tree-sibling
    #:floated #:unfloated #:floating-windows #:floating-entry
-   #:floating-input-entry #:with-entry
+   #:floating-window-box #:with-entry
    #:window-layer #:layer-windows
    #:occurrence-child #:occurrence-marks #:with-occurrence-marks #:without-windows
    #:container-rotated #:container-mirrored #:rule-mirrored #:container-equalised
@@ -337,7 +337,7 @@ mailbox and gate locks."))
    #:cell #:presented-cell #:showing-cell #:cell-tree #:cell-plan #:cell-camera #:edit-tree
    #:edited-tree
    #:store-edited-trees #:*rules*
-   #:cell-windows #:cell-floating #:cell-holds-window-p #:cell-suppressed-windows #:floating-input
+   #:cell-windows #:cell-floating #:cell-holds-window-p #:cell-suppressed-windows
    #:floating-box #:edit-floating
    #:float-window #:unfloat-window #:add-floating #:edit-marks
    ;; contexts: the WM's most recently used list, its sequence, its overlays,

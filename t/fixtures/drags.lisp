@@ -51,7 +51,7 @@ the step, and holding the tree its resize gave."
 
 (defun drag-live-under (drag &rest premises)
   "DRAG-LIVE-P of DRAG under the premises it was made in (its cell, that owns its
-plan's windows, its last tree, and its plan's floating input, area, history,
+plan's windows, its last tree, and its plan's floating list, area, history,
 style and camera, WM unlocked, window open) except PREMISES, keywords of
 DRAG-LIVE-P that replace them. The camera is the one DRAG's plan records, NIL
 for the plans the drag fixtures evaluate."

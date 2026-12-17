@@ -3032,7 +3032,7 @@ lines of the windows in a minimised container."
          (pin (pinned-window wm))
          (box (window-form (fresh-plan wm pinned) pin))
          (tree (cell-tree (presented-cell wm)))
-         (floats (floating-input (presented-cell wm))))
+         (floats (cell-floating (presented-cell wm))))
     (is-true box "fixture: the pinned cell's plan places the pin")
     (run-command wm #'grow-left)
     (let ((after (window-form (fresh-plan wm pinned) pin)))
@@ -3042,7 +3042,7 @@ lines of the windows in a minimised container."
       (is (> (third after) (third box)) "the pin did not grow"))
     (is (eq tree (cell-tree (presented-cell wm)))
         "the key edited the base cell's tree instead")
-    (is (equalp floats (floating-input (presented-cell wm)))
+    (is (equalp floats (cell-floating (presented-cell wm)))
         "the key wrote a box in the base cell")))
 
 (test focus-right-with-a-pin-focused-moves-among-the-pins-not-into-the-base
@@ -3250,7 +3250,7 @@ lines of the windows in a minimised container."
          (pin (pinned-window wm))
          (base (presented-cell wm))
          (tree (cell-tree base))
-         (floats (floating-input base)))
+         (floats (cell-floating base)))
     (is (eq pin (primary-focus wm)) "fixture: the pin has not the keyboard")
     (multiple-value-bind (warnings outcome)
         (warnings-from (lambda () (run-command wm #'move-window)))
@@ -3260,7 +3260,7 @@ lines of the windows in a minimised container."
           outcome))
     (is (not (pinned-p wm pin)) "the pin was not unpinned")
     (is (eq tree (cell-tree base)) "the move edited the base's tree")
-    (is (equalp floats (floating-input base)) "the move edited the base's floats")
+    (is (equalp floats (cell-floating base)) "the move edited the base's floats")
     (is-true (tree-child (cell-tree base) pin) "the base's tile of the pin went")
     ;; SL-030 user ruling (2026-12-15): the keyboard follows the window out of
     ;; the overlay into the base.
@@ -3350,7 +3350,7 @@ lines of the windows in a minimised container."
          (pin (pinned-window wm))
          (base (presented-cell wm))
          (tree (cell-tree base))
-         (floats (floating-input base)))
+         (floats (cell-floating base)))
     (is (eq pin (primary-focus wm)) "fixture: the pin has not the keyboard")
     (setf (window-closed-p pin) t)
     (let ((warnings (command-warnings wm #'toggle-floating)))
@@ -3358,7 +3358,7 @@ lines of the windows in a minimised container."
       (is (search "not an adopted, open window" (first warnings))
           "expected the move's refusal, got ~S" warnings))
     (is (eq tree (cell-tree base)) "the base's tree changed")
-    (is (equalp floats (floating-input base)) "the base's floats changed")
+    (is (equalp floats (cell-floating base)) "the base's floats changed")
     (is-true (floating-in-p (pinned-context wm) pin)
              "the refused move took the window out of the pinned cell")
     (is (eq pin (primary-focus wm)) "the refused move took the keyboard off the window")))

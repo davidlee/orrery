@@ -1060,7 +1060,7 @@ a drag of KIND, :resize or :swap, by START-DRAG itself."
         (is (eq :ending (seat-drag seat)))))))
 
 (test an-unfloat-ends-the-move-drag-in-the-sequence-that-replans
-  ;; Its premise is membership in the floating input, not the start plan.
+  ;; Its premise is membership in the floating list, not the start plan.
   (with-drag-session
     (let* ((wm (grab-ready-wm :floating *middle-float*))
            (seat (first (wm-seats wm))))
@@ -1170,7 +1170,7 @@ third, the tile being (250 150 500 300)."
           "a hint arriving after the box was stored rewrote the float"))))
 
 (test a-grow-drag-stays-live-through-its-own-steps-and-ends-on-release
-  ;; Its premise is membership in the floating input, not the tree the start plan
+  ;; Its premise is membership in the floating list, not the tree the start plan
   ;; held: the step rewrites the box, and must not mistake that for a replan.
   (with-drag-session
     (let* ((wm (grab-ready-wm :floating *middle-float*))
@@ -1323,7 +1323,7 @@ third, the tile being (250 150 500 300)."
       (is (null (cell-windows (pinned-cell wm))) "fixture: something is pinned")
       (is-true (plan-current-p (cell-plan (pinned-cell wm))
                                (cell-tree (pinned-cell wm))
-                               (floating-input (pinned-cell wm))
+                               (cell-floating (pinned-cell wm))
                                (wm-area wm) '() *style*
                                (cell-camera (pinned-cell wm)) '())
                "fixture: the empty pinned cell's stored plan is not current")

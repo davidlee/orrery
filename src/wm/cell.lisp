@@ -167,8 +167,7 @@ of one collection leaves the other the same object."
 (defun floating-box (cell window)
   "The box WINDOW floats in in CELL, a rect of fractions, or NIL when it does not
 float there."
-  (let ((entry (floating-entry (cell-%floating cell) window)))
-    (and entry (child-box entry))))
+  (floating-window-box (cell-%floating cell) window))
 
 (defun (setf floating-box) (box cell window)
   "Float WINDOW, a float of CELL, in BOX there; return BOX. Nothing when it does not
@@ -177,12 +176,6 @@ float there: a float is made with its box (FLOAT-WINDOW, ADD-FLOATING)."
                      (with-entry (cell-%floating cell) window
                        (lambda (entry) (child-with entry :box box))))
   box)
-
-(defun floating-input (cell)
-  "CELL's floating entries paired with their boxes: ((child . box) ...), in
-stored order."
-  (mapcar (lambda (child) (cons child (child-box child)))
-          (cell-%floating cell)))
 
 (defun cell-windows (cell)
   "The windows of CELL: the tree's windows in tree order, then the floating
@@ -283,7 +276,7 @@ nothing."
           (show-floating (show-camera (evaluate (cell-%tree cell) area history
                                                 style)
                                       camera)
-                         (floating-input cell)
+                         (cell-%floating cell)
                          stacking)
         (error (condition)
           (warn "orrery: evaluating the layout failed: ~A" condition)

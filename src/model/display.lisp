@@ -36,7 +36,7 @@ the pair KEYBOARD-FOCUS answers."
 (defun plan-without (plan windows)
   "PLAN less WINDOWS: each entry for a window of WINDOWS removed, and each bar
 whose subject is one of them. Every other slot is kept, so a plan still names
-its tree, history, floating input and zooms. PLAN itself when nothing is
+its tree, history, floating list and zooms. PLAN itself when nothing is
 removed: no window entry and no bar."
   (flet ((excluded-p (subject) (member subject windows :test #'eq)))
     (let ((entries (remove-if (lambda (entry) (excluded-p (car entry)))

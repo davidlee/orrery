@@ -21,7 +21,7 @@ tiles its plan gave: its outlines and its drop may act only on what the user saw
                              :cell cell
                              :owned (owned-windows wm cell)
                              :tree (cell-tree cell)
-                             :floating (floating-input cell)
+                             :floating (cell-floating cell)
                              :area area
                              :history history
                              :style style
@@ -54,7 +54,7 @@ tiles its plan gave: its outlines and its drop may act only on what the user saw
 its tree, floating list, area, focus history, style, camera and stacking, the
 inputs PLAN-INPUTS answers for CELL."
   (multiple-value-bind (area history style camera stacking) (plan-inputs wm cell)
-    (plan-current-p (cell-plan cell) (cell-tree cell) (floating-input cell)
+    (plan-current-p (cell-plan cell) (cell-tree cell) (cell-floating cell)
                     area history style camera stacking)))
 
 (defun display-as-rendered-p (wm)

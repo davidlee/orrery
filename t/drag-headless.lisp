@@ -178,7 +178,7 @@ sequence, and no swap outline outlives the drag."
 ;;; the tiles around it keep theirs.
 
 (defun floated-window ()
-  "The window in the current cell's floating input, read on the WM thread."
+  "The window in the current cell's floating list, read on the WM thread."
   (in-wm (first (mapcar #'first (floating-form (presented-cell))))))
 
 (defun centre-float (float)

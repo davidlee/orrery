@@ -743,14 +743,13 @@ float's move and its grow are the same either way."
       (let* ((drag (grabbed-drag kind form 'a '(100 . 100)
                                  :floating '((f (1/4 1/4 1/2 1/2)))))
              (entry (first (plan-floating (drag-plan drag)))))
-        (flet ((floating (box) (list (cons (car entry) box))))
+        (flet ((floating (box) (list (child-with entry :box box))))
           (is-true (drag-live-under drag :floating
                                     (floating (rect 1/4 1/4 1/2 1/2)))
                    "~A: an equal fresh float ended the drag" kind)
           (is-false (drag-live-under drag :floating
                                      (append (floating (rect 1/4 1/4 1/2 1/2))
-                                             (list (cons (child 'g)
-                                                         (rect 0 0 1 1)))))
+                                             (boxed-floating-list '((g (0 0 1 1))))))
                     "~A: an added float left the drag live" kind)
           (is-false (drag-live-under drag :floating nil)
                     "~A: a removed float left the drag live" kind)

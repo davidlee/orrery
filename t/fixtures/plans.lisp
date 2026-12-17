@@ -2,28 +2,21 @@
 
 (in-package #:orrery/tests)
 
-(defun boxed-floating-input (specs)
-  "The floating input of SPECS, (WINDOW BOX [MARKS]) each as MAKE-TEST-WM's
-:FLOATING takes them, BOX a list of fractions (x y width height):
-\((child . box-rect) ...), each child at weight 1 carrying its marks and its box."
+(defun boxed-floating-list (specs)
+  "The floating list of SPECS, (WINDOW BOX [MARKS]) each as MAKE-TEST-WM's
+:FLOATING takes them, BOX a list of fractions (x y width height): each child at
+weight 1 carrying its marks and its box."
   (loop for (window box marks) in specs
-        for box-rect = (apply #'rect box)
-        collect (cons (child window 1 marks nil box-rect) box-rect)))
-
-(defun floating-input-windows (floating)
-  "The windows of FLOATING, a floating input ((child . box) ...), in its order:
-stored order for the input a plan is shown from, stacking order for what
-FLOATING-ORDER answers."
-  (mapcar (lambda (entry) (child-item (car entry))) floating))
+        collect (child window 1 marks nil (apply #'rect box))))
 
 (defun floating-order-windows (floating positions)
-  "The windows FLOATING-ORDER puts FLOATING, a floating input, in: bottom to top,
+  "The windows FLOATING-ORDER puts FLOATING, a floating list, in: bottom to top,
 so the last is the float drawn on top, the front float."
-  (floating-input-windows (floating-order floating positions)))
+  (floating-windows (floating-order floating positions)))
 
 (defun drawn-floats (plan)
   "The windows PLAN draws as floats, bottom to top: the order they stack in."
-  (let ((floats (floating-input-windows (plan-floating plan))))
+  (let ((floats (floating-windows (plan-floating plan))))
     (remove-if-not (lambda (window) (member window floats :test #'eq))
                    (mapcar #'car (plan-windows plan)))))
 
@@ -31,12 +24,12 @@ so the last is the float drawn on top, the front float."
                               floating (stacking history))
   "The plan EVALUATE builds in AREA, with STYLE, from FORM: a tree, or a tree
 literal that is stamped first, so its containers have ids. With FLOATING, specs
-as for BOXED-FLOATING-INPUT, the plan SHOW-FLOATING makes of it, the floats
+as for BOXED-FLOATING-LIST, the plan SHOW-FLOATING makes of it, the floats
 stacked by STACKING, by default the HISTORY."
   (let ((plan (evaluate (if (container-p form) form (stamped form))
                         area history style)))
     (if floating
-        (show-floating plan (boxed-floating-input floating) stacking)
+        (show-floating plan (boxed-floating-list floating) stacking)
         plan)))
 
 (defun window-form (plan window)
@@ -183,14 +176,14 @@ having taken the proposed size."
   "A plan of TILES, (window x y width height [:hidden]) each, in plan order,
 with focus HISTORY as its own recorded history: tiles of known rects, gaps
 between them, overlaps and hidden entries, with no evaluation. The windows
-named in FLOATING, of TILES, are the floats of its floating input, in
+named in FLOATING, of TILES, are the floats of its floating list, in
 *FLOAT-BOX*: PLAN-LAYER answers :floating for them. It carries STYLE, and
 shows ZOOM, (window . zoom), when given."
   (make-plan
    :windows (loop for (window x y width height hidden) in tiles
                   collect (cons window (placement (rect x y width height)
                                                   (null hidden))))
-   :floating (boxed-floating-input
+   :floating (boxed-floating-list
               (mapcar (lambda (window) (list window *float-box*)) floating))
    :history history
    :style style

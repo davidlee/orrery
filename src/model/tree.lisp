@@ -997,10 +997,11 @@ unchanged."
   "WINDOW's entry in FLOATING, a child, or NIL when it does not float."
   (find window floating :key #'child-item :test #'eq))
 
-(defun floating-input-entry (floating window)
-  "WINDOW's entry, (child . box), in FLOATING, a floating input, or NIL when it
-does not float."
-  (assoc window floating :key #'child-item :test #'eq))
+(defun floating-window-box (floating window)
+  "The box WINDOW floats in in FLOATING, a floating list: a rect of fractions, or
+NIL when it does not float."
+  (let ((entry (floating-entry floating window)))
+    (and entry (child-box entry))))
 
 (defun window-layer (floating window)
   "WINDOW's layer: :floating when FLOATING, a floating list, holds an entry for

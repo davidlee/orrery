@@ -98,8 +98,8 @@ fractions, from its last float."
   "Float into CELL, in order, each of FLOATING, a list of (WINDOW BOX [MARKS]):
 WINDOW a window struct, BOX a list (x y width height) of fractions, and MARKS its
 marks as a floating entry. The cell must not hold the windows. Return CELL."
-  (loop for (child) in (boxed-floating-input floating)
-        do (add-floating cell child))
+  (dolist (child (boxed-floating-list floating))
+    (add-floating cell child))
   cell)
 
 (defun cell-with-floats (tree floating)
@@ -413,11 +413,11 @@ way the base remembers a, not the pin, before the pin takes the keyboard."
 (defun shown-state (wm)
   "What a command must leave as it was while a pin has the keyboard: the trees of
 WM's two shown cells, its seat's selection and keymap, and the base cell's
-floating input, as a list. The pin's own box is not in it: a move acts on the pin."
+floating list, as a list. The pin's own box is not in it: a move acts on the pin."
   (let ((seat (first (wm-seats wm))))
     (list (cell-tree (presented-cell wm)) (cell-tree (pinned-cell wm))
           (seat-selection seat) (seat-keymap seat)
-          (floating-input (presented-cell wm)))))
+          (cell-floating (presented-cell wm)))))
 
 (defun is-shown-state-kept (wm state command &rest arguments)
   "Check COMMAND, a symbol naming a command, called with ARGUMENTS on WM, leaves
@@ -431,7 +431,7 @@ every part of STATE as SHOWN-STATE read it before."
       "~S changed the seat's selection" command)
   (is (eq (fourth state) (seat-keymap (first (wm-seats wm))))
       "~S entered or left a mode" command)
-  (is (equalp (fifth state) (floating-input (presented-cell wm)))
+  (is (equalp (fifth state) (cell-floating (presented-cell wm)))
       "~S edited the base cell's floats" command))
 
 (defun committed-run-behind-pin-wm (&key (form '(share-h () a b c))
@@ -636,7 +636,7 @@ zoom-mark or NIL, for ZOOM."
 or floating, in WM's context order: a list of zoom-marks and NILs."
   (mapcar (lambda (cell)
             (getf (occurrence-marks (cell-tree cell)
-                                    (mapcar #'car (floating-input cell))
+                                    (cell-floating cell)
                                     window)
                   zoom))
           (window-cells wm window)))
@@ -660,9 +660,8 @@ order. The inverse of FLOATING-LIST-OF."
   (mapcar (lambda (entry) (cons (child-item entry) (child-marks entry))) floating))
 
 (defun floating-form (cell)
-  "The literal for CELL's floating list, as for FLOATING-LIST-FORM, read through
-its floating input."
-  (floating-list-form (mapcar #'car (floating-input cell))))
+  "The literal for CELL's floating list, as for FLOATING-LIST-FORM."
+  (floating-list-form (cell-floating cell)))
 
 (defun adopted-windows (&rest names)
   "One adopted window for each of NAMES, keywords: its proxy is the name and its

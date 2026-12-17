@@ -1410,9 +1410,9 @@
           (warnings-from (lambda () (fresh-plan wm (context-cell pad))))
         (is (null warnings) "the claimed cell's plan warned: ~S" warnings)
         (is (equal (list window)
-                   (floating-input-windows (plan-floating plan)))
+                   (floating-windows (plan-floating plan)))
             "the claimed cell's plan floats ~S, not just its claimed window"
-            (floating-input-windows (plan-floating plan)))))))
+            (floating-windows (plan-floating plan)))))))
 
 (test a-claim-already-bound-to-a-window-takes-it-even-though-its-predicate-refuses-it
   ;; F-4: the binding names the window, not the predicate, so a retried

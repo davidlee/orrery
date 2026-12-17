@@ -12,7 +12,7 @@
 ;;;; reserve; its bars, the one flat list evaluation publishes, a container's
 ;;;; shared bar and its children's bars before the bars inside those children,
 ;;;; each a bar record; the tree it was evaluated from; the floating
-;;;; input, ((child . box) ...), it was shown with; the style it was evaluated
+;;;; list it was shown with; the style it was evaluated
 ;;;; with; the area it was evaluated in; the focus history that picked each
 ;;;; container's active child; the stacking, the windows its floats were stacked
 ;;;; by; the zoom it shows, nil in a rule plan; and the camera its tiles and
@@ -36,8 +36,8 @@ tiles in tree order then the floats bottom to top. CONTAINERS: one
 container-entry per container with children, in tree
 pre-order. BARS: the bars evaluation publishes, one flat list: a container's
 shared bar and its children's bars, in child order, before the bars inside
-those children (see BAR). TREE: the tree EVALUATE was given. FLOATING: ((child .
-box) ...), the floating input the plan was shown with. STYLE: the style the
+those children (see BAR). TREE: the tree EVALUATE was given. FLOATING: the
+floating list the plan was shown with. STYLE: the style the
 plan was evaluated with. AREA: the rect it was evaluated in. HISTORY: the
 focus history that picked each container's active child. STACKING: the windows
 its floats are stacked by, most recent first, minimised ones included, which
@@ -47,7 +47,7 @@ tiles' first, or nil when it shows none; a rule plan from EVALUATE always has
 nil, a shown plan names each window that shows a zoom. CAMERA: the camera its
 tiles and container entries are shown from, nil in a rule plan from EVALUATE
 and in the empty plan. `(make-plan)` is the empty plan: no entries, no tree,
-no floating input, no style, no area and no history, so it is current for no
+no floating list, no style, no area and no history, so it is current for no
 real layout. Readers return the stored values, which are shared with the
 plan and must not be modified. A slot added here is added to PLAN-WITH too,
 or a shown plan loses it."
@@ -339,7 +339,7 @@ minimised, the last such window entry, since floats follow the tiles. Reads no
 container entry but through ACTIVE-LEAF, so it answers for a plan of an empty
 tree. It reads PLAN-TREE: a hand-built plan with no tree has no tiled
 occurrence."
-  (let* ((floats (mapcar #'car (plan-floating plan)))
+  (let* ((floats (plan-floating plan))
          (window (recent-entry-window plan)))
     (or (and window
              (or (tree-child (plan-tree plan) window)
@@ -840,7 +840,7 @@ windows, most recent first, and picks each container's active child: the caller
 leaves out the suppressed ones, as SEAT-FOCUS-HISTORY does, or a minimised child is
 taken for the open one. An empty
 container has no container entry and its rule is not called. The plan records
-its TREE, STYLE, AREA and HISTORY, with no floating input. A rule with a reserve
+its TREE, STYLE, AREA and HISTORY, with no floating list. A rule with a reserve
 function lays out the content left after the reserve, which the plan's bar list
 records; without one an entry's content is its exact tile. The plan's BARS are
 the ones ITEM-ENTRIES publishes. Signals invalid-placements when a rule's or a
@@ -1131,13 +1131,13 @@ a step the position clamp holds back moves nothing."
       (moved-box box area style dx dy))))
 
 (defun floating-order (floating positions)
-  "FLOATING, ((child . box) ...), bottom to top: by focus recency in POSITIONS
+  "FLOATING, a floating list, bottom to top: by focus recency in POSITIONS
 \(HISTORY-POSITIONS), least recent first; never-focused entries first in stored
 order; the sort stable. A new list; FLOATING is unchanged."
   (stable-sort (copy-list floating) #'>
                :key (lambda (entry)
                       (or (and positions
-                               (gethash (child-item (car entry)) positions))
+                               (gethash (child-item entry) positions))
                           most-positive-fixnum))))
 
 (defun tile-under-title (tile title style)
@@ -1155,8 +1155,8 @@ where the float's bar lies while it is minimised."
   (box-outset (top-of-box (inset-tile tile style) (style-bar-height style)) style))
 
 (defun show-floating (plan floating stacking)
-  "PLAN with one window entry per floating entry of FLOATING, ((child . box)
-...) appended after the tiles, bottom to top in the FLOATING-ORDER of STACKING,
+  "PLAN with one window entry per entry of FLOATING, a floating list,
+appended after the tiles, bottom to top in the FLOATING-ORDER of STACKING,
 windows most recent first, and both recorded. Each float is placed by
 FLOATING-TILE in PLAN's area with PLAN's style, always visible. Under the
 style's :title-bars each wears a title above that tile's box, published after
@@ -1168,9 +1168,9 @@ entry."
   (let ((style (plan-style plan))
         (windows '())
         (bars '()))
-    (loop for (child . box) in (floating-order floating (history-positions stacking))
+    (loop for child in (floating-order floating (history-positions stacking))
           for window = (child-item child)
-          for bare = (floating-tile box (plan-area plan) style)
+          for bare = (floating-tile (child-box child) (plan-area plan) style)
           for title = (ordinary-title-request window (placement bare) t nil style)
           for shaded-p = (minimised-p child)
           for open = (tile-under-title bare title style)
@@ -1197,42 +1197,33 @@ entry."
   (cdr (assoc window (plan-windows plan) :test #'eq)))
 
 (defun plan-layer (plan window)
-  "WINDOW's layer in PLAN: :floating when the children of PLAN's floating input
-hold it, and :tiled otherwise, as for a container: the layer of a bar is its
+  "WINDOW's layer in PLAN: :floating when PLAN's floating list
+holds it, and :tiled otherwise, as for a container: the layer of a bar is its
 subject's."
-  (window-layer (mapcar #'car (plan-floating plan)) window))
+  (window-layer (plan-floating plan) window))
 
 (defun plan-box (plan window)
   "The box WINDOW floats in PLAN at, a rect of fractions, or NIL when PLAN does
 not float it."
-  (cdr (floating-input-entry (plan-floating plan) window)))
+  (floating-window-box (plan-floating plan) window))
 
 (defun plan-container-entry (plan container)
   "The container entry of CONTAINER in PLAN, or nil."
   (find container (plan-containers plan) :key #'container-entry-container :test #'eq))
 
-(defun same-floating-p (a b)
-  "True when the floating inputs A and B hold the same entries: the same length,
-the same child (EQ) at each position, each with an EQUALP box."
-  (and (= (length a) (length b))
-       (every (lambda (entry other)
-                (and (eq (car entry) (car other))
-                     (equalp (cdr entry) (cdr other))))
-              a b)))
-
 (defun plan-current-p (plan tree floating area history style camera stacking)
   "True when PLAN was evaluated from TREE in AREA with HISTORY and STYLE, and
-shown from the camera CAMERA with the floating input FLOATING stacked by
+shown from the camera CAMERA with the floating list FLOATING stacked by
 STACKING: PLAN-TREE is EQ TREE, PLAN-STYLE is EQ STYLE, PLAN-AREA is EQUALP
 AREA, PLAN-HISTORY and PLAN-STACKING are EQUAL to HISTORY and STACKING,
-PLAN-FLOATING holds the same children (EQ) with the same boxes (EQUALP) as
-FLOATING, and PLAN-CAMERA is EQUALP CAMERA."
+PLAN-FLOATING holds the same children as FLOATING (SAME-MEMBERS-P), their boxes
+with them, and PLAN-CAMERA is EQUALP CAMERA."
   (and (eq (plan-tree plan) tree)
        (eq (plan-style plan) style)
        (equalp (plan-area plan) area)
        (equal (plan-history plan) history)
        (equal (plan-stacking plan) stacking)
-       (same-floating-p (plan-floating plan) floating)
+       (same-members-p (plan-floating plan) floating)
        (equalp (plan-camera plan) camera)))
 
 ;;; Tiles: what the pointer reads

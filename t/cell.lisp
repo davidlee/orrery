@@ -969,17 +969,6 @@ no other."
         (is (equal `(a b c d ,g ,f) (cell-windows cell)))
         (is (equal '(a) (cell-windows (cell-with-floats '(master-stack () a) '()))))))))
 
-(test floating-input-pairs-each-entry-with-its-box-in-stored-order
-  (destructuring-bind (f g) (adopted-windows :f :g)
-    (let ((cell (cell-with-floats '(master-stack () a)
-                                  (list (list g '(0 0 1 1) '(:maximized :on))
-                                        (list f '(1/4 1/4 1/2 1/2))))))
-      (is (equal `((,g (:maximized :on) (0 0 1 1)) (,f () (1/4 1/4 1/2 1/2)))
-                 (mapcar (lambda (pair)
-                           (list (child-item (car pair)) (child-marks (car pair))
-                                 (rect-form (cdr pair))))
-                         (floating-input cell)))))))
-
 (test edit-marks-on-a-float-changes-its-entry-and-leaves-the-tree-eq
   (with-rules ((op))
     (destructuring-bind (f g) (adopted-windows :f :g)
@@ -993,10 +982,10 @@ no other."
   (with-rules ((op))
     (destructuring-bind (f) (adopted-windows :f)
       (let* ((cell (cell-with-floats `(,op () a b) (floats-in-box f)))
-             (entries (mapcar #'car (floating-input cell))))
+             (entries (cell-floating cell)))
         (edit-marks cell 'a (lambda (marks) (with-mark marks :fullscreen :on)))
         (is (equal '(:fullscreen :on) (window-marks (cell-tree cell) 'a)))
-        (is (equal entries (mapcar #'car (floating-input cell)))
+        (is (equal entries (cell-floating cell))
             "a tile's mark edit rewrote a floating entry")))))
 
 (test edit-marks-on-a-window-the-cell-lacks-changes-nothing
@@ -1004,10 +993,10 @@ no other."
     (destructuring-bind (f) (adopted-windows :f)
       (let* ((cell (cell-with-floats `(,op () a) (floats-in-box (list f :maximized :on))))
              (tree (cell-tree cell))
-             (entries (mapcar #'car (floating-input cell))))
+             (entries (cell-floating cell)))
         (edit-marks cell 'z (lambda (marks) (with-mark marks :fullscreen :on)))
         (is (eq tree (cell-tree cell)))
-        (is (equal entries (mapcar #'car (floating-input cell))))))))
+        (is (equal entries (cell-floating cell)))))))
 
 ;;; evaluate-cell with floats: tiles, then floats
 
@@ -1023,7 +1012,7 @@ cell half is placed (11 11 382 578).")
            (plan (evaluate-cell cell *replan-area* '() *floating-cell-style*
                                 (origin-camera) '())))
       (is-plan `((a 11 11 382 578) (b 407 11 382 578) (,f 209 159 382 282)) plan)
-      (is (plan-current-p plan (cell-tree cell) (floating-input cell)
+      (is (plan-current-p plan (cell-tree cell) (cell-floating cell)
                           *replan-area* '() *floating-cell-style* (origin-camera) '())))))
 
 (test evaluate-cell-without-an-area-has-no-entry-for-a-float
@@ -1113,7 +1102,7 @@ ranges over 0..960. Read the plan inputs under STRIP-STYLE: bind *STYLE* to it."
          (stored (multiple-value-call #'replan cell (plan-inputs wm))))
     (is (equalp (camera-at 649) (plan-camera stored)))
     (is-true (multiple-value-call #'plan-current-p
-               (cell-plan cell) (cell-tree cell) (floating-input cell)
+               (cell-plan cell) (cell-tree cell) (cell-floating cell)
                (plan-inputs wm))
              "the plan a further arrange stores is not current")
     (is (equalp (plan-camera stored) (cell-camera cell))

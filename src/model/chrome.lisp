@@ -442,11 +442,11 @@ are one item, so this is the rect the style's rings frame from outside."
         (client-box placed style))))
 
 (defun plan-suppressed-windows (plan)
-  "The windows PLAN's tree and floating input suppress (SUPPRESSED-WINDOWS): a bar
+  "The windows PLAN's tree and floating list suppress (SUPPRESSED-WINDOWS): a bar
 that stands for one is no destination. None in a plan without a tree, the empty
 one's."
   (when (plan-tree plan)
-    (suppressed-windows (plan-tree plan) (mapcar #'car (plan-floating plan)))))
+    (suppressed-windows (plan-tree plan) (plan-floating plan))))
 
 (defun plan-item-rects (plan bars)
   "The items of PLAN a directional move may go to, as (window . rect) in plan order:

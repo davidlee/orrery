@@ -1827,51 +1827,51 @@ evaluated from, each a fresh equal-valued copy of what the plan holds."
     (declare (ignore style))
     (is-false (plan-current-p plan tree '() area history (test-style) nil '()))))
 
-;;; plan-current-p with a floating input
+;;; plan-current-p with a floating list
 
 (defun plan-with-floating ()
   "(values PLAN TREE FLOATING AREA HISTORY STYLE): like PLAN-WITH-INPUTS, with
-the plan given the floating input ((F . box) (G . box)); FLOATING is that input
-rebuilt: the same children, each box a fresh equal rect."
+the plan given a floating list of F and G; FLOATING is a fresh list of the same
+children."
   (multiple-value-bind (plan tree area history style) (plan-with-inputs)
-    (let ((f (child 'f))
-          (g (child 'g)))
-      (flet ((input ()
-               (list (cons f (rect 1/4 1/4 1/2 1/2)) (cons g (rect 0 0 1 1)))))
-        (values (orrery.model::plan-with plan :floating (input))
-                tree (input) area history style)))))
+    (let ((floating (boxed-floating-list '((f (1/4 1/4 1/2 1/2)) (g (0 0 1 1))))))
+      (values (orrery.model::plan-with plan :floating floating)
+              tree (copy-list floating) area history style))))
 
-(test a-plan-is-current-for-the-floating-input-it-was-given
-  ;; the children are the plan's own, the boxes fresh and equal
+(defun with-first-float (floating &rest changes)
+  "FLOATING with CHANGES, keywords of CHILD-WITH, made to its first entry."
+  (cons (apply #'child-with (first floating) changes) (rest floating)))
+
+(test a-plan-is-current-for-the-floating-list-it-was-given
   (multiple-value-bind (plan tree floating area history style)
       (plan-with-floating)
-    (is-true (plan-current-p plan tree floating area history style nil '()))))
+    (is-true (plan-current-p plan tree floating area history style nil '()))
+    (is-true (plan-current-p plan tree
+                             (with-first-float floating :box (rect 1/4 1/4 1/2 1/2))
+                             area history style nil '())
+             "a float put in a fresh box equal to its own made the plan stale")))
 
 (test a-plan-is-not-current-for-another-box
   (multiple-value-bind (plan tree floating area history style)
       (plan-with-floating)
-    (let ((moved (list (cons (car (first floating)) (rect 1/4 1/4 1/2 3/5))
-                       (second floating))))
+    (let ((moved (with-first-float floating :box (rect 1/4 1/4 1/2 3/5))))
       (is-false (plan-current-p plan tree moved area history style nil '())))))
 
 (test a-plan-is-not-current-for-a-new-child-of-the-same-window
   ;; a changed mark makes a new child: it is a different occurrence
   (multiple-value-bind (plan tree floating area history style)
       (plan-with-floating)
-    (let ((marked (list (cons (child 'f 1 '(:maximized :on))
-                              (cdr (first floating)))
-                        (second floating))))
+    (let ((marked (with-first-float floating :marks '(:maximized :on))))
       (is-false (plan-current-p plan tree marked area history style nil '())))))
 
 (test a-plan-is-not-current-for-an-equal-but-different-child
   ;; an occurrence is its child, not the child's contents
   (multiple-value-bind (plan tree floating area history style)
       (plan-with-floating)
-    (let ((rebuilt (list (cons (child 'f) (cdr (first floating)))
-                         (second floating))))
+    (let ((rebuilt (cons (copy-structure (first floating)) (rest floating))))
       (is-false (plan-current-p plan tree rebuilt area history style nil '())))))
 
-(test a-plan-is-not-current-for-its-floating-input-reordered
+(test a-plan-is-not-current-for-its-floating-list-reordered
   (multiple-value-bind (plan tree floating area history style)
       (plan-with-floating)
     (is-false (plan-current-p plan tree (reverse floating)
@@ -1881,15 +1881,14 @@ rebuilt: the same children, each box a fresh equal rect."
   (multiple-value-bind (plan tree floating area history style)
       (plan-with-floating)
     (is-false (plan-current-p plan tree
-                              (append floating
-                                      (list (cons (child 'h) (rect 0 0 1 1))))
+                              (append floating (boxed-floating-list '((h (0 0 1 1)))))
                               area history style nil '()))
     (is-false (plan-current-p plan tree (rest floating) area history style nil '()))
     (is-false (plan-current-p plan tree '() area history style nil '()))))
 
-(test a-plan-with-no-floating-input-is-not-current-for-one
+(test a-plan-with-no-floating-list-is-not-current-for-one
   (multiple-value-bind (plan tree area history style) (plan-with-inputs)
-    (is-false (plan-current-p plan tree (list (cons (child 'f) (rect 0 0 1 1)))
+    (is-false (plan-current-p plan tree (boxed-floating-list '((f (0 0 1 1))))
                               area history style nil '()))))
 
 (defun stacked-plan (stacking &key (history '(f a b)))
@@ -1924,7 +1923,7 @@ stacked by STACKING while HISTORY picks the active children."
           do (is-false (eq plan copy) "fixture: ~A plan is no copy" name)
              (is (equal stacking (plan-stacking copy)) "~A plan" name))))
 
-(test plan-with-keeps-the-tree-and-the-floating-input
+(test plan-with-keeps-the-tree-and-the-floating-list
   (multiple-value-bind (plan tree) (plan-with-floating)
     (let ((zoomed (orrery.model::plan-with plan :zooms '((a . :maximized)))))
       (is (eq tree (plan-tree zoomed)))
@@ -3356,7 +3355,7 @@ SHARE of its own extent in AREA with STYLE, as (x y width height)."
 
 ;;; show-floating
 
-(test show-floating-without-floating-input-changes-no-entry
+(test show-floating-without-floating-list-changes-no-entry
   (let* ((style (worked-float-style))
          (plan (evaluated-plan '(share-h () a (share-v () b c)) :area *wide-area*
                                                                 :history '(c)
@@ -3374,10 +3373,10 @@ SHARE of its own extent in AREA with STYLE, as (x y width height)."
          (history '(f g))
          (tree (stamped '(share-h () a b)))
          (plan (evaluate tree *wide-area* history style))
-         (input (boxed-floating-input (floats-in-box 'f 'g)))
+         (input (boxed-floating-list (floats-in-box 'f 'g)))
          (shown (show-floating plan input history)))
     (is (equal '(a b g f) (mapcar #'car (plan-windows shown))) "fixture: stacked")
-    (is (equal (mapcar #'car input) (mapcar #'car (plan-floating shown))))
+    (is (equal input (plan-floating shown)))
     (is (plan-current-p shown tree input *wide-area* history style nil history))))
 
 (test floats-follow-the-tiles-ordered-by-recency-never-focused-first-in-stored-order
@@ -3414,7 +3413,7 @@ SHARE of its own extent in AREA with STYLE, as (x y width height)."
          (plan (evaluate (stamped '(share-h ())) (rect 0 0 5000000000 600) '()
                          style)))
     (is (eq 'f (handler-case
-                   (progn (show-floating plan (boxed-floating-input
+                   (progn (show-floating plan (boxed-floating-list
                                                (floats-in-box 'f)) '())
                           :returned)
                  (unsendable-float (condition) (unsendable-float-window condition)))))
@@ -3432,7 +3431,7 @@ SHARE of its own extent in AREA with STYLE, as (x y width height)."
 (test floating-order-ranks-the-least-recently-focused-float-first
   ;; g was focused before f, so g stacks below f: least recent first, the front
   ;; float last.
-  (let* ((floating (boxed-floating-input (floats-in-box 'f 'g)))
+  (let* ((floating (boxed-floating-list (floats-in-box 'f 'g)))
          (positions (history-positions '(a f g b))))
     (is (equal '(g f) (floating-order-windows floating positions))
         "floating-order did not put the less recently focused float first")
@@ -3445,21 +3444,21 @@ SHARE of its own extent in AREA with STYLE, as (x y width height)."
   (let ((positions (history-positions '(f2 a f4))))
     (is (equal '(f1 f3 f4 f2)
                (floating-order-windows
-                (boxed-floating-input (floats-in-box 'f1 'f2 'f3 'f4)) positions))
+                (boxed-floating-list (floats-in-box 'f1 'f2 'f3 'f4)) positions))
         "the never-focused floats did not come first in their stored order")
     (is (equal '(f3 f1 f4 f2)
                (floating-order-windows
-                (boxed-floating-input (floats-in-box 'f4 'f3 'f2 'f1)) positions))
+                (boxed-floating-list (floats-in-box 'f4 'f3 'f2 'f1)) positions))
         "the sort is not stable among floats of equal recency")))
 
 (test floating-order-answers-a-new-list-and-leaves-its-input-in-stored-order
-  (let* ((floating (boxed-floating-input (floats-in-box 'f 'g)))
+  (let* ((floating (boxed-floating-list (floats-in-box 'f 'g)))
          (ordered (floating-order floating
                                   (history-positions '(f g)))))
     (is-false (eq floating ordered) "floating-order answered its own input list")
-    (is (equal '(g f) (floating-input-windows ordered))
+    (is (equal '(g f) (floating-windows ordered))
         "floating-order did not order the list it answered")
-    (is (equal '(f g) (floating-input-windows floating))
+    (is (equal '(f g) (floating-windows floating))
         "floating-order reordered its input")))
 
 (test show-floating-draws-the-floats-in-floating-order
@@ -3468,7 +3467,7 @@ SHARE of its own extent in AREA with STYLE, as (x y width height)."
   (let* ((style (worked-float-style))
          (history '(f4 a f2))
          (plan (evaluate (stamped '(share-h () a b)) *wide-area* history style))
-         (floating (boxed-floating-input (floats-in-box 'f1 'f2 'f3 'f4)))
+         (floating (boxed-floating-list (floats-in-box 'f1 'f2 'f3 'f4)))
          (positions (history-positions (plan-history plan)))
          (shown (show-floating plan floating history)))
     (is (equal (floating-order-windows floating positions) (drawn-floats shown))
@@ -3678,7 +3677,7 @@ as forms."
                (entry-rects shown)))))
 
 (test show-camera-does-not-move-floats
-  (let* ((floating (boxed-floating-input '((z (0 0 1/2 1/2)))))
+  (let* ((floating (boxed-floating-list '((z (0 0 1/2 1/2)))))
          (unshown (strip-plan *strip* '(d c)))
          (shown (show-camera unshown (camera-at 0))))
     (is (equal (window-form (show-floating unshown floating '()) 'z)
@@ -3907,7 +3906,7 @@ as forms."
   ;; move
   (let* ((style (barred-style :title-bars t))
          (plan (show-camera (strip-plan *strip* '(d c) style) (camera-at 0)))
-         (target (show-floating plan (boxed-floating-input '((z (0 0 1/2 1/2)))) '()))
+         (target (show-floating plan (boxed-floating-list '((z (0 0 1/2 1/2)))) '()))
          (framed (frame-plan target 100)))
     (flet ((bar-of (plan window)
              (find window (plan-bars plan) :key #'bar-subject :test #'eq)))
