@@ -33,3 +33,15 @@ right tree from `cell-holding-tree`, with no case of its own.
 - One window of a floating container moved to another context arrives as a tile. Nothing
   rules on it; a container or a run is refused, as agreed.
 - `unwrap` gives the children weight 1 at a root, as in the tiles.
+
+## Step 3: float and unfloat
+
+- `toggle-floating` takes the selected items. A moved container stays selected, so a second
+  press undoes the first; without that it would pull out the focused window alone (R3).
+- The root floats as a copy with a new id; the empty root left behind keeps the old id, its
+  rule and its params.
+- A container's box is lifted from its own tile (`lifted-item-box`), and a folded one's from
+  the window shown beside it, as for a folded window. A container remembers no box.
+- `float-window` and `unfloat-window` are now `float-item` and `unfloat-item`.
+- Tests whose meaning changed: the three that floated a selected container's windows apart
+  now select a run, or check the one container.
