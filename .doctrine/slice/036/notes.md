@@ -109,6 +109,34 @@ EN-2: the four functions of SL-037 stand as design section 3 says. No variance.
 For later phases: **the interim test is `a-master-stack-still-splits-its-columns-by-weight-alone`, in `t/plan.lisp`**, and the path it holds is the local function `column` in `master-stack`; PHASE-04 deletes both. `weighted-extents` stays (`shared-extents` uses it).
 `placed-along (axis rect children extents)` lays out any row or column and folds the minimised. `column-extents` gives a run's real widths, `shared-extents` a share rule's. The params of both must be `rule-call-params`. `item-entries` takes `:request` and `:suppressed` as keywords now.
 
+### PHASE-03 (charter C, 2026-12-17)
+
+Commit `2de94293`. Gate 21125, lint 0; integration 1223. RV-234: six findings, five fixed, one tolerated (IMP-177).
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| stub, export | sub-orchestrator | | |
+| red: direction, swaps, edges, drags | pi `implement` | $0.16 | 9 tests; two green already (swaps, drops). Three expected values of the brief forgot that a root is never collapsed; its resize test read one window only, so it was rewritten to read both sides of the boundary |
+| green | sub-orchestrator | | prepared meanwhile; one NIL (a run that is the root) found by the first gate |
+| oracle | pi `judgement` | $0.15 | the trait's guard in `owner-extent` and the root's style untested |
+| review of the diff | pi `judgement` | $0.21 | the same two, and the edge across a bar's axis; code clean |
+
+Controls, each in a copy of the tree, all 19 caught by the final tests (11, 14 and 19 only after the reviews' tests):
+
+| broken | caught by |
+|---|---|
+| a minimised container entered | `a-window-passes-a-minimised-neighbour-in-one-step` |
+| `entry-predecessor` among all the children, for either policy | `entry-predecessor-chooses-among-the-open-children` |
+| the next sibling taken, not the nearest open one; in a strip too | `an-edge-beside-a-bar-trades-with-the-nearest-open-child`, `a-resize-beside-a-bar-follows-the-pointer` |
+| a bar's own edges passed up; held across its axis; a bar widened in a strip | `a-minimised-childs-edges-do-not-move` |
+| weights of all the children under `:collapses`, or of the open ones under any rule; the total by all | `an-edge-beside-a-bar-trades-with-the-nearest-open-child` |
+| bars not subtracted; subtracted without the trait; at a `run-h` edge; by the wrong style, nested or root | `a-resize-beside-a-bar-follows-the-pointer` |
+| `weight-sharers` on every edge | `weight-sharers-are-the-children-that-trade-weight-at-the-edge` |
+| a run's edge is its last item's, bar or not | `a-run-that-ends-in-a-bar-resizes-at-its-last-open-column` |
+| a drop allowed on a bar | `a-tile-cannot-be-dropped-on-a-bar` |
+
+VA-1: the gate is green, and `check-boundary-follows` (`t/drag.lisp`) compares the two sides of the boundary, read from the plans before and after, with the pixels the pointer moved.
+
 ## Autonomy log
 
 - PHASE-01, decided (sub-orchestrator): `minimised-p` and `opened-child` in `tree.lisp`, beside what the design names; `tree-windows` takes `:unless`, so the two new queries share its walk.
@@ -123,6 +151,10 @@ For later phases: **the interim test is `a-master-stack-still-splits-its-columns
 - PHASE-02, decided: a minimised float's placement has `suppressed-p` already, by EX-9's words; its bar is PHASE-05's.
 - PHASE-02, decided: a test literal `(:minimised 0)` marks the window 0; it was read as a window `:minimised` of weight 0.
 - PHASE-02, deferred: IMP-176, a bar of odd thickness at a half-pixel offset is one pixel off EX-3's "exactly", as any tile is today. The cure changes expectations that stood.
+- PHASE-03, decided (sub-orchestrator): a bar's edges along its rule's axis are held; across it the edge is its container's, and moves as for any child. An open child with only bars beyond it passes the edge up, to the nearest open window outside.
+- PHASE-03, decided: `trade-weight` takes the children that share as an optional argument: the function is exported for rules in a config.
+- PHASE-03, decided: a run that ends in a bar is resized at its last open item (`run-edge-item`), as an edge beside a bar is the nearest open window's.
+- PHASE-03, deferred: IMP-177, a run with a bar inside it grows by more than the step asked for.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->

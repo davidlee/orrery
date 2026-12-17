@@ -1,0 +1,162 @@
+id    = 234
+slug  = "sl-036-phase-03-edits-beside-a-bar"
+title = "SL-036 PHASE-03: edits beside a bar"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Two pi reviews (oracle, diff); every finding settled; gate green."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-036"
+phase = "PHASE-03"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "No test sees a bar subtracted under a rule without :collapses"
+detail = "The untraited test rule had no :style-params, so its bars counted 0 and the guard in owner-extent could go (EX-4)."
+disposition = "fix-now"
+response = "The test's rule asks for bar-params. Control 11 is caught."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The test's rule asks for bar-params. Control 11 is caught."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "No test resizes beside a bar in a root whose gap differs from a nested one's"
+detail = "owner-extent could use the nested style for the root too: the boundary would move 90.56 for 90 pixels."
+disposition = "fix-now"
+response = "A row with :inner-gap 4 and :nested-gap 10. Control 14 is caught."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A row with :inner-gap 4 and :nested-gap 10. Control 14 is caught."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "No test moves an edge of a bar across its axis"
+detail = "trade-edge could hold that edge: the container around the bar would then not be resized."
+disposition = "fix-now"
+response = "A row in a-minimised-childs-edges-do-not-move. Control 19 is caught."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A row in a-minimised-childs-edges-do-not-move. Control 19 is caught."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "The child that owned-edge answers is not pinned"
+detail = "Only a master-stack's side column reads it, and that rule has no trait yet."
+disposition = "fix-now"
+response = "PHASE-04's side-column rows read it; this phase names the rows they come from."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04's side-column rows read it; this phase names the rows they come from."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "A run that ended in a bar was not resized in a strip"
+detail = "run-edge-item handed the bar to the handler, whose own edges do not move."
+disposition = "fix-now"
+response = "Found by the sub-orchestrator: the open items of the run say whose edge it is. a-run-that-ends-in-a-bar-resizes-at-its-last-open-column, control 16."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Found by the sub-orchestrator: the open items of the run say whose edge it is. a-run-that-ends-in-a-bar-resizes-at-its-last-open-column, control 16."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "A run with a bar inside it resizes by more than the step asked for"
+detail = "resize-selection groups the run for the edit, and the group's weight includes the bar's: share-h [a, b minimised, c], d, each of weight 1, moves 0.12 of the space for 0.1, and the bar's own weight changes."
+disposition = "tolerated"
+response = "Keyboard only, by a step nobody measures; the design does not name runs. The backlog item 'Resizing a run counts the weight of the bars inside it'."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Keyboard only, by a step nobody measures; the design does not name runs. The backlog item 'Resizing a run counts the weight of the bars inside it'."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
