@@ -250,10 +250,11 @@ children."
 
 ;;; A hand-built tier, for the tests that read one tier against another.
 
-(defun a-tier (plan &key (cell :cell) (layer :tiled) windows)
+(defun a-tier (plan &key (cell :cell) (layer :tiled) windows suppressed)
   "One tier of a hand-built display, bottom to top: CELL and LAYER drawing PLAN
-and holding WINDOWS, the windows PLAN places by default."
-  (make-tier :cell cell :layer layer :plan plan
+and holding WINDOWS, the windows PLAN places by default, of which SUPPRESSED
+take no focus."
+  (make-tier :cell cell :layer layer :plan plan :suppressed suppressed
              :windows (or windows (mapcar #'car (plan-windows plan)))))
 
 ;;; A display of one cell (SL-029 PHASE-04): a plan as the two tiers a cell

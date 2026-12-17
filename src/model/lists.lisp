@@ -15,6 +15,10 @@ nil: at an end, unless WRAP goes round; when ITEM is not in LIST."
             (nth (mod j n) list)
             (and (< -1 j n) (nth j list)))))))
 
+(defun items-without (list others)
+  "The elements of LIST, in its order, that OTHERS does not hold."
+  (remove-if (lambda (item) (member item others :test #'eq)) list))
+
 (defun cycle-after (list item)
   "The element of LIST after ITEM, wrapping; the first when ITEM is not in LIST."
   (or (neighbour list item :next :wrap t) (first list)))

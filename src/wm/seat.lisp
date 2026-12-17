@@ -47,9 +47,10 @@
 
 (defun pending-candidate (seat &optional (wm *wm*))
   "The occurrence SEAT's pending switch previews, resolved at every read: the
-window of the switch's candidate in the cell of WM that shows it
-\(SHOWING-CELL). NIL when SEAT is NIL, nothing is pending, or no shown cell of
-WM holds the window: a window no cell holds any more raises nothing. Without a
+window of the switch's candidate in the cell of WM that shows it open
+\(FOCUSABLE-CELL). NIL when SEAT is NIL, nothing is pending, or there is no such
+cell: a window minimised since, or that no cell holds any more, raises nothing.
+Without a
 WM the candidate stands as the snapshot stores it, as SEAT-FOCUS-HISTORY is
 unfiltered without one."
   (let* ((switch (and seat (seat-switch seat)))
@@ -57,7 +58,7 @@ unfiltered without one."
     (when candidate
       (let ((window (occurrence-window candidate)))
         (if wm
-            (let ((cell (showing-cell window wm)))
+            (let ((cell (focusable-cell window wm)))
               (and cell (occurrence cell window)))
             candidate)))))
 
@@ -77,12 +78,13 @@ is held and the first branch offers it. The fallback keeps the occurrences of a
 stale window, one no cell of WM holds any more, in the cells it is remembered
 in, when the display shows one of them. A live window no shown cell can show,
 held only by a background context, by a hidden pad, or by the pinned cell in a
-layer it does not draw, is not offered. The seat's present KEYBOARD-FOCUS comes
+layer it does not draw, is not offered, and neither is one suppressed in the
+cell that shows it (FOCUSABLE-CELL). The seat's present KEYBOARD-FOCUS comes
 first, since after a fallback it may not be the most recent."
   (let* ((occurrences
            (remove-if-not (lambda (occurrence)
                             (let* ((window (occurrence-window occurrence))
-                                   (shown (showing-cell window wm)))
+                                   (shown (focusable-cell window wm)))
                               (if shown
                                   (eq (occurrence-cell occurrence) shown)
                                   (and (member (occurrence-cell occurrence)
@@ -140,15 +142,14 @@ alone: ACTIVE-CELL also follows a pending switch's preview and falls back when
 the cell is not shown."
   (and seat (seat-%active-cell seat)))
 
-(defun seat-focus-history (seat cell &optional (wm *wm*))
-  "The windows SEAT has focused in CELL that CELL owns, most recent first; '()
-when SEAT is NIL, and unfiltered when WM is NIL or CELL is no cell of WM. A
+(defun seat-owned-history (seat cell &optional (wm *wm*))
+  "The windows SEAT has focused in CELL that CELL owns, the suppressed among them,
+most recent first: what CELL's floats are stacked by (PLAN-INPUTS), so that a
+shaded float keeps its place. '() when SEAT is NIL, and unfiltered when WM is NIL or CELL is no cell of WM. A
 window a cell of WM holds is left out when CELL does not own it, whether a
-shown cell above holds it or no tier of CELL holds it, so it is never CELL's
-focus, its fallback after a departure, or what its layout opens. A window no
-cell holds any more is a stale occurrence and stays, as it does today. The
-stored history keeps everything, so unpinning brings the old order back
-\(design § Focus)."
+shown cell above holds it or no tier of CELL holds it. A window no cell holds any
+more is a stale occurrence and stays, as it does today. The stored history keeps
+everything, so unpinning brings the old order back (design § Focus)."
   (let ((windows (history-windows (seat-history seat wm) cell)))
     (if (and wm (cell-context wm cell))
         (let ((owned (owned-windows wm cell)))
@@ -156,6 +157,16 @@ stored history keeps everything, so unpinning brings the old order back
                        (and (window-cells wm window)
                             (not (member window owned :test #'eq))))
                      windows))
+        windows)))
+
+(defun seat-focus-history (seat cell &optional (wm *wm*))
+  "The windows SEAT may have in focus in CELL, most recent first: SEAT-OWNED-HISTORY
+less CELL's suppressed windows, so that none is ever CELL's focus, its fallback
+after a departure, or what its layout opens. The stored history keeps them, so a
+restored window takes its old place. Unfiltered where SEAT-OWNED-HISTORY is."
+  (let ((windows (seat-owned-history seat cell wm)))
+    (if (and wm (cell-context wm cell))
+        (items-without windows (cell-suppressed-windows cell))
         windows)))
 
 (defun seat-focus (seat cell &optional (wm *wm*))
@@ -212,11 +223,12 @@ is pending, SEAT-FOCUS still reads its candidate. Returns WINDOW."
 
 (defun take-focus (seat window &optional (wm *wm*))
   "Focus WINDOW for SEAT as the user asked, in the cell of WM that shows it
-\(SHOWING-CELL): (SETF SEAT-FOCUS), then FORGET-SENT-FOCUS, so SEND-FOCUS sends
-it even when it is unchanged. A window no shown cell holds changes nothing.
+\(FOCUSABLE-CELL): (SETF SEAT-FOCUS), then FORGET-SENT-FOCUS, so SEND-FOCUS sends
+it even when it is unchanged. A window no shown cell holds, and one suppressed
+where it is shown, change nothing: the window is not restored.
 Moving the keyboard to a cell other than SEAT's ACTIVE-CELL ends its gesture, a
 pending switch or a span being selected, as switching context does."
-  (let ((cell (and wm window (showing-cell window wm))))
+  (let ((cell (and wm window (focusable-cell window wm))))
     (when cell
       (unless (eq cell (active-cell seat wm))
         (end-gesture seat))
@@ -225,9 +237,9 @@ pending switch or a span being selected, as switching context does."
 
 (defun user-focus (seat window &optional (wm *wm*))
   "Focus WINDOW for SEAT as the user chose it directly: END-GESTURE, then
-TAKE-FOCUS in WM's display. A window no shown cell of WM holds changes nothing,
-its gesture included (design § Focus)."
-  (when (and wm window (showing-cell window wm))
+TAKE-FOCUS in WM's display. A window TAKE-FOCUS refuses changes nothing, the
+gesture included (design § Focus)."
+  (when (and wm window (focusable-cell window wm))
     (end-gesture seat)
     (take-focus seat window wm)))
 
@@ -335,6 +347,12 @@ pointer, or one TEST keeps, is left alone."
       (setf (seat-%active-cell seat) nil)
       t)))
 
+(defun drop-from-switch (seat predicate)
+  "Take the occurrences PREDICATE accepts from SEAT's pending switch, if any; the
+switch goes with the last of them."
+  (when (seat-switch seat)
+    (setf (seat-gesture seat) (switch-drop (seat-switch seat) predicate))))
+
 (defun forget-occurrences (wm predicate)
   "Drop the occurrences PREDICATE accepts from every seat in WM, removed seats
 included, and from each pending switch, which keeps an entry whose window a
@@ -347,13 +365,10 @@ keyboard returns to the base and the next window to be pinned does not take it
   (dolist (seat (wm-seats wm))
     (setf (seat-%focus-history seat)
           (history-drop (seat-%focus-history seat) predicate))
-    (when (seat-switch seat)
-      (setf (seat-gesture seat)
-            (switch-drop (seat-switch seat)
-                         (lambda (occurrence)
-                           (and (funcall predicate occurrence)
-                                (null (showing-cell
-                                       (occurrence-window occurrence) wm)))))))
+    (drop-from-switch seat (lambda (occurrence)
+                             (and (funcall predicate occurrence)
+                                  (null (showing-cell
+                                         (occurrence-window occurrence) wm)))))
     (forget-active-cell
      seat (lambda (cell) (null (seat-focus-history seat cell wm))))))
 

@@ -2928,3 +2928,101 @@ order: a window as its proxy, a container built of its windows' proxies."
       (is (member w1 (switch-offerings seat))
           "the switch dropped the moved window: ~S"
           (mapcar #'window-proxy (switch-offerings seat))))))
+
+;;; Minimising and the keyboard (SL-036 PHASE-07). Two seats in every row.
+
+(defun stored-places (wm)
+  "The place each seat of WM last took the focus in, as SEATED-WM names it."
+  (loop for seat in (wm-seats wm)
+        collect (find (seat-stored-cell seat) '(:base :pins :pad)
+                      :key (lambda (place) (place-cell wm place)))))
+
+(test minimising-gives-each-seat-its-next-open-window
+  (let ((wm (seated-wm '(((:base :a :b :c)) ((:base :b :a :c))))))
+    (minimise-in wm :base :c)
+    (is (equal '(:b :a) (keyboards wm)))
+    (is (equal '(nil nil :on)
+               (loop for name in '(:a :b :c)
+                     collect (first (marks-in-cells wm (called wm name) :minimised))))
+        "only c carries the mark")
+    (minimise-in wm :base :b :a)
+    (is (equal '(nil nil) (keyboards wm)) "nothing open, no focus")
+    (is (equal '(:base :base) (stored-places wm)))
+    (is (equal '(:on :on :on)
+               (loop for name in '(:a :b :c)
+                     collect (first (marks-in-cells wm (called wm name) :minimised))))
+        "no window is restored to fill the gap")))
+
+(test minimising-takes-its-windows-from-a-pending-switch
+  ;; the container minimised holds c, the first seat's focus, and b, the second
+  ;; seat's candidate
+  (let* ((wm (seated-wm '(((:base :a :b :d :c)) ((:base :c :d :b :a)))
+                        :tree '(share-h () :a (share-v () :b :c) :d)))
+         (cell (presented-cell wm)))
+    (flet ((offered ()
+             (loop for seat in (wm-seats wm)
+                   collect (mapcar #'window-proxy (switch-offerings seat)))))
+      (dolist (seat (wm-seats wm)) (start-switching seat cell))
+      (is (equal '(:d :b) (keyboards wm)) "fixture: the previews")
+      (minimise-item wm cell (second (tree-containers (cell-tree cell))))
+      (is (equal '((:d :a) (:a :d)) (offered)))
+      (is (equal '(:d :d) (keyboards wm)) "a dropped candidate gives way to the next")
+      (minimise-in wm :base :d :a)
+      (is (equal '(nil nil) (mapcar #'seat-switch (wm-seats wm)))))))
+
+(test minimising-leaves-a-switch-the-window-another-cell-shows-open
+  (let ((wm (seated-wm '(((:base :a) (:pins :b) (:base :c)) ((:pins :b) (:base :a)))
+                       :pins '(:b))))
+    (dolist (seat (wm-seats wm))
+      (setf (seat-gesture seat) (start-switch (switch-occurrences seat wm))))
+    (is (equal '(:b :b) (keyboards wm)) "fixture: both preview the pinned b")
+    (minimise-in wm :base :b)
+    (is (equal '(:b :b) (keyboards wm)))))
+
+(test minimising-the-last-open-window-of-an-overlay-returns-the-keyboard
+  (dolist (place '(:pins :pad))
+    ;; the second seat never focused p there
+    (let ((wm (seated-wm `(((:base :b :a) (,place :p :q)) ((:base :c) (,place :q)))
+                         (if (eq place :pins) :pins :pads) '(:p :q))))
+      (is (equal '(:q :q) (keyboards wm)) "fixture: the keyboards are in ~S" place)
+      (minimise-in wm place :q)
+      (is (equal '(:p :c) (keyboards wm)) "~S: the next open window, or the base" place)
+      (is (equal (list place nil) (stored-places wm)))
+      (minimise-in wm place :p)
+      (is (equal '(:a :c) (keyboards wm)))
+      (is (equal '(nil nil) (stored-places wm)) "~S keeps a seat" place))))
+
+(test a-window-pinned-later-does-not-take-the-keyboard
+  (dolist (place '(:pins :pad))
+    (let ((wm (seated-wm `(((:base :a) (,place :p)) ((:base :b) (,place :p)))
+                         (if (eq place :pins) :pins :pads) '(:p)
+                         :floats '(:f))))
+      (minimise-in wm place :p)
+      (dolist (seat (wm-seats wm))
+        (remember-window seat (place-cell wm place) (called wm :f)))
+      (move-to-context wm (first (wm-seats wm)) (called wm :f)
+                       (cell-context wm (place-cell wm place)) (current-context wm))
+      (is-true (cell-holds-window-p (place-cell wm place) (called wm :f))
+               "fixture: f arrived")
+      (is (equal '(:a :b) (keyboards wm)) "~S took a keyboard" place))))
+
+(test a-write-to-the-display-returns-the-keyboard-from-an-overlay-with-nothing-open
+  (dolist (place '(:pins :pad))
+    (let ((wm (seated-wm `(((:base :a) (,place :p :q)) ((:base :b) (,place :q :p)))
+                         (if (eq place :pins) :pins :pads) '(:p :q))))
+      (flet ((places-after-a-write ()
+               (orrery.wm::with-departures (wm))
+               (stored-places wm)))
+        (mark-minimised wm place :p)
+        (is (equal (list place place) (places-after-a-write)))
+        (mark-minimised wm place :q)
+        (is (equal '(nil nil) (places-after-a-write)))))))
+
+(test closing-the-last-open-window-of-an-overlay-returns-the-keyboard
+  (let ((wm (seated-wm '(((:base :a) (:pins :p :q)) ((:base :b) (:pins :p :q)))
+                       :pins '(:p :q))))
+    (minimise-in wm :pins :p)
+    (is (equal '(:q :q) (keyboards wm)) "fixture")
+    (detach-from-context wm (list (called wm :q)) (pinned-context wm))
+    (is (equal '(:a :b) (keyboards wm)))
+    (is (equal '(nil nil) (stored-places wm)))))

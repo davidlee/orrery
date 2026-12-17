@@ -89,6 +89,15 @@ before the membership test — and names CALL-IN-WM."
                  (member window (held-windows wm cell) :test #'eq))
                cells))))
 
+(defun focusable-cell (window &optional (wm *wm*))
+  "The cell where WINDOW may take the focus: the one that shows it (SHOWING-CELL),
+unless WINDOW is suppressed there, when there is none, even if a cell beneath holds
+it open."
+  (let ((cell (showing-cell window wm)))
+    (and cell
+         (not (member window (cell-suppressed-windows cell) :test #'eq))
+         cell)))
+
 (defun context-sequence (wm)
   "WM's contexts sorted by ordinal, as a new list: the order the user steps
 along."
@@ -252,16 +261,19 @@ CELL-TIERS takes a reader of plans."
   (cell-plan cell))
 
 (defun cell-tiers (wm cell &key (plans #'cell-frame-plan))
-  "The tiers CELL gives, bottom to top, each with the plan its layer draws and
-the windows it holds. PLANS reads a cell's plan, given WM and the cell; NIL
+  "The tiers CELL gives, bottom to top, each with the plan its layer draws, the
+windows it holds and the suppressed among them. PLANS reads a cell's plan, given WM and the cell; NIL
 builds membership-only tiers whose plan is NIL, for a reader that wants only the
 windows."
-  (loop for layer in (cell-layers wm cell)
+  (loop with suppressed = (cell-suppressed-windows cell)
+        for layer in (cell-layers wm cell)
+        for windows = (cell-layer-windows cell layer)
         collect (make-tier :cell cell
                            :layer layer
                            :plan (and plans
                                       (layer-plan (funcall plans wm cell) layer))
-                           :windows (cell-layer-windows cell layer))))
+                           :windows windows
+                           :suppressed (owned-only windows suppressed))))
 
 (defun held-windows (wm cell)
   "The windows CELL's tiers hold, bottom to top: what SHOWING-CELL reads to
@@ -286,8 +298,9 @@ other cell in the presented position, below the pinned cell. Builds
 membership-only tiers and reads no
 plan, so a higher tier whose plan is empty still wins the windows it holds: the
 one rule ARRANGE gives REPLAN as :OWNED, so SHOW-ZOOM shows no zoom for a window
-a higher tier holds, and SEAT-FOCUS-HISTORY reads to leave out a window CELL
-does not own."
+a higher tier holds, and SEAT-OWNED-HISTORY reads to leave out a window CELL
+does not own. A suppressed window is owned like any other: CELL draws its bar and
+takes the presses on it. FOCUSABLE-WINDOWS leaves it out."
   (let* ((shown (shown-cells wm))
          (context (cell-context wm cell))
          (cells (cond ((member cell shown :test #'eq) shown)
@@ -298,6 +311,11 @@ does not own."
     (loop for (tier . owned) in (owned-tiers tiers)
           when (eq cell (tier-cell tier))
             append owned)))
+
+(defun focusable-windows (wm cell)
+  "The windows a seat may have in focus in CELL: those CELL owns that are not
+suppressed there."
+  (items-without (owned-windows wm cell) (cell-suppressed-windows cell)))
 
 (defun overlay-cell-p (wm cell)
   "True when CELL is the cell of a context outside the sequence, an overlay:
@@ -392,14 +410,15 @@ pending switch captures nothing (DEC-284)."
 
 (defun departed-cell-p (wm seat cell)
   "True when SEAT's stored pointer to CELL must go after a write to the display
-\(DEC-284): WM no longer shows CELL, or CELL is an overlay cell owning none of
-the windows SEAT's stored history remembers focusing there. Membership only,
+\(DEC-284): WM no longer shows CELL, or CELL is an overlay cell where none of the
+windows SEAT's stored history remembers may take the focus (FOCUSABLE-WINDOWS).
+Membership and marks only,
 read against no plan, so a fullscreen window drawn over an overlay leaves the
 pointer; the history is kept."
   (or (not (member cell (shown-cells wm) :test #'eq))
       (and (overlay-cell-p wm cell)
            (not (intersection (history-windows (seat-stored-history seat) cell)
-                              (owned-windows wm cell)
+                              (focusable-windows wm cell)
                               :test #'eq)))))
 
 (defun settle-departures (wm captured)
@@ -424,34 +443,37 @@ window survives where it was is kept. Returns NIL."
                          (eq cell now))
               (leave-mode seat))))))))
 
+(defun summonable-p (wm cell window)
+  "True when a summon may give the keyboard to WINDOW in CELL, a pad's: it is an
+open float there, neither shaded nor closed by river before the next reap
+\(ATTACHABLE-P)."
+  (let ((entry (floating-entry (cell-floating cell) window)))
+    (and entry
+         (not (minimised-p entry))
+         (attachable-p wm window))))
+
 (defun front-float (cell wm)
-  "The window of the float CELL draws on top, among those ATTACHABLE-P allows:
-the last live entry of FLOATING-ORDER over CELL's floating input, ordered by the
-stacking CELL's plan is built from (PLAN-INPUTS). A float
-river closed before the next reap is no target, so the one below it is front. NIL when
-CELL floats nothing live (design § Focus, DEC-283)."
+  "The window of the float CELL draws on top, among those SUMMONABLE-P allows:
+the last such entry of FLOATING-ORDER over CELL's floating input, ordered by the
+stacking CELL's plan is built from (PLAN-INPUTS). NIL when there is none (design
+§ Focus, DEC-283)."
   (loop for entry in (reverse (floating-order
                                (floating-input cell)
                                (history-positions
                                 (nth-value 4 (plan-inputs wm cell)))))
         for window = (child-item (car entry))
-        when (attachable-p wm window)
+        when (summonable-p wm cell window)
           return window))
 
 (defun summon-target (pad seat wm)
   "The window a summon of PAD gives the keyboard to SEAT, or NIL: the first of
-SEAT's stored history in PAD's cell that PAD floats now, else PAD's front float
-\(FRONT-FLOAT), both among the floats ATTACHABLE-P allows, so a window river
-closed before the next reap is no target. NIL when neither names a live float:
-an empty pad, or one whose floats are all closed, makes no request (design
-§ Focus, DEC-283). Stored history, not SEAT-HISTORY: a pending switch's window
+SEAT's stored history in PAD's cell, else PAD's front float (FRONT-FLOAT), that
+SUMMONABLE-P allows. NIL when neither names one: a pad that is empty, or whose
+floats are all closed or shaded, makes no request (design § Focus, DEC-283). Stored history, not SEAT-HISTORY: a pending switch's window
 is only previewed."
-  (let* ((cell (context-cell pad))
-         (floating (floating-input cell))
-         (live (lambda (window)
-                 (and (attachable-p wm window)
-                      (floating-input-entry floating window)))))
-    (or (find-if live (history-windows (seat-stored-history seat) cell))
+  (let ((cell (context-cell pad)))
+    (or (find-if (lambda (window) (summonable-p wm cell window))
+                 (history-windows (seat-stored-history seat) cell))
         (front-float cell wm))))
 
 (defun summon-pad (pad seat &optional (wm *wm*))
@@ -679,6 +701,28 @@ refused; CONTEXT's own name changes nothing."
   (check-sequence-member wm b)
   (rotatef (context-ordinal a) (context-ordinal b))
   (tidy-contexts wm))
+
+;;; Minimising
+
+(defun minimise-item (wm cell item)
+  "Minimise ITEM, a window or a container, in CELL, and settle every live seat of
+WM: the one operation every caller that minimises goes through. Each seat's
+keyboard falls to the next open window of its own history in CELL
+\(SEAT-FOCUS-HISTORY), and no window is restored to fill a gap. A seat that
+remembers no open window in CELL, an overlay's, forgets the cell
+\(DEPARTED-CELL-P), so its keyboard returns to the base and the next window to be
+pinned does not take it. A pending switch loses each window that no cell shows
+open any more, and goes on from the next."
+  (edit-marks cell item (lambda (marks) (with-mark marks :minimised :on)))
+  (let ((suppressed (cell-suppressed-windows cell)))
+    (dolist (seat (live-seats wm))
+      (drop-from-switch seat (lambda (occurrence)
+                               (let ((window (occurrence-window occurrence)))
+                                 (and (member window suppressed :test #'eq)
+                                      (null (focusable-cell window wm))))))
+      (forget-active-cell seat (lambda (active)
+                                 (and (eq active cell)
+                                      (departed-cell-p wm seat cell)))))))
 
 ;;; Memberships: joining and leaving a context
 

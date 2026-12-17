@@ -7,18 +7,21 @@
 
 (defstruct tier
   "One cell's layer on display: its CELL (opaque here, compared with EQ only),
-its LAYER (:TILED or :FLOATING), the PLAN that layer draws, and the WINDOWS it
-holds, drawn or not. A tier's plan is its cell's plan restricted to its layer
+its LAYER (:TILED or :FLOATING), the PLAN that layer draws, the WINDOWS it
+holds, drawn or not, and the SUPPRESSED among them (SUPPRESSED-WINDOWS), which
+take no focus. A tier's plan is its cell's plan restricted to its layer
 (LAYER-PLAN) and, once composed, less the windows a higher tier holds."
   cell
   layer
   plan
-  windows)
+  windows
+  (suppressed '()))
 
 (defun tier-with-plan (tier plan)
-  "TIER drawing PLAN; its cell, layer and windows are kept."
-  (make-tier :cell (tier-cell tier) :layer (tier-layer tier)
-             :windows (tier-windows tier) :plan plan))
+  "TIER drawing PLAN; every other slot is kept."
+  (let ((new (copy-tier tier)))
+    (setf (tier-plan new) plan)
+    new))
 
 (defun tier-focus (tier window cell)
   "WINDOW when TIER's cell is CELL and TIER's windows include WINDOW, else NIL:
@@ -54,8 +57,7 @@ removed: no window entry and no bar."
 OWNED, and each bar whose subject is a container with no window of OWNED under
 it (ITEM-WINDOWS). Every other slot is kept, and PLAN itself when nothing is
 removed: no window entry and no bar."
-  (let ((covered (remove-if (lambda (window) (member window owned :test #'eq))
-                            (mapcar #'car (plan-windows plan))))
+  (let ((covered (items-without (mapcar #'car (plan-windows plan)) owned))
         (empty (loop for bar in (plan-bars plan)
                      for subject = (bar-subject bar)
                      when (and (container-p subject)
@@ -135,13 +137,17 @@ stops at the lowest."
 its windows less those COVERING-WINDOWS gives, (TIER . OWNED) each."
   (loop for tier in tiers
         for covered in (covering-windows tiers)
-        collect (cons tier (remove-if (lambda (window)
-                                        (member window covered :test #'eq))
-                                      (tier-windows tier)))))
+        collect (cons tier (items-without (tier-windows tier) covered))))
+
+(defun focusable-tiers (tiers)
+  "Each of TIERS, bottom to top, paired with the windows it owns that may take the
+focus: OWNED-TIERS less the suppressed."
+  (loop for (tier . owned) in (owned-tiers tiers)
+        collect (cons tier (items-without owned (tier-suppressed tier)))))
 
 (defun recent-owned-window (owned history)
   "The first window of HISTORY, most recent first, that OWNED, pairs of (TIER .
-OWNED), has in a tier's cell and owns; NIL when none does."
+WINDOWS), has in a tier's cell and lists; NIL when none does."
   (loop for occurrence in history
         for window = (occurrence-window occurrence)
         for cell = (occurrence-cell occurrence)
@@ -151,10 +157,11 @@ OWNED), has in a tier's cell and owns; NIL when none does."
           return window))
 
 (defun layout-window (tier owned)
-  "The window TIER's layout shows of OWNED, the windows it owns in its order:
-for :TILED the active leaf of its plan when TIER owns that window, else the
-first of OWNED, as when the plan has no entry for its tree; for :FLOATING the
-last, the topmost uncovered float. NIL when OWNED is empty."
+  "The window TIER's layout shows of OWNED, the windows it owns that may take the
+focus, in its order: for :TILED the active leaf of its plan when OWNED holds it,
+else the first of OWNED, as when the plan has no entry for its tree or is older
+than a minimise; for :FLOATING the last, the topmost uncovered float. NIL when
+OWNED is empty."
   (ecase (tier-layer tier)
     (:tiled
      (let* ((plan (tier-plan tier))
@@ -166,17 +173,18 @@ last, the topmost uncovered float. NIL when OWNED is empty."
     (:floating (car (last owned)))))
 
 (defun tier-window (pair history)
-  "The window PAIR, a tier and the windows it owns, answers for HISTORY, most
-recent first: its most recent owned window, else the one its layout shows."
+  "The window PAIR, of FOCUSABLE-TIERS, answers for HISTORY, most recent first: its
+most recent window, else the one its layout shows."
   (or (recent-owned-window (list pair) history)
       (layout-window (car pair) (cdr pair))))
 
 (defun next-tier-window (tiers history window)
   "The window of the tier after WINDOW's, going round TIERS, bottom to top, and
 back to the first, the first such tier with a window answering: each
-TIER-WINDOW of HISTORY, most recent first. WINDOW's own tier is left out. NIL
-without WINDOW, when no tier owns it, or when no other tier has a window."
-  (let* ((owned (owned-tiers tiers))
+TIER-WINDOW of HISTORY, most recent first, a suppressed window never one.
+WINDOW's own tier is left out. NIL without WINDOW, when no tier owns it, or when
+no other tier has a window."
+  (let* ((owned (focusable-tiers tiers))
          (start (and window
                      (position-if (lambda (pair)
                                     (member window (cdr pair) :test #'eq))
@@ -188,10 +196,10 @@ without WINDOW, when no tier owns it, or when no other tier has a window."
 
 (defun cell-window (tiers cell history)
   "The window of CELL among TIERS: the most recent owned window over all of
-CELL's tiers, else the first window their layouts show, bottom to top. NIL when
-no tier of CELL owns a window."
+CELL's tiers, else the first window their layouts show, bottom to top, a
+suppressed window never one. NIL when no tier of CELL owns another."
   (let ((owned (remove-if-not (lambda (pair) (eq cell (tier-cell (car pair))))
-                              (owned-tiers tiers))))
+                              (focusable-tiers tiers))))
     (or (recent-owned-window owned history)
         (loop for (tier . windows) in owned
               thereis (layout-window tier windows)))))

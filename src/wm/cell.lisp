@@ -166,6 +166,11 @@ windows in stored order."
   (append (tree-windows (cell-tree cell))
           (floating-windows (cell-%floating cell))))
 
+(defun cell-suppressed-windows (cell)
+  "The windows of CELL that are minimised or inside a minimised container
+(SUPPRESSED-WINDOWS)."
+  (suppressed-windows (cell-tree cell) (cell-%floating cell)))
+
 (defun cell-holds-window-p (cell window)
   "True when WINDOW is a member of CELL: a leaf of its tree or an entry of its
 floating list. A cell holds a window at most once (invariant 1), so membership

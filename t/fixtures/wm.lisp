@@ -1020,3 +1020,62 @@ it."
    pad (app-id-p app-id) pad box
    :callback (lambda (window) (orrery.wm::pad-arrival pad window wm))
    :lifetime lifetime :wm wm))
+
+;;; Minimised windows and the keyboard (SL-036): several seats, each with a
+;;; history of its own, over the three places a window can be shown in.
+
+(defun seated-wm (histories &key (tree '(share-h () :a :b :c)) floats pins pads)
+  "A WM with a seat for each of HISTORIES. Windows are named by keywords of one
+letter: TREE is the current context's tree literal, and FLOATS float over it, PINS
+in the pinned cell and PADS in the pad \"pad\", which is shown. One name is one
+window wherever it stands. A history lists (PLACE NAME...), PLACE being :base,
+:pins or :pad, in the order the seat focuses them: its keyboard is on the last."
+  (let ((windows (make-hash-table)))
+    (labels ((window (name)
+               (or (gethash name windows)
+                   (setf (gethash name windows) (first (adopted-windows name)))))
+             (named (form)
+               (cond ((consp form) (cons (named (car form)) (named (cdr form))))
+                     ((and (keywordp form) (= 1 (length (symbol-name form))))
+                      (window form))
+                     (t form)))
+             (floated (names) (apply #'floats-in-box (mapcar #'window names))))
+      (let ((wm (make-pad-wm :tree (named tree) :floating (floated floats)
+                             :pinned (floated pins) :pads (floated pads)
+                             :seats (loop for index from 1 to (length histories)
+                                          collect (make-seat (format nil "seat ~D" index)))
+                             :area '(0 0 800 600))))
+        (summon-pad (find-context wm "pad") nil wm)
+        (loop for seat in (wm-seats wm)
+              for history in histories
+              do (loop for (place . names) in history
+                       do (focus-in-order seat (place-cell wm place)
+                                          (mapcar #'window names))))
+        wm))))
+
+(defun place-cell (wm place)
+  "The cell of WM that PLACE names, as SEATED-WM takes it: :base, :pins or :pad."
+  (ecase place
+    (:base (presented-cell wm))
+    (:pins (pinned-cell wm))
+    (:pad (context-cell (find-context wm "pad")))))
+
+(defun called (wm name)
+  "The window of WM whose proxy is NAME, in whatever cell."
+  (find name (wm-windows wm) :key #'window-proxy))
+
+(defun keyboards (wm)
+  "The name of the window each seat of WM has its keyboard on, or NIL."
+  (loop for seat in (wm-seats wm)
+        for window = (keyboard-focus seat wm)
+        collect (and window (window-proxy window))))
+
+(defun minimise-in (wm place &rest names)
+  "Minimise each window of NAMES in WM's PLACE, in order, by MINIMISE-ITEM."
+  (dolist (name names)
+    (minimise-item wm (place-cell wm place) (called wm name))))
+
+(defun mark-minimised (wm place name &optional (mark :on))
+  "Write MARK, :on or NIL, as NAME's minimised mark in WM's PLACE and do nothing
+else, so that a reader is seen to work without MINIMISE-ITEM."
+  (mark-in-cell (place-cell wm place) (called wm name) :minimised mark))

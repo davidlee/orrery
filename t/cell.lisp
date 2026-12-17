@@ -1205,3 +1205,34 @@ keeps its tree."
           do (multiple-value-bind (warnings windows) (replanned form)
                (is (null warnings) "~S: ~S" form warnings)
                (is (equal expected windows))))))
+
+;;; Shaded floats, the keyboard and a preview together (SL-036 PHASE-07)
+
+(defun stacked-names (wm)
+  "The names of the floats of WM's current cell as ARRANGE stacks them, bottom to
+top."
+  (arranged wm)
+  (loop for (window) in (plan-windows (cell-plan (presented-cell wm)))
+        when (floating-entry (cell-floating (presented-cell wm)) window)
+          collect (window-proxy window)))
+
+(test a-shaded-float-keeps-its-rank-while-the-keyboard-passes-it
+  (let* ((wm (seated-wm '(((:base :a :f :g :h)) ((:base :f :h :g)))
+                        :tree '(share-h () :a) :floats '(:h :f :g)))
+         (seat (first (wm-seats wm))))
+    (is (equal '(:f :g :h) (stacked-names wm)) "fixture: stacked by the first seat")
+    (minimise-in wm :base :g)
+    (is (equal '(:f :g :h) (stacked-names wm)))
+    (is (equal '(:h :h) (keyboards wm)))
+    (is-true (orrery.wm::cell-plan-current-p wm (presented-cell wm))
+             "the plan ARRANGE stored is out of date at once")
+    ;; a preview of f raises it over g, which keeps its place under h
+    (enter-mode seat '*test-release-keymap* (start-switch (switch-occurrences seat wm)))
+    (is (equal '(:f :h) (keyboards wm)) "fixture: the switch previews f, not g")
+    (is (equal '(:g :h :f) (stacked-names wm)))
+    (is-true (orrery.wm::cell-plan-current-p wm (presented-cell wm)))))
+
+(test a-previewed-float-is-still-raised
+  (let ((wm (seated-wm '(((:base :f :g :h))) :tree '(share-h ()) :floats '(:f :g :h))))
+    (start-switching (first (wm-seats wm)) (presented-cell wm))
+    (is (equal '(:f :h :g) (stacked-names wm)))))

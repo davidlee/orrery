@@ -2407,3 +2407,102 @@ a mode with a pending switch over that history: it previews b, and that is sent.
               "focus-last did not take the base window before the focused one")
           (is (eq (presented-cell wm) cell)
               "focus-last left the keyboard out of the base"))))))
+
+;;; Suppressed windows (SL-036 PHASE-07): minimised, or under a minimised
+;;; container. Each row has two seats, whose histories differ.
+
+(defun place-history (seat wm place)
+  "The names of SEAT's focus history in WM's PLACE, most recent first."
+  (mapcar #'window-proxy (seat-focus-history seat (place-cell wm place) wm)))
+
+(test a-suppressed-window-is-out-of-the-focus-history-until-it-is-restored
+  (let* ((wm (seated-wm '(((:base :a :b :c)) ((:base :c :a :b)))
+                        :tree '(share-h () :a (share-v () :b :c))))
+         (cell (presented-cell wm))
+         (stored (mapcar #'seat-stored-history (wm-seats wm))))
+    (flet ((is-histories (expected)
+             (is (equal expected (loop for seat in (wm-seats wm)
+                                       collect (place-history seat wm :base))))))
+      (is-histories '((:c :b :a) (:b :a :c)))
+      (mark-minimised wm :base :b)
+      (is-histories '((:c :a) (:a :c)))
+      (mark-minimised wm :base :b nil)
+      (edit-marks cell (second (tree-containers (cell-tree cell)))
+                  (constantly '(:minimised :on)))
+      (is-histories '((:a) (:a)))
+      (is (= 3 (length (owned-windows wm cell))) "the cell owns them still")
+      (is (= 3 (length (held-windows wm cell))))
+      (edit-marks cell (second (tree-containers (cell-tree cell))) (constantly '()))
+      (is-histories '((:c :b :a) (:b :a :c)))
+      (is (every #'eq stored (mapcar #'seat-stored-history (wm-seats wm)))
+          "a stored history was written"))))
+
+(defun seat-state (seat)
+  "What a focus writes in SEAT."
+  (list (seat-stored-history seat) (seat-stored-cell seat) (seat-gesture seat)
+        (orrery.wm::seat-sent-focus seat)))
+
+(test a-suppressed-window-takes-no-focus
+  (dolist (focuser '(take-focus user-focus click-focus))
+    (let ((wm (seated-wm '(((:base :b :a)) ((:base :b :c))) :pins '(:p))))
+      (dolist (seat (wm-seats wm))
+        (setf (orrery.wm::seat-sent-focus seat) (keyboard-focus seat wm)))
+      (mark-minimised wm :base :b)
+      (mark-minimised wm :pins :p)
+      (dolist (name '(:b :p))
+        (dolist (seat (wm-seats wm))
+          (let ((before (seat-state seat)))
+            (funcall focuser seat (called wm name) wm)
+            (is (every #'eq before (seat-state seat)) "~S wrote for ~S" focuser name))))
+      (is (equal '(:a :c) (keyboards wm)))
+      (is (eq :on (first (marks-in-cells wm (called wm :b) :minimised)))
+          "~S restored the window" focuser))))
+
+(test a-refused-focus-leaves-a-pending-switch-alone
+  (dolist (focuser '(take-focus user-focus click-focus))
+    (let ((wm (seated-wm '(((:base :a :b :c)) ((:base :c :b :a))) :pins '(:p))))
+      (mark-minimised wm :pins :p)
+      (dolist (seat (wm-seats wm))
+        (start-switching seat (presented-cell wm))
+        (let ((switch (seat-switch seat)))
+          (is-true switch "fixture: a switch is pending")
+          (funcall focuser seat (called wm :p) wm)
+          (is (eq switch (seat-switch seat)) "~S ended the switch" focuser))))))
+
+(test a-preview-ends-when-its-window-is-minimised
+  (let ((wm (seated-wm '(((:base :a :b :c)) ((:base :c :b :a))))))
+    (dolist (seat (wm-seats wm))
+      (start-switching seat (presented-cell wm)))
+    (is (equal '(:b :b) (keyboards wm)) "fixture: both seats preview b")
+    (mark-minimised wm :base :b)
+    (is (equal '(:c :a) (keyboards wm)))
+    (loop for seat in (wm-seats wm)
+          for stored = (seat-stored-history seat)
+          do (is (null (orrery.wm::pending-candidate seat wm)))
+             (orrery.wm::commit-switch seat wm)
+             (is (eq stored (seat-stored-history seat)) "the commit raised b"))))
+
+(test a-window-minimised-where-it-is-shown-is-not-previewed-in-a-cell-it-covers
+  ;; b stands in the base and in the pins, which show it
+  (let ((wm (seated-wm '(((:base :b :a)) ((:base :b :c))) :pins '(:b))))
+    (mark-minimised wm :pins :b)
+    (dolist (seat (wm-seats wm))
+      (setf (seat-gesture seat)
+            (switch-over (mapcar (lambda (name) (called wm name)) '(:a :b))
+                         (presented-cell wm)))
+      (is (null (orrery.wm::pending-candidate seat wm))))
+    (is (equal '(:a :c) (keyboards wm)))))
+
+(test the-switcher-leaves-out-suppressed-windows
+  (let ((wm (seated-wm '(((:pins :p) (:base :a :b :c)) ((:base :c :b) (:pins :p)))
+                       :pins '(:p))))
+    (flet ((offered ()
+             (loop for seat in (wm-seats wm)
+                   collect (mapcar (lambda (occurrence)
+                                     (window-proxy (occurrence-window occurrence)))
+                                   (switch-occurrences seat wm)))))
+      (is (equal '((:c :b :a :p) (:p :b :c)) (offered)) "fixture: all are offered")
+      (mark-minimised wm :base :b)
+      (is (equal '((:c :a :p) (:p :c)) (offered)))
+      (mark-minimised wm :pins :p)
+      (is (equal '((:c :a) (:c)) (offered))))))

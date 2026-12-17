@@ -290,6 +290,36 @@ A window a tier holds and a tier above it holds too is covered."
     (is (null (cell-window tiers :elsewhere (window-occurrences '(a f) :base)))
         "a cell no tier names")))
 
+(test a-tiers-layout-never-answers-a-minimised-window
+  ;; the base tiles a b c, their plan's active leaf a, and floats f g; the pins
+  ;; float p q. Each row: the suppressed windows, the history in the base, then
+  ;; what comes after the pin p, what after the tile c, and the base's window.
+  (loop for (suppressed history after-pin after-tile base)
+          in '((() () a g a)
+               ((a) () b g b)
+               ((a b) () c g c)
+               ((g) () a f a)
+               ((a) (a b) b g b)
+               ((g a) (g a) b f b)
+               ((f g) () a q a)
+               ((f g q) () a p a)
+               ((f g p q) () a nil a)
+               ((a b c) () g nil g))
+        for tiers = (loop for tier in (a-display)
+                          collect (let ((windows (tier-windows tier)))
+                                    (a-tier (tier-plan tier)
+                                            :cell (tier-cell tier) :layer (tier-layer tier)
+                                            :windows windows
+                                            :suppressed (owned-only suppressed windows))))
+        for occurrences = (window-occurrences history :base)
+        do (is (eq after-tile (next-tier-window tiers occurrences 'c))
+               "after c with ~S suppressed, remembering ~S" suppressed history)
+           (unless (member 'p suppressed)
+             (is (eq after-pin (next-tier-window tiers occurrences 'p))
+                 "after p with ~S suppressed, remembering ~S" suppressed history))
+           (is (eq base (cell-window tiers :base occurrences))
+               "the base with ~S suppressed, remembering ~S" suppressed history)))
+
 ;;; Off-screen neighbours of a strip (SL-020)
 
 (defun shown-strip (history)

@@ -146,7 +146,9 @@ caller-owned memory, shared memory, and statx."))
    #:active-occurrence
    ;; the display: tiers composed from the cells' plans
    #:tier #:make-tier #:tier-with-plan #:tier-cell #:tier-layer #:tier-plan #:tier-windows
-   #:plan-without #:owned-only #:owned-plan #:layer-plan #:compose-display
+   #:tier-suppressed
+   #:items-without #:plan-without #:owned-only #:owned-plan #:layer-plan
+   #:compose-display
    #:covering-windows #:tiers-above #:drawn-tiers #:zoomed-float-drawn-p
    #:tier-focus #:display-render-operations
    #:owned-tiers #:next-tier-window #:cell-window
@@ -344,6 +346,7 @@ mailbox and gate locks."))
    #:check-sequence-member #:sequence-context-p #:context-layers
    ;; the display: the tiers the shown cells give, composed when read
    #:cell-layers #:cell-layer-windows #:cell-tiers #:held-windows #:owned-windows
+   #:focusable-windows #:minimise-item
    #:overlay-context-p #:overlay-cell-p #:overlay-description
    #:shown-cells #:shown-layers #:display-cells #:wm-tiers
    #:window-contexts #:window-cells #:cell-context #:attachable-p #:orphans

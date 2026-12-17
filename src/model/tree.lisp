@@ -326,10 +326,8 @@ so it does not count."
   "The windows of TREE and FLOATING that are minimised or lie under a
 minimised container, in tree order then stored order. A hidden window is not
 suppressed for that, and a suppressed one may have its bar in view."
-  (let ((open (open-windows tree)))
-    (append (remove-if (lambda (window) (member window open :test #'eq))
-                       (tree-windows tree))
-            (floating-windows (remove-if-not #'minimised-p floating)))))
+  (append (items-without (tree-windows tree) (open-windows tree))
+          (floating-windows (remove-if-not #'minimised-p floating))))
 
 (defun strip-focus-window (window subject owned)
   "The window a press on a folded strip, a tab or a title standing for SUBJECT
