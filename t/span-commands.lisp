@@ -13,16 +13,11 @@
 (defun wm-run (wm &optional (seat (wm-seat wm)))
   "The literals for the items SEAT's selection covers in WM's current cell, in
 sibling order."
-  (let ((cell (presented-cell wm)))
-    (mapcar #'item-form
-            (selected-items (seat-selection seat) (cell-tree cell)
-                            (seat-focus seat cell) (seat-stored-history seat)))))
+  (mapcar #'item-form (call-with-selection #'selected-items seat (presented-cell wm))))
 
 (defun run-anchor (wm &optional (seat (wm-seat wm)))
   "The item SEAT's run in WM extends from."
-  (let ((cell (presented-cell wm)))
-    (selected-item (seat-selection seat) (cell-tree cell)
-                   (seat-focus seat cell) (seat-stored-history seat))))
+  (call-with-selection #'selected-item seat (presented-cell wm)))
 
 (defun started (wm &optional (seat (wm-seat wm)))
   "WM after SEAT starts a run in it."
@@ -503,10 +498,8 @@ registered with river."
 
 (defun run-proxies (wm &optional (seat (wm-seat wm)))
   "The proxy of each window SEAT's run covers in WM's current cell, in order."
-  (let ((cell (presented-cell wm)))
-    (mapcar #'window-proxy
-            (selected-windows (seat-selection seat) (cell-tree cell)
-                              (seat-focus seat cell) (seat-stored-history seat)))))
+  (mapcar #'window-proxy
+          (call-with-selection #'selected-windows seat (presented-cell wm))))
 
 (defun floating-proxies (wm)
   "The proxy of each window WM's current cell floats, in stored order."

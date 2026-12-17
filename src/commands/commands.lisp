@@ -87,10 +87,19 @@ its tier is shown, and would cover it as soon as a hidden one is (F-14)."
              (window-contexts *wm* window))))
 
 (defun float-focused-p (&optional (cell (showing-cell (focused-window))))
-  "True when the current seat's focus, effective while a switch previews, has an
-entry in the floating list of CELL, by default the cell that shows the focus.
-Reads the cell, never the plan."
+  "True when the current seat's focus, effective while a switch previews, is a plain
+float of CELL, by default the cell that shows the focus, and not a window in a
+floating container. Reads the cell, never the plan."
   (and cell (floating-entry (cell-floating cell) (focused-window))))
+
+(defun selected-unit-in (cell)
+  "The one item the current seat's selection acts as in CELL (SELECTED-UNIT), or NIL."
+  (call-with-selection #'selected-unit (current-seat) cell))
+
+(defun whole-float-selected-p (&optional (cell (focused-cell)))
+  "True when the current seat's selection in CELL is a whole float: a plain float, which
+its focus alone selects, or a floating container."
+  (and cell (floating-entry (cell-floating cell) (selected-unit-in cell))))
 
 (defun selected-run ()
   "The items the current seat's selection covers in the focused cell: its run,
@@ -103,13 +112,13 @@ cell (SELECTED-RUN)."
   (call-with-selection #'selected-windows (current-seat) (focused-cell)))
 
 (defun edit-focused-window (function &rest arguments)
-  "When a window is focused, edit the tree of the cell that shows it to
-\(FUNCTION tree window . ARGUMENTS). Nothing while a float has the focus."
+  "When a window is focused, edit the tree that holds it, in the cell that shows it, to
+\(FUNCTION tree window . ARGUMENTS). Nothing while a plain float has the focus."
   (when-let* ((window (focused-window))
               (cell (showing-cell window)))
     (unless (float-focused-p cell)
-      (edit-tree cell
-                 (lambda (tree) (apply function tree window arguments))))))
+      (edit-holding-tree cell window
+                         (lambda (tree) (apply function tree window arguments))))))
 
 (defun refuse-root-only (rule)
   "Refuse: RULE is allowed only at a cell's root, and nothing changed."
@@ -305,9 +314,7 @@ Unbound by default."
 (defcommand close-window ()
   "Ask river to close every window selected in the focused cell. Nothing with
 that cell's root selected: that would close every window of the context."
-  (unless (eq (cell-tree (focused-cell))
-              (call-with-selection #'selected-unit (current-seat)
-                                   (focused-cell)))
+  (unless (eq (cell-tree (focused-cell)) (selected-unit-in (focused-cell)))
     (mapc #'request-close (selected-run-windows))))
 
 (defun toggle-zoom (zoom)
@@ -405,7 +412,7 @@ SIBLING-STEP holds every decision."
             (take-focus seat window)
             ;; TAKE-FOCUS replaced the focus and the stored history: read them now.
             (setf (seat-selection seat)
-                  (selection-of sibling (cell-tree cell) window
+                  (selection-of sibling (cell-holding-tree cell window) window
                                 (seat-stored-history seat)))))))))
 
 (define-command-family (direction (focus-next-sibling :next)
@@ -416,17 +423,17 @@ A container sibling is outlined, with the focus on its most recent window."
   (focus-sibling direction))
 
 (defun edit-through-seat-selection (edit)
-  "Edit the focused cell's tree by EDIT, a function of what CALL-WITH-SELECTION
-gives it that returns (values new-tree kept-selection result). The new tree goes
-to the cell; the kept selection, standing against the tree the cell stored
-\(RSK-011), to the seat; RESULT is returned. Nothing while a float has the
-focus."
+  "Edit the tree that holds the focus in the focused cell by EDIT, a function of what
+CALL-WITH-SELECTION gives it that returns (values new-tree kept-selection result). The
+new tree goes where the old one came from (EDIT-HOLDING-TREE); the kept selection,
+standing against the tree the cell stored \(RSK-011), to the seat; RESULT is returned.
+Nothing while a plain float has the focus."
   (unless (float-focused-p)
     (let ((seat (current-seat))
           (cell (focused-cell)))
       (multiple-value-bind (new-tree kept result)
           (call-with-selection edit seat cell)
-        (let ((tree (edit-tree cell (constantly new-tree))))
+        (let ((tree (edit-holding-tree cell (seat-focus seat cell) (constantly new-tree))))
           (when seat
             (setf (seat-selection seat) (selection-in-tree kept new-tree tree))))
         result))))
@@ -467,7 +474,8 @@ selection. Nothing when no shown cell holds a window TARGET."
     (if (eq :selection target)
         (edit-selected-container edit)
         (when cell
-          (edit-tree cell (lambda (tree) (edit-container tree target edit)))))))
+          (edit-holding-tree cell target
+                             (lambda (tree) (edit-container tree target edit)))))))
 
 (defun set-rule (rule &optional (target :selection))
   "Set the rule of a container to RULE, so the container takes the layout RULE
@@ -542,13 +550,15 @@ writes through. Nothing when no shown cell holds WINDOW."
     (write-float-box *wm* cell window (floating-box cell window) edit)))
 
 (defun stretch-float (window edge share)
-  "Move EDGE (:left, :right, :top or :bottom) of WINDOW's float tile out by
+  "Move EDGE (:left, :right, :top or :bottom) of the tile of WINDOW's float out by
 SHARE of that tile's own extent on the edge's axis; positive grows the window and
 the edge opposite stays, and a side being squeezed stops at the float's floor.
 The key twin of a resize drag (CON-001)."
-  (edit-float-box window
-                  (lambda (box area style)
-                    (stretched-float-box window box area style edge share))))
+  (when-let ((cell (showing-cell window)))
+    (edit-float-box window
+                    (lambda (box area style)
+                      (stretched-float-box (cell-holding-tree cell window)
+                                           box area style edge share)))))
 
 (defun nudge-float (window side share)
   "Move WINDOW's float box towards SIDE (:left, :right, :top or :bottom) by SHARE
@@ -561,13 +571,18 @@ move drag (CON-001), as a float has no container a move could step in."
 (defun move-edge (edge delta)
   "Move EDGE (:left, :right, :top or :bottom) of the selection by DELTA, a
 share of the extent of the container whose edge moves; positive grows the
-selection, a run as one item. A float has no container whose share DELTA could be, so on one DELTA is a
-share of its own tile's extent, and its box's EDGE moves out."
-  (if (float-focused-p)
-      (stretch-float (focused-window) edge delta)
-      (edit-through-seat-selection
-       (lambda (selection tree focus history)
-         (resize-selection selection tree focus history edge delta)))))
+selection, a run as one item. In a float, where no container moves that edge, as none
+does for a whole float, it is the float's own: the box's EDGE moves out, and DELTA is a
+share of the float's extent."
+  (unless (edit-through-seat-selection
+           (lambda (selection tree focus history)
+             (multiple-value-bind (new-tree kept)
+                 (resize-selection selection tree focus history edge delta)
+               (values new-tree kept (not (eq new-tree tree))))))
+    (when-let* ((window (focused-window))
+                (cell (focused-cell)))
+      (when (holding-entry (cell-floating cell) window)
+        (stretch-float window edge delta)))))
 
 (define-command-family (direction (swap-next :next)
                                   (swap-previous :previous))
@@ -617,15 +632,15 @@ manage sequence. An invalid value signals here, and nothing is changed."
 ;;; The directional functions: each takes a side, :left, :right, :top or
 ;;; :bottom, and acts in the cell of the focus.
 
-(defun neighbour-on (side cell windows)
+(defun neighbour-on (side cell windows &optional (among (cell-windows cell)))
   "The window on SIDE of WINDOWS, in their layer, in CELL's fresh plan less the
-windows that may not take the focus there (FOCUSABLE-WINDOWS), and the folded
-container it was reached through, if any (PLAN-NEIGHBOUR); NIL without WINDOWS,
+windows that may not take the focus there (FOCUSABLE-WINDOWS) and those not AMONG the
+ones given, and the folded container it was reached through, if any (PLAN-NEIGHBOUR); NIL without WINDOWS,
 and for a window CELL does not own. A folded container answers the first window
 under it that may take the focus (STRIP-FOCUS-WINDOW), and is passed over when it
 holds none."
   (when windows
-    (let* ((focusable (focusable-windows *wm* cell))
+    (let* ((focusable (owned-only (focusable-windows *wm* cell) among))
            (plan (owned-plan (fresh-plan *wm* cell) focusable)))
       (multiple-value-bind (window folded)
           (plan-neighbour plan windows side :into-folds t)
@@ -647,12 +662,12 @@ among its siblings, or climbs to the nearest ancestor with a place beside the
 subtree it left, or, with no place, wraps the root. A run that leaves its
 container stays together, under that container's rule (MOVE-SELECTION). An item
 carried into a container across its axis lands where *ENTRY-POLICY* says, judged by the invoking seat's
-focus history. A float has no tree to move in, so on one SIDE is the direction
-its box moves, by *RESIZE-STEP* of its own extent (NUDGE-FLOAT).
+focus history. A whole float has no tree to move in, so with one selected SIDE is the
+direction its box moves, by *RESIZE-STEP* of its own extent (NUDGE-FLOAT).
 Return TREE-MOVE's stop: nil when an outcome was taken, else (:no-subject),
 \(:no-candidate) or (:inadmissible CONSTRAINT RULE). Only a root-only refusal
 says so, as a refusal; the others are silent, so a held key does not speak."
-  (if (float-focused-p)
+  (if (whole-float-selected-p)
       (progn (nudge-float (focused-window) side *resize-step*)
              nil)
       (let ((stop (edit-through-seat-selection
@@ -677,17 +692,18 @@ arrives. Nothing while a float has the focus."
   "Put the selection, a run as one item, and its neighbour on SIDE in the focused
 cell's fresh plan into a new container of RULE, in the order they lie on SIDE. A
 neighbour in a container that is folded, or shows one child at a time, brings
-the whole container (GROUP-PARTNER). RULE defaults to share-h for
+the whole container (GROUP-PARTNER). In a float, only its own windows are neighbours.
+RULE defaults to share-h for
 :left and :right, share-v for :top and :bottom; a root-only rule is refused,
 with a warning, since the new container is never the root. Nothing changes
 without a neighbour, or when it is a folded container that holds the
 selection."
   (let* ((cell (focused-cell))
-         (windows (selected-run-windows)))
+         (windows (selected-run-windows))
+         (tree (cell-holding-tree cell (first windows))))
     (multiple-value-bind (window folded)
-        (neighbour-on side cell windows)
-      (let ((partner (group-partner (cell-tree cell) window folded
-                                    windows)))
+        (neighbour-on side cell windows (item-windows tree))
+      (let ((partner (group-partner tree window folded windows)))
         (unless (or (null partner) (root-only-refused-p rule nil))
           (edit-selected-item
            (lambda (tree item)
@@ -1054,12 +1070,16 @@ are items, none of them the cell's root, and a context."
 (defun move-items (items context)
   "Move ITEMS, siblings, from the context whose cell the keyboard is in to
 CONTEXT: one window, which may float, by MOVE-WINDOW; a container or a run by
-MOVE-ITEMS-TO-CONTEXT. Either way, the windows that arrived."
-  (if (one-window-p items)
-      (when (eq :moved (move-window (first items) context))
-        (list (first items)))
-      (move-items-to-context *wm* (current-seat) items context
-                             (focused-context))))
+MOVE-ITEMS-TO-CONTEXT. Either way, the windows that arrived. A container or a run of a
+float is refused."
+  (cond ((one-window-p items)
+         (when (eq :moved (move-window (first items) context))
+           (list (first items))))
+        ((holding-entry (cell-floating (focused-cell)) (first items))
+         (refuse "orrery: a floating container cannot change context yet; nothing moved."))
+        (t
+         (move-items-to-context *wm* (current-seat) items context
+                                (focused-context)))))
 
 (defun carry-items (items context)
   "Move ITEMS to CONTEXT from the cell that holds the focus, follow them there

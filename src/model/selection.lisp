@@ -358,15 +358,17 @@ is not called."
 STORED, the cell's stamping of that exact tree (STAMP-IDS). Nil for nil.
 SELECTION itself when its tree is STORED already, or is not EDITED: another
 version, under which it stays void. Otherwise SELECTION against STORED, its
-item the one at the same place on its window's lineage, its extent kept."
+item the one at the same place on its window's lineage, its extent kept; STORED
+itself when that is shorter, as where a float shed its root (SETTLED-ENTRY)."
   (let ((tree (and selection (seat-selection-tree selection))))
     (if (and tree (not (eq tree stored)) (eq tree edited))
         (let ((window (seat-selection-window selection)))
           (make-seat-selection
            window
-           (nth (position (seat-selection-item selection)
-                          (lineage edited window) :test #'eq)
-                (lineage stored window))
+           (or (nth (position (seat-selection-item selection)
+                              (lineage edited window) :test #'eq)
+                    (lineage stored window))
+               stored)
            stored
            (seat-selection-history selection)
            (seat-selection-extent selection)))

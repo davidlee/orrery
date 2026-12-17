@@ -155,15 +155,21 @@ list. Each window that floated alone there and no longer does remembers the box 
         (unless (or (container-p item) (floating-entry new item))
           (remember-box item (child-box entry)))))))
 
+(defun cell-holding-tree (cell item)
+  "The tree of CELL that holds ITEM (HOLDING-TREE): its float's item, a container or
+ITEM itself, else CELL's tree, as for an ITEM of NIL."
+  (holding-tree (cell-tree cell) (cell-%floating cell) item))
+
 (defun edit-holding-tree (cell item function)
-  "Replace the tree of CELL that holds ITEM (HOLDING-TREE) with the result of calling
-FUNCTION on it, where it is stored: in the float that holds ITEM, or as CELL's tree."
+  "Replace the tree of CELL that holds ITEM (CELL-HOLDING-TREE) with the result of
+calling FUNCTION on it, where it is stored; return the tree that holds ITEM then."
   (if (holding-entry (cell-%floating cell) item)
       (edit-floating cell (lambda (floating)
                             (with-entry floating item
                               (lambda (entry)
                                 (reitem entry (funcall function (child-item entry)))))))
-      (edit-tree cell function)))
+      (edit-tree cell function))
+  (cell-holding-tree cell item))
 
 (defun cell-remove-floats (cell)
   "Empty CELL's floating list: what its windows remember of it is their boxes."

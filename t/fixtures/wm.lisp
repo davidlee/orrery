@@ -830,9 +830,7 @@ as on the WM thread."
 (defun selected-container (wm &optional (seat (first (wm-seats wm))))
   "The container SEAT's selection, by default the first seat's, stands for in
 WM's current cell, or NIL when the selection stands for no container."
-  (let ((cell (presented-cell wm)))
-    (outlined-container (seat-selection seat) (cell-tree cell)
-                        (seat-focus seat cell) (seat-stored-history seat))))
+  (call-with-selection #'outlined-container seat (presented-cell wm)))
 
 (defun session-wm (river-version)
   "A WM whose window manager global river bound at RIVER-VERSION."

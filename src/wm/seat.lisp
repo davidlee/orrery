@@ -206,10 +206,12 @@ base (design § Focus). NIL and NIL when SEAT is NIL."
 
 (defun call-with-selection (function seat cell &rest arguments)
   "Call FUNCTION with what the model resolves a selection from, SEAT's in CELL:
-the selection, CELL's tree, SEAT's focus in CELL and its stored history, then
-ARGUMENTS. Return its values. Without a SEAT all but the tree are NIL."
-  (apply function (seat-selection seat) (cell-tree cell) (seat-focus seat cell)
-         (seat-stored-history seat) arguments))
+the selection, the tree of CELL that holds SEAT's focus there (CELL-HOLDING-TREE),
+that focus and SEAT's stored history, then ARGUMENTS. Return its values. Without a
+SEAT all but the tree are NIL."
+  (let ((focus (seat-focus seat cell)))
+    (apply function (seat-selection seat) (cell-holding-tree cell focus) focus
+           (seat-stored-history seat) arguments)))
 
 (defun previous-window (seat cell)
   "The window SEAT had in focus in CELL before its focus, or NIL."

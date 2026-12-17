@@ -201,7 +201,9 @@ threshold a drag writes nothing; past it, no press before it counts for a double
          (write-box (lambda (box area style) (moved-box box area style dx dy))))
         (:grow
          (write-box (lambda (box area style)
-                      (resized-float-box (drag-window drag) box area style
+                      (resized-float-box (cell-holding-tree (drag-cell drag)
+                                                            (drag-window drag))
+                                         box area style
                                          (drag-edges drag) dx dy))))
         (:swap nil))))
   (setf (seat-drag seat) drag))

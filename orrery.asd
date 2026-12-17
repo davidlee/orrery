@@ -193,6 +193,7 @@
                (:file "tier-visibility")
                (:file "commands")
                (:file "span-commands")
+               (:file "floating-containers")
                (:file "span-chrome")
                (:file "attributes")
                (:file "restart-state")

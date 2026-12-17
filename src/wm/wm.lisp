@@ -640,20 +640,22 @@ has said anything. The size it reports is a different question -- where it is
 drawn, not how small it may be (IMP-111, IMP-091)."
   (values (window-min-width window) (window-min-height window)))
 
-(defun window-least (window)
-  "The least extent WINDOW's client will take, as the rect a float's geometry
-threads: a zero origin and WINDOW-MIN-SIZE's extent."
-  (multiple-value-call #'rect 0 0 (window-min-size window)))
+(defun float-least (item)
+  "The least extent ITEM, what a float holds, will take, as the rect a float's geometry
+threads: a zero origin and the WINDOW-MIN-SIZE of a window. A container has none."
+  (if (container-p item)
+      +no-least+
+      (multiple-value-call #'rect 0 0 (window-min-size item))))
 
-(defun resized-float-box (window box area style edges dx dy)
-  "The box WINDOW's float lands in when its EDGES moved by DX and DY: RESIZED-BOX,
-holding the sides where the client itself draws its line (WINDOW-LEAST)."
-  (resized-box box area style edges dx dy (window-least window)))
+(defun resized-float-box (item box area style edges dx dy)
+  "The box the float of ITEM lands in when its EDGES moved by DX and DY: RESIZED-BOX,
+holding the sides where the client itself draws its line (FLOAT-LEAST)."
+  (resized-box box area style edges dx dy (float-least item)))
 
-(defun stretched-float-box (window box area style edge share)
-  "The box WINDOW's float lands in when EDGE moved out by SHARE of its extent:
+(defun stretched-float-box (item box area style edge share)
+  "The box the float of ITEM lands in when EDGE moved out by SHARE of its extent:
 STRETCHED-BOX, to the same floor RESIZED-FLOAT-BOX keeps."
-  (stretched-box box area style edge share (window-least window)))
+  (stretched-box box area style edge share (float-least item)))
 
 (defun wm-zoom-inputs (wm)
   "What a plan's zoom is resolved from in WM: a ZOOM-INPUTS of

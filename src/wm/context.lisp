@@ -541,10 +541,10 @@ refused, returns NIL and changes nothing."
       (:pad (setf (pad-shown-p wm) shown-p)))))
 
 (defun reveal-float (window &optional (wm *wm*))
-  "Show the current context's floats when that context floats WINDOW, whatever
+  "Show the current context's floats when one of them holds WINDOW, whatever
 other cell shows it. Write nothing when they are shown. Answer T when the
 context floats WINDOW, else NIL."
-  (when (floating-entry (cell-floating (presented-cell wm)) window)
+  (when (holding-entry (cell-floating (presented-cell wm)) window)
     (unless (tier-shown-p :floats wm)
       (setf (tier-shown-p :floats wm) t))
     t))
@@ -745,8 +745,7 @@ them, are kept, no hidden layer is shown and no focus moves. The one operation
 every caller that restores goes through."
   ;; From the outside in: a write rebuilds the containers above its item only, so
   ;; those still to come are the cell's own.
-  (dolist (each (reverse (lineage (holding-tree (cell-tree cell) (cell-floating cell) item)
-                                  item)))
+  (dolist (each (reverse (lineage (cell-holding-tree cell item) item)))
     (shade-item wm cell each nil)))
 
 (defun client-minimises (wm window)
@@ -937,7 +936,7 @@ cell changes: an unattachable window and one SOURCE does not hold change
 nothing, each with a refusal, and the same context twice changes nothing before
 any check runs, so it never refuses. A tiled window arriving in a context that
 draws no tiles is refused too, leaving SOURCE untouched; a float arrives as a
-float and is allowed there. An arrival that signals leaves WINDOW in
+float and is allowed there, and a window of a floating container as a tile. An arrival that signals leaves WINDOW in
 SOURCE alone.
 Return what it did: :MOVED when WINDOW left SOURCE and arrived in DESTINATION;
 :DETACHED when DESTINATION already held it, so only the departure happened
@@ -978,9 +977,9 @@ settle nothing (DEC-284)."
                          (float (floating-entry (cell-floating source-cell)
                                                 window))
                          (arriving (opened-child
-                                    (or float
-                                        (tree-child (cell-tree source-cell)
-                                                    window)))))
+                                    (occurrence-child (cell-tree source-cell)
+                                                      (cell-floating source-cell)
+                                                      window))))
                     (cond (float
                            (add-floating destination-cell (fresh-child arriving))
                            (window-arrived wm seat window destination))
