@@ -69,6 +69,14 @@ is its start plus that delta."
   "True when DRAG acts on a tile, as a :swap and a :resize do, and not on a float."
   (and (member (drag-kind drag) '(:swap :resize)) t))
 
+(defun shade-kept-p (drag floating)
+  "True when DRAG's float, which FLOATING, a floating input, holds, has been neither
+opened nor minimised since the grab, nor replaced by an occurrence of the other shade."
+  (flet ((shadedp (floating)
+           (minimised-p (car (floating-input-entry floating (drag-window drag))))))
+    (and (not (drag-shade-changed-p drag))
+         (eq (shadedp floating) (shadedp (plan-floating (drag-plan drag)))))))
+
 (defun drag-live-p (drag &key cell owned tree floating area history style camera
                                  locked-p window-closed-p)
   "True when DRAG may still act: CELL is DRAG's cell, the WM is not LOCKED-P and
@@ -76,7 +84,7 @@ its window is not WINDOW-CLOSED-P and is in OWNED, the windows the cell owns on
 the display. A move's and a grow's premise is their float, whose box they rewrite
 on every step, so beyond that they read FLOATING alone. Below its threshold a move's
 premise is also the shade its float was pressed in, which a click obeys: nothing has
-changed it since (DRAG-SHADE-CHANGED-P). A resize's and a swap's
+changed it since (SHADE-KEPT-P). A resize's and a swap's
 is the plan they were evaluated with: TREE is EQ the tree they last wrote and
 holds their window; FLOATING, AREA and STYLE equal the plan's; and HISTORY names
 the tiles of TREE in the plan's order, whatever floats are among them, nor does
@@ -90,7 +98,7 @@ them; a resize ignores it, since its own step may scroll the camera."
        (ecase (drag-kind drag)
          ((:move :grow) (and (floating-input-entry floating (drag-window drag))
                              (or (drag-past-threshold-p drag)
-                                 (not (drag-shade-changed-p drag)))))
+                                 (shade-kept-p drag floating))))
          ((:resize :swap)
           (let ((plan (drag-plan drag))
                 (tiles (tree-windows tree)))

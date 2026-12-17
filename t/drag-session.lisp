@@ -1850,6 +1850,23 @@ would have restored a shaded f, and minimised an open one pressed for the second
     (check-lost-holds between (list #'toggling-shade-twice
                                     #'toggling-shade-twice-and-zooming))))
 
+(defun moving-there-and-back (wm)
+  "A message that moves f to the other context of WM and back, where it lands open, and
+gives a the keyboard."
+  (lambda ()
+    (destructuring-bind (home other) (subseq (context-sequence wm) 0 2)
+      (let ((seat (first (wm-seats wm)))
+            (f (called wm 'f)))
+        (move-to-context wm seat f other home)
+        (move-to-context wm seat f home other)
+        (user-focus seat (called wm 'a) wm)))))
+
+(test a-release-after-the-float-was-replaced-by-an-open-one-does-nothing
+  (dolist (between '(nil t))
+    (destructuring-bind (one other)
+        (state-around-release *shaded-float* #'moving-there-and-back '() between)
+      (is (equal one other) "~S, then ~S" one other))))
+
 (test a-zoom-during-a-hold-leaves-it-a-click
   (loop for (floating expected . before)
           in `((,*shaded-float* (f :open 0 0))
