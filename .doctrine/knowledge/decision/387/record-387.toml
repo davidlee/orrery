@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 387
+slug = "proposal-after-arrange-drop-acts-on-stored"
+title = "The drop proposal is computed after ARRANGE; the drop acts on the stored proposal, the one last drawn"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-372 recomputes the proposal at each step and DEC-375 drops only when a proposal recomputed at release equals the drag's last one. River sends op_delta then op_release in one manage start (river/Seat.zig:927-936) and orrery drains them in order (src/river/river.lisp:215-227, src/wm/wm.lisp:395-423), so the step's proposal is never drawn and the equality is vacuous; a proposal computed in the drain is also drawn after ARRANGE replans."
+choice = "A step records only the drag's pointer motion (DRAG-MOVED); Alt is seat state (DEC-377). The proposal and its box (DEC-372) are computed after ARRANGE, beside SETTLE-DRAGS, against the cell's plan just stored, which the render draws, and stored on the drag. At op_release, which drains before ARRANGE, the drop applies the stored proposal through DROPPED without recomputing it, when DISPLAY-AS-RENDERED-P and CELL-PLAN-CURRENT-P for the drag's cell hold; otherwise the drop is abandoned and the drag ends. A nil stored proposal drops nothing. Replaces DEC-375's equality check and DEC-372's step-time computation."
+alternatives = ["Compute after ARRANGE and drop only if a recomputation at release equals the stored proposal (refuses a last-frame boundary crossing)", "Compute at each step and add a drawn-proposal slot the render writes"]
+rationale = "The drop is exactly what the last frame showed, so the hint is the outcome by construction; it removes a check instead of repairing it, adds no last-frame refusal, and keeps the render from writing drag state."
+consequences = ["DEC-372 and DEC-375 revised by this record on landing", "Pointer motion or an Alt change in the release's own sequence does not change the drop", "A drag that starts and releases before any ARRANGE has no stored proposal and drops nothing"]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-040"
