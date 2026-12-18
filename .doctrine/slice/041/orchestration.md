@@ -289,3 +289,5 @@ section 8's last table); the line's tip, for the user to land.
 ## Run log
 
 One line per phase: commit, gate, oracle, review, repairs, controls, pi cost.
+
+- PHASE-01 · `094a0b9f` · gate 23029/0, lint 0, integration 1249/0 · oracle and review (pi) no behaviour change · RV-253 3 minor, no repair · controls 6/6 · pi $0.22

@@ -97,6 +97,35 @@ below runs from the workspace root.
   ISS-056, SL-026, SL-039, SL-040, memories); this run never touches them.
 - **Operator inputs**: none needed.
 
+## Review passes (implementation run)
+
+### PHASE-01 (charter A, 2026-12-18)
+
+Commit `094a0b9f`. Gate 23029 checks, 0 failed, lint 0; integration 190 tests, 1249 checks, 0 failed. RV-253: three
+minor findings, two tolerated, one aligned. VA-1: `jj diff --git t/` of the phase has no removed or edited line;
+`bar-focus` keeps its signature and callers.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| `focus-stop`, stubs, exports | sub-orchestrator | | red scaffolding |
+| red | pi `implement` | $0.11 | 7 tests (6 red for their own reason, the strip characterisation green); every value checked by hand, none wrong |
+| green | pi `implement` | $0.05 | right first time; kept `folded-container-rects`' shape (tests outside the phase call it) behind `folded-container-bars` |
+| oracle and review | pi `judgement` | $0.06 | no behaviour change found; gaps: `focus-stop-strip` untested (PHASE-02 reads it), structural clauses only by reading |
+
+Controls, each in a copy of the tree, all 6 caught:
+
+| broken | caught by |
+|---|---|
+| ties to the later stop | `a-step-ties-go-to-the-earlier-stop`, `plan-neighbour-tie-goes-to-the-earlier-entry` |
+| `folded` always NIL | `a-strip-stop-answers-its-container-as-folded`, `plan-neighbour-answers-the-folded-container-its-strip-stands-for` and two more |
+| `bar-item-rects` in local coordinates | 22 press and drag tests (`a-title-takes-a-press-on-the-window-it-captions`, ...); not the VT-2 property, which compares the two readers to each other |
+| caption filter dropped | `a-bars-item-rects-give-its-press-regions`, `a-tab-of-an-empty-container-takes-no-press` |
+| `subject-window` ignores OWNED | `a-containers-window-is-its-most-recent-owned-open-one`, `a-press-on-a-strip-whose-windows-are-all-covered-focuses-the-pin` and two more |
+| `subject-window` ignores HISTORY | the same two pure tests, `a-press-on-a-minimised-containers-bar-opens-it-and-focuses-its-most-recent-open-window` and two more |
+
 ## Autonomy log
 
 One line per envelope decision: phase · what · why · tier (decided / deferred / escalated).
+- PHASE-01 · `folded-container-rects` kept as is, its selection moved to `folded-container-bars` shared with the new `strip-stops` · tests outside the phase call it (VA-1) · decided
+- PHASE-01 · VT-1 gained `a-step-shrinks-the-origin-by-the-styles-overlap` and `step-towards-chooses-the-strict-then-beyond-nearest-stop` beside the plan's keywords · names only · decided
+- PHASE-01 · `doctrine slice record-delta` writes the default checkout's gitignored `.doctrine/state/slice/041/boundaries.toml` (linked-worktree resolution) · charter requires the verb; runtime state only, no tracked file · decided

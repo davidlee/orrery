@@ -1,0 +1,93 @@
+id    = 253
+slug  = "sl-041-phase-01-implementation-review-pi-judgement"
+title = "SL-041 PHASE-01 implementation review (pi judgement)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "pi judgement review of the PHASE-01 diff; three minor findings adjudicated by the sub-orchestrator; six negative controls caught"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-041"
+phase = "PHASE-01"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "bar-focus reads owned windows and history for a window subject too"
+detail = "src/wm/seat.lisp:302-304: subject-window receives owned-windows and seat-owned-history eagerly; the old code read them only for a container."
+disposition = "tolerated"
+response = "Both are pure reads with no effect; a press on a window focuses the same window. The design gives this call shape (C-043)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Both are pure reads with no effect; a press on a window focuses the same window. The design gives this call shape (C-043)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "two helpers the design does not name: folded-container-bars, strip-stops"
+detail = "src/model/chrome.lisp:518-528 and src/model/neighbour.lisp:83-88. folded-container-rects keeps its pair shape for tests outside the phase (t/chrome.lisp, t/span-chrome.lisp)."
+disposition = "tolerated"
+response = "One selection rule (folded-container-bars) feeds both readers, so there is no copy; keeping folded-container-rects avoids editing tests outside the phase (VA-1)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "One selection rule (folded-container-bars) feeds both readers, so there is no copy; keeping folded-container-rects avoids editing tests outside the phase (VA-1)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "folded value now taken from the chosen stop, not by searching bars"
+detail = "src/model/neighbour.lisp:149-153 versus the old folded-answer: the old code answered NIL when the window also had an item of its own."
+disposition = "aligned"
+response = "EX-3 and C-027 require the folded value to come from the chosen stop. A folded strip stands for a window that shows nowhere else, so no reachable plan differs; the old tests and control 02 pin it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "EX-3 and C-027 require the folded value to come from the chosen stop. A folded strip stands for a window that shows nowhere else, so no reachable plan differs; the old tests and control 02 pin it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
