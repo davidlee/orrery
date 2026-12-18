@@ -305,12 +305,17 @@ there is none: no other window will do, since a pad may show it."
                              (seat-owned-history seat cell wm)))
         subject)))
 
+(defvar *double-click-interval* 300
+  "Milliseconds: the longest time between the two presses of a double-click on a
+title, and how long after a click opens something presses on bars are ignored.")
+
 (defun finish-click (wm seat instant)
   "End SEAT's last press on a bar as a click, at INSTANT, when a float's bar is released
 or any other pressed: do what CLICKS-RELEASED says. What it restores is focused, by
 BAR-FOCUS."
   (let ((press (clicks-press (seat-clicks seat))))
-    (multiple-value-bind (clicks outcome) (clicks-released (seat-clicks seat) instant)
+    (multiple-value-bind (clicks outcome) (clicks-released (seat-clicks seat) instant
+                                                         *double-click-interval*)
       (setf (seat-clicks seat) clicks)
       (ecase outcome
         (:minimise (minimise-item wm (press-cell press) (press-subject press)))
@@ -330,7 +335,8 @@ one that can take no hold, ends it here."
          (press (make-press :subject subject :cell cell :time instant
                             :shaded-p (minimised-p child)
                             :title-p (press-region-title-p region))))
-    (multiple-value-bind (clicks outcome) (clicks-pressed (seat-clicks seat) press)
+    (multiple-value-bind (clicks outcome) (clicks-pressed (seat-clicks seat) press
+                                                        *double-click-interval*)
       (setf (seat-clicks seat) clicks)
       (unless (or (eq :ignored outcome)
                   (and (floating-entry (cell-floating cell) subject)

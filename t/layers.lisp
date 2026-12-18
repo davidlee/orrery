@@ -212,7 +212,7 @@ reference in a higher layer's file, and files directly under src/, are not."
     container-children container-params placement-rect placement-visible-p
     plan-placement clamp-transfer trade-weight presented-cell showing-cell
     cell-tree cell-plan edit-tree *rules* *new-window-policy* *scroll-threshold*
-    *scroll-cooldown* container child
+    *scroll-cooldown* *double-click-interval* container child
     tree-windows tree-set-rule tree-set-param wm-windows wm-area window-width
     window-height *style* *cursor-theme* make-style make-ring ring-width
     ring-focused ring-unfocused ring-reserved-p style-inner-gap style-padding

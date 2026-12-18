@@ -158,7 +158,7 @@ caller-owned memory, shared memory, and statx."))
    #:container-entry-visible-p
    #:container-entry-active #:hidden-entry
    ;; presses on bars
-   #:+double-click-interval+ #:+drag-threshold+
+   #:+drag-threshold+
    #:press #:make-press #:press-subject #:press-cell #:press-shaded-p
    #:clicks #:make-clicks #:clicks-press #:clicks-pressed #:clicks-released
    #:clicks-dragged #:passes-threshold-p
@@ -403,7 +403,7 @@ mailbox and gate locks."))
    #:modifiers-changed #:step-switch #:enter-keymap #:leave-keymap
    ;; binding presses
    #:press-binding #:scroll-binding #:stop-scroll
-   #:*scroll-threshold* #:*scroll-cooldown*
+   #:*scroll-threshold* #:*scroll-cooldown* #:*double-click-interval*
    ;; the drag session: a press starts it, river's events step and finish it
    #:start-drag #:drag-step #:drag-finish #:end-drag #:settle-drags
    ;; outputs
@@ -642,6 +642,7 @@ mailbox and gate locks."))
    ;; the cell
    #:presented-cell #:showing-cell #:cell-tree #:cell-plan #:edit-tree #:*rules*
    #:*new-window-policy* #:*scroll-threshold* #:*scroll-cooldown*
+   #:*double-click-interval*
    ;; tree edits, for EDIT-TREE at the REPL
    #:container #:child #:tree-windows #:tree-set-rule #:tree-set-param
    ;; read-only WM state, for the REPL and tests

@@ -73,9 +73,9 @@ With the pointer:
 | the bar of a shaded window | opens and focuses it | the same | moves it, still shaded |
 | the bar or tab of a minimised container | opens it, and focuses the window in it you used last, of those not minimised | the same | nothing |
 
-After a click has opened something, clicks on bars do nothing for 220 ms, as another
-bar may have come under the pointer. That is also the longest time between the two
-clicks of a double-click. A floating window held by its bar moves once the pointer has
+After a click has opened something, clicks on bars do nothing for
+`orrery:*double-click-interval*` milliseconds (300), as another bar may have come under
+the pointer. That is also the longest time between the two clicks of a double-click. A floating window held by its bar moves once the pointer has
 gone more than 8 pixels.
 
 A client can ask to be minimised, with its own button for one. orrery minimises it in

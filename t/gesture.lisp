@@ -9,6 +9,9 @@
 ;;; tab, strip or container's bar. An event is (:press TIME SHADED-P [:subject S] [:cell C]
 ;;; [:kind K]), (:motion DX DY), the total since the press, or (:release TIME).
 
+(defconstant +interval+ 220
+  "The interval, in milliseconds, the times of these tables are written for.")
+
 (defun gesture-acts (bar script)
   "What SCRIPT's events do on BAR, in order: a click ends at the press, but on a float's
 title at the release, unless a motion made it a drag, which is :move."
@@ -28,12 +31,13 @@ title at the release, unless a motion made it a drag, which is :move."
                     (multiple-value-bind (next outcome)
                         (clicks-pressed
                          clicks (make-press :subject subject :cell cell :time time
-                                            :shaded-p shaded-p :title-p (not (eq :bar kind))))
+                                            :shaded-p shaded-p :title-p (not (eq :bar kind)))
+                         +interval+)
                       (setf held-p (and (eq :float-title kind) (not (eq :ignored outcome))))
                       (unless (eq :ignored outcome)
                         (act next outcome)
                         (unless held-p
-                          (multiple-value-call #'act (clicks-released clicks time)))))))
+                          (multiple-value-call #'act (clicks-released clicks time +interval+)))))))
                  (:motion
                   (when (and held-p (apply #'passes-threshold-p arguments))
                     (setf held-p nil)
@@ -41,7 +45,7 @@ title at the release, unless a motion made it a drag, which is :move."
                  (:release
                   (when held-p
                     (multiple-value-call #'act
-                      (clicks-released clicks (first arguments))))))))
+                      (clicks-released clicks (first arguments) +interval+)))))))
     (reverse acts)))
 
 (defun check-gestures (cases)
@@ -149,8 +153,7 @@ title at the release, unless a motion made it a drag, which is :move."
     (:minimised-window-double :bar w c
      ((:press 0 t) (:press 100 nil)) (:restore))))
 
-(test the-interval-is-220-ms-and-the-threshold-8-pixels
-  (is (= 220 +double-click-interval+))
+(test the-threshold-is-8-pixels
   (is (= 8 +drag-threshold+))
   ;; 8 px is at the threshold, not past it; sqrt(6^2+6^2) = 8.49 is past,
   ;; sqrt(5^2+6^2) = 7.81 is not; either sign counts.
@@ -205,6 +208,7 @@ title at the release, unless a motion made it a drag, which is :move."
           (nth-value 1 (clicks-pressed
                         (clicks-dragged
                          (clicks-released
-                          (clicks-pressed (make-clicks) (make-press :shaded-p t)) 0))
-                        (make-press :time 220))))
+                          (clicks-pressed (make-clicks) (make-press :shaded-p t) +interval+)
+                          0 +interval+))
+                        (make-press :time 220) +interval+)))
       "a drag with a modifier ended the interval"))
