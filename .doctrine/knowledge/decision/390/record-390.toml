@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 390
+slug = "drag-float-box-toggle-size-at-pointer"
+title = "A tile floated by drag takes the toggle's box size, placed at the pointer; a swap keeps the float's box"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "REQ-016 criterion 4: a window that stops floating remembers its last position and size, and its next float starts from them. The toggle honours it through LIFT-BOX (src/wm/context.lisp:843): the remembered box of a sole window, else one lifted from its tile. DEC-372's :float sized the box from the tile, and DEC-371's swap floats a tile in the float's box."
+choice = "A :float drop's box has the size LIFT-BOX's rule gives (a sole window's remembered box, else the box lifted from its tile) and is placed at the pointer, clamped as MOVED-BOX clamps a moved float. Criterion 4 governs size and default position; an explicit pointer placement overrides the position. A swap with a whole float keeps DEC-371: the tile takes the float's box, since a swap exchanges places. The remembered box is an explicit input of the proposal, so DROP-PROPOSAL and DROPPED stay pure."
+alternatives = ["The remembered box with its position, so the window lands where it last floated and not at the pointer", "Keep tile size for drags; criterion 4 governs only the toggle"]
+rationale = "One rule for the box a tile floats in serves toggle and drag alike, with no second sizing rule; the drop still lands where the user drops and the swap's meaning is unchanged."
+consequences = ["DEC-372's ':float box at the pointer, sized from its tile' replaced by this record", "The box rule shared with the toggle is factored into a pure function the proposal and LIFT-BOX both call", "The window's remembered box joins the proposal's inputs"]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-040"

@@ -50,7 +50,7 @@ amended in place (see each record's "Amended" sentence). For drafting, not quest
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · design run dr-01a287cb inquiring complete (rev 26), sufficiency not yet accepted · b5c998a9
+fresh-as-of: 2026-12-18 · design run dr-01a287cb inquiring complete again (rev 30, after the sufficiency review reopened inq-14..16), sufficiency not yet accepted
 
 ### Produced
 - RFC-007 (resolved) and `rfc-007-prior-art.md`
@@ -58,7 +58,7 @@ fresh-as-of: 2026-12-18 · design run dr-01a287cb inquiring complete (rev 26), s
 - IMP-184 (scrolling-strip drags, split out); IMP-185 (feel half, split out); IDE-036
   note (copy and detach)
 - IMP-093: R6, DEC-352's press, the folded-bar drag moved to RFC-007
-- Design run decisions: DEC-368, DEC-371, DEC-372, DEC-374..379, DEC-381, DEC-384
+- Design run decisions: DEC-368, DEC-371, DEC-372, DEC-374..379, DEC-381, DEC-384; reopened at rev 27: DEC-387, DEC-389, DEC-390 (DEC-372, DEC-376, DEC-378 amended)
 - `research/research.md` (gitignored; raw threads in `research/raw/`)
 
 ### Learned

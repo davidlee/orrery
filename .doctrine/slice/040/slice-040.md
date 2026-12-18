@@ -70,7 +70,7 @@ Tunables (band width, threshold, hint colours and width) are exposed as paramete
 with SL-040's defaults (DEC-384), for IMP-185 to tune.
 
 Decisions of the design run: DEC-368, DEC-371, DEC-372, DEC-374..379, DEC-381,
-DEC-384.
+DEC-384, DEC-387, DEC-389, DEC-390.
 
 ## Non-Goals
 
