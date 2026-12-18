@@ -256,6 +256,8 @@ Everything else is derived on each read, never stored:
 - **The stop's window:** `subject-window`, section 2.
 - **The next step's origin:** the subject's stop in the current pool, section 3.
 
+A subject resolves only while the step's cell owns its window (`owned-windows`), checked at every read. A container subject's window is already chosen among the owned ones (`subject-window`). A window subject that another shown cell has come to hold, for instance a float moved into the pinned cell, no longer resolves, and the step is unresolved. That move need not pass through the departure rules: `move-to-context` captures departures only when a pad is at either end (`src/wm/context.lisp:968`). Commit reads the same resolution, so it never restores or focuses a covered occurrence.
+
 A subject that no longer resolves gives no candidate.
 
 ### Reading the candidate
@@ -289,6 +291,7 @@ The window is not cached. DEC-364 derives it on every read. While a container st
 | Site | Today | Now |
 |---|---|---|
 | `active-cell` | follows the candidate's cell | follows it only when the candidate is not suppressed there |
+| `shown-focus` (new) | — | the pending candidate when it resolves, else `keyboard-focus`; read by the chrome and the raises (section 5) |
 | `seat-pending` (new) | — | the seat's pending switch or step, or NIL |
 | `pending-subject` (new) | — | what commit restores: the step's subject resolved in its cell, or the switch's candidate window |
 | `seat-switch` | the pending switch | unchanged: the switch-only reader, for `step-switch`, the switcher's commands and its tests |
@@ -394,7 +397,7 @@ A scrolling layout's camera is the cell's display state, not part of the gesture
 
 That camera stays:
 
-- A step's preview-free plan (section 3) starts from it, so each step measures in the view the user is looking at. A scroll moves every rect alike, so the stepping order barely changes.
+- A step's preview-free plan (section 3) starts from it, so each step measures in the view the user is looking at. That evaluation then follows the stored focus and clamps, as every plan does (`show-camera`), so the view it measures in can differ from the one it started from. A scroll moves every rect alike, so the stepping order barely changes.
 - On cancel the view stays where the preview left it, as the switcher's does. The camera moves again only when the focused window is out of view, which brings that window back into view.
 
 A separate preview camera, restored on cancel, was considered and not taken: it adds a camera lifecycle to the cell and changes how the switcher scrolls.
@@ -406,6 +409,21 @@ Plans are evaluated from the primary seat alone (`plan-inputs`, IMP-075). So onl
 ### The keyboard while pending
 
 The plan's history keeps a previewed minimised candidate, but `seat-focus-history` does not, since it filters by the cell's stored marks. `active-cell` does not follow a suppressed candidate (section 4), so the keyboard stays in the cell that had it. So while a minimised window is previewed, the keyboard stays on the window that had it, in that window's cell. The keyboard moves to the candidate only at commit, once the window is restored. An inactive tab's window is not suppressed, so it behaves as a switch candidate does today.
+
+The window that had it is the committed focus: the stored cell's focus, not an earlier preview's. Suppose a switch first previews an open pinned window B, which takes the keyboard as switch candidates do today, and then moves to C, minimised in the pinned cell. The keyboard goes back from B to the committed focus A, and moves to C at release. A preview keeps no keyboard state of its own.
+
+### The focus the display shows
+
+The focus colour and the focused raise go to the window the display shows as focused. Today that is the keyboard's (`wm-desired-chrome`, `render`, `tier-focus`), and the two agree, because a switch candidate takes the keyboard. A suppressed candidate does not take it, so the two part. The display follows the preview:
+
+```lisp
+(defun shown-focus (seat &optional (wm *wm*))
+  "(values window cell): SEAT's pending candidate when it resolves, else its
+KEYBOARD-FOCUS. What the focus colour and the focused raise paint."
+  ...)
+```
+
+`wm-desired-chrome` and `render` read `shown-focus` of the primary seat for the chrome and the raises. Sending the keyboard focus still reads `keyboard-focus`. With no gesture pending, or with an unsuppressed candidate, the two answer the same.
 
 <!-- doctrine:section sec-6 -->
 ## The switcher
@@ -425,7 +443,13 @@ Every existing switcher test keeps its assertions except five, which assert the 
 - `a-preview-ends-when-its-window-is-minimised` (`t/seat.lisp:2547`): minimising the candidate keeps it as the candidate. `pending-candidate` still answers it, and `commit-pending`, the one test caller of the renamed `commit-switch`, restores it and raises it. The keyboards follow section 5's rule: they stay off the candidate while it is suppressed.
 - `a-window-minimised-where-it-is-shown-is-not-previewed-in-a-cell-it-covers` (`t/seat.lisp:2560`): the candidate, suppressed in the pins cell that shows it, resolves in that cell and is previewed restored there. It does not resolve in the base cell the pins cover.
 
-One property test changes its oracle too. `no-suppressed-window-is-ever-chosen` (`t/properties.lisp:4161`) rejects every reader choosing a window suppressed in its cell. It now exempts the pending candidate's window for the readers that show the preview: the `:candidate` reader, the switcher's offers, and the plan readers (`:active-leaf`, `:active-occurrence`, `:cell-window`, `:zoom`). It keeps the rejection for `:focus`, the keyboard. Its coverage count of "suppressed candidates" counts trials whose candidate is suppressed in its cell, not trials whose candidate is NIL.
+One property test changes its oracle too. `no-suppressed-window-is-ever-chosen` (`t/properties.lisp:4161`) rejects every reader choosing a window suppressed in its cell, by the stored marks. It now holds each reader to its own rule:
+
+- `:focus`, the keyboard, and every reader that shows no preview keep the stored-marks rule.
+- `:switcher` and `:candidate` may choose a suppressed window. Each choice must be in the cell that shows its window (`showing-cell`). The switcher offers every suppressed window there, not only the candidate (DEC-358).
+- The plan readers (`:active-leaf`, `:active-occurrence`, `:cell-window`, `:zoom`) are checked against the marks of the forest the plan was evaluated from. For the cell where the primary seat's candidate is suppressed, that is the reference forest `unsuppressing` answers. It clears the candidate's ancestors too, so an open sibling under the same minimised container may become active there.
+
+Its coverage count of "suppressed candidates" counts trials whose candidate is suppressed in its cell, not trials whose candidate is NIL.
 
 <!-- doctrine:section sec-7 -->
 ## Commands and the binding
@@ -482,7 +506,7 @@ The root keymap ships the same four keys to the same commands. No other binding 
 | `src/wm/seat.lisp` | `seat-pending`; `pending-subject`; `pending-candidate` over both gestures, through `showing-cell`; `commit-switch` → `commit-pending`; `switch-occurrences` offers suppressed occurrences; `bar-focus` calls `subject-window`; `seat-owned-history` takes its history; docstrings of the gesture slot |
 | `src/wm/mode.lisp` | `leave-mode` calls `commit-pending`; docstrings |
 | `src/wm/context.lisp` | departures read `seat-pending`; `minimise-item` drops nothing from a gesture; `restore-item` shares the lineage walk |
-| `src/wm/wm.lisp`, `src/wm/cell.lisp` | `plan-inputs` returns the forest and takes `:preview`; `evaluate-cell` and `replan` take the forest; `fresh-plan` passes `:preview` |
+| `src/wm/wm.lisp`, `src/wm/cell.lisp` | `wm-desired-chrome` and `render` read `shown-focus`; `plan-inputs` returns the forest and takes `:preview`; `evaluate-cell` and `replan` take the forest; `fresh-plan` passes `:preview` |
 | `src/commands/commands.lisp` | `reach`, `reach-<side>`, `*reach-keymap*`, four root bindings |
 | `scripts/perturb-defaults.lisp` | a `*keymaps*` row for `*reach-keymap*` |
 | `src/packages.lisp` | exports |
@@ -509,7 +533,9 @@ The pool and the step (`t/neighbour.lisp`):
 The gesture (`t/seat.lisp`, `t/context.lisp`, `t/modes-headless.lisp`):
 
 - Pending on an inactive tab, the plan shows that tab active; stored history and marks are unchanged.
-- Pending on a minimised window, the plan shows it restored and focused; its mark is unchanged and the keyboard stays where it was.
+- Pending on a minimised window, the plan shows it restored and focused, and the focus colour and the focused raise go to it; its mark is unchanged and the keyboard stays where it was.
+- A switch from base A to an open pinned B, then to C minimised in the pinned cell: the keyboard goes A, B, A while pending, and C at release.
+- A reach pending on base B, then B moved into the shown pinned cell from a background context: the step is unresolved and release commits nothing.
 - Stepping past a minimised window leaves it minimised.
 - Release commits: a window is restored with its containers and focused; a container stop is restored with the marks inside it kept and its window focused.
 - Escape, a click and a display change commit nothing.
@@ -521,7 +547,7 @@ The gesture (`t/seat.lisp`, `t/context.lisp`, `t/modes-headless.lisp`):
 - The switcher's other tests pass with their assertions unchanged; the five of section 6 and the property oracle are rewritten as it states.
 - A switch onto a window minimised in the pinned cell, while the pinned cell remembers another open window, leaves the keyboard on the window that had it until release; commit and cancel both checked.
 - A shared tab bar whose child's window a pinned cell holds offers no stop for that child in the covered cell.
-- On a scrolling strip, a reach previewing a window out of view and then cancelled leaves the focused window in view.
+- On a scrolling strip, a cancelled reach keeps the preview's camera while the focused window is still in view: a 0..100 view with A at 40..80 and the candidate B at 100..140, no margin; previewing B moves the camera from 0 to 40, and after cancel it stays at 40. When the preview scrolled the focused window out of view, cancel brings it back into view.
 
 One river test (STD-005, STD-004): Super+Alt+arrow onto a minimised window's bar, then release, leaves that window restored and holding the keyboard. A unit test cannot show that river delivers the release and the focus. The test waits for the focus event, not for a time.
 
