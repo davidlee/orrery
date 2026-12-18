@@ -13,3 +13,10 @@ attach picker. A window closed since the copy is dropped.
 Reaches: `orrery.commands::selected-run-windows` and
 `orrery.commands::focused-window`, both promotion candidates. Tracked in
 CHR-030's inventory.
+
+## Copy and detach (the user, 2026-12-18)
+
+A **copy and detach** binding is planned beside copy. Copy and detach, focus a
+target, `split` to a side, paste-attach: the keyboard twin (CON-001) of RFC-007's
+drop beside a window, since `attach-window` places by `entry-position`, which
+takes the insertion hint (`src/wm/context.lisp:824`). Recorded in RFC-007, Q10.

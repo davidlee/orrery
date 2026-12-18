@@ -1,0 +1,56 @@
+schema = "doctrine.rfc"
+version = 1
+
+id = 7
+slug = "pointer-drag-model"
+title = "Pointer drags: move, swap, drop targets and feedback"
+status = "open"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[relationships]
+# RFCs participate in the tier-1 `related` relation (AnyNumbered — links to any entity).
+# Author with `doctrine link RFC-NNN related <target>`. `doctrine inspect RFC-NNN` renders them.
+superseded_by = []   # reverse link is derived (REV→RFC originates_from)
+
+[[relation]]
+label = "related"
+target = "IMP-093"
+
+[[relation]]
+label = "related"
+target = "SL-040"
+
+[[relation]]
+label = "related"
+target = "RFC-003"
+
+[[relation]]
+label = "related"
+target = "DEC-352"
+
+[[relation]]
+label = "related"
+target = "IMP-066"
+
+[[relation]]
+label = "related"
+target = "IDE-034"
+
+[[relation]]
+label = "related"
+target = "SL-012"
+
+[[relation]]
+label = "related"
+target = "SL-041"
+
+[[relation]]
+label = "related"
+target = "IDE-036"
+
+[[relation]]
+label = "related"
+target = "IMP-184"
+

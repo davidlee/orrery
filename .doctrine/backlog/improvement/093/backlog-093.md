@@ -118,11 +118,14 @@ DEC-347 to DEC-355). The item stays `started` for what is left below.
 
 Left to do (SL-038 closed 2026-12-18):
 
-- `group-*` between two floats (R1), and dragging to swap inside a float (R6).
-  R6 also covers a press on a window's own title bar inside a floating container,
-  which today focuses and starts no drag (`press-bar-region`): the user, 2026-12-18.
-- Dragging a whole float by its folded bar, which from reading does not work.
-- A test that presses a bar inside a float.
+- `group-*` between two floats (R1). Also the key twin of RFC-007's Q5 (a drop on a
+  plain float joins it).
+- **Moved to RFC-007 (2026-12-18):** R6 (drags inside a float), the title-bar press
+  inside a floating container (DEC-352), and the folded-bar drag. Building R6 showed
+  the drag model under it was in question; RFC-007 settles it on umbriel's model
+  (Q1: `Super+Left` moves the whole float, a plain title drag moves one window; Q8:
+  the folded strip moves what it folds). `SL-040`, opened for R6, is parked behind it.
+- A test that presses a bar inside a float (RV-247 F-9): comes with RFC-007's build.
 - Never looked at: nested containers, accordions, a zoomed window of a float.
 - Seen, not changed: a root floated and tiled again comes back nested,
   `(master-stack (master-stack a b))`.
