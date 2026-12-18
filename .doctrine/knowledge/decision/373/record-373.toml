@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 373
+slug = "contexts-recency"
+title = "The contexts query carries recency, a 1-based rank of use, from an exported recent-contexts reader"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The picker's context view sorts by use. The prototype's contexts-with-recency reached orrery.wm::wm-contexts, which holds the sequence's contexts most recently used first (src/wm/wm.lisp:140), the current first, with a new context appended at the end (src/wm/context.lisp:622). Overlay contexts are a separate list and outside the contexts query."
+choice = "orrery.wm exports RECENT-CONTEXTS (wm): WM's contexts, most recently used first, as a new list, beside CONTEXT-SEQUENCE. Each contexts query item gains recency: its 1-based position in that list, 1 for the current context. A context never visited is ranked too, after the visited ones in the order they were made."
+alternatives = ["recency null for a context never visited: every client must then order nulls, and the picker's numeric sort breaks", "Export wm-contexts itself: hands out the WM's own list for callers to mutate"]
+rationale    = ""
+consequences = ["contexts-with-recency is retired from the user's config", "A visited field can follow if a client asks for one"]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-042"

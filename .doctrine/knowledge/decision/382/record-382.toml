@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 382
+slug = "picker-kind-defaults"
+title = "The noctalia picker plugin owns each kind's default prompt, source, action and delete; a key opens it with a one-line request"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The user's config built each panel request in Lisp (panel-picker): kind, prompt, source argv, action argv, optional delete argv, preview. DEC-119 keeps bin/orrery generic. Which query feeds which kind is knowledge the plugin already holds, since each kind reads that query's fields."
+choice = 'Each kind in the plugin has defaults: window (source orrery --json windows; action attach-window, which focuses a held window per DEC-380), context (source contexts; action switch-context), tree (source tree; action focus-window; delete detach-window), each with its prompt. A request needs only {"kind": ...}; any key it carries overrides that default. The preview stays the choice of panel id (pick or pick-preview). A user binds a picker with one documented define-shell-commands line over noctalia msg panel-open. orrery ships no default key binding for a picker for now: this is a ruling about the current path, not standing governance, and the user may revisit shipping defaults.'
+alternatives = ["A contrib shell script orrery-pick KIND mapping kinds to requests: one more file on PATH, and a kind's knowledge split between script and plugin", "A contrib Lisp panel-picker loaded by the user's config: ties a noctalia detail to the Lisp side and stays config code"]
+rationale    = ""
+consequences = ["panel-picker and the three pick-*-panel definitions retire from the user's config, replaced by one-line bindings", "No STD-001 perturbation rows for pickers while no default binding ships", "Revisit: default bindings for pickers, which would put a noctalia assumption into orrery's defaults"]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-042"

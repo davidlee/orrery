@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 383
+slug = "noctalia-plugin-packaging"
+title = "The noctalia picker ships as contrib/noctalia/picker, a path source, with a noctalia-plugins flake output that wraps preview's tools"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "noctalia (v5.7.0) takes a plugin source of kind path, a directory of plugin directories, which Home Manager can pin from a flake input. The plugin runs orrery from noctalia's environment and ./preview from its own directory (noctalia.pluginDir()). preview needs grim, ImageMagick and jq. The flake ships river, orrery-cli and dev-tools. REQ-047: a dependency beyond mainline river names the features that need it and how to install it."
+choice = "contrib/noctalia/ is the source directory; the picker plugin is contrib/noctalia/picker/ (plugin.toml, pick.luau, preview), with contrib/noctalia/README.md for install, the one-line bindings (DEC-382) and dependencies. A plain checkout adds it with noctalia msg plugins source add orrery path <repo>/contrib/noctalia and enables orrery/picker; grim, ImageMagick, jq and orrery must then be on noctalia's PATH, and without them the preview shows nothing while the picker works. The flake gains packages.noctalia-plugins: a copy of contrib/noctalia with preview wrapped so grim, ImageMagick, jq and orrery-cli are on its PATH, as orrery-run carries the CLI's tools. noctalia (v5.7.0 or later, plugin API 57), grim, ImageMagick and jq are declared optional with the feature each serves, in the contrib README and the main README's dependency notes."
+alternatives = ["A Home Manager module of orrery's own: more surface than a path the user points at", "Plugin at contrib/noctalia directly: leaves no room for a second plugin (key help, a bar widget) in the same source"]
+rationale    = ""
+consequences = ["Installing orrery without noctalia or the preview tools still gives a working session", "The user's config's noctalia/picker copy retires"]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-042"

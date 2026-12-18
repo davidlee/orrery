@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 386
+slug = "noctalia-plugin-per-feature"
+title = "One noctalia plugin per feature: the picker ships alone; key help stays a config-side plugin until IDE-029 promotes it as orrery/keys"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The prototype's plugin.toml declares pick, pick-preview and keys under one id, orrery/picker. Key help (IDE-029) is keys.luau, self-contained, plus a Lisp side in the user's config that wraps enter-mode and leave-mode with sb-int:encapsulate, a missing extension point that is IDE-029's to solve."
+choice = "The shipped plugin orrery/picker (contrib/noctalia/picker) declares only the pick and pick-preview panels. Key help becomes its own plugin, contrib/noctalia/keys with id orrery/keys, when IDE-029 promotes it. Until then the user's config keeps keys.luau in a plugin of its own under its own id (for example orrery-config/keys), added as a second path source, and its Lisp side opens that panel id."
+alternatives = ["Ship keys.luau inside orrery/picker now: orrery would ship a panel whose only caller is config code that reaches internals, and the picker plugin would carry an unrelated feature"]
+rationale    = ""
+consequences = ["Each plugin can be enabled, versioned and promoted on its own", "The user's config changes the key-help panel id it opens", "IDE-029's promotion adds contrib/noctalia/keys beside the picker"]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-042"

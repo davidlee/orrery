@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 388
+slug = "picker-luau-tests"
+title = "The picker's pure logic lives in leaf Luau modules tested under the luau CLI in the gate; the panel is checked by hand"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "No Luau test harness exists. noctalia plugins can require relative modules since plugin API 22 (docs/user/plugins/development/entries.mdx:34; plugin_api.h:24), with the .luau suffix; the luau CLI (nixpkgs 0.748) resolves require without the suffix and rejects it with, so cross-module requires do not resolve alike in both. pick.luau mixes pure logic with ui.*, noctalia.runAsync and noctalia.fuzzyScore."
+choice = "Pure logic moves to leaf modules under contrib/noctalia/picker/lib/ (tree links, minimised ancestry, folding and visible rows; row building with the orphan and minimised marks; view filtering and sorting) that require nothing and take noctalia functions such as fuzzyScore as arguments. pick.luau requires them and keeps the panel, keys, fetching and preview. Tests in picker/test/*.luau run under luau with a small assertion helper over literal query replies using the promoted fields (DEC-369, DEC-373, the window fields); a just recipe runs them and the gate includes it; luau joins the dev shell's tools. luau-compile checks every .luau file and just lint shellchecks preview. Panel rendering, keys, previews and the live end-to-end flow are verified by hand (VH)."
+alternatives = ["No Luau tests, hand checks only: the row and tree logic carries the minimised and orphan rules and is easy to break", "Generate the plugin's fixtures from Lisp query replies: closes the drift gap between the two test suites but is more than the slice needs"]
+rationale    = ""
+consequences = ["A drift between orrery's replies and the plugin's fixtures shows only in the hand check", "Leaf modules must not require one another"]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-042"

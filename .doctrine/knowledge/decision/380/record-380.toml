@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 380
+slug = "attach-held-window-focuses"
+title = "attach-window on a window the current context already holds focuses it through focus-window"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-096: attach is a no-op when the window is already in the cell; PLACE-IN-CONTEXT (src/wm/context.lisp:808) leaves a held window alone. Picking a window the current context holds, minimised or not, in the attach picker did nothing, so the user's config wrapped it as attach-window && focus-window (IMP-139). DEC-179 gives focus-window's rule; FOCUS-WINDOW opens a minimised window and its containers (OPEN-AND-FOCUS)."
+choice = "The ATTACH-WINDOW command, when its target is the current context and that context's cell already holds WINDOW, runs FOCUS-WINDOW on it (DEC-179), which opens it when minimised. Every other case is unchanged: a held window in another context stays a silent no-op, and PLACE-IN-CONTEXT and ATTACH-TO-CONTEXT keep 'left alone' for adoption, pads and moves. Amends DEC-096's no-op clause for this case only."
+alternatives = ["Change PLACE-IN-CONTEXT: reaches adoption, pads and moves, which rely on the no-op", "Focus a held window in another context too: switches context, which the caller did not ask for", "Leave it to the caller (attach && focus): every client repeats the pair"]
+rationale    = ""
+consequences = ["The config's *attach-and-focus* retires", "Picking a minimised window in the attach picker restores it"]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-042"
