@@ -167,7 +167,7 @@ A composed preview draws a box's windows, each capture scaled into the window's 
 
 ### Shape
 
-`plan` takes an optional context designator: the current context by default, or a context, its name, its 1-based position, or `@id`. It resolves `(or designator (current-context))`, the default `tree` composes too, but through `with-sequence-contexts`, which supplies no default of its own; `tree` uses `with-contexts` and so still admits an overlay. Only `plan` is restricted, so a pad or the pinned context is refused. An overlay draws only its floats (`context-layers`, DEC-257), so its plan's tiles would be geometry nothing draws, and no consumer previews an overlay. It evaluates that context's cell with `display-plan` (below), the plan `arrange` would show for it now, zoom included, and serves one item per rect, by kind, in this order:
+`plan` takes an optional context designator: the current context by default, or a context, its name, its 1-based position, or `@id`. It resolves `(or designator (current-context))`, the default `tree` uses too, but through `with-sequence-contexts`, which takes only the contexts of the sequence and supplies no default of its own. `tree` uses `with-contexts` and admits an overlay; `plan` refuses a pad or the pinned context. An overlay draws only its floats (`context-layers`, DEC-257), so its plan's tiles would be geometry nothing draws, and no consumer previews an overlay. It evaluates that context's cell with `display-plan` (below), the plan `arrange` would show for it now, zoom included, and serves one item per rect, by kind, in this order:
 
 | kind | `id` | rect | other keys |
 |---|---|---|---|
@@ -203,7 +203,7 @@ The query is L5 code and reaches no internals:
 
 - `fresh-plan`, `plan-windows`, `plan-containers`, `plan-area`, `plan-layer`, `placement-rect`, `placement-visible-p`, `container-entry-container`, `container-entry-rect`, `container-entry-visible-p` and `item-windows` are already exported.
 - `orrery.wm` exports a new reader, `laid-out-output-rect`: the laid-out output's whole rect, or nil while none is laid out. It composes `laid-out-output` and `output-rect`, which stay internal; `wm-zoom-inputs`, which composes the same two, uses it.
-- `orrery.wm` exports `display-plan`, which `replan` and `plan` share through one zoom step:
+- `orrery.wm` exports `display-plan`. It and `replan` share one internal zoom step, `zoomed-plan`:
 
 ```lisp
 (defun zoomed-plan (plan zoom owned)          ; src/wm/cell.lisp, from REPLAN's body
