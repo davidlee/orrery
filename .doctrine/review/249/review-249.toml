@@ -489,5 +489,157 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-8: tests added for plan order, exclusions, floating-container tier, failed evaluation, overlay refusal, exact text lines, closed window, pin case; t/control-headless.lisp in code impact."
 
+[[finding]]
+id = "F-26"
+status = "answered"
+severity = "major"
+title = "sec-7: pick-*-panel listed as both removed and kept (F-11 incomplete)"
+detail = "pi verify V1. design.md 'Removed' vs 'Kept or changed'; following 'Removed' deletes the names paste-windows calls."
+disposition = "design-wrong"
+response = "Revised at design rev 40. sec-7: 'Removed' now names panel-picker and the old multi-line bodies; the names are redefined as one-liners."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 40. sec-7: 'Removed' now names panel-picker and the old multi-line bodies; the names are redefined as one-liners."
+
+[[finding]]
+id = "F-27"
+status = "answered"
+severity = "minor"
+title = "sec-1: overview lists six tree fields, omitting app_id and title"
+detail = "pi verify V2."
+disposition = "design-wrong"
+response = "Revised at design rev 40. sec-1 lists all eight."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 40. sec-1 lists all eight."
+
+[[finding]]
+id = "F-28"
+status = "answered"
+severity = "minor"
+title = "sec-3: with-sequence-contexts supplies no default designator"
+detail = "pi verify V3. commands.lisp:895; a nil designator is refused."
+disposition = "design-wrong"
+response = "Revised at design rev 40. sec-3: plan resolves (or designator (current-context)), as tree composes it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 40. sec-3: plan resolves (or designator (current-context)), as tree composes it."
+
+[[finding]]
+id = "F-29"
+status = "answered"
+severity = "minor"
+title = "sec-5: the recent view's start = 2 is dropped"
+detail = "pi verify V4. pick.luau:279, :464."
+disposition = "design-wrong"
+response = "Revised at design rev 40. sec-5: the recent view keeps start = 2; pick.luau reads it on reset."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 40. sec-5: the recent view keeps start = 2; pick.luau reads it on reset."
+
+[[finding]]
+id = "F-30"
+status = "answered"
+severity = "minor"
+title = "sec-2: :number rule vs example 2.0 inconsistent"
+detail = "pi verify V5. child-weight is integer 1 by default."
+disposition = "design-wrong"
+response = "Revised at design rev 40. sec-2: :number always writes a double (2 -> 2.0); params keep integers (their own encoder)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 40. sec-2: :number always writes a double (2 -> 2.0); params keep integers (their own encoder)."
+
+[[finding]]
+id = "F-31"
+status = "answered"
+severity = "minor"
+title = "sec-5: how pick.luau knows the preview panel is unstated"
+detail = "pi verify V6. Both panels share entry pick.luau; the prototype reads request.preview. Checked noctalia v5.7.0: onOpen gets only the context string; no entry id is exposed to a panel script."
+disposition = "design-wrong"
+response = """Revised at design rev 40. sec-5: the request keeps "preview": true; panel id gives the width; documented bindings pair them (the prototype's behaviour, which DEC-382 keeps)."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """Revised at design rev 40. sec-5: the request keeps "preview": true; panel id gives the width; documented bindings pair them (the prototype's behaviour, which DEC-382 keeps)."""
+
+[[finding]]
+id = "F-32"
+status = "answered"
+severity = "minor"
+title = "sec-2: reason for null params misstated"
+detail = "pi verify V7. rule-params is never called on a window."
+disposition = "design-wrong"
+response = "Revised at design rev 40. sec-2: reason restated: container nil from rule-params, window branch serves nil."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 40. sec-2: reason restated: container nil from rule-params, window branch serves nil."
+
+[[finding]]
+id = "F-33"
+status = "answered"
+severity = "minor"
+title = "sec-5: views.served rule unserves field-less views"
+detail = "pi verify V8. pick.luau:410."
+disposition = "design-wrong"
+response = "Revised at design rev 40. sec-5: a view with no field, or whose field the first item serves as a number."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 40. sec-5: a view with no field, or whose field the first item serves as a number."
+
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

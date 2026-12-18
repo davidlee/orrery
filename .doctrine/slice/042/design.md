@@ -4,7 +4,7 @@
 orrery's keyboard pickers (attach a window, switch context, navigate the current tree) run in a noctalia plugin panel. Today the plugin and the queries it reads live only in the user's config, and those queries reach orrery internals (`orrery.wm::wm-contexts`, `orrery.commands::window-item` and others). This slice ships the plugin in the orrery repository and gives it everything it reads through orrery's own queries. Afterwards:
 
 - A noctalia user adds `contrib/noctalia` as a plugin source and gets the pickers. The config keeps only one key binding per picker.
-- The `windows`, `contexts` and `tree` queries carry the fields the pickers read: a window's capture identifier and size, a context's rank of use, and a tree item's rule, params, weight, width, focus and minimised state. Nothing parses a `tree` line any more.
+- The `windows`, `contexts` and `tree` queries carry the fields the pickers read: a window's capture identifier and size, a context's rank of use, and a tree item's rule, params, app id, title, weight, width, focus and minimised state. Nothing parses a `tree` line any more.
 - A new `plan` query serves one context's geometry, the rects a preview composes its windows into.
 - `attach-window` on a window the current context already holds focuses it, restoring it if it is minimised. It no longer does nothing.
 
@@ -96,7 +96,7 @@ Every tree item gains eight fields (DEC-369). The context's own line, the first 
 | `focused` | false | true for the focused window | false |
 | `minimised` | true when the item itself is minimised | same | false |
 
-`params` is null whenever there are none, for a container too: `rule-params` answers nil for both "no params" and "not a container", and `kind` and `rule` already tell a client which an item is.
+`params` is null whenever there are none, for a container too. A container's `rule-params` is nil when its rule has none, and the window branch of `tree-items` serves nil; one field type cannot turn the first into `{}` and the second into `null`, and `kind` and `rule` already tell a client which an item is.
 
 `minimised` is the item's own state, as the line's `minimised` mark and `minimised-p` are. A window inside a minimised container has `minimised` false; a client finds the container above it from the depth-first order, as the picker's tree module does.
 
@@ -130,7 +130,7 @@ Example items, for a root `run-h` holding a window and a minimised `tabbed` cont
 
 `encode-field` (`src/model/control.lisp`) gains two field types, and `:symbol` answers null for nil. Null is the symbol `'null`; the JSON writer (jzon) writes nil as `false`, so each null branch answers `'null`, as `:id` and `:item` already do. The existing `:symbol` fields (`:role`, `:rule` in `src/model/events.lisp`) are never nil.
 
-- **`:number`:** a real as a JSON number. A rational goes out as a double, so `1/3` reads `0.3333333333333333`; nil is null. No client sends a weight back, so nothing is lost that a client could use (DEC-369).
+- **`:number`:** a real as a JSON number, always a double, so `2` reads `2.0` and `1/3` `0.3333333333333333`; nil is null. One rule for every value keeps a client from branching on integer against fraction. No client sends a weight back, so nothing is lost that a client could use (DEC-369).
 - **`:params`:** a params plist as an object, keys snake_case in plist order; nil (no params) is null. Values encode recursively:
 
 | stored value | JSON | example |
@@ -164,7 +164,7 @@ A composed preview draws a box's windows, each capture scaled into the window's 
 
 ### Shape
 
-`plan` takes an optional context designator: the current context by default, or a context, its name, its 1-based position, or `@id`. It resolves the designator through `with-sequence-contexts`, so a pad or the pinned context is refused. An overlay draws only its floats (`context-layers`, DEC-257), so its plan's tiles would be geometry nothing draws, and no consumer previews an overlay. It evaluates that context's cell with `fresh-plan` and serves one item per rect, by kind, in this order:
+`plan` takes an optional context designator: the current context by default, or a context, its name, its 1-based position, or `@id`. It resolves `(or designator (current-context))` through `with-sequence-contexts` (which supplies no default of its own, as `tree` composes it), so a pad or the pinned context is refused. An overlay draws only its floats (`context-layers`, DEC-257), so its plan's tiles would be geometry nothing draws, and no consumer previews an overlay. It evaluates that context's cell with `fresh-plan` and serves one item per rect, by kind, in this order:
 
 | kind | `id` | rect | other keys |
 |---|---|---|---|
@@ -292,10 +292,12 @@ Each kind holds its own defaults (DEC-382). A request needs only `{"kind": …}`
 | `context` | Switch context | `orrery --json contexts` | `orrery switch-context` | — |
 | `tree` | Focus a window | `orrery --json tree` | `orrery focus-window` | `orrery detach-window` |
 
-The action runs with the chosen item's `@id` appended, as now. The window kind's action is plain `attach-window`, which focuses a held window itself (§ Attach). The preview is chosen by panel id: `pick` has none, `pick-preview` shows one. A user binds a picker with one line in `define-shell-commands`, for example:
+The action runs with the chosen item's `@id` appended, as now. The window kind's action is plain `attach-window`, which focuses a held window itself (§ Attach).
+
+The preview stays as the prototype has it: the panel id gives the width (`pick-preview` is wide enough for the image), and the request's `"preview": true` turns the image on. A panel script is not told which panel opened it (noctalia passes `onOpen` only the request string), so the request carries the flag. The documented bindings pair the two. A user binds a picker with one line in `define-shell-commands`, for example:
 
 ```lisp
-(pick-window-panel "noctalia msg panel-open orrery/picker:pick-preview '{\"kind\":\"window\"}'"
+(pick-window-panel "noctalia msg panel-open orrery/picker:pick-preview '{\"kind\":\"window\",\"preview\":true}'"
                    "Pick a window to attach to the current context, or focus it there.")
 ```
 
@@ -306,7 +308,7 @@ orrery ships no default binding (DEC-382 is a ruling about the current path; the
 Each kind reads the promoted fields; nothing parses `text` and no config query is named.
 
 - **window:** `windows` items; `identifier`, `width`, `height` for the preview; `contexts` and `minimised` for the orphan and minimised marks; a lookup of `contexts` for names and the current id.
-- **context:** `contexts` items; views sort by `position` or by `recency`.
+- **context:** `contexts` items; views sort by `position` or by `recency`. The recent view keeps its `start = 2`: with an empty query it selects the second row, the context used before the current one. `pick.luau` reads `start` when it resets the selection, as now.
 - **tree:** `tree` items; `rule`, `params`, `app_id`, `title`, `weight`, `focused`, `minimised` from the item itself (`width` is served but no row shows it). `parseTreeLine` is deleted. A lookup of `windows` supplies identifiers and sizes for a window's preview only. On every fetch, `pick.luau` keeps the first item's id, the context's, before `tree.link` drops that line; a container's preview needs it.
 
 ### Pure modules and their tests
@@ -327,7 +329,7 @@ Rows read the promoted fields as follows:
 - **A window row (tree):** title its `title`, else `app_id`, else id; subtitle its `app_id`.
 - **The badge:** `×` and the weight when it is not 1, then `  ●` when focused. `rows.size` writes a number as `tree-size-text` does: two decimal places with trailing zeros and point trimmed, so `2` reads `2`, `0.5` `0.5`, `1/3` `0.33`.
 
-`views.served` keeps a view whose `field` the first item serves as a number, as the prototype does: the items of one query share their fields.
+`views.served` keeps a view with no `field`, or one whose `field` the first item serves as a number, as the prototype does: the items of one query share their fields.
 
 Tests are Luau files under `test/`, run by the `luau` CLI with a small assertion helper over literal query replies in the promoted shapes (§ Query fields). Key cases:
 
@@ -414,14 +416,14 @@ The slice's last phase edits the user's config (`~/.config/orrery`), and only th
 
 Removed:
 
-- `panel-picker` and the three `pick-*-panel` definitions;
+- `panel-picker`, and the three `pick-*-panel` definitions' multi-line bodies built on it (the names are redefined below);
 - the queries `windows-with-identifier`, `preview-boxes` and `contexts-with-recency`, with `rect-fields` and `box-items`;
 - `*attach-and-focus*`;
 - `noctalia/picker/` (`plugin.toml`, `pick.luau`, `preview`), and the noctalia path source that points at it.
 
 Kept or changed:
 
-- `pick-window-panel`, `pick-context-panel` and `pick-tree-panel`, each now one `noctalia msg panel-open orrery/picker:pick-preview '{"kind":…}'` line (DEC-382). The names stay, so the user's bindings and `paste-windows` call them unchanged. The dmenu pickers (`pick-window` and the others) are the user's to keep or drop; this slice does not touch them;
+- `pick-window-panel`, `pick-context-panel` and `pick-tree-panel`, each now one `noctalia msg panel-open orrery/picker:pick-preview '{"kind":…,"preview":true}'` line (DEC-382). The names stay, so the user's bindings and `paste-windows` call them unchanged. The dmenu pickers (`pick-window` and the others) are the user's to keep or drop; this slice does not touch them;
 - key help: `keys.luau` moves to a config-side plugin of its own id (for example `orrery-config/keys`) under a second path source, and the Lisp side opens that panel id (DEC-386);
 - the window clipboard (IDE-036): `paste-windows` still calls `pick-window-panel`, now the one-line binding.
 
