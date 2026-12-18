@@ -118,6 +118,8 @@ Built in the main workspace and promoted, saving across a restart included. The 
 Left to do, whichever way the user chooses:
 
 - `group-*` between two floats (R1), and dragging to swap inside a float (R6).
+  R6 also covers a press on a window's own title bar inside a floating container,
+  which today focuses and starts no drag (`press-bar-region`): the user, 2026-12-18.
 - Dragging a whole float by its folded bar, which from reading does not work.
 - A test that presses a bar inside a float.
 - The revisions of ADR-004, ADR-005 and SPEC-004. The entry criterion above had the two ADRs

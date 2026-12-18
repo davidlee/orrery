@@ -291,6 +291,6 @@ fresh-as-of: 2026-12-18 · RV-245 done, all three batches landed; audit next · 
   reported two warnings the gate does not show
 
 ### Open
-- not raised: a press on a window's own title bar inside a floating container starts no
-  drag (`press-bar-region`, `floating-entry`); ask whether R6 covers it
+- settled (user, 2026-12-18): a press on a window's own title bar inside a floating
+  container starting no drag is R6's, deferred; recorded on IMP-093
 - owed: the revisions of ADR-004, ADR-005 and SPEC-004. What is not built is listed on IMP-093
