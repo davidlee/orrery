@@ -656,6 +656,7 @@ Use an empty context with three or four terminals, some with a long title. Title
 - Checkpoint 2, deferred: ISS-054, for the user: tiling a pin or a pad's window that the context holds minimised.
 - Checkpoint 2, noted: RSK-012 also covers a touch on a float's bar, which starts a hold that no touch release ends; older than the slice.
 - PHASE-11, decided (sub-orchestrator): the cutover is rehearsed from `f21667b4`, the build that runs now, and no longer from the last commit of format 6.
+- VH-2, 2026-12-18: step 4 failed (a minimised master-stack child left no bar; with every child minimised, nothing). The cause was the user's config, not the slice: `extend.lisp`'s IMP-120 prototype rebuilt master-stack's traits slot by slot and lost `:collapses`, `:style-params`, `:refit`, `:run-edge` and `:run-rule`; with no `:bar-height` each bar was 0 high. The shipped traits give the bars (checked in the model at 3840 × 2126). IMP-181 adds `rule-traits-with`; the config uses it. Steps 4 and 5 are to run again on a build that has it.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
