@@ -292,3 +292,4 @@ One line per phase: commit, gate, oracle, review, repairs, controls, pi cost.
 
 - PHASE-01 · `094a0b9f` · gate 23029/0, lint 0, integration 1249/0 · oracle and review (pi) no behaviour change · RV-253 3 minor, no repair · controls 6/6 · pi $0.22
 - PHASE-02 · `b0e092a6` · gate 23090/0, lint 0, integration 1249/0 · oracle and review (pi): 2 gaps · RV-254 2 fixed (tests), 5 tolerated/aligned · controls 8/9, the ninth equivalent · pi $0.25
+- PHASE-03 · `51d98d7b`, `1a231578` · gate 23115/0, lint 0, integration 1249/0 · oracle and review (pi): 4 gaps, 1 duplicate filter · RV-255 4 fixed, 2 tolerated, 1 aligned, 1 follow-up · controls 5/6, the third equivalent · pi $0.15

@@ -157,6 +157,39 @@ For later phases: `reach-pool` answers bar stops in `placed-bars` order (tabs, c
 but shared tab panes. `reach-step` takes the subject's first stop as origin. Test helpers `reach-pool-form` and
 `reach-in` are in `t/neighbour.lisp`.
 
+### PHASE-03 (charter B, 2026-12-18)
+
+Commits `51d98d7b` (refactor: the forest as a sixth value and positional argument) and `1a231578` (feat:
+`unsuppressing`, `opening-lineage`, PREVIEW). Gate 23115 checks, 0 failed, lint 0; integration 190 tests, 1249 checks,
+0 failed. RV-255: eight findings, four fixed (tests, proven by controls 05 and 06, and one refactor), two tolerated,
+one aligned, one follow-up (PHASE-04/VT-1). VA-1: every caller of `plan-inputs`, `evaluate-cell`, `replan`,
+`fresh-plan` read (sheet lists them); only `evaluate-cell` reads a forest to evaluate; `cell-plan-current-p` now
+compares against the plan-inputs forest; `drag-live-in-p` still reads the cell's (RV-255 F-5, tolerated).
+`rg ':preview\b' src t` is empty (`:previewing`, a seat name in `t/tier-visibility.lisp`, predates the slice).
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| red for the sixth value, refactor, call sites | sub-orchestrator | | `plan-inputs-answer-the-cells-own-forest` red (3 checks); 24 test call sites pass `(cell-forest cell)`; one older test hit `plan-current-p` by `multiple-value-call` (RV-255 F-7) |
+| stubs, exports | sub-orchestrator | | `unsuppressing` identity, PREVIEW ignored |
+| red | pi `implement` | $0.05 | 5 tests, 4 red for their own reason, the EQ one green against the identity stub; values checked by hand |
+| green | sub-orchestrator | | shorter than a brief; green first run |
+| oracle and review | pi `judgement` | $0.10 | 4 gaps and a duplicated focus-history filter that dropped `seat-focus-history`'s guard |
+| repair | sub-orchestrator | | `seat-focus-history` takes HISTORY and FOREST; two tests and two assertions |
+
+Controls, each in a copy of the tree; 5 of 6 caught, the third an equivalent mutant until PHASE-04:
+
+| broken | caught by |
+|---|---|
+| `unsuppressing` skips ancestors | `unsuppressing-clears-the-subject-and-its-ancestors`, `unsuppressing-clears-what-restore-item-clears` |
+| `restore-item` with its own walk (inside out) | `unsuppressing-clears-what-restore-item-clears`, `restoring-an-item-opens-its-containers-and-leaves-its-siblings`, the float restore test and three command tests |
+| PREVIEW ignored for the forest | not caught: equivalent. `pending-candidate` resolves through `focusable-cell`, so no candidate is suppressed; PHASE-04/VT-1 proves it |
+| stored history not used under PREVIEW nil | `a-preview-free-plan-shows-no-candidate` |
+| `evaluate-cell` reads the cell, not FOREST (repair) | `evaluate-cell-evaluates-the-forest-it-is-given` |
+| focus history keeps suppressed windows (repair) | `plan-inputs-answer-the-cells-own-forest`, `no-suppressed-window-is-ever-chosen`, `a-minimised-fullscreen-window-shows-no-zoom` |
+
+For PHASE-04: `previewed-forest` (src/wm/wm.lisp) takes the window of `pending-candidate`; widen it to the pending
+subject there. `drag-live-in-p` reads the cell's own forest (RV-255 F-5).
+
 ## Autonomy log
 
 One line per envelope decision: phase · what · why · tier (decided / deferred / escalated).
@@ -167,3 +200,11 @@ One line per envelope decision: phase · what · why · tier (decided / deferred
 - PHASE-02 · `layer-stops` extracted; `plan-neighbour` filters through it (no behaviour change; control 06 fails its layer tests) · one layer rule for both pools · decided
 - PHASE-02 · control 03 (strip-first across the axis) recorded as an equivalent mutant, not weakened · tabs of one bar share a row · decided
 - PHASE-02 · two tests added after review (F-1, F-2 of RV-254) · gaps the oracle found · decided
+- PHASE-03 · split into a refactor commit (forest positional, sixth value) and a feature commit · the refactor is gated alone, red first on its one new test · decided
+- PHASE-03 · green and repairs by the sub-orchestrator, not pi · each shorter than a brief · decided
+- PHASE-03 · `cell-plan-current-p` compares against the plan-inputs forest; `replan-follows-the-focus-off-screen...` calls it instead of `multiple-value-call #'plan-current-p` (assertion and message kept) · a sixth value broke the old call; the stored plan is evaluated from that forest · decided
+- PHASE-03 · `evaluate-cell` keeps CELL, ignored (design's signature) · EX-3 names the shape; dropping it is a later refactor · decided
+- PHASE-03 · `seat-focus-history` takes HISTORY and FOREST so `plan-inputs` shares its filter and guard (RV-255 F-1) · no parallel filter · decided
+- PHASE-03 · VT-2's third test `unsuppressing-clears-the-subject-and-its-ancestors` and `evaluate-cell-evaluates-the-forest-it-is-given` added beside the plan's keywords · names only · decided
+- PHASE-03 · control 03 (PREVIEW ignored for the forest) recorded as equivalent, proved by PHASE-04/VT-1 · no suppressed candidate can exist yet · decided
+- PHASE-03 · `rg ':preview' src t` matches `:previewing` (pre-existing seat name); checked as `rg ':preview\b'`, empty · the criterion's intent is the keyword · decided

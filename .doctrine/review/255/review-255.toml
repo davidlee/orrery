@@ -1,0 +1,208 @@
+id    = 255
+slug  = "phase-03-implementation-review-the-forest"
+title = "PHASE-03 implementation review: the forest"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "pi judgement oracle and review over p03.diff; controls 5 of 6 caught, the sixth equivalent until PHASE-04"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-041"
+phase = "PHASE-03"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "plan-inputs filtered the focus history itself, diverging from seat-focus-history"
+detail = "plan-inputs subtracted the forest's suppressed windows unconditionally; seat-focus-history does so only for a cell of WM (cell-context guard). Duplicate filter, different guard."
+disposition = "fix-now"
+response = "seat-focus-history takes HISTORY and FOREST (nil: the cell's own, read lazily); plan-inputs calls it. One filter, the guard kept. Commit 1a231578."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "seat-focus-history takes HISTORY and FOREST (nil: the cell's own, read lazily); plan-inputs calls it. One filter, the guard kept. Commit 1a231578."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "evaluate-cell ignoring FOREST went uncaught"
+detail = "Every test passed the cell's own forest, so reading cell-%tree again passed everything."
+disposition = "fix-now"
+response = "evaluate-cell-evaluates-the-forest-it-is-given (t/cell.lisp); control 05 caught by it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "evaluate-cell-evaluates-the-forest-it-is-given (t/cell.lisp); control 05 caught by it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "plan-inputs answering the stacking as focus history went uncaught"
+detail = "No test asserted plan-inputs' focus history leaves out a suppressed window."
+disposition = "fix-now"
+response = "plan-inputs-answer-the-cells-own-forest asserts (b a) with f minimised; control 06 caught by it and two older tests."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "plan-inputs-answer-the-cells-own-forest asserts (b a) with f minimised; control 06 caught by it and two older tests."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "unsuppressing EQ for an open item in a float untested"
+detail = "VT-2 checked EQ for tile items only."
+disposition = "fix-now"
+response = "unsuppressing-an-open-item-changes-nothing also takes q (open in a float) and p (an open float)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "unsuppressing-an-open-item-changes-nothing also takes q (open in a float) and p (an open float)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "drag-live-in-p reads the cell's tree, not the plan-inputs forest"
+detail = "drag-live-in-p binds four values and passes cell-tree/cell-floating to drag-live-p; under a preview forest these differ."
+disposition = "tolerated"
+response = "A drag checks the cell it edits, which is the cell's own forest. A press ends a pending switch, so no drag runs under a preview. PHASE-04 to reread when a suppressed candidate exists."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "A drag checks the cell it edits, which is the cell's own forest. A press ends a pending switch, so no drag runs under a preview. PHASE-04 to reread when a suppressed candidate exists."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "VT-1 property covers tiles only"
+detail = "cell-with-floats literal '(): no floats, root excluded, absent item untested."
+disposition = "tolerated"
+response = "Float lineage is in VT-2 (r inside a minimised float container); control 02 is caught by three float restore tests. The root has no occurrence; an absent item is outside the contract."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Float lineage is in VT-2 (r inside a minimised float container); control 02 is caught by three float restore tests. The root has no occurrence; an absent item is outside the contract."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "one older assertion now reads cell-plan-current-p"
+detail = "t/cell.lisp replan-follows-the-focus-off-screen...: multiple-value-call of plan-current-p over plan-inputs breaks with a sixth value."
+disposition = "aligned"
+response = "Forced by EX-2. Same proposition (the stored plan is current for plan-inputs) and message; cell-plan-current-p reads all six values."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "Forced by EX-2. Same proposition (the stored plan is current for plan-inputs) and message; cell-plan-current-p reads all six values."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "the with-preview forest is not proved in this phase"
+detail = "Control 03 (PREVIEW ignored for the forest) is an equivalent mutant: pending-candidate resolves through focusable-cell, so no candidate is suppressed."
+disposition = "follow-up"
+response = "Proved by PHASE-04/VT-1 (ledger note on PHASE-03/EX-2)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Proved by PHASE-04/VT-1 (ledger note on PHASE-03/EX-2)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
