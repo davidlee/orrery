@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 360
+slug = "a-pending-candidates-next-step-is-measured-from-its-pool-rect-in-strip-stepping-falls-out-of"
+title = "A pending candidate's next step is measured from its pool rect; in-strip stepping falls out of geometry"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "plan-neighbour measures from a window's item rect or placement only (src/model/neighbour.lisp:97-108). A previewed candidate has both a pool rect and, previewed restored, a placement."
+choice = "Origin = the pending candidate's pool rect; no in-strip rule beyond geometry."
+alternatives = ["Origin = the previewed window's placement, with an explicit in-strip stepping rule", "An explicit ordered walk of a strip's entries before geometry"]
+rationale = "Writes less code: the pool already holds the rect, and geometry yields the ruled stepping order."
+consequences = ["plan-neighbour takes an explicit origin rect (or the candidate's pool entry) beside its windows argument."]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-041"
