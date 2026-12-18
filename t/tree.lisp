@@ -526,6 +526,79 @@
   (is (eq :last (policy-position :after-focused nil))
       "with nothing focused, :after-focused falls back to :last"))
 
+;;; entry-site
+
+(test entry-site-enters-the-tiles-from-a-focused-tile
+  (let ((tree (tree-of '(share-h () a b)))
+        (floating (floating-list-of '((p)))))
+    (multiple-value-bind (position site holder)
+        (entry-site tree floating 'a '(a b) :after-focused nil)
+      (is (eq tree site) "the tiles are the tree to enter")
+      (is (equal '(:after a) position))
+      (is (null holder) "the tiles need no holder"))))
+
+(test entry-site-enters-the-floating-container-that-holds-the-focus
+  (let* ((tree (tree-of '(share-h () a b)))
+         (floating (floating-list-of '(((share-h () c d)))))
+         (container (child-item (first floating))))
+    (multiple-value-bind (position site holder)
+        (entry-site tree floating 'c '(c) :after-focused nil)
+      (is (eq container site))
+      (is (equal '(:after c) position))
+      (is (eq 'c holder) "the holder locates the floating container")
+      (is (equal '(share-h () c x d)
+                 (tree-form (tree-insert-run site (list (child 'x)) position)))))))
+
+(test entry-site-makes-a-hinted-plain-float-a-container-of-itself-with-its-marks
+  (let* ((tree (tree-of '(share-h () a b)))
+         (floating (floating-list-of '((p :maximized :on)))))
+    (multiple-value-bind (position site holder)
+        (entry-site tree floating 'p '(p a) :after-focused (hint 'p :right))
+      (is (eq 'share-h (container-rule site)))
+      (is (equal '(p) (tree-windows site)))
+      (is (equal '(:maximized :on) (occurrence-marks site '() 'p)))
+      (is (equal '(:beside p :right) position))
+      (is (eq 'p holder) "the holder locates the plain float")
+      (let ((result (tree-insert-run site (list (child 'x)) position)))
+        (is (equal '(p x) (tree-windows result)))
+        (is (equal '(:maximized :on) (occurrence-marks result '() 'p)))))))
+
+(test entry-site-leaves-a-plain-float-out-of-the-tiles-without-a-hint-for-it
+  (let* ((tree (tree-of '(share-h () a b)))
+         (floating (floating-list-of '((p :maximized :on)))))
+    (multiple-value-bind (position site holder)
+        (entry-site tree floating 'p '(p a) :after-focused nil)
+      (is (eq tree site) "a plain float has no tree of its own to enter")
+      (is (equal '(:after a) position))
+      (is (null holder) "the tiles need no holder"))))
+
+(test entry-site-enters-the-tiles-with-no-focus
+  (let* ((tree (tree-of '(share-h () a b)))
+         (floating (floating-list-of '((p)))))
+    (multiple-value-bind (position site holder)
+        (entry-site tree floating nil nil :after-focused (hint 'a :bottom))
+      (is (eq tree site))
+      (is (eq :last position) "without a focus the hint lapses")
+      (is (null holder)))))
+
+(test entry-site-enters-the-tiles-root-from-a-nested-tile
+  (let ((tree (tree-of '(share-h () a (share-v () c d)))))
+    (multiple-value-bind (position site holder)
+        (entry-site tree '() 'c '(c a) :after-focused nil)
+      (is (eq tree site) "a tile enters the tiles, not the container holding it")
+      (is (equal '(:after c) position))
+      (is (null holder)))))
+
+(test entry-site-enters-a-floating-container-whose-window-the-hint-targets
+  (let* ((floating (floating-list-of '(((share-h () c d)))))
+         (container (child-item (first floating))))
+    (multiple-value-bind (position site holder)
+        (entry-site (tree-of '(share-h () a)) floating 'c '(c) :after-focused
+                    (hint 'c :right))
+      (is (eq container site) "the container is entered, not wrapped again")
+      (is (equal '(:beside c :right) position))
+      (is (eq 'c holder)))))
+
 ;;; tree-insert
 
 (test tree-insert-first-and-last-go-into-the-root

@@ -81,7 +81,7 @@ caller-owned memory, shared memory, and statx."))
    #:toggled-marks #:minimised-p #:open-windows #:suppressed-windows #:folded-away-p
    #:tree-windows #:strip-focus-window #:inside-p #:tree-container-of
    #:find-container #:same-item-p #:item-in-tree #:stamp-ids
-   #:policy-position #:new-window-policy #:recent-tile
+   #:policy-position #:entry-site #:new-window-policy #:recent-tile
    #:hint #:hint-target #:hint-side
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-swap-items
    #:tree-unwrap #:tree-unwrap-spread #:tree-insert-run

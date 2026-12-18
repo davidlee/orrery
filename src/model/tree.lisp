@@ -568,6 +568,27 @@ on any other window lapses."
 TREE holds none of them. A float is not in the tree, so it is skipped."
   (find-if (lambda (window) (tree-child tree window)) history))
 
+(defun entry-site (tree floating focus history policy hint)
+  "Where a new window enters, as (values position site holder). TREE is the tiles
+and FLOATING the cell's floats. FOCUS is the window the new one follows, or NIL
+when it follows none: the site is the container that holds FOCUS, the tiles' root
+or a float's, and a plain float HINT targets becomes a one-child share-h container
+of itself, with the marks of its occurrence; otherwise the site is the tiles.
+POSITION is POLICY-POSITION's from POLICY, the site's recent tile in HISTORY, most
+recent first, and HINT, which the caller has taken from the cell. HOLDER is the
+item EDIT-HOLDING-TREE finds a float's site by: FOCUS, or NIL for the tiles."
+  (let* ((held (and focus (holding-tree tree floating focus)))
+         (site (cond ((container-p held) held)
+                     ((and hint (eq focus (hint-target hint)))
+                      (container 'share-h
+                                 :children (list (child focus 1
+                                                        (occurrence-marks
+                                                         tree floating focus)))))
+                     (t tree))))
+    (values (policy-position policy (recent-tile history site) hint)
+            site
+            (unless (eq site tree) focus))))
+
 (defun fresh-child (child)
   "CHILD's item, marks and box at weight 1 and with no width: CHILD itself when both
 already hold. For an occurrence entering somewhere new. Existing occurrences
