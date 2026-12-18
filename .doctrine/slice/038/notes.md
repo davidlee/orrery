@@ -241,9 +241,18 @@ rerun after a refactor of names.
 Not tested: pressing a bar inside a float. Not captured: nested containers, accordions, a
 zoomed window of a float, the user's own style.
 
+## The review, RV-245 (user, 2026-12-18)
+
+Two pi threads (correctness; maintainability) over `f8051207..feb46c0e`: 12 findings, F-11
+withdrawn. Both threads: keep the code in place once F-12 is fixed. The user's rulings:
+fix every finding now, in three batches, each batch reviewed by pi for quality and
+maintainability. F-12: a window of a floating container sent to an overlay (`pin`,
+`send-to-pad`) leaves its container and arrives as a plain float in its geometry, with no
+float offset; the container settles as before (R7). Batch 1 landed in `0bffdaed`.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · plan.md done; split, runs and the resize drag built and confirmed by the user after promotion; the review and the user's choice open · 3985dd7f
+fresh-as-of: 2026-12-18 · RV-245 raised; batch 1 of its fixes landed, batches 2 and 3 open · 0bffdaed
 
 ### Produced
 - Steps 1 to 4: containers in the floating list, tree commands, toggling, drawing
@@ -253,11 +262,15 @@ fresh-as-of: 2026-12-18 · plan.md done; split, runs and the resize drag built a
 - A split plain float and a selected run become floating containers (44092890)
 - A resize drag inside a floating container moves its inner edges (28dbd7c9), per RFC-003
 - The reviewer's brief above, and the outcome on IMP-093
+- RV-245, the code review; F-12, F-2, F-13, F-10 fixed (0bffdaed) and verified
 - nothing minted: what is left is inside this run's plan, under IMP-093
 
 ### Learned
-- nothing beyond the notes above
+- nothing beyond the notes above; a pi worker's own gate run is not evidence here (no
+  `nix` in its jail), so the gate is rerun by the orchestrator
 
 ### Open
-- no records; owed: the user's choice to keep it in place or re-slice, against a review, and
-  the revisions of ADR-004, ADR-005 and SPEC-004. What is not built is listed on IMP-093
+- RV-245: F-1, F-3 to F-9 open, to fix in batches 2 and 3 (the user's ruling)
+- not raised: a press on a window's own title bar inside a floating container starts no
+  drag (`press-bar-region`, `floating-entry`); ask whether R6 covers it
+- owed: the revisions of ADR-004, ADR-005 and SPEC-004. What is not built is listed on IMP-093
