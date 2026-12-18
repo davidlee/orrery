@@ -103,36 +103,33 @@ amended in place (see each record's "Amended" sentence). For drafting, not quest
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · design run dr-01a287cb at drafting (rev 46), design.md materialised (sec-1..9), forward ready to reviewing · 4b875f2f (+ this commit)
+fresh-as-of: 2026-12-18 · plan (design locked, run dr-01a287cb rev 78) · ea1ab54e
 
 ### Produced
 - RFC-007 (resolved) and `rfc-007-prior-art.md`
-- REV-045 (done): PRD-001 FR-024 = REQ-069 (new); REQ-016 criterion 2; section 6
-- IMP-184 (scrolling-strip drags, split out); IMP-185 (feel half, split out); IDE-036
-  note (copy and detach)
+- REV-045: PRD-001 FR-024 = REQ-069 (new); REQ-016 criterion 2; section 6
+- IMP-184 (scrolling-strip drags), IMP-185 (feel half) split out; IDE-036 note
 - IMP-093: R6, DEC-352's press, the folded-bar drag moved to RFC-007
-- Design run decisions: DEC-368, DEC-371, DEC-372, DEC-374..379, DEC-381, DEC-384;
-  reopened at rev 27: DEC-387, DEC-389, DEC-390 (DEC-372, DEC-376, DEC-378 amended)
-- Drafting: `design.md` sec-1..9; amendments DEC-387 (release rule), DEC-376 (hold
-  on a matched chrome press), DEC-381 (ITEM outline, owning tier); 25 design-target
-  selectors
-- `research/research.md` (gitignored; raw threads in `research/raw/`)
+- Design run decisions: DEC-368, DEC-371, DEC-372, DEC-374..379, DEC-381, DEC-384,
+  DEC-387, DEC-389, DEC-390 (DEC-372/376/378/381/387 amended in run)
+- `design.md` sec-1..9, locked; RV-250 whole-design review concluded, disposed
+  conducted (commits 64bc38c4, e852c8b9, 3b92b090)
+- 26 design-target selectors (incl. `t/fixtures/*.lisp`)
+- minted: ISS-056 — `hit-tile` may miss a folded container strip outside the tiled path
 
 ### Learned
 - river: `modifiers_update` reaches the WM mid-op; a matching pointer binding fires
-  during an op without ending it; the WM sets the cursor during an op (cited in
-  RFC-007 Q2, Q6, Q9b)
-- river: a watched modifier change starts its own manage sequence with an `op_delta`
-  (research § River question)
-- river: input is queued while a manage sequence is pending and resumes after the
-  op is applied, so RSK-012's race does not occur; touch reports chrome
-  interactions with no pointer button (RSK-012 body, DEC-376)
+  during an op; the WM sets the cursor during an op (RFC-007 Q2, Q6, Q9b)
+- river: input is queued while a manage sequence is pending (RSK-012 body, DEC-376)
+- river: starting an op clears pointer focus; chrome's wl_pointer gets leave and no
+  button-up (RV-250 F-15; design "Bar presses and holds")
 
 ### Open
-- Design run: advance to reviewing, then review (run carries it)
-- RSK-012: refuted, close at reconcile
-- Records to revise on landing: design.md sec-9 table
-- REQ-069 cursor criterion pending (DEC-368, IMP-066)
+- RV-250 F-10 — route demonstrate: plan must place its band-edge criterion on a phase
+- RSK-012 — refuted, close at reconcile
+- REQ-069 — cursor criterion pending (DEC-368, IMP-066)
+- Records to revise on landing: design.md "Code impact, verification and records to
+  revise" table
 
 ## Review (RV-250) (2026-12-18, design rev 49 → 75)
 
