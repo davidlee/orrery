@@ -1,9 +1,9 @@
 id = 36
 slug = "minimise-without-detach"
 title = "Minimise: shade, fold and shelve a window without detaching it"
-status = "started"
+status = "reconcile"
 created = "2026-12-15"
-updated = "2026-12-16"
+updated = "2026-12-18"
 tags = []
 
 [relationships]
