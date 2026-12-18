@@ -80,7 +80,7 @@ caller-owned memory, shared memory, and statx."))
    #:zoom #:zoom-mark #:mark-key #:marks #:with-mark #:tree-set-marks
    #:toggled-marks #:minimised-p #:open-windows #:suppressed-windows #:unsuppressing #:opening-lineage #:folded-away-p
    #:tree-windows #:strip-focus-window #:inside-p #:tree-container-of
-   #:find-container #:same-item-p #:item-in-tree #:stamp-ids
+   #:find-container #:forest-container #:same-item-p #:item-in-tree #:stamp-ids
    #:policy-position #:entry-site #:new-window-policy #:recent-tile
    #:hint #:hint-target #:hint-side
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-swap-items
@@ -215,7 +215,8 @@ caller-owned memory, shared memory, and statx."))
    ;; mode decisions
    #:leaves-on-command-p #:leaves-on-unbound-p #:released-p
    #:entered-keymap #:watched-modifiers #:eat-request
-   ;; the pending switch
+   ;; the pending gestures
+   #:pending-step #:pending-step-p #:pending-step-subject #:pending-step-cell
    #:pending-switch #:pending-switch-p #:start-switch #:switch-step
    #:switch-candidate #:switch-forget #:switch-drop #:effective-history
    ;; reconciliation
@@ -432,7 +433,7 @@ mailbox and gate locks."))
    #:wm-drawn-strips #:wm-tile-drag-since-render-p #:cell-offset
    #:write-float-box
    #:seat-bindings #:forget-occurrences #:*seat* #:*press* #:paint
-   #:seat-switch #:seat-gesture #:seat-modifiers #:seat-watched #:seat-known #:seat-pointer-position
+   #:seat-switch #:seat-pending #:pending-candidate #:pending-subject #:seat-gesture #:seat-modifiers #:seat-watched #:seat-known #:seat-pointer-position
    #:seat-shell-interaction #:record-press #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats
    #:reconcile-cursor-themes
    #:reap-removed-seats

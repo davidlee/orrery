@@ -12,7 +12,7 @@
   proxy                                       ; river-seat-v1
   (keymap '*root-keymap*)                     ; active keymap symbol; NIL once removed
   (gesture nil)                               ; what its mode is doing: a pending
-                                              ; switch, :SELECTING, or NIL
+                                              ; switch or step, :SELECTING, or NIL
   (modifiers 0)                               ; last modifier bits river reported
   (watched 0)                                 ; the mask last sent with modifiers_watch
   (known 0)                                   ; the bits MODIFIERS can vouch for
@@ -48,22 +48,49 @@
 (defvar *seat* nil
   "The seat the running binding is for, or NIL outside a press.")
 
+(defun step-resolution (step seat wm)
+  "(values subject window): STEP's subject as it stands in its cell of WM now,
+the window itself or the container its id names in the cell's tree or floats
+\(FOREST-CONTAINER), and that subject's window (SUBJECT-WINDOW) among those the
+cell owns (OWNED-WINDOWS), chosen by SEAT's stored history: never SEAT-HISTORY,
+which reads PENDING-CANDIDATE. NIL when it does not resolve: the window closed
+or covered, the container gone or with no such window. Derived at every read,
+nothing kept (DEC-364)."
+  (let* ((cell (pending-step-cell step))
+         (held (pending-step-subject step))
+         (owned (owned-windows wm cell))
+         (subject (if (window-p held)
+                      (and (member held owned :test #'eq) held)
+                      (forest-container (cell-tree cell) (cell-floating cell) held)))
+         (window (and subject
+                      (subject-window subject owned
+                                      (seat-owned-history seat cell wm
+                                                          (seat-stored-history seat))))))
+    (when window
+      (values subject window))))
+
 (defun pending-candidate (seat &optional (wm *wm*))
-  "The occurrence SEAT's pending switch previews, resolved at every read: the
-window of the switch's candidate in the cell of WM that shows it (SHOWING-CELL),
-suppressed there or not, so a minimised candidate is previewed restored
-\(DEC-357, DEC-358). NIL when SEAT is NIL, nothing is pending, or no shown cell
-holds the window any more. Focus elsewhere keeps FOCUSABLE-CELL (TAKE-FOCUS,
-DEC-328). Without a WM the candidate stands as the snapshot stores it, as
-SEAT-FOCUS-HISTORY is unfiltered without one."
-  (let* ((switch (and seat (seat-switch seat)))
-         (candidate (and switch (switch-candidate switch))))
-    (when candidate
-      (let ((window (occurrence-window candidate)))
-        (if wm
-            (let ((cell (showing-cell window wm)))
-              (and cell (occurrence cell window)))
-            candidate)))))
+  "The occurrence SEAT's pending gesture previews, resolved at every read, or
+NIL. A switch's: the window of its candidate in the cell of WM that shows it
+\(SHOWING-CELL), suppressed there or not, so a minimised candidate is previewed
+restored (DEC-357, DEC-358); without a WM, the candidate as the snapshot stores
+it, as SEAT-FOCUS-HISTORY is unfiltered without one. A step's: its subject's
+window in its cell (STEP-RESOLUTION); none without a WM. NIL when SEAT is NIL,
+nothing is pending, or the gesture's window no longer resolves. Focus elsewhere
+keeps FOCUSABLE-CELL (TAKE-FOCUS, DEC-328)."
+  (let ((gesture (seat-pending seat)))
+    (etypecase gesture
+      (null nil)
+      (pending-switch
+       (let ((candidate (switch-candidate gesture)))
+         (if wm
+             (let* ((window (occurrence-window candidate))
+                    (cell (showing-cell window wm)))
+               (and cell (occurrence cell window)))
+             candidate)))
+      (pending-step
+       (let ((window (and wm (nth-value 1 (step-resolution gesture seat wm)))))
+         (and window (occurrence (pending-step-cell gesture) window)))))))
 
 (defun seat-history (seat &optional (wm *wm*))
   "SEAT's occurrences, most recent first; NIL when SEAT is NIL. While a switch
@@ -102,10 +129,14 @@ KEYBOARD-FOCUS comes first, since after a fallback it may not be the most recent
 
 (defun pending-subject (seat &optional (wm *wm*))
   "What committing SEAT's pending gesture restores, and what its preview shows
-open: a switch's candidate window. NIL when nothing is pending."
-  (declare (ignore wm))
-  (let ((candidate (and seat (seat-switch seat) (switch-candidate (seat-switch seat)))))
-    (and candidate (occurrence-window candidate))))
+open: a switch's candidate window, or a step's subject as it resolves in its
+cell (STEP-RESOLUTION), a window or a container. NIL when nothing is pending or
+the step does not resolve."
+  (let ((gesture (seat-pending seat)))
+    (etypecase gesture
+      (null nil)
+      (pending-switch (occurrence-window (switch-candidate gesture)))
+      (pending-step (and wm (values (step-resolution gesture seat wm)))))))
 
 (defun occurrence-suppressed-p (occurrence)
   "True when OCCURRENCE's window is suppressed in its cell (SUPPRESSED-IN-P)."
@@ -145,6 +176,11 @@ the history it stored. Leaves the gesture in place: the caller ends it (LEAVE-MO
   "SEAT's pending switch, or NIL."
   (let ((gesture (seat-gesture seat)))
     (and (pending-switch-p gesture) gesture)))
+
+(defun seat-pending (seat)
+  "SEAT's pending gesture, a switch or a step, or NIL, as when SEAT is NIL."
+  (let ((gesture (and seat (seat-gesture seat))))
+    (and (or (pending-switch-p gesture) (pending-step-p gesture)) gesture)))
 
 (defun seat-selecting-p (seat)
   "True when SEAT's mode changes its selection's run; NIL when SEAT is NIL."

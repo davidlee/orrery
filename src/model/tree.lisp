@@ -386,6 +386,11 @@ window, or nil for a window not in TREE. A type error for nil."
         (some (lambda (child) (find-container (child-item child) id))
               (container-children tree)))))
 
+(defun forest-container (tree floating id)
+  "The container whose id is ID in TREE or in a float of FLOATING, or nil."
+  (or (find-container tree id)
+      (some (lambda (entry) (find-container (child-item entry) id)) floating)))
+
 (defun same-item-p (a b)
   "True when A and B are the same item across tree versions: the same object,
 or containers with the same id. Two different containers with nil ids are

@@ -1,4 +1,5 @@
-;;;; The pending switch: a snapshot of a focus history and a position in it.
+;;;; The pending gestures: a switch, a snapshot of a focus history and a
+;;;; position in it, and a step, a subject in a cell.
 ;;;;
 ;;;; The entry at the position is the candidate. The snapshot fixes only the
 ;;;; order of candidates and is never written back; the effective history is
@@ -14,6 +15,13 @@
   "A snapshot of a focus history and the position of the candidate in it."
   (snapshot '() :type list :read-only t)
   (position 1 :type (integer 0) :read-only t))
+
+(defstruct (pending-step (:constructor pending-step (subject cell)))
+  "A reach step: what it landed on and the cell it was taken in, all it keeps.
+The subject as it stands, its window and the next step's origin are derived on
+each read (DEC-364)."
+  (subject nil :read-only t)   ; a window, or the id of a container
+  (cell nil :read-only t))     ; the cell the step was taken in
 
 (defun switch-at-position (switch position)
   "SWITCH moved to POSITION, taken modulo the snapshot's length."

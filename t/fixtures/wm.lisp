@@ -965,6 +965,16 @@ ENTER-MODE as a key press does; return SEAT."
               (start-switch (history-in (seat-history seat) cell)))
   seat)
 
+(defun start-stepping (seat cell subject)
+  "Start a step on SEAT in CELL on SUBJECT, a window or a container, through
+ENTER-MODE as a key press does; return SEAT. A container is held by its id."
+  (enter-mode seat '*test-release-keymap*
+              (pending-step (if (container-p subject)
+                                (container-id subject)
+                                subject)
+                            cell))
+  seat)
+
 (defun start-pad-switch (wm windows)
   "Start a switch on WM's seat in its pad cell among WINDOWS, most recent last;
 return the switch. While the pad is hidden the switch previews nothing shown, so

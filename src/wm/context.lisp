@@ -399,17 +399,16 @@ compared after it."
 
 (defun capture-departures (wm)
   "What every live seat of WM previews now, for SETTLE-DEPARTURES to compare
-with what it previews once the display has been written: an alist of
-\(SEAT WINDOW CELL), WINDOW being the one its switch's candidate names and CELL
-the cell WM shows that window in, NIL when it shows it in none. A seat with no
-pending switch captures nothing (DEC-284)."
+with what it previews once the display has been written: an alist of (SEAT
+CANDIDATE), CANDIDATE being its PENDING-CANDIDATE. A pending switch is captured
+even when its candidate does not resolve, NIL then, so that any write ends it; a
+step that does not resolve previews nothing and captures nothing, so a write
+leaves it pending (design § Discard and mid-gesture changes). A seat with no
+pending gesture captures nothing (DEC-284)."
   (loop for seat in (live-seats wm)
-        for switch = (seat-switch seat)
-        for window = (and switch (occurrence-window (switch-candidate switch)))
-        when window
-          collect (cons seat
-                        (list window
-                              (occurrence-cell (pending-candidate seat wm))))))
+        for candidate = (pending-candidate seat wm)
+        when (or candidate (seat-switch seat))
+          collect (list seat candidate)))
 
 (defun departed-cell-p (wm seat cell)
   "True when SEAT's stored pointer to CELL must go after a write to the display
@@ -428,23 +427,17 @@ pointer; the history is kept."
   "Settle every live seat of WM against the display a write left
 \(DEC-284). Each seat drops its stored pointer when DEPARTED-CELL-P holds of
 the cell it names: the pointer rule. A seat in CAPTURED, the alist
-CAPTURE-DEPARTURES returned, also ends its gesture uncommitted when the
-switch is gone, previews another window than the captured one, or the captured
-window resolves to another cell or to none: the preview rule. A preview whose
-window survives where it was is kept. Returns NIL."
+CAPTURE-DEPARTURES returned, also ends its gesture uncommitted unless it previews
+the captured candidate still, the same window in the same cell: the preview rule.
+So a gesture gone, another window, another cell or none ends it, and a preview
+whose window survives where it was is kept. Returns NIL."
   (dolist (seat (live-seats wm))
     (forget-active-cell seat (lambda (cell) (departed-cell-p wm seat cell)))
-    (let ((preview (cdr (assoc seat captured))))
+    (let ((preview (assoc seat captured)))
       (when preview
-        (destructuring-bind (window cell) preview
-          (let* ((switch (seat-switch seat))
-                 (candidate (and switch (switch-candidate switch)))
-                 (now (showing-cell window wm)))
-            (unless (and candidate
-                         (eq window (occurrence-window candidate))
-                         now
-                         (eq cell now))
-              (leave-mode seat))))))))
+        (let ((before (second preview)))
+          (unless (and before (equal before (pending-candidate seat wm)))
+            (leave-mode seat)))))))
 
 (defun summonable-p (wm cell window)
   "True when a summon may give the keyboard to WINDOW in CELL, a pad's: it is an
