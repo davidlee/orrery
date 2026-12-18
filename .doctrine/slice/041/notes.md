@@ -58,7 +58,7 @@ fresh-as-of: 2026-12-18 · reviewing (design run rev 49)
 
 ### Open
 - review stage: no section reviewed yet; first hostile review of sec-1..3 (pre-run, other session) applied — findings 1-5 adopted; two-step reach out of a container tab collapsed at user's ruling
-- sec-4 departs from DEC-361: `seat-switch` kept as switch-only reader beside new `seat-pending` (tests unchanged); amend DEC-361 at reconcile
+- DEC-385 (user): `seat-switch` and `drop-from-switch` kept switch-only; amend DEC-361 at reconcile
 - sec-4 assumption: containers inside floats carry ids (stamp-ids covers cell tree only, cell.lisp:85,127); check in first phase
 - DEC-370 held fallback: tab rect along the strip's axis, frame across it — build only if leaving a tab feels odd
 - correction given to user: a reach step costs one fresh-plan, same as Super+arrow (not an extra evaluation)

@@ -278,7 +278,7 @@ The window is not cached. DEC-364 derives it on every read. While a container st
 | `minimise-item` | drops windows it suppresses from a pending switch | drops nothing (DEC-363) |
 | `end-gesture`, `enter-mode`, the gesture slot | docstrings name a switch | name any pending gesture |
 
-DEC-361 named `seat-switch` and `drop-from-switch` among the renames. Both keep their names and stay switch-only:
+DEC-361 named `seat-switch` and `drop-from-switch` among the renames. Both keep their names and stay switch-only (DEC-385):
 
 - `seat-switch` stays as the switch-only reader, beside the new `seat-pending`. Three switch-only callers need a switch, not any gesture, and about eighty test sites read it. Renaming it would change the switcher's tests, which DEC-361 requires to stay unchanged.
 - `drop-from-switch` has nothing to do for a step. A closed window leaves every cell before `forget-occurrences` runs (`reap-closed-windows`), so a window subject has no showing cell and no longer resolves, and a container subject derives its next open window. A dissolved container is not found. Derivation covers every case a drop would, and a drop keyed on the derived window would wrongly end a container step whose current window closed.
@@ -496,7 +496,7 @@ The default-perturbation run stays green with `*reach-keymap*` emptied (POL-002)
 | DEC-011, DEC-030 | Super+Alt+arrow is `reach-<side>` |
 | DEC-346 | a second directional family lands on minimised bars |
 | DEC-263, DEC-284 | departures apply to any pending gesture |
-| DEC-360, DEC-361, DEC-367 | as amended by DEC-363, DEC-364, DEC-370; `seat-switch` and `drop-from-switch` kept (section 4) |
+| DEC-360, DEC-361, DEC-367 | as amended by DEC-363, DEC-364, DEC-370, DEC-385 |
 | DEC-363 | a step whose subject no longer resolves stays unresolved until the mode ends, committing nothing; a container stop re-derives its window (section 4) |
 | SPEC-006, REQ-067 | the gesture slot and the preview contract hold for any pending gesture |
 | DEC-250 | status, still `proposed` though SL-027 is done |

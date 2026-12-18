@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 385
+slug = "switch-only-readers-kept"
+title = "seat-switch and drop-from-switch stay switch-only beside seat-pending; amends DEC-361"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-361 renamed seat-switch to seat-pending and drop-from-switch to drop-from-pending. After SL-041, step-switch (src/wm/mode.lisp:88) and drop-from-switch's one remaining caller, forget-occurrences, still need a switch, not any gesture; RV-248 F-1 showed a step needs no drop; t/ holds 81 references to seat-switch."
+choice = "Keep seat-switch (the pending switch or NIL) beside the new seat-pending (any pending gesture), and keep drop-from-switch switch-only. Readers of the candidate go through seat-pending and pending-candidate."
+alternatives = ["Rename both as DEC-361 stated, with type checks at the switch-only callers"]
+rationale = "seat-switch is a narrower question still asked; renaming would reintroduce it as a type check, change the switcher's tests DEC-361 requires unchanged, and give drop-from-switch a generality it lacks."
+consequences = ["DEC-361 amended at SL-041 reconcile.", "SL-041 design sec-4 states the kept names."]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-041"
