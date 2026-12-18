@@ -943,9 +943,9 @@ over."
 
 (defun move-to-context (wm seat window destination source)
   "Move WINDOW from SOURCE to DESTINATION carrying its whole occurrence: its
-zoom marks, whether it floats and the box it floats in. It lands open (OPENED-CHILD). When DESTINATION
-already holds WINDOW, only detach from SOURCE; that occurrence keeps its own
-layer and marks. A floating occurrence enters DESTINATION's floating list with
+zoom marks, whether it floats and the box it floats in. It lands open (OPENED-CHILD). When
+DESTINATION already holds WINDOW, only detach from SOURCE; that occurrence keeps its
+own layer and its other marks, and opens there as an arrival does (RESTORE-ITEM). A floating occurrence enters DESTINATION's floating list with
 those marks, a tile enters its tree through ENTRY-POSITION and takes them; either
 leaves SOURCE only after the arrival returns. Every check runs before either
 cell changes: an unattachable window and one SOURCE does not hold change
@@ -980,6 +980,7 @@ settle nothing (DEC-284)."
                           window))
                  ((cell-holds-window-p (context-cell destination) window)
                   (detach-from-context wm (list window) source)
+                  (restore-item (context-cell destination) window wm)
                   :detached)
                  ;; a float arrives as a float; a tile needs a context that
                  ;; draws it

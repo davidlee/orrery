@@ -348,11 +348,10 @@ tile or its box."
 (defun toggle-selection-floating ()
   "Float what is selected as one, or tile it again, and show no tier: the first call
 of TOGGLE-FLOATING, to bind where the floats are to stay as they are. A change ends
-selection-mode. An overlay's press moves its window into the current context, tiles it
-there, opens it there when the context held it minimised, and focuses it (DEC-278): a
-pad's window as a pin's. A window another overlay also holds is refused, naming that
-overlay, and nothing changes (OTHER-OVERLAY-HOLDING). A refused move changes nothing
-else."
+selection-mode. An overlay's press moves its window into the current context, open
+there (MOVE-TO-CONTEXT), tiles it and focuses it (DEC-278): a pad's window as a pin's.
+A window another overlay also holds is refused, naming that overlay, and nothing
+changes (OTHER-OVERLAY-HOLDING). A refused move changes nothing else."
   (if (not (keyboard-on-overlay-p))
       (let ((seat (current-seat)))
         (when (toggle-floating-in-context *wm* seat (selected-run) (current-context))
@@ -366,11 +365,9 @@ else."
                (refuse "orrery: window ~A is also in ~A; nothing changed."
                        (window-id window) (overlay-description also)))
               ((transfer-window window current (showing-context window))
-               (let ((cell (context-cell current)))
-                 (when (floating-entry (cell-floating cell) window)
-                   (toggle-floating-in-context *wm* seat (list window) current))
-                 ;; the context may have held it already, minimised (ISS-054)
-                 (restore-item cell window))
+               (when (floating-entry (cell-floating (context-cell current))
+                                     window)
+                 (toggle-floating-in-context *wm* seat (list window) current))
                (take-focus seat window))))))
 
 (defcommand toggle-floating ()

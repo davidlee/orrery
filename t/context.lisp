@@ -1769,6 +1769,18 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
       (is (equal '(:on) (marks-in-cells wm window :fullscreen))
           "a moved window lost its zoom"))))
 
+(test a-window-moved-to-a-context-that-holds-it-minimised-opens-there
+  ;; The destination already holds a, minimised: the move only detaches the
+  ;; source's occurrence, and the destination's opens, as an arrival does.
+  (let* ((wm (container-move-wm
+              :source-tree '(share-h () :a :e)
+              :destination-tree '(share-h () :x (:minimised :a))))
+         (a (first (registered-windows wm :a))))
+    (is (equal '(nil :on) (marks-in-cells wm a :minimised)) "fixture")
+    (is (eq :detached (move-to-context wm (current-seat wm) a (destination-context wm)
+                                       (current-context wm))))
+    (is (equal '(nil) (marks-in-cells wm a :minimised)))))
+
 (test a-container-moved-to-another-context-opens-what-it-holds
   ;; a run of a window and a container, so that each kind of item is opened
   (let* ((wm (container-move-wm
