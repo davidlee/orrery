@@ -1,6 +1,6 @@
 id = 40
 slug = "float-swap-drag-prototype"
-title = "Swap-drag inside a floating container, as a prototype"
+title = "Pointer drags on umbriel's model (RFC-007), as a prototype"
 status = "proposed"
 created = "2026-12-18"
 updated = "2026-12-18"
@@ -24,8 +24,23 @@ role = "originates_from"
 target = "IMP-093"
 
 [[relation]]
+label = "references"
+role = "concerns"
+descriptor = "FR-016: pointer move of floats, as RFC-007 revises it"
+target = "REQ-016"
+
+[[relation]]
+label = "references"
+role = "implements"
+target = "REQ-069"
+
+[[relation]]
 label = "related"
 target = "RFC-003"
+
+[[relation]]
+label = "related"
+target = "RFC-007"
 
 # STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
 # `[relationships]` axis. Slices carry no typed STRUCTURAL

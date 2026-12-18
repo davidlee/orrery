@@ -1,0 +1,25 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 69
+slug = "arrange-windows-by-pointer-drag"
+title = "Arrange windows by pointer drag"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "A pointer drag moves a window to where it is dropped, within its cell, and shows where it will land before the drop."
+tags = ["pointer"]
+acceptance_criteria = [
+  "Super plus left-drag on a tiled window moves it. On release it is placed beside the window under the pointer, on that window's nearest side. Near an edge that window shares with its container, it is placed beside the container.",
+  "A drop on a title bar or tab adds the window to that group as a tab.",
+  "A plain drag of a title bar, tab or folded bar moves its window or group the same way, once past a small threshold. A shorter press stays a click.",
+  "Holding Alt at the drop swaps the dragged window with the window under the pointer instead. Pressing or releasing Alt mid-drag changes the outcome.",
+  "A drop can cross between the cell's tiled windows and its floating containers. A drop on a lone floating window groups the two in that window's box.",
+  "Pressing the secondary button during a move switches the drop between tiled and floating.",
+  "While dragging, one marker shows where the window will land and which operation the drop makes. The cursor shows that a drag is running, and shows where a drop would be refused.",
+  "A drop into another tier or onto another output is refused.",
+]

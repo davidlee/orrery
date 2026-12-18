@@ -195,10 +195,11 @@ shown when it appears.
 
 **Pointer.** A click focuses the window under the pointer. Super plus
 right-drag moves the grabbed window's nearest edges, and the layout follows the
-pointer live. Super plus left-drag swaps the grabbed window with the window it
-is dropped on; while dragging, outlines mark both. Each pointer action has a
-key: grow and shrink keys resize, and `swap-last` swaps the focused window
-with the previous one. orrery sets the cursor theme for itself and the
+pointer live. Super plus left-drag moves the grabbed window to where it is dropped
+(REQ-069); holding Alt at the drop swaps instead, and a marker shows the outcome
+before the drop. Each pointer action has a key: grow and shrink keys resize,
+`swap-last` swaps the focused window with the previous one, step moves and the
+insertion hint place a window, and grouping makes a tab. orrery sets the cursor theme for itself and the
 programs it starts. No drag starts while a zoom is shown. A press on a tile whose
 strip is sliding focuses the tile and starts no drag.
 

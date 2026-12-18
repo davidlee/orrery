@@ -15,7 +15,7 @@ description = "A window can be toggled between tiled and floating. Floating wind
 tags = []
 acceptance_criteria = [
   "Toggling float keeps the window in the same context.",
-  "Modifier plus drag moves a floating window; modifier plus secondary drag resizes it.",
+  "Modifier plus drag moves a floating window, or a floating container as a whole; modifier plus secondary drag resizes it.",
   "Dialogs and windows with a parent float by default.",
   "A floating window has its own position and size in each context where it floats, so that it can float in different places in different contexts. When it stops floating in one, it remembers the last position and size it had there, and its next float, in any context, starts from them.",
 ]
