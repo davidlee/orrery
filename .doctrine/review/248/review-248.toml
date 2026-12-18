@@ -10,7 +10,7 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
-concluded = true
+concluded = false
 
 [[review.turn]]
 act = "conclude"
@@ -412,6 +412,82 @@ role = "responder"
 disposition = "fix-now"
 route = "review"
 response = "Verified: wm-desired-chrome and render pass keyboard-focus to tier-chrome and raise-operations (src/wm/wm.lisp:825-834, :913-924; tier-focus src/model/display.lisp:26-34). sec-5 adds shown-focus: the primary seat's pending candidate when it resolves, else keyboard-focus; chrome and raises read it, keyboard sending keeps keyboard-focus; identical with nothing pending or an unsuppressed candidate. Sites table, sec-8 code impact and the restored-preview test (focus colour and raise on B, keyboard on A) updated."
+
+[[finding]]
+id = "F-14"
+status = "answered"
+severity = "minor"
+title = "sec-5 opening says the preview has no chrome and the plan paints the candidate focused, contradicting shown-focus"
+detail = "(pi raiser pass, round 3 verify.) design.md:357 'The switcher's preview is not drawn by chrome ... the plan reads that history, and so the candidate paints as focused'. After F-13 the focus ring and raise are chrome drawn from shown-focus (src/wm/wm.lisp:825-834, 904-924; src/model/display.lisp:26-34). Repair: say the plan reads the raised history for tab and layout state, the chrome reads shown-focus."
+disposition = "fix-now"
+response = "sec-5 opening reworded: the plan reads the raised history for the active tab and focused layout; the focus colour and raise follow shown-focus."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-5 opening reworded: the plan reads the raised history for the active tab and focused layout; the focus colour and raise follow shown-focus."
+
+[[finding]]
+id = "F-15"
+status = "answered"
+severity = "minor"
+title = "sec-6 oracle lists :cell-window among plan readers, but cell-window reads stored tier marks, not a plan"
+detail = "(pi raiser pass.) cell-window (src/model/display.lisp:196-204) reads focusable-tiers (stored suppression) and seat-history, never a plan or forest. Repair: keep :cell-window on the stored-marks rule."
+disposition = "fix-now"
+response = "Verified at src/model/display.lisp:196-204. :cell-window moved to the stored-marks rule in sec-6; plan readers are :active-leaf, :active-occurrence, :zoom."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified at src/model/display.lisp:196-204. :cell-window moved to the stored-marks rule in sec-6; plan readers are :active-leaf, :active-occurrence, :zoom."
+
+[[finding]]
+id = "F-16"
+status = "answered"
+severity = "minor"
+title = "sec-6 :switcher oracle rejects the stale-window fallback sec-6 keeps"
+detail = "(pi raiser pass.) sec-6 keeps the stale-window fallback; switch-occurrences offers a stale window in its remembered shown cell when showing-cell is NIL (src/wm/seat.lisp:75-104), which the rule 'each choice must be in the cell that shows its window' rejects. Repair: exempt windows no cell holds, per the fallback."
+disposition = "fix-now"
+response = "sec-6 :switcher and :candidate rule now admits a stale window no cell holds in a shown cell that remembers it, as the fallback offers it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-6 :switcher and :candidate rule now admits a stale window no cell holds in a shown cell that remembers it, as the fallback offers it."
+
+[[finding]]
+id = "F-17"
+status = "answered"
+severity = "nit"
+title = "sec-5 does not say whether the selection outline follows shown-focus"
+detail = "(pi raiser pass.) tier-chrome computes the selection outline against plan-holding-tree of the focus it is given (src/wm/wm.lisp:812-816), so passing shown-focus moves it to the preview candidate's tree. Repair: state it."
+disposition = "fix-now"
+response = "sec-5 states it: the chrome takes one focus, so the selection outline follows shown-focus too."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-5 states it: the chrome takes one focus, so the selection outline follows shown-focus too."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

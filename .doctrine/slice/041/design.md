@@ -354,7 +354,7 @@ An **unresolved** step stays in the gesture slot with no candidate. Nothing is p
 
 ### What the plan reads
 
-The switcher's preview is not drawn by chrome. `pending-candidate` raises the candidate in `seat-history`, the plan reads that history, and so the candidate paints as focused and its tab as active (REQ-067, DEC-264). A pending step is previewed the same way, through the same reader (section 4). For an inactive tab, that is all (DEC-356).
+The switcher's preview has no chrome of its own. `pending-candidate` raises the candidate in `seat-history`, and the plan reads that history, so the candidate's tab is active and its layout is the focused one (REQ-067, DEC-264). The focus colour and the focused raise follow the window the display shows as focused, which is the candidate (`shown-focus`, below). A pending step is previewed the same way, through the same readers (section 4). For an inactive tab, that is all (DEC-356).
 
 A minimised candidate needs one more input. Raising a suppressed window changes nothing on screen, because the plan skips it. So while the candidate is suppressed, the plan is evaluated from a forest with the candidate's subject unsuppressed (DEC-357, DEC-361). Here the forest is the cell's tree and floating list, the two things a plan is evaluated from.
 
@@ -423,7 +423,7 @@ KEYBOARD-FOCUS. What the focus colour and the focused raise paint."
   ...)
 ```
 
-`wm-desired-chrome` and `render` read `shown-focus` of the primary seat for the chrome and the raises. Sending the keyboard focus still reads `keyboard-focus`. With no gesture pending, or with an unsuppressed candidate, the two answer the same.
+`wm-desired-chrome` and `render` read `shown-focus` of the primary seat for the chrome and the raises. The chrome takes one focus, so the selection outline, drawn in the tree that holds that focus, follows it too. Sending the keyboard focus still reads `keyboard-focus`. With no gesture pending, or with an unsuppressed candidate, the two answer the same.
 
 <!-- doctrine:section sec-6 -->
 ## The switcher
@@ -446,8 +446,9 @@ Every existing switcher test keeps its assertions except five, which assert the 
 One property test changes its oracle too. `no-suppressed-window-is-ever-chosen` (`t/properties.lisp:4161`) rejects every reader choosing a window suppressed in its cell, by the stored marks. It now holds each reader to its own rule:
 
 - `:focus`, the keyboard, and every reader that shows no preview keep the stored-marks rule.
-- `:switcher` and `:candidate` may choose a suppressed window. Each choice must be in the cell that shows its window (`showing-cell`). The switcher offers every suppressed window there, not only the candidate (DEC-358).
-- The plan readers (`:active-leaf`, `:active-occurrence`, `:cell-window`, `:zoom`) are checked against the marks of the forest the plan was evaluated from. For the cell where the primary seat's candidate is suppressed, that is the reference forest `unsuppressing` answers. It clears the candidate's ancestors too, so an open sibling under the same minimised container may become active there.
+- `:cell-window` keeps the stored-marks rule too: it reads the cells' tiers (`focusable-tiers`) and the history, never a plan.
+- `:switcher` and `:candidate` may choose a suppressed window. Each choice must be in the cell that shows its window (`showing-cell`), or, for a stale window no cell holds, in a shown cell that remembers it, as the switcher's fallback offers it. The switcher offers every suppressed window there, not only the candidate (DEC-358).
+- The plan readers (`:active-leaf`, `:active-occurrence`, `:zoom`) are checked against the marks of the forest the plan was evaluated from. For the cell where the primary seat's candidate is suppressed, that is the reference forest `unsuppressing` answers. It clears the candidate's ancestors too, so an open sibling under the same minimised container may become active there.
 
 Its coverage count of "suppressed candidates" counts trials whose candidate is suppressed in its cell, not trials whose candidate is NIL.
 
