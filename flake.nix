@@ -49,8 +49,18 @@
     # axis-bindings-1, so a rebase of the branch cannot lose it. Its Zig
     # dependencies match 0.5.2's, so nixpkgs' zigDeps hash still holds. Re-pin
     # deliberately: rebase the fork, tag it, then change rev and hash.
+    #
+    # wlroots carries a local patch: a set_selection rejected for its serial
+    # sends the client's source `cancelled`. Without it GTK clients keep
+    # pasting their own stale clipboard (flakes ISS-032; upstream
+    # gitlab.freedesktop.org/wlroots/wlroots/-/work_items/4180). Drop the
+    # patch once upstream fixes it.
     river = pkgs:
-      pkgs.river.overrideAttrs {
+      (pkgs.river.override {
+        wlroots_0_20 = pkgs.wlroots_0_20.overrideAttrs (old: {
+          patches = (old.patches or []) ++ [./nix/patches/wlroots-cancel-rejected-selection.patch];
+        });
+      }).overrideAttrs {
         version = "0.6.0-dev"; # versionCheckHook compares river -version
         src = pkgs.fetchFromCodeberg {
           owner = "davlee";

@@ -1,0 +1,76 @@
+diff --git a/types/data_device/wlr_data_device.c b/types/data_device/wlr_data_device.c
+index ad7966d..47d9ff8 100644
+--- a/types/data_device/wlr_data_device.c
++++ b/types/data_device/wlr_data_device.c
+@@ -141,12 +141,25 @@ void seat_client_send_selection(struct wlr_seat_client *seat_client) {
+ 	}
+ }
+ 
++/**
++ * A rejected request from a client must cancel its source: the client
++ * otherwise still believes it owns the selection and ignores later offers.
++ * Sources from compositor-side callers (NULL client) stay theirs to manage.
++ */
++static void reject_client_selection_source(struct wlr_seat *seat,
++		struct wlr_seat_client *client, struct wlr_data_source *source) {
++	if (client != NULL && source != NULL && source != seat->selection_source) {
++		wlr_data_source_destroy(source);
++	}
++}
++
+ void wlr_seat_request_set_selection(struct wlr_seat *seat,
+ 		struct wlr_seat_client *client,
+ 		struct wlr_data_source *source, uint32_t serial) {
+ 	if (client && !wlr_seat_client_validate_event_serial(client, serial)) {
+ 		wlr_log(WLR_DEBUG, "Rejecting set_selection request, "
+ 			"serial %"PRIu32" was never given to client", serial);
++		reject_client_selection_source(seat, client, source);
+ 		return;
+ 	}
+ 
+@@ -154,6 +167,7 @@ void wlr_seat_request_set_selection(struct wlr_seat *seat,
+ 			serial - seat->selection_serial > UINT32_MAX / 2) {
+ 		wlr_log(WLR_DEBUG, "Rejecting set_selection request, serial indicates superseded "
+ 			"(%"PRIu32" < %"PRIu32")", serial, seat->selection_serial);
++		reject_client_selection_source(seat, client, source);
+ 		return;
+ 	}
+ 
+diff --git a/types/wlr_primary_selection.c b/types/wlr_primary_selection.c
+index 1940a2d..f40ca20 100644
+--- a/types/wlr_primary_selection.c
++++ b/types/wlr_primary_selection.c
+@@ -45,12 +45,25 @@ void wlr_primary_selection_source_send(
+ }
+ 
+ 
++/**
++ * A rejected request from a client must cancel its source: the client
++ * otherwise still believes it owns the primary_selection and ignores later offers.
++ * Sources from compositor-side callers (NULL client) stay theirs to manage.
++ */
++static void reject_client_primary_selection_source(struct wlr_seat *seat,
++		struct wlr_seat_client *client, struct wlr_primary_selection_source *source) {
++	if (client != NULL && source != NULL && source != seat->primary_selection_source) {
++		wlr_primary_selection_source_destroy(source);
++	}
++}
++
+ void wlr_seat_request_set_primary_selection(struct wlr_seat *seat,
+ 		struct wlr_seat_client *client,
+ 		struct wlr_primary_selection_source *source, uint32_t serial) {
+ 	if (client && !wlr_seat_client_validate_event_serial(client, serial)) {
+ 		wlr_log(WLR_DEBUG, "Rejecting set_primary_selection request, "
+ 			"serial %"PRIu32" was never given to client", serial);
++		reject_client_primary_selection_source(seat, client, source);
+ 		return;
+ 	}
+ 
+@@ -59,6 +72,7 @@ void wlr_seat_request_set_primary_selection(struct wlr_seat *seat,
+ 		wlr_log(WLR_DEBUG, "Rejecting set_primary_selection request, "
+ 			"serial indicates superseded (%"PRIu32" < %"PRIu32")",
+ 			serial, seat->primary_selection_serial);
++		reject_client_primary_selection_source(seat, client, source);
+ 		return;
+ 	}
+ 
