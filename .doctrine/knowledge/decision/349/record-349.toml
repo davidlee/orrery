@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 349
+slug = "split-plain-float-takes-next-window"
+title = "A split plain float takes the next window into its box"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-038: split on a plain float was ignored; the user expected it to group with the next window."
+choice = "With the cell's split hint on a plain float, followed-tree answers a container of that window alone, carrying its marks, so the next window joins it in the box as in any tree. Without a split the new window is tiled. On a pin or a pad split does nothing."
+alternatives = ["Keep split inert on floats (rejected by the user)"]
+rationale = "Split means 'the next window goes beside this one' wherever the focus is."
+consequences = ["split lost its float-focused-p guard; seven guards remain"]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-038"

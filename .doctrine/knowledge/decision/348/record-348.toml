@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 348
+slug = "floats-render-without-gaps"
+title = "Floats render without gaps; a maximised window of a float keeps the tiles' gap"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-038: how a floating container's children are spaced, and whether plain floats follow."
+choice = "Every float, plain or container, and every container nested in one, has no gap whatever the tile style says ('Floats should always render without gaps, irrespective of tile layer style'). floating-style is the one statement of it. A maximised window of a float is no longer drawn as a float and takes the tiles' gap, as a maximised tile does."
+alternatives = ["A gap switch per float (rejected: the first version had one; the user ruled no gaps)"]
+rationale = "A float is one picture with one shadow; gaps inside it read as separate windows."
+consequences = ["A tile that floats keeps its size and leaves its gap behind", "The focused ring covers its neighbour's edge inside a float, as between gapless tiles"]
+decided_by = "user (the maximised case: agent, confirmed by user 2026-12-18)"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-038"

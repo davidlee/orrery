@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 354
+slug = "new-window-under-overlay-joins-float-beneath"
+title = "With the keyboard on a pad or pin, a new window joins the float focused beneath"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-038 step 6 (R2): new windows follow the focus into a floating container. R2 does not speak of an overlay holding the keyboard."
+choice = "The focus a new window follows is the seat's in the current context's cell, as it always was for tiles, so with the keyboard in a pad or on a pin it joins the float last focused in the context beneath."
+alternatives = ["Join the pad's floating container (not possible yet: no floating container can be in a pad)"]
+rationale = "Adoption places only in the current context; the rule matches the tiles'."
+consequences = ["Owed with the first way to put a floating container in a pad: R2's pad case"]
+decided_by = "agent, confirmed by user 2026-12-18"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-038"

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 347
+slug = "selected-root-floats-as-one-container"
+title = "A selected cell root floats as one container with the root's rule"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-038: toggle-floating with the cell's root selected."
+choice = "The root's children float as one container, keeping the root's rule; the empty root stays. A scrolling root is refused, since that rule works only at a cell's root."
+alternatives = ["Float each child separately (rejected: loses the arrangement)", "Refuse any root (rejected: no reason beyond the scrolling rule)"]
+rationale = "A selected unit floats as one thing (IMP-093); the root is no exception except where its rule cannot leave the root."
+consequences = ["A root floated and tiled again comes back nested, e.g. (master-stack (master-stack a b))"]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-038"

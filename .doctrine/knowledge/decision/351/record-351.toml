@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 351
+slug = "overlay-takes-window-out-of-floating-container"
+title = "A window of a floating container sent to an overlay leaves its container"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-038 / RV-245 F-12: pin or send-to-pad on a window inside a floating container."
+choice = "The window leaves its container and arrives in the overlay as a plain float in its own geometry, with no float offset; the container settles as before (R7: one window left becomes a plain float in the box)."
+alternatives = ["Send the whole container (rejected: a floating container cannot reach a pad or a pin)"]
+rationale = "The command names one window; the container stays where it is."
+consequences = ["A container or a run is still refused a move to another context"]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-038"

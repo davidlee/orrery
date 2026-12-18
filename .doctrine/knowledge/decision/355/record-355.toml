@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 355
+slug = "resize-drag-in-floating-container"
+title = "A resize drag in a floating container: inner edges resize children, outer edges the box"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-038: a mouse resize anywhere in a floating container moved only its box; RFC-003's drag-resize row was ruled and not built."
+choice = "grow-edges takes, for each edge the grid picks, the drag-edge of the container in the float that owns that exact edge, else the box's side. A corner with one inner and one outer edge moves both. An inner edge at its limit stops (grow-* would stretch the box). The drag stays live only while its float's tree is eq the one it last wrote."
+alternatives = ["Opposite-edge fallback (rejected: an outer edge moves the box)"]
+rationale = "Matches the tiles' resize and RFC-003; the liveness test ends a drag rather than writing back a tree another edit replaced."
+consequences = ["A tile's :resize now writes through edit-holding-tree"]
+decided_by = "RFC-003 (the row); agent (corners, limits); tried by user 2026-12-18: 'works good'"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-038"

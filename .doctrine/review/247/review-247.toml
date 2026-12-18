@@ -1,0 +1,326 @@
+id    = 247
+slug  = "reconciliation-review-of-sl-038"
+title = "reconciliation review of SL-038"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "auditor"
+responder = "author"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Audited SL-038 (prototype run, promoted in place) at 189c1594: design.md, slice-038.md, plan.md, notes.md against the code; ADR-004, ADR-005, SPEC-004 and RFC-003 R1-R7 against the code; PROTOTYPE.md's exit duties; gate 22993/0 and lint 0, integration 1249/0, perturb all pass. Code correctness was RV-245's (done) and not repeated. Ten findings, all verified; the reconciliation brief carries F-1 to F-5 and F-10.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-038"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "ADR-004 §7: expected a float's item to be any tree item; it says the item is the window"
+detail = """
+Expected: ADR-004 §7 describes the floating list SL-038 built.
+Observed: §7 says each entry is "a tree `child` whose item is the window", and that `show-floating` "appends one window entry per floating entry". Since SL-038 an entry's item may be a container (`holding-entry`, `holding-tree` in src/model/tree.lisp), and `show-floating` lays a container out with `item-entries`, keeping its container entries. Each floating container is also drawn as a picture of its own (`plan-pictures`, src/model/chrome.lisp), which §7 does not know.
+"""
+disposition = "design-wrong"
+response = """
+The code is right and ADR-004 §7 is stale. Reconcile: REV modify ADR-004 §7 — an entry's item is a tree item (a window or a container); `show-floating` lays a container out with `item-entries`; each floating container is a picture of its own for chrome and stacking. Reconciliation Brief, Governance/spec.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The code is right and ADR-004 §7 is stale. Reconcile: REV modify ADR-004 §7 — an entry's item is a tree item (a window or a container); `show-floating` lays a container out with `item-entries`; each floating container is a picture of its own for chrome and stacking. Reconciliation Brief, Governance/spec.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "ADR-005: expected a cell's trees as built; it says one layout tree, a window a leaf of it or a floating entry"
+detail = """
+Expected: ADR-005's cell model matches the code.
+Observed: ADR-005 says a cell "owns one layout tree" and a window is "a leaf of the cell's tree or an entry in its floating list". A window may now be a leaf of a floating container's tree, which is an entry's item. IMP-093 names this as governance to revisit ("ADR-005 gives a cell 'one layout tree'"). The title itself ("one layout tree per cell") is affected.
+"""
+disposition = "design-wrong"
+response = """
+Code right, ADR-005 stale. Reconcile: REV modify ADR-005 — a cell holds its tiled tree and a floating list whose entries are trees; a window is a leaf of one of them; consider the title. Reconciliation Brief, Governance/spec.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Code right, ADR-005 stale. Reconcile: REV modify ADR-005 — a cell holds its tiled tree and a floating list whose entries are trees; a window is a leaf of one of them; consider the title. Reconciliation Brief, Governance/spec.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "SPEC-004: expected format 9 and a floating entry holding an item; it specifies format 8 and an identifier"
+detail = """
+Expected: SPEC-004 specifies the saved form the code writes and reads.
+Observed: SPEC-004 gives `floating ((WEIGHT MARKS BOX IDENTIFIER) ...)` and stops its format history at 8 (IMP-094). The code (src/model/restart-state.lisp:11) writes format 9, in which a floating entry may hold a container, encoded by the same `encode-children` as tree children, and reads 8 without a conversion (`restart-format-readable-p`: every body of 8 is a body of 9 that floats no container). SPEC-004's validation list and its L1 module row also predate this.
+"""
+disposition = "design-wrong"
+response = """
+Code right, SPEC-004 stale. Reconcile: REV modify SPEC-004 — format 9, the floating entry's grammar (an item encoded as a tree child), reading 8 unconverted, validation of a floating container, the format history line. Reconciliation Brief, Governance/spec.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Code right, SPEC-004 stale. Reconcile: REV modify SPEC-004 — format 9, the floating entry's grammar (an item encoded as a tree child), reading 8 unconverted, validation of a floating container, the format history line. Reconciliation Brief, Governance/spec.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "slice-038.md: expected non-goals to match delivery; saving and restoring is listed as a non-goal and was built"
+detail = """
+Expected: the slice's scope says what the run delivered and what it left.
+Observed: Non-Goals lists "saving and restoring it (restart-state format 9, and the live file's conversion)"; format 9 landed (16790a8b) and needs no conversion. Work beyond the scope as written, by the user's rulings: a split plain float takes the next window (44092890), a selected run floats as one (44092890), a resize drag moves inner edges (28dbd7c9, RFC-003's drag-resize row), and a window of a container sent to an overlay leaves it (RV-245 F-12). "dragging ... by the tab bar (R6)" stays a non-goal correctly.
+"""
+disposition = "design-wrong"
+response = """
+Reconcile by direct edit of slice-038.md: move persistence out of Non-Goals into scope (delivered), add the ruled additions (split float, runs, resize drag, F-12), keep R1, R6 and the rest as non-goals. Reconciliation Brief, Per-slice.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Reconcile by direct edit of slice-038.md: move persistence out of Non-Goals into scope (delivered), add the ruled additions (split float, runs, resize drag, F-12), keep R1, R6 and the rest as non-goals. Reconciliation Brief, Per-slice.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "design.md: expected the sketch corrected in place; §7 says a restart loses the group, and later rulings are only in notes"
+detail = """
+Expected: design.md ("corrected in place as the code teaches") describes the built shape.
+Observed: §7 "A restart loses the group. `encode-floating` skips an entry that is not a window" is false since 16790a8b. The shape of later work lives only in notes.md: `followed-tree` (a split plain float), `run-container`/`run-rule` (a run floats as one), `grow-edges` and the `:grow` liveness rule (resize drag), F-12's overlay rule, and the user's ruling that a title-bar press inside a container is R6's. §4's table lacks the split row.
+"""
+disposition = "design-wrong"
+response = """
+Reconcile by direct edit of design.md: correct §7's restart edge; add short sections for `followed-tree`, runs, the resize drag (`grow-edges`, liveness), F-12, the title-bar ruling; add the split row to §4. Reconciliation Brief, Per-slice.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Reconcile by direct edit of design.md: correct §7's restart edge; add short sections for `followed-tree`, runs, the resize drag (`grow-edges`, liveness), F-12, the title-bar ruling; add the split row to §4. Reconciliation Brief, Per-slice.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "major"
+title = "Prototype exit: expected the user's promote-or-re-slice choice on record; none is"
+detail = """
+Expected: PROTOTYPE.md "Ending a run": the user chooses promote in place or re-slice, against the review; plan.md step 7 repeats it.
+Observed: no record of the choice in notes.md, the Harvest, IMP-093 or the slice. Evidence that points to promote in place: the code is on main, the user tried it "after promotion" three times, RV-245's two threads both advised keeping it, and the user ruled every RV-245 finding fixed in place. That is inference, not the user's act.
+"""
+disposition = "fix-now"
+response = """
+The user chose promote in place (2026-12-18, asked during this audit). Recorded in notes.md § "The exit". Reconcile proceeds on that basis: the governance revisions F-1 to F-3 land now, IMP-093 keeps what is not built.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+The user chose promote in place (2026-12-18, asked during this audit). Recorded in notes.md § "The exit". Reconcile proceeds on that basis: the governance revisions F-1 to F-3 land now, IMP-093 keeps what is not built.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "major"
+title = "Decisions: expected a DEC for each choice (PROTOTYPE.md step 8); none minted"
+detail = """
+Expected: PROTOTYPE.md step 8, "a DEC for each choice".
+Observed: the Harvest reads "nothing minted". User rulings held only in notes.md/design.md: a selected root floats as one container (scrolling root refused); floats have no gaps; a split plain float takes the next window; a run floats as one, its rule via `run-rule`; F-12 (overlay leaves its container); a title-bar press in a container is R6's. Three agent choices await the user's confirmation (notes.md, Reviewer's brief): reading format 8 without a conversion; a new window joining the float beneath while a pad or pin has the keyboard; a maximised window of a float keeping the tiles' gap. Also agent-decided: a resize corner with one inner and one outer edge moves both.
+"""
+disposition = "fix-now"
+response = """
+Minted and accepted DEC-347 to DEC-355, each `shapes SL-038`: root floats as one (347), no gaps / maximised keeps gap (348), split plain float (349), run floats as one (350), overlay leaves container (351), title-bar press is R6's (352), format 9 reads 8 (353), new window under an overlay (354), resize drag (355). The three agent choices were confirmed by the user on 2026-12-18 before minting.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Minted and accepted DEC-347 to DEC-355, each `shapes SL-038`: root floats as one (347), no gaps / maximised keeps gap (348), split plain float (349), run floats as one (350), overlay leaves container (351), title-bar press is R6's (352), format 9 reads 8 (353), new window under an overlay (354), resize drag (355). The three agent choices were confirmed by the user on 2026-12-18 before minting.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "Conformance: expected recorded deltas and selectors; slice conformance is unavailable and prime primed nothing"
+detail = """
+Expected: `doctrine slice conformance 38` reports a path delta; `review prime` hashes the slice's selectors.
+Observed: "conformance unavailable — no recorded source deltas"; "primed nothing: slice SL-038 declares no selectors". A prototype run has no phases, and `slice record-delta` takes a phase, so no registry was kept. Coverage of what was touched rests on RV-245's diff review (f8051207..feb46c0e and its fix commits).
+"""
+disposition = "tolerated"
+response = """
+A prototype run by design has no phases (PROTOTYPE.md: "skip doctrine design and slice plan"), and `slice record-delta` needs a phase, so the registry cannot be kept without inventing phases. What was touched was reviewed whole on RV-245 (diff ranges and fix commits recorded there). Accepted for this run; promotion in place carries no conformance evidence beyond RV-245.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+A prototype run by design has no phases (PROTOTYPE.md: "skip doctrine design and slice plan"), and `slice record-delta` needs a phase, so the registry cannot be kept without inventing phases. What was touched was reviewed whole on RV-245 (diff ranges and fix commits recorded there). Accepted for this run; promotion in place carries no conformance evidence beyond RV-245.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "Tests: expected a test pressing a bar inside a floating container; none exists"
+detail = """
+Expected: with the code kept in place, PROTOTYPE.md puts the burden on tests.
+Observed: the reviewer's brief says "Not tested: pressing a bar inside a float"; IMP-093 lists "A test that presses a bar inside a float". `press-bar-region` (src/wm/seat.lisp:321) has a branch for a subject inside a container (no grab, focus, click ends) that no test reaches. Also uncaptured per the brief: nested containers, accordions, a zoomed window of a float.
+"""
+disposition = "follow-up"
+response = """
+Owned already: IMP-093 lists "A test that presses a bar inside a float", next to R6's drag work, which will reach the same branch of `press-bar-region`. The branch is a no-grab path today (the user ruled 2026-12-18 that its drag is R6's). Follow-up on IMP-093.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Owned already: IMP-093 lists "A test that presses a bar inside a float", next to R6's drag work, which will reach the same branch of `press-bar-region`. The branch is a no-grab path today (the user ruled 2026-12-18 that its drag is R6's). Follow-up on IMP-093.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "Relations: expected SL-038 linked to what it changes; only ADR-004 and ADR-005 are"
+detail = """
+Expected: the slice's relations name the spec it changed and the RFC that rules it.
+Observed: slice-038.toml has governed_by ADR-004, ADR-005 and originates_from IMP-093. It changes SPEC-004's format and builds RFC-003's R2, R3, R5, R7 and the drag-resize row, neither linked.
+"""
+disposition = "design-wrong"
+response = """
+Reconcile by direct edit of the slice's relations: `doctrine link SL-038` to SPEC-004 and RFC-003. Reconciliation Brief, Per-slice.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Reconcile by direct edit of the slice's relations: `doctrine link SL-038` to SPEC-004 and RFC-003. Reconciliation Brief, Per-slice.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

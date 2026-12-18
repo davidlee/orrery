@@ -269,9 +269,15 @@ wrong SHADOW-STRIPS docstring, three spellings of one flattening: all fixed by h
 pi gateway then answered `402 Insufficient Balance`. Not taken: making SHADOW-STRIPS's
 ZOOMS a keyword. RV-245 reads done.
 
+## The exit (user, 2026-12-18)
+
+**Promote in place** (PROTOTYPE.md "Ending a run"), chosen during the audit (RV-247 F-6).
+The user also confirmed the three agent choices of the reviewer's brief. The run's
+decisions are DEC-347 to DEC-355 (RV-247 F-7). Owed by `/reconcile`: RV-247's brief.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · RV-245 done, all three batches landed; audit next · 3992eb2a
+fresh-as-of: 2026-12-18 · RV-247 (audit) done; promote in place; reconcile next · 189c1594
 
 ### Produced
 - Steps 1 to 4: containers in the floating list, tree commands, toggling, drawing
@@ -283,7 +289,9 @@ fresh-as-of: 2026-12-18 · RV-245 done, all three batches landed; audit next · 
 - The reviewer's brief above, and the outcome on IMP-093
 - RV-245, the code review; F-12, F-2, F-13, F-10 fixed (0bffdaed), F-4 to F-8 (240a7abc),
   F-3 (0bc84b13), F-1 and F-9 (4b96f092), all verified; RV-245 done
-- nothing minted: what is left is inside this run's plan, under IMP-093
+- RV-247, the audit: ten findings, all verified; its Reconciliation Brief is the reconcile input
+- DEC-347 to DEC-355, the run's decisions (`shapes SL-038`)
+- the exit: promote in place (user, 2026-12-18)
 
 ### Learned
 - nothing beyond the notes above; a pi worker's own gate run is not evidence here (no
@@ -293,4 +301,5 @@ fresh-as-of: 2026-12-18 · RV-245 done, all three batches landed; audit next · 
 ### Open
 - settled (user, 2026-12-18): a press on a window's own title bar inside a floating
   container starting no drag is R6's, deferred; recorded on IMP-093
-- owed: the revisions of ADR-004, ADR-005 and SPEC-004. What is not built is listed on IMP-093
+- owed by `/reconcile`: RV-247's brief (REVs of ADR-004, ADR-005, SPEC-004; slice, design and
+  relation edits). What is not built is listed on IMP-093

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 350
+slug = "selected-run-floats-as-one-container"
+title = "A selected run of siblings floats as one container"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-038: two selected windows did not float as one."
+choice = "A run floats as one container in a box round its tiles, no larger than the screen, keeping its container's rule and params, except that a scrolling strip becomes side by side and a master-stack's stack without its master becomes a column (run-rule, a rule trait). Tiled again it comes back as a group."
+alternatives = ["Float each selected window separately (rejected by the user: the first sketch)"]
+rationale = "What is selected floats as one thing, arranged as it was."
+consequences = ["A run takes a box, not the boxes its windows remember"]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-038"

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 353
+slug = "restart-state-9-reads-8-unconverted"
+title = "Restart-state format 9 reads a file of format 8 without a conversion"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-038: format 9 lets a floating entry hold a container."
+choice = "restart-format-readable-p accepts 8 and 9; every body of format 8 is a body of 9 that floats no container, so the live file needs no conversion at promotion."
+alternatives = ["A conversion script, as earlier formats had (rejected: nothing to convert)"]
+rationale = "The grammar of 9 strictly extends 8's."
+consequences = ["Going back to code of format 8 starts fresh, as with every format before", "A group the stopgap of 66f99d05 split in a format 8 file stays split"]
+decided_by = "agent, confirmed by user 2026-12-18"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-038"

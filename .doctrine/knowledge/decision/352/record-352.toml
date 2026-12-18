@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 352
+slug = "title-bar-press-in-floating-container-is-r6"
+title = "A title-bar press inside a floating container starts no drag until R6"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-038: press-bar-region grabs a plain float's bar, but a window's own bar inside a floating container only focuses."
+choice = "RFC-003's R6 (drag a window to swap inside a floating container) covers this press; it stays a focus-only press until R6 is built, under IMP-093."
+alternatives = ["Move the whole float on a title-bar drag now (rejected: R6 would replace it)", "Build R6's swap now (rejected: widens SL-038)"]
+rationale = "One ruling owns drags inside a float; an interim behaviour would be undone."
+consequences = ["IMP-093 records it with R6"]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-038"
