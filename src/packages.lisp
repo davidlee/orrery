@@ -123,7 +123,7 @@ caller-owned memory, shared memory, and statx."))
    #:requested-zoom #:marked-p #:occurrence-zoom
    ;; evaluator and plan
    #:evaluate #:plan-placement #:placement-tile-box #:arrange-operations #:render-operations
-   #:border-box #:plan-layer #:plan-box
+   #:border-box #:plan-layer #:plan-box #:plan-holding-tree
    ;; the plan
    #:plan #:make-plan #:plan-windows #:plan-containers #:plan-style
    #:plan-tree #:plan-floating #:plan-area #:plan-history #:plan-stacking

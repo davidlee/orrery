@@ -195,14 +195,6 @@ and its child on LINEAGE."
         (return (values edge owner
                         (find-child (container-children owner) item)))))))
 
-(defun owner-style (plan owner)
-  "The style OWNER's rule is called with in PLAN: PLAN's own for its tiled root,
-the FLOATING-STYLE for a container in a float, the NESTED-STYLE for any other."
-  (let ((style (plan-style plan)))
-    (cond ((eq owner (plan-tree plan)) style)
-          ((holding-entry (plan-floating plan) owner) (floating-style style))
-          (t (nested-style style)))))
-
 (defun owner-extent (plan owner child edge)
   "The extent in PLAN that an edge move's fraction is of when OWNER moves EDGE of
 its open CHILD: OWNER's content along EDGE's axis, less the bars among the
@@ -222,11 +214,6 @@ has no entry for OWNER."
                   for taken in (shared-extents sharers params extent)
                   unless (minimised-p sharer) sum taken)
             extent)))))
-
-(defun plan-holding-tree (plan window)
-  "The tree of PLAN that holds WINDOW: its float's item when it floats, else
-PLAN's tree (HOLDING-TREE)."
-  (holding-tree (plan-tree plan) (plan-floating plan) window))
 
 (defun owned-drag-edge (plan window edges)
   "The DRAG-EDGE that moves the first of EDGES a container in PLAN's tree that

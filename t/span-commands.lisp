@@ -64,7 +64,7 @@ sibling order."
   (let* ((*style* (bare-float-style))
          (wm (layered-wm '(:a))))
     (take-focus (wm-seat wm) (window-in wm :f) wm)
-    (is-true (run-command wm #'orrery.commands::float-focused-p)
+    (is-true (run-command wm #'orrery.commands::plain-float-focused-p)
              "fixture: a float has the focus")
     (started wm)
     (is (not (seat-selecting-p (wm-seat wm))))
@@ -536,7 +536,7 @@ registered with river."
 
 (test close-window-with-a-float-focused-closes-that-float-alone
   (let ((wm (window-wm '(share-h () (a 1) (b 2)) '(a b f) '(a f) :floating '(f))))
-    (is-true (run-command wm #'orrery.commands::float-focused-p)
+    (is-true (run-command wm #'orrery.commands::plain-float-focused-p)
              "fixture: the float has the focus")
     (is (equal '(f) (closes-asked wm)) "the float alone, not the tiles behind it")))
 

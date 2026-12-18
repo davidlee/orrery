@@ -143,8 +143,11 @@ first."
 (defun edit-floating (cell function)
   "Replace CELL's floating list with the result of calling FUNCTION on it, each entry
 settled (SETTLED-ENTRY) and its containers stamped with CELL's minter; return the new
-list. Each window that floated alone there and no longer does remembers the box it had
-\(REMEMBER-BOX). The only writer of the floating list."
+list. An entry no edit changed comes back EQ: SETTLED-ENTRY, NORMALISE-CHILD and
+STAMP-CHILD each return their argument when nothing changes, so a `:grow` drag in a
+floating container stays live only while its float's tree is EQ the one it wrote
+(DRAG-LIVE-P). Each window that floated alone there and no longer does remembers the
+box it had \(REMEMBER-BOX). The only writer of the floating list."
   (let* ((old (cell-%floating cell))
          (new (loop for entry in (funcall function old)
                     for settled = (settled-entry entry)

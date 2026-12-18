@@ -812,9 +812,7 @@ answers."
                         focus
                         (and focus
                              (outlined-items seat
-                                             (holding-tree (plan-tree plan)
-                                                           (plan-floating plan)
-                                                           focus)
+                                             (plan-holding-tree plan focus)
                                              focus))
                         :cell that-cell
                         :above (rest tail)

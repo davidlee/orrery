@@ -2468,7 +2468,7 @@ focused after a selection made on a tile."
            (selection (seat-selection seat)))
       (is-true selection "fixture: a selection is made")
       (take-focus seat (window-in wm :f) wm)
-      (is-true (run-command wm #'orrery.commands::float-focused-p)
+      (is-true (run-command wm #'orrery.commands::plain-float-focused-p)
                "fixture: a float has the focus")
       (let ((history (history-names wm)))
         (apply #'run-command wm command arguments)

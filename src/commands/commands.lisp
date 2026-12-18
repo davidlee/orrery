@@ -86,11 +86,16 @@ its tier is shown, and would cover it as soon as a hidden one is (F-14)."
                (and (not (eq context here)) (overlay-context-p context)))
              (window-contexts *wm* window))))
 
-(defun float-focused-p (&optional (cell (showing-cell (focused-window))))
+(defun whole-float-p (cell item)
+  "True when ITEM is a float's whole item in CELL: a plain float or a floating
+container, not a window inside one."
+  (and cell (floating-entry (cell-floating cell) item)))
+
+(defun plain-float-focused-p (&optional (cell (showing-cell (focused-window))))
   "True when the current seat's focus, effective while a switch previews, is a plain
 float of CELL, by default the cell that shows the focus, and not a window in a
 floating container. Reads the cell, never the plan."
-  (and cell (floating-entry (cell-floating cell) (focused-window))))
+  (whole-float-p cell (focused-window)))
 
 (defun selected-unit-in (cell)
   "The one item the current seat's selection acts as in CELL (SELECTED-UNIT), or NIL."
@@ -99,7 +104,7 @@ floating container. Reads the cell, never the plan."
 (defun whole-float-selected-p (&optional (cell (focused-cell)))
   "True when the current seat's selection in CELL is a whole float: a plain float, which
 its focus alone selects, or a floating container."
-  (and cell (floating-entry (cell-floating cell) (selected-unit-in cell))))
+  (whole-float-p cell (selected-unit-in cell)))
 
 (defun selected-run ()
   "The items the current seat's selection covers in the focused cell: its run,
@@ -116,7 +121,7 @@ cell (SELECTED-RUN)."
 \(FUNCTION tree window . ARGUMENTS). Nothing while a plain float has the focus."
   (when-let* ((window (focused-window))
               (cell (showing-cell window)))
-    (unless (float-focused-p cell)
+    (unless (plain-float-focused-p cell)
       (edit-holding-tree cell window
                          (lambda (tree) (apply function tree window arguments))))))
 
@@ -379,7 +384,7 @@ current context and focus it, and show nothing more (TOGGLE-SELECTION-FLOATING).
   "Store in the current seat the selection FUNCTION returns from what
 CALL-WITH-SELECTION gives it in the focused cell, passing ARGUMENTS on. Does
 nothing without a seat. Nothing while a float has the focus."
-  (unless (float-focused-p)
+  (unless (plain-float-focused-p)
     (when-let ((seat (current-seat)))
       (setf (seat-selection seat)
             (apply #'call-with-selection function seat (focused-cell)
@@ -403,7 +408,7 @@ Nothing without a focus, at the root, or for an only child. Nothing while a
 float has the focus: that test comes before END-GESTURE, which otherwise goes
 first, as for CLICK-FOCUS.
 SIBLING-STEP holds every decision."
-  (unless (float-focused-p)
+  (unless (plain-float-focused-p)
     (when-let ((seat (current-seat))
                (cell (focused-cell)))
       (end-gesture seat)
@@ -432,7 +437,7 @@ CALL-WITH-SELECTION gives it that returns (values new-tree kept-selection result
 new tree goes where the old one came from (EDIT-HOLDING-TREE); the kept selection,
 standing against the tree the cell stored \(RSK-011), to the seat; RESULT is returned.
 Nothing while a plain float has the focus."
-  (unless (float-focused-p)
+  (unless (plain-float-focused-p)
     (let ((seat (current-seat))
           (cell (focused-cell)))
       (multiple-value-bind (new-tree kept result)
@@ -572,21 +577,26 @@ move drag (CON-001), as a float has no container a move could step in."
                   (lambda (box area style)
                     (nudged-box box area style side share))))
 
+(defun stretch-focused-float (edge delta)
+  "Move EDGE of the focused window's float box by DELTA (STRETCH-FLOAT), when a
+float of the focused cell holds it."
+  (when-let* ((window (focused-window))
+              (cell (focused-cell)))
+    (when (holding-entry (cell-floating cell) window)
+      (stretch-float window edge delta))))
+
 (defun move-edge (edge delta)
   "Move EDGE (:left, :right, :top or :bottom) of the selection by DELTA, a
 share of the extent of the container whose edge moves; positive grows the
 selection, a run as one item. In a float, where no container moves that edge, as none
 does for a whole float, it is the float's own: the box's EDGE moves out, and DELTA is a
 share of the float's extent."
-  (unless (edit-through-seat-selection
-           (lambda (selection tree focus history)
-             (multiple-value-bind (new-tree kept)
-                 (resize-selection selection tree focus history edge delta)
-               (values new-tree kept (not (eq new-tree tree))))))
-    (when-let* ((window (focused-window))
-                (cell (focused-cell)))
-      (when (holding-entry (cell-floating cell) window)
-        (stretch-float window edge delta)))))
+  (when (or (plain-float-focused-p)
+            (eq :no-edge-moved
+                (edit-through-seat-selection
+                 (lambda (selection tree focus history)
+                   (resize-selection selection tree focus history edge delta)))))
+    (stretch-focused-float edge delta)))
 
 (define-command-family (direction (swap-next :next)
                                   (swap-previous :previous))
@@ -768,7 +778,7 @@ Escape or Ctrl+g leaves shrinking it to its anchor. Without a selection the run
 starts at the focused window, and a raised selection runs among its own
 siblings, so Super+i followed by Super+/ spans containers. A run already made is
 carried on. Nothing while a float has the focus or without a focused window."
-  (unless (float-focused-p)
+  (unless (plain-float-focused-p)
     (when-let ((seat (current-seat)))
       (when (focused-window)
         (enter-mode seat 'selection-mode :selecting)))))

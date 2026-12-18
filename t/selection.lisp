@@ -1217,10 +1217,11 @@ the tree and the selection it was given."
   ;; nothing: the answer is the tree and the selection as they were
   (with-run ((tree history selection)
              '(share-h () (a 1) (b 2) (c 3) (d 1/20)) 'b 'c)
-    (multiple-value-bind (new-tree kept)
+    (multiple-value-bind (new-tree kept stop)
         (resize-selection selection tree 'b history :right 1/10)
       (is (eq tree new-tree))
-      (is (eq selection kept)))))
+      (is (eq selection kept))
+      (is (eq :no-edge-moved stop)))))
 
 (test a-run-grown-backwards-is-kept-backwards
   (let* ((tree (tree-of *row*))

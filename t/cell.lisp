@@ -953,6 +953,16 @@ holds it."
       (is (null (floating-box tiled w)) "a tile was given a box")
       (is (null (floating-form tiled))))))
 
+(test a-box-write-keeps-a-floating-containers-item-eq
+  (let* ((cell (cell-with-floats '(share-h () a) '()))
+         (container (float-container cell '(share-h () b c)))
+         (box (rect 1/8 1/8 3/4 3/4)))
+    (setf (floating-box cell 'b) box)
+    (let ((entry (holding-entry (cell-floating cell) 'b)))
+      (is (eq container (child-item entry))
+          "the box write rebuilt the float's container item")
+      (is (equalp box (child-box entry))))))
+
 (test float-item-moves-a-tile-with-its-marks-to-the-floats-and-unfloat-window-moves-it-back
   (with-rules ((op))
     (let* ((b (boxed-window :b))

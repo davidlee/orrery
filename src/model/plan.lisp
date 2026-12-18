@@ -638,16 +638,31 @@ CARVED-CONTENT without area, and that is all there is."
         ((eq style child-style) tile)
         (t (box-outset box child-style))))
 
+(defun holding-style (plan tree)
+  "The style a rule is called with at the top of TREE, a holding tree of PLAN:
+PLAN's own for its tiled tree, the FLOATING-STYLE for a float's."
+  (if (eq tree (plan-tree plan))
+      (plan-style plan)
+      (floating-style (plan-style plan))))
+
+(defun owner-style (plan owner)
+  "The style OWNER, a container, has its rule called with in PLAN: that of the
+tree of PLAN holding it (HOLDING-STYLE), and the NESTED-STYLE of that for any
+container below the holding tree's root."
+  (let* ((tree (plan-holding-tree plan owner))
+         (style (holding-style plan tree)))
+    (if (eq owner tree)
+        style
+        (nested-style style))))
+
 (defun item-style (plan item)
   "The style ITEM, a window or a container, has its tile inset by in PLAN: the
 NESTED-STYLE when the container around it is nested, and the FLOATING-STYLE in a float."
-  (let* ((tree (holding-tree (plan-tree plan) (plan-floating plan) item))
-         (style (if (eq tree (plan-tree plan))
-                    (plan-style plan)
-                    (floating-style (plan-style plan)))))
-    (if (nthcdr 2 (lineage tree item))
-        (nested-style style)
-        style)))
+  (let* ((tree (plan-holding-tree plan item))
+         (path (lineage tree item)))
+    (if (rest path)
+        (owner-style plan (second path))
+        (holding-style plan tree))))
 
 (defun rect-below-reserve-p (rect reserve)
   "Whether RECT starts on RESERVE's lower edge."
@@ -1256,6 +1271,11 @@ subject's."
   "The box WINDOW floats in PLAN at, a rect of fractions, or NIL when PLAN does
 not float it."
   (floating-window-box (plan-floating plan) window))
+
+(defun plan-holding-tree (plan item)
+  "The tree of PLAN that holds ITEM, a window or a container: its float's item when
+it floats, else PLAN's tree (HOLDING-TREE)."
+  (holding-tree (plan-tree plan) (plan-floating plan) item))
 
 (defun placement-tile-box (plan window)
   "The box WINDOW occupies in PLAN as a plain float keeps it: LEAF-OUTSET of its
