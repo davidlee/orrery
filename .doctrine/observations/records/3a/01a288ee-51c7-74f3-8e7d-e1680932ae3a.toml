@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a288ee-51c7-74f3-8e7d-e1680932ae3a"
+recorded_at = "2026-12-18T11:34:09.607509725Z"
+kind = "friction"
+summary = "sbcl under nix develop outside just loads the default checkout's code"
+detail = "In the sl-041 jj workspace, a direct sbcl run under nix develop (to repeat one integration test 20 times) loaded the default checkout's orrery: CL_SOURCE_REGISTRY came from the environment, not the workspace, so the test was not found and nothing ran while the loop reported a pass. Fixed by exporting CL_SOURCE_REGISTRY=$PWD/:$PWD/vendor// in the script. Also nix develop replaces TMPDIR, so perturb logs land under $TMPDIR/nix-shell.*/. Missing tool: a just recipe to run one integration test N times."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
