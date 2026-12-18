@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 362
+slug = "reach-direction-commands-a-reach-keymap-released-on-super-or-alt-shipped-on-superaltarrow"
+title = "reach-<direction> commands, a *reach-keymap* released on Super or Alt, shipped on Super+Alt+arrow"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Super+Alt+arrow is free in the shipped root keymap and the user's config (SL-041 research.md). The switcher's command/keymap pair is the precedent (src/commands/commands.lisp:266-284, :1197)."
+choice = "reach-<direction>; *reach-keymap* released on Super or Alt; shipped default binding."
+alternatives = ["focus-any-<direction>", "seek-<direction>", "Bind in the user's config only"]
+rationale = "'reach' names what the commands add over focus; the switcher's pattern is reused whole."
+consequences = ["DEC-011 and DEC-030 amended at reconcile.", "A perturb-defaults row for *reach-keymap*."]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-041"
