@@ -123,9 +123,45 @@ Controls, each in a copy of the tree, all 6 caught:
 | `subject-window` ignores OWNED | `a-containers-window-is-its-most-recent-owned-open-one`, `a-press-on-a-strip-whose-windows-are-all-covered-focuses-the-pin` and two more |
 | `subject-window` ignores HISTORY | the same two pure tests, `a-press-on-a-minimised-containers-bar-opens-it-and-focuses-its-most-recent-open-window` and two more |
 
+### PHASE-02 (charter A, 2026-12-18)
+
+Commit `b0e092a6`. Gate 23090 checks, 0 failed, lint 0; integration 190 tests, 1249 checks, 0 failed. RV-254: seven
+findings, two fixed (tests added, proven by controls 08 and 09), three tolerated, two aligned. `jj diff t/` adds only.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| stubs, exports, design text extracted to the briefs | sub-orchestrator | | `p02-design.md` carries sections 2 and 3 verbatim |
+| red | pi `implement` | $0.13 | 13 tests, all red for their own reason; frames printed and checked by hand (T10: q 895133 < tab 2 968256, squared doubled distances) |
+| green | pi `implement` | $0.03 | right first time |
+| refactor | sub-orchestrator | | one loop computes each stop's window and the owned filter; `layer-stops` shared by `plan-neighbour` and `reach-step` |
+| oracle and review | pi `judgement` | $0.09 | the placement origin untested; a strip window by the plan's history would pass |
+| repair | sub-orchestrator | | two tests: `a-reach-step-from-a-window-with-no-stop-measures-from-its-placement`, `a-strips-window-follows-the-seats-history-not-the-plans` |
+
+Controls, each in a copy of the tree; 8 of 9 caught, the ninth an equivalent mutant:
+
+| broken | caught by |
+|---|---|
+| the active tab's pane kept | `the-reach-pool-of-a-tab-bar-and-a-minimised-bar`, `a-minimised-window-in-an-inactive-tab-is-one-stop`, `a-tab-whose-window-another-cell-holds-is-no-stop` |
+| strip-first off | `a-reach-step-prefers-the-next-tab-to-a-nearer-frame`, `the-first-reach-step-from-a-focused-tab-walks-its-strip` |
+| strip-first across the axis | not caught: equivalent. A bar's tabs share a row, so a step across finds no strip stop and falls through to the whole pool |
+| own-container tab offered (no exclusion by window) | `up-from-a-container-tabs-window-reaches-an-outer-tab` |
+| owned filter off | `a-tab-whose-window-another-cell-holds-is-no-stop` |
+| layer filter off (`layer-stops`) | `a-tile-does-not-reach-a-minimised-floats-strip`, two `plan-neighbour` layer tests |
+| suppressed filter on | seven reach tests |
+| placement origin removed | `a-reach-step-from-a-window-with-no-stop-measures-from-its-placement` |
+| strip window by the plan's history | `a-strips-window-follows-the-seats-history-not-the-plans` and the placement test |
+
+For later phases: `reach-pool` answers bar stops in `placed-bars` order (tabs, container strips), then window frames
+but shared tab panes. `reach-step` takes the subject's first stop as origin. Test helpers `reach-pool-form` and
+`reach-in` are in `t/neighbour.lisp`.
+
 ## Autonomy log
 
 One line per envelope decision: phase · what · why · tier (decided / deferred / escalated).
 - PHASE-01 · `folded-container-rects` kept as is, its selection moved to `folded-container-bars` shared with the new `strip-stops` · tests outside the phase call it (VA-1) · decided
 - PHASE-01 · VT-1 gained `a-step-shrinks-the-origin-by-the-styles-overlap` and `step-towards-chooses-the-strict-then-beyond-nearest-stop` beside the plan's keywords · names only · decided
 - PHASE-01 · `doctrine slice record-delta` writes the default checkout's gitignored `.doctrine/state/slice/041/boundaries.toml` (linked-worktree resolution) · charter requires the verb; runtime state only, no tracked file · decided
+- PHASE-02 · pool order: bar stops in `placed-bars` order, then frames (the design's example order) · "plan order" left open by the design; one rule, no per-kind order · decided
+- PHASE-02 · `layer-stops` extracted; `plan-neighbour` filters through it (no behaviour change; control 06 fails its layer tests) · one layer rule for both pools · decided
+- PHASE-02 · control 03 (strip-first across the axis) recorded as an equivalent mutant, not weakened · tabs of one bar share a row · decided
+- PHASE-02 · two tests added after review (F-1, F-2 of RV-254) · gaps the oracle found · decided

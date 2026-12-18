@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a28869-3152-71e2-8357-e5179a824f47"
+recorded_at = "2026-12-18T09:08:45.010496687Z"
+kind = "friction"
+summary = "record-delta from a jj workspace writes the default checkout's runtime registry"
+detail = "In jj workspace .worktrees/sl-041 (a git linked worktree), doctrine slice record-delta resolved the source-delta registry to the default checkout and wrote /home/david/dev/orrery/.doctrine/state/slice/041/boundaries.toml, while phase tracking and verify-vt run from the workspace. Harmless (gitignored) but crosses the run's rule of not touching the default checkout."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

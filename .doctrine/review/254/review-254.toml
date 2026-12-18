@@ -1,0 +1,185 @@
+id    = 254
+slug  = "sl-041-phase-02-implementation-review-pi-judgement"
+title = "SL-041 PHASE-02 implementation review (pi judgement)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "pi judgement oracle and review of the PHASE-02 diff; two gaps fixed with tests proven by controls 08 and 09; the rest adjudicated by the sub-orchestrator"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-041"
+phase = "PHASE-02"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "the placement origin is untested"
+detail = "src/model/neighbour.lisp reach-step: no test has a subject without a stop while its window is placed; deleting the placement branch passed every test."
+disposition = "fix-now"
+response = "Added a-reach-step-from-a-window-with-no-stop-measures-from-its-placement (a window folded in an accordion steps up to a); control 08 (branch removed) now fails it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Added a-reach-step-from-a-window-with-no-stop-measures-from-its-placement (a window folded in an accordion steps up to a); control 08 (branch removed) now fails it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "a strip's window could follow the plan's history and no test would fail"
+detail = "reach-pool tests passed the same history to the plan and the pool, so a pool using bar-destination or plan-history (Super+arrow rule, ISS-055) passed."
+disposition = "fix-now"
+response = "Added a-strips-window-follows-the-seats-history-not-the-plans (plan history d, seat history e: the strip's window is e); control 09 (plan history) now fails it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Added a-strips-window-follows-the-seats-history-not-the-plans (plan history d, seat history e: the strip's window is e); control 09 (plan history) now fails it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "pool order across a tab bar and a container strip is not pinned"
+detail = "Bar stops come in placed-bars order, then frames; no test has both a tab bar and a container strip."
+disposition = "tolerated"
+response = "The order is one rule (placed-bars order, then frames), not a per-kind order, and ties between a tab and a strip need equal centres; logged as a decision in the notes."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The order is one rule (placed-bars order, then frames), not a per-kind order, and ties between a tab and a strip need equal centres; logged as a decision in the notes."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "a container tab that is itself a tab container is untested"
+detail = "(tabbed () a (tabbed () k1 k2)): K is one stop and k1, k2 inner tabs; the window k1 stands in two stops."
+disposition = "tolerated"
+response = "The general rules (origin by subject, exclusion by window, strip-first by the inner strip) give the design outcome; no rule of its own exists to test."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The general rules (origin by subject, exclusion by window, strip-first by the inner strip) give the design outcome; no rule of its own exists to test."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "floating containers with tab bars or strips untested"
+detail = "Only a minimised window float is tested for the layer rule."
+disposition = "tolerated"
+response = "layer-stops reads each stop window's layer, the same predicate for any kind of stop; control 06 caught."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "layer-stops reads each stop window's layer, the same predicate for any kind of stop; control 06 caught."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "reach-pool does not reuse folded-container-bars as its strip source"
+detail = "reach-pool selects :strip bars with a container subject from placed-bars itself."
+disposition = "aligned"
+response = "folded-container-bars applies bar-destination (Super+arrow's window rule) and the suppressed filter, both of which reach must not use (design: no suppressed filter; the press rule). No geometry is copied."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "folded-container-bars applies bar-destination (Super+arrow's window rule) and the suppressed filter, both of which reach must not use (design: no suppressed filter; the press rule). No geometry is copied."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "strip-first across the axis is unobservable"
+detail = "Dropping the side check passes every test: tabs of one bar share a row, so a step across finds no strip stop and falls through."
+disposition = "tolerated"
+response = "Equivalent mutant today (control 03 not caught for that reason). The check states the design rule and stays."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Equivalent mutant today (control 03 not caught for that reason). The check states the design rule and stays."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
