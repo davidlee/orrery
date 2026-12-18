@@ -6,28 +6,28 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · design inquiring (pre-sufficiency) · ad269f40
+fresh-as-of: 2026-12-18 · design reviewing (rev 47) · ebcfc9ba
 
 ### Produced
 - SL-042 scoped and linked to IMP-139, IMP-146, IMP-147, IMP-148 (commit 106284a4)
 - CHR-030 inventory of config prototypes; minted IDE-036 — window clipboard (commit 9df79650)
 - research round: `research/research.md` (gitignored; raw threads in `research/raw/`)
 - design run dr-01a2879e: 10 inquiries resolved; decisions committed ad269f40
+- `design.md` drafted, 8 sections (13f1af9d); revised through rev 47 (ebcfc9ba)
+- RV-249: 48 findings from four pi rounds (two hostile, verify, verify, cold attack), all answered `design-wrong` or `tolerated` (F-44); none yet verified by the raiser
+- DEC-365, DEC-369, DEC-383 amended in place with user assent (ebcfc9ba)
 - config prototype (user's `~/.config/orrery`, not this repo): minimised marks in the picker, `minimised` field on `windows-with-identifier`
 
 ### Learned
 - QUOTIENT-META.md — two-lane research round; pi cannot reach `~/.local/src` (commit 058b7c48)
+- noctalia v5.7.0 passes a panel's `onOpen` only the request string, no entry id (`src/shell/panel/plugin_panel.cpp:257`); hence the request's `preview` flag (RV-249 F-31)
+- `fresh-plan` skips `show-zoom`; only `replan` zooms (RV-249 F-38)
 
 ### Open
-- DEC-365 — `plan` query of one context replaces `preview-boxes`
-- DEC-369 — tree item fields; fractions as floats
-- DEC-373 — `recency` on `contexts` via `recent-contexts`
-- DEC-380 — attach focuses a held window; amends DEC-096 (linked)
-- DEC-382 — plugin owns kind defaults; default bindings to revisit
-- DEC-383 — contrib packaging and `noctalia-plugins` flake output
-- DEC-386 — one noctalia plugin per feature
-- DEC-388 — leaf Luau modules tested under `luau`
-- revision targets at reconcile: SPEC-001 (query fields, `plan`), DEC-117 (stale focus-window note)
+- RV-249 answers F-38..F-48 unverified; earlier rounds verified
+- reviewing gate: `review.scope` (slice scope items 1 and 4 still say "design picks"), `review.selectors`, `review.passes`, section review (all 8), review disposition, design acceptance
+- DEC-365, DEC-369, DEC-373, DEC-380, DEC-382, DEC-383, DEC-386, DEC-388
+- revision targets at reconcile: SPEC-001 (fields, `plan`, params encoding), DEC-096 (via DEC-380), REQ-007 (held-attach criterion), DEC-117 (stale focus-window note)
 
 ## Sufficiency assessment: points to press (2026-12-18)
 
