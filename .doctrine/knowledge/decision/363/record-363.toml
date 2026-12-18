@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 363
+slug = "mid-gesture-changes-a-reach-step-ends-when-its-candidate-goes-a-minimised-candidate-stays-steps-re"
+title = "Mid-gesture changes: a reach step ends when its candidate goes, a minimised candidate stays, steps re-read the live pool"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Departures (capture-departures / settle-departures, src/wm/context.lisp:397-444), forget-occurrences (src/wm/seat.lisp:424-437) and minimise-item's drop-from-switch (src/wm/context.lisp:730-735) decide a switch's fate today."
+choice = "Reuse the departure rules; a step ends when its only candidate goes; minimise no longer removes a candidate; steps read the live pool."
+alternatives = ["Re-pick a neighbour when a step's candidate closes", "Store the pool rect in pending-step"]
+rationale = "A step has one candidate, so there is nothing to go on with; a stored rect goes stale on reflow."
+consequences = ["DEC-361 amended: pending-step holds only the candidate."]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-041"

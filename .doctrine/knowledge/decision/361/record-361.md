@@ -1,4 +1,4 @@
-Model (pure): two pending gestures share one reader. `pending-switch` (snapshot and position) stays. A new `pending-step` holds the directional candidate occurrence and its pool rect, the origin of the next step (DEC-360). `gesture-candidate` answers the candidate occurrence of either. `:selecting` is unchanged: it has no candidate.
+Model (pure): two pending gestures share one reader. `pending-switch` (snapshot and position) stays. A new `pending-step` holds the directional candidate occurrence; each step reads the candidate's rect, the origin of the next step (DEC-360), from the current pool (amended by DEC-363). `gesture-candidate` answers the candidate occurrence of either. `:selecting` is unchanged: it has no candidate.
 
 WM (thin): the switch-only sites generalise rather than copy. `seat-switch` becomes `seat-pending` (any pending gesture); `pending-candidate`, `active-cell`, `capture-departures` and `settle-departures` read `gesture-candidate`; `commit-switch` becomes `commit-pending`, which restores a suppressed candidate through the `restore-last` path (DEC-345) and then raises it as the switcher does; `drop-from-switch` becomes `drop-from-pending`.
 
