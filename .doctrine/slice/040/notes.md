@@ -50,7 +50,7 @@ amended in place (see each record's "Amended" sentence). For drafting, not quest
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · design run dr-01a287cb inquiring complete again (rev 30, after the sufficiency review reopened inq-14..16), sufficiency not yet accepted
+fresh-as-of: 2026-12-18 · design run dr-01a287cb at drafting (rev 31), sufficiency accepted after the review reopened inq-14..16 · 9a9cdb6d
 
 ### Produced
 - RFC-007 (resolved) and `rfc-007-prior-art.md`
@@ -70,8 +70,10 @@ fresh-as-of: 2026-12-18 · design run dr-01a287cb inquiring complete again (rev 
   2026-12-18)
 
 ### Open
-- Sufficiency of the inquiry: not yet accepted by the user (fresh critical review
-  requested)
+- Drafting design.md (run at drafting, rev 31); drafting-only items in § Sufficiency
+  review; DEC-372 reads with DEC-387 and DEC-390, which replace parts of it
+- inq-12's reconcile list gains DEC-387 (revises DEC-372, DEC-375), DEC-389 (revises
+  DEC-339, DEC-371's tile-drag-p), DEC-390 (revises DEC-372's :float box)
 - Per-slice, carried by the run as non-durable dispositions: inq-11 (test plan),
   inq-12 (records to revise on landing)
 - RSK-012: the `Super+MouseLeft` binding's race (DEC-010 question)
