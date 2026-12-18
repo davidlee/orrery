@@ -313,6 +313,43 @@ For charter E: `plan-inputs` and `fresh-plan` take PREVIEW positionally (RV-258 
 not design section 7's `:preview nil`. A step now resolves only while its cell is shown. Reconcile list: design line 259
 ("owned while shown"), the positional PREVIEW, `focus-last` passing a stale offer (F-11).
 
+### PHASE-06 (charter E, 2026-12-18)
+
+Commit `05d034ac` (one source commit). Gate 23468 checks, 0 failed, lint 0; integration 191 tests, 1260 checks,
+0 failed. Perturb (`just perturb`, all at once, machine at load 5 of 32): `all: pass`; unit 23468, 0 failed;
+integration 191 tests, 1260 checks, 0 failed. River test `reach-releases-onto-a-minimised-window`: 20 of 20 in one
+image (`river20.sh`), and red for its own reason with `reach` stubbed in a copy ("the release left the focus on" the
+other window). RV-259: six findings, five fixed by tests, one tolerated (the shipped bindings, STD-001). VH-1 is the
+user's: not verified, not recorded. Built on the current F-9 behaviour (RV-258); nothing here reads it.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| stubs, exports, `*reach-keymap*` | sub-orchestrator | | `reach` a no-op, the keymap with no bindings |
+| red, VT-1 (`t/commands.lisp`), `with-test-switcher :reach` | pi `implement` | $0.20 | 11 tests; 9 red for their own reason, 2 green by design (the shipped exit; no stop, no mode); 54 requests against a 35 ask |
+| red, VT-2 camera | pi `implement` | $0.09 | 2 tests, the design's numbers exactly (inner gap 20, 3/5 columns after a 3/10 spacer); test 2 lacked an assertion that the preview moved the camera (added) |
+| green | sub-orchestrator | | `reach`, `reach-origin` (seat), `step-onto` (model; the fixture now uses it); green first run |
+| river test (VT-3) | pi `implement` | $0.06 | right shape; `in-wm-settled` needs an observer this file has none of, replaced by `in-wm` and the existing wait |
+| oracle and review | pi `judgement` | $0.08 | 4 untested clauses (context switch, stored history, the step plan's camera, the step's own cell), keymap shape, `*alt*` outside fixtures |
+| repair tests | pi `implement` | $0.13 | 3 tests and a branch, each shown failing under its mutant first |
+
+Controls, each in a copy, on the final source; 8 of 8 caught (07 first missed, caught after the repair):
+
+| broken | caught by |
+|---|---|
+| 01 reach with PREVIEW t | `a-reach-step-measures-without-the-preview` |
+| 02 a second key re-enters the mode | `a-second-reach-key-moves-the-step`, `a-reach-key-in-an-unresolved-step-starts-afresh` |
+| 03 the keymap releases on Super only | `reach-keymap-releases-on-super-or-alt` |
+| 04 no `entered-keymap` | `reach-commands-declare-the-reach-keymap` |
+| 05 camera restored on cancel | both VT-2 tests |
+| 06 the origin ignores the pending step | `a-reach-step-measures-without-the-preview`, `stepping-past-a-minimised-window-leaves-it-minimised` |
+| 07 the pool by the previewed history | `a-reach-pool-reads-the-stored-history` (not caught before RV-259 F-2) |
+| 08 a moved step takes the keyboard's cell | `a-reach-step-stays-in-its-own-cell` |
+| (river) `reach` does nothing | `reach-releases-onto-a-minimised-window` |
+
+Gotcha: an `sbcl` run under `nix develop` outside `just` loads the DEFAULT checkout's code unless
+`CL_SOURCE_REGISTRY` names the workspace (`river20.sh` sets it); the first river runs here ran nothing. `nix develop`
+also replaces `TMPDIR` with a directory under it, so perturb's logs land in `$TMPDIR/nix-shell.*/`.
+
 ## Autonomy log
 
 One line per envelope decision: phase · what · why · tier (decided / deferred / escalated).
@@ -357,3 +394,10 @@ One line per envelope decision: phase · what · why · tier (decided / deferred
 - checkpoint · three gap tests added (cell-scoped container history, preview-free stacking, the hidden pad) · controls c1-c3 · decided
 - checkpoint · RV-258 F-5 (commit's suppression guard, partly held), F-6 (WM-less commit), F-10 (control 09 no result) tolerated; F-7 (positional PREVIEW), F-8, F-11 aligned · design text or unchanged readers · decided
 - checkpoint · RV-258 F-9 (RV-257 F-3, a container stop whose current window is minimised) left open, behaviour unchanged · Opus: the design does not settle it (lines 98/114/259-262 vs the change-table row at 345) · escalated
+- PHASE-06 · `reach-origin` (seat.lisp) answers subject, window and cell, and `step-onto` (switch.lisp) holds a container by id; `reach` stays thin · `step-resolution` is internal to the WM; one place builds a step (the fixture now calls it) · decided
+- PHASE-06 · `with-test-switcher` takes `:reach`, an empty keymap releasing on Super and Alt · STD-001: tests set their own keymaps, one helper for the gesture keymaps · decided
+- PHASE-06 · `reach-keymap-releases-on-super-or-alt` reads the shipped keymap's exit, held bits and cancel · mode options, which the perturbation run keeps; the bindings are config and are not read (RV-259 F-4 tolerated) · decided
+- PHASE-06 · new tests beside the plan's keywords: `reach-commands-declare-the-reach-keymap`, `reach-keymap-releases-on-super-or-alt`, `a-reach-starts-a-pending-step`, `a-second-reach-key-moves-the-step`, `a-reach-pool-reads-the-stored-history`, `a-reach-step-stays-in-its-own-cell` · names only · decided
+- PHASE-06 · `*alt*`, `*shift*` moved from `t/mode.lisp` to `t/fixtures/keymaps.lisp` · STD-003 (RV-259 F-6) · decided
+- PHASE-06 · river test run 20 times in one image, not 20 suite runs · the suite would run 190 other tests each time; the test starts its own river each run · decided
+- PHASE-06 · VH-1 left to the user; phase status per the CLI · charter · decided

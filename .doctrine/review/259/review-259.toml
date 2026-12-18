@@ -1,0 +1,162 @@
+id    = 259
+slug  = "phase-06-implementation-review-reach"
+title = "PHASE-06 implementation review: reach"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "pi judgement oracle and review of the PHASE-06 diff; four fixed by tests, one tolerated (shipped bindings, STD-001), all verified by gate 23468/0 and controls 8/8"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-041"
+phase = "PHASE-06"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "EX-4 context switch not tested"
+detail = "a-cancelled-reach-commits-nothing covered Escape, a click and a display change, not a context switch"
+disposition = "fix-now"
+response = "A fourth branch switches context with the step pending (switch-to-context); same checks. Commit 05d034ac."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A fourth branch switches context with the step pending (switch-to-context); same checks. Commit 05d034ac."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "stored history of the reach pool untested"
+detail = "replacing seat-stored-history by the previewed seat-history in reach passed every test (control 07)"
+disposition = "fix-now"
+response = "a-reach-pool-reads-the-stored-history: K tab stands for k1 by the stored history, offered from a pending step on k2; control 07 now caught. Commit 05d034ac."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "a-reach-pool-reads-the-stored-history: K tab stands for k1 by the stored history, offered from a pending step on k2; control 07 now caught. Commit 05d034ac."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "preview-free plan from the stored camera untested"
+detail = "EX-5 first clause: no assertion that the step plan starts from the stored camera"
+disposition = "fix-now"
+response = "a-cancelled-reach-keeps-the-preview-camera asserts the starting camera 0 and that (fresh-plan wm base nil) has the stored camera 40 after the preview. Commit 05d034ac."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "a-cancelled-reach-keeps-the-preview-camera asserts the starting camera 0 and that (fresh-plan wm base nil) has the stored camera 40 after the preview. Commit 05d034ac."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "major"
+title = "reach keymap shape largely untested"
+detail = "bindings, cancel, no watch, Super+Alt+MouseLeft not asserted"
+disposition = "tolerated"
+response = "cancel-p now asserted on the shipped options (kept by the perturbation run). The four bindings are shipped config: the perturbation run empties them and STD-001 bars a test reading them; checked by reading (EX-2). reach adds no watch or mask (no such code in the diff) and the drag binding is unchanged."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "cancel-p now asserted on the shipped options (kept by the perturbation run). The four bindings are shipped config: the perturbation run empties them and STD-001 bars a test reading them; checked by reading (EX-2). reach adds no watch or mask (no such code in the diff) and the drag binding is unchanged."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "a moved step in another cell untested"
+detail = "storing the new step in the current cell passed every test"
+disposition = "fix-now"
+response = "a-reach-step-stays-in-its-own-cell (a step in the pinned cell, keyboard in the base); control 08 caught. Commit 05d034ac."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "a-reach-step-stays-in-its-own-cell (a step in the pinned cell, keyboard in the base); control 08 caught. Commit 05d034ac."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "*alt* defined in t/mode.lisp, read by t/commands.lisp"
+detail = "STD-003: shared test support lives in t/fixtures/"
+disposition = "fix-now"
+response = "*alt* and *shift* moved beside *super* in t/fixtures/keymaps.lisp. Commit 05d034ac."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "*alt* and *shift* moved beside *super* in t/fixtures/keymaps.lisp. Commit 05d034ac."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
