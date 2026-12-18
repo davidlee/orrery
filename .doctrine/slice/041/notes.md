@@ -241,6 +241,47 @@ For PHASE-05: `pending-subject` answers only a switch's window and ignores WM; `
 `commit-pending` restores `pending-subject`. `occurrence-suppressed-p` and `suppressed-in-p` are the suppression test.
 `tier-chromes-of` (t/fixtures/wm.lisp) still reads `keyboard-focus` (RV-256 F-6).
 
+### PHASE-05 (charter D, 2026-12-18)
+
+Commit `0083dacd` (one source commit). Gate 23338 checks, 0 failed, lint 0; integration 190 tests, 1249 checks,
+0 failed. RV-257: eight findings, three fixed (two tests, a message), three aligned, two tolerated. EX-1: containers in
+floats carry ids (`edit-floating` stamps every entry through `stamp-child`), checked against `a8998cf6` and recorded in
+the phase sheet; no variance. VA-1: one candidate reader (`pending-candidate`, `etypecase` over the gesture), one commit
+(`commit-pending`, unchanged), one set of departure rules (`capture-departures`/`settle-departures` over
+`pending-candidate`); `step-resolution` passes `seat-stored-history` to `seat-owned-history`, and no reader reached from
+`pending-candidate` reads `seat-history` (`rg`, and control 09 recurses).
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| sheet, stubs, exports, docstrings | sub-orchestrator | | `pending-step`, `seat-pending`, exports of `pending-candidate`, `pending-subject` |
+| red, `t/seat.lisp` (VT-1) | pi `implement` | $0.14 | 10 tests and `start-stepping`; 7 red for their own reason, 3 green by design (`seat-pending`, two unresolved tests that pass while steps are ignored) |
+| red, `t/context.lisp` (VT-2) | pi `implement` | $0.10 | 8 tests, one per table row and EX-5; 7 red at their fixtures, the EX-5 one green by design. One fixture wrong: a two-window tabbed container dissolves when its window closes, so "next open window" could not be seen; made three windows, the history choosing against tree order |
+| green | sub-orchestrator | | shorter than a brief; green first run |
+| oracle and review | pi `judgement` | $0.07 | 2 untested clauses (the step's own cell, a container in a float), the container-window-minimised case, 5 minor (one wrong: `(values (f))` is one value) |
+| repair | sub-orchestrator | | three tests, a message |
+
+Controls, each in a copy of the tree, on the final source; 9 of 12 caught, one equivalent, one probe, one no result:
+
+| broken | caught by |
+|---|---|
+| resolution without the owned check | `an-unresolved-step-commits-nothing`, `a-covered-step-resolves-again-when-uncovered`, `escape-ends-an-unresolved-step` and three VT-2 tests |
+| window cached at step creation | `a-container-step-follows-its-next-open-window`, `minimising-a-container-steps-window-moves-it-to-the-next` and five more (first run's mutant was void: two `load-time-value` tables; fixed and rerun) |
+| unresolved latched | `a-covered-step-resolves-again-when-uncovered` |
+| step dropped on close | `a-container-step-follows-its-next-open-window`, `a-step-on-a-closed-window-is-unresolved`, `a-step-on-a-dissolved-container-is-unresolved`, `other-windows-leave-a-steps-candidate` |
+| container restore clears inner marks | `a-step-commits-a-container-with-its-inner-marks-kept` |
+| forest unsuppresses the window | not caught: equivalent. The window's opening lineage holds the container's, and its other members are never minimised, else the window is not open (RV-257 F-7) |
+| departures ignore a step | `a-step-ends-when-its-window-changes-cell`, `a-container-steps-window-change-across-a-display-write-ends-it` |
+| (probe) an unresolved switch captures nothing | three switch tests (`with-pad-departures-a-preview-no-cell-shows-switch-is-discarded`, ...): the switch clause in `capture-departures` is needed |
+| resolution reads `seat-history` | no result: the suite aborts, control stack exhausted in `pending-candidate` / `seat-history` / `step-resolution` |
+| `pending-subject` answers the window (repair) | `a-step-on-a-container-previews-its-most-recent-open-window` |
+| a step resolves in the presented cell (repair) | `a-step-resolves-in-its-own-cell` |
+| no float branch in `forest-container` (repair) | `a-step-resolves-a-container-in-a-float` |
+
+For PHASE-06 and the checkpoint: `start-stepping` (t/fixtures/wm.lisp) places a step as `enter-mode` would.
+`pending-candidate` resolves a step only with a WM (none without). A container stop whose current window is minimised
+moves to its next open window (RV-257 F-3, read from design sections 2 and 4; worth the checkpoint's eye).
+`capture-departures` captures a switch even unresolved (any write ends it, as before) and a step only when it resolves.
+
 ## Autonomy log
 
 One line per envelope decision: phase · what · why · tier (decided / deferred / escalated).
@@ -269,3 +310,13 @@ One line per envelope decision: phase · what · why · tier (decided / deferred
 - PHASE-04 · control 05 (restore after the raise) recorded as equivalent · nothing reads between · decided
 - PHASE-04 · new tests beside the plan's keywords: `shown-focus-is-the-keyboards-without-a-candidate`, `commit-pending-commits-nothing-for-an-unresolved-candidate`, the four repair tests · names only · decided
 - PHASE-04 · RV-256 F-6 (`tier-chromes-of` fixture reads `keyboard-focus`) tolerated · VA-1 bars editing an existing fixture; no test previews a suppressed candidate through it · decided
+- PHASE-05 · one source commit, not the sketch's five · the tests of each part share the step fixture and the departures change needs the resolution; none smaller is green alone · decided
+- PHASE-05 · red split into two pi runs (t/seat.lisp, then t/context.lisp) · one run's request budget; serial, no two compiles · decided
+- PHASE-05 · green, repairs by the sub-orchestrator · each shorter than a brief · decided
+- PHASE-05 · `forest-container` (model) added beside `find-container` · the step holds an id; the design names the lookup over tree and floats · decided
+- PHASE-05 · `capture-departures` keeps capturing an unresolved switch (any write ends it, as before) while an unresolved step captures nothing · design section 4 gives the step's rule; the uniform rule breaks three switch tests (probe control 08) · decided
+- PHASE-05 · without a WM a step resolves to nothing · the snapshot path the design does not discuss; owned-windows needs a WM · decided
+- PHASE-05 · a container stop whose current window is minimised moves to its next open window; pinned by a test · design sections 2 and 4 derive the window from open windows each read; the table row's minimised "candidate" is read as the subject (RV-257 F-3) · decided
+- PHASE-05 · control 06 (forest unsuppresses the window) recorded as equivalent; control 10 added on `pending-subject` · RV-256 F-8's distinction is observable only there · decided
+- PHASE-05 · control 09 (`seat-history` from the resolution) gives no result (stack exhausted); recorded as not caught by a test, the suite aborts · rule: no result is not caught · decided
+- PHASE-05 · new tests beside the plan's keywords: `seat-pending-answers-a-switch-or-a-step`, `a-step-on-a-container-previews-its-most-recent-open-window`, `a-step-commits-a-window-with-its-containers`, `a-step-on-a-closed-window-is-unresolved`, `a-container-steps-window-change-across-a-display-write-ends-it`, `other-windows-leave-a-steps-candidate`, `an-unresolved-step-stays-across-a-display-change`, the three repair tests · names only · decided
