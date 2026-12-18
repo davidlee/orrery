@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · inquiring (design run rev 28)
+fresh-as-of: 2026-12-18 · reviewing (design run rev 49)
 
 ### Produced
 - IMP-183 — origin backlog item; rulings on strip geometry, in-strip stepping, deferred restore
@@ -23,17 +23,19 @@ fresh-as-of: 2026-12-18 · inquiring (design run rev 28)
 - DEC-366 — a step measures on the plan evaluated without the preview (fresh read, inq-11)
 - DEC-367 — reach pool: every tab one stop by its tab rect; the active tab's replaces its frame (fresh read, inq-12)
 - DEC-370 — every reach step measures from its subject's pool entry; focused window when nothing pending (critical read, inq-13)
-- commits 1f555856..59b3f227 (doctrine only; no code)
+- design.md sec-1..8 drafted and materialised (rev 45); 12 design-target selectors
+- ISS-055 — Super+arrow and a press resolve a folded strip to different windows (found in sec-2 review)
+- commits 1f555856..a5341e27 (doctrine only; no code)
 
 ### Learned
 - mem.fact.focus.switcher-preview-is-history-raise — preview is a history raise; tabs have no rect of their own
 - design apply refuses declaring and disposing a new inq- in one submission ("unknown node"); split them
 
 ### Open
-- sufficiency-accepted not yet recorded: fresh read done (DEC-366, DEC-367 added); awaiting the user
-- drafting notes from the fresh read: container stop's window follows bar-focus (owned history, open windows), not bar-destination; a container with no open window is no stop; unsuppressing is primary-seat only (IMP-075); fast tap with no neighbour enters no mode
+- review stage: no section reviewed yet; first hostile review of sec-1..3 (pre-run, other session) applied — findings 1-5 adopted; two-step reach out of a container tab collapsed at user's ruling
+- sec-4 departs from DEC-361: `seat-switch` kept as switch-only reader beside new `seat-pending` (tests unchanged); amend DEC-361 at reconcile
+- sec-4 assumption: containers inside floats carry ids (stamp-ids covers cell tree only, cell.lisp:85,127); check in first phase
+- DEC-370 held fallback: tab rect along the strip's axis, frame across it — build only if leaving a tab feels odd
+- correction given to user: a reach step costs one fresh-plan, same as Super+arrow (not an extra evaluation)
 - inq-1's note still says DEC-356..363 (cosmetic)
-- DEC-370 held fallback: if leaving a focused tab sideways/up from its tab rect feels odd, measure tab rect along the strip's axis, frame across it
-- drafting: pending-candidate must resolve a minimised candidate through showing-cell, not focusable-cell (DEC-357/358 via DEC-361); a tab bar's active child that is a container is a stop beside its shown windows' entries
-- reconcile targets: DEC-011, DEC-030, DEC-346, DEC-284, SPEC-006, IMP-166; DEC-250 still proposed
-- DEC-360 — in-strip stepping assumed to fall out of geometry; tests decide
+- reconcile targets: sec-8 table (DEC-011/030/346/263/284/360/361/367, SPEC-006, REQ-067, DEC-250 status, IMP-166, ISS-055)
