@@ -662,7 +662,7 @@ Use an empty context with three or four terminals, some with a long title. Title
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · PHASE-01 to PHASE-11 completed; VH-1 and VH-2 met; audited (RV-246, 9 findings, all verified); workspace `sl036-audit`, not yet on main
+fresh-as-of: 2026-12-18 · status reconcile; PHASE-01 to PHASE-11 completed; VH-1 and VH-2 met; RV-246 concluded (9 findings, all verified); workspace `sl036-audit` at 718784e1, not yet on main
 
 ### Produced
 - Inquiry: 13 questions, accepted by the user as sufficient to draft
