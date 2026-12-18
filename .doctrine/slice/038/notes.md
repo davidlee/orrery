@@ -271,7 +271,7 @@ ZOOMS a keyword. RV-245 reads done.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · RV-245 raised; batches 1 and 2 of its fixes landed, batch 3 open · 240a7abc
+fresh-as-of: 2026-12-18 · RV-245 done, all three batches landed; audit next · 3992eb2a
 
 ### Produced
 - Steps 1 to 4: containers in the floating list, tree commands, toggling, drawing
@@ -281,15 +281,16 @@ fresh-as-of: 2026-12-18 · RV-245 raised; batches 1 and 2 of its fixes landed, b
 - A split plain float and a selected run become floating containers (44092890)
 - A resize drag inside a floating container moves its inner edges (28dbd7c9), per RFC-003
 - The reviewer's brief above, and the outcome on IMP-093
-- RV-245, the code review; F-12, F-2, F-13, F-10 fixed (0bffdaed), F-4 to F-8 (240a7abc), verified
+- RV-245, the code review; F-12, F-2, F-13, F-10 fixed (0bffdaed), F-4 to F-8 (240a7abc),
+  F-3 (0bc84b13), F-1 and F-9 (4b96f092), all verified; RV-245 done
 - nothing minted: what is left is inside this run's plan, under IMP-093
 
 ### Learned
 - nothing beyond the notes above; a pi worker's own gate run is not evidence here (no
-  `nix` in its jail), so the gate is rerun by the orchestrator
+  `nix` in its jail), so the gate is rerun by the orchestrator. Its lint claims too: one
+  reported two warnings the gate does not show
 
 ### Open
-- RV-245: F-1, F-3, F-9 open, to fix in batch 3 (the user's ruling)
 - not raised: a press on a window's own title bar inside a floating container starts no
   drag (`press-bar-region`, `floating-entry`); ask whether R6 covers it
 - owed: the revisions of ADR-004, ADR-005 and SPEC-004. What is not built is listed on IMP-093
