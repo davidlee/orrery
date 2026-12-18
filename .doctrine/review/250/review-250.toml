@@ -8,9 +8,723 @@ title = "design review of SL-040"
 facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "raiser"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Whole-design adversarial pass on SL-040 design (run revisions 49-75): pi first pass, Codex gpt-6.2-sol critical pass and resumed rounds, three disposer/author revision rounds, pi verify passes and a Codex final verify (verdict: lock). F-1..F-20 disposed; all verified except F-10 (route demonstrate, answered until slice phases transcribe its criterion). Operator kept DEC-381 and DEC-389."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-040"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "blocker"
+title = "`dropped` takes and puts the drag's stale ITEM by `eq`, though §2/§8 say ITEM is matched by `same-item-p`."
+detail = """
+Evidence: design.md:85 ("ITEM is matched with `same-item-p`, never `eq` … other edits rebuild containers"), :252-259 (take, `remove-item`/`with-entry`), :266-277 (put rows, swap), :486 (only the hint re-resolves); code `src/model/tree.lisp:690` (`remove-item` → `lineage`, eq), :226, :664 (`tree-insert` `(lineage tree item)`), :886 (`tree-swap-items` eq), `item-in-tree` at :382 exists for exactly this.
+Sequence: carry a whole float that is floating container `c9` past threshold; another edit touches `c9`'s subtree (a key twin minimises a window inside it: `with-occurrence-marks` → `tree-set-marks` → `replant-child` rebuilds `c9` under the same id); liveness holds (design.md:323); release over a tile. `taken-out` finds nothing, the put inserts the stale `c9` beside the target — the same windows now occur twice in the tree (REQ-025 c.4). A `:swap` silently returns the tree unchanged.
+Fix: at the top of `dropped`, resolve ITEM by `same-item-p` (`item-in-tree`/`entry-of`) and use that object in take, put and swap. No test in §9 varies ITEM's identity.
+
+(pi first pass, deepseek-flash, RV-250 round 1)
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Observation verified: design section 4 (take, put, swap) names ITEM without saying how it is found, and the helpers it cites compare by eq: remove-item goes through lineage (src/model/tree.lisp:226, 690), tree-insert checks lineage (:664), tree-swap-items compares lineages by eq (:886), holding-entry and with-entry use lineage (:1033, :1134). tree-set-marks rebuilds the path through replant-child and replace-children (:1006, :248, :469), so a marks edit inside a carried floating container gives a new object under the same id, and section 5's premise keeps the carry live. Section 2's rule (ITEM matched by same-item-p) is stated but section 4 does not apply it. Repair: dropped first resolves ITEM in the collections it is given (item-in-tree over the tiled tree and each entry tree, entry-of for a whole float); a missing ITEM fails the drop (APPLIED-P NIL); take, put, the swap and the marks restore use the resolved object. Class sweep: release guard 4 reads every window of ITEM, which must also be the resolved ITEM, else a window added to the carried container since the grab is unguarded; the grabbed outline, write-carried-boxes, the liveness premise and the shade latch already resolve by same-item-p. Separable second arm for the raiser (control): section 9 names no test whose ITEM is rebuilt under the same id; the candidate a test must reject is a dropped that takes by eq and so duplicates the container's windows (REQ-025 criterion 4) or leaves a swap unchanged. Revisions R-1, R-2, R-3.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Observation verified: design section 4 (take, put, swap) names ITEM without saying how it is found, and the helpers it cites compare by eq: remove-item goes through lineage (src/model/tree.lisp:226, 690), tree-insert checks lineage (:664), tree-swap-items compares lineages by eq (:886), holding-entry and with-entry use lineage (:1033, :1134). tree-set-marks rebuilds the path through replant-child and replace-children (:1006, :248, :469), so a marks edit inside a carried floating container gives a new object under the same id, and section 5's premise keeps the carry live. Section 2's rule (ITEM matched by same-item-p) is stated but section 4 does not apply it. Repair: dropped first resolves ITEM in the collections it is given (item-in-tree over the tiled tree and each entry tree, entry-of for a whole float); a missing ITEM fails the drop (APPLIED-P NIL); take, put, the swap and the marks restore use the resolved object. Class sweep: release guard 4 reads every window of ITEM, which must also be the resolved ITEM, else a window added to the carried container since the grab is unguarded; the grabbed outline, write-carried-boxes, the liveness premise and the shade latch already resolve by same-item-p. Separable second arm for the raiser (control): section 9 names no test whose ITEM is rebuilt under the same id; the candidate a test must reject is a dropped that takes by eq and so duplicates the container's windows (REQ-025 criterion 4) or leaves a swap unchanged. Revisions R-1, R-2, R-3.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (rev 65): resolved-item sec-2; resolve node and step 0 in dropped; liveness premise; release guard 4; grabbed outline; test row."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "`:float` has a put row but §4's re-resolve step fails it."
+detail = """
+Evidence: design.md:242-243 routes `:float` through `res{"target found again by same-item-p?"}`; :261 "A target that is missing … fails the drop"; :59 target is NIL for `:float`; :271 the `:float` put appends to FLOATING; :219 (hint refuses when `dropped` fails).
+Sequence: carry a tile, `Super+MouseRight` to a floating destination. `hint-box` calls `dropped`; target NIL is "missing" → APPLIED-P NIL → the frame is refused, so no hint is ever drawn and nothing ever drops. `:box` is exempted by a dashed edge; `:float` is not.
+Fix: state that re-resolution and `with-holding-tree` apply only when the proposal names a target (skip for `:float`).
+
+(pi first pass, deepseek-flash, RV-250 round 1)
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Observation verified: section 4's flowchart sends every operation but swap and box through the re-resolve step, its prose says a missing target fails the drop, and section 3's proposal gives a float target NIL; the put table appends the float to FLOATING with no holding tree. Read literally, every float proposal fails and the floating destination never draws or drops. Repair as proposed, stated as a rule: the re-resolve step and with-holding-tree apply when the proposal names a target; a float proposal goes from the take straight to its put (append to FLOATING). The flowchart gains a float edge beside the swap and box edges. ITEM itself is still resolved (F-1). Revision R-4.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Observation verified: section 4's flowchart sends every operation but swap and box through the re-resolve step, its prose says a missing target fails the drop, and section 3's proposal gives a float target NIL; the put table appends the float to FLOATING with no holding tree. Read literally, every float proposal fails and the floating destination never draws or drops. Repair as proposed, stated as a rule: the re-resolve step and with-holding-tree apply when the proposal names a target; a float proposal goes from the take straight to its put (append to FLOATING). The flowchart gains a float edge beside the swap and box edges. ITEM itself is still resolved (F-1). Revision R-4.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (rev 65): float goes from take to put; target re-resolve applies only when the proposal names a target."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "A bar hold below the threshold is a `tile-drag-p`, so a click on a title snaps strips to rest."
+detail = """
+Evidence: design.md:90 (`tile-drag-p`: `:resize`, or a `:move` with Alt held or FLOATING-P false — no threshold test), :337; §2's state diagram (:110-114) puts `Held` outside `Carry`, and †:332 stores NIL,NIL for it. Code `src/wm/drag.lisp:171-172` sets `wm-tile-drag-since-render-p` from `tile-drag-p` at grab; `src/wm/wm.lisp:885-901` sets it each render from `tile-drag-running-p` (`some tile-drag-p` over running drags, holds included; `src/wm/drag.lisp:50`).
+Sequence: a strip is scrolling; press a tile's title or tab (hold, FLOATING-P false) → the press's render holds every strip at rest and keeps holding it while the button is down.
+Fix: add `(drag-past-threshold-p drag)` to `tile-drag-p`'s `:move` clause. Add the hold case to §9's session list.
+
+(pi first pass, deepseek-flash, RV-250 round 1)
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Observation verified: section 2 defines tile-drag-p for a move as Alt held or FLOATING-P false, with no threshold test; a tile title hold has FLOATING-P false; the grab sets wm-tile-drag-since-render-p from tile-drag-p (src/wm/drag.lisp:171) and each render re-reads tile-drag-running-p over all running drags (src/wm/wm.lisp:901, src/wm/drag.lisp:48). Consequence beyond the reviewer's case: the hold applies click-focus at the press, so a click on a partly visible tile's title would snap its scroll instead of easing it, a change from today, where a tile title press ends its click at once and the scroll eases. Repair as proposed: tile-drag-p for a move also requires past-threshold-p. This is a reading of DEC-389 (a move that can place among tiles now; a hold can place nothing, and section 5 stores NIL, NIL for it), not a change of its ruling. The binding press is past threshold at once, so its grab-time flag is unchanged. A hold that crosses the threshold while a strip slides gets DEC-389's accepted consequence (the strip snaps to rest once). Separable arm for the raiser (control): section 9 needs a case where a title hold below the threshold leaves the flag clear and a strip easing. Revisions R-5, R-6.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Observation verified: section 2 defines tile-drag-p for a move as Alt held or FLOATING-P false, with no threshold test; a tile title hold has FLOATING-P false; the grab sets wm-tile-drag-since-render-p from tile-drag-p (src/wm/drag.lisp:171) and each render re-reads tile-drag-running-p over all running drags (src/wm/wm.lisp:901, src/wm/drag.lisp:48). Consequence beyond the reviewer's case: the hold applies click-focus at the press, so a click on a partly visible tile's title would snap its scroll instead of easing it, a change from today, where a tile title press ends its click at once and the scroll eases. Repair as proposed: tile-drag-p for a move also requires past-threshold-p. This is a reading of DEC-389 (a move that can place among tiles now; a hold can place nothing, and section 5 stores NIL, NIL for it), not a change of its ruling. The binding press is past threshold at once, so its grab-time flag is unchanged. A hold that crosses the threshold while a strip slides gets DEC-389's accepted consequence (the strip snaps to rest once). Separable arm for the raiser (control): section 9 needs a case where a title hold below the threshold leaves the flag clear and a strip easing. Revisions R-5, R-6.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (rev 65): tile-drag-p needs past-threshold for a move; hold rows and session test present."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "major"
+title = "A live carry can hold a proposal no tier draws."
+detail = """
+Evidence: design.md:323 (premise asks the *layer* drawn, `cell-layers`), :490 ("the drawn tier … that holds ITEM"); code `src/wm/wm.lisp:800-816` (`tier-chrome` yields NIL for a tier outside `drawn`), `src/model/display.lisp:109-116` (`drawn-tiers` stops at the first `plan-fullscreen-p`), `src/wm/context.lisp:330-334` (tiers bottom-to-top: presented, pinned, pad), `src/commands/commands.lisp:338`.
+Sequence (inference, from code paths): pins or pad shown; start a carry in the pinned/pad cell; the presented cell then goes fullscreen (`Super+f`). The carry stays live (cell shown, layer drawn, no fullscreen clause in the `:move` premise), `propose-drops` stores a proposal, the offending tier is undrawn so no outline or hint appears — yet all release guards hold and the drop applies.
+Fix: extend the premise (DEC-321's tier-aware rule) with "and the tier holding ITEM is drawn" (no lower tier shows a fullscreen plan), so the drag ends.
+
+(pi first pass, deepseek-flash, RV-250 round 1)
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Observation verified in code: drawn-tiers stops, bottom to top, at the first tier whose plan shows a fullscreen window (src/model/display.lisp:109), tier-chrome draws only tiers in that list (src/wm/wm.lisp:800-816), and display cells stack presented, pinned, pad (src/wm/context.lisp:330). Section 5's premise asks only that the layer holding ITEM is drawn by cell-layers, so a carry in the pinned or pad cell outlives a fullscreen window below it, draws no outline or hint, yet keeps a stored proposal that the release guards let through (display-as-rendered-p compares with the last render, which already showed the fullscreen). The trigger is inference: during a carry, a client's own fullscreen request, or a key command that moves focus and fullscreens, in the presented cell. Repair: the premise reads the drawn tiers, so the tier of the drag's cell that holds ITEM must be among drawn-tiers of the display; when a fullscreen below covers it, the carry ends, nothing dropped. That is DEC-321 applied as written (a drag ends when the tier of its window is not shown), not a new ruling; ending rather than refusing matches DEC-321, whereas a zoom only covers the tiles and may clear (DEC-389). Separable arm for the raiser (probe): adversary is a fullscreen raised below the carry's tier mid-carry; the premise must hold against it, need not hold against a fullscreen in a cell the display does not stack. Revisions R-7, R-8.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Observation verified in code: drawn-tiers stops, bottom to top, at the first tier whose plan shows a fullscreen window (src/model/display.lisp:109), tier-chrome draws only tiers in that list (src/wm/wm.lisp:800-816), and display cells stack presented, pinned, pad (src/wm/context.lisp:330). Section 5's premise asks only that the layer holding ITEM is drawn by cell-layers, so a carry in the pinned or pad cell outlives a fullscreen window below it, draws no outline or hint, yet keeps a stored proposal that the release guards let through (display-as-rendered-p compares with the last render, which already showed the fullscreen). The trigger is inference: during a carry, a client's own fullscreen request, or a key command that moves focus and fullscreens, in the presented cell. Repair: the premise reads the drawn tiers, so the tier of the drag's cell that holds ITEM must be among drawn-tiers of the display; when a fullscreen below covers it, the carry ends, nothing dropped. That is DEC-321 applied as written (a drag ends when the tier of its window is not shown), not a new ruling; ending rather than refusing matches DEC-321, whereas a zoom only covers the tiles and may clear (DEC-389). Separable arm for the raiser (probe): adversary is a fullscreen raised below the carry's tier mid-carry; the premise must hold against it, need not hold against a fullscreen in a cell the display does not stack. Revisions R-7, R-8.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (rev 65): liveness premise requires the tier holding ITEM among drawn-tiers; liveness test present."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "The zoom refusal is display-wide, and has no named test."
+detail = """
+Evidence: design.md:334; `zoomed-float-drawn-p (wm-tiers wm)` (`src/model/display.lisp:120-130`) inspects every tier, while `drag-start-site`'s zoom check is per hit cell (`src/wm/drag.lisp:108`) — a zoomed float in the pinned cell/pad refuses proposals for a carry in the presented cell. Fix: read it against the drag cell's tiers. §9 names no test for DEC-389's zoom rule (placing `:move` refused a proposal, kept running, live-box return).
+
+(pi first pass, deepseek-flash, RV-250 round 1)
+"""
+disposition = "fix-now"
+response = """
+Partly accepted. Accepted: section 9 names no test for DEC-389's zoom rule; add one (a placing move under a zoomed float stores NIL, NIL, keeps running, and a whole float returns to the live box). Rejected: reading the zoom per cell. The display-wide reading is today's (settle-drags reads zoomed-float-drawn-p over wm-tiers, src/wm/drag.lisp:285) and is what DEC-389 and QUE-009 state (while a zoomed float is drawn over the tiles). A per-cell reading would also be wrong in the other direction: a zoomed float in the pad, above the presented cell, covers the presented tiles, so the proposed narrowing to the drag cell's own tiers would let a carry place under it. The one over-refusal left (a pad carry while a float of a lower cell is zoomed) refuses explicitly, with no hint, and is rare; consistency with resize, which this slice leaves unchanged, is worth more. Revision R-9.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Partly accepted. Accepted: section 9 names no test for DEC-389's zoom rule; add one (a placing move under a zoomed float stores NIL, NIL, keeps running, and a whole float returns to the live box). Rejected: reading the zoom per cell. The display-wide reading is today's (settle-drags reads zoomed-float-drawn-p over wm-tiers, src/wm/drag.lisp:285) and is what DEC-389 and QUE-009 state (while a zoomed float is drawn over the tiles). A per-cell reading would also be wrong in the other direction: a zoomed float in the pad, above the presented cell, covers the presented tiles, so the proposed narrowing to the drag cell's own tiers would let a carry place under it. The one over-refusal left (a pad carry while a float of a lower cell is zoomed) refuses explicitly, with no hint, and is rare; consistency with resize, which this slice leaves unchanged, is worth more. Revision R-9.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (rev 65): zoom test added; display-wide check kept by ruling (DEC-389)."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "A placing tile carry under a zoom draws the grabbed outline over the zoomed float."
+detail = """
+Evidence: design.md:482 (refused → grabbed outline only), :490-493 (outlines raised above every tier); `wm.lisp` raise. The outline frames a tile the fullscreen float covers, with no hint. Fix: draw nothing when the stored proposal is NIL under a zoom. (Cosmetic; inference.)
+
+(pi first pass, deepseek-flash, RV-250 round 1)
+"""
+disposition = "tolerated"
+response = """
+Rejected; tolerated. Observation correct: under a zoom a placing carry is refused, and section 8 draws the grabbed outline alone, raised above every tier, so it frames a tile the zoomed float covers. But that is DEC-381's ruling (refused draws the grabbed outline only; the display-wide raise is unchanged), and the outline does work: it is the only sign the carry still runs and can be turned float-ward (DEC-389). Drawing nothing would make a refused carry look ended, a silent stop where the design prefers explicit denial. Changing it would amend DEC-381, so it goes to the operator as a question; recommendation: keep DEC-381. A refining payload for the alternative is prepared, not run, at .doctrine/state/slice/040/review/dec-381-refine.sh.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Rejected; tolerated. Observation correct: under a zoom a placing carry is refused, and section 8 draws the grabbed outline alone, raised above every tier, so it frames a tile the zoomed float covers. But that is DEC-381's ruling (refused draws the grabbed outline only; the display-wide raise is unchanged), and the outline does work: it is the only sign the carry still runs and can be turned float-ward (DEC-389). Drawing nothing would make a refused carry look ended, a silent stop where the design prefers explicit denial. Changing it would amend DEC-381, so it goes to the operator as a question; recommendation: keep DEC-381. A refining payload for the alternative is prepared, not run, at .doctrine/state/slice/040/review/dec-381-refine.sh.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = 'Operator ruling on Q-1 (user, 2026-12-18: "Q1- i guess draw the outline"): keep DEC-381 unchanged; a refused carry under a zoomed float draws the grabbed outline. R-11 not applied.'
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "major"
+title = "Hiding the cell’s floats lets drops pass through a pad above it."
+detail = """
+Design 159–160 always finds blockers from the cell’s `:floating` tier, even when that tier is absent. Start a tile carry with its floats hidden and point at a pad window covering another tile. The proposal can target the covered tile or authorise a free float there. The probe returned zero blockers from the missing floating tier and one from the tiled tier. Use the highest drawn tier **of the drag cell** as the starting point. Section 9’s tier test needs this combination. [Tier lookup](/home/david/dev/orrery/src/model/display.lisp:102) · [Layer visibility](/home/david/dev/orrery/src/wm/context.lisp:225)
+
+(Codex gpt-6.2-sol, RV-250 round 1, against design rev 49; thread 01a28848-4308-7d11-a9b1-bfc1a6b18e95)
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Not covered by round 1's revisions: the design still reads ABOVE as tiers-above tiers cell :floating. Verified: cell-tiers builds one tier per layer of cell-layers (src/wm/context.lisp:263), and context-shown-layers drops :floating while the floats are hidden (:224), so the cell has no floating tier; tiers-above then answers NIL (src/model/display.lisp:102, its docstring says so). With the cell's floats hidden, a pad or pinned tier above blocks nothing, and a tile beneath a pad window, or a free float there, is proposed. Repair: ABOVE is the tiers above the drag cell's topmost drawn tier, that is tiers-above tiers cell with the last layer of cell-layers for the cell; that is the floating tier when floats are shown (today's reading, RFC-007 Q5 kept) and the tiled tier when they are hidden. Test arm: the tier-above refusal with the cell's floats hidden and a pad window over a tile (and the same point refusing a float proposal). Revisions R-13, R-14.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Not covered by round 1's revisions: the design still reads ABOVE as tiers-above tiers cell :floating. Verified: cell-tiers builds one tier per layer of cell-layers (src/wm/context.lisp:263), and context-shown-layers drops :floating while the floats are hidden (:224), so the cell has no floating tier; tiers-above then answers NIL (src/model/display.lisp:102, its docstring says so). With the cell's floats hidden, a pad or pinned tier above blocks nothing, and a tile beneath a pad window, or a free float there, is proposed. Repair: ABOVE is the tiers above the drag cell's topmost drawn tier, that is tiers-above tiers cell with the last layer of cell-layers for the cell; that is the floating tier when floats are shown (today's reading, RFC-007 Q5 kept) and the tiled tier when they are hidden. Test arm: the tier-above refusal with the cell's floats hidden and a pad window over a tile (and the same point refusing a float proposal). Revisions R-13, R-14.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Codex round 2 (rev 65): with floats hidden the tiled tier anchors the blocker search; pad-over-tile case named in verification."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "major"
+title = "The hint can show a small landing box for a window that lands maximised."
+detail = """
+Design 219–224 skips the zoom pass that `replan` applies, and 334–339 only refuses a zoomed **float** already on screen. Start carrying tile A, maximise A with `Super+m`, then Alt-swap it with a plain float. A keeps its marks. The probe’s preview put A in a 300×180 box and the shown plan expanded it to 1000×600. Use the same `show-zoom` step and ownership inputs for the preview as for `replan`. Section 9 compares the hint to the preview, which would pass this error. [Replan](/home/david/dev/orrery/src/wm/cell.lisp:306) · [Maximise command](/home/david/dev/orrery/src/commands/commands.lisp:343)
+
+(Codex gpt-6.2-sol, RV-250 round 1, against design rev 49; thread 01a28848-4308-7d11-a9b1-bfc1a6b18e95)
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Not covered by round 1. Verified: replan stores show-zoom of evaluate-cell's plan, with zoom inputs and the owned windows (src/wm/cell.lisp:306); the design's evaluate-shown is evaluate-cell's pure part only, so the preview never applies a zoom. Marks travel with the item (section 4), so a maximised or fullscreen ITEM previews at its rule rect while the stored plan zooms it, and the hint and the drop part. Repair: the preview is the plan replan would store: factor replan's pure composition (show-zoom of evaluate-shown, given the same zoom inputs and owned windows) and have both replan and hint-box call it; propose-drops gathers the zoom inputs and owned windows as ARRANGE does. Folded with an open disposer note from round 1 (a tile of the drag's own cell made fullscreen or maximised mid-carry): with the zoom in the preview, a landing that the zoom hides gets a hidden placement, and section 3's visible-landing rule refuses it, so no second mechanism is needed there. The zoomed-float refusal (DEC-389) is unchanged. Test arm: the hint of a maximised ITEM equals its zoomed rect, not its rule rect; a drop beside a window hidden by a fullscreen tile of the same cell is refused. Revisions R-15, R-16.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Not covered by round 1. Verified: replan stores show-zoom of evaluate-cell's plan, with zoom inputs and the owned windows (src/wm/cell.lisp:306); the design's evaluate-shown is evaluate-cell's pure part only, so the preview never applies a zoom. Marks travel with the item (section 4), so a maximised or fullscreen ITEM previews at its rule rect while the stored plan zooms it, and the hint and the drop part. Repair: the preview is the plan replan would store: factor replan's pure composition (show-zoom of evaluate-shown, given the same zoom inputs and owned windows) and have both replan and hint-box call it; propose-drops gathers the zoom inputs and owned windows as ARRANGE does. Folded with an open disposer note from round 1 (a tile of the drag's own cell made fullscreen or maximised mid-carry): with the zoom in the preview, a landing that the zoom hides gets a hidden placement, and section 3's visible-landing rule refuses it, so no second mechanism is needed there. The zoomed-float refusal (DEC-389) is unchanged. Test arm: the hint of a maximised ITEM equals its zoomed rect, not its rule rect; a drop beside a window hidden by a fullscreen tile of the same cell is refused. Revisions R-15, R-16.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Codex round 2 (rev 65): preview and replan share shown-plan including zoom and ownership inputs; maximised landing test named."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "major"
+title = "A carried folded container cannot land beside a tile."
+detail = """
+Design 83 and 486 recognise its strip, and 263 preserves its minimised mark, but 222 requires a visible container entry at the destination. Drag a folded tiled split beside another tile. Its destination still shows a strip, yet the hypothetical drop is refused. The probe found an invisible container entry and a visible 20×600 strip for the same item. Reuse the shown-strip lookup for landing geometry before refusing. Section 9 tests the shade latch and hidden tabs, and needs a folded-container landing. [Folded layout](/home/david/dev/orrery/src/model/plan.lisp:620) · [Shown item rect](/home/david/dev/orrery/src/model/chrome.lisp:531)
+
+(Codex gpt-6.2-sol, RV-250 round 1, against design rev 49; thread 01a28848-4308-7d11-a9b1-bfc1a6b18e95)
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Not covered by round 1. Verified: section 3 requires a container's landing entry to be visible; a folded container's entry is not visible (content-visible-p, src/model/plan.lisp:620) and shows only as its strip; shown-item-rect already answers a container's visible entry, a window's frame, or the strip it is folded to (src/model/chrome.lisp:531), and section 8's grabbed outline already uses it. So every drop of a folded container is refused although its destination would show a strip. Repair: the landing rect is shown-item-rect of the resolved ITEM in the dropped, evaluated plan with its placed bars; one rule for the grabbed outline and the hint. The hidden-tab join fallback and the refusal when nothing shows stay. Test arm: a folded tiled container dropped beside a tile gives a hint at its strip, and drops. Revisions R-17, R-18.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Not covered by round 1. Verified: section 3 requires a container's landing entry to be visible; a folded container's entry is not visible (content-visible-p, src/model/plan.lisp:620) and shows only as its strip; shown-item-rect already answers a container's visible entry, a window's frame, or the strip it is folded to (src/model/chrome.lisp:531), and section 8's grabbed outline already uses it. So every drop of a folded container is refused although its destination would show a strip. Repair: the landing rect is shown-item-rect of the resolved ITEM in the dropped, evaluated plan with its placed bars; one rule for the grabbed outline and the hint. The hidden-tab join fallback and the refusal when nothing shows stay. Test arm: a folded tiled container dropped beside a tile gives a hint at its strip, and drops. Revisions R-17, R-18.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Codex round 2 (rev 65): shown-item-rect includes the folded container strip; folded beside-drop test named."
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "major"
+title = "The band compares fractions with pixels."
+detail = """
+Design 203 names `placement-tile-box` for the tile edge and `container-entry-content` for the parent edge, then measures a 24 px band. At the right edge of a nested 980 px column, the probe returned `49/50` for the tile’s right edge and `980` for the parent’s. The band falls through to a leaf split despite a shared edge. Compare both in plan pixels using the existing tile geometry. Make §9’s band test use a concrete non-origin shared edge. [Tile box](/home/david/dev/orrery/src/model/plan.lisp:1280) · [Parent content](/home/david/dev/orrery/src/model/plan.lisp:160)
+
+(Codex gpt-6.2-sol, RV-250 round 1, against design rev 49; thread 01a28848-4308-7d11-a9b1-bfc1a6b18e95)
+"""
+disposition = "fix-now"
+route = "demonstrate"
+response = """
+Contest accepted on evidence; fix-now, route demonstrate kept. Verified: a titled tile's placement rect is the client below the title, and leaf-outset grows only the inner border and the leaf inset, so its top edge stays a title height below the tile; window-tile-rect (src/model/chrome.lisp:592) grows the bar's bounds back when a bar frames the window (frame-bar), and the client box otherwise, which is the tile on every edge. It needs the plan's placed bars, which drop-site already reads. Prose repair: the window's tile is window-tile-rect of the window, its placement and the layer plan's placed bars; it shares an edge with its parent when that edge lies on the rounded content boundary. Criterion for the instrument (unchanged in kind, widened): a band proposal at a concrete non-origin right edge, and at the top edge of a titled tile (title height non-zero), with non-zero gaps and borders; a beside proposal just outside each band. Revision R-26.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "demonstrate"
+response = """
+Accepted on evidence; fix-now, route demonstrate. Not covered by round 1. Verified: placement-tile-box answers a box of fractions of the padded area in the floating style (src/model/plan.lisp:1280, through box-of-placement), while container-entry-content is a pixel rect (:160). Section 3 compares the two, so the band never matches away from the origin. Prose repair: the tile is leaf-outset of the window's placement rect under its item style, in plan pixels, the same tile box-of-placement converts; it shares an edge with its parent when that edge lies on the rounded content boundary (round-rect, as chrome reads it). What the instrument must settle, which prose cannot: that this pixel tile lies on the parent's content edge under gaps, inner borders, container borders and titles. The criterion must assert a band proposal at a concrete, non-origin shared edge (a nested column at the right of a 980 px parent, the reviewer's case) with non-zero gaps and borders, and a beside proposal just outside the band. Host phase constraint: the phase that lands drop-proposal's band branch, with fixtures in t/fixtures. Revision R-19.
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+Codex round 2 (rev 65), partly repaired: units now agree, but with a 20 px title the probe found the parent's top edge at 302 and leaf-outset at 322; the existing window-tile-rect (src/model/chrome.lisp:592) recovered 302. Use that helper for the tile edge and add a titled top-edge case beside the right-edge band test (design 213, 567).
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "demonstrate"
+response = """
+Contest accepted on evidence; fix-now, route demonstrate kept. Verified: a titled tile's placement rect is the client below the title, and leaf-outset grows only the inner border and the leaf inset, so its top edge stays a title height below the tile; window-tile-rect (src/model/chrome.lisp:592) grows the bar's bounds back when a bar frames the window (frame-bar), and the client box otherwise, which is the tile on every edge. It needs the plan's placed bars, which drop-site already reads. Prose repair: the window's tile is window-tile-rect of the window, its placement and the layer plan's placed bars; it shares an edge with its parent when that edge lies on the rounded content boundary. Criterion for the instrument (unchanged in kind, widened): a band proposal at a concrete non-origin right edge, and at the top edge of a titled tile (title height non-zero), with non-zero gaps and borders; a beside proposal just outside each band. Revision R-26.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass 2 (rev 70): repaired as revisions-3 states; see .doctrine/state/slice/040/review/findings-pi-3.md"
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Arbiter: verified prematurely. Route is demonstrate (instrument): the prose repair (window-tile-rect) holds at rev 72/75, but verify on an instrument route asserts the obligation was transcribed onto a phase criterion, which happens after slice phases. Responder to re-dispose unchanged so the pass concludes with F-10 answered."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "demonstrate"
+response = """
+Contest accepted on evidence; fix-now, route demonstrate kept. Verified: a titled tile's placement rect is the client below the title, and leaf-outset grows only the inner border and the leaf inset, so its top edge stays a title height below the tile; window-tile-rect (src/model/chrome.lisp:592) grows the bar's bounds back when a bar frames the window (frame-bar), and the client box otherwise, which is the tile on every edge. It needs the plan's placed bars, which drop-site already reads. Prose repair: the window's tile is window-tile-rect of the window, its placement and the layer plan's placed bars; it shares an edge with its parent when that edge lies on the rounded content boundary. Criterion for the instrument (unchanged in kind, widened): a band proposal at a concrete non-origin right edge, and at the top edge of a titled tile (title height non-zero), with non-zero gaps and borders; a beside proposal just outside each band. Revision R-26.
+"""
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "major"
+title = "A quick float-bar drag can discard its entire movement."
+detail = """
+Design 332 and 345–349 discard a release while the last frame still records a hold. Press a plain float’s title, flick past the threshold, and release before the next manage starts. River can combine lazy motion with release and sends delta first. The delta disqualifies the click, then the stored NIL discards the move. Today that delta writes the box. Extend DEC-387’s live-box exception to the first threshold crossing in the release batch, while retaining the live-box and liveness checks. Section 9 needs this alongside its already-live final-motion test. [Current box write](/home/david/dev/orrery/src/wm/drag.lisp:198) · [River motion](/home/david/.local/src/river/river/Cursor.zig:414) · [River release order](/home/david/.local/src/river/river/Seat.zig:927)
+
+(Codex gpt-6.2-sol, RV-250 round 1, against design rev 49; thread 01a28848-4308-7d11-a9b1-bfc1a6b18e95)
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Not covered by round 1. Verified: a bar hold stores NIL, NIL (section 5's frame table) and the release branch ends the drag on a NIL proposal; today drag-step-live writes the float's box on the delta (src/wm/drag.lisp:198), and DEC-387's own context records that op_delta and op_release share one manage start. So a plain float's title flicked past the threshold and released in one batch now moves nothing. Repair, smaller than the proposed new exception: a hold whose drag would be in the live-box state (whole float, FLOATING-P, Alt up) stores the box proposal, not NIL. Below the threshold the release is still a click (click-of-drag-p is checked first) and chrome draws nothing for a hold or for box, so nothing visible changes; past it, the release takes the existing box branch (still live box, live, write the box from the total motion). This is DEC-387's amendment as written, no new exception. A placing hold that crosses in the release batch still drops nothing, as the last frame showed no hint. Test arm: a float title press, a delta past the threshold and the release in one batch lands the float at the pointer. Revisions R-20, R-21.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Not covered by round 1. Verified: a bar hold stores NIL, NIL (section 5's frame table) and the release branch ends the drag on a NIL proposal; today drag-step-live writes the float's box on the delta (src/wm/drag.lisp:198), and DEC-387's own context records that op_delta and op_release share one manage start. So a plain float's title flicked past the threshold and released in one batch now moves nothing. Repair, smaller than the proposed new exception: a hold whose drag would be in the live-box state (whole float, FLOATING-P, Alt up) stores the box proposal, not NIL. Below the threshold the release is still a click (click-of-drag-p is checked first) and chrome draws nothing for a hold or for box, so nothing visible changes; past it, the release takes the existing box branch (still live box, live, write the box from the total motion). This is DEC-387's amendment as written, no new exception. A placing hold that crosses in the release batch still drops nothing, as the last frame showed no hint. Test arm: a float title press, a delta past the threshold and the release in one batch lands the float at the pointer. Revisions R-20, R-21.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Codex round 2 (rev 65): live-box hold stores :box; first threshold-crossing delta lands the float in the release batch; below-threshold release still clicks."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "major"
+title = "A touch interaction can borrow an unrelated left-button press."
+detail = """
+Design 394–397 matches only surface and consumption state. Hold Right on a bar, then press Left there. River’s `.down` branch forwards Left without scheduling an interaction. Touch the same bar while both buttons are held. Touch supplies the missing interaction and can start a pointer op. Arm the hold only on the initial eligible pointer press, track already-held buttons, and retire the record on pointer leave or capability loss. Section 9’s touch test starts without a record and misses this sequence. [River button dispatch](/home/david/.local/src/river/river/Cursor.zig:508) · [Touch interaction](/home/david/.local/src/river/river/Seat.zig:729)
+
+(Codex gpt-6.2-sol, RV-250 round 1, against design rev 49; thread 01a28848-4308-7d11-a9b1-bfc1a6b18e95)
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Verified in river: in down mode a further button press is forwarded with pointerNotifyButton and no interact (river/Cursor.zig, the down branch of processButton), and a touch down calls interact (river/Seat.zig:732). So with Right held on a bar, a Left press reaches the chrome pointer and is recorded with no interaction of its own, and a later touch on that bar matches it. Severity is overstated (it needs two buttons and a touch at once), but the record is meant to stand for the interaction it caused, and it does not. Repair, the smallest that mirrors river: a left press is recorded only when the chrome pointer holds no other button, which is when river schedules an interaction for it (passthrough mode). The chrome pointer counts held buttons from its button events. The record is also retired on wl_pointer.leave and when the pointer is released with the seat's capabilities. Test arm: Right held, Left pressed, then a touch interaction: no hold, no op_start_pointer. Revisions R-22, R-23.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Verified in river: in down mode a further button press is forwarded with pointerNotifyButton and no interact (river/Cursor.zig, the down branch of processButton), and a touch down calls interact (river/Seat.zig:732). So with Right held on a bar, a Left press reaches the chrome pointer and is recorded with no interaction of its own, and a later touch on that bar matches it. Severity is overstated (it needs two buttons and a touch at once), but the record is meant to stand for the interaction it caused, and it does not. Repair, the smallest that mirrors river: a left press is recorded only when the chrome pointer holds no other button, which is when river schedules an interaction for it (passthrough mode). The chrome pointer counts held buttons from its button events. The record is also retired on wl_pointer.leave and when the pointer is released with the seat's capabilities. Test arm: Right held, Left pressed, then a touch interaction: no hold, no op_start_pointer. Revisions R-22, R-23.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Codex round 2 (rev 65): with Right held, Left cannot arm the record touch borrowed (original sequence). New focus-loss regression raised separately."
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "minor"
+title = "Alt over a container tab can swap its caption leaf."
+detail = """
+Design 169–183 distinguishes the tab item from its caption window, then stores the window as the swap target. Alt-drop onto the tab for `share-v(B,C)` captioned by C and only C exchanges places. Store the tab item as TARGET and keep its caption as the WINDOW dependency. The inactive-tab test in §9 needs a container tab to expose this. [Tab spans and subjects](/home/david/dev/orrery/src/model/chrome.lisp:1104)
+
+(Codex gpt-6.2-sol, RV-250 round 1, against design rev 49; thread 01a28848-4308-7d11-a9b1-bfc1a6b18e95)
+"""
+disposition = "fix-now"
+response = """
+Accepted on evidence; fix-now. Not covered by round 1. Section 3's flowchart stores the swap target as the window under the pointer, while drop-site already names ITEM-under (the tab's item) apart from WINDOW (its caption window). A tab that stands for share-v(B,C), captioned by C, would swap C alone, though the tab the user aims at shows the group; the join branch already targets the item. Repair as proposed: a swap's TARGET is ITEM-under, WINDOW stays the caption window as the release dependency (guard 4 already covers a container target by its windows). The self and carried-float checks apply to ITEM-under. Section 4's swap table speaks of items, not windows, where a container can be the target (tree-swap-items and exchanged take items). Test arm: Alt over a container tab swaps the whole container. Revisions R-24, R-25.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted on evidence; fix-now. Not covered by round 1. Section 3's flowchart stores the swap target as the window under the pointer, while drop-site already names ITEM-under (the tab's item) apart from WINDOW (its caption window). A tab that stands for share-v(B,C), captioned by C, would swap C alone, though the tab the user aims at shows the group; the join branch already targets the item. Repair as proposed: a swap's TARGET is ITEM-under, WINDOW stays the caption window as the release dependency (guard 4 already covers a container target by its windows). The self and carried-float checks apply to ITEM-under. Section 4's swap table speaks of items, not windows, where a container can be the target (tree-swap-items and exchanged take items). Test arm: Alt over a container tab swaps the whole container. Revisions R-24, R-25.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Codex round 2 (rev 65): swap names the container tab item and keeps its caption as window dependency (disjoint case)."
+
+[[finding]]
+id = "F-14"
+status = "verified"
+severity = "major"
+title = "A :swap target is never found again by resolved-item; a rebuilt target container passes stale to the eq swap"
+detail = """
+:277 says the target re-resolve and `with-holding-tree` "apply when the proposal names a target", and a `:swap` proposal names one (:193 "target the item under the pointer"; :308/:312 swap rows now say *item*, which may be a container). But the flowchart routes `:swap` from the resolve-ITEM node straight to `exchanged` (:261), bypassing `res` (:255), and step 0 (:267) only promises the *resolved ITEM* for `:swap`. Since `tree-swap-items`/`exchanged` compare with `eq` (:267), a swap target container rebuilt under its id between the last frame and the release passes stale to the swap and is silently ignored, though the hint showed the swap. Smallest fix: route `:swap` through the same `resolved-item` lookup (both A and B), or say so in step 0, and add a swap-target-rebuilt case to the `dropped` tests (:568).
+
+(pi verify pass, RV-250 round 2, against design rev 65)
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Folded with F-16 into one repair of the swap path. Verified on the current design: step 0 resolves ITEM only, the swap edge of the flowchart leaves from step 0 and bypasses the target re-resolve, and tree-swap-items and exchanged compare with eq, so a target container rebuilt under its id since the last frame is not found, the swap helper returns the tree unchanged, and dropped reports success. Repair: for a swap, step 0 resolves both operands, ITEM and the target, with resolved-item; either missing fails the drop; and exchanged answers APPLIED-P, NIL when it declines (an operand absent, or one holds the other), which dropped passes on. Test arm: a swap whose target container was rebuilt under its id swaps it. Revisions R-27, R-28.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Folded with F-16 into one repair of the swap path. Verified on the current design: step 0 resolves ITEM only, the swap edge of the flowchart leaves from step 0 and bypasses the target re-resolve, and tree-swap-items and exchanged compare with eq, so a target container rebuilt under its id since the last frame is not found, the swap helper returns the tree unchanged, and dropped reports success. Repair: for a swap, step 0 resolves both operands, ITEM and the target, with resolved-item; either missing fails the drop; and exchanged answers APPLIED-P, NIL when it declines (an operand absent, or one holds the other), which dropped passes on. Test arm: a swap whose target container was rebuilt under its id swaps it. Revisions R-27, R-28.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass 2 (rev 70): repaired as revisions-3 states; see .doctrine/state/slice/040/review/findings-pi-3.md"
+
+[[finding]]
+id = "F-15"
+status = "verified"
+severity = "major"
+title = "A pointer op can leave `chrome-buttons` stuck across later bar presses."
+detail = """
+This confirms author note (b). River clears pointer focus when starting the op. Wayland `leave` announces focus loss and promises no balancing button event. River handles the physical release in `.op` by scheduling `op_release`, without forwarding button-up to chrome. Design 414–418 clears only the press record on leave. A count goes stale after an ordinary bar drag. A set can also retain Right if Right goes down on chrome and a bound button then takes River into `.ignore`, which suppresses the Right release. Clear both slots on `leave` and capability loss. In the River test, require a **second** bar gesture to start and release successfully. Source trace. [River focus loss](/home/david/.local/src/river/river/Cursor.zig:336) · [River button dispatch](/home/david/.local/src/river/river/Cursor.zig:490) · [Wayland `leave`](/nix/store/n9nxzdbz1l98yik9x8y4d9878mzylrys-wayland-scanner-1.26.0/share/wayland/wayland.xml:2212)
+
+(Codex gpt-6.2-sol, RV-250 round 2, against design rev 65)
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Verified in river: opStartPointer enters op mode and calls clearFocus, which sends the client pointer leave (river/Cursor.zig:341-348, :336), and in op mode a button release schedules op_release and is not forwarded to the client. Wayland's leave carries no balancing button events. So after any bar drag, chrome-buttons keeps the left button; the design clears it only when the pointer proxy is released. Repair as proposed: wl_pointer.leave clears chrome-buttons as well as chrome-press, and so does the pointer's release on capability loss (already stated). Button state on the chrome pointer is then only what was seen since the last enter. Test arm: in the river test, a second bar gesture after a first bar drag starts a hold and releases cleanly. Revision R-29.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Verified in river: opStartPointer enters op mode and calls clearFocus, which sends the client pointer leave (river/Cursor.zig:341-348, :336), and in op mode a button release schedules op_release and is not forwarded to the client. Wayland's leave carries no balancing button events. So after any bar drag, chrome-buttons keeps the left button; the design clears it only when the pointer proxy is released. Repair as proposed: wl_pointer.leave clears chrome-buttons as well as chrome-press, and so does the pointer's release on capability loss (already stated). Button state on the chrome pointer is then only what was seen since the last enter. Test arm: in the river test, a second bar gesture after a first bar drag starts a hold and releases cleanly. Revision R-29.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass 2 (rev 70): repaired as revisions-3 states; see .doctrine/state/slice/040/review/findings-pi-3.md"
+
+[[finding]]
+id = "F-16"
+status = "verified"
+severity = "major"
+title = "Alt over an ancestor tab can advertise a swap that changes nothing."
+detail = """
+Carry visible A inside container C, then aim at C’s outer tab. Design 192–193 rejects targets inside A but accepts C. The probe confirmed A has a visible rect and `tree-swap-items` returns the original tree for this exchange. Design 261 still routes the result to success, so the unchanged rect can become a hint. Resolve both operands before exchange and return `APPLIED-P NIL` when the helper declines it. Keep the disjoint container-tab case as a positive control. [Swap helper](/home/david/dev/orrery/src/model/tree.lisp:886)
+
+(Codex gpt-6.2-sol, RV-250 round 2, against design rev 65)
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Same repair as F-14. Verified: the swap condition refuses a target that is ITEM or inside it, but accepts an ancestor that holds ITEM; tree-swap-items returns the tree itself when one item holds the other (src/model/tree.lisp:886), and the design routes that result to success, so a hint can advertise a swap that does nothing. Repair: the proposal's swap condition also refuses a target that holds ITEM (explicit, no hint: a swap with your own container has no meaning, unlike a band), and exchanged answers APPLIED-P NIL when it declines, as F-14's repair states, as the backstop. Test arms: Alt over the tab of a container holding ITEM is refused; the disjoint container tab still swaps (positive control). Revisions R-27, R-28.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Same repair as F-14. Verified: the swap condition refuses a target that is ITEM or inside it, but accepts an ancestor that holds ITEM; tree-swap-items returns the tree itself when one item holds the other (src/model/tree.lisp:886), and the design routes that result to success, so a hint can advertise a swap that does nothing. Repair: the proposal's swap condition also refuses a target that holds ITEM (explicit, no hint: a swap with your own container has no meaning, unlike a band), and exchanged answers APPLIED-P NIL when it declines, as F-14's repair states, as the backstop. Test arms: Alt over the tab of a container holding ITEM is refused; the disjoint container tab still swaps (positive control). Revisions R-27, R-28.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass 2 (rev 70): repaired as revisions-3 states; see .doctrine/state/slice/040/review/findings-pi-3.md"
+
+[[finding]]
+id = "F-17"
+status = "verified"
+severity = "major"
+title = "A folded container’s strip in an upper tier can let a drop through."
+detail = """
+Design 170 and 188 use upper-tier hit rects as blockers. With a folded pad container over a tile, the probe found a visible 400×20 strip, no hit in the upper floating plan, and a tile hit in the combined plan. `plan-hit-rects` derives from window frames, which omit container-owned folded strips. Include the upper tier’s placed interactive bars in the blocker check. [Hit rectangles](/home/david/dev/orrery/src/model/plan.lisp:1336) · [Window frames](/home/david/dev/orrery/src/model/chrome.lisp:570)
+
+(Codex gpt-6.2-sol, RV-250 round 2, against design rev 65)
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Verified: plan-hit-rects is built from plan-item-frames (src/model/plan.lisp:1336), whose items are windows; a folded container's strip belongs to the container, so no window frame covers it (src/model/chrome.lisp:570 docstring: the target of a folded container is never an item). A folded strip in a tier above therefore blocks nothing. Class sweep, same cause, same cell: drop-site picks the topmost float as hit-tile does, so a folded floating container's strip over a tile is not chosen either, and the tile beneath gets the drop where DEC-384 refuses a folded strip. Repair: one pure reader of what a layer shows at a point, its hit rects or its placed bars, used both for the blockers above and for drop-site's choice of layer. Test arms: a folded pad container's strip over a tile refuses; a folded floating container's strip of the cell over a tile refuses (DEC-384). Revisions R-30, R-31.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence; fix-now, settled in prose (route review). Verified: plan-hit-rects is built from plan-item-frames (src/model/plan.lisp:1336), whose items are windows; a folded container's strip belongs to the container, so no window frame covers it (src/model/chrome.lisp:570 docstring: the target of a folded container is never an item). A folded strip in a tier above therefore blocks nothing. Class sweep, same cause, same cell: drop-site picks the topmost float as hit-tile does, so a folded floating container's strip over a tile is not chosen either, and the tile beneath gets the drop where DEC-384 refuses a folded strip. Repair: one pure reader of what a layer shows at a point, its hit rects or its placed bars, used both for the blockers above and for drop-site's choice of layer. Test arms: a folded pad container's strip over a tile refuses; a folded floating container's strip of the cell over a tile refuses (DEC-384). Revisions R-30, R-31.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass 2 (rev 70): repaired as revisions-3 states; see .doctrine/state/slice/040/review/findings-pi-3.md"
+
+[[finding]]
+id = "F-18"
+status = "verified"
+severity = "minor"
+title = "Alt bypasses the folded and minimised target refusal."
+detail = """
+Design 191–201 takes the swap branch before checking the bar kind. A minimised plain float’s bar can therefore supply a swap target even though DEC-384 refuses it. Apply the same bar rejection to swap and join, and test with Alt held. [DEC-384](/home/david/dev/orrery/.doctrine/knowledge/decision/384/record-384.toml:15)
+
+(Codex gpt-6.2-sol, RV-250 round 2, against design rev 65)
+"""
+disposition = "fix-now"
+response = """
+Accepted on evidence; fix-now. Verified: DEC-384 refuses a minimised window's bar or a folded strip as a target, with no exception for a swap, and section 3's flowchart takes the Alt branch before the bar-kind test. Repair: the folded-strip and minimised-bar refusal moves ahead of the Alt branch, so it applies to swap and join alike. Test arm: Alt held over a minimised plain float's bar and over a folded strip refuses. Revision R-32.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted on evidence; fix-now. Verified: DEC-384 refuses a minimised window's bar or a folded strip as a target, with no exception for a swap, and section 3's flowchart takes the Alt branch before the bar-kind test. Repair: the folded-strip and minimised-bar refusal moves ahead of the Alt branch, so it applies to swap and join alike. Test arm: Alt held over a minimised plain float's bar and over a folded strip refuses. Revision R-32.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass 2 (rev 70): repaired as revisions-3 states; see .doctrine/state/slice/040/review/findings-pi-3.md"
+
+[[finding]]
+id = "F-19"
+status = "verified"
+severity = "nit"
+title = "Code-impact table omits chrome-buttons from the leave handler"
+detail = """
+The F-15 repair's code-impact table still lists only chrome-press for the wl_pointer.leave handler; it should name chrome-buttons too (design 421, 564).
+
+(Codex gpt-6.2-sol, RV-250 final verify, design rev 72)
+"""
+disposition = "fix-now"
+response = """
+Accepted; fix-now. Verified: the chrome pointer section clears chrome-buttons on wl_pointer.leave, but the code-impact row for src/river/river.lisp says the leave handler retires chrome-press only. Repair: the row reads that the leave handler clears chrome-buttons and retires chrome-press. Revision R-33.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted; fix-now. Verified: the chrome pointer section clears chrome-buttons on wl_pointer.leave, but the code-impact row for src/river/river.lisp says the leave handler retires chrome-press only. Repair: the row reads that the leave handler clears chrome-buttons and retires chrome-press. Revision R-33.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Arbiter check (rev 75): design.md:566 leave handler clears chrome-buttons and retires chrome-press."
+
+[[finding]]
+id = "F-20"
+status = "verified"
+severity = "minor"
+title = "Bar refusal ahead of the Alt branch also refuses a targetless :float over a folded bar"
+detail = """
+F-18's bar refusal now runs before the targetless :float as well. A tile flipped to float over a folded bar in its own cell loses its hint. Apply the bar refusal to targeted operations only, and keep higher-tier blockers in force for every operation. Design 153-158, 190-200; DEC-384 (record-384.toml:15).
+
+(Codex gpt-6.2-sol, RV-250 final verify, design rev 72; inference from the flowchart)
+"""
+disposition = "fix-now"
+response = """
+Accepted on evidence; fix-now. Verified: DEC-384 refuses a minimised window's bar or a folded strip as a target; a float proposal names no target (section 3) and lands in a box at the pointer. The current flowchart puts the fold test between drop-site and the Alt branch, so it also refuses a float proposal over such a bar in the drag's own cell; before F-18's repair the float branch came before any bar test, so this is an overreach of that repair, not of DEC-384. Repair as proposed: the fold test guards the targeted operations only, on the Alt branch before the swap test and on the placing branch after FLOATING-P is false, before the item test; the float proposal is decided by FLOATING-P alone. Blockers of tiers above (layer-shows-p) stay first and apply to every operation. Test arm: FLOATING-P true over a folded strip of the cell gives a float proposal; Alt over the same strip refuses. Revision R-34.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted on evidence; fix-now. Verified: DEC-384 refuses a minimised window's bar or a folded strip as a target; a float proposal names no target (section 3) and lands in a box at the pointer. The current flowchart puts the fold test between drop-site and the Alt branch, so it also refuses a float proposal over such a bar in the drag's own cell; before F-18's repair the float branch came before any bar test, so this is an overreach of that repair, not of DEC-384. Repair as proposed: the fold test guards the targeted operations only, on the Alt branch before the swap test and on the placing branch after FLOATING-P is false, before the item test; the float proposal is decided by FLOATING-P alone. Blockers of tiers above (layer-shows-p) stay first and apply to every operation. Test arm: FLOATING-P true over a folded strip of the cell gives a float proposal; Alt over the same strip refuses. Revision R-34.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Arbiter check (rev 75): flowchart sec 'The drop proposal' branches :float before any bar test; fold1/fold2 guard only the Alt and placing branches; tiers-above check first for all."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

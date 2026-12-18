@@ -133,3 +133,12 @@ fresh-as-of: 2026-12-18 · design run dr-01a287cb at drafting (rev 46), design.m
 - RSK-012: refuted, close at reconcile
 - Records to revise on landing: design.md sec-9 table
 - REQ-069 cursor criterion pending (DEC-368, IMP-066)
+
+## Review (RV-250) (2026-12-18, design rev 49 → 75)
+
+A pi first pass, then a Codex (gpt-6.2-sol) critical pass, three revision rounds,
+and pi and Codex verify passes. The findings narrowed from missing mechanism to the
+follow-through of repairs. The operator kept DEC-381 and DEC-389. No further design
+pass is needed: the next adversarial attention belongs on the plan. The latent
+`hit-tile` gap (a folded strip, which belongs to its container, is not hit) is a
+backlog candidate outside this slice.
