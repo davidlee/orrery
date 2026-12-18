@@ -495,7 +495,7 @@ note = "Sec-6 design.md:449 keeps :cell-window on the stored-marks oracle and :4
 
 [[finding]]
 id = "F-16"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-6 :switcher oracle rejects the stale-window fallback sec-6 keeps"
 detail = "(pi raiser pass.) sec-6 keeps the stale-window fallback; switch-occurrences offers a stale window in its remembered shown cell when showing-cell is NIL (src/wm/seat.lisp:75-104), which the rule 'each choice must be in the cell that shows its window' rejects. Repair: exempt windows no cell holds, per the fallback."
@@ -523,6 +523,11 @@ role = "responder"
 disposition = "fix-now"
 response = "Contest accepted (src/wm/seat.lisp:59-66 vs :87-96). sec-6 limits the stale-window exception to :switcher; :candidate never answers a stale window, since pending-candidate resolves only through showing-cell."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "each-reader-is-held-to-its-own-rule (t/properties.lisp:4281) holds :switcher and :candidate to their own rules; green at the SL-041 audit gate (RV-262)."
+
 [[finding]]
 id = "F-17"
 status = "verified"
@@ -549,7 +554,7 @@ note = "Sec-5 design.md:426 says the selection outline uses shown-focus. This ma
 
 [[finding]]
 id = "F-18"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Removing a cover can revive a step that the design says stays unresolved"
 detail = """
@@ -568,9 +573,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Stated in sec-4: unresolved is not latched; the subject is resolved on every read, so a window its cell owns again (pins hidden) resolves, is previewed and commits on release; closed windows and dissolved containers never resolve again. sec-8 extends the test: cover, uncover, release commits B in the base. DEC-363 reconcile row reworded."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "a-covered-step-resolves-again-when-uncovered (t/seat.lisp:2996) shows the unlatched step committing after the cover is hidden; green at the SL-041 audit gate (RV-262)."
+
 [[finding]]
 id = "F-19"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Widening switch offers can turn focus-last into a no-op"
 detail = """
@@ -588,6 +598,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Verified at src/commands/commands.lisp:238-243. sec-6: focus-last takes the second switcher offer that may take the focus in its cell (focusable-cell), keeping today's behaviour; sec-8 code impact and test (A, suppressed B, open C focuses C)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "focus-last-skips-a-minimised-offer (t/commands.lisp:3719) shows A, suppressed B, open C focusing C; green at the SL-041 audit gate (RV-262)."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
