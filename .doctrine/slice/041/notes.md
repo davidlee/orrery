@@ -96,6 +96,8 @@ below runs from the workspace root.
 - **Other writers**: none in this workspace. The default checkout holds other sessions' doctrine edits (IDEA-033,
   ISS-056, SL-026, SL-039, SL-040, memories); this run never touches them.
 - **Operator inputs**: none needed.
+- **record-delta from the workspace** writes `boundaries.toml` into the default checkout's gitignored
+  `.doctrine/state/slice/041/` (runtime state, nothing tracked). Accepted by the seat after charter A; observation recorded.
 
 ## Review passes (implementation run)
 
