@@ -5,10 +5,10 @@ id = 55
 slug = "rule-params-declared-name-type-default-range-so-set-param-validates-and-a-query-can-enumerate-them"
 title = "Rule params declared: name, type, default, range, so set-param validates and a query can enumerate them"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "started"
+resolution = ""
 created = "2026-12-05"
-updated = "2026-12-06"
+updated = "2026-12-18"
 tags = ["area:rules", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

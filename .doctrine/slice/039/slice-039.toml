@@ -1,0 +1,99 @@
+id = 39
+slug = "rule-defaults-and-default-rule"
+title = "Rule defaults and the default context rule"
+status = "design"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = ["area:config", "area:rules", "scope:v1"]
+
+[relationships]
+needs = []                      # slice→work hard prerequisite
+after = []                      # slice→work soft sequence: { to, rank }
+
+[[selector]]
+selector = "src/model/**"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/wm/cell.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/wm/restore.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/packages.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "t/**"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "scripts/perturb-defaults.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "docs/layout.md"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "docs/architecture.md"
+intent = "scope-relevant"
+
+[[selector]]
+selector = ".doctrine/spec/**"
+intent = "scope-relevant"
+
+[[relation]]
+label = "governed_by"
+target = "ADR-004"
+
+[[relation]]
+label = "governed_by"
+target = "ADR-005"
+
+[[relation]]
+label = "references"
+role = "originates_from"
+target = "IMP-055"
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "IMP-108"
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "SPEC-002"
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "SPEC-004"
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "SPEC-005"
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "REQ-009"
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "REQ-034"
+
+# STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
+# `[relationships]` axis. Slices carry no typed STRUCTURAL
+# relation axes — the `[relationships]` table above holds only the dep/seq payload
+# (`needs`/`after`). Author a structural edge with the `doctrine link` verb
+# — it validates the (source, label) pair and resolves the target:
+#   doctrine link SL-NNN specs SPEC-NNN
+#   doctrine link SL-NNN governed_by ADR-NNN
+# `doctrine inspect SL-NNN` renders the inbound + outbound edges.
