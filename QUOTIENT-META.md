@@ -89,6 +89,15 @@ Kept per `quotient help leash`. Tune later briefs from these.
   running the arithmetic, then a 100-line patch of the design in a scratch copy of
   the repo, which also settled "no existing test breaks" in minutes.
 
+- **Pre-design research round, two lanes (SL-042, 2026-12-18).** Parallel
+  `research` runs, `requests: 45/50`: governance applicability (batched
+  `doctrine show` loops; binding / not-applicable / revision / conflicts) and a
+  code map (hotspots, numbered facts marked read/inferred, naming, gaps). 10 and
+  16 requests, under 55 s each, $0.06 in all. Copying the config prototype into
+  the gitignored `research/raw/proto/` let pi read what lives outside the repo.
+  Eleven spot-checked citations were accurate. Pi cannot reach
+  `~/.local/src`, so upstream (noctalia) facts stayed with me.
+
 ## Traps
 
 - **`research` and `judgement` mount the repo read-only (2026-12-15).** A
