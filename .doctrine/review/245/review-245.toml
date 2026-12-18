@@ -41,7 +41,7 @@ role = "raiser"
 
 [[finding]]
 id = "F-2"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Shared test helper outside t/fixtures/: STARTED is defined in t/span-commands.lisp and used by t/floating-containers.lisp (STD-003)"
 detail = """
@@ -50,10 +50,23 @@ Expected (STD-003, required): shared test support lives in t/fixtures/, one help
 Observed: t/span-commands.lisp:22 `(defun started (wm &optional (seat (wm-seat wm)))`; t/floating-containers.lisp:161 and :243 call it. It works only by load order, orrery.asd:195-196.
 Suggestion: move STARTED to t/fixtures/.
 """
+disposition = "fix-now"
+response = "Fixed in 0bffdaed: STARTED moved to t/fixtures/wm.lisp."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 0bffdaed: STARTED moved to t/fixtures/wm.lisp."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified: defined once, in t/fixtures/wm.lisp; gate green."
 
 [[finding]]
 id = "F-3"
@@ -165,7 +178,7 @@ role = "raiser"
 
 [[finding]]
 id = "F-10"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "LIFTED-ITEM-BOX exported for tests only"
 detail = """
@@ -173,10 +186,23 @@ Lens: maintainability, verified.
 Observed: src/packages.lisp:140 exports LIFTED-ITEM-BOX; outside plan.lisp it is used only by t/span-commands.lisp:578-579 and t/floating-containers.lisp:351.
 Suggestion: drop the export; tests may reach the internal symbol.
 """
+disposition = "fix-now"
+response = "Fixed in 0bffdaed: LIFTED-ITEM-BOX unexported; the two tests reach orrery.model::lifted-item-box."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 0bffdaed: LIFTED-ITEM-BOX unexported; the two tests reach orrery.model::lifted-item-box."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified: export gone; gate green."
 
 [[finding]]
 id = "F-11"
@@ -203,7 +229,7 @@ On re-reading t/floating-containers.lisp:369-389: the EQUALP compares the chrome
 
 [[finding]]
 id = "F-12"
-status = "open"
+status = "verified"
 severity = "major"
 title = "pin / send-to-pad on a window inside a floating container: expected refused-unchanged or sent, observed the window pulled out to the tiles and the float dissolved, under a 'nothing changed' warning"
 detail = """
@@ -218,14 +244,27 @@ SEND-TO-PAD takes the same path; by reading, ENSURE-PAD (src/commands/pads.lisp)
 Expected: refuse before any change, or send the window to the overlay as a plain float (it already floats). No test covers a window of a floating container sent to an overlay.
 Suggested fix: SEND-FLOAT-FIRST-P asks whether the window tiles (CELL-TILE-P); decide the in-a-float case explicitly in CHECK-SENDABLE / MOVE-TO-CONTEXT (HOLDING-ENTRY rather than FLOATING-ENTRY), with a test.
 """
+disposition = "fix-now"
+response = "Fixed in 0bffdaed per the user's ruling (2026-12-18): a window of a floating container sent to an overlay arrives there as a plain float in its geometry (placement-tile-box, no float offset); its container settles (R7). send-float-first-p asks cell-tile-p; move-to-context treats a held window as floating. Tests: pinning-a-window-of-a-float-leaves-its-container-as-a-plain-float, sending-a-window-of-a-float-to-a-pad-..., pinning-a-window-of-a-three-window-float-keeps-its-container, with a ringed style and a hand-worked box. Batch review by a pi thread; its six items fixed before commit."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 0bffdaed per the user's ruling (2026-12-18): a window of a floating container sent to an overlay arrives there as a plain float in its geometry (placement-tile-box, no float offset); its container settles (R7). send-float-first-p asks cell-tile-p; move-to-context treats a held window as floating. Tests: pinning-a-window-of-a-float-leaves-its-container-as-a-plain-float, sending-a-window-of-a-float-to-a-pad-..., pinning-a-window-of-a-three-window-float-keeps-its-container, with a ringed style and a hand-worked box. Batch review by a pi thread; its six items fixed before commit."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the orchestrator: tests failed before the fix (worker report, 14 failed checks), gate green after (22930 checks, lint 0); diff read."
+
 [[finding]]
 id = "F-13"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "a-format-8-file-is-read reads no floating entry, the only shape whose checks changed from 8 to 9"
 detail = """
@@ -234,10 +273,23 @@ Observed: t/saver.lisp:786-792 writes BODY-LITERAL under (header-for :format 8);
 By reading, the claim holds (a format-8 float is a string-item entry, accepted as before; the new id check concerns float containers, which 8 cannot hold) - the gap is in the evidence, not the code.
 Expected: the format-8 body carries a plain float (FLOATING-LITERAL with its window in the same context) and the test asserts the round trip.
 """
+disposition = "fix-now"
+response = "Fixed in 0bffdaed: a-format-8-file-is-read writes a body with a plain floating entry and its window, and asserts the whole round trip."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 0bffdaed: a-format-8-file-is-read writes a body with a plain floating entry and its window, and asserts the whole round trip."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified: diff read; gate green."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
