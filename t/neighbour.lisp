@@ -560,3 +560,285 @@ makes the container holding WINDOW the folded one."
         "OWNED holds none of its windows")
     (is (eq 'c (subject-window minimised-container '(b c) '(c b)))
         "the container's own minimised mark leaves its open windows")))
+
+;;; Reach (SL-041 PHASE-02)
+
+(defun reach-pool-form (plan owned history)
+  "The stops REACH-POOL answers for PLAN as (subject window strip) forms, a
+container as (:container FIRST-WINDOW) and a window as itself."
+  (flet ((label (item)
+           (if (container-p item)
+               (list :container (first (tree-windows item)))
+               item)))
+    (loop for stop in (reach-pool plan owned history)
+          collect (list (label (focus-stop-subject stop))
+                        (label (focus-stop-window stop))
+                        (label (focus-stop-strip stop))))))
+
+(defun reach-in (plan pool subject window side)
+  "The subject and window of the stop REACH-STEP answers from SUBJECT towards
+SIDE in PLAN, as two values, or NIL when it answers none."
+  (let ((stop (reach-step plan pool subject window side)))
+    (when stop
+      (values (focus-stop-subject stop) (focus-stop-window stop)))))
+
+(test the-reach-pool-of-a-tab-bar-and-a-minimised-bar
+  (let* ((form '(share-h () (tabbed () a1 a2 (:minimised a3)) (:minimised b)))
+         (plan (barred-plan form :history '(a1)))
+         (owned (mapcar #'car (plan-windows plan)))
+         (stops (reach-pool plan owned '(a1)))
+         (pane (second (assoc 'a1 (orrery.model::plan-item-frames
+                                  plan (placed-bars plan))))))
+    (is (equal '((a1 a1 (:container a1))
+                 (a2 a2 (:container a1))
+                 (a3 a3 (:container a1))
+                 (b b nil))
+               (reach-pool-form plan owned '(a1))))
+    (is (= 4 (length stops)))
+    (is (= 1 (count 'a1 stops :key #'focus-stop-subject :test #'eq))
+        "only a1's tab stands for a1")
+    (is (notany (lambda (stop) (equalp pane (focus-stop-rect stop))) stops)
+        "a1's pane frame is not a stop")))
+
+(test a-minimised-container-is-one-stop
+  (let* ((plan (barred-plan '(share-h () a (:minimised (share-v () b c)) d)
+                            :history '(c b)))
+         (owned (mapcar #'car (plan-windows plan)))
+         (container (second (lineage (plan-tree plan) 'b)))
+         (stops (reach-pool plan owned '(c b))))
+    (is (equal '(((:container b) c nil)
+                 (a a nil)
+                 (d d nil))
+               (reach-pool-form plan owned '(c b))))
+    (is (eq container (and stops (focus-stop-subject (first stops)))))
+    (is (eq 'c (and stops (focus-stop-window (first stops))))
+        "the window is the most recent open one by history")
+    (is (notany (lambda (stop)
+                  (member (focus-stop-subject stop) (list 'b 'c)))
+                stops)
+        "no stop stands for an inner window"))
+  ;; a minimised container whose windows are all minimised in their own right
+  ;; has no open window, and so no stop
+  (let* ((plan (barred-plan
+                '(share-h () a
+                  (:minimised (share-v () (:minimised b) (:minimised c))) d)
+                :history '(c b)))
+         (owned (mapcar #'car (plan-windows plan))))
+    (is (equal '((a a nil) (d d nil))
+               (reach-pool-form plan owned '(c b))))))
+
+(test a-minimised-window-in-an-inactive-tab-is-one-stop
+  (let* ((plan (barred-plan '(share-h () (tabbed () a (:minimised b)) c)
+                            :history '(a)))
+         (owned (mapcar #'car (plan-windows plan)))
+         (stops (reach-pool plan owned '(a)))
+         (container (second (lineage (plan-tree plan) 'a)))
+         (for-b (remove-if-not (lambda (stop)
+                                 (eq 'b (focus-stop-window stop)))
+                               stops)))
+    (is (equal '((a a (:container a))
+                 (b b (:container a))
+                 (c c nil))
+               (reach-pool-form plan owned '(a))))
+    (is (= 1 (length for-b)) "exactly one stop has window b")
+    (is (eq 'b (and for-b (focus-stop-subject (car for-b)))))
+    (is (eq container (and for-b (focus-stop-strip (car for-b)))))))
+
+(test a-container-tab-is-a-stop-beside-its-windows
+  (let* ((plan (barred-plan '(tabbed () a (share-v () k1 k2)) :history '(k1)))
+         (owned (mapcar #'car (plan-windows plan)))
+         (stops (reach-pool plan owned '(k1)))
+         (container (second (lineage (plan-tree plan) 'k1)))
+         (tab (find-if (lambda (stop)
+                         (and (eq container (focus-stop-subject stop))
+                              (not (null (focus-stop-strip stop)))))
+                       stops)))
+    (is (equal '((a a (:container a))
+                 ((:container k1) k1 (:container a))
+                 (k1 k1 nil)
+                 (k2 k2 nil))
+               (reach-pool-form plan owned '(k1))))
+    (is (eq container (and tab (focus-stop-subject tab))))
+    (is (eq 'k1 (and tab (focus-stop-window tab)))
+        "the container's tab focuses its most recent window")
+    (is (equal '((k1 k1 nil) (k2 k2 nil))
+               (loop for stop in stops
+                     unless (focus-stop-strip stop)
+                       collect (list (focus-stop-subject stop)
+                                     (focus-stop-window stop)
+                                     nil)))
+        "k1 and k2 each have a frame stop of their own")))
+
+(test a-tab-whose-window-another-cell-holds-is-no-stop
+  (let* ((plan (barred-plan '(tabbed () a b c) :history '(a)))
+         (owned (remove 'b (mapcar #'car (plan-windows plan))))
+         (stops (reach-pool plan owned '(a))))
+    (is (equal '((a a (:container a))
+                 (c c (:container a)))
+               (reach-pool-form plan owned '(a))))
+    (is (null (find 'b stops :key #'focus-stop-window)))
+    (is (null (find 'b stops :key #'focus-stop-subject)))))
+
+(test reach-steps-along-a-tab-strip
+  (let* ((plan (barred-plan
+                '(share-h () (tabbed () a1 a2 (:minimised a3)) (:minimised b))
+                :history '(a1)))
+         (owned (mapcar #'car (plan-windows plan)))
+         (pool (reach-pool plan owned '(a1))))
+    (is (eq 'a2 (reach-in plan pool 'a1 'a1 :right)))
+    (is (eq 'a3 (reach-in plan pool 'a2 'a2 :right)))
+    (is (eq 'b (reach-in plan pool 'a3 'a3 :right)))
+    (is (eq 'a1 (reach-in plan pool 'a2 'a2 :left)))
+    (is (null (reach-step plan pool 'absent 'absent :right))
+        "no stop for the subject and no placement for the window: no step")
+    (is (null (reach-in plan pool 'b 'b :right))
+        "nothing past the rightmost stop")))
+
+(test a-reach-step-leaves-a-strip-at-its-end
+  (let* ((plan (barred-plan
+                '(share-h () (tabbed () a1 a2 (:minimised a3)) (:minimised b))
+                :history '(a1)))
+         (owned (mapcar #'car (plan-windows plan)))
+         (pool (reach-pool plan owned '(a1))))
+    (is (eq 'b (reach-in plan pool 'a3 'a3 :right))
+        "the last tab of the example's strip steps to the bar beyond"))
+  (let* ((plan (barred-plan '(share-h () (tabbed () a b) c) :history '(a)))
+         (owned (mapcar #'car (plan-windows plan)))
+         (pool (reach-pool plan owned '(a))))
+    (is (eq 'c (reach-in plan pool 'b 'b :right))
+        "past the last tab the nearest window frame beyond is chosen")
+    (is (null (reach-in plan pool 'a 'a :left))
+        "nothing lies past the first tab to the left")))
+
+(test a-reach-step-walks-adjacent-minimised-bars
+  (let* ((plan (barred-plan
+                '(share-h () a (:minimised b) (:minimised c) d)
+                :history '(a)))
+         (owned (mapcar #'car (plan-windows plan)))
+         (pool (reach-pool plan owned '(a))))
+    (is (eq 'b (reach-in plan pool 'a 'a :right)))
+    (is (eq 'c (reach-in plan pool 'b 'b :right)))
+    (is (eq 'd (reach-in plan pool 'c 'c :right)))
+    (is (eq 'c (reach-in plan pool 'd 'd :left)))
+    (is (eq 'b (reach-in plan pool 'c 'c :left)))
+    (is (eq 'a (reach-in plan pool 'b 'b :left)))))
+
+(test a-reach-step-stays-among-a-container-tabs-windows
+  (let* ((plan (barred-plan '(tabbed () a (share-h () k1 k2)) :history '(k1)))
+         (owned (mapcar #'car (plan-windows plan)))
+         (pool (reach-pool plan owned '(k1))))
+    (is (eq 'k2 (reach-in plan pool 'k1 'k1 :right)))
+    (is (eq 'k1 (reach-in plan pool 'k2 'k2 :left)))))
+
+(test a-reach-step-prefers-the-next-tab-to-a-nearer-frame
+  ;; Tab 1 is a (8..500, centre 254) and tab 2 is K (500..992, centre 746).
+  ;; K is share-h with weights 2 1 1: p 8..492, q 508..742 (centre 625),
+  ;; r 758..992. From tab 1 towards :right q is strictly past (near 508 >=
+  ;; 500) and 371 from tab 1's centre against tab 2's 492, so by geometry
+  ;; alone q is nearer; the strip's own stops are chosen first.
+  (let* ((plan (barred-plan '(tabbed () a (share-h () (p 2) (q 1) (r 1)))
+                            :history '(p)))
+         (owned (mapcar #'car (plan-windows plan)))
+         (pool (reach-pool plan owned '(p)))
+         (container (second (lineage (plan-tree plan) 'p)))
+         (origin (find 'a pool :key #'focus-stop-subject :test #'eq))
+         (geometry (and origin
+                        (step-towards
+                         (remove-if (lambda (stop)
+                                      (or (eq 'a (focus-stop-subject stop))
+                                          (eq 'a (focus-stop-window stop))))
+                                    pool)
+                         (focus-stop-rect origin) :right (plan-style plan)))))
+    (is (not (null origin)))
+    (is (eq 'q (and geometry (focus-stop-subject geometry)))
+        "by geometry alone the window frame beyond the strip is nearer")
+    (multiple-value-bind (subject window) (reach-in plan pool 'a 'a :right)
+      (is (eq container subject) "the strip comes first: tab 2's container")
+      (is (eq 'p window) "and its window is the one K's tab focuses"))
+    (let ((stop (reach-step plan pool 'a 'a :bottom)))
+      (is (eq 'p (and stop (focus-stop-subject stop)))
+          "across the bar a window frame of the pane is reached")
+      (is (null (and stop (focus-stop-strip stop))) "not a tab"))))
+
+(test the-first-reach-step-from-a-focused-tab-walks-its-strip
+  ;; The tabbed top has a1 at 8..500 (centre 254) and a2 at 500..992
+  ;; (centre 746). The row below is share-h weights 2 1 1: p 8..492, q
+  ;; 508..742 (centre 625) at y 83..142, z below. From a1 right q is
+  ;; strictly past and nearer by the squared centre distance (742^2 + 189^2
+  ;; = 586285 against a2's 984^2 = 968256); the strip still chooses a2.
+  (let* ((plan (barred-plan
+                '(share-v () ((tabbed () a1 a2) 1)
+                  ((share-h () (p 2) (q 1) (r 1)) 1) (z 6))
+                :history '(a1)))
+         (owned (mapcar #'car (plan-windows plan)))
+         (pool (reach-pool plan owned '(a1)))
+         (origin (find 'a1 pool :key #'focus-stop-subject :test #'eq))
+         (geometry (and origin
+                        (step-towards
+                         (remove-if (lambda (stop)
+                                      (or (eq 'a1 (focus-stop-subject stop))
+                                          (eq 'a1 (focus-stop-window stop))))
+                                    pool)
+                         (focus-stop-rect origin) :right (plan-style plan)))))
+    (is (not (null origin)))
+    (is (eq 'q (and geometry (focus-stop-subject geometry)))
+        "a window frame elsewhere is nearer")
+    (is (eq 'a2 (reach-in plan pool 'a1 'a1 :right)))))
+
+(test up-from-a-container-tabs-window-reaches-an-outer-tab
+  (let* ((plan (barred-plan '(tabbed () a (share-v () k1 k2)) :history '(k1)))
+         (owned (mapcar #'car (plan-windows plan)))
+         (pool (reach-pool plan owned '(k1)))
+         (container (second (lineage (plan-tree plan) 'k1))))
+    (multiple-value-bind (subject window) (reach-in plan pool 'k1 'k1 :top)
+      (is (eq 'a subject) "an outer tab, not K's own tab")
+      (is (eq 'a window))
+      (is (not (eq container subject))))
+    ;; From K's tab, which stands for k1, k1's frame is not offered; k2's
+    ;; frame is the only stop below, so the step lands on k2.
+    (multiple-value-bind (subject window)
+        (reach-in plan pool container 'k1 :bottom)
+      (is (eq 'k2 subject) "k2's frame, not k1's")
+      (is (eq 'k2 window)))))
+
+(test a-tile-does-not-reach-a-minimised-floats-strip
+  (let* ((plan (evaluated-plan
+                '(share-h () a b) :history '(a) :style (barred-style)
+                :area *wide-area*
+                :floating '((g (1/2 1/4 1/8 1/2) (:minimised :on)))))
+         (owned (mapcar #'car (plan-windows plan)))
+         (pool (reach-pool plan owned '(a)))
+         (origin (find 'a pool :key #'focus-stop-subject :test #'eq))
+         (geometry (and origin
+                        (step-towards
+                         (remove-if (lambda (stop)
+                                      (or (eq 'a (focus-stop-subject stop))
+                                          (eq 'a (focus-stop-window stop))))
+                                    pool)
+                         (focus-stop-rect origin) :right (plan-style plan)))))
+    (is (equal '((a a nil) (b b nil) (g g nil))
+               (reach-pool-form plan owned '(a))))
+    (is (not (null (find 'g pool :key #'focus-stop-subject :test #'eq)))
+        "the minimised float's bar is in the pool")
+    (is (eq 'g (and geometry (focus-stop-subject geometry)))
+        "by geometry alone the minimised float's bar is nearer")
+    (is (eq 'b (reach-in plan pool 'a 'a :right))
+        "but the tile's layer excludes the float")
+    (is (null (reach-in plan pool 'b 'b :right)))))
+
+(test a-reach-step-from-a-window-with-no-stop-measures-from-its-placement
+  ;; e, folded inside the accordion's container, has a placement but no stop;
+  ;; the container's strip stands for e, so it is not offered either
+  (let* ((plan (barred-plan '(accordion () a (share-v () d e)) :history '(a)))
+         (owned (mapcar #'car (plan-windows plan)))
+         (pool (reach-pool plan owned '(e a))))
+    (is (null (find 'e pool :key #'focus-stop-subject :test #'eq)))
+    (is (eq 'a (reach-in plan pool 'e 'e :top)))))
+
+(test a-strips-window-follows-the-seats-history-not-the-plans
+  ;; the plan was evaluated with d most recent; the seat's history names e
+  (let* ((plan (barred-plan '(share-h () a (:minimised (share-v () d e)))
+                            :history '(d a)))
+         (owned (mapcar #'car (plan-windows plan))))
+    (is (equal '(((:container d) e nil) (a a nil))
+               (reach-pool-form plan owned '(e a))))))

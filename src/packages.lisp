@@ -120,6 +120,7 @@ caller-owned memory, shared memory, and statx."))
    #:group-partner
    #:focus-stop #:focus-stop-p #:focus-stop-subject #:focus-stop-window
    #:focus-stop-rect #:focus-stop-strip #:step-towards #:bar-item-rects #:subject-window
+   #:reach-pool #:reach-step
    #:master-stack-mirror
    ;; zoom decisions
    #:requested-zoom #:marked-p #:occurrence-zoom

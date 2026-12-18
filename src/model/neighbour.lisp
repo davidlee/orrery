@@ -73,6 +73,14 @@ when none is past ORIGIN."
                                 beyond)))
     (nearest-stop (or strict beyond) from)))
 
+(defun layer-stops (plan stops window)
+  "The stops of STOPS whose window is in WINDOW's layer of PLAN (PLAN-LAYER,
+DEC-188): a tile's step never offers a float, nor a float's a tile."
+  (let ((layer (plan-layer plan window)))
+    (remove-if-not (lambda (stop)
+                     (eq layer (plan-layer plan (focus-stop-window stop))))
+                   stops)))
+
 (defun subject-window (subject owned history)
   "SUBJECT itself when it is a window; else the first of SUBJECT's OPEN-WINDOWS
 that OWNED holds, most recent in HISTORY first; NIL when there is none."
@@ -86,6 +94,65 @@ strip, a stop with the container as subject and the window it focuses
 (FOLDED-CONTAINER-BARS), in its bar's box."
   (loop for (subject window box) in (folded-container-bars plan bars)
         collect (focus-stop subject window (box-rect box))))
+
+;;; Reach (SL-041): directional focus that can also land on an inactive tab, a
+;;; minimised window's bar and a minimised container's strip.
+
+(defun reach-pool (plan owned history)
+  "The stops reach may land on in PLAN, in plan order: each tab of a shown tab
+bar and each folded or minimised container's strip, then each window frame
+PLAN-ITEM-FRAMES gives but those a shared tab bar frames. A stop's window is
+SUBJECT-WINDOW of its subject over OWNED and HISTORY; a stop without one, or
+whose window OWNED does not hold, is left out."
+  (let ((bars (placed-bars plan)))
+    (loop for (subject rect strip)
+            in (append
+                (loop for placed in bars
+                      for bar = (placed-bar-bar placed)
+                      for container = (bar-subject bar)
+                      append (case (bar-kind bar)
+                               (:tab (loop for (item . rect) in (bar-item-rects placed)
+                                           collect (list item rect container)))
+                               (:strip (when (container-p container)
+                                         (list (list container
+                                                     (box-rect (placed-bar-box placed))
+                                                     nil))))))
+                (loop for (window rect bar) in (plan-item-frames plan bars)
+                      unless (and bar (eq :tab (bar-kind (placed-bar-bar bar))))
+                        collect (list window rect nil)))
+          for window = (subject-window subject owned history)
+          when (and window (member window owned :test #'eq))
+            collect (focus-stop subject window rect strip))))
+
+(defun reach-step (plan pool subject window side)
+  "The stop of POOL, built from PLAN, reached from SUBJECT towards SIDE; NIL when
+none is. The origin is SUBJECT's stop in POOL, else WINDOW's own placement in
+PLAN (WINDOW-ITEM-RECT). Stops standing for SUBJECT or for WINDOW are not
+offered, nor are stops outside WINDOW's layer. From a stop with a strip, towards
+a side along its bar's axis, the stops of that strip are chosen from first
+\(DEC-391)."
+  (let* ((style (plan-style plan))
+         (bars (placed-bars plan))
+         (origin-stop (find subject pool
+                             :key #'focus-stop-subject :test #'eq))
+         (placement (plan-placement plan window))
+         (origin (cond (origin-stop (focus-stop-rect origin-stop))
+                       (placement (window-item-rect window placement bars style))
+                       (t nil))))
+    (when origin
+      (let* ((candidates
+               (layer-stops plan
+                            (remove-if (lambda (stop)
+                                         (or (eq subject (focus-stop-subject stop))
+                                             (eq window (focus-stop-window stop))))
+                                       pool)
+                            window))
+             (strip (and origin-stop (focus-stop-strip origin-stop))))
+        (or (and strip (member side '(:left :right))
+                 (step-towards (remove-if-not (lambda (stop) (eq strip (focus-stop-strip stop)))
+                                              candidates)
+                               origin side style))
+            (step-towards candidates origin side style))))))
 
 (defun group-partner (tree window folded windows)
   "The item WINDOW, the neighbour of WINDOWS found through FOLDED, if any
@@ -133,17 +200,15 @@ strip folds when WINDOW was found through a strip, else nil."
                         (window-item-rect first-window placement bars style))
                        (t nil))))
     (when origin
-      (let* ((layer (plan-layer plan first-window))
-             (stops (append (loop for (window . rect) in items
+      (let* ((stops (append (loop for (window . rect) in items
                                   collect (focus-stop window window rect))
                             (and into-folds (strip-stops plan bars))))
-             (pool (remove-if (lambda (stop)
-                                (or (member (focus-stop-window stop) windows
-                                            :test #'eq)
-                                    (not (eq layer (plan-layer
-                                                    plan
-                                                    (focus-stop-window stop))))))
-                              stops))
+             (pool (layer-stops plan
+                                (remove-if (lambda (stop)
+                                             (member (focus-stop-window stop) windows
+                                                     :test #'eq))
+                                           stops)
+                                first-window))
              (answer (step-towards pool origin side style)))
         (values (and answer (focus-stop-window answer))
                 (and answer
