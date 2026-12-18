@@ -10,13 +10,20 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
-concluded = false
+concluded = true
 
 [[review.turn]]
 act = "conclude"
 role = "raiser"
 note = """
 Across both rounds I examined the eight sections of the SL-041 design, SL-041 scope and review-pass notes, DEC-356–364, DEC-366, DEC-367, DEC-370, DEC-377, DEC-385 and the later DEC-391, the cited departure and preview decisions, ADR-003, STD-001–005 and POL-001/002. The first round replayed the original switch test exceptions, press geometry, unresolved-step lookup and subject-reader repairs, then traced gesture and departure paths, plan inputs and camera, keyboard focus, ownership and the reach chooser against src/model, src/wm, commands and test readers. This round replayed the F-4 and F-8–F-11 responses against the rematerialised design and current source. It checked the randomized property by reader, camera follow/clamp and a discriminating cancel observation under the accepted user ruling, the keyboard's stored-cell fallback and the renderer's focus input, initial stop ownership and membership changes across a pending step, and same-tab-bar precedence against the nearer-pane geometry. Findings and verdicts are source-derived and, where indicated, supported by rectangle arithmetic. No application or runtime test was performed.
+"""
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Across all rounds I read the eight sections of SL-041's design, its scope and review-pass notes, the governing DEC-356–364, DEC-366, DEC-367, DEC-370, DEC-377, DEC-385 and later DEC-391, associated departure and preview decisions, ADR-003, STD-001–005 and POL-001/002. I checked the original switcher test inventory and property oracle, shared tab geometry, the unresolved state and subject lookup, mode entry and exits, derivation and commit, plan inputs and preview forest, camera feedback, primary-seat keyboard versus rendered focus, ownership across display changes, and the reach chooser including the adjacent-tab counterexample. On rematerialised revisions I replayed the answered findings against the current model, WM, command and test call sites. The final round was confined to F-4, F-8, F-10 and F-12–F-17 and their seams: per-reader stored/preview expectations and stale offers versus resolved candidates, retained camera versus bringing focus into view, cover and uncover across pending reach, committed-focus fallback, chrome/raise/selection consumers, and focus-last's reuse of switch offers. Evidence is by source inspection and rectangle arithmetic. No implementation or runtime test was performed.
 """
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
@@ -118,7 +125,7 @@ note = "pi raiser pass: Unresolved state and exits hold against end-gesture (mod
 
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Two more switcher tests assert the behaviour DEC-357/358/363 replace; sec-6's except-three list is incomplete"
 detail = """
@@ -164,6 +171,11 @@ role = "responder"
 disposition = "fix-now"
 route = "refresh"
 response = "Second contest accepted: the candidate-only exemption rejects legal switcher offers of other suppressed windows (DEC-358) and plan choices of an open sibling under an unsuppressed ancestor. sec-6 now gives each reader its rule: :focus and non-preview readers keep the stored-marks rule; :switcher and :candidate are checked against showing-cell; plan readers are checked against the forest their plan was evaluated from, the unsuppressing reference forest for the primary seat's previewed cell. Coverage count as before."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Sec-6 design.md:446–453 repairs both original property counterexamples: all shown suppressed switch offers may pass, and active-plan readers may select an open sibling when the preview clears their shared ancestor mark. Stored-mark checks for keyboard and other non-preview readers remain, and the coverage counter now measures a resolved suppressed candidate. Checked against t/properties.lisp:4094–4195 and src/model/tree.lisp:317–340. The separate stale-offer versus resolved-candidate seam is adjudicated on F-16."
 
 [[finding]]
 id = "F-5"
@@ -245,7 +257,7 @@ note = "The commit call at design.md:297 is now matched by the sec-4 sites row a
 
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Preview arrangement can persist a camera change and feed it back into preview-free stepping"
 detail = """
@@ -278,6 +290,11 @@ disposition = "tolerated"
 route = "review"
 response = "Ruling stands; verification strengthened as contested. sec-8 pins the retained-scroll case (0..100 view, A at 40..80, B at 100..140, no margin: preview moves the camera 0 to 40; cancel keeps 40) beside the bring-back-into-view case. sec-5 adds that the preview-free evaluation starts from the stored camera and then follows the stored focus and clamps (show-camera), so start and result may differ."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Sec-5 design.md:394–403 now describes the current camera as the start of preview-free evaluation and acknowledges follow/clamp. Sec-8 :551 distinguishes the accepted behavior from always restoring camera 0: in the stated fixture src/model/camera.lisp:31–47 follows B to camera 40, then keeps 40 on A at 40–80 because A is still wholly in view. The complementary case requires bringing A back when it is out of view. Checked storage and readback at src/wm/cell.lisp:317–322 and src/wm/wm.lisp:613–618."
+
 [[finding]]
 id = "F-9"
 status = "verified"
@@ -308,7 +325,7 @@ note = "The original base A / suppressed pin B / open remembered pin C case is c
 
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A tab stop can target a window owned by an overlay and attempt to commit it in the covered cell"
 detail = """
@@ -341,6 +358,11 @@ disposition = "fix-now"
 route = "review"
 response = "Contest accepted: move-to-context captures departures only with a pad at either end (src/wm/context.lisp:968-972, :1025-1027). sec-4 now requires, at every read and so at commit, that the step's cell owns the subject's window (owned-windows); a window another shown cell has come to hold no longer resolves and the step is unresolved, so commit never restores or focuses the covered occurrence. sec-8 adds the move-into-pins-while-pending test."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Sec-2 design.md:101 filters initial stops and sec-4 :259 rechecks ownership on every read. In the original background-float-to-pins move, current owned-windows drops B from the base as soon as shown pins holds it (src/wm/context.lisp:292–313), regardless of the pad-only departure hook at :968–972, :1025–1027. The commit sketch at design.md:315–327 guards every write on that resolved candidate. Sec-8 :539 exercises this path."
+
 [[finding]]
 id = "F-11"
 status = "verified"
@@ -371,7 +393,7 @@ note = "Accepted DEC-391 is reflected in design.md:60–64 and :166–175, :191�
 
 [[finding]]
 id = "F-12"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "A suppressed candidate returns the keyboard to committed focus after an open preview"
 detail = """
@@ -390,9 +412,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. sec-5 states the rule: while the candidate is suppressed the keyboard is the committed focus (the stored cell's), not an earlier preview's; a preview keeps no keyboard state. sec-8 pins the A, B (open pin), C (suppressed pin) sequence: keyboard A, B, A while pending, C at release."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Sec-5 design.md:411–413 now defines the retained keyboard as committed focus and spells out A → open B → suppressed C. The stored-cell fallback and stored-mark filter compose as expected against src/wm/seat.lisp:165–205; sec-8 :538 checks A, B, A while pending and C only on release."
+
 [[finding]]
 id = "F-13"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The restored preview still paints and raises the keyboard target instead of the candidate"
 detail = """
@@ -413,9 +440,14 @@ disposition = "fix-now"
 route = "review"
 response = "Verified: wm-desired-chrome and render pass keyboard-focus to tier-chrome and raise-operations (src/wm/wm.lisp:825-834, :913-924; tier-focus src/model/display.lisp:26-34). sec-5 adds shown-focus: the primary seat's pending candidate when it resolves, else keyboard-focus; chrome and raises read it, keyboard sending keeps keyboard-focus; identical with nothing pending or an unsuppressed candidate. Sites table, sec-8 code impact and the restored-preview test (focus colour and raise on B, keyboard on A) updated."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Sec-5 design.md:415–426 explicitly routes the resolved candidate to both wm-desired-chrome and render, while keyboard sending keeps keyboard-focus (src/wm/seat.lisp:494 onward). That changes both old render consumers (src/wm/wm.lisp:825–834, :913–924), including the focus pair raise-operations passes to tier-focus (src/model/chrome.lisp:1280–1294). Sec-8 :537 checks B has both the focus colour and focused raise while A has the keyboard."
+
 [[finding]]
 id = "F-14"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-5 opening says the preview has no chrome and the plan paints the candidate focused, contradicting shown-focus"
 detail = "(pi raiser pass, round 3 verify.) design.md:357 'The switcher's preview is not drawn by chrome ... the plan reads that history, and so the candidate paints as focused'. After F-13 the focus ring and raise are chrome drawn from shown-focus (src/wm/wm.lisp:825-834, 904-924; src/model/display.lisp:26-34). Repair: say the plan reads the raised history for tab and layout state, the chrome reads shown-focus."
@@ -432,9 +464,14 @@ role = "responder"
 disposition = "fix-now"
 response = "sec-5 opening reworded: the plan reads the raised history for the active tab and focused layout; the focus colour and raise follow shown-focus."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Sec-5 design.md:357 now assigns active tab and focused layout to plan history, and focus colour and raise to shown-focus. It agrees with the proposed call-site split at :426 and the current rendering and chrome call sites at src/wm/wm.lisp:808–816, :825–834 and :915–924."
+
 [[finding]]
 id = "F-15"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-6 oracle lists :cell-window among plan readers, but cell-window reads stored tier marks, not a plan"
 detail = "(pi raiser pass.) cell-window (src/model/display.lisp:196-204) reads focusable-tiers (stored suppression) and seat-history, never a plan or forest. Repair: keep :cell-window on the stored-marks rule."
@@ -451,6 +488,11 @@ role = "responder"
 disposition = "fix-now"
 response = "Verified at src/model/display.lisp:196-204. :cell-window moved to the stored-marks rule in sec-6; plan readers are :active-leaf, :active-occurrence, :zoom."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Sec-6 design.md:449 keeps :cell-window on the stored-marks oracle and :451 removes it from the plan readers. t/properties.lisp:4148–4151 passes wm-tiers and seat-history; src/model/display.lisp:196–204 gates both its history and layout choices through focusable-tiers membership."
+
 [[finding]]
 id = "F-16"
 status = "answered"
@@ -458,7 +500,7 @@ severity = "minor"
 title = "sec-6 :switcher oracle rejects the stale-window fallback sec-6 keeps"
 detail = "(pi raiser pass.) sec-6 keeps the stale-window fallback; switch-occurrences offers a stale window in its remembered shown cell when showing-cell is NIL (src/wm/seat.lisp:75-104), which the rule 'each choice must be in the cell that shows its window' rejects. Repair: exempt windows no cell holds, per the fallback."
 disposition = "fix-now"
-response = "sec-6 :switcher and :candidate rule now admits a stale window no cell holds in a shown cell that remembers it, as the fallback offers it."
+response = "Contest accepted (src/wm/seat.lisp:59-66 vs :87-96). sec-6 limits the stale-window exception to :switcher; :candidate never answers a stale window, since pending-candidate resolves only through showing-cell."
 
 [[finding.turn]]
 act = "raise"
@@ -470,9 +512,20 @@ role = "responder"
 disposition = "fix-now"
 response = "sec-6 :switcher and :candidate rule now admits a stale window no cell holds in a shown cell that remembers it, as the fallback offers it."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Sec-6 design.md:450 now admits the legitimate stale switcher offer, but it gives the same exception to the resolved :candidate reader. These contracts differ. src/wm/seat.lisp:87–96 admits a remembered stale occurrence to switch-occurrences, while :59–66 returns NIL from pending-candidate with a live WM when no cell shows that window. The new sec-4 sketch at design.md:268–272 retains the live resolution requirement via showing-cell. Source-derived case: when the snapshot lands on stale S remembered in the base, :switcher may emit S but :candidate must emit nothing. The shared exception would pass a stale :candidate and hide a regression in preview or commit. Limit the fallback oracle to :switcher."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Contest accepted (src/wm/seat.lisp:59-66 vs :87-96). sec-6 limits the stale-window exception to :switcher; :candidate never answers a stale window, since pending-candidate resolves only through showing-cell."
+
 [[finding]]
 id = "F-17"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "sec-5 does not say whether the selection outline follows shown-focus"
 detail = "(pi raiser pass.) tier-chrome computes the selection outline against plan-holding-tree of the focus it is given (src/wm/wm.lisp:812-816), so passing shown-focus moves it to the preview candidate's tree. Repair: state it."
@@ -488,6 +541,53 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "sec-5 states it: the chrome takes one focus, so the selection outline follows shown-focus too."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Sec-5 design.md:426 says the selection outline uses shown-focus. This matches tier-chrome passing the displayed focus and its plan-holding-tree to outlined-items at src/wm/wm.lisp:805–816, :759–767."
+
+[[finding]]
+id = "F-18"
+status = "answered"
+severity = "minor"
+title = "Removing a cover can revive a step that the design says stays unresolved"
+detail = """
+The F-10 case at design.md:259 leaves a covered window step in its slot and rechecks ownership on every read. Sec-4 :350 captures no departure when unresolved, and :566 says the step stays unresolved until the mode ends. Extend the new sec-8 :539 fixture by hiding the pins before releasing. Hiding the pinned tier runs with-departures (src/wm/context.lisp:529–541), settling skips seats with no captured preview (:432–444), and owned-windows now gives B back to the base (:292–313). Inference: the same stored step resolves again without a reach key, so release can commit B. State whether ownership restoration revives the step or whether loss of ownership is latched or discards it, and test cover, uncover, release in that order.
+"""
+disposition = "fix-now"
+response = "Stated in sec-4: unresolved is not latched; the subject is resolved on every read, so a window its cell owns again (pins hidden) resolves, is previewed and commits on release; closed windows and dissolved containers never resolve again. sec-8 extends the test: cover, uncover, release commits B in the base. DEC-363 reconcile row reworded."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Stated in sec-4: unresolved is not latched; the subject is resolved on every read, so a window its cell owns again (pins hidden) resolves, is previewed and commits on release; closed windows and dissolved containers never resolve again. sec-8 extends the test: cover, uncover, release commits B in the base. DEC-363 reconcile row reworded."
+
+[[finding]]
+id = "F-19"
+status = "answered"
+severity = "minor"
+title = "Widening switch offers can turn focus-last into a no-op"
+detail = """
+Sec-6 design.md:433 and its repaired property oracle at :450 explicitly widen switch-occurrences to all shown suppressed history entries. This reader also supplies the second entry to focus-last (src/commands/commands.lisp:238–243), which calls take-focus once. Sec-4 design.md:283 preserves take-focus's suppression refusal (src/wm/seat.lisp:229–241; src/wm/context.lisp:92–99). Source-derived case: keyboard on A with history A, suppressed B, open C in the same shown cell. Today focus-last skips B and focuses C. With the proposed list it selects B, which take-focus refuses, and stays on A. Existing parity test t/seat.lisp:2449–2459 has no suppressed intervening entry. Specify the focus-last reader contract when the switcher widens, and test this sequence; preserving its existing admission would leave B available to the release-committed switcher.
+"""
+disposition = "fix-now"
+response = "Verified at src/commands/commands.lisp:238-243. sec-6: focus-last takes the second switcher offer that may take the focus in its cell (focusable-cell), keeping today's behaviour; sec-8 code impact and test (A, suppressed B, open C focuses C)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified at src/commands/commands.lisp:238-243. sec-6: focus-last takes the second switcher offer that may take the focus in its cell (focusable-cell), keeping today's behaviour; sec-8 code impact and test (A, suppressed B, open C focuses C)."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

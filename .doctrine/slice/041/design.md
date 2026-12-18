@@ -347,7 +347,7 @@ Every exit except release discards: Escape (Super+Alt+Escape, DEC-054), a click 
 | a container stop's window changes across a display write, such as a pad shown | — | ends uncommitted, by the preview rule | DEC-284 |
 | other windows open, close or reflow | the candidate stays | the candidate stays; the next step reads the live pool | DEC-363, DEC-366 |
 
-An **unresolved** step stays in the gesture slot with no candidate. Nothing is previewed and the mode stays up. Release commits nothing, so the focus is as it was before the gesture (DEC-363). Escape and a click end it as they end any gesture: `end-gesture` sees a gesture in the slot. A reach key starts afresh, as with nothing pending: it steps from the focused window in the current cell (section 3) and stores the new step in the slot, without entering the mode again. An unresolved step previews nothing, so the departure rules capture nothing for it, and a display change leaves it in place. Its own cell is used only to resolve its subject on each read, a lookup in the cell's tree and floats with no plan evaluated. Nothing measures in it or commits to it, so that is harmless. A switch whose last entry goes still empties the slot, as today.
+An **unresolved** step stays in the gesture slot with no candidate. Unresolved is not latched: the subject is resolved on every read, so a window that its cell owns again, for instance once the pinned cell that covered it is hidden, resolves again, is previewed again, and is committed on release. A closed window and a dissolved container never resolve again. Nothing is previewed and the mode stays up. Release commits nothing, so the focus is as it was before the gesture (DEC-363). Escape and a click end it as they end any gesture: `end-gesture` sees a gesture in the slot. A reach key starts afresh, as with nothing pending: it steps from the focused window in the current cell (section 3) and stores the new step in the slot, without entering the mode again. An unresolved step previews nothing, so the departure rules capture nothing for it, and a display change leaves it in place. Its own cell is used only to resolve its subject on each read, a lookup in the cell's tree and floats with no plan evaluated. Nothing measures in it or commits to it, so that is harmless. A switch whose last entry goes still empties the slot, as today.
 
 <!-- doctrine:section sec-5 -->
 ## The preview
@@ -434,6 +434,7 @@ The Super+Tab switcher offers minimised windows too, previewed and committed as 
 - **Previewed:** a suppressed candidate resolves (section 4) and is shown restored (section 5).
 - **Committed:** `commit-pending` restores the window and the containers above it, keeping its siblings' marks (DEC-331), then raises it as the switcher's commit does today. This matches `focus-window` and `restore-last` (DEC-328, DEC-345). The switcher never commits a container: its candidates are windows (DEC-364).
 - **Kept when minimised:** `minimise-item` no longer drops the windows it suppresses from a pending switch, so a candidate minimised mid-switch stays and is shown restored (DEC-363). A window that closes, or that no shown cell holds, is still dropped by `forget-occurrences`.
+- **`focus-last` unchanged:** it takes the second of the switcher's offers (`src/commands/commands.lisp:242`), and `take-focus` refuses a suppressed window. It now takes the second offer that may take the focus in its cell (`focusable-cell`), so it skips a suppressed offer and focuses the next open window, as it does today.
 
 Every existing switcher test keeps its assertions except five, which assert the behaviour DEC-357, DEC-358 and DEC-363 replace. Each is rewritten to the new rule:
 
@@ -447,7 +448,8 @@ One property test changes its oracle too. `no-suppressed-window-is-ever-chosen` 
 
 - `:focus`, the keyboard, and every reader that shows no preview keep the stored-marks rule.
 - `:cell-window` keeps the stored-marks rule too: it reads the cells' tiers (`focusable-tiers`) and the history, never a plan.
-- `:switcher` and `:candidate` may choose a suppressed window. Each choice must be in the cell that shows its window (`showing-cell`), or, for a stale window no cell holds, in a shown cell that remembers it, as the switcher's fallback offers it. The switcher offers every suppressed window there, not only the candidate (DEC-358).
+- `:switcher` and `:candidate` may choose a suppressed window. Each choice must be in the cell that shows its window (`showing-cell`). The switcher offers every suppressed window there, not only the candidate (DEC-358).
+- `:switcher` alone may also offer a stale window no cell holds, in a shown cell that remembers it, as its fallback does. `:candidate` never answers a stale window: `pending-candidate` resolves only through `showing-cell`.
 - The plan readers (`:active-leaf`, `:active-occurrence`, `:zoom`) are checked against the marks of the forest the plan was evaluated from. For the cell where the primary seat's candidate is suppressed, that is the reference forest `unsuppressing` answers. It clears the candidate's ancestors too, so an open sibling under the same minimised container may become active there.
 
 Its coverage count of "suppressed candidates" counts trials whose candidate is suppressed in its cell, not trials whose candidate is NIL.
@@ -508,7 +510,7 @@ The root keymap ships the same four keys to the same commands. No other binding 
 | `src/wm/mode.lisp` | `leave-mode` calls `commit-pending`; docstrings |
 | `src/wm/context.lisp` | departures read `seat-pending`; `minimise-item` drops nothing from a gesture; `restore-item` shares the lineage walk |
 | `src/wm/wm.lisp`, `src/wm/cell.lisp` | `wm-desired-chrome` and `render` read `shown-focus`; `plan-inputs` returns the forest and takes `:preview`; `evaluate-cell` and `replan` take the forest; `fresh-plan` passes `:preview` |
-| `src/commands/commands.lisp` | `reach`, `reach-<side>`, `*reach-keymap*`, four root bindings |
+| `src/commands/commands.lisp` | `reach`, `reach-<side>`, `*reach-keymap*`, four root bindings; `focus-last` skips offers that may not take the focus |
 | `scripts/perturb-defaults.lisp` | a `*keymaps*` row for `*reach-keymap*` |
 | `src/packages.lisp` | exports |
 
@@ -536,7 +538,8 @@ The gesture (`t/seat.lisp`, `t/context.lisp`, `t/modes-headless.lisp`):
 - Pending on an inactive tab, the plan shows that tab active; stored history and marks are unchanged.
 - Pending on a minimised window, the plan shows it restored and focused, and the focus colour and the focused raise go to it; its mark is unchanged and the keyboard stays where it was.
 - A switch from base A to an open pinned B, then to C minimised in the pinned cell: the keyboard goes A, B, A while pending, and C at release.
-- A reach pending on base B, then B moved into the shown pinned cell from a background context: the step is unresolved and release commits nothing.
+- A reach pending on base B, then B moved into the shown pinned cell from a background context: the step is unresolved and release commits nothing. Covered, then uncovered by hiding the pinned cell, then released: the step resolves again and release commits B in the base.
+- `focus-last` with history A, suppressed B, open C in one shown cell focuses C.
 - Stepping past a minimised window leaves it minimised.
 - Release commits: a window is restored with its containers and focused; a container stop is restored with the marks inside it kept and its window focused.
 - Escape, a click and a display change commit nothing.
@@ -563,7 +566,7 @@ The default-perturbation run stays green with `*reach-keymap*` emptied (POL-002)
 | DEC-263, DEC-284 | departures apply to any pending gesture |
 | DEC-264 | the keyboard cell does not follow a suppressed candidate |
 | DEC-360, DEC-361, DEC-367 | as amended by DEC-363, DEC-364, DEC-370, DEC-385, DEC-391 |
-| DEC-363 | a step whose subject no longer resolves stays unresolved until the mode ends, committing nothing; a container stop re-derives its window (section 4) |
+| DEC-363 | a step whose subject no longer resolves is unresolved, committing nothing, until it resolves again or the mode ends; a container stop re-derives its window (section 4) |
 | SPEC-006, REQ-067 | the gesture slot and the preview contract hold for any pending gesture |
 | DEC-250 | status, still `proposed` though SL-027 is done |
 | IMP-166 | narrowed to moving in layer order and among siblings |
