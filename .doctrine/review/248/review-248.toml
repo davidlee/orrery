@@ -16,7 +16,7 @@ ref   = "SL-041"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "drop-from-pending drops a container step when its derived window closes, against DEC-364"
 detail = """
@@ -44,9 +44,14 @@ response = """
 Verified: forget-occurrences (src/wm/seat.lisp:415) passes drop-from-switch a predicate on the closed window, and reap-closed-windows (src/wm/wm.lisp:485-504) removes the windows from every cell first. A step branch keyed on the derived window would end a container step whose current window closed, against DEC-364. Repaired in sec-4: drop-from-switch keeps its name and stays switch-only; no drop-from-pending. A step whose subject no longer resolves (closed window, dissolved container) is unresolved: it stays in the slot with no candidate, nothing previewed, release commits nothing, Escape and a click end it through end-gesture. A container stop whose current window closes re-derives the next. Settle-departures: a container stop whose window changes across a display write ends uncommitted by the preview rule, stated in the sites and mid-gesture tables. sec-1 diagram gains the Unresolved state (see F-3). sec-8 records DEC-363 and the drop-from-switch kept for reconcile.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi raiser pass (run-20261218T072650348Z): repair holds; reap-closed-windows clears cells (wm.lisp:496-498) before forget-occurrences (:500-502); drop-from-switch reaches only a switch (seat.lisp:409-413)."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "pending-candidate's history source for a step is unstated: recursion trap and per-read cost"
 detail = """
@@ -70,9 +75,14 @@ response = """
 Verified: seat-owned-history reads seat-history (src/wm/seat.lisp:156), which reads pending-candidate (:67-69), so resolving a container subject's window through the default recurses. Repaired in sec-4 Reading the candidate: a container subject's window is chosen from seat-owned-history over seat-stored-history, through the history argument sec-5 already adds. Cost stated: the window is not cached (DEC-364 derives on read), so while a container stop is pending each seat-history read computes owned-windows, membership only with no plan; a window stop costs what a switch does today.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi raiser pass: sec-4 names seat-owned-history over seat-stored-history; recursion via seat.lisp:155 -> :72-73 avoided; cost stated."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "State diagram omits the mode-up, nothing-pending state that sec-4 describes"
 detail = """sec-1's diagram sends "the candidate gone" from Pending to Root. sec-4 says that when a step is dropped (a close goes through reap-closed-windows, outside with-departures), the gesture slot empties but the mode stays up, and the release commits nothing. The diagram lacks that state. The design also does not say what a reach key does in it: reach sees nothing pending and calls enter-mode, which leaves and re-enters the mode, measuring from the focused window. Add the state and its edges, or route "candidate gone" to Root in both places."""
@@ -92,6 +102,101 @@ disposition = "fix-now"
 response = """
 Accepted, reshaped by F-1: steps no longer empty the slot, so the state is a step with no candidate rather than an empty slot. sec-1 diagram gains Unresolved (Pending to Unresolved on close or dissolution; Unresolved to Pending on a reach key; Unresolved to Root on release, Escape or a click, committing nothing), with a sentence under it. sec-4 and sec-7 state what a reach key does there: it starts afresh from the focused window in the current cell and stores the new step without re-entering the mode. Self-attack sibling found and fixed: an unresolved step captures no departure, so a display change leaves it; its own cell is never read again. A switch whose last entry goes still empties the slot, as today. sec-8 gains a test line for the unresolved step.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi raiser pass: Unresolved state and exits hold against end-gesture (mode.lisp:39-44), leave-mode (:26-37), user-focus (seat.lisp:248), context switch (context.lisp:658)."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "Two more switcher tests assert the behaviour DEC-357/358/363 replace; sec-6's except-three list is incomplete"
+detail = """
+(pi raiser pass.) sec-6: "Every existing switcher test keeps its assertions except three"; sec-8: "The switcher's other tests pass with their assertions unchanged." t/seat.lisp:2547 a-preview-ends-when-its-window-is-minimised asserts that minimising the candidate moves the keyboards to (:c :a), that pending-candidate is NIL, and that commit-switch leaves the stored history unchanged; under the design minimise-item drops nothing, pending-candidate resolves through showing-cell, and commit-pending restores then raises. t/seat.lisp:2560 a-window-minimised-where-it-is-shown-is-not-previewed-in-a-cell-it-covers asserts pending-candidate is NIL for a candidate suppressed in the pins cell that shows it; showing-cell (context.lisp:78-89) does not filter suppression. Repair: list both in sec-6 with their new assertions.
+"""
+disposition = "fix-now"
+route = "refresh"
+response = """
+Verified at t/seat.lisp:2547 and :2560: both assert the rule DEC-357/358/363 replace. The code is right; the record lagged. sec-6 now lists five rewritten tests, each with its new assertion: the minimised candidate stays the candidate, pending-candidate answers it, commit-pending restores and raises it, keyboards follow sec-5; a candidate suppressed in the pins cell that shows it resolves and previews restored there, not in the base it covers. The commit-switch test caller is folded into the 2547 rewrite. Swept: slice-041.md risk and verification lines (three to five); sec-8 "other tests unchanged" now holds against the full list.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = """
+Verified at t/seat.lisp:2547 and :2560: both assert the rule DEC-357/358/363 replace. The code is right; the record lagged. sec-6 now lists five rewritten tests, each with its new assertion: the minimised candidate stays the candidate, pending-candidate answers it, commit-pending restores and raises it, keyboards follow sec-5; a candidate suppressed in the pins cell that shows it resolves and previews restored there, not in the base it covers. The commit-switch test caller is folded into the 2547 rewrite. Swept: slice-041.md risk and verification lines (three to five); sec-8 "other tests unchanged" now holds against the full list.
+"""
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "bar-item-rects contract omits bar-press-regions' caption-window filter, so the sec-8 property is false"
+detail = """
+(pi raiser pass.) sec-2 bar-item-rects answers each item "that holds a column"; sec-8 property: bar-item-rects less the bar's origin gives the boxes of bar-press-regions. bar-press-regions keeps a span only when bar-caption-window is non-NIL (src/model/chrome.lisp:1124); a tab whose child holds no window yields a rect but no press region. Repair: add the filter to the contract or to the property.
+"""
+disposition = "fix-now"
+response = "Verified at src/model/chrome.lisp:1124. bar-item-rects stays pure geometry; sec-2 now says bar-press-regions keeps items whose caption names a window and the pool keeps items with a stop window (subject-window); the sec-8 property is restated over items with a caption window."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified at src/model/chrome.lisp:1124. bar-item-rects stays pure geometry; sec-2 now says bar-press-regions keeps items whose caption names a window and the pool keeps items with a stop window (subject-window); the sec-8 property is restated over items with a caption window."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "nit"
+title = "sec-4 says an unresolved step's cell is never read again, though the subject is resolved in it on every read"
+detail = """
+(pi raiser pass.) sec-4: "Its own cell is never read again, so that is harmless." pending-candidate resolves the subject in the step's cell on every seat-history read (seat.lisp:68-73), which plan-inputs makes per cell. Repair: say the cell is only used to resolve the subject (a tree and floats lookup, no plan), never to measure or commit.
+"""
+disposition = "fix-now"
+response = "sec-4 reworded: the unresolved step's cell is used only to resolve its subject on each read, a tree and floats lookup with no plan; nothing measures in it or commits to it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-4 reworded: the unresolved step's cell is used only to resolve its subject on each read, a tree and floats lookup with no plan; nothing measures in it or commits to it."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "nit"
+title = "pending-subject is used by the commit sketch but listed in neither the sites table nor sec-8's code impact"
+detail = """
+(pi raiser pass.) sec-4 commit sketch calls (pending-subject seat wm); the sites table and sec-8's src/wm/seat.lisp row list seat-pending only. Repair: add pending-subject to both.
+"""
+disposition = "fix-now"
+response = "pending-subject added to the sec-4 sites table (what commit restores: the step's resolved subject, or the switch's candidate window) and to sec-8's src/wm/seat.lisp row."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "pending-subject added to the sec-4 sites table (what commit restores: the step's resolved subject, or the switch's candidate window) and to sec-8's src/wm/seat.lisp row."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

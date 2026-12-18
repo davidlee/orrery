@@ -124,7 +124,7 @@ tabs (TAB-SPANS). Screen coordinates."
   ...)
 ```
 
-`bar-press-regions` subtracts the bar's origin to get the local boxes its press regions are built from. The pool uses the rects as they are. So a key and a press cannot disagree about a tab's box (DEC-359).
+`bar-press-regions` subtracts the bar's origin to get the local boxes its press regions are built from, and keeps the items whose caption names a window, as it does today. The pool uses the rects as they are, and keeps the items with a stop window (`subject-window`). So a key and a press cannot disagree about a tab's box (DEC-359).
 
 ### Layer
 
@@ -270,6 +270,7 @@ The window is not cached. DEC-364 derives it on every read. While a container st
 | Site | Today | Now |
 |---|---|---|
 | `seat-pending` (new) | — | the seat's pending switch or step, or NIL |
+| `pending-subject` (new) | — | what commit restores: the step's subject resolved in its cell, or the switch's candidate window |
 | `seat-switch` | the pending switch | unchanged: the switch-only reader, for `step-switch`, the switcher's commands and its tests |
 | `commit-switch` → `commit-pending` | stores the raised history and the active cell | first restores the candidate's subject when it is suppressed, then stores the raised history and the active cell as before |
 | `drop-from-switch` | drops matching entries from a switch | unchanged: a step needs no drop (below) |
@@ -323,7 +324,7 @@ Every exit except release discards: Escape (Super+Alt+Escape, DEC-054), a click 
 | a container stop's window changes across a display write, such as a pad shown | — | ends uncommitted, by the preview rule | DEC-284 |
 | other windows open, close or reflow | the candidate stays | the candidate stays; the next step reads the live pool | DEC-363, DEC-366 |
 
-An **unresolved** step stays in the gesture slot with no candidate. Nothing is previewed and the mode stays up. Release commits nothing, so the focus is as it was before the gesture (DEC-363). Escape and a click end it as they end any gesture: `end-gesture` sees a gesture in the slot. A reach key starts afresh, as with nothing pending: it steps from the focused window in the current cell (section 3) and stores the new step in the slot, without entering the mode again. An unresolved step previews nothing, so the departure rules capture nothing for it, and a display change leaves it in place. Its own cell is never read again, so that is harmless. A switch whose last entry goes still empties the slot, as today.
+An **unresolved** step stays in the gesture slot with no candidate. Nothing is previewed and the mode stays up. Release commits nothing, so the focus is as it was before the gesture (DEC-363). Escape and a click end it as they end any gesture: `end-gesture` sees a gesture in the slot. A reach key starts afresh, as with nothing pending: it steps from the focused window in the current cell (section 3) and stores the new step in the slot, without entering the mode again. An unresolved step previews nothing, so the departure rules capture nothing for it, and a display change leaves it in place. Its own cell is used only to resolve its subject on each read, a lookup in the cell's tree and floats with no plan evaluated. Nothing measures in it or commits to it, so that is harmless. A switch whose last entry goes still empties the slot, as today.
 
 <!-- doctrine:section sec-5 -->
 ## The preview
@@ -385,13 +386,13 @@ The Super+Tab switcher offers minimised windows too, previewed and committed as 
 - **Committed:** `commit-pending` restores the window and the containers above it, keeping its siblings' marks (DEC-331), then raises it as the switcher's commit does today. This matches `focus-window` and `restore-last` (DEC-328, DEC-345). The switcher never commits a container: its candidates are windows (DEC-364).
 - **Kept when minimised:** `minimise-item` no longer drops the windows it suppresses from a pending switch, so a candidate minimised mid-switch stays and is shown restored (DEC-363). A window that closes, or that no shown cell holds, is still dropped by `forget-occurrences`.
 
-Every existing switcher test keeps its assertions except three, which assert the behaviour DEC-358 and DEC-363 replace, and are rewritten to the new rule:
+Every existing switcher test keeps its assertions except five, which assert the behaviour DEC-357, DEC-358 and DEC-363 replace. Each is rewritten to the new rule:
 
-- `the-switcher-leaves-out-suppressed-windows` (`t/seat.lisp:2571`);
-- `minimising-takes-its-windows-from-a-pending-switch` (`t/context.lisp:3064`);
-- `minimising-leaves-a-switch-the-window-another-cell-shows-open` (`t/context.lisp:3081`), which is checked and kept if it still holds.
-
-The one test caller of the renamed `commit-switch` (`t/seat.lisp:2557`) changes its name only.
+- `the-switcher-leaves-out-suppressed-windows` (`t/seat.lisp:2571`): the switcher offers the suppressed window.
+- `minimising-takes-its-windows-from-a-pending-switch` (`t/context.lisp:3064`): minimising leaves the switch's entries in place.
+- `minimising-leaves-a-switch-the-window-another-cell-shows-open` (`t/context.lisp:3081`): checked, and kept if it still holds.
+- `a-preview-ends-when-its-window-is-minimised` (`t/seat.lisp:2547`): minimising the candidate keeps it as the candidate. `pending-candidate` still answers it, and `commit-pending`, the one test caller of the renamed `commit-switch`, restores it and raises it. The keyboards follow section 5's rule: they stay off the candidate while it is suppressed.
+- `a-window-minimised-where-it-is-shown-is-not-previewed-in-a-cell-it-covers` (`t/seat.lisp:2560`): the candidate, suppressed in the pins cell that shows it, resolves in that cell and is previewed restored there. It does not resolve in the base cell the pins cover.
 
 <!-- doctrine:section sec-7 -->
 ## Commands and the binding
@@ -445,7 +446,7 @@ The root keymap ships the same four keys to the same commands. No other binding 
 | `src/model/chrome.lisp` | `bar-item-rects`; `bar-press-regions` built from it; the reach pool's sources without the suppressed filter |
 | `src/model/tree.lisp` | `unsuppressing`, sharing the lineage walk with `restore-item` |
 | `src/model/switch.lisp` | `pending-step` |
-| `src/wm/seat.lisp` | `seat-pending`; `pending-candidate` over both gestures, through `showing-cell`; `commit-switch` → `commit-pending`; `switch-occurrences` offers suppressed occurrences; `bar-focus` calls `subject-window`; `seat-owned-history` takes its history; docstrings of the gesture slot |
+| `src/wm/seat.lisp` | `seat-pending`; `pending-subject`; `pending-candidate` over both gestures, through `showing-cell`; `commit-switch` → `commit-pending`; `switch-occurrences` offers suppressed occurrences; `bar-focus` calls `subject-window`; `seat-owned-history` takes its history; docstrings of the gesture slot |
 | `src/wm/mode.lisp` | `leave-mode` calls `commit-pending`; docstrings |
 | `src/wm/context.lisp` | departures read `seat-pending`; `minimise-item` drops nothing from a gesture; `restore-item` shares the lineage walk |
 | `src/wm/wm.lisp`, `src/wm/cell.lisp` | `plan-inputs` returns the forest and takes `:preview`; `evaluate-cell` and `replan` take the forest; `fresh-plan` passes `:preview` |
@@ -468,7 +469,7 @@ The pool and the step (`t/neighbour.lisp`):
 - Up from a window at the top of a container tab lands on the nearest outer tab, not on its own container's tab.
 - A tile's step does not reach a minimised float's strip.
 - Every existing `plan-neighbour` test passes unchanged.
-- Property: for any placed bar, `bar-item-rects` less the bar's origin gives the boxes of `bar-press-regions`.
+- Property: for any placed bar, the entries of `bar-item-rects` whose item has a caption window (`bar-caption-window`), less the bar's origin, give the boxes of `bar-press-regions`.
 - Property: `unsuppressing` clears the marks `restore-item` clears, for any tree and item.
 
 The gesture (`t/seat.lisp`, `t/context.lisp`, `t/modes-headless.lisp`):
