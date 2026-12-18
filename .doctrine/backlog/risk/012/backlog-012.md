@@ -82,3 +82,12 @@ whether a press was a touch.
 SL-036 audit (2026-12-18, RV-246 F-6): the user accepted the touch case as a known limit. A touch that presses a bar while
 the mouse holds a float takes the place of the mouse's press, and a touch on a float's bar starts a hold that only the mouse
 ends. SL-036's design records it (§ When each one acts). The risk stays open for the mouse case above.
+
+## Update 2026-12-18 (SL-040 design run)
+
+Confirmed against the current river source (`~/.local/src/river`): `op_start_pointer`
+starts the op with no check of held buttons (`river/Seat.zig:1198-1204`); `op_release`
+is scheduled only by a release during `.op` mode (`river/Cursor.zig:570-573`). While
+stuck, no client has pointer focus (`Cursor.zig:548`). DEC-376 closes the race for
+bar presses (a chrome `wl_pointer` release ends a hold whose button is up); the
+`Super+MouseLeft` binding's race remains, with the DEC-010 question above.

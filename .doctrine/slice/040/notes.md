@@ -35,7 +35,7 @@ Evidence: `research/research.md` (X-1..X-7 cross-thread findings).
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · proposed (full slice for the core; design next) · 9083dd1b
+fresh-as-of: 2026-12-18 · design run dr-01a287cb inquiring complete (rev 26), sufficiency not yet accepted · b5c998a9
 
 ### Produced
 - RFC-007 (resolved) and `rfc-007-prior-art.md`
@@ -43,14 +43,21 @@ fresh-as-of: 2026-12-18 · proposed (full slice for the core; design next) · 90
 - IMP-184 (scrolling-strip drags, split out); IMP-185 (feel half, split out); IDE-036
   note (copy and detach)
 - IMP-093: R6, DEC-352's press, the folded-bar drag moved to RFC-007
+- Design run decisions: DEC-368, DEC-371, DEC-372, DEC-374..379, DEC-381, DEC-384
+- `research/research.md` (gitignored; raw threads in `research/raw/`)
 
 ### Learned
 - river: `modifiers_update` reaches the WM mid-op; a matching pointer binding fires
   during an op without ending it; the WM sets the cursor during an op (cited in
   RFC-007 Q2, Q6, Q9b)
+- river: a watched modifier change starts its own manage sequence with an `op_delta`
+  (research § River question); RSK-012 confirmed in current source (its body, update
+  2026-12-18)
 
 ### Open
-- RFC-007 § Outcome "Open for the prototype": band width and climbing, tab-slot rule,
-  own-bar drop, minimised bar as target, bar-drag threshold
-- SL-041 coordination: shared Alt watch mask (RFC-007 Q10)
-- Records to revise on landing: DEC-122, DEC-124, DEC-125, IMP-109, RFC-003 R6, DEC-352
+- Sufficiency of the inquiry: not yet accepted by the user (fresh critical review
+  requested)
+- Per-slice, carried by the run as non-durable dispositions: inq-11 (test plan),
+  inq-12 (records to revise on landing)
+- RSK-012: the `Super+MouseLeft` binding's race (DEC-010 question)
+- REQ-069 cursor criterion pending (DEC-368, IMP-066)
