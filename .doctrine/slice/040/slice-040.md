@@ -18,8 +18,11 @@ Pointer drags arrange windows, rather than only swapping tiles and moving floats
 - `Super+MouseRight`, pressed during a move, switches the destination between tiled
   and floating (DEC-379).
 - A tile dropped on a plain float joins it as a floating container.
-- One hint rectangle shows where the window will land, coloured by operation; where
-  a drop would be refused there is no hint. The cursor is unchanged (DEC-368).
+- While carried, the grabbed window or float is outlined, and one hint rectangle,
+  coloured by operation, shows where it will land; where a drop would be refused
+  there is no hint rectangle (DEC-381). The cursor is unchanged (DEC-368).
+- A tile dropped as a float takes the size it would float at by toggle, placed at
+  the pointer (DEC-390).
 
 ## Context
 
@@ -49,22 +52,28 @@ the user's lived baseline.
 
 1. **The drop proposal**: one function from the drag, the plan as drawn, the pointer
    and the held modifiers to the operation the drop would make (target, side or
-   band, tab join, swap) and the box it gives. The hint and the drop both read it,
-   so the hint is the outcome (DEC-128's principle).
+   band, tab join, swap, float) and the box it gives. It is computed after ARRANGE
+   against the plan the render draws and stored on the drag; the hint draws the
+   stored proposal and the drop applies it, so the hint is the outcome (DEC-128's
+   principle, DEC-372, DEC-387).
 2. **Move-and-insert** of one window: nearest edge, the container band, bars as tab
    joins; across the cell's trees (tiled, floating containers, a plain float joined
    keeping its box); R7 when a floating container empties to one.
 3. **Floats**: `Super+Left` on any window of a float moves the whole float.
 4. **Bars**: a plain drag of any title, tab or folded strip starts a move past the
    threshold; clicks below it unchanged. Includes the test that presses a bar inside
-   a float (RV-247 F-9). A `wl_pointer` on orrery's chrome surfaces ends a hold whose
-   button came up before the op started (DEC-376, RSK-012's race for bars).
+   a float (RV-247 F-9). A `wl_pointer` per seat on orrery's chrome surfaces records
+   left-button presses; a bar press takes a hold only when it matches one, so touch
+   and other buttons stay clicks and start no pointer op (DEC-376).
 5. **Swap on Alt**, read live through `modifiers_update`; Alt OR-ed into the one
    mask `reconcile-xkb-seats` computes while a move runs (DEC-377, agreed with
    SL-041); `Super+Alt+MouseLeft` bound (DEC-378).
-6. **Tiled ↔ floating** destination on `Super+MouseRight` during a move (DEC-379).
-7. **The hint** drawn at the proposed box, plain: one outline per operation colour.
-8. **Liveness**: what a move-and-insert drag needs to stay live, and what ends it.
+6. **Tiled ↔ floating** destination on `Super+MouseRight` during a move (DEC-379);
+   a tile floated by drag sized by the toggle's rule (DEC-390).
+7. **The hint**, plain: the grabbed item's outline and one outline at the proposed
+   box in its operation's colour, drawn from the stored proposal (DEC-381).
+8. **Liveness**: what a move-and-insert drag needs to stay live, and what ends it;
+   a carry that can place among tiles holds scrolling strips at rest (DEC-389).
 
 Tunables (band width, threshold, hint colours and width) are exposed as parameters,
 with SL-040's defaults (DEC-384), for IMP-185 to tune.
@@ -96,8 +105,8 @@ To be written as the run goes (`notes.md`).
   implements REQ-069 and REQ-016's criterion 2.
 - Records revised when this lands: DEC-120, DEC-122, DEC-124, DEC-125, DEC-127,
   DEC-128, DEC-339, DEC-352, IMP-109, RFC-003 R6; IMP-088 resolved (DEC-375);
-  RSK-012 narrowed to the `Super+Left` binding's race; REQ-069 and IMP-066 noted for
-  the pending cursor criterion.
+  RSK-012 closed as refuted (river queues input while a manage sequence is pending;
+  DEC-376); REQ-069 and IMP-066 noted for the pending cursor criterion.
 
 ## History
 
