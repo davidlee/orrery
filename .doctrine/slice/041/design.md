@@ -420,6 +420,8 @@ Each of the four commands declares `*reach-keymap*` as its `entered-keymap`, so 
 
 The keymap releases on either modifier. Its keys carry both modifiers, since a release keymap matches exactly. Escape arrives as Super+Alt+Escape (DEC-054).
 
+Super and Alt are watched only through `watched-modifiers`: the `entered-keymap` trait before the mode is up, the mode's own keymap while it is. That function is one input to the seat's modifier mask, which only `reconcile-xkb-seats` computes and sends (DEC-377). Reach sends no watch and applies no mask of its own. `Super+Alt+MouseLeft` stays `drag-under-pointer` (DEC-378). It shares the modifiers with reach but not the key, so neither binding shadows the other.
+
 ```lisp
 (defkeymap (*reach-keymap* :exit (:release "Super" "Alt"))
   ("Super+Alt+Left" reach-left)

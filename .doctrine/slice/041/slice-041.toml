@@ -113,6 +113,18 @@ role = "concerns"
 descriptor = "reach follows the press rule; Super+arrow left to ISS-055"
 target = "ISS-055"
 
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "constraint: Super/Alt enter the seat mask only through watched-modifiers"
+target = "DEC-377"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "pressed bindings record their modifiers known and down; Super+Alt+MouseLeft bound beside Super+Alt+arrow"
+target = "DEC-378"
+
 # STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
 # `[relationships]` axis. Slices carry no typed STRUCTURAL
 # relation axes — the `[relationships]` table above holds only the dep/seq payload
