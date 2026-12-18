@@ -413,7 +413,7 @@ Every repair was seen red first (13, 11, 6 and 2 checks). Controls, 31, in a cop
 | the hold: kept when the shade changed back, or its float was replaced; lost by a mark that changes nothing, another float's, or another cell's; lost past the threshold; not checked for ownership | `a-release-after-the-shade-changed-and-changed-back-does-nothing`, `a-release-after-the-float-was-replaced-by-an-open-one-does-nothing`, `a-mark-that-does-not-change-the-floats-shade-leaves-the-hold-a-click`, `a-drag-goes-on-when-only-the-mark-changes`, `a-release-after-a-higher-tier-took-the-float-does-nothing` |
 | a restore without the containers above, that opens what is inside, drops the other marks, shows the floats or leaves the focus | `restoring-an-item-opens-its-containers-and-leaves-its-siblings`, `restoring-a-float-opens-it-alone-and-shows-no-hidden-layer`, `a-floats-bar-acts-on-its-release` |
 
-### PHASE-11 (charter I, 2026-12-17; in progress: EX-4, EX-5, VH-1 and VH-2 are the user's)
+### PHASE-11 (charter I, 2026-12-17; completed 2026-12-18)
 
 Commits `f7781c1e` (the facade's docstring, two gaps of the table below), `16d74e8d` and `e742e0ac` (tests, from the two readings below), `595f2c20` (the documents). pi `judgement` drafted the table of key tests ($0.07); every name in it was found again in its file, and its gaps were closed or judged here.
 
@@ -439,8 +439,8 @@ The user's own, read only, at 16:29:17 and at 16:31:49: `main`, `stable` and the
 | EX-2, VA-1 | met, on `e742e0ac`. A later change of source needs the three runs again |
 | EX-3, EX-6, VA-2 | met: the two lists below, compared item by item with the design |
 | EN-2 | met, as above |
-| EX-4, VH-1 | open: the user's |
-| EX-5, VH-2 | open: the user's |
+| EX-4, VH-1 | met: CHR-045 done 2026-12-17 (live file converted to format 7, 20 windows); the user reported "VH pass" on 2026-12-18 |
+| EX-5, VH-2 | met: the user ran the table on 2026-12-18 and reported "VH pass". Step 4 first failed through the user's config (IMP-181, fixed); the centred master-stack's change of shape is as designed and parked as IMP-182; step 21's premise was wrong (mpv sends no request at startup) and the run-time request was honoured; step 24: the user's config now sets `:bar-minimised` |
 
 #### The design's key tests, and what covers each (EX-3)
 
