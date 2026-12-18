@@ -40,13 +40,13 @@ exit_criteria = [
   { id = "EX-5", text = "`orrery.wm` exports `recent-contexts (&optional (wm *wm*))`, a fresh copy of the WM's contexts most recently used first, beside `context-sequence`. `context-item` takes the rank as a third argument; `contexts` reads `recent-contexts` once and serves `recency`: 1 for the current context, 2 for the one used before it, never-visited contexts after every visited one in the order they were made, also after `swap-contexts` and `tidy-contexts`. Overlay contexts (pads, the pinned context) are not in `contexts` and get no rank. Every `contexts` line is unchanged." },
   { id = "EX-6", text = "`docs/control-socket.md` shows the `contexts` definition it quotes and the `windows` fields as they now are, the new fields marked provisional (REQ-046)." },
   { id = "EX-7", text = "`just gate` is green with zero warnings (POL-001)." },
-  { id = "EX-8", text = "`luau` (which carries `luau-compile`) is in the flake's `tools`, unused until PHASE-05, so the dev-tools closure that jails mount holds it before any phase needs it (CHR-021, RV-261 F-1). The agent tells the user that dev-envs needs a rebuild for jails to see it." },
+  { id = "EX-8", text = "`luau` (which carries `luau-compile`) is in the flake's `tools`, unused until PHASE-05, so the dev-tools closure that jails mount holds it before any phase needs it (CHR-021, RV-261 F-1). The agent tells the user that dev-envs needs a rebuild for jails to see it, and that no revision from this phase on may be promoted until PHASE-07's config edit: the config calls `orrery.commands::context-item` with two arguments, and EX-5 makes the rank a third (RV-261 F-3, F-15)." },
 ]
 verification = [
   { id = "VT-1", expects = "encoding: numbers as doubles and nil as null; a nil params plist as null; keys snake_case in plist order; params integers, rationals (`:ratio 1/2` 0.5, `:ratio 1` 1), floats, keywords, strings, t, lists, and :widths nil as [] distinct from an absent key; :symbol nil as null", test_file = "t/control.lisp", keywords = [":number", ":params", "encode-param-value", "a-number-field-is-a-double-and-nil-is-null", "params-encode-each-value-by-its-type", "a-nil-param-is-an-empty-array-not-an-absent-key", "a-nil-symbol-field-is-null", "a-nil-params-plist-is-null", "params-keys-are-snake-case-in-plist-order"], waived = false },
   { id = "VT-2", expects = "windows and orphans serve identifier and reported size, 0 before a report; lines unchanged", test_file = "t/control.lisp", keywords = ["\"identifier\"", "a-window-serves-its-identifier-and-reported-size", "an-orphan-serves-its-identifier-and-size"], waived = false },
   { id = "VT-3", expects = "recency: current 1, previous 2, never-visited after visited in creation order, also after a swap and after tidying; recent-contexts answers a copy the caller may change without changing the WM's order; lines unchanged", test_file = "t/control.lisp", keywords = ["\"recency\"", "recent-contexts", "contexts-rank-the-current-first-and-the-previous-second", "never-visited-contexts-rank-after-visited-ones-in-creation-order", "recent-contexts-answers-a-copy", "recency-survives-a-swap-and-a-tidy"], waived = false },
-  { id = "VA-1", expects = "`just gate` is green. Reading the diff: one object builder serves `:objects` and `:params`; `recent-contexts` returns a copy; existing tests of line output pass with no edit. `docs/control-socket.md` read against the served `windows` and `contexts` fields (EX-6). `command -v luau luau-compile` succeeds in `nix develop` (EX-8)." },
+  { id = "VA-1", expects = "`just gate` is green. Reading the diff: one object builder serves `:objects` and `:params`; `recent-contexts` returns a copy; existing tests of line output pass with no edit. `docs/control-socket.md` read against the served `windows` and `contexts` fields (EX-6). `command -v luau luau-compile` succeeds in `nix develop`, run outside a jail (EX-8, RV-261 F-16)." },
 ]
 specs        = []
 requirements = []
@@ -130,7 +130,7 @@ id        = "PHASE-05"
 name      = "The plugin's pure modules"
 objective = "The picker's pure logic lives in four leaf Luau modules under `contrib/noctalia/picker/lib/`, tested by the `luau` CLI over literal replies in the promoted shapes, in the gate (DEC-388)."
 entrance_criteria = [
-  { id = "EN-1", text = "The tests use literal replies in the design's shapes (§ Query fields), so this phase needs no orrery code and may run beside PHASE-01 to PHASE-04 in a jj workspace of its own (RV-261 F-8). Drift between those shapes and the shipped replies is checked at PHASE-06/VA-2." },
+  { id = "EN-1", text = "The tests use literal replies in the design's shapes (§ Query fields), so this phase needs no orrery code. Once PHASE-01/EX-8 has landed and the tools hold `luau` (EN-2), it may run beside PHASE-02 to PHASE-04 in a jj workspace of its own (RV-261 F-8, F-13). Drift between those shapes and the shipped replies is checked at PHASE-06/VA-2." },
   { id = "EN-2", text = "`command -v luau luau-compile` succeeds where this phase runs (PHASE-01/EX-8). In a jail that lacks them, stop and ask the user to rebuild dev-envs (CHR-021, RV-261 F-1). Before `gate` includes `luau-test`, every live workspace's tools hold `luau`." },
 ]
 exit_criteria = [
@@ -158,6 +158,7 @@ objective = "`contrib/noctalia/picker/preview` draws a window's capture or a com
 entrance_criteria = [
   { id = "EN-1", text = "PHASE-01/EX-4 and PHASE-03's exit criteria hold: `windows` serves `identifier`, `width`, `height`, and `plan` is shipped. This phase needs nothing from PHASE-05 and may run beside it (RV-261 F-6)." },
   { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+  { id = "EN-3", text = "VA-1 runs outside a jail, in the user's session or a nested one, with grim, magick and jq on PATH (e.g. `nix shell nixpkgs#grim nixpkgs#imagemagick nixpkgs#jq`): `preview` captures with `grim -T` and reads the wallpaper with `noctalia msg wallpaper-get` (RV-261 F-12)." },
 ]
 exit_criteria = [
   { id = "EX-1", text = "`preview` keeps `preview window IDENTIFIER WIDTH HEIGHT OUT` and takes `preview box CONTEXT [CONTAINER] OUT`, arguments counted (three after `box` name a container, two do not). The box form reads `orrery --json plan @CONTEXT` and `orrery --json windows` and joins them by window id with `jq`." },
@@ -188,7 +189,7 @@ exit_criteria = [
   { id = "EX-8", text = "orrery ships no default picker binding (DEC-382) and adds no STD-001 perturbation row. `just gate` is green with zero warnings (POL-001)." },
 ]
 verification = [
-  { id = "VA-2", expects = "In a nested river session (`just nested`) running the slice's head (RV-261 F-4): `orrery --json windows | contexts | tree | plan` replies carry every field `pick.luau` and `preview` read (a read of both against the replies), and `preview box` on the current context writes an image." },
+  { id = "VA-2", expects = "Outside a jail: start river with `just nested`, start the slice head's orrery against its `WAYLAND_DISPLAY`, and point `orrery` and `grim` at it (the wallpaper comes from the host's noctalia) (RV-261 F-4, F-14). There, `orrery --json windows | contexts | tree | plan` replies carry every field `pick.luau`, `preview` and the literal replies in `test/*_test.luau` read (a read of all three against the replies, RV-260 F-15), and `preview box` on the current context writes an image." },
   { id = "VA-4", expects = "Read `plugin.toml` against the prototype's manifest, and `pick.luau`'s kind defaults, request handling and preview settle against EX-1, EX-2 and EX-3 item by item; `jj diff` adds no default binding and no perturbation row (EX-8). The greps of EX-5 find nothing; `just gate` and `just lint` are green." },
 ]
 specs        = []
@@ -227,7 +228,7 @@ exit_criteria = [
   { id = "EX-2", text = "`pick-window-panel`, `pick-context-panel` and `pick-tree-panel` keep their names, each now one `noctalia msg panel-open orrery/picker:pick-preview '{\"kind\":…,\"preview\":true}'` line; the user's bindings and `paste-windows` call them unchanged. The dmenu pickers are untouched." },
   { id = "EX-3", text = "`keys.luau` is in a config-side plugin of its own id (e.g. `orrery-config/keys`) under a second path source; its manifest keeps the prototype keys panel's settings (`keyboard_focus`, `dismiss_on_outside_click` and the rest), and the Lisp side opens and closes that panel id (DEC-386, RV-260 F-2)." },
   { id = "EX-4", text = "noctalia's `orrery` source points at the shipped `contrib/noctalia` and `orrery/picker` is enabled. `grep '::'` over the config shows no reach that served the pickers." },
-  { id = "EX-6", text = "After the config edit, the user promotes (`just promote`) the slice's head and restarts the session onto it, so the live checks run the slice's orrery (RV-261 F-4). The agent does not promote." },
+  { id = "EX-6", text = "After the config edit, the user promotes (`just promote`) the slice's head and restarts the session onto it, so the live checks run the slice's orrery (RV-261 F-4). The agent does not promote. The config edit and the promotion run back to back: between them the old orrery serves the new plugin, which lacks the fields it reads, so the pickers are down until the restart (RV-260 F-16)." },
   { id = "EX-5", text = "No test reads the config (STD-001). `just perturb` is green (POL-002); `just gate` is green with zero warnings (POL-001)." },
 ]
 verification = [

@@ -10,13 +10,19 @@ raiser    = "sequencing"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Two passes by a fresh read-only reviewer over design.md, plan.toml, plan.md, the ledger's needs, and the source tree; round-2 text repairs verified by the orchestrator."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-042"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "luau added in the phase that needs it; jails cannot build it"
 detail = "PHASE-05/EN-2 needs luau resolvable, EX-6 adds it. Jail tools are orrery-dev-tools built on the host (flake.nix:150-170; CHR-021). Once luau-test is in gate, jails on an older closure fail gate. Fix: add pkgs.luau to tools early (host rebuild), EN-2 = command -v succeeds where the phase runs."
@@ -33,9 +39,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-01/EX-8 adds luau to flake tools early; user rebuilds dev-envs for jails. PHASE-05/EN-2: command -v luau luau-compile succeeds where it runs; workspaces' tools hold luau before gate includes luau-test."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser on re-read of the revised plan."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-02 tests named in the integration suite"
 detail = "control-headless is in orrery/integration (orrery.asd:229); gate is test+lint. Fix: unit tests in t/control.lisp via served-items and named-tree-wm (t/control.lisp:1052); exact tree lines already tested in t/commands.lisp:2645-2775."
@@ -52,9 +63,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-02 VT-1/VT-2 in t/control.lisp (unit suite) over served-items and named-tree-wm; t/commands.lisp exact-line tests stand unedited."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser on re-read of the revised plan."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-01 breaks the config's context picker if promoted mid-slice"
 detail = "init.lisp:225 calls orrery.commands::context-item with 2 args; EX-5 makes rank required. Fix: rank optional, or no promotion until PHASE-07's config edit."
@@ -71,9 +87,14 @@ role = "responder"
 disposition = "tolerated"
 response = "Rank stays required, as the design states. The breakage needs a promotion of PHASE-01+ before PHASE-07's config edit; promotion is the user's. PHASE-07/EN-1 and plan.md risks state the constraint; PHASE-07 edits the config before the user promotes."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted as tolerated; no-promotion constraint to be stated earlier (see new finding)."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "No step runs the slice's orrery before live checks"
 detail = "PHASE-06/VA-2 and PHASE-07/VH-1 need the new queries and attach in a running session; plan never promotes or restarts. Fix: nested session for VA-2; promote/restart before VH-1."
@@ -90,9 +111,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-06/VA-2 runs in a nested river session from the slice head; PHASE-07/EX-6: after the config edit the user promotes and restarts, then VH."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser on re-read of the revised plan."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-06 nix build cannot run in a jail; flake sees tracked files only"
 detail = "justfile:37-39; flake.nix:10-11. Fix: EX-6/VA-3 host-run after contrib/ is committed."
@@ -109,9 +135,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-09/EN-1,EN-2: contrib/ committed; runs outside a jail."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser on re-read of the revised plan."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-06 too big; preview could start earlier"
 detail = "Manifest, pick.luau rewrite, preview rewrite, lint, flake, two READMEs. preview box needs only PHASE-01 and PHASE-03. Fix: split panel / preview / packaging."
@@ -128,9 +159,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Split: PHASE-06 panel, PHASE-08 preview (after 01 and 03), PHASE-09 packaging and docs. Order 01 02 03 04 05 08 06 09 07."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser on re-read of the revised plan."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-03/EN-1 names a non-dependency"
 detail = "plan fields are :id/:string (design:179), already null for nil (control.lisp:403); line-field handles them. Real coupling is shared files. Fix: EN-1 states that; drop C-63 needs."
@@ -147,9 +183,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-03/EN-1 names the shared-file coupling; C-63 needs dropped."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser on re-read of the revised plan."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-05 over-gated on PHASE-01/02"
 detail = "Tests use literal replies; nothing runs orrery. Fix: gate only on luau tooling; may run beside PHASE-01..04."
@@ -166,9 +207,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-05/EN-1: literal fixtures, may run beside 01-04; drift checked at PHASE-06/VA-2."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser on re-read of the revised plan."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "plan tests need fixture changes not listed"
 detail = "served-items hard-codes :arguments '() and reads only ok (t/fixtures/queries.lisp:13-21); query-world passes no :area. Fix: name the fixture change, or use run-command with warnings-from."
@@ -185,9 +231,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-03/VT-1 names the fixture change (served-items arguments and warnings, world with an area) or run-command with warnings-from."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser on re-read of the revised plan."
+
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-04 attach tests belong in t/context.lisp"
 detail = "Attach command and pending-switch tests live in t/context.lisp:1109-1210, 1278; keeps lanes file-disjoint. Fix: VT-1 in t/context.lisp."
@@ -204,9 +255,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-04/VT-1 test_file t/context.lisp."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser on re-read of the revised plan."
+
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "zoomed-plan collides with a test fixture name"
 detail = "orrery/tests::zoomed-plan (t/fixtures/plans.lisp:230); exporting orrery.wm::zoomed-plan would clash. Fix: state why it stays internal."
@@ -222,6 +278,131 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "PHASE-03/EX-8 states why zoomed-plan stays internal: fixture orrery/tests::zoomed-plan."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser on re-read of the revised plan."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "major"
+title = "PHASE-08/VA-1 cannot run in a jail"
+detail = "preview needs magick and grim (absent from flake tools), a compositor and noctalia's wallpaper-get. Fix: run outside a jail in a live or nested session, as PHASE-09/EN-2."
+disposition = "fix-now"
+response = "PHASE-08/EN-3: VA-1 outside a jail with grim, magick, jq on PATH; live or nested session."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-08/EN-3: VA-1 outside a jail with grim, magick, jq on PATH; live or nested session."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by orchestrator: small text repair, checked in plan.toml."
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "minor"
+title = "PHASE-05/EN-1 claims it may run beside PHASE-01"
+detail = "EN-2 needs PHASE-01/EX-8 landed and the dev-envs rebuild. Fix: beside PHASE-02 to PHASE-04, after PHASE-01/EX-8."
+disposition = "fix-now"
+response = "PHASE-05/EN-1: after PHASE-01/EX-8 and the tools hold luau, beside PHASE-02 to PHASE-04."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EN-1: after PHASE-01/EX-8 and the tools hold luau, beside PHASE-02 to PHASE-04."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by orchestrator: small text repair, checked in plan.toml."
+
+[[finding]]
+id = "F-14"
+status = "verified"
+severity = "minor"
+title = "PHASE-06/VA-2 nested setup unstated"
+detail = "just nested starts only river (justfile:56-57); slice-head orrery must be started against it; grim needs the nested display; wallpaper-get reaches host noctalia. Fix: name the steps; outside a jail."
+disposition = "fix-now"
+response = "PHASE-06/VA-2 names the setup: just nested, slice-head orrery against its WAYLAND_DISPLAY, orrery and grim pointed at it, host noctalia for wallpaper; outside a jail."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-06/VA-2 names the setup: just nested, slice-head orrery against its WAYLAND_DISPLAY, orrery and grim pointed at it, host noctalia for wallpaper; outside a jail."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by orchestrator: small text repair, checked in plan.toml."
+
+[[finding]]
+id = "F-15"
+status = "verified"
+severity = "minor"
+title = "No-promotion rule checked too late"
+detail = "Checked only at PHASE-07/EN-1. Fix: state it as a standing constraint from PHASE-01."
+disposition = "fix-now"
+response = "PHASE-01/EX-8: agent tells the user no promotion from PHASE-01 until PHASE-07's config edit."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/EX-8: agent tells the user no promotion from PHASE-01 until PHASE-07's config edit."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by orchestrator: small text repair, checked in plan.toml."
+
+[[finding]]
+id = "F-16"
+status = "verified"
+severity = "minor"
+title = "PHASE-01/VA-1 command -v in nix develop is host-run"
+detail = "A jail has no nix daemon. Fix: mark host-run."
+disposition = "fix-now"
+response = "PHASE-01/VA-1: command -v in nix develop, run outside a jail."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/VA-1: command -v in nix develop, run outside a jail."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by orchestrator: small text repair, checked in plan.toml."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

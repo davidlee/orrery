@@ -2039,7 +2039,7 @@ id = "C-182"
 kind = "explicit"
 source = { section = "sec-6", heading = "A plain checkout" }
 quote = '''The plugin then runs `orrery`, `grim`, `magick` and `jq` from noctalia's own PATH. Without the preview tools the preview shows nothing and the picker still works.'''
-satisfied_by = ["PHASE-09/EX-2"]
+satisfied_by = ["PHASE-08/EX-3", "PHASE-09/EX-2"]
 how = "README states the tools on noctalia's PATH and the no-tools degradation"
 needs = []
 verdict = "proportionate"
