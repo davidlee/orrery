@@ -10,13 +10,21 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Conformance audit of SL-041 at 35817cac in the sl-041 workspace: phase and checkpoint reviews RV-253..259 and the design ledger RV-248 (all now done); the commitment ledger's 222 commitments and 3 variances against the run's autonomy log; slice conformance (0 undelivered, 15 undeclared, all in scope); host gate (23469 checks, 0 failed, lint 0) and integration (191 tests, 1260 checks, 0 failed) re-run at audit; PHASE-06 perturbation evidence; design sec-4..8 text against the code; the sec-8 reconcile table. User ruled F-1 (reading A) and passed VH-1. No code finding; seven record findings, all routed to the reconciliation brief.
+"""
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-041"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "verified"
 severity = "major"
 title = "A container stop's minimised candidate: design reads two ways; RV-258 F-9 still open"
 detail = """
@@ -26,9 +34,21 @@ Observed: RV-258 (checkpoint, PHASE-03..05) is active, await=responder, with F-9
 - Reading B (sec-4 change table l.345 "the candidate is minimised | Step: stays the candidate, previewed restored", DEC-357/358/363): the minimised window stays the candidate and is shown restored.
 Implementation does A, pinned by `minimising-a-container-steps-window-moves-it-to-the-next` (t/seat.lisp). Only the user can rule.
 """
+disposition = "design-wrong"
+response = "User ruling 2026-12-19 ('A: next open window'): the shipped behaviour stands. Reconcile: design.md sec-4 change table splits the row — a window step's minimised candidate stays and is previewed restored; a container step's minimised window gives way to the container's next open window (DEC-364); DEC-363 amended to say so. RV-258 F-9 disposed and verified."
 
 [[finding.turn]]
 act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "User ruling 2026-12-19 ('A: next open window'): the shipped behaviour stands. Reconcile: design.md sec-4 change table splits the row — a window step's minimised candidate stays and is previewed restored; a container step's minimised window gives way to the container's next open window (DEC-364); DEC-363 amended to say so. RV-258 F-9 disposed and verified."
+
+[[finding.turn]]
+act = "verify"
 role = "raiser"
 
 [[finding]]
@@ -174,16 +194,28 @@ role = "raiser"
 
 [[finding]]
 id = "F-7"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-06/VH-1 not performed: the user has not tried Super+Alt+arrow"
 detail = """
 Expected: VH-1 — the user tries Super+Alt+arrow over tabs and minimised bars and judges whether leaving a tab sideways or upwards feels right (DEC-370's held fallback).
 Observed: the run left it to the user (notes, PHASE-06); the proof row `PHASE-06/VH-1` proves nothing yet. The river test `reach-releases-onto-a-minimised-window` covers the mechanics, not the feel.
 """
+disposition = "aligned"
+response = "User, 2026-12-19: tried Super+Alt+arrow over tabs and minimised bars in their session; 'Tried it, feels right'. PHASE-06/VH-1 passes; DEC-370's held fallback stays unbuilt."
 
 [[finding.turn]]
 act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "User, 2026-12-19: tried Super+Alt+arrow over tabs and minimised bars in their session; 'Tried it, feels right'. PHASE-06/VH-1 passes; DEC-370's held fallback stays unbuilt."
+
+[[finding.turn]]
+act = "verify"
 role = "raiser"
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.

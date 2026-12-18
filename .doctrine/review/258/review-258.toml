@@ -10,6 +10,12 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Checkpoint over PHASE-03..05 (diff 75c77386..0083dacd) against design sec-4..6; F-9 closed on the user's ruling at the SL-041 audit (RV-262 F-1)."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-041"
@@ -200,14 +206,27 @@ role = "raiser"
 
 [[finding]]
 id = "F-9"
-status = "open"
+status = "verified"
 severity = "major"
 title = "A container stop whose current window is minimised: the design does not settle the candidate"
 detail = "RV-257 F-3 carried. The implementation moves the candidate to the container's next open window (subject-window over open-windows), pinned by minimising-a-container-steps-window-moves-it-to-the-next. Design lines 98, 114, 259-262 and DEC-364 derive the window on every read (reading A); the change table line 345 'the candidate is minimised | Step: stays the candidate, previewed restored', with pending-candidate defining a step's candidate as the subject's window, gives reading B; line 343 has a separate row only for the window closing. Opus verdict: the design does not settle it."
+disposition = "design-wrong"
+response = "User ruling 2026-12-19 (SL-041 audit, RV-262 F-1): reading A. A container step's window is re-derived on every read (DEC-364); when it is minimised, the container's next open window becomes the candidate. Code and minimising-a-container-steps-window-moves-it-to-the-next stand; design sec-4's change-table row and DEC-363 are corrected at reconcile."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "User ruling 2026-12-19 (SL-041 audit, RV-262 F-1): reading A. A container step's window is re-derived on every read (DEC-364); when it is minimised, the container's next open window becomes the candidate. Code and minimising-a-container-steps-window-moves-it-to-the-next stand; design sec-4's change-table row and DEC-363 are corrected at reconcile."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "User's ruling recorded; carried to RV-262's reconciliation brief."
 
 [[finding]]
 id = "F-10"

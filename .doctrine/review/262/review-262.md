@@ -25,6 +25,45 @@ Lines of attack:
 Invariants: ADR-003 (pure decisions below thin appliers), STD-001..005, the locked
 design (sec-1..8, DEC-356..370, DEC-385, DEC-391).
 
+## Synthesis
+
+**Closure story.** SL-041 shipped reach (Super+Alt+arrow over tabs and minimised bars,
+restoring on release) and widened the switcher to minimised windows, in six phases
+under a super-orchestrator run in the `sl-041` workspace. Every phase ended on a green
+host gate with its own implementation review (RV-253..257, RV-259) and mutation
+controls; a checkpoint (RV-258) over PHASE-03..05 found and fixed one source defect (a
+step surviving in a hidden pad). At this audit the gate is green: 23469 unit checks,
+0 failed, lint 0 warnings; integration 191 tests, 1260 checks, 0 failed. Perturbation
+was green at PHASE-06 (POL-002). The user tried the binding and judged it right
+(VH-1). Conformance: 0 undelivered; the 15 undeclared paths are in scope (F-4).
+
+No code finding. Everything open is the record catching up with the code: the design
+text in four places (F-5), six unvaried commitments (F-3), selectors (F-4), and the
+governance amendments the design itself scheduled (F-6). One design ambiguity (F-1, a
+container step whose window is minimised) was ruled by the user in favour of the
+shipped behaviour.
+
+**Standing risks.**
+- Two tolerated items carried from phase reviews: `drag-live-in-p` reads the cell's own
+  forest rather than plan-inputs' (RV-255 F-5), and the `tier-chromes-of` fixture reads
+  `keyboard-focus` (RV-256 F-6). Neither is observable today.
+- ISS-055 (Super+arrow and a press resolve a folded strip differently) stays open;
+  reach follows the press.
+- The workspace and the default checkout allocate review ids independently. RV-262 was
+  minted here; a concurrent session in the default checkout could mint the same id.
+  Land this audit commit before the next review is opened there.
+
+**Tradeoffs accepted.** Reach measures on the preview-free plan (DEC-366), so a step
+costs one plan evaluation, as Super+arrow does. The switcher's mid-gesture minimise
+keeps its candidate, replacing five old assertions (DEC-358, DEC-363).
+
+**Route for a reader.** `src/model/neighbour.lisp` (`reach-pool`, `reach-step`: pure)
+-> `src/model/switch.lisp` (`pending-step`, `step-onto`) -> `src/wm/seat.lisp`
+(`pending-candidate`, `commit-pending`, `shown-focus`) -> `src/commands/commands.lisp`
+(`reach`). The behaviour to check first is the unlatched unresolved step:
+`a-covered-step-resolves-again-when-uncovered` (t/seat.lisp). `doctrine show DEC-364`
+explains why a container step re-derives its window, the rule F-1 upheld.
+
 ## Reconciliation Brief
 
 ### Per-slice (direct edit)

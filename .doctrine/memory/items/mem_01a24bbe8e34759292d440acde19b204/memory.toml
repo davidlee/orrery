@@ -6,7 +6,7 @@ status = "active"
 title = "A whole slice can run in its own jj workspace beside another slice's run"
 summary = "SL-013 ran PHASE-01..06 in .worktrees/sl-013 while SL-011/012 ran in default; rebase between charters, doctrine -p ., unions at seams"
 created = "2026-12-06"
-updated = "2026-12-06"
+updated = "2026-12-18"
 
 [scope]
 paths = []

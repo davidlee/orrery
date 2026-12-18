@@ -1,7 +1,7 @@
 id = 41
 slug = "directional-focus-all"
 title = "Directional focus over inactive tabs and minimised windows, restoring on release"
-status = "started"
+status = "reconcile"
 created = "2026-12-18"
 updated = "2026-12-18"
 tags = []
