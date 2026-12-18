@@ -101,9 +101,10 @@ with the eight `float-focused-p` guards in `src/commands/commands.lisp`.
 
 ## Outcome of the prototype, 2026-12-18 (`SL-038`)
 
-Built in the main workspace and promoted, saving across a restart included. The item stays
-`started` until the user chooses between keeping the code in place and re-slicing.
-`.doctrine/slice/038/notes.md` has the detail and a reviewer's brief.
+Built in the main workspace and promoted, saving across a restart included. The user chose
+to keep the code in place; SL-038 is closed (audit RV-247, governance REV-044, decisions
+DEC-347 to DEC-355). The item stays `started` for what is left below.
+`.doctrine/slice/038/notes.md` has the detail.
 
 | Asked above | Answer |
 |---|---|
@@ -115,13 +116,14 @@ Built in the main workspace and promoted, saving across a restart included. The 
 | A container left with one window | becomes a plain float in the same box (R7) |
 | Saved across a restart | restart-state format 9, which also reads 8 |
 
-Left to do, whichever way the user chooses:
+Left to do (SL-038 closed 2026-12-18):
 
 - `group-*` between two floats (R1), and dragging to swap inside a float (R6).
   R6 also covers a press on a window's own title bar inside a floating container,
   which today focuses and starts no drag (`press-bar-region`): the user, 2026-12-18.
 - Dragging a whole float by its folded bar, which from reading does not work.
 - A test that presses a bar inside a float.
-- The revisions of ADR-004, ADR-005 and SPEC-004. The entry criterion above had the two ADRs
-  land with the code; the code is on `main` first, so they are behind it now.
+- Never looked at: nested containers, accordions, a zoomed window of a float.
+- Seen, not changed: a root floated and tiled again comes back nested,
+  `(master-stack (master-stack a b))`.
 - A floating container in a pad or on a pin (IMP-114), with R2's case of a window opened there.
