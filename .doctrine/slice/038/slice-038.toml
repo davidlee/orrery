@@ -1,7 +1,7 @@
 id = 38
 slug = "floating-containers-prototype"
 title = "Floating containers, as a prototype"
-status = "reconcile"
+status = "done"
 created = "2026-12-17"
 updated = "2026-12-18"
 tags = []

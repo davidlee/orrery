@@ -277,7 +277,7 @@ decisions are DEC-347 to DEC-355 (RV-247 F-7). Owed by `/reconcile`: RV-247's br
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · reconciled: REV-044 done, slice edits landed; close next · bc43bb25
+fresh-as-of: 2026-12-18 · SL-038 done (closed); IMP-093 stays open for what is not built · ce636a8b
 
 ### Produced
 - Steps 1 to 4: containers in the floating list, tree commands, toggling, drawing
@@ -298,6 +298,14 @@ fresh-as-of: 2026-12-18 · reconciled: REV-044 done, slice edits landed; close n
 - nothing beyond the notes above; a pi worker's own gate run is not evidence here (no
   `nix` in its jail), so the gate is rerun by the orchestrator. Its lint claims too: one
   reported two warnings the gate does not show
+
+### Closure (2026-12-18)
+- memories: none recorded. The one lesson (a pi worker's gate or lint claim is not
+  evidence; rerun it) is in the handover and the user's own memory; consciously rejected.
+  Note: `mem.fact.orrery.pi-sandbox-dev-env` says `just test`/`just lint` run green in
+  pi's jail, which batch 3's worker contradicted (no `nix`); left for `/reviewing-memory`.
+- IMP-093 stays `started`, not resolved: R1, R6, the folded-bar drag and the bar-press test
+  are its remaining work.
 
 ### Open
 - settled (user, 2026-12-18): a press on a window's own title bar inside a floating
