@@ -133,7 +133,7 @@ Example items, for a root `run-h` holding a window and a minimised `tabbed` cont
 
 `encode-field` (`src/model/control.lisp`) gains two field types, and `:symbol` answers null for nil. Null is the symbol `'null`; the JSON writer (jzon) writes nil as `false`, so each null branch answers `'null`, as `:id` and `:item` already do. The existing `:symbol` fields (`:role`, `:rule` in `src/model/events.lisp`) are never nil.
 
-- **`:number`:** a real as a JSON number, always a double, so `2` reads `2.0` and `1/3` `0.3333333333333333`; nil is null. A weight or a width is a fraction in general, so one rule for the field keeps a client from branching on its type. Params differ on purpose: an integer param is a count or a size in pixels (`:margin`, `:left-max`), so it stays an integer. No client sends a weight back, so nothing is lost that a client could use (DEC-369).
+- **`:number`:** a real as a JSON number, always a double, so `2` reads `2.0` and `1/3` `0.3333333333333333`; nil is null. A weight or a width is a fraction in general, so one rule for the field keeps a client from branching on its type. Params differ on purpose: each value is written by its own type, so `:margin 8` reads `8` and `:ratio 1/2` `0.5`, and a fraction param set whole (`:ratio 1`) reads `1`. Luau and jq read `1` and `1.0` as the same number, so only a client that checks the JSON type sees the difference. No client sends a weight back, so nothing is lost that a client could use (DEC-369).
 - **`:params`:** a params plist as an object, keys snake_case in plist order; nil (no params) is null. Values encode recursively:
 
 | stored value | JSON | example |

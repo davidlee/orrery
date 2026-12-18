@@ -16,7 +16,7 @@ ref   = "SL-042"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "sec-2: params {} for a container vs null for a window cannot both come from nil"
 detail = "pi A1+B1. rule-params answers nil when a rule has none (src/model/tree.lisp:454) and a window item has no params; encode-item reads both as nil (control.lisp:376). The design's example needs k2 {} and w3 null. Fix: params is null whenever there are none, containers included; kind and rule tell items apart."
@@ -33,9 +33,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-2: params is null whenever there are none, containers included; example k2 params null; test for container and window null params (sec-8)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "sec-3: tier via floating-entry reports a window in a floating container as tile"
 detail = "pi A2. floating-entry is NIL for an item inside a floating container (tree.lisp:1028). Fix: tier from plan-layer (exported, uses holding-entry); test a window in a floating container."
@@ -52,9 +57,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-3: tier from plan-layer (holding-entry); sec-8 test: window in a floating container is float."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "sec-3: plan serves invisible container entries with a full rect"
 detail = "pi A4. item-entries pushes an entry per container with children, visible-p inner-visible (plan.lisp:764-786); an inactive tab's container gets the full tab rect. Fix: serve only entries with container-entry-visible-p."
@@ -71,9 +81,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-3: only entries with container-entry-visible-p are served; inactive-tab container left out; tested."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "sec-3: item-windows cannot give a container's visible windows"
 detail = "pi A3. item-windows is every window of the subtree, minimised and inactive-tab ones included (tree.lisp:312). Fix: a container's windows are its item-windows that the plan places visibly (placement-visible-p)."
@@ -90,9 +105,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-3: a container's windows are its item-windows the plan places visibly; tested."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "sec-3: container order is not tree pre-order once floats carry containers"
 detail = "pi A5. show-floating appends each float's container entries after the tiles' (plan.lisp:1263). Fix: tiled containers in pre-order, then each float's in float order."
@@ -109,9 +129,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-3: order stated: tiled containers in pre-order, then each float's, floats bottom to top; tested."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "sec-3: with-contexts admits overlays, whose tiles are never drawn"
 detail = "pi A6. context-layers is (:floating) for a pad or the pin (context.lisp:212, DEC-257); plan would serve their tiles. Fix: plan takes sequence contexts only (with-sequence-contexts); no consumer previews an overlay."
@@ -128,9 +153,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-3: plan resolves through with-sequence-contexts and refuses overlays, which draw floats only (DEC-257); tested."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "sec-5: the area box has no stated window set"
 detail = "pi B3. The area item's windows is [] and floats are in no container, so preview box CONTEXT has nothing to draw by the text. Fix: an area box draws every window item of the plan."
@@ -147,9 +177,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-5: preview box without CONTAINER draws every window item of the plan, tiles then floats; argument counting stated."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "sec-5: a container row's title came from parsing text; no field replaces it"
 detail = "pi B2. The prototype's container title is item.label, the line less its marks (pick.luau:114-121, 328): the rule and printed params. Fix: title is rule; rows formats params as a subtitle; tested."
@@ -166,9 +201,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-5: container row title is rule, subtitle rows.params(params); formatting stated and tested."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "sec-5: window views need the current context, which views does not take"
 detail = "pi B4. keep = orphan and keep = minimisedHere (pick.luau:77, 84, 258) read the current context id. Fix: export the predicates from rows; views takes ctx; test both views."
@@ -185,9 +225,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-5: rows exports orphan and minimisedHere; views.apply takes ctx, keep takes (item, ctx); both views tested."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "sec-5: treeRow keeps the prototype's windows lookup; visibleRows has no text source"
 detail = "pi B6. The tree kind reads app_id and title from the item, so w is a leftover (pick.luau:330). Fix: drop w; match text is title and app_id, or rule for a container."
@@ -204,9 +249,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-5: treeRow(item, ctx), no windows lookup; tree.text(item) is the match text (title and app id, or rule)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "sec-5/7: example binding pick-window collides with the config's dmenu pick-window; paste-windows calls the retired pick-window-panel"
 detail = "pi B5. raw/proto/init.lisp:110, :274. Fix: distinct names in the example and in sec-7; say what paste-windows calls."
@@ -223,9 +273,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-5/sec-7: the three pick-*-panel names stay as one-line bindings, so paste-windows calls pick-window-panel unchanged; dmenu pickers untouched."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): completed, then F-26 completed it (verify-2, commit 241001b2)"
+
 [[finding]]
 id = "F-12"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-6: preview wraps orrery-cli though the panel deliberately uses noctalia's orrery"
 detail = "pi B11. The two can be different builds, against the section's own drift rationale. Fix: leave orrery out of the wrapper."
@@ -242,9 +297,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-6: wrapper carries grim, ImageMagick, jq only; preview uses noctalia's orrery like the panel. Departs from DEC-383's orrery-cli, user assent 2026-12-18; DEC-383 amended at reconcile (sec-8)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-13"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-4: focus-window focuses where a shown overlay holds the window, not necessarily the current context"
 detail = "pi A8. focus-window's first branch is showing-cell (commands.lisp:998). Fix: say 'where focus-window decides (DEC-179)'; test a window the shown pin also holds."
@@ -261,9 +321,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-4: focus lands where focus-window decides (DEC-179), the shown pin included; test added."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-14"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-2: window width and height are never null; 0 until reported"
 detail = "pi A7. Slots default 0 :type integer (wm.lisp:12). Fix: integer, 0 before the client reports; preview keeps a 0 side whole."
@@ -280,9 +345,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-2: width/height integer, 0 until reported; preview keeps a 0 side whole (sec-5)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-15"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-3: plan line prints a bare @ for the output item"
 detail = "pi A11+B14. line-field :id nil prints @ (control.lisp:435). Fix: state the line's purpose and the output item's designator."
@@ -299,9 +369,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-3: the line is for reading; the output item's line ends in a bare @, stated."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-16"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-3: laid-out-output-rect is not the one place the composition lives"
 detail = "pi A9. wm-area and pad-dim-chrome also compose laid-out-output with output-rect (wm.lisp:302, 774). Fix: use the reader in all three."
@@ -318,9 +393,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-3: claim narrowed: wm-zoom-inputs uses the reader. wm-area (non-exclusive area fallback) and pad-dim-chrome (takes an output) do not fit it."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-17"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-2: :symbol null must answer 'null, not nil"
 detail = "pi A10. jzon writes NIL as false. Fix: the encoder sketch names 'null. Existing :symbol users (events.lisp :role, :rule) are never nil."
@@ -337,9 +417,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-2: null branches answer 'null, since jzon writes nil as false; existing :symbol users never nil."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-18"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-2: example uses a rule named columns, which does not exist"
 detail = "pi A14. Rules: share-h, share-v, master-stack, overlay, tabbed, accordion, run-h (builtin-rules.lisp:488); :widths is run-h's. Fix the example."
@@ -356,9 +441,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-2: example uses run-h."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-19"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-2/8: tree gains eight fields, not seven"
 detail = "pi B7. rule, params, app_id, title, weight, width, focused, minimised."
@@ -375,9 +465,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-2/sec-8: eight fields."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-20"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-5: weight badge formatting is unspecified and the test contradicts it"
 detail = "pi B8. tree-size-text: two places, trailing zeros trimmed (queries.lisp:126). Fix: rows formats the same way; test 1/3 and 2."
@@ -394,9 +489,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-5: rows.size formats as tree-size-text; tests for 2, 1/3 and 1."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-21"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-5: tree kind lists width as read but no row uses it"
 detail = "pi B9. Fix: drop width from the tree kind's read list."
@@ -413,9 +513,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-5: width noted as served but shown by no row."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-22"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-5: tree.link drops the context line the container preview needs"
 detail = "pi B10. Fix: pick.luau keeps the first item's id before linking, on every fetch."
@@ -432,9 +537,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-5: pick.luau keeps the first item's id on every fetch before tree.link."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-23"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-6: Nix snippet uses unbound lib and no named builder"
 detail = "pi B12. Fix: pkgs.lib.makeBinPath; runCommand with makeWrapper in nativeBuildInputs."
@@ -451,9 +561,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-6: runCommand with makeWrapper, pkgs.lib.makeBinPath."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-24"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-6: README omits that the picker needs orrery on noctalia's PATH, and bin/orrery's jq and socat"
 detail = "pi B13. bin/orrery:12, 27, 35-39. Fix: state both in the contrib README."
@@ -470,9 +585,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-6: README states orrery on noctalia's PATH, and bin/orrery's jq and socat."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-25"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-8: test gaps and t/control-headless.lisp missing from code impact"
 detail = "pi A12+B15. Missing: plan order and exclusions, floating-container tier, failed evaluation warns, text lines pinned by exact strings, attach on a closed or pad-only window, the overlay case of sec-4. Shipped query tests live in t/control-headless.lisp."
@@ -489,9 +609,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 38. sec-8: tests added for plan order, exclusions, floating-container tier, failed evaluation, overlay refusal, exact text lines, closed window, pin case; t/control-headless.lisp in code impact."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (commit d14cecb9): answer holds"
+
 [[finding]]
 id = "F-26"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "sec-7: pick-*-panel listed as both removed and kept (F-11 incomplete)"
 detail = "pi verify V1. design.md 'Removed' vs 'Kept or changed'; following 'Removed' deletes the names paste-windows calls."
@@ -508,9 +633,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 40. sec-7: 'Removed' now names panel-picker and the old multi-line bodies; the names are redefined as one-liners."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify-2 (commit 241001b2): answer holds or completed"
+
 [[finding]]
 id = "F-27"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-1: overview lists six tree fields, omitting app_id and title"
 detail = "pi verify V2."
@@ -527,9 +657,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 40. sec-1 lists all eight."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify-2 (commit 241001b2): answer holds or completed"
+
 [[finding]]
 id = "F-28"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-3: with-sequence-contexts supplies no default designator"
 detail = "pi verify V3. commands.lisp:895; a nil designator is refused."
@@ -546,9 +681,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 40. sec-3: plan resolves (or designator (current-context)), as tree composes it."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify-2 (commit 241001b2): answer holds or completed"
+
 [[finding]]
 id = "F-29"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-5: the recent view's start = 2 is dropped"
 detail = "pi verify V4. pick.luau:279, :464."
@@ -565,9 +705,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 40. sec-5: the recent view keeps start = 2; pick.luau reads it on reset."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify-2 (commit 241001b2): answer holds or completed"
+
 [[finding]]
 id = "F-30"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-2: :number rule vs example 2.0 inconsistent"
 detail = "pi verify V5. child-weight is integer 1 by default."
@@ -584,9 +729,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 40. sec-2: :number always writes a double (2 -> 2.0); params keep integers (their own encoder)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify-2 (commit 241001b2): answer holds or completed"
+
 [[finding]]
 id = "F-31"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-5: how pick.luau knows the preview panel is unstated"
 detail = "pi verify V6. Both panels share entry pick.luau; the prototype reads request.preview. Checked noctalia v5.7.0: onOpen gets only the context string; no entry id is exposed to a panel script."
@@ -603,9 +753,14 @@ role = "responder"
 disposition = "design-wrong"
 response = """Revised at design rev 40. sec-5: the request keeps "preview": true; panel id gives the width; documented bindings pair them (the prototype's behaviour, which DEC-382 keeps)."""
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify-2 (commit 241001b2): answer holds or completed"
+
 [[finding]]
 id = "F-32"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-2: reason for null params misstated"
 detail = "pi verify V7. rule-params is never called on a window."
@@ -622,9 +777,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 40. sec-2: reason restated: container nil from rule-params, window branch serves nil."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify-2 (commit 241001b2): answer holds or completed"
+
 [[finding]]
 id = "F-33"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-5: views.served rule unserves field-less views"
 detail = "pi verify V8. pick.luau:410."
@@ -641,9 +801,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 40. sec-5: a view with no field, or whose field the first item serves as a number."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify-2 (commit 241001b2): answer holds or completed"
+
 [[finding]]
 id = "F-34"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-5: views.served drops the prototype's empty-list clause"
 detail = "pi verify-2 N1. pick.luau:410: items[1] == nil serves every view."
@@ -660,9 +825,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 42. sec-5: every view is served when there are no items."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify (F-34..37 round): sec-5 views.served matches pick.luau:410 clause for clause"
+
 [[finding]]
 id = "F-35"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-3: tree's resolver misattributed"
 detail = "pi verify-2 N2. tree composes with-contexts (queries.lisp:145)."
@@ -679,14 +849,19 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 42. sec-3: tree uses with-contexts and admits overlays; only plan composes with-sequence-contexts."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify (F-34..37 round): tree uses with-contexts (queries.lisp:145); only plan composes with-sequence-contexts, as DEC-365 says"
+
 [[finding]]
 id = "F-36"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-2: :number rationale contradicted by integer params"
 detail = "pi verify-2 N3."
 disposition = "design-wrong"
-response = "Revised at design rev 42. sec-2: the split is stated as deliberate: weights and widths are fractions in general; integer params are counts or pixels."
+response = "Revised at rev 53: sec-2 says each param value is written by its own type (:margin 8 -> 8, :ratio 1/2 -> 0.5, :ratio 1 -> 1), and that Luau and jq read 1 and 1.0 alike. Agrees with DEC-369."
 
 [[finding.turn]]
 act = "raise"
@@ -698,9 +873,25 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 42. sec-2: the split is stated as deliberate: weights and widths are fractions in general; integer params are counts or pixels."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "pi verify (F-34..37 round): the stated rationale is false: :ratio and :width are fraction params (builtin-rules.lisp:84, 223); a fraction param set whole serves as an integer."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at rev 53: sec-2 says each param value is written by its own type (:margin 8 -> 8, :ratio 1/2 -> 0.5, :ratio 1 -> 1), and that Luau and jq read 1 and 1.0 alike. Agrees with DEC-369."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify: sec-2 bullet agrees with the params table, encode-param-value and DEC-369; :ratio/:width defaults confirmed; no other line restricts integer params. jq 1.8 keeps the 1.0 literal on print; equality and type agree, as the text says."
+
 [[finding]]
 id = "F-37"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-5: manifest still ties preview to panel id; no flagless binding shown"
 detail = "pi verify-2 N4."
@@ -716,6 +907,11 @@ act = "dispose"
 role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 42. sec-5: pick-preview described by width only; a flagless pick binding example added."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify (F-34..37 round): flagless pick example present; manifest describes pick-preview by width; panel id choosing the width is the stated mechanism (noctalia does not tell the script its panel). Mismatch raised separately."
 
 [[finding]]
 id = "F-38"
@@ -1015,6 +1211,17 @@ response = "Revised at rev 48-49: sec-1 and sec-8's packages.lisp row say zoomed
 act = "verify"
 role = "raiser"
 note = "pi verify: sec-1 and sec-8 both say zoomed-plan stays internal; no export mention contradicts."
+
+[[finding]]
+id = "F-50"
+status = "open"
+severity = "minor"
+title = "sec-5: a preview request on the narrow pick panel is not refused"
+detail = "pi verify (F-34..37 round), new. preview:true on pick (760 wide) draws the prototype's 800-wide image (pick.luau:635); a request without preview on pick-preview leaves the wide panel half empty. Nothing rejects the mismatched pair."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
