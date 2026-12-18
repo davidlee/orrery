@@ -103,7 +103,8 @@ Settled in design (DEC-356..370):
   status; narrow IMP-166; ISS-055 stays open.
 - **Risk:** generalising the switch commit touches DEC-104 / DEC-129 / RV-133
   behaviour; the switcher's tests must keep their assertions, except the five
-  that assert the behaviour DEC-358 / DEC-363 replace.
+  that assert the behaviour DEC-358 / DEC-363 replace, and the
+  suppressed-choice property's oracle.
 - **Risk:** plans are evaluated from the primary seat (IMP-075); a second seat's
   pending gesture must not read another seat's plan.
 
@@ -114,7 +115,8 @@ Settled in design (DEC-356..370):
   STD-003); `plan-neighbour`'s tests unchanged.
 - Pure tests for the gesture's step, commit and discard.
 - The switcher suite green, its assertions unchanged but for the five
-  rewritten to DEC-358 / DEC-363.
+  rewritten to DEC-358 / DEC-363, and the
+  suppressed-choice property's oracle.
 - One river test for release-commits-and-restores, the part a unit test cannot
   show (STD-005, STD-004).
 - Default-perturbation run green (POL-002); zero warnings (POL-001).

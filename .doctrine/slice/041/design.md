@@ -97,6 +97,8 @@ A reach stop's window is the window a press on the same box focuses (DEC-250's r
 - a container subject's window is the one of its open windows that the cell owns and the seat used last, else the first of them in tree order;
 - a container with no such window is no stop.
 
+The pool keeps a stop only when its window is one the cell owns (`owned`). A shared tab bar lists every child of its container (`bar-press-spans`), and `owned-plan` keeps the bar while any window under it is owned (`src/model/display.lisp:55`). So a tab whose window a pinned cell or a shown pad holds would otherwise be a stop in the cell it covers. A press keeps `bar-focus`'s answer as today; only the pool filters.
+
 `bar-focus` (`src/wm/seat.lisp:296`) computes this today for a press. Its body moves into a pure function, and `bar-focus` calls it:
 
 ```lisp
@@ -263,12 +265,15 @@ The window is not cached. DEC-364 derives it on every read. While a container st
 - It reads a step as well as a switch.
 - It resolves the switch's window through `showing-cell`, not `focusable-cell`. Today `focusable-cell` rejects a window suppressed in the cell that shows it, so a minimised candidate resolves to nothing and raises nothing. The preview and commit of a minimised candidate (DEC-357, DEC-358) need it resolved. Focus elsewhere keeps `focusable-cell`: `take-focus` still refuses a suppressed window (DEC-328).
 
-`seat-history`, `active-cell`, `keyboard-focus` and the departure rules read `pending-candidate`, so they serve both gestures with no change of their own.
+`seat-history`, `keyboard-focus` and the departure rules read `pending-candidate`, so they serve both gestures with no change of their own.
+
+`active-cell` changes in one respect. Today it takes the candidate's cell as the seat's keyboard cell (DEC-264). It now does so only when the candidate is not suppressed there, and otherwise keeps the seat's stored cell. Without that guard, a candidate minimised in the pinned cell would move the keyboard into the pinned cell, onto its first open window, before release. The preview, the departures and commit still read the full candidate.
 
 ### The sites that change
 
 | Site | Today | Now |
 |---|---|---|
+| `active-cell` | follows the candidate's cell | follows it only when the candidate is not suppressed there |
 | `seat-pending` (new) | — | the seat's pending switch or step, or NIL |
 | `pending-subject` (new) | — | what commit restores: the step's subject resolved in its cell, or the switch's candidate window |
 | `seat-switch` | the pending switch | unchanged: the switch-only reader, for `step-switch`, the switcher's commands and its tests |
@@ -374,7 +379,7 @@ Plans are evaluated from the primary seat alone (`plan-inputs`, IMP-075). So onl
 
 ### The keyboard while pending
 
-The plan's history keeps a previewed minimised candidate, but `seat-focus-history` does not, since it filters by the cell's stored marks. So while a minimised window is previewed, the keyboard stays on the window that had it. The keyboard moves to the candidate only at commit, once the window is restored. An inactive tab's window is not suppressed, so it behaves as a switch candidate does today.
+The plan's history keeps a previewed minimised candidate, but `seat-focus-history` does not, since it filters by the cell's stored marks. `active-cell` does not follow a suppressed candidate (section 4), so the keyboard stays in the cell that had it. So while a minimised window is previewed, the keyboard stays on the window that had it, in that window's cell. The keyboard moves to the candidate only at commit, once the window is restored. An inactive tab's window is not suppressed, so it behaves as a switch candidate does today.
 
 <!-- doctrine:section sec-6 -->
 ## The switcher
@@ -393,6 +398,8 @@ Every existing switcher test keeps its assertions except five, which assert the 
 - `minimising-leaves-a-switch-the-window-another-cell-shows-open` (`t/context.lisp:3081`): checked, and kept if it still holds.
 - `a-preview-ends-when-its-window-is-minimised` (`t/seat.lisp:2547`): minimising the candidate keeps it as the candidate. `pending-candidate` still answers it, and `commit-pending`, the one test caller of the renamed `commit-switch`, restores it and raises it. The keyboards follow section 5's rule: they stay off the candidate while it is suppressed.
 - `a-window-minimised-where-it-is-shown-is-not-previewed-in-a-cell-it-covers` (`t/seat.lisp:2560`): the candidate, suppressed in the pins cell that shows it, resolves in that cell and is previewed restored there. It does not resolve in the base cell the pins cover.
+
+One property test changes its oracle too. `no-suppressed-window-is-ever-chosen` (`t/properties.lisp:4161`) rejects every reader choosing a window suppressed in its cell. It now exempts the pending candidate's window for the readers that show the preview: the `:candidate` reader, the switcher's offers, and the plan readers (`:active-leaf`, `:active-occurrence`, `:cell-window`, `:zoom`). It keeps the rejection for `:focus`, the keyboard. Its coverage count of "suppressed candidates" counts trials whose candidate is suppressed in its cell, not trials whose candidate is NIL.
 
 <!-- doctrine:section sec-7 -->
 ## Commands and the binding
@@ -484,7 +491,9 @@ The gesture (`t/seat.lisp`, `t/context.lisp`, `t/modes-headless.lisp`):
 - A fast tap commits one step; with no stop, no mode is entered.
 - A second seat's step commits correctly and leaves the primary seat's plan as it was.
 - The switcher offers a minimised window, previews it restored and restores it on commit; minimising the candidate mid-switch keeps it.
-- The switcher's other tests pass with their assertions unchanged.
+- The switcher's other tests pass with their assertions unchanged; the five of section 6 and the property oracle are rewritten as it states.
+- A switch onto a window minimised in the pinned cell, while the pinned cell remembers another open window, leaves the keyboard on the window that had it until release; commit and cancel both checked.
+- A shared tab bar whose child's window a pinned cell holds offers no stop for that child in the covered cell.
 
 One river test (STD-005, STD-004): Super+Alt+arrow onto a minimised window's bar, then release, leaves that window restored and holding the keyboard. A unit test cannot show that river delivers the release and the focus. The test waits for the focus event, not for a time.
 
@@ -497,6 +506,7 @@ The default-perturbation run stays green with `*reach-keymap*` emptied (POL-002)
 | DEC-011, DEC-030 | Super+Alt+arrow is `reach-<side>` |
 | DEC-346 | a second directional family lands on minimised bars |
 | DEC-263, DEC-284 | departures apply to any pending gesture |
+| DEC-264 | the keyboard cell does not follow a suppressed candidate |
 | DEC-360, DEC-361, DEC-367 | as amended by DEC-363, DEC-364, DEC-370, DEC-385 |
 | DEC-363 | a step whose subject no longer resolves stays unresolved until the mode ends, committing nothing; a container stop re-derives its window (section 4) |
 | SPEC-006, REQ-067 | the gesture slot and the preview contract hold for any pending gesture |

@@ -118,9 +118,7 @@ detail = """
 """
 disposition = "fix-now"
 route = "refresh"
-response = """
-Verified at t/seat.lisp:2547 and :2560: both assert the rule DEC-357/358/363 replace. The code is right; the record lagged. sec-6 now lists five rewritten tests, each with its new assertion: the minimised candidate stays the candidate, pending-candidate answers it, commit-pending restores and raises it, keyboards follow sec-5; a candidate suppressed in the pins cell that shows it resolves and previews restored there, not in the base it covers. The commit-switch test caller is folded into the 2547 rewrite. Swept: slice-041.md risk and verification lines (three to five); sec-8 "other tests unchanged" now holds against the full list.
-"""
+response = "Contest accepted, verified at t/properties.lisp:4161-4195: the oracle rejects a suppressed :candidate or :switcher choice, and its coverage count reads a NIL candidate as the suppressed case. sec-6 now states the rewritten oracle: the pending candidate's window is exempt for the preview readers (:candidate, switcher offers, :active-leaf, :active-occurrence, :cell-window, :zoom), rejection kept for :focus; the coverage count counts trials whose candidate is suppressed in its cell. Swept: sec-8 test list, slice-041.md risk and verification lines."
 
 [[finding.turn]]
 act = "raise"
@@ -135,9 +133,21 @@ response = """
 Verified at t/seat.lisp:2547 and :2560: both assert the rule DEC-357/358/363 replace. The code is right; the record lagged. sec-6 now lists five rewritten tests, each with its new assertion: the minimised candidate stays the candidate, pending-candidate answers it, commit-pending restores and raises it, keyboards follow sec-5; a candidate suppressed in the pins cell that shows it resolves and previews restored there, not in the base it covers. The commit-switch test caller is folded into the 2547 rewrite. Swept: slice-041.md risk and verification lines (three to five); sec-8 "other tests unchanged" now holds against the full list.
 """
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Sec-6 lines 389–395 covers both cited t/seat.lisp tests, but its exhaustive five-test inventory and sec-8 unchanged-assertions promise still fail. t/properties.lisp:4094–4121 starts pending switches and then randomly minimises windows/containers; choices at :4136–4159 includes :candidate, :switcher and active plan readers; no-suppressed-window-is-ever-chosen at :4161–4176 rejects any chosen window suppressed in the stored cell. The new showing-cell admission alone makes :candidate and :switcher fail that oracle, and a correctly restored preview can also make the active-plan cases fail. The coverage counter at :4182–4195 likewise treats a NIL candidate as the suppressed-candidate event. Update the property and its coverage check with reader-specific expectations, retaining stored-suppression rejection for keyboard focus. This is a source-derived counterexample."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = "Contest accepted, verified at t/properties.lisp:4161-4195: the oracle rejects a suppressed :candidate or :switcher choice, and its coverage count reads a NIL candidate as the suppressed case. sec-6 now states the rewritten oracle: the pending candidate's window is exempt for the preview readers (:candidate, switcher offers, :active-leaf, :active-occurrence, :cell-window, :zoom), rejection kept for :focus; the coverage count counts trials whose candidate is suppressed in its cell. Swept: sec-8 test list, slice-041.md risk and verification lines."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "bar-item-rects contract omits bar-press-regions' caption-window filter, so the sec-8 property is false"
 detail = """
@@ -156,9 +166,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Verified at src/model/chrome.lisp:1124. bar-item-rects stays pure geometry; sec-2 now says bar-press-regions keeps items whose caption names a window and the pool keeps items with a stop window (subject-window); the sec-8 property is restated over items with a caption window."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Sec-2 lines 120–127 retains pure geometry and explicitly keeps the caption-window filter on the press path. Sec-8 line 472 applies the same filter before comparing local boxes. This matches src/model/chrome.lisp:1115–1129 for a shown bar with a cell, including the empty-tab counterexample."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "sec-4 says an unresolved step's cell is never read again, though the subject is resolved in it on every read"
 detail = """
@@ -177,9 +192,14 @@ role = "responder"
 disposition = "fix-now"
 response = "sec-4 reworded: the unresolved step's cell is used only to resolve its subject on each read, a tree and floats lookup with no plan; nothing measures in it or commits to it."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Sec-4 lines 248–259 and 327 now allow the stored-cell lookup on every read and distinguish it from measuring or committing with no candidate. seat-history calls pending-candidate at src/wm/seat.lisp:68–73, and the proposed commit at design.md:292–304 guards all writes on the candidate."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "pending-subject is used by the commit sketch but listed in neither the sites table nor sec-8's code impact"
 detail = """
@@ -197,6 +217,83 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "pending-subject added to the sec-4 sites table (what commit restores: the step's resolved subject, or the switch's candidate window) and to sec-8's src/wm/seat.lisp row."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The commit call at design.md:297 is now matched by the sec-4 sites row at :273 and the sec-8 src/wm/seat.lisp row at :449. Current src/wm/seat.lisp:51–66 has only the occurrence reader; both sections now account for the additional subject reader."
+
+[[finding]]
+id = "F-8"
+status = "open"
+severity = "major"
+title = "Preview arrangement can persist a camera change and feed it back into preview-free stepping"
+detail = """
+Sec-1 design.md:13 says the gesture is previewed by plan reads, with nothing stored, and sec-3 :184 says the preview's reflow is excluded from the live stepping pool. Sec-5 :359–369 changes forest and history but leaves camera on the same path. arrange calls replan for every shown cell (src/wm/wm.lisp:685–689); replan stores plan-camera in cell-%camera (src/wm/cell.lisp:317–322); plan-inputs reads that camera back (src/wm/wm.lisp:613–618). show-camera follows the current history from the previous camera and clamps to strip extent (src/model/plan.lisp:927–954). Inference: on a scrolling strip a restored or newly selected candidate can move the camera. The next :preview nil evaluation starts from that moved camera; following the older focus need not undo the move if that tile is still visible. Escape likewise need not restore the old view. Separate the preview camera from the stored baseline or give an explicit lifecycle that keeps camera motion out of stored-state stepping and restores the baseline on cancel. Test a narrow run-h strip across arrange -> next reach and cancel, comparing with an otherwise identical no-preview run.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "major"
+title = "A suppressed switch preview can move keyboard focus into another cell before release"
+detail = """
+Sec-5 design.md:377 promises that the keyboard stays on the window that had it while a minimised window is previewed. Sec-4 :264–266 widens pending-candidate to showing-cell and leaves active-cell and keyboard-focus unchanged. active-cell follows the candidate's cell (src/wm/seat.lisp:180–191); keyboard-focus picks that cell's first open history window before considering the base fallback (:193–205), although the suppressed candidate itself was filtered out (:165–173). Source-derived case: focus A in the base; pins has suppressed B and an open remembered C. A switch lands on B and previews it in pins. Keyboard goes to C on the next focus send. In the inverse direction it can abandon an open overlay focus for the base fallback. Give keyboard cell selection the same open-candidate guard as keyboard history while retaining the full candidate for rendering, departures and commit. Assert pre-release focus identity across cells and both commit/cancel outcomes; the existing pins counterexample has no open remembered C in pins, so it cannot distinguish the implementations.
+"""
+disposition = "fix-now"
+route = "review"
+response = "Verified: active-cell follows the candidate's cell (src/wm/seat.lisp:180-191) and keyboard-focus takes that cell's first open window (:193-205); with showing-cell admission a candidate minimised in the pins moves the keyboard to another pinned window before release, against sec-5. Repaired in sec-4: active-cell follows the candidate's cell only when the candidate is not suppressed there, else keeps the stored cell; preview, departures and commit read the full candidate. sec-5 restates the keyboard rule; sec-8 adds the cross-cell test (commit and cancel) and DEC-264 to the reconcile list."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Verified: active-cell follows the candidate's cell (src/wm/seat.lisp:180-191) and keyboard-focus takes that cell's first open window (:193-205); with showing-cell admission a candidate minimised in the pins moves the keyboard to another pinned window before release, against sec-5. Repaired in sec-4: active-cell follows the candidate's cell only when the candidate is not suppressed there, else keeps the stored cell; preview, departures and commit read the full candidate. sec-5 restates the keyboard rule; sec-8 adds the cross-cell test (commit and cancel) and DEC-264 to the reconcile list."
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "major"
+title = "A tab stop can target a window owned by an overlay and attempt to commit it in the covered cell"
+detail = """
+Sec-3 design.md:184 says the pool is filtered to windows the cell owns. Sec-2 :82 and :103–108 instead enumerate every child of a surviving shared tab bar and return a window subject unconditionally. src/model/display.lisp:55–67 removes covered window entries but retains a container bar as long as it has any owned descendant; src/model/chrome.lisp:1104–1113 builds tab spans from all the bar subject's children, not the plan's window entries. Inference: base tabs A and B, A focused, B also shown in pins or a pad. The owned-plan keeps the base bar for A, and the proposed per-tab path reconstructs base B as a stop. Under the sec-4 :248–253 step lookup and :292–304 commit, either the invalid stop is immediately unresolved, or it raises/restores the covered occurrence and cannot focus the intended window there. Keep the original column geometry and filter window subjects by ownership when admitting stops; require that the derived candidate still belongs to its stored cell at read/commit. Test a partially covered shared bar and cover/uncover while pending.
+"""
+disposition = "fix-now"
+route = "review"
+response = "Verified: owned-plan keeps a container's bar while any window under it is owned (src/model/display.lisp:55-67) and bar-press-spans lists every child (src/model/chrome.lisp:1104-1113). Repaired in sec-2: the pool keeps a stop only when its window is one the cell owns; bar-focus unchanged for presses. A step whose candidate is later covered ends by the existing preview rule: capture records the step's cell, settle compares the window's showing-cell, which becomes the covering cell (context.lisp:437-444). sec-8 adds the partially covered tab-bar test."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Verified: owned-plan keeps a container's bar while any window under it is owned (src/model/display.lisp:55-67) and bar-press-spans lists every child (src/model/chrome.lisp:1104-1113). Repaired in sec-2: the pool keeps a stop only when its window is one the cell owns; bar-focus unchanged for presses. A step whose candidate is later covered ends by the existing preview rule: capture records the step's cell, settle compares the window's showing-cell, which becomes the covering cell (context.lisp:437-444). sec-8 adds the partially covered tab-bar test."
+
+[[finding]]
+id = "F-11"
+status = "open"
+severity = "major"
+title = "Nearest-centre geometry can skip the next tab for a child frame inside the pane"
+detail = """
+Sec-3 design.md:188–197 relies on adjacent tabs being nearer than other stops; sec-2 :90 and sec-3 :203–208 explicitly retain the visible child frames of an active container tab. src/model/neighbour.lisp:25–38 and :113–121 uses strictness and two-dimensional centre distance, without a same-strip preference. Counterexample by rectangle arithmetic (inference for a layout fixture): a 600-wide bar has two tabs (0,0,300,24) and (300,0,300,24); the second tab is an active container with six 100-wide child frames in a 100-high pane below, including B at (300,24,100,100). B is a different window than both tab representatives. Reach right from the first tab: both the second tab and B are strictly past it; distances squared are 90000 to the next tab and 43600 to B. Reach enters the pane instead of visiting the next tab. This geometry fits a shallow share-h pane inside the active tab. Add the mixed container case to sec-8 and enforce same-strip priority where the shared chooser fails, per DEC-360's fallback, while keeping the shared generic chooser for leaving the strip.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
