@@ -1,0 +1,101 @@
+id = 41
+slug = "directional-focus-all"
+title = "Directional focus over inactive tabs and minimised windows, restoring on release"
+status = "design"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[relationships]
+needs = []                      # slice→work hard prerequisite
+after = []                      # slice→work soft sequence: { to, rank }
+
+[[selector]]
+selector = "src/model/neighbour.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/switch.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/gesture.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/chrome.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/wm/seat.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/wm/mode.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/wm/context.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/wm/chrome.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/commands/commands.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/commands/minimise.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/packages.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "t/**"
+intent = "scope-relevant"
+
+[[relation]]
+label = "governed_by"
+target = "ADR-003"
+
+[[relation]]
+label = "references"
+role = "originates_from"
+target = "IMP-183"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "directional focus pool and restore"
+target = "DEC-027"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "directional focus pool and restore"
+target = "DEC-250"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "directional focus pool and restore"
+target = "DEC-346"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "directional focus pool and restore"
+target = "IMP-166"
+
+# STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
+# `[relationships]` axis. Slices carry no typed STRUCTURAL
+# relation axes — the `[relationships]` table above holds only the dep/seq payload
+# (`needs`/`after`). Author a structural edge with the `doctrine link` verb
+# — it validates the (source, label) pair and resolves the target:
+#   doctrine link SL-NNN specs SPEC-NNN
+#   doctrine link SL-NNN governed_by ADR-NNN
+# `doctrine inspect SL-NNN` renders the inbound + outbound edges.
