@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 359
+slug = "the-release-committed-pool-per-tab-rects-a-minimised-container-as-one-strip-a-minimised-window-in"
+title = "The release-committed pool: per-tab rects, a minimised container as one strip, a minimised window in an inactive tab as one stop"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Inactive tabs exist only as press spans in bar coordinates (SL-041 research.md, cross-thread finding 3). Relaxing the suppressed filter also admits minimised containers' strips (finding 5)."
+choice = "Per-tab rects from one shared function; minimised container = one strip candidate; minimised window in an inactive tab = one stop."
+alternatives = ["Two stops for a minimised window in an inactive tab (tab, then window)", "Each window inside a minimised container as its own candidate"]
+rationale = "A key does what a press on the same box does (DEC-250's rule), and no geometry is derived twice."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-041"
