@@ -1,9 +1,8 @@
-# Pointer drags on umbriel's model (RFC-007), as a prototype
+# Pointer drags on umbriel's model (RFC-007): the drop model
 
-A prototype run (`PROTOTYPE.md`) for `RFC-007`'s outcome. Opened 2026-12-18 for
-RFC-003's R6 (swap-drag inside a floating container); rescoped the same day, when
-R6 moved into RFC-007 (see "History" below). The design (`design.md`) and the plan
-(`plan.md`) are written by hand: no design run, no phase sheets, no criteria ids.
+The core of `RFC-007`'s outcome, as a full slice: design run, adversarial review,
+plan. Opened 2026-12-18 for RFC-003's R6 as a prototype run; rescoped twice the same
+day (see "History"). The feel half follows in `IMP-185`.
 
 ## User Impact
 
@@ -42,25 +41,34 @@ prior art in `rfc-007-prior-art.md`. The terrain, read for R6 before the rescope
 
 ## Scope & Objectives
 
-The RFC-007 model, within one cell:
+The RFC-007 model, within one cell. The risk is correctness in orrery's model
+(two tree writers, floating containers, liveness), not feel: umbriel's model is
+the user's lived baseline.
 
-1. **Move-and-insert** for one window: drop target by nearest edge, the container
-   band, and bars as tab joins; across the cell's trees (tiled, floating containers,
-   a plain float joined keeping its box); R7 when a floating container empties to one.
-2. **Floats**: `Super+Left` on any window of a float moves the whole float.
-3. **Bars**: a plain drag of any title, tab or folded strip starts a move past the
-   threshold; clicks below it unchanged. Includes the test that presses a bar inside a
-   float (RV-247 F-9).
-4. **Swap on Alt**, read live through `modifiers_update`.
-5. **Tiled ↔ floating** destination on `Super+Right` during a move.
-6. **Feedback**: the hint rectangle, its colours as style keys; cursor shapes
-   (`IMP-066`).
+1. **The drop proposal**: one function from the drag, the plan as drawn, the pointer
+   and the held modifiers to the operation the drop would make (target, side or
+   band, tab join, swap) and the box it gives. The hint and the drop both read it,
+   so the hint is the outcome (DEC-128's principle).
+2. **Move-and-insert** of one window: nearest edge, the container band, bars as tab
+   joins; across the cell's trees (tiled, floating containers, a plain float joined
+   keeping its box); R7 when a floating container empties to one.
+3. **Floats**: `Super+Left` on any window of a float moves the whole float.
+4. **Bars**: a plain drag of any title, tab or folded strip starts a move past the
+   threshold; clicks below it unchanged. Includes the test that presses a bar inside
+   a float (RV-247 F-9).
+5. **Swap on Alt**, read live through `modifiers_update`; the watch mask agreed with
+   SL-041.
+6. **Tiled ↔ floating** destination on `Super+Right` during a move.
+7. **The hint** drawn at the proposed box, plain: one outline per operation colour.
+8. **Liveness**: what a move-and-insert drag needs to stay live, and what ends it.
 
-The run may land these in steps and stop early; what it does not reach stays on the
-cards it serves.
+Tunables (band width, threshold, hint colours) are exposed as parameters, for
+IMP-185 to tune.
 
 ## Non-Goals
 
+- Feel (`IMP-185`): the hint's appearance, colours as style keys, band width and
+  threshold values, cursor shapes (`IMP-066`).
 - Drops into another tier (pad, pin) or onto another output: refused (RFC-007 Q4).
 - The scrolling strip beyond the shared rule: `IMP-184`.
 - RFC-003 R1 (`group-*` between floats): stays with `IMP-093`.
@@ -74,7 +82,9 @@ To be written as the run goes (`notes.md`).
 
 ## Follow-Ups
 
-- PRD-001's "Pointer" prose and FR-016 are revised to RFC-007 before the build.
+- `IMP-185`: the feel half, maybe a prototype run, after this lands.
+- PRD-001 already revised to RFC-007 (REV-045: REQ-069, REQ-016); this slice
+  implements REQ-069 and REQ-016's criterion 2.
 - Records revised when this lands: DEC-122, DEC-124, DEC-125, IMP-109, RFC-003 R6,
   DEC-352.
 
@@ -82,4 +92,7 @@ To be written as the run goes (`notes.md`).
 
 - 2026-12-18: opened for R6 as a prototype run; research showed the drag model under
   R6 was in question; the user moved R6 to `RFC-007` and settled the model there.
-  Parked, then rescoped to build RFC-007's outcome, still as a prototype run.
+  Parked, then rescoped to build RFC-007's outcome as a prototype run.
+- 2026-12-18, later: the user made it a full slice for the core ("1. with the follow
+  up maybe a prototype"): the risk is correctness, which design and adversarial review
+  serve; the feel half went to `IMP-185`.

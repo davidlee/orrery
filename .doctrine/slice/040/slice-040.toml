@@ -1,6 +1,6 @@
 id = 40
 slug = "float-swap-drag-prototype"
-title = "Pointer drags on umbriel's model (RFC-007), as a prototype"
+title = "Pointer drags on umbriel's model (RFC-007): the drop model"
 status = "proposed"
 created = "2026-12-18"
 updated = "2026-12-18"

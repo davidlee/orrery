@@ -17,12 +17,13 @@ scope (`slice-040.md` § Context) and `RFC-007` § Context. Two not recorded the
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · proposed (rescoped, not sketched) · 0baba435
+fresh-as-of: 2026-12-18 · proposed (full slice for the core; design next) · 9083dd1b
 
 ### Produced
 - RFC-007 (resolved) and `rfc-007-prior-art.md`
 - REV-045 (done): PRD-001 FR-024 = REQ-069 (new); REQ-016 criterion 2; section 6
-- IMP-184 (scrolling-strip drags, split out); IDE-036 note (copy and detach)
+- IMP-184 (scrolling-strip drags, split out); IMP-185 (feel half, split out); IDE-036
+  note (copy and detach)
 - IMP-093: R6, DEC-352's press, the folded-bar drag moved to RFC-007
 
 ### Learned
