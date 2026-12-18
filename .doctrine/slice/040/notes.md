@@ -1,0 +1,37 @@
+# Notes SL-040: Pointer drags on umbriel's model (RFC-007), as a prototype
+
+Durable per-slice scratchpad — tracked in git. The place to lift anything from a
+disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
+`rm -rf` before the slice close-out audit harvests it.
+
+## Research before the rescope (2026-12-18)
+
+Read for R6, still the terrain for RFC-007's build. Facts, with lines, are in the
+scope (`slice-040.md` § Context) and `RFC-007` § Context. Two not recorded there:
+
+- `hit-tile` (`src/model/plan.lisp:1347`) takes floating hits before tiles, topmost
+  first; no helper hit-tests one floating entry alone.
+- An open floating container has no bar of its own (a container gets no title,
+  `ordinary-title-request`, `src/model/plan.lisp:612`); only a folded one has a strip
+  whose subject is the container.
+
+## Harvest
+<!-- single-copy: updated in place each harvest; ids only, never restated content -->
+fresh-as-of: 2026-12-18 · proposed (rescoped, not sketched) · 0baba435
+
+### Produced
+- RFC-007 (resolved) and `rfc-007-prior-art.md`
+- REV-045 (done): PRD-001 FR-024 = REQ-069 (new); REQ-016 criterion 2; section 6
+- IMP-184 (scrolling-strip drags, split out); IDE-036 note (copy and detach)
+- IMP-093: R6, DEC-352's press, the folded-bar drag moved to RFC-007
+
+### Learned
+- river: `modifiers_update` reaches the WM mid-op; a matching pointer binding fires
+  during an op without ending it; the WM sets the cursor during an op (cited in
+  RFC-007 Q2, Q6, Q9b)
+
+### Open
+- RFC-007 § Outcome "Open for the prototype": band width and climbing, tab-slot rule,
+  own-bar drop, minimised bar as target, bar-drag threshold
+- SL-041 coordination: shared Alt watch mask (RFC-007 Q10)
+- Records to revise on landing: DEC-122, DEC-124, DEC-125, IMP-109, RFC-003 R6, DEC-352
