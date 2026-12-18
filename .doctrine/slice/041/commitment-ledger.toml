@@ -64,7 +64,7 @@ kind = "explicit"
 source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
 quote = '''
 - Landing on a minimised window shows the window restored.'''
-satisfied_by = ["PHASE-04/EX-1", "PHASE-05/EX-6"]
+satisfied_by = ["PHASE-04/EX-1", "PHASE-05/EX-6", "PHASE-05/EX-9"]
 how = "a suppressed candidate is shown restored and focused; a minimised step candidate stays previewed restored"
 needs = []
 verdict = "proportionate"
@@ -131,7 +131,7 @@ source = { section = "sec-1", heading = "What changes, and where the boundary si
 quote = '''
 The gesture is previewed by what the plan reads, not by anything stored'''
 satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-5"]
-how = "the plan evaluates from the unsuppressed forest; :preview nil shows nothing of the candidate"
+how = "the plan evaluates from the unsuppressed forest; PREVIEW nil shows nothing of the candidate"
 needs = []
 verdict = "proportionate"
 
@@ -694,7 +694,7 @@ source = { section = "sec-3", heading = "Where a step measures from" }
 quote = '''
 Every step reads its pool from the cell's plan evaluated without the gesture's preview (DEC-366).'''
 satisfied_by = ["PHASE-03/EX-2", "PHASE-06/EX-1"]
-how = "reach evaluates fresh-plan with :preview nil"
+how = "reach evaluates fresh-plan with PREVIEW nil"
 needs = []
 verdict = "proportionate"
 
@@ -1469,7 +1469,7 @@ satisfied_by = ["PHASE-04/EX-7"]
 how = "unchanged behaviour: every other switcher test passes"
 needs = []
 verdict = "weak"
-note = "No EX states it; relies on the unchanged switcher tests."
+note = "No EX states it; rests on unchanged tests. PHASE-04/EX-7 also allows the shaded-float fixture change (RV-252 F-3)."
 
 [[commitment]]
 id = "C-127"
@@ -1488,7 +1488,7 @@ kind = "explicit"
 source = { section = "sec-5", heading = "What the plan reads" }
 quote = '''
 So while the candidate is suppressed, the plan is evaluated from a forest with the candidate's subject unsuppressed (DEC-357, DEC-361).'''
-satisfied_by = ["PHASE-03/EX-2"]
+satisfied_by = ["PHASE-03/EX-2", "PHASE-05/EX-9"]
 how = "the forest is unsuppressing of the cell's forest when the candidate is suppressed"
 needs = []
 verdict = "deferred"
@@ -1562,7 +1562,7 @@ source = { section = "sec-5", heading = "`plan-inputs` carries the forest" }
 quote = '''
 - The forest is the cell's own.'''
 satisfied_by = ["PHASE-03/EX-2"]
-how = "with :preview nil the cell's own forest"
+how = "with PREVIEW nil the cell's own forest"
 needs = []
 verdict = "proportionate"
 
@@ -1649,7 +1649,7 @@ kind = "explicit"
 source = { section = "sec-5", heading = "The primary seat only" }
 quote = '''
 A second seat's step and switch still resolve, step and commit correctly, and only the preview is missing.'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-06/EX-4", "PHASE-04/EX-4"]
 how = "a second seat's step commits correctly and leaves the primary seat's plan as it was"
 needs = []
 verdict = "proportionate"
@@ -1675,7 +1675,7 @@ satisfied_by = ["PHASE-04/EX-7"]
 how = "an inactive tab's window behaves as a switch candidate does today (existing tests unchanged)"
 needs = []
 verdict = "weak"
-note = "No EX states it; rests on unchanged tests."
+note = "No EX states it; rests on unchanged tests. PHASE-04/EX-7 also allows the shaded-float fixture change (RV-252 F-3)."
 
 [[commitment]]
 id = "C-145"
@@ -2026,7 +2026,7 @@ source = { section = "sec-7", heading = "Commands and the binding" }
 quote = '''
 `reach` is thin. It reads the cell, the owned windows and the stored history. It evaluates `(owned-plan (fresh-plan *wm* cell :preview nil) owned)`, builds `reach-pool`, and asks `reach-step` for the next stop (sections 2 and 3).'''
 satisfied_by = ["PHASE-06/EX-1"]
-how = "reach reads cell, owned and stored history; evaluates owned-plan of fresh-plan :preview nil; builds reach-pool; asks reach-step"
+how = "reach reads cell, owned and stored history; evaluates owned-plan of fresh-plan PREVIEW nil; builds reach-pool; asks reach-step"
 needs = ["C-173", "C-131"]
 gated_by = ["PHASE-06/EN-1"]
 verdict = "proportionate"
@@ -2339,7 +2339,7 @@ kind = "explicit"
 source = { section = "sec-8", heading = "Key tests" }
 quote = '''
 - Pending on a minimised window, the plan shows it restored and focused, and the focus colour and the focused raise go to it; its mark is unchanged and the keyboard stays where it was.'''
-satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-2"]
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-2", "PHASE-05/EX-9"]
 how = "shown focus on the restored window; mark and keyboard unchanged while pending"
 needs = []
 verdict = "proportionate"
@@ -2601,7 +2601,7 @@ proves = ["PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-6"]
 
 [[proof]]
 criterion = "PHASE-04/VT-1"
-proves = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-04/EX-4", "PHASE-04/EX-5"]
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-04/EX-4", "PHASE-04/EX-5", "PHASE-03/EX-2"]
 
 [[proof]]
 criterion = "PHASE-04/VT-2"
@@ -2625,7 +2625,7 @@ proves = ["PHASE-04/EX-7", "PHASE-04/EX-4", "PHASE-04/EX-9"]
 
 [[proof]]
 criterion = "PHASE-05/VT-1"
-proves = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-7"]
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-7", "PHASE-05/EX-9"]
 
 [[proof]]
 criterion = "PHASE-05/VT-2"
@@ -2658,3 +2658,30 @@ proves = ["PHASE-06/EX-7", "PHASE-06/EX-3", "PHASE-06/EX-2"]
 [[proof]]
 criterion = "PHASE-06/VH-1"
 proves = []
+
+[[variance]]
+commitment = "C-131"
+class = "realisation"
+change = "PREVIEW is a third optional argument of plan-inputs and fresh-plan, not a keyword: &optional beside &key is an SBCL style warning, which fails lint"
+basis = "RV-252 F-1"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-175"
+class = "realisation"
+change = "called as (fresh-plan *wm* cell nil)"
+basis = "RV-252 F-1"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-138"
+class = "realisation"
+change = "fresh-plan passes PREVIEW through as a third optional argument, not :preview"
+basis = "RV-252 F-1"
+phase = "plan"
+retires = false
+successor = ""

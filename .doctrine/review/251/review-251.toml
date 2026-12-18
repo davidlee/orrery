@@ -1,0 +1,216 @@
+id    = 251
+slug  = "sl-041-plan-review-commitments"
+title = "SL-041 plan review: commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Opus commitments reviewer: design.md vs commitment-ledger.toml vs plan.toml; 222 quotes checked verbatim; F-1..F-8 raised, all verified by the raiser."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-041"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "PHASE-04/VT-3 keywords pass vacuously today"
+detail = "Evidence: both PHASE-04/VT-3 keywords, `minimising-takes-its-windows-from-a-pending-switch` and `minimising-leaves-a-switch-the-window-another-cell-shows-open`, already occur in t/context.lisp (grep, 1 hit each). VT-3 is cited (proof row) for PHASE-04/EX-5 and EX-7 (C-104, C-156, C-161, C-162), so it is satisfied before any work. Same pattern, weaker: PHASE-04/VT-5's `no-suppressed-window-is-ever-chosen` is already in t/properties.lisp; only `showing-cell` is new there. The old name `minimising-takes-its-windows-...` also asserts the behaviour DEC-363 replaces. Fix: rename the rewritten test to its new rule (e.g. `minimising-keeps-a-pending-switchs-entries`), and key VT-3 on that new name; for the kept test, add a keyword for a new assertion or drop it from VT-3 and leave it to VA-1's diff read. Give VT-5 a keyword naming the new oracle (e.g. a helper or the coverage counter for suppressed candidates)."
+disposition = "fix-now"
+response = "PHASE-04/EX-7 renames the two rewritten tests whose names state the replaced rule (minimising-leaves-a-pending-switchs-entries, a-minimised-candidate-stays-the-candidate); VT-3 keys on the new name; VT-5 keys on a new test name, each-reader-is-held-to-its-own-rule."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/EX-7 renames the two rewritten tests whose names state the replaced rule (minimising-leaves-a-pending-switchs-entries, a-minimised-candidate-stays-the-candidate); VT-3 keys on the new name; VT-5 keys on a new test name, each-reader-is-held-to-its-own-rule."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "VT-3 now requires minimising-leaves-a-pending-switchs-entries and VT-5 each-reader-is-held-to-its-own-rule; neither is in the tree today (grep). The kept test's old name stays in VT-3 but no longer makes it vacuous."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "A step pending on a minimised stop is never shown restored by any EX or VT; plan-inputs' unsuppressed subject is unspecified for a step"
+detail = "Evidence: design sec-5 (C-128) 'the plan is evaluated from a forest with the candidate's subject unsuppressed'; sec-1 (C-003) 'Landing on a minimised window shows the window restored'; sec-8 (C-203) 'Pending on a minimised window, the plan shows it restored and focused ...'. C-203 maps only to PHASE-04/EX-2, EX-3 (switch). C-003 maps to PHASE-04/EX-1 (switch) and PHASE-05/EX-6, whose row is a candidate minimised *mid-gesture*, not a step landing on an already-minimised bar or container. PHASE-03/EX-2 says the forest is 'unsuppressing of the cell's forest when the primary seat's candidate is suppressed' without naming the subject; PHASE-03 and PHASE-04 have only window candidates, and `pending-subject` arrives in PHASE-05, but no PHASE-05 EX wires plan-inputs to unsuppress the step's subject. For a container stop the candidate window is suppressed via the container (cell-suppressed-windows includes windows inside a minimised container), so unsuppressing from the window vs from the container are different rules, and design commits to the subject. Fix: PHASE-05 gains an EX: 'plan-inputs unsuppresses `pending-subject` (a step's container, or the window); a step pending on a minimised window or minimised container previews it restored and focused, marks unchanged, keyboard unmoved', with VT keywords e.g. `a-pending-step-on-a-minimised-container-previews-it-restored`, `a-pending-step-on-a-minimised-bar-previews-it-restored`. Remap C-003/C-128/C-203 to it."
+disposition = "fix-now"
+response = "PHASE-04/EX-1: plan-inputs unsuppresses pending-subject. New PHASE-05/EX-9: a step on a minimised bar and on a minimised container is previewed restored, through pending-subject; VT-1 keywords added for both."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/EX-1: plan-inputs unsuppresses pending-subject. New PHASE-05/EX-9: a step on a minimised bar and on a minimised container is previewed restored, through pending-subject; VT-1 keywords added for both."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-04/EX-1 wires pending-subject into plan-inputs; PHASE-05/EX-9 states bar and container previews with marks kept; PHASE-05/VT-1 has keywords for both, absent today."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Preview-free stepping (DEC-366) has no VT"
+detail = "Evidence: C-058 'Every step reads its pool from the cell's plan evaluated without the gesture's preview (DEC-366)' and C-060 'The preview's own reflow is not [seen]' map to PHASE-03/EX-2, EX-5 and PHASE-06/EX-1. PHASE-03/VT-3 proves only that fresh-plan :preview nil ignores a switch's raise; PHASE-06/VT-1 keywords contain no test of a second reach step. A `reach` that built its pool from the previewed plan would pass every listed VT (e.g. `stepping-past-a-minimised-window-leaves-it-minimised` checks only the mark). Verdict 'proportionate' is generous. Fix: add a PHASE-06 VT keyword such as `a-second-reach-step-measures-from-the-stored-layout`: pending on minimised bar B (previewed restored, reflowing its neighbours), the next step measures from B's bar and chooses by the unpreviewed geometry."
+disposition = "fix-now"
+response = "PHASE-06/EX-1 states that each step measures on the preview-free plan; VT-1 keyword a-reach-step-measures-without-the-preview."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-06/EX-1 states that each step measures on the preview-free plan; VT-1 keyword a-reach-step-measures-without-the-preview."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-06/EX-1 states preview-free measuring; VT-1 keyword a-reach-step-measures-without-the-preview is new."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Discard of a reach (Escape, click, context switch, display change) has no VT keyword"
+detail = "Evidence: PHASE-06/EX-4 states 'Escape, a click, a context switch and a display change commit nothing' (C-209, C-112, C-005, C-015). Its proof, PHASE-06/VT-1, says 'release/escape/click' in expects but none of its keywords names a discard test; PHASE-05/VT-1 has only `escape-ends-an-unresolved-step` (unresolved case), PHASE-05/VT-2 only `a-step-ends-when-its-window-changes-cell`. Fix: add keywords to PHASE-06/VT-1 (or PHASE-05/VT-1) e.g. `escape-discards-a-reach`, `a-click-discards-a-reach`, `a-display-change-discards-a-reach`, each asserting marks, stored history and focus unchanged."
+disposition = "fix-now"
+response = "PHASE-06/VT-1 keyword a-cancelled-reach-commits-nothing, covering EX-4's discards."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-06/VT-1 keyword a-cancelled-reach-commits-nothing, covering EX-4's discards."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-06/VT-1 keyword a-cancelled-reach-commits-nothing is new; one test for four exits is accepted at minor."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "PHASE-04/EX-2 drops C-216's 'commit and cancel both checked' and its setup"
+detail = "Evidence: C-216 quote 'A switch onto a window minimised in the pinned cell, while the pinned cell remembers another open window, leaves the keyboard on the window that had it until release; commit and cancel both checked.' maps to PHASE-04/EX-2, which says only 'While a suppressed candidate is pending the keyboard stays on the committed focus, and moves to the candidate only at commit' -- no pinned-cell-remembers-an-open-window condition and no cancel case. VT-1's keyword `a-pinned-suppressed-candidate-leaves-the-keyboard-until-release` names release only. Fix: extend EX-2 with the pinned-cell setup and 'on cancel the keyboard stays on the committed focus'; add a keyword for the cancel case (e.g. `...-and-keeps-it-on-cancel`)."
+disposition = "fix-now"
+response = "PHASE-04/EX-2 now states the pinned-cell setup and that commit and cancel both leave the keyboard as the design says."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/EX-2 now states the pinned-cell setup and that commit and cancel both leave the keyboard as the design says."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-04/EX-2 now carries the pinned-cell setup and the cancel case. No separate cancel keyword, accepted at minor."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "C-142: a second seat's switch half is unclaimed"
+detail = "Evidence: C-142 quote 'A second seat's step and switch still resolve, step and commit correctly, and only the preview is missing.' maps to PHASE-06/EX-4, which states only 'A second seat's step commits correctly and leaves the primary seat's plan as it was.' The switch half matters because PHASE-04 changes a switch's resolution (showing-cell) and commit (restore first) for every seat; a second seat committing a minimised switch candidate is not stated anywhere. Fix: add to PHASE-04/EX-4 (or EX-1) 'a second seat's switch onto a suppressed window resolves and restores it on commit, with no preview', with a VT keyword; or record the narrowing as a variance."
+disposition = "fix-now"
+response = "PHASE-04/EX-4 adds a second seat's switch onto a minimised window; VT-1 keyword a-second-seats-switch-restores-a-minimised-window."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/EX-4 adds a second seat's switch onto a minimised window; VT-1 keyword a-second-seats-switch-restores-a-minimised-window."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-04/EX-4 states the second seat's switch; VT-1 keyword a-second-seats-switch-restores-a-minimised-window is new."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "Deferred with-preview rows cite a proof the proof table does not record; PHASE-04/EN-1 asserts what PHASE-03 cannot show"
+detail = "Evidence: C-128, C-132, C-133 are verdict 'deferred' with note 'proved by PHASE-04/VT-1 once a suppressed candidate can exist', but the [[proof]] row for PHASE-04/VT-1 proves only PHASE-04/EX-1..EX-5, not PHASE-03/EX-2. PHASE-04/EN-1 reads 'PHASE-03/EX-1 to EX-4 hold: plan-inputs answers the forest and previews a suppressed candidate unsuppressed', a claim PHASE-03 has no VT for (VT-3 covers :preview nil only). Fix: either add PHASE-03/EX-2 to PHASE-04/VT-1's proves (and state the with-preview forest in PHASE-04/EX-1's text), or reword PHASE-04/EN-1 to what PHASE-03 proves ('plan-inputs answers a forest and takes :preview'). Coordinate with F-2 for the step subject."
+disposition = "fix-now"
+response = "PHASE-04/EN-1 no longer claims the with-preview branch holds; it says PHASE-04/VT-1 first exercises it. Ledger proof row for PHASE-04/VT-1 to list PHASE-03/EX-2."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/EN-1 no longer claims the with-preview branch holds; it says PHASE-04/VT-1 first exercises it. Ledger proof row for PHASE-04/VT-1 to list PHASE-03/EX-2."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Ledger proof row PHASE-04/VT-1 now lists PHASE-03/EX-2 (line 2604); PHASE-04/EN-1 claims only what PHASE-03 proves."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "PHASE-06/EN-1 and EX-1 still call fresh-plan with :preview after the RV-252 F-1 variance"
+detail = "Evidence: the ledger variances on C-131, C-138 and C-175 (basis RV-252 F-1) make PREVIEW a third optional argument and record the call as '(fresh-plan *wm* cell nil)'. PHASE-03/EX-2 and EX-4 were revised to the positional form. PHASE-06/EN-1 still says '`fresh-plan` takes `:preview`', and PHASE-06/EX-1 still prescribes '(owned-plan (fresh-plan *wm* cell :preview nil) owned)'. With an optional PREVIEW, that call passes :preview as PREVIEW (non-nil, so the preview stays on) and nil as an extra argument, an error. Fix: change PHASE-06/EN-1 to 'fresh-plan takes PREVIEW' and PHASE-06/EX-1 to '(fresh-plan *wm* cell nil)', matching the C-175 variance."
+disposition = "fix-now"
+response = "Same defect as RV-252 F-1's contest; fixed: PHASE-06/EX-1 calls (fresh-plan *wm* cell nil) and EN-1 says fresh-plan takes PREVIEW as its third optional argument."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Same defect as RV-252 F-1's contest; fixed: PHASE-06/EX-1 calls (fresh-plan *wm* cell nil) and EN-1 says fresh-plan takes PREVIEW as its third optional argument."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-06/EX-1 calls (fresh-plan *wm* cell nil); EN-1 states PREVIEW as third optional; no :preview remains in plan.toml."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -1,0 +1,247 @@
+id    = 252
+slug  = "sl-041-plan-review-sequencing"
+title = "SL-041 plan review: sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Opus sequencing reviewer: plan order vs ledger needs and the code tree (callers of plan-inputs/evaluate-cell/replan/fresh-plan/commit-switch, test suites, fixtures); F-1..F-7 raised, F-1..F-5 and F-7 verified, F-6 verified as tolerated."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-041"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "PHASE-03: plan-inputs/fresh-plan signatures mix &optional and &key — SBCL style-warning fails the zero-warning gate"
+detail = """
+PHASE-03/EX-2 and EX-3 prescribe `plan-inputs (wm &optional (cell ...) &key (preview t))` and "`fresh-plan` passes `:preview` through". `fresh-plan` is today `(&optional (wm *wm*) (cell (presented-cell wm)))` (src/wm/wm.lisp:670), so it too would become `&optional ... &key`. SBCL signals a STYLE-WARNING for every lambda list mixing them ("&OPTIONAL and &KEY found in the same lambda list" — verified by compiling `(defun f (a &optional b &key c) ...)`). scripts/lint.lisp:1-3 fails on any warning, style warnings included, and nothing muffles this one; src/ has no `&optional ... &key` lambda list today. So EX-6 ("`just gate` is green with zero warnings") cannot hold as written, and a worker following EX-2 to the letter will hit it at the gate.
+
+Fix: choose a lambda-list shape that compiles clean and amend EX-2/EX-3 (and PHASE-06/EX-1, which calls `(fresh-plan *wm* cell :preview nil)`). Options: (a) make PREVIEW a third optional positional on both (`(wm &optional cell (preview t))`; call sites stay valid since no caller passes a third argument); (b) a separate named entry, e.g. `preview-free-plan-inputs`/`preview-free-plan`, sharing the body; (c) keep `&key` and locally `(declare (sb-ext:muffle-conditions style-warning))` — not recommended (hides the class of warning POL-001 polices). The design's code block (sec-3, "plan-inputs carries the forest") carries the same signature, so this is a recorded variance against the locked design, not only a plan edit.
+"""
+disposition = "fix-now"
+response = "Contest upheld. PHASE-06/EX-1 now calls (fresh-plan *wm* cell nil); PHASE-06/EN-1 says fresh-plan takes PREVIEW as its third optional argument; plan.md wording fixed. Ledger C-131/C-138/C-175 carry realisation variances (RV-252 F-1)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed (SBCL style warning, lint fails). PHASE-03/EX-2/EX-3: PREVIEW is a third optional argument of plan-inputs and fresh-plan; realisation variance against sec-5's sketch, recorded in the commitment ledger and plan.md."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+Repair incomplete. PHASE-03/EX-2/EX-3 now take PREVIEW as a third optional argument, but PHASE-06 still uses the keyword form: EX-1 evaluates `(owned-plan (fresh-plan *wm* cell :preview nil) owned)`, and EN-1 says "`fresh-plan` takes `:preview`". Under the revised signature `(fresh-plan &optional wm cell (preview t))`, the argument list `*wm* cell :preview nil` is four arguments and fails with an argument-count error. The finding's fix named PHASE-06/EX-1 explicitly. Amend PHASE-06/EN-1 and EX-1 to `(fresh-plan *wm* cell nil)`. plan.md's "the `:preview nil` path" (Sequencing, the forest bullet) should read "the preview-free path". Also check the ledger's how-text for C-131/C-175 for the keyword form.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Contest upheld. PHASE-06/EX-1 now calls (fresh-plan *wm* cell nil); PHASE-06/EN-1 says fresh-plan takes PREVIEW as its third optional argument; plan.md wording fixed. Ledger C-131/C-138/C-175 carry realisation variances (RV-252 F-1)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "plan.toml has no keyword form left; PHASE-06/EN-1, EX-1 use the optional PREVIEW; variances recorded. Ledger how-text still says ':preview nil' (lines 134, 697, 1565, 2029) but the variances cover it."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "PHASE-03: forest as a required positional of evaluate-cell/replan breaks ~24 test call sites that EX-6 forbids editing"
+detail = """
+PHASE-03/EX-3 makes the forest a required positional argument of `evaluate-cell` and `replan` after STACKING; EX-6 requires "no edit to a test that stood before this phase". These conflict: tests call both with the six arguments of today's lambda list (src/wm/cell.lisp:279, :307), and every such call becomes a wrong-argument-count error (and a compile-time warning, so lint fails too):
+
+- t/cell.lisp:460, 469, 493, 519, 630, 1240 (`replan`), 531, 543, 562, 589, 1071, 1083, 1099, 1111, 1117, 1132, 1136, 1190, 1191 (`evaluate-cell`); t/cell.lisp:627-630 binds five values of `plan-inputs` then calls `replan` with them.
+- t/chrome-applier.lisp:1186-1187, t/tiers.lisp:612, 620 (`replan`).
+- t/fixtures/wm.lisp:809 (a fixture calling `replan`).
+
+VA-1 ("Every caller ... was read") names only src callers; the src side is fine (`fresh-plan`, `arrange` use `multiple-value-call` over `plan-inputs`; drag.lisp:19/56, wm.lisp:626 `write-float-box`, context.lisp:463 `front-float` bind leading values only).
+
+Fix: amend EX-6 to permit the mechanical addition of the forest argument at these ~24 test sites and the fixture, done through one STD-003 helper (e.g. a `cell-forest` reader or `(own-forest cell)` passed as the seventh argument) and listed in the phase sheet; or make the forest optional on `evaluate-cell` only (no `&key` there) — but `replan` has keywords, so an optional forest there brings back the `&optional`/`&key` style warning (see the companion finding on `plan-inputs`). The first is simpler and keeps one rule. Name the sites in EX-3 or VA-1 so the worker does not discover them at the gate.
+"""
+disposition = "fix-now"
+response = "Confirmed: 43 positional test calls. PHASE-03/EX-6 allows those call sites to pass the forest through one fixture helper (STD-003), with no assertion changed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed: 43 positional test calls. PHASE-03/EX-6 allows those call sites to pass the forest through one fixture helper (STD-003), with no assertion changed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair read in revised plan.toml/plan.md; holds."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "PHASE-04: a sixth existing test breaks when the switcher offers suppressed windows (t/cell.lisp a-shaded-float-keeps-its-rank...)"
+detail = """
+PHASE-04/EX-5 makes `switch-occurrences` keep suppressed windows; EX-7 and VA-1 say only the five section-6 tests and the property oracle change, and "Every other switcher test passes with its assertions unchanged". `a-shaded-float-keeps-its-rank-while-the-keyboard-passes-it` (t/cell.lisp:1270-1283) will fail. Trace: seat 1's history (seated-wm, last is the focus) is h g f a, most recent first; it minimises g (`minimise-in wm :base :g`), then starts a switch from `switch-occurrences`. Today g is filtered (`focusable-cell`, src/wm/seat.lisp:90), so the candidate is f and the test asserts `(equal '(:f :h) (keyboards wm))` "fixture: the switch previews f, not g" and stacking `(:g :h :f)`. After PHASE-04 the offers are h g f a, the candidate is g, and by EX-2 the keyboard stays on h: `(:h :h)`, and the stacking differs.
+
+Other tests mixing minimise and switch were checked and hold (t/seat.lisp:2536, 2720, 2761; t/context.lisp:3050; t/pads.lisp:459/494 and t/tier-visibility.lisp:256 assert NIL candidates for hidden tiers, which `showing-cell` also gives).
+
+Fix: add this test to EX-7's rewrite list (its subject — a shaded float keeps its stacking rank while a preview passes it — survives; rewrite the fixture so the switch previews an open window, e.g. step once more, or minimise a window that is not second), and widen VA-1's `jj diff t/` allowance to t/cell.lisp for it. Alternatively record in the ledger which commitment owns its rewrite.
+"""
+disposition = "fix-now"
+response = "Confirmed (t/cell.lisp:1270 fixture asserts the switch previews f, not suppressed g). PHASE-04/EX-7 changes only that test's fixture so the switch still previews f; its stacking assertions unchanged. VA-1 lists it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed (t/cell.lisp:1270 fixture asserts the switch previews f, not suppressed g). PHASE-04/EX-7 changes only that test's fixture so the switch still previews f; its stacking assertions unchanged. VA-1 lists it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair read in revised plan.toml/plan.md; holds."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "PHASE-06/VT-2: reach camera tests placed in t/camera.lisp, the pure camera suite"
+detail = """
+PHASE-06/VT-2 puts `a-cancelled-reach-keeps-the-preview-camera` and `a-cancelled-reach-brings-the-focus-back-into-view` in t/camera.lisp. That file is the pure camera suite (t/camera.lisp:1-3: "Cameras are built with CAMERA-AT and compared with EQUALP"; no WM, seat or command in it). The VT needs a WM with a scrolling cell, a pending step, `reach-right` and a cancel (Escape/`end-gesture`) — command-level behaviour. It can technically reach the fixtures (the fixtures module loads before it in orrery/tests), so this is placement, not reachability; but it breaks the file's cohesion and a worker will look for camera helpers that are not there. WM-level camera tests live in t/cell.lisp (`replan-follows-the-focus-off-screen...`, t/cell.lisp:1153; strip camera tests near 1183-1219).
+
+Fix: set VT-2's test_file to t/commands.lisp (beside VT-1, the reach command tests) or t/cell.lisp (beside the replan/camera tests).
+"""
+disposition = "fix-now"
+response = "PHASE-06/VT-2 moved to t/commands.lisp."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-06/VT-2 moved to t/commands.lisp."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair read in revised plan.toml/plan.md; holds."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "plan.md parallelism note omits shared test files; parallel candidates not stated"
+detail = """
+plan.md § Sequencing ("Parallelism") says the two tracks touch different files "but for `src/wm/seat.lisp` ... and `src/packages.lisp`". The plan's own test files overlap too: t/properties.lisp takes PHASE-01/VT-2 (track 1) and PHASE-03/VT-1 and PHASE-04/VT-5 (track 2); t/seat.lisp takes PHASE-03/VT-3, PHASE-04, PHASE-05 and is where `bar-focus`'s press tests stand (PHASE-01/VA-1). If a worker relies on the statement to run PHASE-01/02 beside PHASE-03 in separate jj workspaces, the merges conflict in t/properties.lisp (appends at the file's end are the usual place) as well as the two named src files.
+
+Parallel candidates the plan could state precisely: PHASE-02 depends only on PHASE-01 and is consumed only by PHASE-06, so it can run beside PHASE-03, 04 or 05; PHASE-01 beside PHASE-03.
+
+Fix: list t/properties.lisp (and t/seat.lisp for PHASE-01 if any test is added there) among the shared files, and name PHASE-02 ∥ PHASE-03..05 as the cleanest parallel pair (PHASE-02 touches src/model/neighbour.lisp, t/neighbour.lisp and packages only).
+"""
+disposition = "fix-now"
+response = "plan.md parallelism note names the shared test files and that PHASE-02 can run beside PHASE-03..05."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "plan.md parallelism note names the shared test files and that PHASE-02 can run beside PHASE-03..05."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair read in revised plan.toml/plan.md; holds."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "PHASE-04 is oversized; its behaviour-neutral part could land first"
+detail = """
+PHASE-04 holds nine exit criteria across src/wm/seat.lisp (`pending-candidate`, `active-cell`, `shown-focus`, `commit-pending` with `pending-subject`, `switch-occurrences`), src/wm/mode.lisp (`leave-mode`), src/wm/wm.lisp (`wm-desired-chrome`, `render`), src/wm/context.lisp (`minimise-item`), src/commands (`focus-last`), five test rewrites, the property oracle rewritten reader by reader against a reference forest with a new coverage count (t/properties.lisp:4123-4195), and four new test groups. It is the largest phase and the one where a gate failure is hardest to localise, since the behaviour change (suppressed candidates resolve) and the refactors land together.
+
+Part of it is behaviour-neutral today and could land first, under unchanged tests: `shown-focus` (while no suppressed candidate resolves it equals `keyboard-focus`, because `active-cell` follows the candidate), wiring it into `wm-desired-chrome`/`render`, the rename `commit-switch` → `commit-pending` with `pending-subject` for a switch, and the `active-cell` guard (vacuous until a suppressed candidate resolves).
+
+Fix (optional): split those into a new phase (next free id, ordered between PHASE-03 and PHASE-04), leaving PHASE-04 as the DEC-358 behaviour change, its test rewrites and the oracle. If kept whole, at least order PHASE-04's phase sheet so the neutral refactor is a green checkpoint before `pending-candidate` switches to `showing-cell`.
+"""
+disposition = "tolerated"
+response = "Declined: shown-focus, the active-cell guard and commit-pending's restore change nothing until a suppressed candidate resolves, so a phase of them alone proves nothing by test. Rationale in plan.md."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Declined: shown-focus, the active-cell guard and commit-pending's restore change nothing until a suppressed candidate resolves, so a phase of them alone proves nothing by test. Rationale in plan.md."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rationale accepted: the neutral parts have no observable test until a suppressed candidate resolves; plan.md records it."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "PHASE-03/EX-6: forest fixture helper unnamed; forest representation unstated; risk of duplicating the src reader"
+detail = """
+PHASE-03/EX-6 (revised for F-2) has the positional test callers of `evaluate-cell`/`replan` pass the forest "through one fixture helper (STD-003)". It does not name the helper, say where it lives, or say what a forest value is. EX-2 makes the forest one value of `plan-inputs`, but `unsuppressing` answers `(values tree floating)` (EX-1). So the forest's representation (cons, struct, or two arguments) is left to the worker, and the helper's shape depends on it.
+
+There is also a duplication risk. `plan-inputs` must build "the cell's own forest" in src, so a src reader for it (e.g. `cell-forest`) will exist. A fixture helper that rebuilds it from `cell-tree`/`cell-floating` would be a second implementation (STD-003 asks for one helper per idea; the user's no-parallel-implementation rule applies too).
+
+Fix: in EX-2/EX-3, name the forest's representation and the src reader that answers a cell's own forest (exported). In EX-6, say the tests pass that reader's value, e.g. `(cell-forest cell)`, so no fixture helper is needed. If one is still wanted for the 40-odd call sites, place it in t/fixtures/wm.lisp beside the other cell fixtures, as a thin wrapper over the src reader.
+"""
+disposition = "fix-now"
+response = "PHASE-03/EX-2: a forest is one value, the pair (tree . floating); cell-forest in src/wm/cell.lisp answers a cell's own. PHASE-03/EX-6: tests pass (cell-forest cell), any wrapper in t/fixtures/wm.lisp (STD-003)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-2: a forest is one value, the pair (tree . floating); cell-forest in src/wm/cell.lisp answers a cell's own. PHASE-03/EX-6: tests pass (cell-forest cell), any wrapper in t/fixtures/wm.lisp (STD-003)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Forest is (tree . floating); cell-forest is in src/wm/cell.lisp; tests pass it; any wrapper goes in t/fixtures/wm.lisp."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
