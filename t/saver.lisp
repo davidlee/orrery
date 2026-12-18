@@ -785,7 +785,12 @@ not marked, and is replaced by the first save with no .bad."
 
 (test a-format-8-file-is-read
   (with-state-path (path)
-    (let ((body (body-literal)))
+    (let ((body (body-literal
+                 :contexts (list (context-literal
+                                  :floating (list (floating-literal "f"))))
+                 :windows (list (window-literal)
+                                (window-literal :identifier "f" :id "wf"
+                                                :box '(1/4 1/4 1/2 1/2))))))
       (put-text path (restart-file-text body (header-for :format 8)))
       (multiple-value-bind (saved lines) (read-result path (constantly nil))
         (is (equal body (and saved (saved-state-form saved))))

@@ -743,13 +743,16 @@ proxy: it is not registered with any WM."
   "The literal for the tree of WM's cell."
   (tree-form (cell-tree (presented-cell wm))))
 
+(defun named-by-proxy (windows form)
+  "FORM with each of WINDOWS written as its proxy, the name WINDOWS-BY-NAME gave it."
+  (sublis (mapcar (lambda (window) (cons window (window-proxy window))) windows)
+          form))
+
 (defun cell-proxy-form (cell)
   "The literal for the tree of CELL with each window written as its proxy, the
 name WINDOWS-BY-NAME gave it."
   (let ((tree (cell-tree cell)))
-    (sublis (mapcar (lambda (window) (cons window (window-proxy window)))
-                    (tree-windows tree))
-            (tree-form tree))))
+    (named-by-proxy (tree-windows tree) (tree-form tree))))
 
 (defun proxy-form (wm)
   "The literal for the tree of WM's cell with each window written as its proxy."
@@ -1094,3 +1097,8 @@ since a proxy here is often a name."
   "ASK-MINIMISE, then run WM's mailbox, as the next manage sequence does."
   (ask-minimise wm window)
   (let ((*wm* wm)) (orrery.wm::drain (wm-mailbox wm))))
+
+(defun started (wm &optional (seat (wm-seat wm)))
+  "WM after SEAT starts a run in it."
+  (run-command-as wm seat #'start-span)
+  wm)

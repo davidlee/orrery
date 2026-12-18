@@ -19,11 +19,6 @@ sibling order."
   "The item SEAT's run in WM extends from."
   (call-with-selection #'selected-item seat (presented-cell wm)))
 
-(defun started (wm &optional (seat (wm-seat wm)))
-  "WM after SEAT starts a run in it."
-  (run-command-as wm seat #'start-span)
-  wm)
-
 ;;; Starting
 
 (test a-run-starts-at-the-focused-window-and-enters-its-mode
@@ -575,8 +570,8 @@ registered with river."
          (wm (window-wm '(accordion () a (tabbed () b c)) '(a b c) '(a)))
          (plan (fresh-plan wm))
          (folded (child-item (second (container-children (plan-tree plan))))))
-    (is (equalp (lifted-item-box plan (first (tree-windows (plan-tree plan))))
-                (lifted-item-box plan folded)))))
+    (is (equalp (orrery.model::lifted-item-box plan (first (tree-windows (plan-tree plan))))
+                (orrery.model::lifted-item-box plan folded)))))
 
 (test move-up-on-a-run-keeps-it-side-by-side-and-selected
   (let ((wm (started (history-wm '(share-h () a b c) 'a))))

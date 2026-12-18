@@ -43,9 +43,10 @@ whether TIER is shown."
 (defun send-float-first-p (window source overlay)
   "True when sending WINDOW, which SOURCE shows, into OVERLAY must float it in SOURCE
 first: it tiles there, and OVERLAY is another context that does not hold it
-yet. OVERLAY NIL, a pad not yet made, holds nothing."
+yet. OVERLAY NIL, a pad not yet made, holds nothing. A window in a floating
+container is already floating."
   (and (not (eq overlay source))
-       (not (floating-entry (cell-floating (context-cell source)) window))
+       (cell-tile-p (context-cell source) window)
        (or (null overlay)
            (not (cell-holds-window-p (context-cell overlay) window)))))
 

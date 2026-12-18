@@ -969,7 +969,9 @@ cell changes: an unattachable window and one SOURCE does not hold change
 nothing, each with a refusal, and the same context twice changes nothing before
 any check runs, so it never refuses. A tiled window arriving in a context that
 draws no tiles is refused too, leaving SOURCE untouched; a float arrives as a
-float and is allowed there, and a window of a floating container as a tile. An arrival that signals leaves WINDOW in
+float and is allowed there, a window of a floating container as a plain float
+in the box it occupies there when DESTINATION draws no tiles, and as a tile
+when it draws them. An arrival that signals leaves WINDOW in
 SOURCE alone.
 Return what it did: :MOVED when WINDOW left SOURCE and arrived in DESTINATION;
 :DETACHED when DESTINATION already held it, so only the departure happened
@@ -998,8 +1000,8 @@ settle nothing (DEC-284)."
                   :detached)
                  ;; a float arrives as a float; a tile needs a context that
                  ;; draws it
-                 ((not (or (floating-entry (cell-floating (context-cell source))
-                                           window)
+                 ((not (or (holding-entry (cell-floating (context-cell source))
+                                          window)
                            (check-tiles-drawn destination)))
                   nil)
                  (t
@@ -1007,21 +1009,35 @@ settle nothing (DEC-284)."
                   ;; the arrival leaves it unmarked.
                   (let* ((source-cell (context-cell source))
                          (destination-cell (context-cell destination))
-                         (float (floating-entry (cell-floating source-cell)
-                                                window))
+                         (source-floating (cell-floating source-cell))
+                         (float (floating-entry source-floating window))
+                         (in-container (and (not float)
+                                            (holding-entry source-floating window)))
+                         (to-overlay (and in-container
+                                          (overlay-context-p destination)))
+                         (box (cond (float (child-box float))
+                                    (to-overlay
+                                     (placement-tile-box (fresh-plan wm source-cell)
+                                                         window))))
                          (arriving (opened-child
                                     (occurrence-child (cell-tree source-cell)
-                                                      (cell-floating source-cell)
-                                                      window))))
-                    (cond (float
-                           (add-floating destination-cell (fresh-child arriving))
-                           (window-arrived wm seat window destination))
+                                                      source-floating window)))
+                         (floats-p (or float to-overlay)))
+                    (cond ((and to-overlay (null box))
+                           (refuse "orrery: window ~A could not be floated; nothing moved."
+                                   (window-id window)))
                           (t
-                           (attach-to-context wm seat (list window) destination)
-                           (edit-marks destination-cell window
-                                       (constantly (child-marks arriving)))))
-                    (detach-from-context wm (list window) source)
-                    :moved)))))
+                           (cond (floats-p
+                                  (add-floating destination-cell
+                                                (child-with (fresh-child arriving)
+                                                            :box box))
+                                  (window-arrived wm seat window destination))
+                                 (t
+                                  (attach-to-context wm seat (list window) destination)
+                                  (edit-marks destination-cell window
+                                              (constantly (child-marks arriving)))))
+                           (detach-from-context wm (list window) source)
+                           :moved)))))))
     (when (and pad-op (member result '(:moved :detached)))
       (settle-departures wm departures))
     result))

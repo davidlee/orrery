@@ -19,6 +19,19 @@ most recent last."
   "The literal for the floating list of WM's current cell."
   (floating-form (presented-cell wm)))
 
+(defun floating-container-wm (names focus)
+  "An 800 by 600 WM whose cell tiles X and floats a SHARE-H container of NAMES,
+windows, with FOCUS focused; returns (values WM BY-NAME TILES), BY-NAME as
+WINDOWS-BY-NAME gives for X and NAMES."
+  (let* ((by-name (apply #'windows-by-name (cons 'x names)))
+         (form (sublis by-name (list* 'share-h '() names)))
+         (wm (float-tree-wm form
+                            (list (cdr (assoc focus by-name)))
+                            :tiles (sublis by-name '(share-h () x))))
+         (tiles (cell-tree (presented-cell wm))))
+    (apply #'register-windows wm (mapcar #'cdr by-name))
+    (values wm by-name tiles)))
+
 (defun first-float (wm)
   "The item of the first float of WM's current cell."
   (child-item (first (cell-floating (presented-cell wm)))))
@@ -186,6 +199,69 @@ most recent last."
                       (lambda () (run-command wm #'move-to-next-context))))))
     (is (equal '(((share-h () a b))) (floats-form wm)))))
 
+(test pinning-a-window-of-a-float-leaves-its-container-as-a-plain-float
+  (with-manage-config
+    (let ((*style* (ringed-style)))
+      (multiple-value-bind (wm by-name tiles) (floating-container-wm '(a b) 'b)
+        (let ((a (cdr (assoc 'a by-name)))
+              (b (cdr (assoc 'b by-name))))
+          (multiple-value-bind (warnings outcome)
+              (warnings-from (lambda () (run-command wm #'pin-window)))
+            (is (null warnings) "pin-window said ~S" warnings)
+            (is (eq :moved outcome) "pin-window answered ~S" outcome))
+          (is (eq tiles (cell-tree (presented-cell wm))) "the tiles changed")
+          (is (equal (list a) (mapcar #'child-item (cell-floating (presented-cell wm))))
+              "the source float is not the plain float a")
+          (is (floating-in-p (pinned-context wm) b)
+              "b does not float in the pinned context")
+          (is (equal (list (pinned-context wm)) (window-contexts wm b))
+              "b is not only in the pinned context")
+          ;; Ringed style insets b's placement 3px; leaf-outset restores the
+          ;; tile. In 800x600 the container floats at (200 150 400 300), and
+          ;; share-h gives b its right half (400 150 200 300): 1/2 1/4 1/4 1/2.
+          (is (equalp (rect 1/2 1/4 1/4 1/2)
+                      (floating-box (pinned-cell wm) b))
+              "b did not arrive in the box it occupied"))))))
+
+(test sending-a-window-of-a-float-to-a-pad-leaves-its-container-as-a-plain-float
+  (with-manage-config
+    (let ((*pads* '())
+          (*style* (ringed-style)))
+      (multiple-value-bind (wm by-name tiles) (floating-container-wm '(a b) 'b)
+        (let ((a (cdr (assoc 'a by-name)))
+              (b (cdr (assoc 'b by-name))))
+          (multiple-value-bind (warnings outcome)
+              (warnings-from (lambda () (run-command wm #'send-to-pad "notes")))
+            (is (= 1 (length warnings))
+                "send-to-pad did not report the move once: ~S" warnings)
+            (is (eq :moved outcome) "send-to-pad answered ~S, not :moved" outcome))
+          (let ((pad (find-context wm "notes")))
+            (is (not (null pad)) "send-to-pad made no pad")
+            (is (and pad (floating-in-p pad b)) "b does not float in the pad")
+            ;; The same right half of the container: 1/2 1/4 1/4 1/2.
+            (is (equalp (rect 1/2 1/4 1/4 1/2)
+                        (and pad (floating-box (context-cell pad) b)))
+                "b did not arrive in the box it occupied"))
+          (is (eq tiles (cell-tree (presented-cell wm))) "the tiles changed")
+          (is (equal (list a) (mapcar #'child-item (cell-floating (presented-cell wm))))
+              "the source float is not the plain float a"))))))
+
+(test pinning-a-window-of-a-three-window-float-keeps-its-container
+  (with-manage-config
+    (multiple-value-bind (wm by-name tiles) (floating-container-wm '(a b c) 'b)
+      (let ((b (cdr (assoc 'b by-name))))
+        (multiple-value-bind (warnings outcome)
+            (warnings-from (lambda () (run-command wm #'pin-window)))
+          (is (null warnings) "pin-window said ~S" warnings)
+          (is (eq :moved outcome) "pin-window answered ~S" outcome))
+        (is (eq tiles (cell-tree (presented-cell wm))) "the tiles changed")
+        (is (container-p (first-float wm)) "the source float is no longer a container")
+        (is (equal '(((share-h () a c)))
+                   (named-by-proxy (mapcar #'cdr by-name) (floats-form wm)))
+            "the source float does not hold a and c")
+        (is (floating-in-p (pinned-context wm) b)
+            "b does not float in the pinned context")))))
+
 ;;; Floating and tiling
 
 (defun toggled (wm)
@@ -348,7 +424,7 @@ first."
            (plan (evaluated-plan tree :area (rect 0 0 800 600) :style style)))
       ;; the right half less 10 on each side, moved by the offset of 16
       (is (equal '(426 26 380 580)
-                 (rect-form (floating-tile (lifted-item-box plan item) (rect 0 0 800 600)
+                 (rect-form (floating-tile (orrery.model::lifted-item-box plan item) (rect 0 0 800 600)
                                            (floating-style style))))))))
 
 (test a-tabbed-float-shows-the-window-focused-last-in-it

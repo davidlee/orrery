@@ -947,24 +947,35 @@ origin camera, and no entry moves."
                      (unsendable-float-window condition))))
   (:documentation "A float's tile is outside river's signed 32-bit range."))
 
-(defun lifted-box (placement area style)
-  "The first box of a window floating with PLACEMENT in AREA under STYLE: TILE-BOX of the
-placement's tile, LEAF-OUTSET of its rect. NIL when no box can be made: no
-placement, one not visible or without area, or as TILE-BOX answers."
+(defun offset-tile (tile style)
+  "TILE moved by STYLE's float offset."
+  (destructuring-bind (dx dy) (style-float-offset style)
+    (rect-moved tile dx dy)))
+
+(defun box-of-placement (placement area style &key (visible t) (offset t))
+  "PLACEMENT's tile as a box of fractions of the padded AREA under STYLE:
+LEAF-OUTSET of its rect, moved by STYLE's float offset when OFFSET. NIL when
+PLACEMENT is nil, VISIBLE and it is hidden, its rect has no area, or the padded
+area is empty."
   (and placement
-       (placement-visible-p placement)
+       (or (not visible) (placement-visible-p placement))
        (has-area-p (placement-rect placement))
-       (tile-box (leaf-outset (placement-rect placement) style) area style)))
+       (box-of-tile (let ((tile (leaf-outset (placement-rect placement) style)))
+                      (if offset (offset-tile tile style) tile))
+                    area style)))
+
+(defun lifted-box (placement area style)
+  "The first box of a window floating with PLACEMENT in AREA under STYLE:
+BOX-OF-PLACEMENT of it, moved by STYLE's float offset. NIL when no box can be
+made: no placement, one not visible or without area, or as BOX-OF-TILE answers."
+  (box-of-placement placement area style))
 
 (defun tile-box (tile area style)
-  "The first box of what floats out of TILE in AREA under STYLE: TILE moved by STYLE's
-float offset and written as fractions of the padded area. NIL when that has no width or
-height, which no fraction could be taken of. The box is as computed, so a tile at the
-area's edge overhangs, as the placement clamp expects."
-  (let ((padded (and area (padded-area area style))))
-    (when (and padded (has-area-p padded))
-      (destructuring-bind (dx dy) (style-float-offset style)
-        (rect-fraction (rect-moved tile dx dy) padded)))))
+  "The first box of what floats out of TILE in AREA under STYLE: TILE moved by
+STYLE's float offset and read as BOX-OF-TILE reads it. NIL when the padded area
+has no width or height, which no fraction could be taken of. The box is as
+computed, so a tile at the area's edge overhangs, as the placement clamp expects."
+  (box-of-tile (offset-tile tile style) area style))
 
 (defun lifted-item-box (plan item)
   "The first box of ITEM, a window or a container, floating out of PLAN's tiles: a
@@ -1030,8 +1041,10 @@ Integer for an integer AREA. BOX is not modified."
 
 (defun box-of-tile (tile area style)
   "TILE read back as a box of fractions of the padded AREA it is shown in: what
-every edit of a float's box returns, a move and a resize alike."
-  (rect-fraction tile (padded-area area style)))
+every edit of a float's box returns, a move and a resize alike. NIL when the
+padded area has no width or height, which no fraction could be taken of."
+  (let ((padded (and area (padded-area area style))))
+    (and padded (has-area-p padded) (rect-fraction tile padded))))
 
 (defun moved-box (box area style dx dy)
   "The box a float lands in when the pointer moved its tile from BOX's by DX and
@@ -1243,6 +1256,16 @@ subject's."
   "The box WINDOW floats in PLAN at, a rect of fractions, or NIL when PLAN does
 not float it."
   (floating-window-box (plan-floating plan) window))
+
+(defun placement-tile-box (plan window)
+  "The box WINDOW occupies in PLAN as a plain float keeps it: LEAF-OUTSET of its
+placement rect, as fractions of PLAN's padded area under its floating style. It
+takes no float offset, because the window keeps its geometry. NIL when PLAN does
+not place WINDOW with area, or its padded area is empty."
+  (box-of-placement (plan-placement plan window)
+                    (plan-area plan)
+                    (floating-style (plan-style plan))
+                    :visible nil :offset nil))
 
 (defun plan-container-entry (plan container)
   "The container entry of CONTAINER in PLAN, or nil."
