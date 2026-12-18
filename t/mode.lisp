@@ -4,9 +4,6 @@
 
 (def-suite* mode :in :unit)
 
-(defparameter *alt* 8)
-(defparameter *shift* 1)
-
 (test leaves-predicates-per-exit-rule
   (let ((one-shot (empty-keymap))
         (sticky *test-sticky-keymap*)

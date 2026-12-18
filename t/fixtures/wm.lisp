@@ -967,12 +967,9 @@ ENTER-MODE as a key press does; return SEAT."
 
 (defun start-stepping (seat cell subject)
   "Start a step on SEAT in CELL on SUBJECT, a window or a container, through
-ENTER-MODE as a key press does; return SEAT. A container is held by its id."
-  (enter-mode seat '*test-release-keymap*
-              (pending-step (if (container-p subject)
-                                (container-id subject)
-                                subject)
-                            cell))
+ENTER-MODE as a key press does; return SEAT. A container is held by its id
+\(STEP-ONTO)."
+  (enter-mode seat '*test-release-keymap* (step-onto subject cell))
   seat)
 
 (defun start-pad-switch (wm windows)

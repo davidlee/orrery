@@ -3999,3 +3999,473 @@ minimised container, and the float f minimised in the hidden layer; a has the fo
     (let ((before (proxy-form wm)))
       (is-refused-unchanged wm "could not be floated" #'pin-window (called wm :b))
       (is (equal before (proxy-form wm))))))
+
+;;; Reach (SL-041 PHASE-06)
+
+(defmacro with-reach-style (&body body)
+  "Run BODY under a bare style with bars 20 high, so a minimised window is a bar."
+  `(with-saved-style
+     (setf *style* (test-style :bar-height 20))
+     ,@body))
+
+(test reach-commands-declare-the-reach-keymap
+  "Each reach command declares *REACH-KEYMAP*, the mode it enters (DEC-061)."
+  (dolist (command '(reach-left reach-right reach-up reach-down))
+    (is (eq '*reach-keymap* (entered-keymap command))
+        "~S enters ~S, not *REACH-KEYMAP*" command (entered-keymap command))))
+
+(test reach-keymap-releases-on-super-or-alt
+  "The shipped reach keymap exits on release of both Super and Alt; mode options
+only, so the perturbation run keeps it."
+  (is (eq :release (keymap-exit *reach-keymap*))
+      "the reach keymap exits on ~S, not on release" (keymap-exit *reach-keymap*))
+  (is (= (logior *super* *alt*) (keymap-held *reach-keymap*))
+      "the reach keymap holds ~D, not Super and Alt" (keymap-held *reach-keymap*))
+  (is-true (keymap-cancel-p *reach-keymap*) "the reach keymap takes no cancel keys"))
+
+(test a-fast-reach-tap-commits-one-step
+  "Super and Alt known and already up: one reach onto a minimised window's bar
+commits at once, restoring and focusing it and storing it first."
+  (with-test-switcher ()
+    (with-reach-style
+      (let* ((wm (seated-wm '(((:base :b :a))) :tree '(share-h () :a :b)))
+             (seat (wm-seat wm))
+             (base (presented-cell wm))
+             (b (called wm :b)))
+        (minimise-in wm :base :b)
+        (setf (seat-known seat) (logior *super* *alt*)
+              (seat-modifiers seat) 0)
+        (run-command-as wm seat #'reach-right)
+        (is (eq '*root-keymap* (seat-keymap seat))
+            "the fast tap left a mode up")
+        (is (null (seat-pending seat))
+            "the fast tap left a gesture pending")
+        (is (equal '(:b) (keyboards wm))
+            "the fast tap did not focus the stop")
+        (is (equal (occurrence base b) (first (seat-stored-history seat)))
+            "the fast tap did not store the stop first")
+        (is (equal '(nil) (marks-in-cells wm b :minimised))
+            "the fast tap did not restore the stop")))))
+
+(test a-reach-with-no-stop-enters-no-mode
+  "A reach with no stop on that side does nothing: no mode, no gesture, no
+history write."
+  (with-test-switcher ()
+    (with-reach-style
+      (let* ((wm (seated-wm '(((:base :a :b))) :tree '(share-h () :a :b)))
+             (seat (wm-seat wm))
+             (stored (seat-stored-history seat)))
+        (is (equal '(:b) (keyboards wm)) "fixture: b is not focused")
+        (run-command-as wm seat #'reach-right)
+        (is (eq '*root-keymap* (seat-keymap seat))
+            "a reach with no stop entered a mode")
+        (is (null (seat-pending seat))
+            "a reach with no stop started a gesture")
+        (is (equal stored (seat-stored-history seat))
+            "a reach with no stop wrote the history")))))
+
+(test a-reach-starts-a-pending-step
+  "With modifiers held, a reach starts a pending step on the stop and enters
+*REACH-KEYMAP*, storing nothing yet."
+  (with-test-switcher ()
+    (with-reach-style
+      (let* ((wm (seated-wm '(((:base :b :a))) :tree '(share-h () :a :b)))
+             (seat (wm-seat wm))
+             (base (presented-cell wm))
+             (b (called wm :b))
+             (stored (seat-stored-history seat)))
+        (setf (seat-known seat) (logior *super* *alt*)
+              (seat-modifiers seat) (logior *super* *alt*))
+        (run-command-as wm seat #'reach-right)
+        (is (eq '*reach-keymap* (seat-keymap seat))
+            "reach did not enter *REACH-KEYMAP*")
+        (let ((step (seat-pending seat)))
+          (is (pending-step-p step) "reach did not start a pending step")
+          (when (pending-step-p step)
+            (is (eq b (pending-step-subject step))
+                "the step's subject is not the stop b")
+            (is (eq base (pending-step-cell step))
+                "the step is not in the base cell")))
+        (is (equal (occurrence base b) (pending-candidate seat wm))
+            "the stop b is not the pending candidate")
+        (is (eq stored (seat-stored-history seat))
+            "starting the step stored the history")))))
+
+(test a-second-reach-key-moves-the-step
+  "A reach key in a pending step moves it to the next stop without entering the
+reach mode again."
+  (with-test-switcher ()
+    (with-reach-style
+      (let* ((wm (seated-wm '(((:base :c :b :a))) :tree '(share-h () :a :b :c)))
+             (seat (wm-seat wm))
+             (base (presented-cell wm))
+             (b (called wm :b))
+             (c (called wm :c))
+             (stored (seat-stored-history seat)))
+        (start-stepping seat base b)
+        (run-command-as wm seat #'reach-right)
+        (is (eq '*test-release-keymap* (seat-keymap seat))
+            "moving the step re-entered a mode")
+        (let ((step (seat-pending seat)))
+          (is (pending-step-p step) "the step is no longer pending")
+          (when (pending-step-p step)
+            (is (eq c (pending-step-subject step))
+                "the step moved to ~S, not to c" (pending-step-subject step))))
+        (is (equal (occurrence base c) (pending-candidate seat wm))
+            "c is not the pending candidate")
+        (is (eq stored (seat-stored-history seat))
+            "moving the step stored the history")))))
+
+(test a-reach-key-in-an-unresolved-step-starts-afresh
+  "A reach key in an unresolved step steps from the focused window and stores
+the new step without entering a mode; release commits the new stop."
+  (with-test-switcher ()
+    (with-reach-style
+      (let* ((wm (seated-wm '(((:base :c :b :a))) :tree '(share-h () :a :b :c)))
+             (seat (wm-seat wm))
+             (base (presented-cell wm))
+             (b (called wm :b))
+             (c (called wm :c)))
+        (start-stepping seat base b)
+        (is (eq b (let ((candidate (pending-candidate seat wm)))
+                    (and candidate (occurrence-window candidate))))
+            "fixture: b is not the pending candidate")
+        (setf (window-closed-p b) t)
+        (reap-sent wm)
+        (is (null (pending-candidate seat wm))
+            "fixture: the closed window still resolves")
+        (is (pending-step-p (seat-pending seat))
+            "fixture: closing b ended the step")
+        (is (equal '(:a) (keyboards wm))
+            "fixture: the focus did not fall back to a")
+        (run-command-as wm seat #'reach-right)
+        (is (eq '*test-release-keymap* (seat-keymap seat))
+            "a reach key in an unresolved step re-entered a mode")
+        (let ((step (seat-pending seat)))
+          (is (pending-step-p step) "the step is no longer pending")
+          (when (pending-step-p step)
+            (is (eq c (pending-step-subject step))
+                "the unresolved step did not start afresh from the focused window")))
+        (is (equal (occurrence base c) (pending-candidate seat wm))
+            "c is not the pending candidate after the fresh step")
+        (let ((*wm* wm)) (leave-mode seat :commit t))
+        (multiple-value-bind (window cell) (keyboard-focus seat wm)
+          (is (eq c window) "release did not commit c")
+          (is (eq base cell) "release did not commit c in the base"))
+        (is (equal (occurrence base c) (first (seat-stored-history seat)))
+            "release did not store c first")))))
+
+(test a-second-seats-reach-leaves-the-primary-plan
+  "Only the primary seat is previewed: a second seat's reach and release leaves
+the primary seat's history and fresh plan as they were."
+  (with-test-switcher ()
+    (with-reach-style
+      (let* ((wm (seated-wm '(((:base :b :a)) ((:base :b :a)))
+                            :tree '(share-h () :a :b)))
+             (primary (first (wm-seats wm)))
+             (second (second (wm-seats wm)))
+             (base (presented-cell wm))
+             (b (called wm :b))
+             (history (seat-stored-history primary))
+             (plan (plan-literal (fresh-plan wm base))))
+        (run-command-as wm second #'reach-right)
+        (is (eq '*reach-keymap* (seat-keymap second))
+            "the second seat did not enter *REACH-KEYMAP*")
+        (let ((step (seat-pending second)))
+          (is (pending-step-p step) "the second seat did not start a pending step")
+          (when (pending-step-p step)
+            (is (eq b (pending-step-subject step))
+                "the second seat's step is not on b")))
+        (is (equal (occurrence base b) (pending-candidate second wm))
+            "b is not the second seat's pending candidate")
+        (is (eq history (seat-stored-history primary))
+            "the second seat's reach wrote the primary seat's history")
+        (is (equalp plan (plan-literal (fresh-plan wm base)))
+            "the second seat's reach changed the primary seat's fresh plan")
+        (let ((*wm* wm)) (leave-mode second :commit t))
+        (multiple-value-bind (window cell) (keyboard-focus second wm)
+          (is (eq b window) "the second seat did not commit the stop")
+          (is (eq base cell) "the second seat did not commit the stop in the base"))
+        (is (eq history (seat-stored-history primary))
+            "the second seat's release wrote the primary seat's history")
+        (is (equalp plan (plan-literal (fresh-plan wm base)))
+            "the second seat's release changed the primary seat's fresh plan")))))
+
+(test stepping-past-a-minimised-window-leaves-it-minimised
+  "Stepping past a minimised bar to a further stop keeps the passed window
+minimised and focuses the landed one."
+  (with-test-switcher ()
+    (with-reach-style
+      (let* ((wm (seated-wm '(((:base :b :a))) :tree '(share-h () :a :b :c)))
+             (seat (wm-seat wm))
+             (base (presented-cell wm))
+             (b (called wm :b))
+             (c (called wm :c)))
+        (minimise-in wm :base :b)
+        (run-command-as wm seat #'reach-right)
+        (let ((step (seat-pending seat)))
+          (is (pending-step-p step) "the first reach did not start a step")
+          (when (pending-step-p step)
+            (is (eq b (pending-step-subject step))
+                "the first reach did not stop on the minimised bar b")))
+        (run-command-as wm seat #'reach-right)
+        (let ((step (seat-pending seat)))
+          (is (pending-step-p step) "the second reach left no step pending")
+          (when (pending-step-p step)
+            (is (eq c (pending-step-subject step))
+                "the second reach did not step past b to c")))
+        (let ((*wm* wm)) (leave-mode seat :commit t))
+        (is (equal '(:b) (suppressed-names base))
+            "the passed window b is no longer minimised")
+        (is (equal '(:c) (keyboards wm))
+            "the landed window c is not focused")
+        (is (equal (occurrence base c) (first (seat-stored-history seat)))
+            "the landed window c is not stored first")))))
+
+(test a-reach-step-measures-without-the-preview
+  ;; b is a minimised bar at the top of the left column, (0 0 400 20), centre
+  ;; y 10. Its preview restores it to (0 0 400 450), centre y 225. In the right
+  ;; column c is (400 0 400 200), d (400 200 400 200), e (400 400 400 200):
+  ;; from the bar's centre y 10, c (centre y 100) is nearest; from the
+  ;; previewed placement's centre y 225, d (centre y 300) would be nearer.
+  (with-test-switcher ()
+    (with-reach-style
+      (let* ((wm (seated-wm '(((:base :x :b)))
+                            :tree '(share-h () (share-v () (:b 3) :x)
+                                            (share-v () :c :d :e))))
+             (seat (wm-seat wm))
+             (base (presented-cell wm))
+             (b (called wm :b))
+             (c (called wm :c)))
+        (minimise-in wm :base :b)
+        (start-stepping seat base b)
+        (is (placement-visible-p (plan-placement (fresh-plan wm base) b))
+            "fixture: the minimised subject is not previewed restored")
+        (is (equal (occurrence base b) (pending-candidate seat wm))
+            "fixture: b does not resolve as the pending candidate")
+        (run-command-as wm seat #'reach-right)
+        (let ((step (seat-pending seat)))
+          (is (pending-step-p step)
+              "the reach left no step pending")
+          (when (pending-step-p step)
+            (is (eq c (pending-step-subject step))
+                "the next stop was not c, the stop reached from the bar without the preview")))
+        (let ((*wm* wm)) (leave-mode seat :commit t))
+        (is (equal (occurrence base c) (first (seat-stored-history seat)))
+            "release did not commit c, the stop reached from the bar")))))
+
+(test a-cancelled-reach-commits-nothing
+  "Escape, a click, a context switch and a display change each discard a reach
+step onto a minimised window: focus, stored history and marks unchanged."
+  (with-test-switcher ()
+    (with-reach-style
+      (flet ((cancelled-reach-wm (&key other-context)
+               (let* ((wm (seated-wm '(((:base :b :a)))
+                                     :tree '(share-h () :a :b)
+                                     :pads '(:b)))
+                      (seat (wm-seat wm))
+                      (base (presented-cell wm))
+                      (a (called wm :a))
+                      (b (called wm :b)))
+                 (when other-context
+                   ;; Another context holds a, focused last, so switching to it
+                   ;; leaves the keyboard focus and the stored history as they
+                   ;; were: a switch that commits nothing is still visible.
+                   (let* ((cell (make-cell :tree (tree-of (list 'share-h nil a))
+                                           :minter (wm-minter wm)))
+                          (context (add-context wm cell)))
+                     (name-context wm context "other")
+                     (focus-in-order seat cell (list a))))
+                 (setf (tier-shown-p :pad wm) nil)
+                 (minimise-in wm :base :b)
+                 (let ((stored (seat-stored-history seat))
+                       (keyboards (keyboards wm)))
+                   (run-command-as wm seat #'reach-right)
+                   (let ((pending (seat-pending seat)))
+                     (is (pending-step-p pending)
+                         "the reach did not start a step on the minimised bar")
+                     (when (pending-step-p pending)
+                       (is (eq b (pending-step-subject pending))
+                           "the reach did not start the step on the minimised bar b")))
+                   (values wm seat base a b stored keyboards))))
+             (check-cancelled (label wm seat base stored keyboards)
+               (is (eq '*root-keymap* (seat-keymap seat))
+                   "~A: the seat is not at root" label)
+               (is (null (seat-pending seat))
+                   "~A: a gesture is still pending" label)
+               (is (equal keyboards (keyboards wm))
+                   "~A: the focus changed" label)
+               (is (equal stored (seat-stored-history seat))
+                   "~A: the stored history changed" label)
+               (is (equal '(:b) (suppressed-names base))
+                   "~A: the minimised window is not still minimised" label)))
+        (multiple-value-bind (wm seat base a b stored keyboards)
+            (cancelled-reach-wm)
+          (declare (ignore a b))
+          (end-gesture seat)
+          (check-cancelled "Escape" wm seat base stored keyboards))
+        (multiple-value-bind (wm seat base a b stored keyboards)
+            (cancelled-reach-wm)
+          (declare (ignore b))
+          (run-command wm #'click-focus seat a)
+          (check-cancelled "a click" wm seat base stored keyboards))
+        (multiple-value-bind (wm seat base a b stored keyboards)
+            (cancelled-reach-wm :other-context t)
+          (declare (ignore a b))
+          (switch-to-context wm (find-context wm "other"))
+          (check-cancelled "a context switch" wm seat base stored keyboards))
+        (multiple-value-bind (wm seat base a b stored keyboards)
+            (cancelled-reach-wm)
+          (declare (ignore a b))
+          (setf (tier-shown-p :pad wm) t)
+          (check-cancelled "a display change" wm seat base stored keyboards))))))
+
+(defun camera-strip-wm ()
+  "A WM whose cell is the camera strip, focused on a. The area (0 0 100 100)
+has no padding, so the view is 0..100; a style with inner gap 20 and no rings
+insets each window 10 from its column; run-h at :width 3/5 and :margin 0 makes
+60px columns, after the 30px child x (width 3/10), so a's window is 40..80, b's
+is 100..140 and c's is 160..200."
+  (let* ((by-name (windows-by-name 'x 'a 'b 'c))
+         (tree (tree-of (sublis by-name
+                                '(run-h (:width 3/5 :margin 0)
+                                        (x 1 3/10) a b c))))
+         (wm (make-test-wm :tree tree
+                           :focus (list (cdr (assoc 'a by-name)))
+                           :area '(0 0 100 100))))
+    (apply #'register-windows wm (mapcar #'cdr by-name))
+    wm))
+
+(test a-cancelled-reach-keeps-the-preview-camera
+  "Previewing the reach candidate B scrolls the strip to it; cancelling keeps
+that camera and leaves A focused."
+  (with-test-switcher ()
+    (with-saved-style
+      (setf *style* (test-style :inner-gap 20))
+      (let* ((wm (camera-strip-wm))
+             (seat (wm-seat wm))
+             (base (presented-cell wm))
+             (a (window-in wm 'a))
+             (b (window-in wm 'b)))
+        (setf (seat-known seat) (logior *super* *alt*)
+              (seat-modifiers seat) (logior *super* *alt*))
+        (arranged wm)
+        (is (equalp (camera-at 0) (cell-camera base))
+            "fixture: the camera starts at ~A, not 0" (camera-slide (cell-camera base)))
+        (run-command-as wm seat #'reach-right)
+        (let ((step (seat-pending seat)))
+          (is (pending-step-p step) "reach did not start a step")
+          (when (pending-step-p step)
+            (is (eq b (pending-step-subject step))
+                "the reach did not start the step on b")))
+        (arranged wm)
+        (is (equalp (camera-at 40) (cell-camera base))
+            "the preview of b left the camera at ~A, not 40"
+            (camera-slide (cell-camera base)))
+        (is (equalp (camera-at 40) (plan-camera (fresh-plan wm base nil)))
+            "the preview-free plan does not start from the stored camera: ~A"
+            (camera-slide (plan-camera (fresh-plan wm base nil))))
+        (end-gesture seat)
+        (arranged wm)
+        (is (equalp (camera-at 40) (cell-camera base))
+            "cancelling the reach moved the camera to ~A, not 40"
+            (camera-slide (cell-camera base)))
+        (is (eq a (primary-focus wm))
+            "cancelling the reach did not leave a focused")))))
+
+(test a-cancelled-reach-brings-the-focus-back-into-view
+  ;; Stepping right from a to b and again to c previews c at 160..200, whose
+  ;; camera at 100 leaves a (40..80) wholly left of the view 0..100. Cancelling
+  ;; returns the camera to 40, showing a at 0..40.
+  (with-test-switcher ()
+    (with-saved-style
+      (setf *style* (test-style :inner-gap 20))
+      (let* ((wm (camera-strip-wm))
+             (seat (wm-seat wm))
+             (base (presented-cell wm))
+             (a (window-in wm 'a)))
+        (setf (seat-known seat) (logior *super* *alt*)
+              (seat-modifiers seat) (logior *super* *alt*))
+        (run-command-as wm seat #'reach-right)
+        (run-command-as wm seat #'reach-right)
+        (arranged wm)
+        (is (equalp (camera-at 100) (cell-camera base))
+            "fixture: the preview of c left the camera at ~A, not 100"
+            (camera-slide (cell-camera base)))
+        (end-gesture seat)
+        (arranged wm)
+        (let* ((plan (fresh-plan wm base))
+               (rect (placement-rect (plan-placement plan a)))
+               (viewport (padded-area (plan-area plan) (plan-style plan))))
+          (is (equalp (camera-at 40) (cell-camera base))
+              "cancelling the reach left the camera at ~A, not 40"
+              (camera-slide (cell-camera base)))
+          (is (<= (rect-x viewport) (rect-x rect))
+              "the focused window is left of the viewport")
+          (is (<= (+ (rect-x rect) (rect-width rect))
+                  (+ (rect-x viewport) (rect-width viewport)))
+              "the focused window hangs over the viewport's right edge"))))))
+
+(test a-reach-pool-reads-the-stored-history
+  "A reach pool reads the stored history, not a pending step's preview. With
+k1 focused in K (stored), K's tab stands for k1, so reaching up from a pending
+step on k2 offers K; with the preview's raised k2 it would stand for k2, the
+origin window, and be left out, landing on t2."
+  (with-test-switcher ()
+    (with-reach-style
+      ;; Window proxies are one letter: :l is k2 (left), :r is k1 (right) and
+      ;; :t is t2; K is the share-h container holding :l and :r.
+      (let* ((wm (seated-wm '(((:base :l :r)))
+                            :tree '(tabbed () (share-h () :l :r) :t)))
+             (seat (wm-seat wm))
+             (base (presented-cell wm))
+             (k (second (tree-containers (cell-tree base))))
+             (k-id (container-id k))
+             (k2 (called wm :l))
+             (t2 (called wm :t)))
+        (start-stepping seat base k2)
+        (run-command-as wm seat #'reach-up)
+        (let ((step (seat-pending seat)))
+          (is (pending-step-p step) "the reach left no step pending")
+          (when (pending-step-p step)
+            (is (equal k-id (pending-step-subject step))
+                "the step's subject is ~S, not K's id ~S (t2 is ~S)"
+                (pending-step-subject step) k-id t2)
+            (is (eq base (pending-step-cell step))
+                "the new step is not in the base")
+            (is (eq k (find-container (cell-tree base)
+                                      (pending-step-subject step)))
+                "the step's subject id does not name K in the cell's tree")))))))
+
+(test a-reach-step-stays-in-its-own-cell
+  "A step resolved in the pinned cell while the keyboard is in the base keeps
+the new step in the pinned cell, the step's own, not the keyboard's."
+  (with-test-switcher ()
+    (with-reach-style
+      (let* ((wm (pinned-base-wm
+                  :form '(share-h () a)
+                  :pins (list (list 'p '(0 0 1/2 1/2))
+                              (list 'q '(1/2 0 1/2 1/2)))
+                  :pinned-focus nil))
+             (seat (wm-seat wm))
+             (base (presented-cell wm))
+             (pins (pinned-cell wm))
+             (a (window-in wm 'a))
+             (p (pinned-window-in wm 'p))
+             (q (pinned-window-in wm 'q)))
+        (minimise-in wm :pins 'p)
+        (start-stepping seat pins p)
+        (multiple-value-bind (window cell) (keyboard-focus seat wm)
+          (is (eq a window) "fixture: the base a does not have the keyboard")
+          (is (eq base cell) "fixture: the keyboard is not in the base"))
+        (is (equal (occurrence pins p) (pending-candidate seat wm))
+            "fixture: the minimised pin p does not resolve as the step's candidate")
+        (run-command-as wm seat #'reach-right)
+        (let ((step (seat-pending seat)))
+          (is (pending-step-p step) "the reach left no step pending")
+          (when (pending-step-p step)
+            (is (eq q (pending-step-subject step))
+                "the step moved to ~S, not to q" (pending-step-subject step))
+            (is (eq pins (pending-step-cell step))
+                "the new step is in ~S, not the pinned cell"
+                (pending-step-cell step))))))))

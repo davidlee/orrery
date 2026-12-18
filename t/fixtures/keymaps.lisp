@@ -50,15 +50,18 @@
        ,@body)))
 
 (defmacro with-test-switcher ((&key (root '(test-keymap))
-                                    (switcher '(empty-keymap :exit '(:release "Super"))))
+                                    (switcher '(empty-keymap :exit '(:release "Super")))
+                                    (reach '(empty-keymap :exit '(:release "Super" "Alt"))))
                               &body body)
-  "Run BODY with *ROOT-KEYMAP* set to ROOT, *SWITCHER-KEYMAP* to SWITCHER (by
-default a test root and an empty on-release keymap for Super) and *CANCEL-KEYS*
-to TEST-CANCEL-KEYS, never the shipped ones. They are set globally, so the WM
+  "Run BODY with *ROOT-KEYMAP* set to ROOT, *SWITCHER-KEYMAP* to SWITCHER and
+*REACH-KEYMAP* to REACH (by default a test root, an empty on-release keymap for
+Super and an empty on-release keymap for Super and Alt) and *CANCEL-KEYS* to
+TEST-CANCEL-KEYS, never the shipped ones. They are set globally, so the WM
 thread sees them, and restored after (WITH-SAVED-VALUES)."
-  `(with-saved-values (*root-keymap* *switcher-keymap* *cancel-keys*)
+  `(with-saved-values (*root-keymap* *switcher-keymap* *reach-keymap* *cancel-keys*)
      (setf *root-keymap* ,root
            *switcher-keymap* ,switcher
+           *reach-keymap* ,reach
            *cancel-keys* (test-cancel-keys))
      ,@body))
 
@@ -72,6 +75,8 @@ thread sees them, and restored after (WITH-SAVED-VALUES)."
   "A sticky keymap: held bits 0.")
 
 (defparameter *super* 64)
+(defparameter *alt* 8)
+(defparameter *shift* 1)
 
 (defmacro with-entered-keymap ((command keymap-symbol) &body body)
   "Run BODY with COMMAND's entered-keymap trait set to KEYMAP-SYMBOL, then clear it."

@@ -71,6 +71,20 @@ at every read, nothing kept (DEC-364)."
     (when window
       (values subject window))))
 
+(defun reach-origin (seat &optional (wm *wm*))
+  "(values subject window cell): where SEAT's next reach step measures from. The
+pending step's subject, its window and its cell while the step resolves
+\(STEP-RESOLUTION); else, as with nothing pending, SEAT's focused window as both,
+in the cell that shows it (DEC-360). NIL without a focused window there."
+  (let ((step (seat-pending seat)))
+    (multiple-value-bind (subject window)
+        (and (pending-step-p step) (step-resolution step seat wm))
+      (if window
+          (values subject window (pending-step-cell step))
+          (let* ((focus (keyboard-focus seat wm))
+                 (cell (showing-cell focus wm)))
+            (and cell (values focus focus cell)))))))
+
 (defun pending-candidate (seat &optional (wm *wm*))
   "The occurrence SEAT's pending gesture previews, resolved at every read, or
 NIL. A switch's: the window of its candidate in the cell of WM that shows it

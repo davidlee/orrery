@@ -216,7 +216,7 @@ caller-owned memory, shared memory, and statx."))
    #:leaves-on-command-p #:leaves-on-unbound-p #:released-p
    #:entered-keymap #:watched-modifiers #:eat-request
    ;; the pending gestures
-   #:pending-step #:pending-step-p #:pending-step-subject #:pending-step-cell
+   #:pending-step #:pending-step-p #:pending-step-subject #:pending-step-cell #:step-onto
    #:pending-switch #:pending-switch-p #:start-switch #:switch-step
    #:switch-candidate #:switch-forget #:switch-drop #:effective-history
    ;; reconciliation
@@ -400,6 +400,7 @@ mailbox and gate locks."))
    #:previous-window #:remember-window #:request-close
    #:*root-keymap* #:mark-seat-removed #:forget-sent-focus
    #:seat-selection #:seat-selecting-p #:seat-stored-history #:seat-stored-cell
+   #:seat-owned-history #:reach-origin
    #:seat-sent-cursor-theme
    ;; modes: the effective keymap, transitions and the pending switch
    #:*cancel-keys* #:seat-mode-keymap #:seat-active-keymap
@@ -547,6 +548,8 @@ mailbox and gate locks."))
    #:*switcher-keymap* #:*passthrough-keymap*
    #:split-mode #:group-mode #:resize-mode #:shape-mode #:selection-mode
    #:focus #:focus-left #:focus-right #:focus-up #:focus-down
+   ;; reach (SL-041)
+   #:reach #:reach-left #:reach-right #:reach-up #:reach-down #:*reach-keymap*
    ;; the toggles, and focus across the layers
    #:toggle-fullscreen #:toggle-maximized #:toggle-floating
    #:toggle-selection-floating

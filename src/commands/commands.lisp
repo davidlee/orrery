@@ -729,6 +729,28 @@ selection."
              (values (tree-group tree item (side-ordered side partner item)
                                  rule)))))))))
 
+;;; Reach (SL-041): a pending step over the tabs, the minimised bars and the
+;;; windows of the cell, previewed while Super or Alt is held, committed on release.
+
+(defun reach (side)
+  "Step the current seat's reach towards SIDE: from the pending step's subject
+when it resolves, else from the focused window. Start a pending step and enter
+*REACH-KEYMAP* when none is pending; else move the pending step. Nothing when no
+stop lies that way."
+  (when-let ((seat (current-seat)))
+    (multiple-value-bind (subject window cell) (reach-origin seat)
+      (when cell
+        (let* ((owned (owned-windows *wm* cell))
+               (plan (owned-plan (fresh-plan *wm* cell nil) owned))
+               (pool (reach-pool plan owned (seat-owned-history seat cell *wm*
+                                                                (seat-stored-history seat))))
+               (stop (reach-step plan pool subject window side)))
+          (when stop
+            (let ((step (step-onto (focus-stop-subject stop) cell)))
+              (if (pending-step-p (seat-pending seat))
+                  (setf (seat-gesture seat) step)
+                  (enter-mode seat '*reach-keymap* step)))))))))
+
 ;;; Their commands, one per side.
 
 (define-side-commands focus (side)
@@ -748,6 +770,13 @@ A float's box moves instead of an item among its siblings."
 (define-side-commands group (side)
                       "Group the selection with its neighbour on the ~A side."
   (group side))
+
+(define-side-commands reach (side)
+                      "Reach the tab, bar or window on the ~A side, restoring on release."
+  (reach side))
+
+(dolist (command '(reach-left reach-right reach-up reach-down))
+  (setf (entered-keymap command) '*reach-keymap*))
 
 (define-side-commands grow (side)
                       "Grow the selection by moving its ~A edge out by *RESIZE-STEP*."
@@ -1203,6 +1232,12 @@ contain 1-16 strings. Each payload and resulting record has at most
   ("Super+Tab" switch-next)
   ("Super+Shift+Tab" switch-previous))
 
+(defkeymap (*reach-keymap* :exit (:release "Super" "Alt"))
+  ("Super+Alt+Left" reach-left)
+  ("Super+Alt+Right" reach-right)
+  ("Super+Alt+Up" reach-up)
+  ("Super+Alt+Down" reach-down))
+
 (defkeymap (*passthrough-keymap* :exit :sticky :cancel nil :eat nil)
   ("Super+Escape" leave-keymap))
 
@@ -1290,6 +1325,10 @@ contain 1-16 strings. Each payload and resulting record has at most
   ("Super+Shift+Right" move-right)
   ("Super+Shift+Up" move-up)
   ("Super+Shift+Down" move-down)
+  ("Super+Alt+Left" reach-left)
+  ("Super+Alt+Right" reach-right)
+  ("Super+Alt+Up" reach-up)
+  ("Super+Alt+Down" reach-down)
 
   ("Super+s" split-mode)
   ("Super+g" group-mode)

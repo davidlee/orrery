@@ -54,6 +54,7 @@ options kept.")
 (defparameter *keymaps*
   '(("root" "orrery.wm::*root-keymap*")
     ("switcher" "orrery.commands::*switcher-keymap*")
+    ("reach" "orrery.commands::*reach-keymap*")
     ("passthrough" "orrery.commands::*passthrough-keymap*")
     ("resize-mode" "orrery.commands::resize-mode")
     ("shape-mode" "orrery.commands::shape-mode")

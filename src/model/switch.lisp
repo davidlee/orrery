@@ -23,6 +23,11 @@ each read (DEC-364)."
   (subject nil :read-only t)   ; a window, or the id of a container
   (cell nil :read-only t))     ; the cell the step was taken in
 
+(defun step-onto (subject cell)
+  "A pending step onto SUBJECT, a window or a container, in CELL: a container is
+held by its id, which survives a tree edit's rebuild (DEC-364)."
+  (pending-step (if (container-p subject) (container-id subject) subject) cell))
+
 (defun switch-at-position (switch position)
   "SWITCH moved to POSITION, taken modulo the snapshot's length."
   (let ((snapshot (pending-switch-snapshot switch)))

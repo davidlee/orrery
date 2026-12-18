@@ -386,6 +386,48 @@ history are as before, and text goes to the window that had the focus."
           (is (equal (list c b a) history) "the cancel changed the history: ~S" history))
         (check-types-only-into display c-file (list a-file b-file))))))
 
+(defkeymap (*test-reach-keymap* :exit (:release "Super" "Alt"))
+  ("Super+Alt+Left" reach-left)
+  ("Super+Alt+Right" reach-right)
+  ("Super+Alt+Up" reach-up)
+  ("Super+Alt+Down" reach-down))
+
+(test reach-releases-onto-a-minimised-window
+  "Super+Alt+Left, onto a minimised window's bar and then released, leaves that
+window restored and holding the keyboard: river delivers the release and the
+focus. The row waits for the focus event, not for a time."
+  (with-saved-values (*rules*)
+    (setf *rules* '(share-h))
+    (with-test-switcher (:root (test-keymap "Super+Alt+Left" 'reach-left)
+                         :reach *test-reach-keymap*)
+      (with-session (display (chrome-test-style))
+        (wait-for-seat)
+        (await-binding "Super+Alt+Left")
+        (destructuring-bind ((a-file . a) (b-file . b))
+            (spawn-recording-windows 2)
+          (await-plan-sizes)
+          (in-wm (minimise-item *wm* (presented-cell) a))
+          (is-eventually (and (member a (in-wm (cell-suppressed-windows
+                                                (presented-cell))))
+                              (eq b (in-wm (seat-focus (current-seat)
+                                                       (presented-cell)))))
+                         "a is not minimised with the focus still on b: suppressed ~S, focus ~S"
+                         (in-wm (cell-suppressed-windows (presented-cell)))
+                         (in-wm (seat-focus (current-seat) (presented-cell))))
+          (gesture display '((:hold "Super") (:hold "Alt") (:key "Left")
+                             (:release "Alt") (:release "Super")))
+          (is-eventually (eq a (in-wm (seat-focus (current-seat)
+                                                  (presented-cell))))
+                         "the release left the focus on ~S, not the minimised window"
+                         (in-wm (seat-focus (current-seat) (presented-cell))))
+          (await-root)
+          (is (null (in-wm (seat-pending (current-seat))))
+              "a gesture is still pending after the release")
+          (is (null (in-wm (cell-suppressed-windows (presented-cell))))
+              "the window is still suppressed: ~S"
+              (in-wm (cell-suppressed-windows (presented-cell))))
+          (check-types-only-into display a-file (list b-file)))))))
+
 (test passthrough
   "From root, a toggle key enters a sticky mode built with no cancel keys and no
 eating: the seat holds one binding object, the toggle; a root-bound key does not
