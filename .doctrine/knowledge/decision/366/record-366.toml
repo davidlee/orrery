@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 366
+slug = "a-pending-step-measures-on-the-stored-picture-the-cells-plan-evaluated-without-the-gestures-preview"
+title = "A pending step measures on the stored picture: the cell's plan evaluated without the gesture's preview"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-041 fresh sufficiency read (2026-12-18): DEC-360 measures from the candidate's pool rect and DEC-363 re-reads the live pool, but under the preview the candidate's tab becomes the active frame (plan-item-frames, src/model/chrome.lisp:569) and a minimised candidate loses its bar."
+choice = "Pool and origin come from the plan evaluated without the gesture's preview, once per step."
+alternatives = ["Measure on the shown (previewed) plan, with special origins for an active-tab or restored candidate", "Capture the pool once at gesture start"]
+rationale = "Keeps DEC-360's origin rule as written and stepping predictable; DEC-363's reason for a live pool (reflow) still holds."
+consequences = ["One extra pure plan evaluation per step after the first, never per frame.", "The model needs a preview-free plan-inputs variant beside the previewed one."]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-041"

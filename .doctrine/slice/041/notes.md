@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · inquiring (design run rev 23) · 59b3f227
+fresh-as-of: 2026-12-18 · inquiring (design run rev 26)
 
 ### Produced
 - IMP-183 — origin backlog item; rulings on strip geometry, in-strip stepping, deferred restore
@@ -20,6 +20,8 @@ fresh-as-of: 2026-12-18 · inquiring (design run rev 23) · 59b3f227
 - DEC-362 — reach-<direction>, *reach-keymap*, Super+Alt+arrow shipped
 - DEC-363 — mid-gesture changes
 - DEC-364 — a pending step holds its subject (window, or container by id) and cell
+- DEC-366 — a step measures on the plan evaluated without the preview (fresh read, inq-11)
+- DEC-367 — reach pool: every tab one stop by its tab rect; the active tab's replaces its frame (fresh read, inq-12)
 - commits 1f555856..59b3f227 (doctrine only; no code)
 
 ### Learned
@@ -27,6 +29,8 @@ fresh-as-of: 2026-12-18 · inquiring (design run rev 23) · 59b3f227
 - design apply refuses declaring and disposing a new inq- in one submission ("unknown node"); split them
 
 ### Open
-- sufficiency-accepted not yet recorded: user asked for a fresh agent to assess DEC-356..364 first
+- sufficiency-accepted not yet recorded: fresh read done (DEC-366, DEC-367 added); awaiting the user
+- drafting notes from the fresh read: container stop's window follows bar-focus (owned history, open windows), not bar-destination; a container with no open window is no stop; unsuppressing is primary-seat only (IMP-075); fast tap with no neighbour enters no mode
+- inq-1's note still says DEC-356..363 (cosmetic)
 - reconcile targets: DEC-011, DEC-030, DEC-346, DEC-284, SPEC-006, IMP-166; DEC-250 still proposed
 - DEC-360 — in-strip stepping assumed to fall out of geometry; tests decide

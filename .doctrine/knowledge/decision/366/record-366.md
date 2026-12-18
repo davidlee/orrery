@@ -1,0 +1,5 @@
+While a gesture is pending, the plan shown is its preview (DEC-356, DEC-357): the candidate's tab is active and a minimised candidate is restored, so the candidate's tab rect or bar, its pool rect (DEC-360), is not in that plan.
+
+Each step of a pending gesture therefore reads its pool and origin from the cell's plan evaluated from stored state, without the preview: the same inputs as PLAN-INPUTS less the pending candidate's history raise and UNSUPPRESSING. It is evaluated when the step runs and discarded; nothing paints or stores it. The first step, with nothing pending, reads the plan shown, which is the same picture. This is the live pool of DEC-363: a real change (a window opens, closes, reflows) is seen on the next step; the preview's own reflow is not.
+
+The screen may differ from the picture a step measures on, for instance after a restored candidate reflows the layout; stepping stays predictable over the tabs and bars the user started from.

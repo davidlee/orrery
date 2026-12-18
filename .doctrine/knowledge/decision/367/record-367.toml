@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 367
+slug = "in-the-reach-pool-every-tab-is-one-stop-by-its-tab-rect-the-active-tabs-rect-replaces-its-frame"
+title = "In the reach pool every tab is one stop by its tab rect; the active tab's rect replaces its frame"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-041 fresh sufficiency read (2026-12-18): the active tab enters the pool only as its full tab frame (plan-item-frames, shared-title-bar, src/model/chrome.lisp:540-590), never strictly beside a tab, so plan-neighbour's strict pass skips it in-strip."
+choice = "In the reach pool, the active tab's tab rect replaces its frame; every tab is one stop."
+alternatives = ["Add the active tab's rect beside its frame (two stops for one window; DEC-364's subject widened to a tab or frame)", "An explicit ordered walk of a strip's entries"]
+rationale = "One entry per subject keeps DEC-360 and DEC-364 as written and writes the least code."
+consequences = ["Entering a tabbed container by reach lands on its nearest tab, not the pane."]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-041"
