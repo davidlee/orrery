@@ -1001,9 +1001,11 @@ a drag of KIND, :resize or :swap, by START-DRAG itself."
   "A point in the title of *MIDDLE-FLOAT* in GRAB-READY-WM.")
 
 (defmacro with-titled-drag-session (&body body)
-  "WITH-DRAG-SESSION, every window titled."
+  "WITH-DRAG-SESSION, every window titled, and presses on bars timed for a
+double-click interval of 220 ms."
   `(with-drag-session
-     (let ((*style* (test-style :title-bars t :bar-height 20)))
+     (let ((*style* (test-style :title-bars t :bar-height 20))
+           (*double-click-interval* 220))
        ,@body)))
 
 (test a-press-on-a-floats-title-focuses-the-float-and-moves-it
@@ -1675,35 +1677,34 @@ render after each."
     (apply #'after-events (grab-ready-wm :floating floating) sequences)))
 
 (test a-floats-bar-acts-on-its-release
-  (let ((*double-click-interval* 220))
-    (loop for (case floating expected . sequences)
-            in `(("an open one, pressed" ,*middle-float* (f :open 0 0)
-                  ((:press f 1000)))
-                 ("an open one, clicked" ,*middle-float* (f :open 0 0)
-                  ((:press f 1000)) ((:release 1050)))
-                 ("a second press, held" ,*middle-float* (f :open 0 0)
-                  ((:press f 1000)) ((:release 1050)) ((:press f 1220)))
-                 ("a second press, released late" ,*middle-float* (a :shaded 0 0)
-                  ((:press f 1000)) ((:release 1050)) ((:press f 1220)) ((:release 2000)))
-                 ("a second press too late" ,*middle-float* (f :open 0 0)
-                  ((:press f 1000)) ((:release 1050)) ((:press f 1221)) ((:release 1230)))
-                 ("a second press in the sequence of the first release" ,*middle-float*
-                  (a :shaded 0 0)
-                  ((:press f 1000)) ((:release 1050) (:press f 1100)))
-                 ("a shaded one, held" ,*shaded-float* (a :shaded 0 0)
-                  ((:press f 1000)))
-                 ("a shaded one, clicked" ,*shaded-float* (f :open 0 0)
-                  ((:press f 1000)) ((:release 1050)))
-                 ("a shaded one, clicked twice" ,*shaded-float* (f :open 0 0)
-                  ((:press f 1000)) ((:release 1050)) ((:press f 1100)) ((:release 1150)))
-                 ("a press ignored takes no hold" ,*shaded-float* (f :open 0 0)
-                  ((:press f 1000)) ((:release 1050)) ((:press f 1100)) ((:move 50 0)))
-                 ("another bar, an interval from a late release" ,*shaded-float*
-                  (f :open 0 0)
-                  ((:press f 1000)) ((:release 2000)) ((:press a 2220)))
-                 ("another bar, after that interval" ,*shaded-float* (a :open 0 0)
-                  ((:press f 1000)) ((:release 2000)) ((:press a 2221))))
-          do (is (equal expected (apply #'gesture-state floating sequences)) "~A" case))))
+  (loop for (case floating expected . sequences)
+          in `(("an open one, pressed" ,*middle-float* (f :open 0 0)
+                ((:press f 1000)))
+               ("an open one, clicked" ,*middle-float* (f :open 0 0)
+                ((:press f 1000)) ((:release 1050)))
+               ("a second press, held" ,*middle-float* (f :open 0 0)
+                ((:press f 1000)) ((:release 1050)) ((:press f 1220)))
+               ("a second press, released late" ,*middle-float* (a :shaded 0 0)
+                ((:press f 1000)) ((:release 1050)) ((:press f 1220)) ((:release 2000)))
+               ("a second press too late" ,*middle-float* (f :open 0 0)
+                ((:press f 1000)) ((:release 1050)) ((:press f 1221)) ((:release 1230)))
+               ("a second press in the sequence of the first release" ,*middle-float*
+                (a :shaded 0 0)
+                ((:press f 1000)) ((:release 1050) (:press f 1100)))
+               ("a shaded one, held" ,*shaded-float* (a :shaded 0 0)
+                ((:press f 1000)))
+               ("a shaded one, clicked" ,*shaded-float* (f :open 0 0)
+                ((:press f 1000)) ((:release 1050)))
+               ("a shaded one, clicked twice" ,*shaded-float* (f :open 0 0)
+                ((:press f 1000)) ((:release 1050)) ((:press f 1100)) ((:release 1150)))
+               ("a press ignored takes no hold" ,*shaded-float* (f :open 0 0)
+                ((:press f 1000)) ((:release 1050)) ((:press f 1100)) ((:move 50 0)))
+               ("another bar, an interval from a late release" ,*shaded-float*
+                (f :open 0 0)
+                ((:press f 1000)) ((:release 2000)) ((:press a 2220)))
+               ("another bar, after that interval" ,*shaded-float* (a :open 0 0)
+                ((:press f 1000)) ((:release 2000)) ((:press a 2221))))
+        do (is (equal expected (apply #'gesture-state floating sequences)) "~A" case)))
 
 (test a-press-takes-hold-of-a-floats-bar-below-the-threshold
   (loop for (floating focused) in `((,*middle-float* f) (,*shaded-float* a))
@@ -1998,17 +1999,16 @@ gives a the keyboard."
       "nor after two, which minimise b"))
 
 (test a-release-has-the-time-at-which-river-reported-it
-  (let ((*double-click-interval* 220))
-    (with-titled-drag-session
-      (with-clock (motion-instant now 1000)
-        (let* ((proxy (make-instance 'rwm:river-seat-v1))
-               (wm (grab-ready-wm :floating *shaded-float*
-                                  :seats (list (make-seat proxy)))))
-          (after-events wm '((:press f 1000)))
-          (setf now 2000)
-          (let ((release (posted-message-of
-                          wm (lambda () (rwm:river-seat-v1-op-release proxy)))))
-            (setf now 9000)
-            (is (equal '(f :open 0 0) (after-events wm (list release))))
-            (is (equal '(f :open 0 0) (after-events wm '((:press a 2220)))))
-            (is (equal '(a :open 0 0) (after-events wm '((:press a 2221)))))))))))
+  (with-titled-drag-session
+    (with-clock (motion-instant now 1000)
+      (let* ((proxy (make-instance 'rwm:river-seat-v1))
+             (wm (grab-ready-wm :floating *shaded-float*
+                                :seats (list (make-seat proxy)))))
+        (after-events wm '((:press f 1000)))
+        (setf now 2000)
+        (let ((release (posted-message-of
+                        wm (lambda () (rwm:river-seat-v1-op-release proxy)))))
+          (setf now 9000)
+          (is (equal '(f :open 0 0) (after-events wm (list release))))
+          (is (equal '(f :open 0 0) (after-events wm '((:press a 2220)))))
+          (is (equal '(a :open 0 0) (after-events wm '((:press a 2221))))))))))
