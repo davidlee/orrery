@@ -52,13 +52,15 @@
   "(values subject window): STEP's subject as it stands in its cell of WM now,
 the window itself or the container its id names in the cell's tree or floats
 \(FOREST-CONTAINER), and that subject's window (SUBJECT-WINDOW) among those the
-cell owns (OWNED-WINDOWS), chosen by SEAT's stored history: never SEAT-HISTORY,
-which reads PENDING-CANDIDATE. NIL when it does not resolve: the window closed
-or covered, the container gone or with no such window. Derived at every read,
-nothing kept (DEC-364)."
+cell owns (OWNED-WINDOWS) while WM shows it, chosen by SEAT's stored history:
+never SEAT-HISTORY, which reads PENDING-CANDIDATE. NIL when it does not resolve:
+the cell not shown, the window closed or covered, the container gone or with no
+such window. So hiding the step's cell ends a previewing step (DEC-284). Derived
+at every read, nothing kept (DEC-364)."
   (let* ((cell (pending-step-cell step))
          (held (pending-step-subject step))
-         (owned (owned-windows wm cell))
+         (owned (and (member cell (shown-cells wm) :test #'eq)
+                     (owned-windows wm cell)))
          (subject (if (window-p held)
                       (and (member held owned :test #'eq) held)
                       (forest-container (cell-tree cell) (cell-floating cell) held)))

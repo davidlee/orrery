@@ -2894,6 +2894,26 @@ a mode with a pending switch over that history: it previews b, and that is sent.
                  (and (container-p subject) (container-id subject)))
           "the subject is not the container"))))
 
+(test a-container-steps-window-follows-its-own-cells-history
+  (let* ((wm (seated-wm '(((:base :x) (:pins :y)))
+                        :tree '(share-h () :a (share-v () :x :y))
+                        :pins '(:x :y)))
+         (seat (wm-seat wm))
+         (base (presented-cell wm))
+         (container (group-of wm :x))
+         (x (called wm :x))
+         (y (called wm :y)))
+    (setf (tier-shown-p :pinned wm) nil)
+    (is-false (tier-shown-p :pinned wm) "fixture: the pins are not hidden")
+    (is (eq y (occurrence-window (first (seat-stored-history seat))))
+        "fixture: y is not more recent in the stored history")
+    (start-stepping seat base container)
+    (let ((candidate (orrery.wm::pending-candidate seat wm)))
+      (is (eq x (and candidate (occurrence-window candidate)))
+          "the container followed another cell's history")
+      (is (eq base (and candidate (occurrence-cell candidate)))
+          "the candidate is not in the base"))))
+
 (test a-step-commits-a-window-with-its-containers
   (let* ((wm (seated-wm '(((:base :a :b :c)))
                         :tree '(share-h () :a (share-v () :b :c))))
@@ -3368,3 +3388,18 @@ further apart, acted on at one time, are none."
           "the preview path did not show the minimised candidate")
       (is (not (placement-visible-p (plan-placement (fresh-plan wm base nil) b)))
           "the preview-free plan showed the minimised candidate"))))
+
+(test a-preview-free-plan-stacks-by-the-stored-history
+  (with-zero-style
+    (let* ((wm (seated-wm '(((:base :g :f)))
+                          :tree '(share-h () :a) :floats '(:f :g)))
+           (seat (first (wm-seats wm)))
+           (base (presented-cell wm))
+           (f (called wm :f))
+           (g (called wm :g)))
+      (start-switching seat base)
+      (is (eq g (candidate-window seat)) "fixture: the candidate is g")
+      (is (equal (list f g) (nth-value 4 (orrery.wm::plan-inputs wm base nil)))
+          "the preview-free stacking did not follow the stored history")
+      (is (eq g (first (nth-value 4 (orrery.wm::plan-inputs wm base))))
+          "the preview did not raise the candidate"))))
