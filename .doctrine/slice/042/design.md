@@ -502,6 +502,7 @@ Lisp unit tests (STD-002: behaviour; STD-003: helpers in `t/fixtures/`):
 - `plan` serves a hidden-tier context's floats; a window inside a floating container has tier `float`, and that container follows the tiled ones.
 - `plan` leaves out a minimised window, an inactive tab's window and an inactive tab's container, and a container's `windows` lists neither.
 - `plan` serves a fullscreen window at the output's rect and leaves out the windows and containers it covers; a context that is not shown is zoomed as it would be shown.
+- Each `plan` line is `kind x y width height tier id`, and the output item's ends in a bare `@`.
 - `plan` serves nothing without a laid-out output, and nothing with a warning when evaluation fails; it refuses a pad or the pinned context.
 - `attach-window` on a window the current context holds focuses it; on a minimised one restores and focuses it; on a hidden float shows the floats and focuses it.
 - `attach-window` on a held window while the keyboard is on a pad leaves the keyboard on the picked window.
