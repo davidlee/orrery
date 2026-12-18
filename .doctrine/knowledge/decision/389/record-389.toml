@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 389
+slug = "carry-is-tile-drag-while-it-can-place-among-tiles"
+title = "A carry is a tile drag while it can place among tiles; the strip rests from the next render"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-371 left TILE-DRAG-P for a :move as 'whose item is tiled'. Its readers: strip-motion suppression, which renders every strip at rest while a tile drag runs and re-reads TILE-DRAG-RUNNING-P each render (src/wm/wm.lisp:877-904, DEC-339); the grab's flag (src/wm/drag.lisp:171); SETTLE-DRAGS' zoom check (:285, QUE-009). DEC-339 lets float drags start mid-scroll, so a whole float turned tile-ward by Super+MouseRight (DEC-379) or Alt (DEC-371) would hit-test a moving strip."
+choice = "TILE-DRAG-P holds for a :resize, and for a :move that can place among tiles now: Alt held (seat state, DEC-377) or FLOATING-P false. It is read every sequence, so a carry that turns tile-ward mid-scroll makes the next render draw each strip at rest, and the proposal (computed after ARRANGE, DEC-387) hit-tests the plan at rest. A tile drag still cannot start while a strip moves (SITE-DRAG's moving-p, DEC-339, by the item's place at the grab). While a zoomed float is drawn over the tiles, a :move gets no proposal (no hint; nothing drops) instead of ending, since it may turn float-ward again; :resize ends as today (QUE-009)."
+alternatives = ["Fixed at the grab by the item's origin: a float carried tile-ward mid-scroll hit-tests the moving strip, hint off until the slide ends", "Every carry but a live :box move: a float carry with a floating destination and Alt up would freeze the strip for nothing"]
+rationale = "Only this keeps hint and drop on a strip at rest whenever they target tiles (DEC-339's premise, DEC-387's guarantee); the strip stops only when the user aims at tiles."
+consequences = ["DEC-339 revised on landing: a running carry that can place among tiles also suppresses motion", "DEC-371's TILE-DRAG-P wording replaced by this record", "The strip can snap to rest once, mid-carry, on Alt or a flip", "SETTLE-DRAGS' zoom check splits by kind: :resize ends, :move is refused a proposal"]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-040"
