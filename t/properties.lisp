@@ -1334,6 +1334,45 @@ inside the gap share and ring width the rings paint over (ISS-006)."
         (is (plusp plans-with-titles)
             "no plan with :title-bars on drew an ordinary title")))))
 
+(test a-bars-item-rects-give-its-press-regions
+  (with-fixed-random-state
+    (let ((rules (append *built-in-rules* '(accordion)))
+          (multi-tab-bars 0))
+      (for-all ((form (gen-tree-literal :rules rules))
+                (area (gen-area))
+                (style (gen-chrome-style))
+                (history (gen-history)))
+        (let ((plan (evaluate (stamped form) area history style)))
+          (is (null
+               (loop for placed in (placed-bars plan)
+                     for bar = (placed-bar-bar placed)
+                     for box = (placed-bar-box placed)
+                     for x = (first box)
+                     for y = (second box)
+                     for entries =
+                       (loop for (item . rect) in (bar-item-rects placed)
+                             when (and (bar-caption-window item plan)
+                                       (plusp (rect-width rect)))
+                               collect (cons item
+                                             (list (- (rect-x rect) x)
+                                                   (- (rect-y rect) y)
+                                                   (rect-width rect)
+                                                   (rect-height rect))))
+                     for regions = (orrery.model::bar-press-regions placed plan :cell)
+                     do (when (and (eq :tab (bar-kind bar))
+                                   (>= (length (container-children
+                                                (bar-subject bar)))
+                                       2))
+                          (incf multi-tab-bars))
+                     when (or (not (equal (mapcar #'car entries)
+                                          (mapcar #'press-region-subject regions)))
+                              (not (equal (mapcar #'cdr entries)
+                                          (mapcar #'press-region-box regions))))
+                       collect (list bar entries regions)))
+              "~S in ~S under ~S" form area style)))
+      (is (plusp multi-tab-bars)
+          "no trial met a tab bar with two or more tabs"))))
+
 ;;; Reconcile converges: live chrome plus the operations is desired chrome
 
 (defun applied-chrome (live operations)

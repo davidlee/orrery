@@ -300,10 +300,8 @@ subject, a container, that its cell owns (OWNED-WINDOWS), else the first. NIL wh
 there is none: no other window will do, since a pad may show it."
   (let ((subject (press-subject press))
         (cell (press-cell press)))
-    (if (container-p subject)
-        (first (recent-first (owned-only (open-windows subject) (owned-windows wm cell))
-                             (seat-owned-history seat cell wm)))
-        subject)))
+    (subject-window subject (owned-windows wm cell)
+                    (seat-owned-history seat cell wm))))
 
 (defvar *double-click-interval* 300
   "Milliseconds: the longest time between the two presses of a double-click on a

@@ -467,3 +467,96 @@ makes the container holding WINDOW the folded one."
 (test a-floating-partner-is-the-window-and-no-neighbour-is-none
   (is (eq 'f (partner-form '(share-h () a b) 'f nil '(a))))
   (is (null (partner-form '(share-h () a b) nil nil '(a)))))
+
+;;; Stops and one step (SL-041 PHASE-01)
+
+(test step-towards-chooses-the-strict-then-beyond-nearest-stop
+  (let* ((stops (loop for (name x y width height) in *figure*
+                      unless (eq name 'a)
+                        collect (focus-stop name name (rect x y width height))))
+         (origin (rect 0 0 100 50))
+         (b (find 'b stops :key #'focus-stop-subject))
+         (c (find 'c stops :key #'focus-stop-subject))
+         (d (find 'd stops :key #'focus-stop-subject)))
+    (is (eq b (step-towards stops origin :right nil))
+        "b and d are strict; b has the nearer centre")
+    (is (eq d (step-towards (remove b stops :test #'eq) origin :right nil))
+        "with b gone the strict d beats the merely beyond c")
+    (is (eq c (step-towards (remove-if (lambda (stop)
+                                         (member stop (list b d) :test #'eq))
+                                       stops)
+                            origin :right nil))
+        "with b and d gone c is not strict: the beyond fallback")
+    (is (null (step-towards (list (focus-stop 'behind 'behind (rect -200 0 100 50)))
+                            origin :right nil))
+        "no stop is past the origin")))
+
+(test a-step-ties-go-to-the-earlier-stop
+  ;; origin's centre is (50 150); above is centred (250 50) and below (250 250),
+  ;; so their squared gaps are both 200^2 + 100^2: the tie is exact
+  (let* ((origin (rect 0 100 100 100))
+         (above (focus-stop 'above 'above (rect 200 0 100 100)))
+         (below (focus-stop 'below 'below (rect 200 200 100 100))))
+    (is (eq above (step-towards (list above below) origin :right nil)))
+    (is (eq below (step-towards (list below above) origin :right nil)))))
+
+(test a-step-shrinks-the-origin-by-the-styles-overlap
+  ;; the style's overlap allowance is 2: the shrunk origin's right edge is 98.
+  ;; overlapping (near edge 98) is strict with the style, nearer (near edge 90)
+  ;; is not, and nearer's centre 96 is nearer the origin's 50 than 103.
+  (let* ((style (test-style :inner-border (make-ring :width 2)))
+         (origin (rect 0 0 100 100))
+         (overlapping (focus-stop 'overlapping 'overlapping (rect 98 0 10 100)))
+         (nearer (focus-stop 'nearer 'nearer (rect 90 0 12 100))))
+    (is (= 2 (orrery.model::overlap-allowance style)))
+    (is (eq overlapping (step-towards (list overlapping nearer) origin :right style)))
+    (is (eq nearer (step-towards (list overlapping nearer) origin :right nil)))))
+
+(test a-strip-stop-answers-its-container-as-folded
+  (let* ((plan (barred-plan *fold-beside-an-open-child* :history '(a c)))
+         (folded (second (lineage (plan-tree plan) 'c))))
+    (multiple-value-bind (answer container)
+        (plan-neighbour plan '(a) :bottom :into-folds t)
+      (is (eq 'c answer) "the strip below a names c")
+      (is (eq folded container) "and its container"))
+    (multiple-value-bind (answer container)
+        (plan-neighbour plan '(d) :top :into-folds t)
+      (is (eq 'c answer) "the strip above d names c")
+      (is (eq folded container) "and the same container"))
+    (multiple-value-bind (answer container)
+        (plan-neighbour plan '(c) :top :into-folds t)
+      (is (eq 'a answer) "the open child a is a window stop")
+      (is (null container) "a window stop has no folded container"))))
+
+(test a-containers-window-is-its-most-recent-owned-open-one
+  (let* ((tree (stamped '(share-h () a (tabbed () b c d))))
+         (container (second (lineage tree 'c))))
+    (is (eq 'a (subject-window 'a '(b c) '(c b)))
+        "a window subject answers itself whatever OWNED and HISTORY say")
+    (is (eq 'c (subject-window container '(b c d) '(c b d)))
+        "the most recent of its open windows that OWNED holds")
+    (is (eq 'd (subject-window container '(b d) '(c d b)))
+        "the most recent in HISTORY is not owned: the next owned one")
+    (is (eq 'b (subject-window container '(d b) '()))
+        "empty HISTORY answers the first owned in tree order")
+    (let* ((marked (tree-set-marks tree 'c (constantly '(:minimised :on))))
+           (marked-container (second (lineage marked 'c))))
+      (is (eq 'd (subject-window marked-container '(b c d) '(c d b)))
+          "a window minimised in its own right is skipped even if most recent"))))
+
+(test a-container-with-every-window-minimised-has-no-window
+  (let* ((tree (stamped '(share-h () a (tabbed () b c))))
+         (container (second (lineage tree 'b)))
+         (closed (tree-set-marks
+                  (tree-set-marks tree 'b (constantly '(:minimised :on)))
+                  'c (constantly '(:minimised :on))))
+         (closed-container (second (lineage closed 'b)))
+         (minimised-tree (tree-set-marks tree container
+                                         (constantly '(:minimised :on))))
+         (minimised-container (second (lineage minimised-tree 'b))))
+    (is (null (subject-window closed-container '(b c) '(c b)))
+        "every window under the container is minimised in its own right")
+    (is (null (subject-window container '(a) '(a)))
+        "OWNED holds none of its windows")
+    (is (eq 'c (subject-window minimised-container '(b c) '(c b)))
+        "the container's own minimised mark leaves its open windows")))

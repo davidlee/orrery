@@ -515,18 +515,25 @@ covered. NIL for any other bar."
                  (null (assoc window (plan-windows plan) :test #'eq)))
              window)))))
 
-(defun folded-container-rects (plan bars)
-  "The (window . rect) entries a container's bar adds to PLAN's items: for each
-placed bar of BARS that stands for a window (BAR-DESTINATION), that window in the
-box the bar is painted in, unless the container is suppressed, as that window then
-is. An entry is a destination only, so it joins neither
-PLAN-ITEM-RECTS nor PLAN-ITEM-FRAMES: nothing draws it, nothing hit-tests it, and
-no direction is measured from it."
+(defun folded-container-bars (plan bars)
+  "The (subject window box) entries a container's bar adds to PLAN's items: for
+each placed bar of BARS that stands for a window (BAR-DESTINATION), the bar's
+container subject, that window, in the box the bar is painted in, unless the
+container is suppressed, as that window then is."
   (loop with suppressed = (plan-suppressed-windows plan)
         for placed in bars
-        for window = (bar-destination plan (placed-bar-bar placed))
+        for bar = (placed-bar-bar placed)
+        for window = (bar-destination plan bar)
         when (and window (not (member window suppressed :test #'eq)))
-          collect (cons window (box-rect (placed-bar-box placed)))))
+          collect (list (bar-subject bar) window (placed-bar-box placed))))
+
+(defun folded-container-rects (plan bars)
+  "The (window . rect) entries a container's bar adds to PLAN's items
+(FOLDED-CONTAINER-BARS): that window in the box the bar is painted in. An entry
+is a destination only, so it joins neither PLAN-ITEM-RECTS nor PLAN-ITEM-FRAMES:
+nothing draws it, nothing hit-tests it, and no direction is measured from it."
+  (loop for (nil window box) in (folded-container-bars plan bars)
+        collect (cons window (box-rect box))))
 
 (defun shown-item-rect (plan bars item)
   "The rect ITEM, a window or a container, shows as in PLAN's picture, whose BARS
@@ -1112,18 +1119,27 @@ tab bar is each child's tab."
               (mapcar (lambda (child span) (cons (child-item child) span))
                       children (tab-spans width (length children))))))))
 
+(defun bar-item-rects (placed)
+  "(item . rect) for each item of PLACED, a placed bar, that holds a column: a
+title or strip's subject over the whole bar, a tab bar's children over their
+tabs (TAB-SPANS). Screen coordinates."
+  (destructuring-bind (x y width height) (placed-bar-box placed)
+    (loop for (item start . end) in (bar-press-spans (placed-bar-bar placed) width)
+          when (< start end)
+            collect (cons item (rect (+ x start) y (- end start) height)))))
+
 (defun bar-press-regions (placed plan cell)
   "The press regions of PLACED, a bar of PLAN drawn from CELL: one for each of its
-BAR-PRESS-SPANS that has a column and holds a window, on the window its caption
-names (BAR-CAPTION-WINDOW). None without a CELL."
+BAR-ITEM-RECTS whose item's caption names a window (BAR-CAPTION-WINDOW), in the
+bar's coordinates. None without a CELL."
   (when cell
     (destructuring-bind (x y width height) (placed-bar-box placed)
-      (declare (ignore x y))
+      (declare (ignore width height))
       (loop with bar = (placed-bar-bar placed)
-            for (item start . end) in (bar-press-spans bar width)
+            for (item . rect) in (bar-item-rects placed)
             for window = (bar-caption-window item plan)
-            when (and window (< start end))
-              collect (make-press-region :box (list start 0 (- end start) height)
+            when window
+              collect (make-press-region :box (local-box (rect-box rect) x y)
                                          :window window :subject item :cell cell
                                          :title-p (and (eq :title (bar-kind bar))
                                                        (not (container-p item))))))))

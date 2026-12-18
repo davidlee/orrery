@@ -37,26 +37,55 @@ FROM's far edge."
   (flet ((gap (side) (- (doubled-centre a side) (doubled-centre b side))))
     (+ (expt (gap :right) 2) (expt (gap :bottom) 2))))
 
-(defun nearest-window (candidates from)
-  "The window of the first of CANDIDATES, (window . rect) pairs, whose rect's
-centre is nearest FROM's; nil when there are none."
-  (let ((best nil) (best-distance nil))
-    (loop for candidate in candidates
-          for distance = (centre-distance-squared (cdr candidate) from)
-          when (or (null best-distance) (< distance best-distance))
-            do (setf best candidate best-distance distance))
-    (car best)))
+;;; A stop: one place directional focus can land (SL-041 design § Stops).
 
-(defun folded-answer (plan bars items answer)
-  "The container whose bar stands where ANSWER, a candidate of PLAN's picture,
-was found (BAR-DESTINATION), BARS being its placed bars and ITEMS its items: nil
-for a window the
-picture shows itself, and for a stripped leaf, whose strip names the leaf."
-  (unless (assoc answer items :test #'eq)
-    (loop for placed in bars
-          for bar = (placed-bar-bar placed)
-          when (eq answer (bar-destination plan bar))
-            return (bar-subject bar))))
+(defstruct (focus-stop (:constructor focus-stop (subject window rect &optional strip))
+                       (:copier nil))
+  "One place a step of directional focus can land. SUBJECT: the window or
+container it stands for. WINDOW: the window choosing it focuses. RECT: where it
+is, in the plan's screen coordinates. STRIP: the container whose shared tab bar
+it is a tab of, else NIL."
+  (subject nil :read-only t)
+  (window nil :read-only t)
+  (rect nil :read-only t)
+  (strip nil :read-only t))
+
+(defun nearest-stop (stops from)
+  "The first stop of STOPS whose rect's centre is nearest FROM's; nil when there
+are none."
+  (let ((best nil) (best-distance nil))
+    (loop for stop in stops
+          for distance = (centre-distance-squared (focus-stop-rect stop) from)
+          when (or (null best-distance) (< distance best-distance))
+            do (setf best stop best-distance distance))
+    best))
+
+(defun step-towards (stops origin side style)
+  "The first of STOPS nearest ORIGIN, a rect, towards SIDE, by the strict then
+the beyond rule (DEC-018), ORIGIN shrunk by the overlap allowance of STYLE; NIL
+when none is past ORIGIN."
+  (let* ((from (grown-rect origin (if style (- (overlap-allowance style)) 0)))
+         (beyond (remove-if-not (lambda (stop)
+                                  (beyond-p (focus-stop-rect stop) from side))
+                                stops))
+         (strict (remove-if-not (lambda (stop)
+                                  (strict-p (focus-stop-rect stop) from side))
+                                beyond)))
+    (nearest-stop (or strict beyond) from)))
+
+(defun subject-window (subject owned history)
+  "SUBJECT itself when it is a window; else the first of SUBJECT's OPEN-WINDOWS
+that OWNED holds, most recent in HISTORY first; NIL when there is none."
+  (if (container-p subject)
+      (first (recent-first (owned-only (open-windows subject) owned) history))
+      subject))
+
+(defun strip-stops (plan bars)
+  "The stops the bars of BARS add to PLAN's items: for each folded container's
+strip, a stop with the container as subject and the window it focuses
+(FOLDED-CONTAINER-BARS), in its bar's box."
+  (loop for (subject window box) in (folded-container-bars plan bars)
+        collect (focus-stop subject window (box-rect box))))
 
 (defun group-partner (tree window folded windows)
   "The item WINDOW, the neighbour of WINDOWS found through FOLDED, if any
@@ -82,15 +111,15 @@ so a tile ignores the floats over it and a float ignores the tiles beneath it,
 and no window of WINDOWS is one. The direction is measured from the union of the
 item rects of those of WINDOWS that PLAN-ITEM-RECTS shows; when it shows none,
 from the first window's own placement, as one window's is, and the answer is nil
-when that has none. Of the other visible items (what the picture shows, so a
-folded leaf's strip is a candidate and a window inside a folded container is
-not), those strictly past the run's far edge form the pool, or all those whose
-centre is past it when none is (the diagonal fallback). The nearest centre wins,
-a tie going to the earlier item; no wrap. INTO-FOLDS admits a folded container's
-strip to the pool too, standing for the window a press on that strip focuses
-(FOLDED-CONTAINER-RECTS); it changes neither the origin nor, with no placement,
-whether there is one. Returns (values window folded): FOLDED is the container
-that strip folds when WINDOW was found through a strip, else nil."
+when that has none. The pool is the stops of the other visible items (what the
+picture shows, so a folded leaf's strip is a candidate and a window inside a
+folded container is not), and with INTO-FOLDS the strip of each folded
+container too, standing for the window a press on that strip focuses
+(STRIP-STOPS): the stop strictly past the run's far edge wins, or the nearest
+centre past it when none is (the diagonal fallback), ties to the earlier stop;
+no wrap. INTO-FOLDS changes neither the origin nor, with no placement, whether
+there is one. Returns (values window folded): FOLDED is the container that
+strip folds when WINDOW was found through a strip, else nil."
   (let* ((bars (placed-bars plan))
          (items (plan-item-rects plan bars))
          (style (plan-style plan))
@@ -104,20 +133,19 @@ that strip folds when WINDOW was found through a strip, else nil."
                         (window-item-rect first-window placement bars style))
                        (t nil))))
     (when origin
-      (let* ((candidates (if into-folds
-                             (append items (folded-container-rects plan bars))
-                             items))
-             ;; neighbours sharing a border overlap, and are still past it
-             (from (grown-rect origin (if style (- (overlap-allowance style)) 0)))
-             (layer (plan-layer plan first-window))
-             (beyond (loop for (other . rect) in candidates
-                           when (and (not (member other windows :test #'eq))
-                                     (eq layer (plan-layer plan other))
-                                     (beyond-p rect from side))
-                             collect (cons other rect)))
-             (strict (remove-if-not (lambda (candidate)
-                                      (strict-p (cdr candidate) from side))
-                                    beyond))
-             (answer (nearest-window (or strict beyond) from)))
-        (values answer
-                (and answer (folded-answer plan bars items answer)))))))
+      (let* ((layer (plan-layer plan first-window))
+             (stops (append (loop for (window . rect) in items
+                                  collect (focus-stop window window rect))
+                            (and into-folds (strip-stops plan bars))))
+             (pool (remove-if (lambda (stop)
+                                (or (member (focus-stop-window stop) windows
+                                            :test #'eq)
+                                    (not (eq layer (plan-layer
+                                                    plan
+                                                    (focus-stop-window stop))))))
+                              stops))
+             (answer (step-towards pool origin side style)))
+        (values (and answer (focus-stop-window answer))
+                (and answer
+                     (let ((subject (focus-stop-subject answer)))
+                       (and (container-p subject) subject))))))))

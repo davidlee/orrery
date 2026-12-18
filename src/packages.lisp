@@ -118,6 +118,8 @@ caller-owned memory, shared memory, and statx."))
    ;; direction
    #:entry-predecessor #:column-top #:tree-move #:move-selection #:plan-neighbour
    #:group-partner
+   #:focus-stop #:focus-stop-p #:focus-stop-subject #:focus-stop-window
+   #:focus-stop-rect #:focus-stop-strip #:step-towards #:bar-item-rects #:subject-window
    #:master-stack-mirror
    ;; zoom decisions
    #:requested-zoom #:marked-p #:occurrence-zoom
