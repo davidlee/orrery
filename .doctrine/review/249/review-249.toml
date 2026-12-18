@@ -719,7 +719,7 @@ response = "Revised at design rev 42. sec-5: pick-preview described by width onl
 
 [[finding]]
 id = "F-38"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "sec-3: plan serves unzoomed geometry (fresh-plan skips show-zoom)"
 detail = "pi cold C1. replan applies show-zoom with wm-zoom-inputs and owned-windows (src/wm/cell.lisp:306-330); fresh-plan -> evaluate-cell does not (wm.lisp:670). A fullscreen window is served at its tiled rect and the windows it hides are served visible. Verified by orchestrator."
@@ -736,9 +736,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at rev 44: plan serves display-plan (fresh-plan through zoomed-plan, the zoom step shared with replan); DEC-365 amended 2026-12-18 with user assent; fullscreen tests in sec-8."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify: design sec-3 makes zoomed-plan the one zoom step replan and display-plan share, with arrange's inputs (wm-zoom-inputs, owned-windows); DEC-365 amended text agrees; sec-8 fullscreen tests catch both symptoms."
+
 [[finding]]
 id = "F-39"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "sec-4: held attach changes keyboard and gesture state, unstated and untested"
 detail = "pi cold C2. (a) a pad that also shows the window takes the keyboard (showing-cell, context.lisp:78-90). (b) open-and-focus -> user-focus calls end-gesture (seat.lisp:243), discarding a pending gesture the old no-op kept. Verified by orchestrator."
@@ -754,6 +759,11 @@ act = "dispose"
 role = "responder"
 disposition = "design-wrong"
 response = "Revised at rev 44: sec-4 states the pad keyboard move and end-gesture as a deliberate focus's effects; two tests added."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify: sec-4 states the pad/pin keyboard move and end-gesture via user-focus (seat.lisp:247) as deliberate; tests in sec-8."
 
 [[finding]]
 id = "F-40"
@@ -776,7 +786,7 @@ response = "Revised at rev 44: preview skips an unjoined window or one without i
 
 [[finding]]
 id = "F-41"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "sec-2: nil-as-[] rule lives in design prose, not in DEC-369"
 detail = "pi cold C4. DEC-369 lists value types but no nil rule; :widths depends on it."
@@ -793,9 +803,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "DEC-369 amended 2026-12-18 with user assent: params null when none, nil as [], :number always double; sec-2 cites it."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify: DEC-369 now states params null when none, nil as [], :number always double; sec-2 cites it without contradiction."
+
 [[finding]]
 id = "F-42"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "sec-5: request override and validation rules unstated; request merge untested"
 detail = "pi cold C5. The prototype's onOpen refuses a request without source and action tables (pick.luau:772-775). A request of only {kind} needs a merge the design leaves unspecified, and pick.luau is never loaded in the gate. Verified by orchestrator."
@@ -812,9 +827,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at rev 44: lib/request.luau merge(decoded, defaults) with stated override and refusal rules; request_test in the gate."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify: sec-5 states merge override and refusal rules, {kind} as minimal request with a test; request_test runs under luau-test in the gate. pick.luau's current onOpen is the prototype sec-5 replaces."
+
 [[finding]]
 id = "F-43"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "sec-6: DEC-383 overridden in prose, deferred to reconcile"
 detail = "pi cold C6. The wrapper drops orrery-cli against DEC-383's choice; amend the decision now rather than at reconcile."
@@ -831,9 +851,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "DEC-383 amended 2026-12-18 with user assent: orrery-cli not wrapped, PATH prefixed; sec-6 cites it; dropped from reconcile list. The claim that DEC-383 put orrery on the panel's PATH is incorrect: the wrapper covered preview only."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify: DEC-383 amended (orrery not wrapped, PATH prefixed); sec-6 cites it; absent from reconcile list. Orchestrator checked original DEC-383 (ad269f4): orrery-cli was on the wrapped preview's PATH only, so the response's correction stands."
+
 [[finding]]
 id = "F-44"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-3: plan line's bare @ is no designator"
 detail = "pi cold C7. parse-id-designator refuses an empty id (control.lisp:100)."
@@ -850,9 +875,14 @@ role = "responder"
 disposition = "tolerated"
 response = "sec-3 states the output line's bare @ designates nothing and no command takes a plan line; the line is for reading."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify: sec-3 states the bare @ designates nothing; parse-id-designator refuses an empty id."
+
 [[finding]]
 id = "F-45"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-8: docs/control-socket.md goes stale and is not in code impact"
 detail = "pi cold C8. docs/control-socket.md:404-411 quotes defquery contexts; its windows fields section too."
@@ -869,9 +899,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at rev 44: docs/control-socket.md in sec-8 code impact."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify: docs/control-socket.md in sec-8 code impact."
+
 [[finding]]
 id = "F-46"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-2: never-visited recency order is an unstated invariant of wm-contexts"
 detail = "pi cold C9. Holds via tidy-contexts and swap-contexts (context.lisp:640, 698). State it in recent-contexts' docstring; test two unvisited contexts' relative rank."
@@ -888,9 +923,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at rev 44: recent-contexts docstring states the never-visited order and why it holds; test covers order among unvisited and after a swap."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify: never-visited order holds (add-context appends, tidy-contexts order-preserving, swap-contexts rotates ordinals only); test covers unvisited order and swap."
+
 [[finding]]
 id = "F-47"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-3: plan's per-call cost unstated"
 detail = "pi cold C10. One cell evaluation on the WM thread per settled preview selection, plus two round trips."
@@ -907,9 +947,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at rev 44: sec-3 states one evaluation per settled selection on the WM thread."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify: sec-3 states one cell evaluation on the WM thread per selection resting 0.12 s."
+
 [[finding]]
 id = "F-48"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-5: views module over-built; tree kind's first stays untested in pick.luau"
 detail = "pi cold C11."
@@ -925,6 +970,11 @@ act = "dispose"
 role = "responder"
 disposition = "design-wrong"
 response = "Partly accepted: first(rows, query) moved to tree.luau and tested. views kept: it carries the orphan and minimised view rules shared with the row marks, which are tested."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify: first(rows, query) in tree exports and tested; views kept with the sharing reason stated."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
