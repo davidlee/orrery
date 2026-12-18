@@ -606,16 +606,18 @@ context included."
 
 (defun plan-inputs (wm &optional (cell (presented-cell wm)))
   "What a plan of CELL, WM's current cell by default, is evaluated from: (values
-area focus-history style camera stacking), the style being *STYLE*'s current
+area focus-history style camera stacking forest), the style being *STYLE*'s current
 value, the camera CELL's (see CELL-CAMERA), the focus history without suppressed
-windows (SEAT-FOCUS-HISTORY) and the stacking with them (SEAT-OWNED-HISTORY): a
-shaded float keeps its place among the floats. The only place they are chosen."
+windows (SEAT-FOCUS-HISTORY), the stacking with them (SEAT-OWNED-HISTORY): a
+shaded float keeps its place among the floats, and the forest CELL's own
+\(CELL-FOREST). The only place they are chosen."
   (let ((seat (primary-seat wm)))
     (values (wm-area wm)
             (seat-focus-history seat cell wm)
             *style*
             (cell-camera cell)
-            (seat-owned-history seat cell wm))))
+            (seat-owned-history seat cell wm)
+            (cell-forest cell))))
 
 (defun write-float-box (wm cell window box function)
   "Set WINDOW's float box in CELL to (FUNCTION BOX AREA STYLE): BOX is the box

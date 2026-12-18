@@ -428,7 +428,7 @@ mailbox and gate locks."))
    ;; test hooks: used only by the tests
    #:make-cell #:replan #:arrange #:cell-remove-windows #:expect-departure
    #:place-in-context #:entry-position #:window-arrived #:add-context
-   #:forget-cell-windows #:cell-hint #:take-hint #:evaluate-cell #:plan-inputs
+   #:forget-cell-windows #:cell-hint #:take-hint #:evaluate-cell #:plan-inputs #:cell-forest
    #:wm-drawn-strips #:wm-tile-drag-since-render-p #:cell-offset
    #:write-float-box
    #:seat-bindings #:forget-occurrences #:*seat* #:*press* #:paint

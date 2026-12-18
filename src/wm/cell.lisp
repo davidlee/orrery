@@ -256,6 +256,11 @@ when CELL does not hold WINDOW."
 never to be modified."
   (cell-%floating cell))
 
+(defun cell-forest (cell)
+  "CELL's forest, what a plan of it is evaluated from: the pair (tree . floating)
+of its tree and floating list (UNSUPPRESSING answers one previewed)."
+  (cons (cell-tree cell) (cell-%floating cell)))
+
 (defun cell-hint (cell)
   "The insertion hint of CELL (see HINT), or NIL."
   (cell-%hint cell))
@@ -276,19 +281,19 @@ tile, and WINDOWS have left the tiles."
     (when (and hint (member (hint-target hint) windows))
       (setf (cell-%hint cell) nil))))
 
-(defun evaluate-cell (cell area history style camera stacking)
-  "The rule plan of CELL's tree and floating list in AREA with STYLE, where
-HISTORY is the focus history, most recent first, CAMERA the camera it is shown
-from and STACKING the windows the floats are stacked by: the tiles, then the
-floats (see SHOW-CAMERA and SHOW-FLOATING).
+(defun evaluate-cell (cell area history style camera stacking forest)
+  "The rule plan of FOREST, a tree and floating list of CELL (CELL-FOREST), in AREA
+with STYLE, where HISTORY is the focus history, most recent first, CAMERA the
+camera it is shown from and STACKING the windows the floats are stacked by: the
+tiles, then the floats (see SHOW-CAMERA and SHOW-FLOATING).
 The empty plan without an AREA, or after warning when evaluation fails. Stores
-nothing."
+nothing. CELL names whose forest it is; the plan reads FOREST alone."
+  (declare (ignore cell))
   (if area
       (handler-case
-          (show-floating (show-camera (evaluate (cell-%tree cell) area history
-                                                style)
+          (show-floating (show-camera (evaluate (car forest) area history style)
                                       camera)
-                         (cell-%floating cell)
+                         (cdr forest)
                          stacking)
         (error (condition)
           (warn "orrery: evaluating the layout failed: ~A" condition)
@@ -303,9 +308,9 @@ fullscreen window covers. The constructor takes both and neither changes."
   (requested-p nil :read-only t)
   (output-rect nil :read-only t))
 
-(defun replan (cell area history style camera stacking
+(defun replan (cell area history style camera stacking forest
                &key zoom (owned nil owned-p))
-  "Store and return the rule plan of CELL's tree and floating list in AREA, as
+  "Store and return the rule plan of FOREST, CELL's tree and floating list, in AREA, as
 EVALUATE-CELL computes it from the focus history HISTORY, the camera CAMERA and
 the floats' STACKING, shown with SHOW-ZOOM when :zoom, a ZOOM-INPUTS, is given (the zoom its active
 window's marks and client requests resolve to); the rule plan otherwise. When
@@ -315,7 +320,7 @@ that escapes evaluation leaves it empty. Then, when the plan has a camera, it
 is stored in the cell: a failed evaluation answers the empty plan, whose camera
 is nil, so the cell keeps the camera it had."
   (setf (cell-%plan cell) (make-plan))
-  (let* ((plan (evaluate-cell cell area history style camera stacking))
+  (let* ((plan (evaluate-cell cell area history style camera stacking forest))
          (shown-camera (plan-camera plan)))
     (when shown-camera
       (setf (cell-%camera cell) shown-camera))
