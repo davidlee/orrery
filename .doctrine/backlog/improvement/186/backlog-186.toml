@@ -1,0 +1,40 @@
+schema = "doctrine.backlog"
+version = 1
+
+id = 186
+slug = "show-the-seats-active-keymap-in-the-bar-so-passthrough-is-never-silent"
+title = "Show the seat's active keymap in the bar, so passthrough is never silent"
+kind = "improvement"
+status = "open"
+resolution = ""                 # seeded empty so `backlog edit` sets it in place
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = ["area:chrome", "area:control", "area:keys"]
+
+# outbound-only. Cross-kind structural edges (e.g. references with a role
+# — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
+# uniform `[[relation]]` rows — author them with
+# `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
+# them. The dep/seq axes below stay typed (they carry per-edge payloads).
+[relationships]
+needs    = []                   # item→item hard prerequisite
+after    = []                   # item→item soft sequence: { to, rank? }
+triggers = []                   # watched source globs: { globs, note? }
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "passthrough looks like a stuck seat"
+target = "RSK-005"
+
+[[relation]]
+label = "related"
+target = "IDE-029"
+
+[[relation]]
+label = "related"
+target = "IDE-026"
+
+[[relation]]
+label = "related"
+target = "IMP-008"
