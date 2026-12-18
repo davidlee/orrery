@@ -641,5 +641,81 @@ role = "responder"
 disposition = "design-wrong"
 response = "Revised at design rev 40. sec-5: a view with no field, or whose field the first item serves as a number."
 
+[[finding]]
+id = "F-34"
+status = "answered"
+severity = "minor"
+title = "sec-5: views.served drops the prototype's empty-list clause"
+detail = "pi verify-2 N1. pick.luau:410: items[1] == nil serves every view."
+disposition = "design-wrong"
+response = "Revised at design rev 42. sec-5: every view is served when there are no items."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 42. sec-5: every view is served when there are no items."
+
+[[finding]]
+id = "F-35"
+status = "answered"
+severity = "minor"
+title = "sec-3: tree's resolver misattributed"
+detail = "pi verify-2 N2. tree composes with-contexts (queries.lisp:145)."
+disposition = "design-wrong"
+response = "Revised at design rev 42. sec-3: tree uses with-contexts and admits overlays; only plan composes with-sequence-contexts."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 42. sec-3: tree uses with-contexts and admits overlays; only plan composes with-sequence-contexts."
+
+[[finding]]
+id = "F-36"
+status = "answered"
+severity = "minor"
+title = "sec-2: :number rationale contradicted by integer params"
+detail = "pi verify-2 N3."
+disposition = "design-wrong"
+response = "Revised at design rev 42. sec-2: the split is stated as deliberate: weights and widths are fractions in general; integer params are counts or pixels."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 42. sec-2: the split is stated as deliberate: weights and widths are fractions in general; integer params are counts or pixels."
+
+[[finding]]
+id = "F-37"
+status = "answered"
+severity = "minor"
+title = "sec-5: manifest still ties preview to panel id; no flagless binding shown"
+detail = "pi verify-2 N4."
+disposition = "design-wrong"
+response = "Revised at design rev 42. sec-5: pick-preview described by width only; a flagless pick binding example added."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 42. sec-5: pick-preview described by width only; a flagless pick binding example added."
+
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

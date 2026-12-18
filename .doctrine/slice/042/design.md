@@ -130,7 +130,7 @@ Example items, for a root `run-h` holding a window and a minimised `tabbed` cont
 
 `encode-field` (`src/model/control.lisp`) gains two field types, and `:symbol` answers null for nil. Null is the symbol `'null`; the JSON writer (jzon) writes nil as `false`, so each null branch answers `'null`, as `:id` and `:item` already do. The existing `:symbol` fields (`:role`, `:rule` in `src/model/events.lisp`) are never nil.
 
-- **`:number`:** a real as a JSON number, always a double, so `2` reads `2.0` and `1/3` `0.3333333333333333`; nil is null. One rule for every value keeps a client from branching on integer against fraction. No client sends a weight back, so nothing is lost that a client could use (DEC-369).
+- **`:number`:** a real as a JSON number, always a double, so `2` reads `2.0` and `1/3` `0.3333333333333333`; nil is null. A weight or a width is a fraction in general, so one rule for the field keeps a client from branching on its type. Params differ on purpose: an integer param is a count or a size in pixels (`:margin`, `:left-max`), so it stays an integer. No client sends a weight back, so nothing is lost that a client could use (DEC-369).
 - **`:params`:** a params plist as an object, keys snake_case in plist order; nil (no params) is null. Values encode recursively:
 
 | stored value | JSON | example |
@@ -164,7 +164,7 @@ A composed preview draws a box's windows, each capture scaled into the window's 
 
 ### Shape
 
-`plan` takes an optional context designator: the current context by default, or a context, its name, its 1-based position, or `@id`. It resolves `(or designator (current-context))` through `with-sequence-contexts` (which supplies no default of its own, as `tree` composes it), so a pad or the pinned context is refused. An overlay draws only its floats (`context-layers`, DEC-257), so its plan's tiles would be geometry nothing draws, and no consumer previews an overlay. It evaluates that context's cell with `fresh-plan` and serves one item per rect, by kind, in this order:
+`plan` takes an optional context designator: the current context by default, or a context, its name, its 1-based position, or `@id`. It resolves `(or designator (current-context))`, the default `tree` composes too, but through `with-sequence-contexts`, which supplies no default of its own; `tree` uses `with-contexts` and so still admits an overlay. Only `plan` is restricted, so a pad or the pinned context is refused. An overlay draws only its floats (`context-layers`, DEC-257), so its plan's tiles would be geometry nothing draws, and no consumer previews an overlay. It evaluates that context's cell with `fresh-plan` and serves one item per rect, by kind, in this order:
 
 | kind | `id` | rect | other keys |
 |---|---|---|---|
@@ -280,7 +280,7 @@ contrib/noctalia/
 
 ### Manifest
 
-`plugin.toml` declares id `orrery/picker`, `plugin_api = 57`, and the two panels the prototype has, `pick` (760 wide) and `pick-preview` (1600 wide, the list plus a preview). `keys` is not declared. `plugin_api` is the highest feature the plugin uses: the `onKey` contract and key repeat arrive at 57, module `require` at 22 (inq-9). The README names noctalia v5.7.0 as tested; the two change together when the plugin is retested.
+`plugin.toml` declares id `orrery/picker`, `plugin_api = 57`, and the two panels the prototype has, `pick` (760 wide) and `pick-preview` (1600 wide, room for the list and an image). `keys` is not declared. `plugin_api` is the highest feature the plugin uses: the `onKey` contract and key repeat arrive at 57, module `require` at 22 (inq-9). The README names noctalia v5.7.0 as tested; the two change together when the plugin is retested.
 
 ### The request and kind defaults
 
@@ -294,7 +294,7 @@ Each kind holds its own defaults (DEC-382). A request needs only `{"kind": …}`
 
 The action runs with the chosen item's `@id` appended, as now. The window kind's action is plain `attach-window`, which focuses a held window itself (§ Attach).
 
-The preview stays as the prototype has it: the panel id gives the width (`pick-preview` is wide enough for the image), and the request's `"preview": true` turns the image on. A panel script is not told which panel opened it (noctalia passes `onOpen` only the request string), so the request carries the flag. The documented bindings pair the two. A user binds a picker with one line in `define-shell-commands`, for example:
+The preview stays as the prototype has it: the panel id gives the width (`pick-preview` is wide enough for the image), and the request's `"preview": true` turns the image on. A panel script is not told which panel opened it (noctalia passes `onOpen` only the request string), so the request carries the flag. The documented bindings pair the two; a binding without a preview opens `pick` with no flag, e.g. `noctalia msg panel-open orrery/picker:pick '{"kind":"context"}'`. A user binds a picker with one line in `define-shell-commands`, for example:
 
 ```lisp
 (pick-window-panel "noctalia msg panel-open orrery/picker:pick-preview '{\"kind\":\"window\",\"preview\":true}'"
@@ -329,7 +329,7 @@ Rows read the promoted fields as follows:
 - **A window row (tree):** title its `title`, else `app_id`, else id; subtitle its `app_id`.
 - **The badge:** `×` and the weight when it is not 1, then `  ●` when focused. `rows.size` writes a number as `tree-size-text` does: two decimal places with trailing zeros and point trimmed, so `2` reads `2`, `0.5` `0.5`, `1/3` `0.33`.
 
-`views.served` keeps a view with no `field`, or one whose `field` the first item serves as a number, as the prototype does: the items of one query share their fields.
+`views.served` keeps a view with no `field`, every view when there are no items, and otherwise a view whose `field` the first item serves as a number, as the prototype does: the items of one query share their fields.
 
 Tests are Luau files under `test/`, run by the `luau` CLI with a small assertion helper over literal query replies in the promoted shapes (§ Query fields). Key cases:
 
