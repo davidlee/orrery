@@ -33,6 +33,21 @@ Evidence: `research/research.md` (X-1..X-7 cross-thread findings).
   POL-001, POL-002, STD-001..005.
 - Drift: REQ-069's cursor criterion vs SL-040's Non-Goals (inq-9).
 
+## Sufficiency review (2026-12-18, rev 26 → 27)
+
+A fresh critical review of the inquiry found three gaps, reopened as inq-14 (where
+the proposal is computed; DEC-375's check is vacuous because `op_delta` and
+`op_release` share a sequence), inq-15 (`tile-drag-p` for a `:move`, strip motion),
+inq-16 (`:float` and swap boxes vs REQ-016 criterion 4). DEC-372, DEC-376 and DEC-378
+amended in place (see each record's "Amended" sentence). For drafting, not questions:
+
+- Match ITEM, and proposal targets, with `same-item-p` (container id), not `eq`:
+  other edits rebuild containers, and DEC-375 lets them through.
+- Say what the hint draws when the item has no rect in the evaluated plan (e.g. a
+  hidden tab after focus moves mid-drag).
+- Refuted in the review: carrying out of a pad or pin tier (within one cell covers
+  it); multi-seat (one drag per WM, Alt watched per dragging seat).
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-18 · design run dr-01a287cb inquiring complete (rev 26), sufficiency not yet accepted · b5c998a9
