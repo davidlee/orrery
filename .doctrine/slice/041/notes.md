@@ -98,6 +98,12 @@ below runs from the workspace root.
 - **Operator inputs**: none needed.
 - **record-delta from the workspace** writes `boundaries.toml` into the default checkout's gitignored
   `.doctrine/state/slice/041/` (runtime state, nothing tracked). Accepted by the seat after charter A; observation recorded.
+- **Rebase before charter C** (seat): `main`/`stable` had moved to `2da9209e` (other slices' doctrine, and a `flake.nix`
+  wlroots patch for ISS-032; no `src` or `t`). Line rebased onto it, no conflict, no bookmark moved. Host gate after:
+  23114 checks, 0 failed, lint 0; integration 1249, 0 failed. The unit count varies by a check or two between runs
+  (a property draws its cases): 23114, 23116, 23115 on the same tree. Compare failures, not the count.
+- **Host river is now `cq1j16…`** (wlroots patch); the pi forms still bake `9dnx5…`. Same protocol XML, so pi's
+  `just test` loads; the host gate stays authoritative.
 
 ## Review passes (implementation run)
 
