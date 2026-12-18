@@ -361,7 +361,7 @@ The logic that carries the minimised and orphan rules moves out of `pick.luau` i
 
 Rows read the promoted fields as follows:
 
-- **A container row:** title its `rule`; subtitle `rows.params(params)`, each key and value as `key value`, joined by `, ` (a list's numbers by spaces, numbers by `rows.size`); none when `params` is null.
+- **A container row:** title its `rule`; subtitle `rows.params(params)`, each key and value as `key value`, joined by `, ` (a list's numbers by spaces, numbers by `rows.size`, an empty list as `none`, so `:widths nil` reads `widths none`); none when `params` is null.
 - **A window row (tree):** title its `title`, else `app_id`, else id; subtitle its `app_id`.
 - **The badge:** `×` and the weight when it is not 1, then `  ●` when focused. `rows.size` writes a number as `tree-size-text` does: two decimal places with trailing zeros and point trimmed, so `2` reads `2`, `0.5` `0.5`, `1/3` `0.33`.
 
@@ -375,7 +375,7 @@ Tests are Luau files under `test/`, run by the `luau` CLI with a small assertion
 - The recent view sorts contexts by `recency`; a view whose field the items lack is not served.
 - The window kind's orphan view keeps only orphans; its minimised view keeps only windows minimised in the current context.
 - A tree item's badge reads `×2` for weight 2, `×0.33` for one third, nothing for 1, and ends `  ●` when focused.
-- A container row's title is its rule, and its subtitle its params (`widths 0.25 0.5`); a container with null params has no subtitle.
+- A container row's title is its rule, and its subtitle its params (`widths 0.25 0.5`, and `widths none` for `[]`); a container with null params has no subtitle.
 - A query matches a window by title or app id and keeps its ancestors; it matches a container by rule.
 - With no query, the tree's first row is the focused window; with one, the first matching window.
 - `{"kind":"window"}` merges to the window kind's source and action; a request's own `action` replaces the default; a `source` that is a string, or an unknown kind, is refused with a problem.
@@ -402,7 +402,7 @@ The `output` item places the box on the wallpaper. Each window's capture is crop
 
 `plan` and `windows` are two calls, and the world may change between them. A window in the plan that `windows` does not serve (closed since), or that has no `identifier` yet (river names a window's identifier once, after it appears), is skipped: the box is drawn without it, over the wallpaper. Nothing else depends on the two replies agreeing. The context kind passes its context's id; the tree kind passes the context id from the tree's first item and the container's id.
 
-The preview still calls `noctalia msg wallpaper-get`. It exits non-zero when it has nothing to show, and the panel then shows no image, as now. `PREVIEW_BOXES` (a fake source for trying it) becomes `PREVIEW_PLAN` and `PREVIEW_WINDOWS`.
+The panel runs `preview window` only for a window that has an `identifier`; one without has no preview, as now. The preview still calls `noctalia msg wallpaper-get`. It exits non-zero when it has nothing to show, and the panel then shows no image, as now. `PREVIEW_BOXES` (a fake source for trying it) becomes `PREVIEW_PLAN` and `PREVIEW_WINDOWS`.
 
 <!-- doctrine:section sec-6 -->
 ## Packaging and install
