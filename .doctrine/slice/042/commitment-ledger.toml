@@ -37,7 +37,7 @@ id = "C-01"
 kind = "explicit"
 source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
 quote = '''- A noctalia user adds `contrib/noctalia` as a plugin source and gets the pickers. The config keeps only one key binding per picker.'''
-satisfied_by = ["PHASE-07/EX-2", "PHASE-07/EX-4", "PHASE-06/EX-6"]
+satisfied_by = ["PHASE-07/EX-2", "PHASE-07/EX-4", "PHASE-09/EX-1"]
 how = "one-line bindings call the shipped plugin from the contrib source the flake packages"
 needs = []
 verdict = "proportionate"
@@ -158,7 +158,7 @@ id = "C-12"
 kind = "explicit"
 source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
 quote = '''- **`contrib/noctalia/picker` (outside orrery, optional):** the plugin, its pure Luau modules and their tests, and `preview`.'''
-satisfied_by = ["PHASE-05/EX-1", "PHASE-06/EX-4"]
+satisfied_by = ["PHASE-05/EX-1", "PHASE-08/EX-1"]
 how = "plugin, pure modules and preview under contrib/noctalia/picker"
 needs = []
 verdict = "proportionate"
@@ -169,7 +169,7 @@ id = "C-13"
 kind = "explicit"
 source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
 quote = '''- **`flake.nix`:** a `noctalia-plugins` package that carries the preview's tools.'''
-satisfied_by = ["PHASE-06/EX-6"]
+satisfied_by = ["PHASE-09/EX-1"]
 how = "flake package noctalia-plugins"
 needs = []
 verdict = "proportionate"
@@ -180,7 +180,7 @@ id = "C-14"
 kind = "explicit"
 source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
 quote = '''No orrery code depends on noctalia, and an orrery without noctalia or the preview tools still gives a working session'''
-satisfied_by = ["PHASE-06/EX-6", "PHASE-06/EX-4"]
+satisfied_by = ["PHASE-09/EX-1", "PHASE-08/EX-3"]
 how = "no orrery dependency on noctalia; preview exits non-zero without tools; no proof that a session works without noctalia"
 needs = []
 verdict = "weak"
@@ -726,8 +726,7 @@ source = { section = "sec-3", heading = "Shape" }
 quote = '''| `output` | null | the laid-out output's whole rect, the one the wallpaper fills | — |'''
 satisfied_by = ["PHASE-03/EX-4"]
 how = "output item, null id, laid-out rect"
-needs = ["C-44"]
-gated_by = ["PHASE-03/EN-1"]
+needs = []
 verdict = "proportionate"
 note = ""
 
@@ -1011,7 +1010,7 @@ id = "C-89"
 kind = "explicit"
 source = { section = "sec-3", heading = "What the plan replaces" }
 quote = '''The join moves into `preview`, which reads `plan` for rects and `windows` for identifiers and client sizes, joined by window id (§ The plugin).'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-08/EX-1"]
 how = "the join is in preview"
 needs = []
 verdict = "proportionate"
@@ -1165,7 +1164,7 @@ id = "C-103"
 kind = "explicit"
 source = { section = "sec-5", heading = "Layout" }
 quote = '''README.md              install, bindings, dependencies (§ Packaging)'''
-satisfied_by = ["PHASE-06/EX-7"]
+satisfied_by = ["PHASE-09/EX-2"]
 how = "README covers install and dependencies"
 needs = []
 verdict = "proportionate"
@@ -1198,7 +1197,7 @@ id = "C-106"
 kind = "explicit"
 source = { section = "sec-5", heading = "Layout" }
 quote = '''preview              bash: window captures and composed boxes'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-08/EX-1"]
 how = "preview window and box"
 needs = []
 verdict = "proportionate"
@@ -1275,7 +1274,7 @@ id = "C-113"
 kind = "explicit"
 source = { section = "sec-5", heading = "Layout" }
 quote = '''`contrib/noctalia` is the plugin source; `picker` is one plugin in it (DEC-383).'''
-satisfied_by = ["PHASE-06/EX-6", "PHASE-07/EX-4"]
+satisfied_by = ["PHASE-09/EX-1", "PHASE-07/EX-4"]
 how = "contrib/noctalia is the shipped source; picker is a plugin in it"
 needs = []
 verdict = "proportionate"
@@ -1308,7 +1307,7 @@ id = "C-116"
 kind = "explicit"
 source = { section = "sec-5", heading = "Manifest" }
 quote = '''The README names noctalia v5.7.0 as tested'''
-satisfied_by = ["PHASE-06/EX-7"]
+satisfied_by = ["PHASE-09/EX-2"]
 how = "README names v5.7.0 as tested"
 needs = []
 verdict = "proportionate"
@@ -1533,7 +1532,7 @@ id = "C-136"
 kind = "explicit"
 source = { section = "sec-5", heading = "What the kinds read" }
 quote = '''A lookup of `windows` supplies identifiers and sizes for a window's preview only.'''
-satisfied_by = ["PHASE-06/EX-3", "PHASE-06/EX-4"]
+satisfied_by = ["PHASE-06/EX-3", "PHASE-08/EX-1"]
 how = "windows lookup used for preview (EX-3: window preview only for an identifier)"
 needs = []
 verdict = "proportionate"
@@ -1591,7 +1590,6 @@ quote = '''| `tree` | `link(items)`: drops the context line, sets each item's `p
 satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-3"]
 how = "tree module functions"
 needs = []
-gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -1657,8 +1655,7 @@ source = { section = "sec-5", heading = "Pure modules and their tests" }
 quote = '''- **A container row:** title its `rule`; subtitle `rows.params(params)`, each key and value as `key value`, joined by `, ` (a list's numbers by spaces, numbers by `rows.size`, an empty list as `none`, so `:widths nil` reads `widths none`); none when `params` is null.'''
 satisfied_by = ["PHASE-05/EX-2"]
 how = "container row title and params subtitle, key value joined by ', '"
-needs = ["C-48"]
-gated_by = ["PHASE-05/EN-1"]
+needs = []
 verdict = "proportionate"
 note = ""
 
@@ -1680,8 +1677,7 @@ source = { section = "sec-5", heading = "Pure modules and their tests" }
 quote = '''- **The badge:** `×` and the weight when it is not 1, then `  ●` when focused. `rows.size` writes a number as `tree-size-text` does: two decimal places with trailing zeros and point trimmed, so `2` reads `2`, `0.5` `0.5`, `1/3` `0.33`.'''
 satisfied_by = ["PHASE-05/EX-2"]
 how = "badge and rows.size"
-needs = ["C-36", "C-38"]
-gated_by = ["PHASE-05/EN-1"]
+needs = []
 verdict = "proportionate"
 note = ""
 
@@ -1692,8 +1688,7 @@ source = { section = "sec-5", heading = "Pure modules and their tests" }
 quote = '''`views.served` keeps a view with no `field`, every view when there are no items, and otherwise a view whose `field` the first item serves as a number, as the prototype does: the items of one query share their fields.'''
 satisfied_by = ["PHASE-05/EX-4"]
 how = "served rule"
-needs = ["C-25"]
-gated_by = ["PHASE-05/EN-1"]
+needs = []
 verdict = "proportionate"
 note = ""
 
@@ -1715,8 +1710,7 @@ source = { section = "sec-5", heading = "Pure modules and their tests" }
 quote = '''- A window that no context holds is marked orphan; one minimised in the current context is marked minimised; one minimised only elsewhere is not.'''
 satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-6"]
 how = "orphan and minimisedHere predicates"
-needs = ["C-21"]
-gated_by = ["PHASE-05/EN-1"]
+needs = []
 verdict = "proportionate"
 note = ""
 
@@ -1727,8 +1721,7 @@ source = { section = "sec-5", heading = "Pure modules and their tests" }
 quote = '''- A tree window inside a minimised container is muted, but only the container carries the minimised badge.'''
 satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-6"]
 how = "hiddenByMinimised; muting and badge placement in rows"
-needs = ["C-39"]
-gated_by = ["PHASE-05/EN-1"]
+needs = []
 verdict = "proportionate"
 note = ""
 
@@ -1750,8 +1743,7 @@ source = { section = "sec-5", heading = "Pure modules and their tests" }
 quote = '''- The recent view sorts contexts by `recency`; a view whose field the items lack is not served.'''
 satisfied_by = ["PHASE-05/EX-4"]
 how = "recent view by recency; unserved view"
-needs = ["C-25"]
-gated_by = ["PHASE-05/EN-1"]
+needs = []
 verdict = "proportionate"
 note = ""
 
@@ -1773,8 +1765,7 @@ source = { section = "sec-5", heading = "Pure modules and their tests" }
 quote = '''- A tree item's badge reads `×2` for weight 2, `×0.33` for one third, nothing for 1, and ends `  ●` when focused.'''
 satisfied_by = ["PHASE-05/EX-2"]
 how = "badge text"
-needs = ["C-36", "C-38"]
-gated_by = ["PHASE-05/EN-1"]
+needs = []
 verdict = "proportionate"
 note = ""
 
@@ -1785,8 +1776,7 @@ source = { section = "sec-5", heading = "Pure modules and their tests" }
 quote = '''- A container row's title is its rule, and its subtitle its params (`widths 0.25 0.5`, and `widths none` for `[]`); a container with null params has no subtitle.'''
 satisfied_by = ["PHASE-05/EX-2"]
 how = "container row title and subtitle"
-needs = ["C-34"]
-gated_by = ["PHASE-05/EN-1"]
+needs = []
 verdict = "proportionate"
 note = ""
 
@@ -1829,7 +1819,7 @@ kind = "explicit"
 source = { section = "sec-5", heading = "Pure modules and their tests" }
 quote = '''A `just luau-test` recipe runs them, and `just gate` includes it.'''
 satisfied_by = ["PHASE-05/EX-6"]
-how = "luau-test in the gate, luau in dev tools, luau-compile over contrib"
+how = "luau-test recipe runs the tests; gate includes it"
 needs = []
 verdict = "proportionate"
 note = ""
@@ -1839,8 +1829,8 @@ id = "C-163"
 kind = "explicit"
 source = { section = "sec-5", heading = "Pure modules and their tests" }
 quote = '''`luau` joins the dev shell's tools.'''
-satisfied_by = ["PHASE-05/EX-6"]
-how = "luau-test in the gate, luau in dev tools, luau-compile over contrib"
+satisfied_by = ["PHASE-01/EX-8"]
+how = "luau (with luau-compile) joins the flake's tools in PHASE-01"
 needs = []
 verdict = "proportionate"
 note = ""
@@ -1850,8 +1840,8 @@ id = "C-164"
 kind = "explicit"
 source = { section = "sec-5", heading = "Pure modules and their tests" }
 quote = '''`just lint` gains `luau-compile` over every `.luau` file and `shellcheck` over `preview`.'''
-satisfied_by = ["PHASE-05/EX-6", "PHASE-06/EX-5"]
-how = "luau-compile (PHASE-05) and shellcheck of preview (PHASE-06)"
+satisfied_by = ["PHASE-05/EX-6", "PHASE-06/EX-5", "PHASE-08/EX-4"]
+how = "luau-compile over every .luau (PHASE-05/EX-6, PHASE-06/EX-5); shellcheck of preview (PHASE-08/EX-4)"
 needs = []
 verdict = "proportionate"
 note = ""
@@ -1872,7 +1862,7 @@ id = "C-166"
 kind = "explicit"
 source = { section = "sec-5", heading = "`preview`" }
 quote = '''preview window IDENTIFIER WIDTH HEIGHT OUT'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-08/EX-1"]
 how = "preview window signature"
 needs = []
 verdict = "proportionate"
@@ -1883,7 +1873,7 @@ id = "C-167"
 kind = "explicit"
 source = { section = "sec-5", heading = "`preview`" }
 quote = '''preview box CONTEXT [CONTAINER] OUT'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-08/EX-1"]
 how = "preview box signature"
 needs = []
 verdict = "proportionate"
@@ -1894,10 +1884,10 @@ id = "C-168"
 kind = "explicit"
 source = { section = "sec-5", heading = "`preview`" }
 quote = '''The box form reads `orrery --json plan @CONTEXT` and `orrery --json windows`, and joins them with `jq` by window id.'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-08/EX-1"]
 how = "box reads plan and windows, joins with jq"
 needs = ["C-62"]
-gated_by = ["PHASE-06/EN-1"]
+gated_by = ["PHASE-08/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -1906,7 +1896,7 @@ id = "C-169"
 kind = "explicit"
 source = { section = "sec-5", heading = "`preview`" }
 quote = '''Arguments are counted: three after `box` name a container, two do not.'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-08/EX-1"]
 how = "arguments counted"
 needs = []
 verdict = "proportionate"
@@ -1917,7 +1907,7 @@ id = "C-170"
 kind = "explicit"
 source = { section = "sec-5", heading = "`preview`" }
 quote = '''- without CONTAINER, the `area` item, drawing every `window` item of the plan, tiles then floats;'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-08/EX-2"]
 how = "area or container drawn, output places on wallpaper"
 needs = []
 verdict = "proportionate"
@@ -1928,7 +1918,7 @@ id = "C-171"
 kind = "explicit"
 source = { section = "sec-5", heading = "`preview`" }
 quote = '''- with CONTAINER, the `container` item of that id, drawing the windows its `windows` lists.'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-08/EX-2"]
 how = "area or container drawn, output places on wallpaper"
 needs = []
 verdict = "proportionate"
@@ -1939,7 +1929,7 @@ id = "C-172"
 kind = "explicit"
 source = { section = "sec-5", heading = "`preview`" }
 quote = '''The `output` item places the box on the wallpaper.'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-08/EX-2"]
 how = "area or container drawn, output places on wallpaper"
 needs = []
 verdict = "proportionate"
@@ -1950,7 +1940,7 @@ id = "C-173"
 kind = "explicit"
 source = { section = "sec-5", heading = "`preview`" }
 quote = '''Each window's capture is cropped to the client size from `windows` (a 0 side is kept whole) and scaled into its rect from the plan.'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-08/EX-2"]
 how = "crop to client size, 0 side kept whole, scale into rect"
 needs = []
 verdict = "proportionate"
@@ -1961,7 +1951,7 @@ id = "C-174"
 kind = "explicit"
 source = { section = "sec-5", heading = "`preview`" }
 quote = '''A plan with no items, or a CONTAINER it does not serve (hidden since the row was drawn), is nothing to show.'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-08/EX-3"]
 how = "empty plan or unserved CONTAINER exits non-zero; VA-1 covers both"
 needs = []
 verdict = "proportionate"
@@ -1972,7 +1962,7 @@ id = "C-175"
 kind = "explicit"
 source = { section = "sec-5", heading = "`preview`" }
 quote = '''A window in the plan that `windows` does not serve (closed since), or that has no `identifier` yet (river names a window's identifier once, after it appears), is skipped: the box is drawn without it, over the wallpaper.'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-08/EX-3"]
 how = "skips missing or identifier-less windows; VA-1 exercises both"
 needs = []
 verdict = "proportionate"
@@ -2005,8 +1995,8 @@ id = "C-178"
 kind = "explicit"
 source = { section = "sec-5", heading = "`preview`" }
 quote = '''The preview still calls `noctalia msg wallpaper-get`. It exits non-zero when it has nothing to show, and the panel then shows no image, as now.'''
-satisfied_by = ["PHASE-06/EX-4"]
-how = "wallpaper-get named; exits non-zero with nothing to show"
+satisfied_by = ["PHASE-08/EX-2", "PHASE-08/EX-3"]
+how = "wallpaper-get in EX-2; non-zero exit with nothing to show in EX-3"
 needs = []
 verdict = "proportionate"
 note = ""
@@ -2016,7 +2006,7 @@ id = "C-179"
 kind = "explicit"
 source = { section = "sec-5", heading = "`preview`" }
 quote = '''`PREVIEW_BOXES` (a fake source for trying it) becomes `PREVIEW_PLAN` and `PREVIEW_WINDOWS`.'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-08/EX-3"]
 how = "PREVIEW_PLAN and PREVIEW_WINDOWS replace PREVIEW_BOXES"
 needs = []
 verdict = "proportionate"
@@ -2027,7 +2017,7 @@ id = "C-180"
 kind = "explicit"
 source = { section = "sec-6", heading = "A plain checkout" }
 quote = '''noctalia msg plugins source add orrery path <repo>/contrib/noctalia'''
-satisfied_by = ["PHASE-06/EX-7"]
+satisfied_by = ["PHASE-09/EX-2"]
 how = "README covers adding the source and enabling"
 needs = []
 verdict = "proportionate"
@@ -2038,7 +2028,7 @@ id = "C-181"
 kind = "explicit"
 source = { section = "sec-6", heading = "A plain checkout" }
 quote = '''noctalia msg plugins enable orrery/picker'''
-satisfied_by = ["PHASE-06/EX-7"]
+satisfied_by = ["PHASE-09/EX-2"]
 how = "README covers adding the source and enabling"
 needs = []
 verdict = "proportionate"
@@ -2049,7 +2039,7 @@ id = "C-182"
 kind = "explicit"
 source = { section = "sec-6", heading = "A plain checkout" }
 quote = '''The plugin then runs `orrery`, `grim`, `magick` and `jq` from noctalia's own PATH. Without the preview tools the preview shows nothing and the picker still works.'''
-satisfied_by = ["PHASE-06/EX-7"]
+satisfied_by = ["PHASE-09/EX-2"]
 how = "README states the tools on noctalia's PATH and the no-tools degradation"
 needs = []
 verdict = "proportionate"
@@ -2060,7 +2050,7 @@ id = "C-183"
 kind = "explicit"
 source = { section = "sec-6", heading = "The flake output" }
 quote = '''`flake.nix` gains `packages.noctalia-plugins` (DEC-383): a copy of `contrib/noctalia` whose `picker/preview` is wrapped so that grim, ImageMagick and jq are on its PATH.'''
-satisfied_by = ["PHASE-06/EX-6"]
+satisfied_by = ["PHASE-09/EX-1"]
 how = "packages.noctalia-plugins wraps picker/preview"
 needs = []
 verdict = "proportionate"
@@ -2071,7 +2061,7 @@ id = "C-184"
 kind = "explicit"
 source = { section = "sec-6", heading = "The flake output" }
 quote = '''`orrery-cli` is not wrapped (DEC-383, amended 2026-12-18): the panel runs `orrery` from noctalia's PATH'''
-satisfied_by = ["PHASE-06/EX-6"]
+satisfied_by = ["PHASE-09/EX-1"]
 how = "orrery-cli is not wrapped"
 needs = []
 verdict = "proportionate"
@@ -2082,7 +2072,7 @@ id = "C-185"
 kind = "explicit"
 source = { section = "sec-6", heading = "The flake output" }
 quote = '''The wrapper puts its tools first and keeps the inherited PATH after them, so `noctalia` still resolves from the session:'''
-satisfied_by = ["PHASE-06/EX-6"]
+satisfied_by = ["PHASE-09/EX-1"]
 how = "tools prefixed, inherited PATH kept"
 needs = []
 verdict = "proportionate"
@@ -2093,7 +2083,7 @@ id = "C-186"
 kind = "explicit"
 source = { section = "sec-6", heading = "The flake output" }
 quote = '''--prefix PATH : ${pkgs.lib.makeBinPath (with pkgs; [grim imagemagick jq])}'''
-satisfied_by = ["PHASE-06/EX-6"]
+satisfied_by = ["PHASE-09/EX-1"]
 how = "prefix PATH with grim, ImageMagick, jq"
 needs = []
 verdict = "proportionate"
@@ -2104,7 +2094,7 @@ id = "C-187"
 kind = "explicit"
 source = { section = "sec-6", heading = "Documentation" }
 quote = '''- adding the source (checkout and flake), enabling the plugin;'''
-satisfied_by = ["PHASE-06/EX-7"]
+satisfied_by = ["PHASE-09/EX-2"]
 how = "README item"
 needs = []
 verdict = "proportionate"
@@ -2115,7 +2105,7 @@ id = "C-188"
 kind = "explicit"
 source = { section = "sec-6", heading = "Documentation" }
 quote = '''- the one-line bindings for the three kinds, with and without a preview;'''
-satisfied_by = ["PHASE-06/EX-7"]
+satisfied_by = ["PHASE-09/EX-2"]
 how = "README item"
 needs = []
 verdict = "proportionate"
@@ -2126,7 +2116,7 @@ id = "C-189"
 kind = "explicit"
 source = { section = "sec-6", heading = "Documentation" }
 quote = '''- that `"preview": true` belongs on the `pick-preview` panel and a request without it on `pick`: the plugin cannot tell which panel opened it, so a mismatched pair draws an image wider than `pick` or leaves `pick-preview` half empty;'''
-satisfied_by = ["PHASE-06/EX-7"]
+satisfied_by = ["PHASE-09/EX-2"]
 how = "README item"
 needs = []
 verdict = "proportionate"
@@ -2137,7 +2127,7 @@ id = "C-190"
 kind = "explicit"
 source = { section = "sec-6", heading = "Documentation" }
 quote = '''- what each optional dependency serves: noctalia v5.7.0 or later (plugin API 57) for the picker, grim, ImageMagick and jq for previews;'''
-satisfied_by = ["PHASE-06/EX-7"]
+satisfied_by = ["PHASE-09/EX-2"]
 how = "README item"
 needs = []
 verdict = "proportionate"
@@ -2148,7 +2138,7 @@ id = "C-191"
 kind = "explicit"
 source = { section = "sec-6", heading = "Documentation" }
 quote = '''- that the picker lists nothing unless `orrery` is on noctalia's PATH, and that a checkout's `bin/orrery` needs jq and socat there too (`orrery-cli` from the flake carries its own);'''
-satisfied_by = ["PHASE-06/EX-7"]
+satisfied_by = ["PHASE-09/EX-2"]
 how = "README item"
 needs = []
 verdict = "proportionate"
@@ -2159,7 +2149,7 @@ id = "C-192"
 kind = "explicit"
 source = { section = "sec-6", heading = "Documentation" }
 quote = '''- that the plugin reads `windows`, `contexts`, `tree` and `plan`, whose fields are provisional (REQ-046).'''
-satisfied_by = ["PHASE-06/EX-7"]
+satisfied_by = ["PHASE-09/EX-2"]
 how = "README item"
 needs = []
 verdict = "proportionate"
@@ -2170,7 +2160,7 @@ id = "C-193"
 kind = "explicit"
 source = { section = "sec-6", heading = "Documentation" }
 quote = '''The main README's dependency notes list noctalia, grim, ImageMagick and jq as optional, each with the feature it serves, and point to the contrib README (REQ-047).'''
-satisfied_by = ["PHASE-06/EX-7"]
+satisfied_by = ["PHASE-09/EX-3"]
 how = "main README optional dependencies"
 needs = []
 verdict = "proportionate"
@@ -2393,7 +2383,7 @@ id = "C-213"
 kind = "explicit"
 source = { section = "sec-8", heading = "Code impact" }
 quote = '''| `contrib/noctalia/**` | new: README, the picker plugin, its modules and tests |'''
-satisfied_by = ["PHASE-05/EX-1", "PHASE-06/EX-1", "PHASE-06/EX-7"]
+satisfied_by = ["PHASE-05/EX-1", "PHASE-06/EX-1", "PHASE-09/EX-2"]
 how = "contrib/noctalia files"
 needs = []
 verdict = "proportionate"
@@ -2404,7 +2394,7 @@ id = "C-214"
 kind = "explicit"
 source = { section = "sec-8", heading = "Code impact" }
 quote = '''| `flake.nix` | `packages.noctalia-plugins`; `luau` in the dev tools |'''
-satisfied_by = ["PHASE-06/EX-6", "PHASE-05/EX-6"]
+satisfied_by = ["PHASE-09/EX-1", "PHASE-01/EX-8"]
 how = "noctalia-plugins package; luau in dev tools"
 needs = []
 verdict = "proportionate"
@@ -2415,7 +2405,7 @@ id = "C-215"
 kind = "explicit"
 source = { section = "sec-8", heading = "Code impact" }
 quote = '''| `justfile` | `luau-test` in the gate; `luau-compile` and `shellcheck preview` in `lint` |'''
-satisfied_by = ["PHASE-05/EX-6", "PHASE-06/EX-5"]
+satisfied_by = ["PHASE-05/EX-6", "PHASE-06/EX-5", "PHASE-08/EX-4"]
 how = "luau-test in gate; luau-compile and shellcheck in lint"
 needs = []
 verdict = "proportionate"
@@ -2426,7 +2416,7 @@ id = "C-216"
 kind = "explicit"
 source = { section = "sec-8", heading = "Code impact" }
 quote = '''| `README.md` | optional dependencies |'''
-satisfied_by = ["PHASE-06/EX-7"]
+satisfied_by = ["PHASE-09/EX-3"]
 how = "main README optional dependencies"
 needs = []
 verdict = "proportionate"
@@ -2668,7 +2658,7 @@ id = "C-238"
 kind = "explicit"
 source = { section = "sec-8", heading = "Key tests" }
 quote = '''`preview box` skips what it cannot join: with `PREVIEW_PLAN` naming one window that `PREVIEW_WINDOWS` lacks and another whose `identifier` is null, it draws the box without both and exits zero.'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-08/EX-3"]
 how = "VA-1 draws without the unjoined windows, exits zero"
 needs = []
 verdict = "proportionate"
@@ -2690,7 +2680,7 @@ id = "C-240"
 kind = "explicit"
 source = { section = "sec-8", heading = "Key tests" }
 quote = '''Gate: POL-001 (zero warnings) and POL-002 (`just perturb` green at slice end).'''
-satisfied_by = ["PHASE-07/EX-5", "PHASE-01/EX-7", "PHASE-02/EX-6", "PHASE-03/EX-8", "PHASE-04/EX-6", "PHASE-05/EX-6", "PHASE-06/EX-8"]
+satisfied_by = ["PHASE-07/EX-5", "PHASE-01/EX-7", "PHASE-02/EX-6", "PHASE-03/EX-8", "PHASE-04/EX-6", "PHASE-05/EX-6", "PHASE-06/EX-8", "PHASE-08/EX-4", "PHASE-09/EX-3"]
 how = "gate green per phase; perturb at slice end"
 needs = []
 verdict = "proportionate"
@@ -2762,6 +2752,17 @@ needs = []
 verdict = "deferred"
 note = "reconcile: IMP-146, IMP-148 fulfilled"
 
+[[commitment]]
+id = "C-247"
+kind = "explicit"
+source = { section = "sec-3", heading = "The `plan` query" }
+quote = '''the preview asks once per selection that rests 0.12 s, so the cost is one evaluation per settled row, not one per context as `preview-boxes` paid.'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "preview asks only after the selection rests 0.12 s, discarding a superseded result"
+needs = []
+verdict = "proportionate"
+note = ""
+
 [[proof]]
 criterion = "PHASE-01/VT-1"
 proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3"]
@@ -2776,7 +2777,7 @@ proves = ["PHASE-01/EX-5"]
 
 [[proof]]
 criterion = "PHASE-01/VA-1"
-proves = ["PHASE-01/EX-3", "PHASE-01/EX-5", "PHASE-01/EX-7", "PHASE-01/EX-6"]
+proves = ["PHASE-01/EX-3", "PHASE-01/EX-5", "PHASE-01/EX-6", "PHASE-01/EX-7", "PHASE-01/EX-8"]
 
 [[proof]]
 criterion = "PHASE-02/VT-1"
@@ -2788,7 +2789,7 @@ proves = ["PHASE-02/EX-4"]
 
 [[proof]]
 criterion = "PHASE-02/VA-1"
-proves = ["PHASE-02/EX-1", "PHASE-02/EX-6", "PHASE-02/EX-5"]
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-5", "PHASE-02/EX-6"]
 
 [[proof]]
 criterion = "PHASE-03/VT-1"
@@ -2835,20 +2836,16 @@ criterion = "PHASE-05/VA-1"
 proves = ["PHASE-05/EX-1", "PHASE-05/EX-6"]
 
 [[proof]]
-criterion = "PHASE-06/VA-1"
-proves = ["PHASE-06/EX-4"]
-
-[[proof]]
 criterion = "PHASE-06/VA-2"
 proves = ["PHASE-06/EX-3"]
 
 [[proof]]
-criterion = "PHASE-06/VA-3"
-proves = ["PHASE-06/EX-5", "PHASE-06/EX-6", "PHASE-06/EX-8"]
+criterion = "PHASE-06/VA-4"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-3", "PHASE-06/EX-5", "PHASE-06/EX-8"]
 
 [[proof]]
 criterion = "PHASE-07/VA-1"
-proves = ["PHASE-07/EX-1", "PHASE-07/EX-2", "PHASE-07/EX-4"]
+proves = ["PHASE-07/EX-1", "PHASE-07/EX-2", "PHASE-07/EX-3", "PHASE-07/EX-4"]
 
 [[proof]]
 criterion = "PHASE-07/VA-2"
@@ -2856,8 +2853,20 @@ proves = ["PHASE-07/EX-5"]
 
 [[proof]]
 criterion = "PHASE-07/VH-1"
-proves = ["PHASE-07/EX-2", "PHASE-07/EX-3", "PHASE-07/EX-4"]
+proves = ["PHASE-07/EX-2", "PHASE-07/EX-3", "PHASE-07/EX-4", "PHASE-07/EX-6"]
 
 [[proof]]
-criterion = "PHASE-06/VA-4"
-proves = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-3", "PHASE-06/EX-7", "PHASE-06/EX-8"]
+criterion = "PHASE-08/VA-1"
+proves = ["PHASE-08/EX-1", "PHASE-08/EX-2", "PHASE-08/EX-3"]
+
+[[proof]]
+criterion = "PHASE-08/VA-2"
+proves = ["PHASE-08/EX-4"]
+
+[[proof]]
+criterion = "PHASE-09/VA-1"
+proves = ["PHASE-09/EX-1"]
+
+[[proof]]
+criterion = "PHASE-09/VA-2"
+proves = ["PHASE-09/EX-2", "PHASE-09/EX-3"]

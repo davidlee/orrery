@@ -1,0 +1,284 @@
+id    = 260
+slug  = "sl-042-plan-review-commitments"
+title = "SL-042 plan review: commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-042"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "PHASE-05/VA-1 grep without -r cannot fail"
+detail = "grep on a directory without -r exits 2 and matches nothing, so 'finds nothing' always holds; C-138..C-140 rest on it. Fix: grep -rn with exit status 1, or a luau test loading each lib module with noctalia and ui nil."
+disposition = "fix-now"
+response = "PHASE-05/VA-1: grep -rn, exits 1 (no match)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/VA-1: grep -rn, exits 1 (no match)."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "Key help: close path unstated (PHASE-07/EX-3, VH-1)"
+detail = "Config opens and closes orrery/picker:keys (init.lisp:338-339); the keys panel has dismiss_on_outside_click=false, keyboard_focus=none. EX-3/VH-1 check only open; a stale close id leaves the panel stuck. Fix: open and close the new id; manifest keeps the prototype keys panel settings; VH-1 adds closing when the mode ends."
+disposition = "fix-now"
+response = "PHASE-07/EX-3: keys manifest keeps the prototype keys panel settings; Lisp opens and closes the new id. VA-1 reads both; VH-1 adds closing when the mode ends."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-07/EX-3: keys manifest keeps the prototype keys panel settings; Lisp opens and closes the new id. VA-1 reads both; VH-1 adds closing when the mode ends."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "PHASE-06/EX-1 omits the panel settings that deliver keys"
+detail = "Prototype panels carry entry, keyboard_focus=exclusive, capture_keys, height, max_height, placement, position. A manifest meeting EX-1 without capture_keys never receives Enter/Delete. Fix: EX-1 keeps those settings; VA-4 reads the manifest against the prototype's."
+disposition = "fix-now"
+response = "PHASE-06/EX-1: each panel keeps entry, keyboard_focus, capture_keys, height, max_height, placement, position; VA-4 reads it against the prototype manifest."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-06/EX-1: each panel keeps entry, keyboard_focus, capture_keys, height, max_height, placement, position; VA-4 reads it against the prototype manifest."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "0.12 s preview settle not a commitment"
+detail = "sec-3's plan cost argument relies on the preview asking once per selection resting 0.12 s (prototype SETTLE_S). Fix: ledger row; PHASE-06/EX-3 states the settle and discarding superseded results."
+disposition = "fix-now"
+response = "PHASE-06/EX-3: preview after 0.12 s rest, superseded results discarded; ledger row added."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-06/EX-3: preview after 0.12 s rest, superseded results discarded; ledger row added."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "PHASE-06/EX-7 drops 'or later'"
+detail = "sec-6: 'noctalia v5.7.0 or later (plugin API 57)'. EX-7 keeps only 'named as tested'. Fix: both."
+disposition = "fix-now"
+response = "PHASE-09/EX-2: v5.7.0 or later, plugin API 57, v5.7.0 named as tested."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-09/EX-2: v5.7.0 or later, plugin API 57, v5.7.0 named as tested."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "PHASE-03/EN-1 wrong field type and false dependency"
+detail = "tier is :string; :string/:id already encode nil as null and :ids as [] (control.lisp:403,407). Fix: EN-1 states that and drops the PHASE-01 dependency."
+disposition = "fix-now"
+response = "PHASE-03/EN-1 rewritten: no code dependency on PHASE-01; serial only for shared files (also RV-261 F-7)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EN-1 rewritten: no code dependency on PHASE-01; serial only for shared files (also RV-261 F-7)."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "PHASE-03/EX-4 omits container windows order"
+detail = "sec-3: 'ids of the visible windows inside it, in plan order'. Fix: add 'in plan order' and assert it."
+disposition = "fix-now"
+response = "PHASE-03/EX-4: container windows in plan order; VT-1 expects says so."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-4: container windows in plan order; VT-1 expects says so."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "PHASE-06/EX-4 omits preview draw order"
+detail = "sec-5: 'every window item of the plan, tiles then floats'. Fix: plan order, floats over tiles."
+disposition = "fix-now"
+response = "PHASE-08/EX-2: plan order, tiles then floats, floats over tiles."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-08/EX-2: plan order, tiles then floats, floats over tiles."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "minor"
+title = "PHASE-02/EX-2 omits container null app_id/title"
+detail = "sec-2 table: container app_id, title null. C-35 claims EX-2. Fix: add to EX-2 and the test."
+disposition = "fix-now"
+response = "PHASE-02/EX-2 and VT-1: container null app_id and title."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-02/EX-2 and VT-1: container null app_id and title."
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "minor"
+title = "Named tests do not pin promised cases"
+detail = "PHASE-03/VT-1: no failed-evaluation or designated-unshown-context test; PHASE-04/VT-1: no gesture-kept or held-in-minimised-container test; PHASE-01/VT-3: tidy-contexts absent. Fix: test-name keywords for each."
+disposition = "fix-now"
+response = "Keywords added: plan-serves-a-designated-unshown-context, plan-serves-nothing-and-warns-when-evaluation-fails, attaching-a-window-not-held-keeps-a-pending-gesture, attaching-a-window-in-a-held-minimised-container-restores-it, recency-survives-a-swap-and-a-tidy."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Keywords added: plan-serves-a-designated-unshown-context, plan-serves-nothing-and-warns-when-evaluation-fails, attaching-a-window-not-held-keeps-a-pending-gesture, attaching-a-window-in-a-held-minimised-container-restores-it, recency-survives-a-swap-and-a-tidy."
+
+[[finding]]
+id = "F-11"
+status = "answered"
+severity = "minor"
+title = "PHASE-01/VT-1 under-covers EX-2"
+detail = "No nil params plist -> null, snake_case keys in plist order, float value, or :ratio 1 -> 1. Fix: extend expects and keywords."
+disposition = "fix-now"
+response = "PHASE-01/VT-1: nil params plist, snake_case keys in plist order, float, :ratio 1 -> 1; keywords added."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/VT-1: nil params plist, snake_case keys in plist order, float, :ratio 1 -> 1; keywords added."
+
+[[finding]]
+id = "F-12"
+status = "answered"
+severity = "minor"
+title = "PHASE-05 keywords too loose"
+detail = "', ' matches any Luau file; VT-4 keywords merge/attach-window pass without refusal tests. Fix: test-name or literal-string keywords."
+disposition = "fix-now"
+response = "PHASE-05 VT-1/VT-3/VT-4: test-name and literal-string keywords (widths 0.25 0.5, ×2, refusal tests)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05 VT-1/VT-3/VT-4: test-name and literal-string keywords (widths 0.25 0.5, ×2, refusal tests)."
+
+[[finding]]
+id = "F-13"
+status = "answered"
+severity = "minor"
+title = "No-tools degradation promised only in README"
+detail = "sec-1/sec-6: without preview tools the preview shows nothing and the picker works. Fix: PHASE-06 VA: with grim/magick/jq off PATH, preview exits non-zero and writes no image."
+disposition = "fix-now"
+response = "PHASE-08/EX-3 and VA-1: with grim/magick/jq off PATH, preview exits non-zero and writes no image."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-08/EX-3 and VA-1: with grim/magick/jq off PATH, preview exits non-zero and writes no image."
+
+[[finding]]
+id = "F-14"
+status = "answered"
+severity = "minor"
+title = "grep '::' forbids Luau type assertions, misses config query names"
+detail = "'::' is Luau syntax; the check misses removed config query names. Fix: grep orrery[a-z.]*:: and the three removed query names over contrib/."
+disposition = "fix-now"
+response = "PHASE-06/EX-5: grep orrery[a-z.]*:: and the three removed query names over contrib/. Realisation variance on design's grep '::' (Luau uses :: for type assertions)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-06/EX-5: grep orrery[a-z.]*:: and the three removed query names over contrib/. Realisation variance on design's grep '::' (Luau uses :: for type assertions)."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
