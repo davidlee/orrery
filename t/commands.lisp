@@ -3922,6 +3922,19 @@ themselves, as are the floats f and g, the pins p and q and the pad's r."
                     (is (equal '() (suppressed-names (presented-cell wm)))
                         "~S: the same window again" place))))
 
+(test tiling-an-overlays-window-opens-its-minimised-occurrence-here
+  ;; ISS-054: the context already holds b, minimised. The toggle's promise is to
+  ;; tile and focus it, so that occurrence opens.
+  (loop for (place key) in '((:pad :pads) (:pins :pins))
+        do (let ((wm (seated-wm `(((:base :a :b) (,place :b))) key '(:b))))
+             (minimise-in wm :base :b)
+             (is (equal '(:b) (keyboards wm)) "~S: fixture" place)
+             (run-command wm #'toggle-floating)
+             (is (null (cell-holds-window-p (place-cell wm place) (called wm :b)))
+                 "~S still holds b" place)
+             (is (equal '() (suppressed-names (presented-cell wm))) "~S: b is open" place)
+             (is (equal '(:b) (keyboards wm)) "~S: the keyboard" place))))
+
 (defun minimised-mix-wm ()
   "A WM whose current context has b minimised, also in the pad, c and d in a
 minimised container, and the float f minimised in the hidden layer; a has the focus."
