@@ -1,0 +1,5 @@
+A `pending-step` holds the stop's subject and its cell. The subject is a window, or a container named by its id, which survives rebuilds (`find-container`, src/model/tree.lisp:387; `rebuild-container`, :428). Derived on every read, never stored: the window the subject stands for (`gesture-candidate`, used by focus, preview and departures) and the subject's rect in the current pool (the next step's origin, DEC-360).
+
+Commit restores the subject (`restore-item` on the container for a container stop, so windows minimised inside it keep their marks, DEC-331) and then focuses the window it stands for. A subject that no longer resolves (a container dissolved mid-gesture) ends the step uncommitted, as a closed candidate does (DEC-363).
+
+This amends DEC-361 and DEC-363, where a pending step held a window occurrence. The switcher is unchanged: its candidates are windows.

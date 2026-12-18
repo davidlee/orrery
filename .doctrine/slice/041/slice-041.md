@@ -56,7 +56,7 @@ Today's pieces:
 
 ## Scope & Objectives
 
-Settled in design (DEC-356..363):
+Settled in design (DEC-356..364):
 
 1. **Candidate pool** (DEC-359). A caller keyword on `plan-neighbour` admits each
    inactive tab (its own rect, from one function shared with
@@ -65,7 +65,8 @@ Settled in design (DEC-356..363):
 2. **Step origin** (DEC-360, DEC-363). While pending, a step is measured from the
    candidate's rect in the current pool; in-strip stepping falls out of geometry.
 3. **Pending gestures** (DEC-361). `pending-switch` and a new `pending-step`
-   share `gesture-candidate`; the switch-only sites generalise (`seat-pending`,
+   share `gesture-candidate`; a step holds its subject (window, or container by
+   id) and cell, and commit restores the subject (DEC-364); the switch-only sites generalise (`seat-pending`,
    `commit-pending`, `drop-from-pending`), no parallel path.
 4. **Preview** (DEC-356, DEC-357). The plan reads the candidate as focused
    (REQ-067) and, when minimised, as not minimised (`unsuppressing`). Nothing is

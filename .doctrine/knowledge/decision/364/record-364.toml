@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 364
+slug = "a-pending-step-holds-its-subject-a-window-or-a-container-by-id-and-its-cell-commit-restores-the"
+title = "A pending step holds its subject, a window or a container by id, and its cell; commit restores the subject"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "User asked whether holding only the candidate would cause problems for attaching subtrees or containers. A window-only candidate loses which item a stop is: committing a minimised container stop would restore the window's lineage (restore-item W), clearing W's own mark, against DEC-331 and DEC-359; container targets (IMP-138) need the container."
+choice = "Hold subject + cell; derive window and rect on each read."
+alternatives = ["Hold the window occurrence (DEC-361 as first stated)", "Hold the container object itself (stale after rebuild)"]
+rationale = "The subject is the one fact that cannot be re-derived; ids are what survive tree edits."
+consequences = ["DEC-361 and DEC-363 amended.", "The pool entries carry their subject beside (window . rect)."]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-041"
