@@ -186,7 +186,7 @@ A step's origin is its subject's stop in the pool (DEC-360, DEC-370):
 - With a step pending, the subject is the pending step's subject (section 4). When that subject no longer resolves, the subject is the focused window, as with nothing pending.
 - A subject with no stop, such as a focused window covered by a zoom, measures from its window's placement, as `plan-neighbour` does today. With no placement there is no step.
 
-Every step reads its pool from the cell's plan evaluated without the gesture's preview (DEC-366). This is the same evaluation `neighbour-on` already makes for each Super+arrow press, `fresh-plan`, so a reach step costs what a Super+arrow step costs. There is one difference: the inputs leave out the pending candidate's history raise and unsuppressed marks (section 5). It is then filtered to the windows the cell owns, the suppressed ones included (`owned-plan`, `owned-windows`). So every step sees the tabs and bars the user started from, in their stored state. A real change, such as a window opening, closing or reflowing, is seen at the next step (DEC-363). The preview's own reflow is not.
+Every step reads its pool from the cell's plan evaluated without the gesture's preview (DEC-366). This is the same evaluation `neighbour-on` already makes for each Super+arrow press, `fresh-plan`, so a reach step costs what a Super+arrow step costs. There is one difference: the inputs leave out the pending candidate's history raise and unsuppressed marks (section 5). It is then filtered to the windows the cell owns, the suppressed ones included (`owned-plan`, `owned-windows`). So every step sees the tabs and bars the user started from, in their stored state. A real change, such as a window opening, closing or reflowing, is seen at the next step (DEC-363). The preview's own reflow is not. The preview's camera is, because the camera is display state (section 5).
 
 ### Stepping along a strip
 
@@ -388,6 +388,17 @@ themselves when none is set."
 
 `seat-owned-history` takes the history it filters as an optional argument, defaulting to `seat-history`. `plan-inputs` passes `seat-stored-history` when `:preview` is nil.
 
+### The camera
+
+A scrolling layout's camera is the cell's display state, not part of the gesture. Each replan stores the camera its plan chose (`replan`, `src/wm/cell.lisp:317`), and the next plan starts from it (`plan-inputs`). A preview shows the candidate focused, so it can scroll the camera to the candidate, as the switcher's preview does today.
+
+That camera stays:
+
+- A step's preview-free plan (section 3) starts from it, so each step measures in the view the user is looking at. A scroll moves every rect alike, so the stepping order barely changes.
+- On cancel the view stays where the preview left it, as the switcher's does. The camera moves again only when the focused window is out of view, which brings that window back into view.
+
+A separate preview camera, restored on cancel, was considered and not taken: it adds a camera lifecycle to the cell and changes how the switcher scrolls.
+
 ### The primary seat only
 
 Plans are evaluated from the primary seat alone (`plan-inputs`, IMP-075). So only the primary seat's gesture is previewed, as the switcher is today. A second seat's step and switch still resolve, step and commit correctly, and only the preview is missing. That is IMP-075's to change, not this slice's.
@@ -510,6 +521,7 @@ The gesture (`t/seat.lisp`, `t/context.lisp`, `t/modes-headless.lisp`):
 - The switcher's other tests pass with their assertions unchanged; the five of section 6 and the property oracle are rewritten as it states.
 - A switch onto a window minimised in the pinned cell, while the pinned cell remembers another open window, leaves the keyboard on the window that had it until release; commit and cancel both checked.
 - A shared tab bar whose child's window a pinned cell holds offers no stop for that child in the covered cell.
+- On a scrolling strip, a reach previewing a window out of view and then cancelled leaves the focused window in view.
 
 One river test (STD-005, STD-004): Super+Alt+arrow onto a minimised window's bar, then release, leaves that window restored and holding the keyboard. A unit test cannot show that river delivers the release and the focus. The test waits for the focus event, not for a time.
 

@@ -225,16 +225,26 @@ note = "The commit call at design.md:297 is now matched by the sec-4 sites row a
 
 [[finding]]
 id = "F-8"
-status = "open"
+status = "answered"
 severity = "major"
 title = "Preview arrangement can persist a camera change and feed it back into preview-free stepping"
 detail = """
 Sec-1 design.md:13 says the gesture is previewed by plan reads, with nothing stored, and sec-3 :184 says the preview's reflow is excluded from the live stepping pool. Sec-5 :359–369 changes forest and history but leaves camera on the same path. arrange calls replan for every shown cell (src/wm/wm.lisp:685–689); replan stores plan-camera in cell-%camera (src/wm/cell.lisp:317–322); plan-inputs reads that camera back (src/wm/wm.lisp:613–618). show-camera follows the current history from the previous camera and clamps to strip extent (src/model/plan.lisp:927–954). Inference: on a scrolling strip a restored or newly selected candidate can move the camera. The next :preview nil evaluation starts from that moved camera; following the older focus need not undo the move if that tile is still visible. Escape likewise need not restore the old view. Separate the preview camera from the stored baseline or give an explicit lifecycle that keeps camera motion out of stored-state stepping and restores the baseline on cancel. Test a narrow run-h strip across arrange -> next reach and cancel, comparing with an otherwise identical no-preview run.
 """
+disposition = "tolerated"
+route = "review"
+response = "Observation verified: replan stores the plan's camera (src/wm/cell.lisp:317-322), plan-inputs reads it back (src/wm/wm.lisp:613-618), so a preview can scroll the camera and the preview-free step and cancel inherit it; the switcher's preview does the same today. Prescription (separate preview camera restored on cancel) not taken, by user ruling 2026-12-18: the camera is display state; steps measure in the view on screen (a scroll translates every rect alike); cancel keeps the view, and show-camera brings the focused window back into view if needed. Stated in sec-5 The camera and sec-3; sec-8 tests that cancel leaves the focused window in view."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+route = "review"
+response = "Observation verified: replan stores the plan's camera (src/wm/cell.lisp:317-322), plan-inputs reads it back (src/wm/wm.lisp:613-618), so a preview can scroll the camera and the preview-free step and cancel inherit it; the switcher's preview does the same today. Prescription (separate preview camera restored on cancel) not taken, by user ruling 2026-12-18: the camera is display state; steps measure in the view on screen (a scroll translates every rect alike); cancel keeps the view, and show-camera brings the focused window back into view if needed. Stated in sec-5 The camera and sec-3; sec-8 tests that cancel leaves the focused window in view."
 
 [[finding]]
 id = "F-9"
