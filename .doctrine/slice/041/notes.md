@@ -64,3 +64,39 @@ fresh-as-of: 2026-12-18 · reviewing (design run rev 49)
 - correction given to user: a reach step costs one fresh-plan, same as Super+arrow (not an extra evaluation)
 - inq-1's note still says DEC-356..363 (cosmetic)
 - reconcile targets: sec-8 table (DEC-011/030/346/263/284/360/361/367, SPEC-006, REQ-067, DEC-250 status, IMP-166, ISS-055)
+
+## Implementation run
+
+Seat: `/super-orchestrator`, started 2026-12-18, PHASE-01 to PHASE-06 (charters A to E plus the checkpoint, per
+`orchestration.md`). jj workspace `sl-041` at `.worktrees/sl-041`, from `9ea86238`. Every path, command and doctrine verb
+below runs from the workspace root.
+
+- **User rulings** (2026-12-18): run in the jj workspace; never move `main`/`stable`; never promote; never touch
+  `~/.config/orrery` or the user's live orrery. No Codex unless the user opts in. Commit by explicit path (jj), source and
+  `.doctrine` separately. Halt before `/audit` with the morning report. PHASE-06/VH-1 is the user's.
+- **Workspace**: `.envrc` is untracked, so it was copied from the default checkout; `CL_SOURCE_REGISTRY` names the
+  workspace (the `justfile` also exports it from its own directory). `.doctrine/state/` is per checkout: sheets
+  materialised here, `boot.md` generated here (`doctrine boot -p .`).
+- **Host gate** (authoritative): `nix develop -c just gate` from the workspace. Baseline at `9ea86238`: 23006 checks,
+  0 failed, lint 0 warnings. `nix develop -c just integration`: 190 tests, 1249 checks, 0 failed, 11.3 s.
+  `.doctrine/state/slice/041/gate.sh LOG [RECIPE]` runs either and prints the counts.
+- **pi forms** (probed, cwd = workspace): `read` is read-only and sees the workspace. `implement` writes it; `just test`
+  gives the host's count (23006, 0 failed), so no sandbox-only test failures. The first `just lint` of a run fails on a
+  cold cache (4 style warnings, exit 1); the second gives 0 warnings. Only a repeat counts. Both forms have sbcl, just,
+  rg, jj, doctrine, river, foot, jq, socat, shellcheck, cmp, python3, timeout; neither has nix or grim.
+- **Form rebuild** (user-approved, 2026-12-18): the forms built 2026-12-09 named an older river without
+  `river-axis-bindings-v1`, so `just test` failed to load in the sandbox. Rebuilt from `~/flakes/dev-envs` with this
+  project as input; `.quotient/forms/{read,write}` in the default checkout now link `x0s67fkz…-quotient-read` and
+  `f427n11d…-quotient-write`; approvals recorded. A later river change needs the same rebuild.
+- **Policy caps**: 60 requests, 280k context, 900 s, $1 a run.
+- **Scripts**, in `.doctrine/state/slice/041/`: `gate.sh`, `waitrun.sh`, `controls.py` (copy tree from the workspace),
+  `rv.py` (target SL-041), `commit.sh` (jj commit with this session's trailer; refuses to run without paths).
+- **Env**: background tasks enabled (`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` unset): spawns run in the background and
+  wake the parent. `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` unset. Session in auto mode.
+- **Other writers**: none in this workspace. The default checkout holds other sessions' doctrine edits (IDEA-033,
+  ISS-056, SL-026, SL-039, SL-040, memories); this run never touches them.
+- **Operator inputs**: none needed.
+
+## Autonomy log
+
+One line per envelope decision: phase · what · why · tier (decided / deferred / escalated).
