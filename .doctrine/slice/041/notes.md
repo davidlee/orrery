@@ -282,6 +282,37 @@ For PHASE-06 and the checkpoint: `start-stepping` (t/fixtures/wm.lisp) places a 
 moves to its next open window (RV-257 F-3, read from design sections 2 and 4; worth the checkpoint's eye).
 `capture-departures` captures a switch even unresolved (any write ends it, as before) and a step only when it resolves.
 
+### Checkpoint (PHASE-03 to PHASE-05)
+
+Diff `75c77386..0083dacd` (src, t) against design sections 4 to 6. Repair commit `2eb4359c`. Gate 23356 checks,
+0 failed, lint 0; integration 190 tests, 1249 checks, 0 failed. RV-258: eleven findings; four fixed (one source defect,
+three tests and a vacuous one made real), three aligned, three tolerated, **one open for the user (F-9 = RV-257 F-3)**.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| thread A: event sequences, stored vs previewed history | pi `judgement` | $0.11 | the hidden-pad step (major); previewed history in stored-state readers (wrong: unchanged readers, design keeps them); `plan-inputs` positional PREVIEW |
+| thread B: commit safety, removable rules | pi `judgement` | $0.09 | the hidden-pad step; four untested rules (cell-scoped container history, preview-free stacking, the commit's suppression guard, the WM-less commit) |
+| cross-read of both and the diff | Opus `capsule-worker` | | confirmed the hidden-pad step (context switch unaffected: `enter-context` ends gestures); found `an-unresolved-step-stays-across-a-display-change` vacuous (no pad in its fixture, so the show was refused); RV-257 F-3: the design does not settle it |
+| repair tests | pi `implement` | $0.06 | four tests, right first time; T1 red for its own reason (2 checks) |
+| fix | sub-orchestrator | | `step-resolution`: OWNED only while WM shows the step's cell |
+| verify | pi `judgement` | $0.03 | no rule broken; T2 lacked a pending-step guard (added) |
+| final verify | Opus `capsule-worker` | | inside the design; design line 259 wants a one-line variance at reconcile ("owned while shown") |
+
+Controls, in a copy, on the final source; 4 of 4 caught, two PHASE-05 controls re-run (they edit `step-resolution`):
+
+| broken | caught by |
+|---|---|
+| a step resolves in a cell not shown | `a-step-in-a-shown-pad-ends-when-the-pad-is-hidden` |
+| container window by the whole stored history | `a-container-steps-window-follows-its-own-cells-history` |
+| preview-free stacking by the previewed history | `a-preview-free-plan-stacks-by-the-stored-history` |
+| an unresolved step captured by the departures | `an-unresolved-step-stays-across-a-display-change`, `a-covered-step-resolves-again-when-uncovered` |
+| PHASE-05 01, resolution without the owned check (re-run) | seven tests, the new T1 among them |
+| PHASE-05 11, a step resolves in the presented cell (re-run) | `a-step-resolves-in-its-own-cell`, T1 |
+
+For charter E: `plan-inputs` and `fresh-plan` take PREVIEW positionally (RV-258 F-7): call `(fresh-plan wm cell nil)`,
+not design section 7's `:preview nil`. A step now resolves only while its cell is shown. Reconcile list: design line 259
+("owned while shown"), the positional PREVIEW, `focus-last` passing a stale offer (F-11).
+
 ## Autonomy log
 
 One line per envelope decision: phase · what · why · tier (decided / deferred / escalated).
@@ -321,3 +352,8 @@ One line per envelope decision: phase · what · why · tier (decided / deferred
 - PHASE-05 · control 09 (`seat-history` from the resolution) gives no result (stack exhausted); recorded as not caught by a test, the suite aborts · rule: no result is not caught · decided
 - PHASE-05 · new tests beside the plan's keywords: `seat-pending-answers-a-switch-or-a-step`, `a-step-on-a-container-previews-its-most-recent-open-window`, `a-step-commits-a-window-with-its-containers`, `a-step-on-a-closed-window-is-unresolved`, `a-container-steps-window-change-across-a-display-write-ends-it`, `other-windows-leave-a-steps-candidate`, `an-unresolved-step-stays-across-a-display-change`, the three repair tests · names only · decided
 - seat · checkpoint chartered alone, then rebase, then charter E (sketch had one sub-orchestrator do both): rebases are the seat's and fall between charters · decided
+- checkpoint · `step-resolution` resolves only while the step's cell is shown · design line 344 and DEC-284 give "display change ends uncommitted"; line 259's owned-windows alone let a hidden pad's step survive · decided
+- checkpoint · `an-unresolved-step-stays-across-a-display-change` rewritten with a real pad, name kept · its fixture had no pad, so it tested nothing · decided
+- checkpoint · three gap tests added (cell-scoped container history, preview-free stacking, the hidden pad) · controls c1-c3 · decided
+- checkpoint · RV-258 F-5 (commit's suppression guard, partly held), F-6 (WM-less commit), F-10 (control 09 no result) tolerated; F-7 (positional PREVIEW), F-8, F-11 aligned · design text or unchanged readers · decided
+- checkpoint · RV-258 F-9 (RV-257 F-3, a container stop whose current window is minimised) left open, behaviour unchanged · Opus: the design does not settle it (lines 98/114/259-262 vs the change-table row at 345) · escalated

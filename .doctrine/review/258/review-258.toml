@@ -1,0 +1,259 @@
+id    = 258
+slug  = "checkpoint-phase-03-to-phase-05-as-one-diff"
+title = "Checkpoint: PHASE-03 to PHASE-05 as one diff"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-041"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "A step in a shown pad survives hiding the pad"
+detail = "step-resolution (src/wm/seat.lisp:59-68) resolves through owned-windows, which reckons a cell the display does not show at its display position (src/wm/context.lisp ~300). Hiding or replacing the pad leaves the captured candidate equal, so settle-departures keeps the step; release raises the occurrence and writes the hidden pad cell as the active cell. Design line 344: 'the candidate moves to another cell, or the display changes | ends uncommitted'; DEC-284. A switch ends (showing-cell). Context switch is unaffected (enter-context ends gestures). Found by pi A and B, confirmed by Opus."
+disposition = "fix-now"
+response = "Fixed in 2eb4359c: step-resolution gives OWNED as NIL unless WM shows the step's cell, so a previewing step whose cell is hidden or replaced no longer resolves and the departure rules end it (design line 344, DEC-284). Unresolved steps still stay and resolve again (line 350). Red first: a-step-in-a-shown-pad-ends-when-the-pad-is-hidden failed 2 checks before the fix; control c1 (guard dropped) fails it. Opus final verify: inside the design; design line 259 names only owned-windows, a one-line variance ('owned while shown') for reconcile."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 2eb4359c: step-resolution gives OWNED as NIL unless WM shows the step's cell, so a previewing step whose cell is hidden or replaced no longer resolves and the departure rules end it (design line 344, DEC-284). Unresolved steps still stay and resolve again (line 350). Red first: a-step-in-a-shown-pad-ends-when-the-pad-is-hidden failed 2 checks before the fix; control c1 (guard dropped) fails it. Opus final verify: inside the design; design line 259 names only owned-windows, a one-line variance ('owned while shown') for reconcile."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "an-unresolved-step-stays-across-a-display-change is vacuous"
+detail = "t/context.lisp:3321: its fixture has pins and no pad, so (setf (tier-shown-p :pad wm) t) is refused and hiding a pad that does not exist changes nothing. The design line 350 rule ('a display change leaves it in place') is untested by it. Found by Opus."
+disposition = "fix-now"
+response = "Fixed in 2eb4359c: the test now has a real pad (:pads '(:c)) not holding b, asserts each write took effect and that a step is pending. Control c4 (an unresolved step captured) fails it and a-covered-step-resolves-again-when-uncovered."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 2eb4359c: the test now has a real pad (:pads '(:c)) not holding b, asserts each write took effect and that a step is pending. Control c4 (an unresolved step captured) fails it and a-covered-step-resolves-again-when-uncovered."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "A container step's history is not tested to be its own cell's"
+detail = "step-resolution passes seat-owned-history of the step's cell; every container-step test has one cell, so taking the history across all cells would pass. Design lines 271-272. pi B2, confirmed by Opus."
+disposition = "fix-now"
+response = "Fixed in 2eb4359c: a-container-steps-window-follows-its-own-cells-history (two cells, opposite recency). Control c2 (whole stored history) fails it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 2eb4359c: a-container-steps-window-follows-its-own-cells-history (two cells, opposite recency). Control c2 (whole stored history) fails it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Preview-free stacking under a pending gesture untested"
+detail = "plan-inputs passes the stored history to seat-owned-history for stacking when preview is nil (src/wm/wm.lisp:630-632); no test holds stacking while a gesture is pending, so the default (previewed) history would pass. Design lines 368-370. pi B5."
+disposition = "fix-now"
+response = "Fixed in 2eb4359c: a-preview-free-plan-stacks-by-the-stored-history. Control c3 (stacking by the previewed history) fails it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 2eb4359c: a-preview-free-plan-stacks-by-the-stored-history. Control c3 (stacking by the previewed history) fails it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "commit-pending's suppression guard is held only partly"
+detail = "Dropping (occurrence-suppressed-p candidate) from commit-pending's restore branch changes only reveal-float firing for an open candidate that is also a hidden float of the presented cell; untested. The guard is design text (design commit sketch). pi B3, Opus partly."
+disposition = "tolerated"
+response = "The guard is the design's own commit sketch (restore only when the window is suppressed). Its only observable effect is reveal-float for an open candidate that is also a hidden float of the presented cell, a corner with no case in the design. Not tested; no behaviour at risk inside the design."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The guard is the design's own commit sketch (restore only when the window is suppressed). Its only observable effect is reveal-float for an open candidate that is also a hidden float of the presented cell, a corner with no case in the design. Not tested; no behaviour at risk inside the design."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "commit-pending without a WM writes no active cell: untested"
+detail = "src/wm/seat.lisp:162-163 guards the active-cell write by WM (a PHASE-04 logged decision). No test commits with WM nil. pi B4."
+disposition = "tolerated"
+response = "The WM-less commit is the snapshot path logged at PHASE-04 (autonomy log); a step has no candidate without a WM. Low value; no test."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The WM-less commit is the snapshot path logged at PHASE-04 (autonomy log); a step has no candidate without a WM. Low value; no test."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "plan-inputs and fresh-plan take PREVIEW positionally, not as &key"
+detail = "src/wm/wm.lisp:619, :688 use (&optional cell (preview t)); design line 377 gives &optional cell &key (preview t), and section 7 calls (fresh-plan *wm* cell :preview nil). Mixing &optional and &key draws an SBCL style warning (POL-001). pi A3."
+disposition = "aligned"
+response = "Variance, not a defect: the design's lambda list mixes &optional and &key, which draws an SBCL style warning and breaks POL-001. The positional PREVIEW keeps zero warnings. PHASE-06 must call (fresh-plan wm cell nil), not :preview nil; recorded for charter E and the reconcile list."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "Variance, not a defect: the design's lambda list mixes &optional and &key, which draws an SBCL style warning and breaks POL-001. The positional PREVIEW keeps zero warnings. PHASE-06 must call (fresh-plan wm cell nil), not :preview nil; recorded for charter E and the reconcile list."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "Stored-state readers take the previewed history during a gesture"
+detail = "bar-focus, entry-position, move-items-to-context and forget-occurrences read seat-history by default, which raises a pending candidate. pi A2."
+disposition = "aligned"
+response = "Not a defect of this diff: those readers are unchanged and already read the previewed history during a switch. Design line 101 ('A press keeps bar-focus's answer as today') and section 4 ('seat-history, keyboard-focus and the departure rules ... serve both gestures with no change of their own') give a step the switch's readers. The quoted 'read without the preview' (line 77) is about the reach pool. Opus concurs."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "Not a defect of this diff: those readers are unchanged and already read the previewed history during a switch. Design line 101 ('A press keeps bar-focus's answer as today') and section 4 ('seat-history, keyboard-focus and the departure rules ... serve both gestures with no change of their own') give a step the switch's readers. The quoted 'read without the preview' (line 77) is about the reach pool. Opus concurs."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "open"
+severity = "major"
+title = "A container stop whose current window is minimised: the design does not settle the candidate"
+detail = "RV-257 F-3 carried. The implementation moves the candidate to the container's next open window (subject-window over open-windows), pinned by minimising-a-container-steps-window-moves-it-to-the-next. Design lines 98, 114, 259-262 and DEC-364 derive the window on every read (reading A); the change table line 345 'the candidate is minimised | Step: stays the candidate, previewed restored', with pending-candidate defining a step's candidate as the subject's window, gives reading B; line 343 has a separate row only for the window closing. Opus verdict: the design does not settle it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "PHASE-05 control 09 gives no test result"
+detail = "Making step-resolution read seat-history aborts the suite on control-stack exhaustion; no named test fails."
+disposition = "tolerated"
+response = "An acceptable catch: the suite aborts loudly, so the mutant cannot pass unnoticed. 'Stored, not previewed' has no observable meaning beyond the recursion, since the previewed history is the stored one with this candidate raised. Rule: no result is not caught, so it stays recorded as not caught by a named test."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "An acceptable catch: the suite aborts loudly, so the mutant cannot pass unnoticed. 'Stored, not previewed' has no observable meaning beyond the recursion, since the previewed history is the stored one with this candidate raised. Rule: no result is not caught, so it stays recorded as not caught by a named test."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "minor"
+title = "focus-last now passes over a stale offer"
+detail = "PHASE-04: focus-last filters offers by (eq cell (focusable-cell window)); a stale second offer, which take-focus refused, is now skipped and the next one focused."
+disposition = "aligned"
+response = "Design line 437: focus-last 'takes the second offer that may take the focus in its cell (focusable-cell)'. A stale offer has no focusable cell, so the design's rule skips it. A small change from before (a stale second offer focused nothing); noted for the reconcile list."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "Design line 437: focus-last 'takes the second offer that may take the focus in its cell (focusable-cell)'. A stale offer has no focusable cell, so the design's rule skips it. A small change from before (a stale second offer focused nothing); noted for the reconcile list."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
