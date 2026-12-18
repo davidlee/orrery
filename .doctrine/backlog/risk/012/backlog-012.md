@@ -91,3 +91,17 @@ is scheduled only by a release during `.op` mode (`river/Cursor.zig:570-573`). W
 stuck, no client has pointer focus (`Cursor.zig:548`). DEC-376 closes the race for
 bar presses (a chrome `wl_pointer` release ends a hold whose button is up); the
 `Super+MouseLeft` binding's race remains, with the DEC-010 question above.
+
+## Refuted (2026-12-18, SL-040 drafting; user ruling on DEC-376's amendment)
+
+Current river (`~/.local/src/river` ad1de75, 2026-12-17) queues input while a manage
+sequence is pending: `queueEvent` processes only when the WM is idle, and
+`mayProcessEvent` stops once a sequence is scheduled (`river/Seat.zig:495-560`). A bound
+press (`PointerBinding.pressed`, `river/PointerBinding.zig:122-128`) and a chrome press
+(`interact`, `river/Seat.zig:800-803`) both schedule one, so the release stays queued.
+Input resumes only after the transaction commits and `cursor.updateState` has applied the
+op (`river/WindowManager.zig:548-563`); the release is then handled in `.op` mode and
+schedules `op_release`. Orrery starts the op in the press's own sequence (`start-drag`,
+`act-on-presses`), so the window this risk describes does not open. To close at SL-040's
+reconcile. The real hazard found instead: a touch interaction on chrome
+(`river/Seat.zig:732`) with no pointer button held; DEC-376 as amended.

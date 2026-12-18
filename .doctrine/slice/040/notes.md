@@ -48,9 +48,62 @@ amended in place (see each record's "Amended" sentence). For drafting, not quest
 - Refuted in the review: carrying out of a pad or pin tier (within one cell covers
   it); multi-seat (one drag per WM, Alt watched per dragging seat).
 
+## Drafting (2026-12-18, run dr-01a287cb, rev 32 →)
+
+- drafting-ready claimed by the fresh agent (rev 32); sec-1, sec-2 declared.
+- Codex informal review of sec-1/sec-2 (user-relayed), all accepted on evidence:
+  release guard checks the proposal's windows open and its target present (reap runs
+  after the drain, `src/wm/wm.lisp:410`); the proposal step sets
+  `wm-tile-drag-since-render-p` so the transition frame renders strips at rest
+  (`advance-strips` resets the flag at each render's end); `write-carried-boxes`
+  checks liveness and finds the entry by ITEM (`same-item-p`); a live-box frame
+  stores a `:box` proposal and no hint; `clicks-dragged` stays in `drag-step`.
+- Ruling (user): the last frame governs at release; a live-box float takes the
+  release batch's final motion. Recorded as DEC-387's amendment. Records to revise
+  gains REQ-069's Alt criterion ("as the hint shows at the release").
+- Reading taken: FLOATING-P starts true only for a whole float (RFC-007 Q1, Q4, Q6).
+
+- Codex review of sec-3, accepted on evidence: `drop-site` reads the bar span before the
+  body (`hit-tile` answers the active tab for the whole shared row,
+  `plan-item-frames`); targets are the cell's both layers, blockers only tiers above
+  its floating tier (`tiers-above … :tiled` includes the cell's own floats); band on
+  tile vs parent content; float offset clamped into the box; hint ancestor fallback
+  only for `:join`, visible positive rects; helper named `floated-box`
+  (`lifted-box` exists).
+
+- Codex review of sec-4, accepted on evidence: re-resolve the target by `same-item-p`
+  after the take (`remove-item` rebuilds ancestors; `resolve-position` falls back to
+  `:last`), `dropped` returns APPLIED-P; title join via new `tree-joined` over
+  `group-children` (insert-then-group grows the slot); swap destination fields and the
+  tile → plain-float row; lift marks on the inner child; hint resolves ITEM by id.
+
+- Codex review of sec-5, accepted on evidence: `:float` refused when the cell's
+  floating layer is not drawn (`cell-layers`; `evaluate-shown` ignores visibility), and
+  PLAN less undrawn layers; proposal gains WINDOW (hit window) as a release dependency,
+  container targets/anchors checked by their windows; `shade-item` latches by ITEM
+  (`same-item-p`), not only `drag-window`; zoom rule kept, live-box return stated.
+
+- Codex review of sec-6 → river source check: input is queued while a sequence is
+  pending, so DEC-376's fast-click race and RSK-012 do not occur; touch interactions
+  are the real hazard. Ruling (user): DEC-376 amended (hold only on a recorded chrome
+  left-button press), RSK-012 refuted, close at reconcile (evidence in its body). inq-12's
+  "RSK-012 narrowed" is replaced. Also accepted: start checks kept at both sites,
+  moving-strip check in `grab-bar`, reader `bar-carried-item`, wl_seat by numeric global.
+
+- Codex review of sec-7, accepted: `reconcile-xkb-seats` moves after `act-on-presses`
+  so a bar hold watches Alt in its own sequence; seed only when `grab-site` returns a new
+  drag, consumed once after the mask; exact match seeds every mask bit (named down,
+  others up), a reading of DEC-378's own premise; unknown-as-up is for drag selection
+  only (`released-p` differs).
+
+- Codex review of sec-8 → ruling (user): DEC-381 amended (grabbed outline frames ITEM,
+  resolved by `same-item-p`; outlines asked for by the drawn tier holding ITEM, since
+  a tier plan holds one layer and a pad cell may show `:floating` alone;
+  `*drop-outline-width*` declaimed `(integer 1)`).
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · design run dr-01a287cb at drafting (rev 31), sufficiency accepted after the review reopened inq-14..16 · 9a9cdb6d
+fresh-as-of: 2026-12-18 · design run dr-01a287cb at drafting (rev 46), design.md materialised (sec-1..9), forward ready to reviewing · 4b875f2f (+ this commit)
 
 ### Produced
 - RFC-007 (resolved) and `rfc-007-prior-art.md`
@@ -58,7 +111,11 @@ fresh-as-of: 2026-12-18 · design run dr-01a287cb at drafting (rev 31), sufficie
 - IMP-184 (scrolling-strip drags, split out); IMP-185 (feel half, split out); IDE-036
   note (copy and detach)
 - IMP-093: R6, DEC-352's press, the folded-bar drag moved to RFC-007
-- Design run decisions: DEC-368, DEC-371, DEC-372, DEC-374..379, DEC-381, DEC-384; reopened at rev 27: DEC-387, DEC-389, DEC-390 (DEC-372, DEC-376, DEC-378 amended)
+- Design run decisions: DEC-368, DEC-371, DEC-372, DEC-374..379, DEC-381, DEC-384;
+  reopened at rev 27: DEC-387, DEC-389, DEC-390 (DEC-372, DEC-376, DEC-378 amended)
+- Drafting: `design.md` sec-1..9; amendments DEC-387 (release rule), DEC-376 (hold
+  on a matched chrome press), DEC-381 (ITEM outline, owning tier); 25 design-target
+  selectors
 - `research/research.md` (gitignored; raw threads in `research/raw/`)
 
 ### Learned
@@ -66,15 +123,13 @@ fresh-as-of: 2026-12-18 · design run dr-01a287cb at drafting (rev 31), sufficie
   during an op without ending it; the WM sets the cursor during an op (cited in
   RFC-007 Q2, Q6, Q9b)
 - river: a watched modifier change starts its own manage sequence with an `op_delta`
-  (research § River question); RSK-012 confirmed in current source (its body, update
-  2026-12-18)
+  (research § River question)
+- river: input is queued while a manage sequence is pending and resumes after the
+  op is applied, so RSK-012's race does not occur; touch reports chrome
+  interactions with no pointer button (RSK-012 body, DEC-376)
 
 ### Open
-- Drafting design.md (run at drafting, rev 31); drafting-only items in § Sufficiency
-  review; DEC-372 reads with DEC-387 and DEC-390, which replace parts of it
-- inq-12's reconcile list gains DEC-387 (revises DEC-372, DEC-375), DEC-389 (revises
-  DEC-339, DEC-371's tile-drag-p), DEC-390 (revises DEC-372's :float box)
-- Per-slice, carried by the run as non-durable dispositions: inq-11 (test plan),
-  inq-12 (records to revise on landing)
-- RSK-012: the `Super+MouseLeft` binding's race (DEC-010 question)
+- Design run: advance to reviewing, then review (run carries it)
+- RSK-012: refuted, close at reconcile
+- Records to revise on landing: design.md sec-9 table
 - REQ-069 cursor criterion pending (DEC-368, IMP-066)

@@ -1,7 +1,7 @@
 id = 40
 slug = "float-swap-drag-prototype"
 title = "Pointer drags on umbriel's model (RFC-007): the drop model"
-status = "proposed"
+status = "design"
 created = "2026-12-18"
 updated = "2026-12-18"
 tags = []
@@ -9,6 +9,106 @@ tags = []
 [relationships]
 needs = []                      # slice→work hard prerequisite
 after = []                      # slice→work soft sequence: { to, rank }
+
+[[selector]]
+selector = "src/model/drop.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/drag.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/tree.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/plan.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/gesture.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/chrome.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/drag.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/wm.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/cell.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/context.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/seat.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/session.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/bindings.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/river/river.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/commands.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/packages.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "orrery.asd"
+intent = "design-target"
+
+[[selector]]
+selector = "scripts/perturb-defaults.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/drop.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/drag.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/drag-session.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/drag-headless.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/chrome.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/plan.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/gesture.lisp"
+intent = "design-target"
 
 [[relation]]
 label = "governed_by"
