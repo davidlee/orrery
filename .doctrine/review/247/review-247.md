@@ -88,3 +88,28 @@ again comes back nested.
   format 8 read unconverted (DEC-353); the format history line; the validation list
   (`item-problem` on a floating container; R7 settles a float that lost windows); the L1
   module row (`children-from-saved`).
+
+## Reconciliation Outcome
+
+### Direct edits applied
+- `slice-038.md` § Non-Goals: the delivered additions named with their DECs; persistence
+  and the governance revisions out of the non-goals; R1, R6 (with DEC-352), whole-float
+  moves and embeds left on IMP-093 (F-4).
+- `design.md`: §7's "A restart loses the group" removed; a note after §4's table for the
+  split plain float (a sentence, not a row: the table is `toggle-floating`'s); a new § 8
+  "Added after the sketch" for persistence, the split float (`entry-site`, first
+  `followed-tree`), runs, the resize drag, the overlay rule and the title-bar press (F-5).
+- Relations: `SL-038 references(concerns) SPEC-004` ("format 9: a floating entry may hold
+  a container"); `SL-038 related RFC-003`, since `references` takes no RFC (F-10).
+
+### REVs completed
+- REV-044 (`reconcile-sl-038`): done, approved by the user in session. ADR-004 §7 (F-1),
+  ADR-005 including its title (F-2), SPEC-004 format 9 (F-3), all three hand-landed;
+  `spec validate SPEC-004` clean. Narrative in revision-044.md.
+
+### Withdrawn / tolerated / follow-up
+- F-6, F-7: fixed during the audit (the exit recorded; DEC-347 to DEC-355).
+- F-8: tolerated, a prototype keeps no delta registry.
+- F-9: follow-up on IMP-093, with R6.
+
+Reconcile pass complete; handoff to /close.

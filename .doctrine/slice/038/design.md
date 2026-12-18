@@ -85,6 +85,9 @@ change of their own.
 | a window or inner container in one | becomes a tile or a tiled group (R3) |
 | the cell's root | its children float as one, with the root's rule; a scrolling root is refused |
 
+Not by `toggle-floating`: a plain float with a split on it takes the next window into its
+box, so the two become a floating container (DEC-349, § 8).
+
 Today a selected container floats as separate windows, so the first row changes a
 command in use. `IMP-093` asks for it.
 
@@ -142,11 +145,34 @@ neighbours and zoom read.
 
 ## 7. Deliberate edges
 
-- **A restart loses the group.** `encode-floating` skips an entry that is not a window
-  (read), so nothing is saved for one. It blocks promotion and not the look.
 - Dragging any window of the float moves the whole float. R6 rules a swap, later.
 - `group-*` from a float does nothing across floats; inside one it works.
 - Moving a container or a run out of a float to another context is refused, with a message.
+
+## 8. Added after the sketch
+
+Corrected 2026-12-18 at reconcile (RV-247 F-5). Each was ruled by the user while the run
+went on; the decisions are DEC-347 to DEC-355.
+
+- **Saved across a restart** (format 9, DEC-353). A floating entry's item is encoded as a
+  tree child is (`encode-children`), checked by `item-problem`, rebuilt by
+  `children-from-saved`. Format 8 is read unconverted. A float that lost windows settles by R7.
+- **A split plain float** (DEC-349). `entry-site` (first `followed-tree`, renamed by
+  RV-245 F-3) answers where a new window following the focus enters: for a plain float
+  carrying the cell's split hint, a container of that window alone, with its marks, so the
+  hint places the new window as in any tree.
+- **A run floats as one** (DEC-350). `floated` builds a `run-container` in a box round its
+  tiles, keeping its container's rule unless `run-rule` says otherwise (a scrolling strip
+  becomes side by side, a master-stack's stack alone a column). Tiled again it is a group.
+- **The resize drag** (DEC-355, RFC-003's `drag-resize` row). `grow-edges` takes, per edge
+  the grid picks, the `drag-edge` of the container in the float that owns that exact edge,
+  else the box's side. One `:grow` writes the box, then the float's tree through
+  `edit-holding-tree`, and stays live only while that tree is `eq` the one it last wrote.
+- **An overlay takes one window** (DEC-351, RV-245 F-12). `pin` or `send-to-pad` on a
+  window of a floating container takes it out; it arrives as a plain float in its own
+  geometry, and the container settles by R7.
+- **A title-bar press inside a container** focuses and starts no drag (`press-bar-region`).
+  It is R6's, deferred (DEC-352).
 
 ## Settled by the user
 

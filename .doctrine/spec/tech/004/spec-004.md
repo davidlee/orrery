@@ -43,7 +43,8 @@ been visited, whether its floats are shown (SPEC-003 § Hidden tiers), and
 its place in the most-recently-used order. The first
 sequence context is the current one. Per cell: the tree (each container's
 id, rule and params; each child's weight, marks and width; each leaf's window) and
-the floating list (each entry's window, weight, marks and box). Per window: river's
+the floating list (each entry's weight, marks, box and item: a window, or a
+floating container saved as a tree is). Per window: river's
 identifier (`river_window_v1.identifier`, protocol v4), orrery's id, the
 box it remembers from its last float, the attributes, and the client's two zoom requests,
 fullscreen and maximise (DEC-193, DEC-201). Per primary seat: its stored
@@ -75,7 +76,7 @@ Two forms, each on its own line (the body is wrapped here), under
 `$XDG_RUNTIME_DIR`:
 
 ```
-(:orrery-restart-state :format 8 :session (DEVICE INODE CTIME-S CTIME-NS))
+(:orrery-restart-state :format 9 :session (DEVICE INODE CTIME-S CTIME-NS))
 (:contexts (CONTEXT ...) :windows (WINDOW ...)
  :focus ((CONTEXT-ID . IDENTIFIER) ...) :pad PAD)
 
@@ -85,7 +86,8 @@ WINDOW    (:identifier :id :box :attributes :fullscreen-requested :maximize-requ
 tree      (:container ID (PACKAGE-NAME SYMBOL-NAME) PARAMS (CHILD ...))
 CHILD     (WEIGHT MARKS WIDTH ITEM)      WIDTH: ratio | integer | nil
 ITEM      identifier | :gone | tree
-floating  ((WEIGHT MARKS BOX IDENTIFIER) ...)   box: (X Y WIDTH HEIGHT); a window's may be nil
+floating  ((WEIGHT MARKS BOX ITEM) ...)   ITEM: identifier | tree, never :gone
+          box: (X Y WIDTH HEIGHT); a window's may be nil
 ```
 
 The codec is pure and lives in L1 (DEC-194). It shares nothing with the
@@ -103,12 +105,15 @@ the reader and the writer.
 
 Encoding is total and never signals. A param entry that is not plain data
 is dropped, and a rule with no home package is written `nil`; each gives a
-note. A leaf whose window has no facts is written `:gone`, and a floating or
-focus entry whose window has no facts is left out, without a note. The
+note. A leaf whose window has no facts is written `:gone`, inside a floating
+container as in a tree, and a plain floating or focus entry whose window has no
+facts is left out, without a note. The
 encoder neither prunes nor normalises.
 
-**Format.** `+restart-state-format+` is 8. Every change to a saved shape
-bumps it (DEC-194). A file of another format is reported, with both
+**Format.** `+restart-state-format+` is 9. Every change to a saved shape
+bumps it (DEC-194). A file of format 8 is read as it is, since each of its
+bodies is one of format 9 that floats no container (`restart-format-readable-p`,
+DEC-353). A file of any other format is reported, with both
 numbers, and orrery starts fresh. No migration exists. If a change is ever
 worth carrying across, it is written as a pure function from format N to
 N+1. History: 1 at SL-017; 2 when params became one entry per rule and
@@ -116,7 +121,8 @@ N+1. History: 1 at SL-017; 2 when params became one entry per rule and
 gained its role (DEC-262); 4 when the body gained `:pad` (DEC-290); 5 when
 every tree child gained its width (DEC-306); 6 when a context gained
 `:floats-shown` (SL-035, DEC-317); 7 when a child's marks could say that it is
-minimised (SL-036, DEC-325); 8 when a floating entry gained its box (IMP-094).
+minimised (SL-036, DEC-325); 8 when a floating entry gained its box (IMP-094); 9 when a floating entry could
+hold a container (SL-038, DEC-353).
 A width above 2 is valid, since
 only its display is capped (SPEC-002). A floating entry has no width. The
 role is the only field a saved context may leave out; it reads as `:sequence`.
@@ -143,7 +149,7 @@ block the start.
 | No file | fresh start, reported | no |
 | Not a regular file, or over the size bound | fresh start, reported | yes |
 | Header unreadable or malformed | fresh start, reported | yes |
-| Another format | fresh start, reported with both numbers; body not read | no |
+| Another format, not 8 | fresh start, reported with both numbers; body not read | no |
 | Another river session | fresh start, reported; body not read | no |
 | Body unreadable or malformed | fresh start, reported | yes |
 | Any other fault while reading | fresh start, reported with the condition's type | yes |
@@ -177,7 +183,8 @@ Malformed: a key missing, unknown or repeated; a value outside its type
 than the bound; an id that is not a minted id, or one used twice anywhere
 in the file (contexts, containers and windows share one id space); a
 window identifier twice in the windows or twice in one context; a tree or
-floating leaf with no window facts; a float with no box; no context; two
+floating leaf with no window facts; a float with no box; a floating entry that
+holds nothing; no context; two
 sequence contexts with one ordinal; two contexts with one name; a `:pad` that
 is neither `nil` nor exactly a minted id and two booleans (DEC-291); a
 `:floats-shown` that is not a boolean, or is false for a `:pad` context, whose
@@ -238,7 +245,9 @@ as it was.
 minter, so a failure leaves the WM as `start` made it (DEC-199). It indexes
 the WM's new, unclosed windows by identifier, matches the saved windows,
 partitions the contexts, builds each context's cell from its saved tree and
-floating list, and maps the focus. The install then writes, outside any
+floating list, and maps the focus. A floating container that lost windows over
+the restart is settled as any edit of the list settles it: one window left is a
+plain float in the box (RFC-003 R7). The install then writes, outside any
 handler:
 
 1. each matched window's saved id (`restore-window-id`, the one writer
@@ -362,6 +371,7 @@ tests use a private runtime directory (ISS-022).
   partition), DEC-290 and DEC-291 (format 4, the pad), DEC-306 (format 5, the
   width of a tree child), DEC-317 (format 6, the flag of a context's floats),
   DEC-325 (format 7, the minimised mark), DEC-180's note (format 8, a float's box),
+  DEC-353 (format 9, a floating container),
   DEC-085 and DEC-090
   (ids in the file).
 - Restore: DEC-195, DEC-199, DEC-200, DEC-257, DEC-258, DEC-261, DEC-285,

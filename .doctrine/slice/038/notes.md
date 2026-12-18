@@ -277,7 +277,7 @@ decisions are DEC-347 to DEC-355 (RV-247 F-7). Owed by `/reconcile`: RV-247's br
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · RV-247 (audit) done; promote in place; reconcile next · 189c1594
+fresh-as-of: 2026-12-18 · reconciled: REV-044 done, slice edits landed; close next · bc43bb25
 
 ### Produced
 - Steps 1 to 4: containers in the floating list, tree commands, toggling, drawing
@@ -291,6 +291,7 @@ fresh-as-of: 2026-12-18 · RV-247 (audit) done; promote in place; reconcile next
   F-3 (0bc84b13), F-1 and F-9 (4b96f092), all verified; RV-245 done
 - RV-247, the audit: ten findings, all verified; its Reconciliation Brief is the reconcile input
 - DEC-347 to DEC-355, the run's decisions (`shapes SL-038`)
+- REV-044: ADR-004 §7, ADR-005 (and its title), SPEC-004 (format 9) brought to the code
 - the exit: promote in place (user, 2026-12-18)
 
 ### Learned
@@ -301,5 +302,5 @@ fresh-as-of: 2026-12-18 · RV-247 (audit) done; promote in place; reconcile next
 ### Open
 - settled (user, 2026-12-18): a press on a window's own title bar inside a floating
   container starting no drag is R6's, deferred; recorded on IMP-093
-- owed by `/reconcile`: RV-247's brief (REVs of ADR-004, ADR-005, SPEC-004; slice, design and
-  relation edits). What is not built is listed on IMP-093
+- nothing owed by SL-038: RV-247's brief landed (REV-044; slice, design, relations). What is
+  not built is listed on IMP-093

@@ -23,11 +23,16 @@ New windows follow the focus into it (R2). One window left becomes a plain float
 
 ## Non-Goals
 
-Left for after the look, to be promoted or re-sliced:
+Delivered beyond the first scope, by the user's rulings: saving and restoring (format 9,
+which reads 8 unconverted, DEC-353); a split plain float takes the next window (DEC-349);
+a selected run or root floats as one (DEC-350, DEC-347); a resize drag moves inner edges
+(DEC-355); a window sent to an overlay leaves its container (DEC-351). Corrected at
+reconcile (RV-247 F-4).
 
-- saving and restoring it (restart-state format 9, and the live file's conversion)
+Still not goals, owned by `IMP-093`:
+
 - `group-*` between two floats (R1)
-- dragging a window to swap it, and dragging by the tab bar (R6)
+- dragging a window to swap it, dragging by the tab bar, and a title-bar press inside a
+  container (R6, DEC-352)
 - moving a whole float between contexts, to a pad or to the pin
-- the revisions of ADR-004 and ADR-005, which land with the promoted code
 - embeds (`IDE-024`)
