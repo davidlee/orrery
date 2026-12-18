@@ -8,9 +8,486 @@ title = "design review of SL-042"
 facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "raiser"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-042"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "blocker"
+title = "sec-2: params {} for a container vs null for a window cannot both come from nil"
+detail = "pi A1+B1. rule-params answers nil when a rule has none (src/model/tree.lisp:454) and a window item has no params; encode-item reads both as nil (control.lisp:376). The design's example needs k2 {} and w3 null. Fix: params is null whenever there are none, containers included; kind and rule tell items apart."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-2: params is null whenever there are none, containers included; example k2 params null; test for container and window null params (sec-8)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-2: params is null whenever there are none, containers included; example k2 params null; test for container and window null params (sec-8)."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "sec-3: tier via floating-entry reports a window in a floating container as tile"
+detail = "pi A2. floating-entry is NIL for an item inside a floating container (tree.lisp:1028). Fix: tier from plan-layer (exported, uses holding-entry); test a window in a floating container."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-3: tier from plan-layer (holding-entry); sec-8 test: window in a floating container is float."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-3: tier from plan-layer (holding-entry); sec-8 test: window in a floating container is float."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "sec-3: plan serves invisible container entries with a full rect"
+detail = "pi A4. item-entries pushes an entry per container with children, visible-p inner-visible (plan.lisp:764-786); an inactive tab's container gets the full tab rect. Fix: serve only entries with container-entry-visible-p."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-3: only entries with container-entry-visible-p are served; inactive-tab container left out; tested."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-3: only entries with container-entry-visible-p are served; inactive-tab container left out; tested."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "sec-3: item-windows cannot give a container's visible windows"
+detail = "pi A3. item-windows is every window of the subtree, minimised and inactive-tab ones included (tree.lisp:312). Fix: a container's windows are its item-windows that the plan places visibly (placement-visible-p)."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-3: a container's windows are its item-windows the plan places visibly; tested."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-3: a container's windows are its item-windows the plan places visibly; tested."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "major"
+title = "sec-3: container order is not tree pre-order once floats carry containers"
+detail = "pi A5. show-floating appends each float's container entries after the tiles' (plan.lisp:1263). Fix: tiled containers in pre-order, then each float's in float order."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-3: order stated: tiled containers in pre-order, then each float's, floats bottom to top; tested."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-3: order stated: tiled containers in pre-order, then each float's, floats bottom to top; tested."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "major"
+title = "sec-3: with-contexts admits overlays, whose tiles are never drawn"
+detail = "pi A6. context-layers is (:floating) for a pad or the pin (context.lisp:212, DEC-257); plan would serve their tiles. Fix: plan takes sequence contexts only (with-sequence-contexts); no consumer previews an overlay."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-3: plan resolves through with-sequence-contexts and refuses overlays, which draw floats only (DEC-257); tested."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-3: plan resolves through with-sequence-contexts and refuses overlays, which draw floats only (DEC-257); tested."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "major"
+title = "sec-5: the area box has no stated window set"
+detail = "pi B3. The area item's windows is [] and floats are in no container, so preview box CONTEXT has nothing to draw by the text. Fix: an area box draws every window item of the plan."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-5: preview box without CONTAINER draws every window item of the plan, tiles then floats; argument counting stated."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-5: preview box without CONTAINER draws every window item of the plan, tiles then floats; argument counting stated."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "major"
+title = "sec-5: a container row's title came from parsing text; no field replaces it"
+detail = "pi B2. The prototype's container title is item.label, the line less its marks (pick.luau:114-121, 328): the rule and printed params. Fix: title is rule; rows formats params as a subtitle; tested."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-5: container row title is rule, subtitle rows.params(params); formatting stated and tested."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-5: container row title is rule, subtitle rows.params(params); formatting stated and tested."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "major"
+title = "sec-5: window views need the current context, which views does not take"
+detail = "pi B4. keep = orphan and keep = minimisedHere (pick.luau:77, 84, 258) read the current context id. Fix: export the predicates from rows; views takes ctx; test both views."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-5: rows exports orphan and minimisedHere; views.apply takes ctx, keep takes (item, ctx); both views tested."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-5: rows exports orphan and minimisedHere; views.apply takes ctx, keep takes (item, ctx); both views tested."
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "major"
+title = "sec-5: treeRow keeps the prototype's windows lookup; visibleRows has no text source"
+detail = "pi B6. The tree kind reads app_id and title from the item, so w is a leftover (pick.luau:330). Fix: drop w; match text is title and app_id, or rule for a container."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-5: treeRow(item, ctx), no windows lookup; tree.text(item) is the match text (title and app id, or rule)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-5: treeRow(item, ctx), no windows lookup; tree.text(item) is the match text (title and app id, or rule)."
+
+[[finding]]
+id = "F-11"
+status = "answered"
+severity = "major"
+title = "sec-5/7: example binding pick-window collides with the config's dmenu pick-window; paste-windows calls the retired pick-window-panel"
+detail = "pi B5. raw/proto/init.lisp:110, :274. Fix: distinct names in the example and in sec-7; say what paste-windows calls."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-5/sec-7: the three pick-*-panel names stay as one-line bindings, so paste-windows calls pick-window-panel unchanged; dmenu pickers untouched."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-5/sec-7: the three pick-*-panel names stay as one-line bindings, so paste-windows calls pick-window-panel unchanged; dmenu pickers untouched."
+
+[[finding]]
+id = "F-12"
+status = "answered"
+severity = "minor"
+title = "sec-6: preview wraps orrery-cli though the panel deliberately uses noctalia's orrery"
+detail = "pi B11. The two can be different builds, against the section's own drift rationale. Fix: leave orrery out of the wrapper."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-6: wrapper carries grim, ImageMagick, jq only; preview uses noctalia's orrery like the panel. Departs from DEC-383's orrery-cli, user assent 2026-12-18; DEC-383 amended at reconcile (sec-8)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-6: wrapper carries grim, ImageMagick, jq only; preview uses noctalia's orrery like the panel. Departs from DEC-383's orrery-cli, user assent 2026-12-18; DEC-383 amended at reconcile (sec-8)."
+
+[[finding]]
+id = "F-13"
+status = "answered"
+severity = "minor"
+title = "sec-4: focus-window focuses where a shown overlay holds the window, not necessarily the current context"
+detail = "pi A8. focus-window's first branch is showing-cell (commands.lisp:998). Fix: say 'where focus-window decides (DEC-179)'; test a window the shown pin also holds."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-4: focus lands where focus-window decides (DEC-179), the shown pin included; test added."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-4: focus lands where focus-window decides (DEC-179), the shown pin included; test added."
+
+[[finding]]
+id = "F-14"
+status = "answered"
+severity = "minor"
+title = "sec-2: window width and height are never null; 0 until reported"
+detail = "pi A7. Slots default 0 :type integer (wm.lisp:12). Fix: integer, 0 before the client reports; preview keeps a 0 side whole."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-2: width/height integer, 0 until reported; preview keeps a 0 side whole (sec-5)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-2: width/height integer, 0 until reported; preview keeps a 0 side whole (sec-5)."
+
+[[finding]]
+id = "F-15"
+status = "answered"
+severity = "minor"
+title = "sec-3: plan line prints a bare @ for the output item"
+detail = "pi A11+B14. line-field :id nil prints @ (control.lisp:435). Fix: state the line's purpose and the output item's designator."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-3: the line is for reading; the output item's line ends in a bare @, stated."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-3: the line is for reading; the output item's line ends in a bare @, stated."
+
+[[finding]]
+id = "F-16"
+status = "answered"
+severity = "minor"
+title = "sec-3: laid-out-output-rect is not the one place the composition lives"
+detail = "pi A9. wm-area and pad-dim-chrome also compose laid-out-output with output-rect (wm.lisp:302, 774). Fix: use the reader in all three."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-3: claim narrowed: wm-zoom-inputs uses the reader. wm-area (non-exclusive area fallback) and pad-dim-chrome (takes an output) do not fit it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-3: claim narrowed: wm-zoom-inputs uses the reader. wm-area (non-exclusive area fallback) and pad-dim-chrome (takes an output) do not fit it."
+
+[[finding]]
+id = "F-17"
+status = "answered"
+severity = "minor"
+title = "sec-2: :symbol null must answer 'null, not nil"
+detail = "pi A10. jzon writes NIL as false. Fix: the encoder sketch names 'null. Existing :symbol users (events.lisp :role, :rule) are never nil."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-2: null branches answer 'null, since jzon writes nil as false; existing :symbol users never nil."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-2: null branches answer 'null, since jzon writes nil as false; existing :symbol users never nil."
+
+[[finding]]
+id = "F-18"
+status = "answered"
+severity = "minor"
+title = "sec-2: example uses a rule named columns, which does not exist"
+detail = "pi A14. Rules: share-h, share-v, master-stack, overlay, tabbed, accordion, run-h (builtin-rules.lisp:488); :widths is run-h's. Fix the example."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-2: example uses run-h."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-2: example uses run-h."
+
+[[finding]]
+id = "F-19"
+status = "answered"
+severity = "minor"
+title = "sec-2/8: tree gains eight fields, not seven"
+detail = "pi B7. rule, params, app_id, title, weight, width, focused, minimised."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-2/sec-8: eight fields."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-2/sec-8: eight fields."
+
+[[finding]]
+id = "F-20"
+status = "answered"
+severity = "minor"
+title = "sec-5: weight badge formatting is unspecified and the test contradicts it"
+detail = "pi B8. tree-size-text: two places, trailing zeros trimmed (queries.lisp:126). Fix: rows formats the same way; test 1/3 and 2."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-5: rows.size formats as tree-size-text; tests for 2, 1/3 and 1."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-5: rows.size formats as tree-size-text; tests for 2, 1/3 and 1."
+
+[[finding]]
+id = "F-21"
+status = "answered"
+severity = "minor"
+title = "sec-5: tree kind lists width as read but no row uses it"
+detail = "pi B9. Fix: drop width from the tree kind's read list."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-5: width noted as served but shown by no row."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-5: width noted as served but shown by no row."
+
+[[finding]]
+id = "F-22"
+status = "answered"
+severity = "minor"
+title = "sec-5: tree.link drops the context line the container preview needs"
+detail = "pi B10. Fix: pick.luau keeps the first item's id before linking, on every fetch."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-5: pick.luau keeps the first item's id on every fetch before tree.link."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-5: pick.luau keeps the first item's id on every fetch before tree.link."
+
+[[finding]]
+id = "F-23"
+status = "answered"
+severity = "minor"
+title = "sec-6: Nix snippet uses unbound lib and no named builder"
+detail = "pi B12. Fix: pkgs.lib.makeBinPath; runCommand with makeWrapper in nativeBuildInputs."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-6: runCommand with makeWrapper, pkgs.lib.makeBinPath."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-6: runCommand with makeWrapper, pkgs.lib.makeBinPath."
+
+[[finding]]
+id = "F-24"
+status = "answered"
+severity = "minor"
+title = "sec-6: README omits that the picker needs orrery on noctalia's PATH, and bin/orrery's jq and socat"
+detail = "pi B13. bin/orrery:12, 27, 35-39. Fix: state both in the contrib README."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-6: README states orrery on noctalia's PATH, and bin/orrery's jq and socat."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-6: README states orrery on noctalia's PATH, and bin/orrery's jq and socat."
+
+[[finding]]
+id = "F-25"
+status = "answered"
+severity = "minor"
+title = "sec-8: test gaps and t/control-headless.lisp missing from code impact"
+detail = "pi A12+B15. Missing: plan order and exclusions, floating-container tier, failed evaluation warns, text lines pinned by exact strings, attach on a closed or pad-only window, the overlay case of sec-4. Shipped query tests live in t/control-headless.lisp."
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-8: tests added for plan order, exclusions, floating-container tier, failed evaluation, overlay refusal, exact text lines, closed window, pin case; t/control-headless.lisp in code impact."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at design rev 38. sec-8: tests added for plan order, exclusions, floating-container tier, failed evaluation, overlay refusal, exact text lines, closed window, pin case; t/control-headless.lisp in code impact."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

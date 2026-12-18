@@ -64,7 +64,7 @@ All new fields are **provisional** (REQ-046). orrery has no way yet to mark a fi
 | key | type | value |
 |---|---|---|
 | `identifier` | string or null | the window's foreign-toplevel identifier, the name `grim -T` captures it by (`window-identifier`) |
-| `width`, `height` | integer or null | the size the client last reported (`window-size`): what a capture is cropped to |
+| `width`, `height` | integer | the size the client last reported (`window-size`): what a capture is cropped to; 0 until the client has reported one |
 
 Both readers are already exported from `orrery.wm`. This replaces the config's `windows-with-identifier`, as DEC-171 asks: fields on the existing query, not a second listing.
 
@@ -84,17 +84,19 @@ The `contexts` query reads it once and passes each context's rank to `context-it
 
 ### `tree`
 
-Every tree item gains seven fields (DEC-369). The context's own line, the first item, has them all null or false.
+Every tree item gains eight fields (DEC-369). The context's own line, the first item, has them all null or false.
 
 | key | container | window | context line |
 |---|---|---|---|
 | `rule` | rule name, e.g. `"columns"` | null | null |
-| `params` | the rule's params, an object (`{}` when none) | null | null |
+| `params` | the rule's params, an object; null when the rule has none | null | null |
 | `app_id`, `title` | null | the window's | null |
 | `weight` | number; null for the root | number | null |
 | `width` | its own width as a number, else null | same | null |
 | `focused` | false | true for the focused window | false |
 | `minimised` | true when the item itself is minimised | same | false |
+
+`params` is null whenever there are none, for a container too: `rule-params` answers nil for both "no params" and "not a container", and `kind` and `rule` already tell a client which an item is.
 
 `minimised` is the item's own state, as the line's `minimised` mark and `minimised-p` are. A window inside a minimised container has `minimised` false; a client finds the container above it from the depth-first order, as the picker's tree module does.
 
@@ -107,29 +109,29 @@ first. CHILD is ITEM's child record in its parent, nil for the root."
   …)
 ```
 
-Example items, for a root `columns` holding a window and a minimised `tabbed` container:
+Example items, for a root `run-h` holding a window and a minimised `tabbed` container:
 
 ```json
 [{"depth":0,"kind":"context","id":"c1","text":"context @c1  camera 0  floats 0",
   "rule":null,"params":null,"app_id":null,"title":null,"weight":null,"width":null,
   "focused":false,"minimised":false},
- {"depth":0,"kind":"container","id":"k1","text":"columns (:WIDTHS (1/4 1/2))","rule":"columns",
+ {"depth":0,"kind":"container","id":"k1","text":"run-h (:WIDTHS (1/4 1/2))","rule":"run-h",
   "params":{"widths":[0.25,0.5]},"app_id":null,"title":null,"weight":null,
   "width":null,"focused":false,"minimised":false},
  {"depth":1,"kind":"window","id":"w3","text":"  *foot  \"~\"  @w3  ×2",
   "rule":null,"params":null,"app_id":"foot","title":"~","weight":2.0,"width":null,
   "focused":true,"minimised":false},
  {"depth":1,"kind":"container","id":"k2","text":"  tabbed  minimised","rule":"tabbed",
-  "params":{},"app_id":null,"title":null,"weight":1.0,"width":null,
+  "params":null,"app_id":null,"title":null,"weight":1.0,"width":null,
   "focused":false,"minimised":true}]
 ```
 
 ### Encoding
 
-`encode-field` (`src/model/control.lisp`) gains two field types, and `:symbol` answers null for nil:
+`encode-field` (`src/model/control.lisp`) gains two field types, and `:symbol` answers null for nil. Null is the symbol `'null`; the JSON writer (jzon) writes nil as `false`, so each null branch answers `'null`, as `:id` and `:item` already do. The existing `:symbol` fields (`:role`, `:rule` in `src/model/events.lisp`) are never nil.
 
 - **`:number`:** a real as a JSON number. A rational goes out as a double, so `1/3` reads `0.3333333333333333`; nil is null. No client sends a weight back, so nothing is lost that a client could use (DEC-369).
-- **`:params`:** a params plist as an object, keys snake_case in plist order. Values encode recursively:
+- **`:params`:** a params plist as an object, keys snake_case in plist order; nil (no params) is null. Values encode recursively:
 
 | stored value | JSON | example |
 |---|---|---|
@@ -162,18 +164,18 @@ A composed preview draws a box's windows, each capture scaled into the window's 
 
 ### Shape
 
-`plan` takes an optional context designator, as `tree` does: the current context by default, or a context, its name, its 1-based position, or `@id`. It resolves the designator through `with-contexts`, so overlay contexts (pads, the pinned context) are admitted too. It evaluates that context's cell with `fresh-plan` and serves one item per rect, by kind, in this order:
+`plan` takes an optional context designator: the current context by default, or a context, its name, its 1-based position, or `@id`. It resolves the designator through `with-sequence-contexts`, so a pad or the pinned context is refused. An overlay draws only its floats (`context-layers`, DEC-257), so its plan's tiles would be geometry nothing draws, and no consumer previews an overlay. It evaluates that context's cell with `fresh-plan` and serves one item per rect, by kind, in this order:
 
 | kind | `id` | rect | other keys |
 |---|---|---|---|
 | `output` | null | the laid-out output's whole rect, the one the wallpaper fills | — |
 | `area` | the context's id | the plan's area | — |
 | `container` | the container's id | its rect in the plan | `windows`: ids of the visible windows inside it, in plan order |
-| `window` | the window's id | its rect in the plan | `tier`: `"tile"` or `"float"` |
+| `window` | the window's id | its rect in the plan | `tier`: `"tile"` or `"float"` (`plan-layer`) |
 
-Fields: `(kind :string) (id :id) (x :integer) (y :integer) (width :integer) (height :integer) (tier :string) (windows :ids)`. A key that does not apply to a kind is null (`tier`) or `[]` (`windows`). Rects are rounded to integers, as the plan rounds a tile. The line is `kind x y width height tier id`, the designator last.
+Fields: `(kind :string) (id :id) (x :integer) (y :integer) (width :integer) (height :integer) (tier :string) (windows :ids)`. A key that does not apply to a kind is null (`tier`) or `[]` (`windows`). Rects are rounded to integers, as the plan rounds a tile. The line, `kind x y width height tier id`, is for reading `orrery plan`; the designator is last as on every line (DEC-178). The output item has no id, so its line ends in a bare `@`.
 
-Window items are the plan's windows in its order, tiles in tree order then floats bottom to top, **visible ones only** (`placement-visible-p`): an inactive tab's window or a minimised window is left out, as the preview cannot capture what is not drawn (CHR-035). Container items are the plan's container entries in tree pre-order; one inside an inactive tab is served with an empty `windows`.
+Window items are the plan's windows in its order, tiles in tree order then floats bottom to top, **visible ones only** (`placement-visible-p`): an inactive tab's window or a minimised window is left out, as the preview cannot capture what is not drawn (CHR-035). Container items are the plan's **visible** container entries (`container-entry-visible-p`), in the plan's order: the tiled containers in tree pre-order, then each float's containers, floats bottom to top. A container in an inactive tab has an entry with the whole tab's rect but is not drawn, so it is left out. A container's `windows` are those of its `item-windows` that the plan places visibly; `item-windows` alone would include minimised windows and inactive tabs.
 
 **The plan includes the context's floats whether or not the floats tier is shown.** `fresh-plan` evaluates the cell's tree and floating list; the floats tier's visibility (SL-035) decides what river draws, not what the plan holds. A preview of a context whose floats are hidden therefore shows its floats. This matches what the context shows when the floats tier is next shown, and the prototype did the same. A client that wants only what is on screen now reads the `tiers` query beside it.
 
@@ -194,10 +196,10 @@ Example, a context with two columns and a float:
 
 The query is L5 code and reaches no internals:
 
-- `fresh-plan`, `plan-windows`, `plan-containers`, `plan-area`, `plan-floating`, `placement-rect`, `placement-visible-p`, `container-entry-container`, `container-entry-rect` and `item-windows` are already exported.
-- `orrery.wm` exports a new reader, `laid-out-output-rect`: the laid-out output's whole rect, or nil while none is laid out. It composes `laid-out-output` and `output-rect`, which stay internal, and `wm-zoom-inputs` uses it too, so the composition lives in one place.
+- `fresh-plan`, `plan-windows`, `plan-containers`, `plan-area`, `plan-layer`, `placement-rect`, `placement-visible-p`, `container-entry-container`, `container-entry-rect`, `container-entry-visible-p` and `item-windows` are already exported.
+- `orrery.wm` exports a new reader, `laid-out-output-rect`: the laid-out output's whole rect, or nil while none is laid out. It composes `laid-out-output` and `output-rect`, which stay internal; `wm-zoom-inputs`, which composes the same two, uses it.
 
-A window's tier is `float` when the plan's floating list holds it (`floating-entry`), else `tile`.
+A window's tier is `float` when `plan-layer` answers `:floating`, which counts a window inside a floating container (`holding-entry`), else `tile`.
 
 ### What the plan replaces
 
@@ -211,8 +213,8 @@ Picking a window in the attach picker that the current context already holds did
 ```lisp
 (defcommand attach-window (&optional (window window (focused-window))
                                      (context context (current-context)))
-  "… A window the current context already holds is focused there instead
-(FOCUS-WINDOW), and opened when it is minimised (DEC-380). …"
+  "… A window the current context already holds is focused instead, where
+FOCUS-WINDOW focuses it (DEC-179), and opened when it is minimised (DEC-380). …"
   (when window
     (with-contexts ((target context))
       (if (and (eq target (current-context))
@@ -240,10 +242,11 @@ sequenceDiagram
   end
 ```
 
-`cell-holds-window-p` counts both the tree and the floating list, so a held float takes the focus branch. The cases `focus-window` already handles need nothing new:
+`cell-holds-window-p` counts both the tree and the floating list, so a held float takes the focus branch. `focus-window` decides where the focus lands (DEC-179): when a shown overlay (the pin or a pad) also holds the window, it is focused there, where it is drawn, and the current context stays current. The cases `focus-window` already handles need nothing new:
 
 - **A float while the floats tier is hidden:** the window has no showing cell, so `focus-window` takes its context branch, and `focus-in-context` shows the floats.
 - **A minimised window, or one inside a minimised container:** `open-and-focus` restores it and each container around it.
+- **A window river has closed and orrery has not yet removed:** `focus-window` refuses it. The held branch skips `attach-to-context`'s `check-attachable`, so this refusal is the one that applies.
 
 Every other case is unchanged:
 
@@ -292,8 +295,8 @@ Each kind holds its own defaults (DEC-382). A request needs only `{"kind": …}`
 The action runs with the chosen item's `@id` appended, as now. The window kind's action is plain `attach-window`, which focuses a held window itself (§ Attach). The preview is chosen by panel id: `pick` has none, `pick-preview` shows one. A user binds a picker with one line in `define-shell-commands`, for example:
 
 ```lisp
-(pick-window "noctalia msg panel-open orrery/picker:pick-preview '{\"kind\":\"window\"}'"
-             "Pick a window to attach to the current context, or focus it there.")
+(pick-window-panel "noctalia msg panel-open orrery/picker:pick-preview '{\"kind\":\"window\"}'"
+                   "Pick a window to attach to the current context, or focus it there.")
 ```
 
 orrery ships no default binding (DEC-382 is a ruling about the current path; the user may revisit it).
@@ -304,7 +307,7 @@ Each kind reads the promoted fields; nothing parses `text` and no config query i
 
 - **window:** `windows` items; `identifier`, `width`, `height` for the preview; `contexts` and `minimised` for the orphan and minimised marks; a lookup of `contexts` for names and the current id.
 - **context:** `contexts` items; views sort by `position` or by `recency`.
-- **tree:** `tree` items; `app_id`, `title`, `weight`, `width`, `focused`, `minimised` from the item itself. `parseTreeLine` is deleted. A lookup of `windows` supplies identifiers and sizes for a window's preview. The context's own line (the first item) gives the context id for a container's preview.
+- **tree:** `tree` items; `rule`, `params`, `app_id`, `title`, `weight`, `focused`, `minimised` from the item itself (`width` is served but no row shows it). `parseTreeLine` is deleted. A lookup of `windows` supplies identifiers and sizes for a window's preview only. On every fetch, `pick.luau` keeps the first item's id, the context's, before `tree.link` drops that line; a container's preview needs it.
 
 ### Pure modules and their tests
 
@@ -312,11 +315,19 @@ The logic that carries the minimised and orphan rules moves out of `pick.luau` i
 
 | module | exports |
 |---|---|
-| `tree` | `link(items)`: drops the context line, sets each item's `parent` from depth; `hiddenByMinimised(item)`: the item or an ancestor is minimised; `folded(item, collapsed)`; `visibleRows(items, query, collapsed, score)` |
-| `rows` | `windowRow(w, ctx)`, `contextRow(c)`, `treeRow(item, w, ctx)`: the row tables `pick.luau` renders, with `muted`, `badge` and `badgeColor` set the same way for orphan and minimised items |
-| `views` | `served(views, items)`, `apply(view, items)`: keep, then sort by a numeric field |
+| `tree` | `link(items)`: drops the context line, sets each item's `parent` from depth; `hiddenByMinimised(item)`: the item or an ancestor is minimised; `folded(item, collapsed)`; `text(item)`: what a query matches, a window's title and app id, a container's rule; `visibleRows(items, query, collapsed, score)` |
+| `rows` | `orphan(w)`, `minimisedHere(w, ctx)`: the window marks' predicates; `size(n)`: a weight as text; `params(p)`: a params object as text; `windowRow(w, ctx)`, `contextRow(c)`, `treeRow(item, ctx)`: the row tables `pick.luau` renders, with `muted`, `badge` and `badgeColor` set the same way for orphan and minimised items |
+| `views` | `served(views, items)`, `apply(view, items, ctx)`: keep, then sort by a numeric field; a view's `keep` takes `(item, ctx)` |
 
-`ctx` carries the lookups a row reads (context names, the current context id, an icon function), so the modules hold no state.
+`ctx` carries the lookups a row or a view reads (context names, the current context id, an icon function), so the modules hold no state. The window kind's views keep with `rows.orphan` and `rows.minimisedHere`, so a view and a row's mark read one rule.
+
+Rows read the promoted fields as follows:
+
+- **A container row:** title its `rule`; subtitle `rows.params(params)`, each key and value as `key value`, joined by `, ` (a list's numbers by spaces, numbers by `rows.size`); none when `params` is null.
+- **A window row (tree):** title its `title`, else `app_id`, else id; subtitle its `app_id`.
+- **The badge:** `×` and the weight when it is not 1, then `  ●` when focused. `rows.size` writes a number as `tree-size-text` does: two decimal places with trailing zeros and point trimmed, so `2` reads `2`, `0.5` `0.5`, `1/3` `0.33`.
+
+`views.served` keeps a view whose `field` the first item serves as a number, as the prototype does: the items of one query share their fields.
 
 Tests are Luau files under `test/`, run by the `luau` CLI with a small assertion helper over literal query replies in the promoted shapes (§ Query fields). Key cases:
 
@@ -324,7 +335,10 @@ Tests are Luau files under `test/`, run by the `luau` CLI with a small assertion
 - A tree window inside a minimised container is muted, but only the container carries the minimised badge.
 - A collapsed container hides its descendants; a query shows every match with its ancestors, whatever is collapsed.
 - The recent view sorts contexts by `recency`; a view whose field the items lack is not served.
-- A tree item's badge shows its weight to two places when it is not 1 (`×2`), and `●` when focused.
+- The window kind's orphan view keeps only orphans; its minimised view keeps only windows minimised in the current context.
+- A tree item's badge reads `×2` for weight 2, `×0.33` for one third, nothing for 1, and ends `  ●` when focused.
+- A container row's title is its rule, and its subtitle its params (`widths 0.25 0.5`); a container with null params has no subtitle.
+- A query matches a window by title or app id and keeps its ancestors; it matches a container by rule.
 
 A `just luau-test` recipe runs them, and `just gate` includes it. `luau` joins the dev shell's tools. `just lint` gains `luau-compile` over every `.luau` file and `shellcheck` over `preview`.
 
@@ -339,7 +353,12 @@ preview window IDENTIFIER WIDTH HEIGHT OUT
 preview box CONTEXT [CONTAINER] OUT
 ```
 
-The box form reads `orrery --json plan @CONTEXT` and `orrery --json windows`, and joins them with `jq` by window id. The box is the `area` item, or the `container` item with id CONTAINER, whose `windows` lists what to draw. The `output` item places the box on the wallpaper. Each window's capture is cropped to the client size from `windows` and scaled into its rect from the plan. The context kind passes its context's id; the tree kind passes the context id from the tree's first item and the container's id.
+The box form reads `orrery --json plan @CONTEXT` and `orrery --json windows`, and joins them with `jq` by window id. Arguments are counted: three after `box` name a container, two do not. The box is:
+
+- without CONTAINER, the `area` item, drawing every `window` item of the plan, tiles then floats;
+- with CONTAINER, the `container` item of that id, drawing the windows its `windows` lists.
+
+The `output` item places the box on the wallpaper. Each window's capture is cropped to the client size from `windows` (a 0 side is kept whole) and scaled into its rect from the plan. A plan with no items, or a CONTAINER it does not serve (hidden since the row was drawn), is nothing to show. The context kind passes its context's id; the tree kind passes the context id from the tree's first item and the container's id.
 
 The preview still calls `noctalia msg wallpaper-get`. It exits non-zero when it has nothing to show, and the panel then shows no image, as now. `PREVIEW_BOXES` (a fake source for trying it) becomes `PREVIEW_PLAN` and `PREVIEW_WINDOWS`.
 
@@ -357,16 +376,24 @@ The plugin then runs `orrery`, `grim`, `magick` and `jq` from noctalia's own PAT
 
 ### The flake output
 
-`flake.nix` gains `packages.noctalia-plugins` (DEC-383): a copy of `contrib/noctalia` whose `picker/preview` is wrapped so that grim, ImageMagick, jq and `orrery-cli` are on its PATH. A Home Manager user pins it as a read-only path source.
+`flake.nix` gains `packages.noctalia-plugins` (DEC-383): a copy of `contrib/noctalia` whose `picker/preview` is wrapped so that grim, ImageMagick and jq are on its PATH. A Home Manager user pins it as a read-only path source.
+
+DEC-383 also lists `orrery-cli` among the wrapped tools. This design leaves it out: the panel runs `orrery` from noctalia's PATH (below), and a preview pinned to another build could disagree with it. Both reach the one orrery the session runs. DEC-383 is amended for this at reconcile.
 
 **The wrapper prefixes PATH; it does not replace it.** `preview` also runs `noctalia msg wallpaper-get`, and noctalia is not one of the wrapped tools. The wrapper puts its tools first and keeps the inherited PATH after them, so `noctalia` still resolves from the session:
 
 ```nix
-wrapProgram $out/picker/preview \
-  --prefix PATH : ${lib.makeBinPath [grim imagemagick jq orrery-cli]}
+noctalia-plugins = pkgs.runCommand "orrery-noctalia-plugins" {
+  nativeBuildInputs = [pkgs.makeWrapper];
+} ''
+  cp -r ${./contrib/noctalia} $out
+  chmod -R u+w $out
+  wrapProgram $out/picker/preview \
+    --prefix PATH : ${pkgs.lib.makeBinPath (with pkgs; [grim imagemagick jq])}
+'';
 ```
 
-`pick.luau` runs `orrery` from noctalia's PATH, not from the package: the user's session already has the orrery CLI the compositor uses, and a second copy pinned in the plugin could drift from it.
+`pick.luau` and `preview` run `orrery` from noctalia's PATH, not from the package: the user's session already has the orrery CLI the compositor uses, and a second copy pinned in the plugin could drift from it.
 
 ### Documentation
 
@@ -375,6 +402,7 @@ wrapProgram $out/picker/preview \
 - adding the source (checkout and flake), enabling the plugin;
 - the one-line bindings for the three kinds, with and without a preview;
 - what each optional dependency serves: noctalia v5.7.0 or later (plugin API 57) for the picker, grim, ImageMagick and jq for previews;
+- that the picker lists nothing unless `orrery` is on noctalia's PATH, and that a checkout's `bin/orrery` needs jq and socat there too (`orrery-cli` from the flake carries its own);
 - that the plugin reads `windows`, `contexts`, `tree` and `plan`, whose fields are provisional (REQ-046).
 
 The main README's dependency notes list noctalia, grim, ImageMagick and jq as optional, each with the feature it serves, and point to the contrib README (REQ-047).
@@ -393,9 +421,9 @@ Removed:
 
 Kept or changed:
 
-- three one-line picker bindings over `noctalia msg panel-open orrery/picker:…` (DEC-382);
+- `pick-window-panel`, `pick-context-panel` and `pick-tree-panel`, each now one `noctalia msg panel-open orrery/picker:pick-preview '{"kind":…}'` line (DEC-382). The names stay, so the user's bindings and `paste-windows` call them unchanged. The dmenu pickers (`pick-window` and the others) are the user's to keep or drop; this slice does not touch them;
 - key help: `keys.luau` moves to a config-side plugin of its own id (for example `orrery-config/keys`) under a second path source, and the Lisp side opens that panel id (DEC-386);
-- the window clipboard (IDE-036), whose `paste-windows` now opens the window picker through the new binding.
+- the window clipboard (IDE-036): `paste-windows` still calls `pick-window-panel`, now the one-line binding.
 
 After the phase, `grep '::'` over the config shows no reach that served the pickers.
 
@@ -410,9 +438,9 @@ After the phase, `grep '::'` over the config shows no reach that served the pick
 | `src/wm/context.lisp` | `recent-contexts` |
 | `src/wm/wm.lisp` | `laid-out-output-rect`; `wm-zoom-inputs` uses it |
 | `src/packages.lisp` | export `recent-contexts`, `laid-out-output-rect` |
-| `src/commands/queries.lisp` | `window-item` (identifier, width, height); `context-item` and `contexts` (recency); `tree-items` and `tree` (seven fields); the `plan` query |
+| `src/commands/queries.lisp` | `window-item` (identifier, width, height); `context-item` and `contexts` (recency); `tree-items` and `tree` (eight fields); the `plan` query |
 | `src/commands/commands.lisp` | `attach-window`'s held-window branch |
-| `t/control.lisp`, `t/commands.lisp`, `t/fixtures/queries.lisp` | the tests below; fixtures as needed |
+| `t/control.lisp`, `t/control-headless.lisp`, `t/commands.lisp`, `t/fixtures/queries.lisp` | the tests below (the shipped query tests are in `t/control-headless.lisp`); fixtures as needed |
 | `contrib/noctalia/**` | new: README, the picker plugin, its modules and tests |
 | `flake.nix` | `packages.noctalia-plugins`; `luau` in the dev tools |
 | `justfile` | `luau-test` in the gate; `luau-compile` and `shellcheck preview` in `lint` |
@@ -422,14 +450,19 @@ After the phase, `grep '::'` over the config shows no reach that served the pick
 
 Lisp unit tests (STD-002: behaviour; STD-003: helpers in `t/fixtures/`):
 
-- `windows` serves a window's identifier and reported size; `orphans` serves them too.
-- `contexts` ranks the current context 1, the one used before it 2, and a never-visited context after every visited one.
-- `tree` serves a container's rule and params, a window's app id and title, weights and widths as numbers, and the focused window; `minimised` is true on a minimised container and false on the window inside it; the root's weight is null; every `text` is unchanged.
+- `windows` serves a window's identifier and reported size, 0 before it reports one; `orphans` serves them too; each window line is unchanged.
+- `contexts` ranks the current context 1, the one used before it 2, and a never-visited context after every visited one; each context line is unchanged.
+- `tree` serves a container's rule and params, a window's app id and title, weights and widths as numbers, and the focused window; `minimised` is true on a minimised container and false on the window inside it; the root's weight is null; a container whose rule has no params and every window serve null params.
+- `tree`'s `text` lines equal exact expected strings for a fixture with a weight, a width, a focused window and a minimised container, so the new fields change no line.
 - Params encode integers, rationals, keywords, lists, and `:widths nil` as `[]`, distinct from an absent key.
-- `plan` serves the output, the area, containers with their visible windows, and visible windows with their tier, for the current context and for a designated one that is not shown.
-- `plan` serves a hidden-tier context's floats; it leaves out a minimised window and an inactive tab's window; it serves nothing without a laid-out output.
+- `plan` serves the output, the area, the visible containers with their visible windows, and the visible windows with their tier, in plan order, for the current context and for a designated one that is not shown.
+- `plan` serves a hidden-tier context's floats; a window inside a floating container has tier `float`, and that container follows the tiled ones.
+- `plan` leaves out a minimised window, an inactive tab's window and an inactive tab's container, and a container's `windows` lists neither.
+- `plan` serves nothing without a laid-out output, and nothing with a warning when evaluation fails; it refuses a pad or the pinned context.
 - `attach-window` on a window the current context holds focuses it; on a minimised one restores and focuses it; on a hidden float shows the floats and focuses it.
 - `attach-window` on a held window while the keyboard is on a pad leaves the keyboard on the picked window.
+- `attach-window` on a held window the shown pin also holds focuses it in the pin, and the current context stays current.
+- `attach-window` on a held window river has closed is refused, as `focus-window` refuses it.
 - `attach-window` into another context that holds the window changes nothing and keeps the focus.
 
 Luau tests: § The plugin, key cases.
@@ -445,6 +478,7 @@ Gate: POL-001 (zero warnings) and POL-002 (`just perturb` green at slice end). N
 - **SPEC-001** (control interface): the new fields on `windows`, `contexts` and `tree`; the `plan` query; the `:params` encoding, nil as `[]`.
 - **DEC-096**: amended by DEC-380 for the held case.
 - **REQ-007**: an acceptance criterion for attaching a held window.
+- **DEC-383**: the preview's wrapper carries grim, ImageMagick and jq, not `orrery-cli` (§ Packaging).
 - **DEC-117**: its note that `focus-window` is deferred is stale (IMP-065 shipped it).
 - **IMP-146**, **IMP-148**: fulfilled.
 
