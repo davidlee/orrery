@@ -662,7 +662,7 @@ Use an empty context with three or four terminals, some with a long title. Title
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-17 · PHASE-01 to PHASE-10 done, both checkpoints concluded · PHASE-11 in progress: only the user's steps are open (EX-4, EX-5, VH-1, VH-2) · nothing promoted
+fresh-as-of: 2026-12-18 · PHASE-01 to PHASE-11 completed; VH-1 and VH-2 met; audited (RV-246, 9 findings, all verified); workspace `sl036-audit`, not yet on main
 
 ### Produced
 - Inquiry: 13 questions, accepted by the user as sufficient to draft
@@ -680,8 +680,10 @@ fresh-as-of: 2026-12-17 · PHASE-01 to PHASE-10 done, both checkpoints concluded
   all verified
 - SL-036 is sequenced after SL-037
 - RV-232 to RV-243: the reviews of the phases and of the two checkpoints; all concluded
-- minted: CHR-045 (the upgrade of the live session, ready, not run), IMP-176, IMP-177, IMP-178,
-  ISS-051 (ruled by the user, deferred), ISS-052, ISS-053, ISS-054
+- minted: CHR-045 (the upgrade of the live session, done 2026-12-17), IMP-176, IMP-177, IMP-178,
+  ISS-051 (ruled by the user, deferred), ISS-052, ISS-053, ISS-054 (fixed at audit)
+- VH-2 (2026-12-18): IMP-181 (`rule-traits-with`, done), IMP-182 (centred master-stack, parked by the user)
+- RV-246, the audit, with its reconciliation brief
 - the documents: `docs/layout.md` § Minimised windows, `docs/keys.md` § Minimising,
   `docs/control-socket.md`, `docs/configuration.md`, `docs/session.md`, `docs/architecture.md`
 
@@ -693,13 +695,16 @@ fresh-as-of: 2026-12-17 · PHASE-01 to PHASE-10 done, both checkpoints concluded
   restarted window manager
 - Probed on a headless river (2026-12-16): one 0 × 0 proposal starts a window in
   a hidden pad, which stays hidden and can then be closed
+- A config that rebuilds a rule's traits slot by slot silently drops later traits
+  (VH-2 step 4); IMP-181, and the class with IMP-179
+- mpv 0.42 on Wayland asks to be minimised only at run time, never at startup
+- The integration suite needs a short `TMPDIR`: socket paths past the Unix limit
+  fail the session-script tests
 
 ### Open
-- ISS-048 is fixed by § Size proposals (design section 4); resolve it when the slice closes
-- The live session's upgrade: CHR-045, rehearsed with the final code; VH-1 in § Review passes, PHASE-11
-- The human check of vertical labels and gestures: VH-2, the same place
-- Two outcomes the design does not give, for the user: ISS-054, and a pointer resize over a shaded float
-- What reconcile owes: § Review passes, PHASE-11. REV-042 (IMP-094) has brought SPEC-004's format number and history up to date, 7 included
+- ISS-048: resolve at close (RV-246 F-4)
+- Reconcile: RV-246 § Reconciliation Brief
+- The workspace's commits go to main before close; the user promotes
 
 ## Design surface triage (exploring, 2026-12-16)
 

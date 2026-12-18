@@ -1,0 +1,324 @@
+id    = 246
+slug  = "audit-of-sl-036-minimise-shade-fold-and-shelve"
+title = "Audit of SL-036: minimise, shade, fold and shelve"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-036"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Expected the governing specs to describe minimise; observed SPEC-002, -003, -005 and -006 silent on it"
+detail = """
+Expected: the specs covering what SL-036 built describe it (design § Reconcile owes, "the specs that cover bars, the plan and the restart state"; commitment C-380).
+Observed:
+- SPEC-002 (arrangement engine): no `:minimised` mark, no `:collapses` trait, no shared fixed-extent split (DEC-316), no master-stack column rule (DEC-343), no strip requests or turned bars.
+- SPEC-003 (contexts and display): no suppression, no "explicit focus restores" (DEC-328), no container activation (DEC-331), no arrivals-are-visible rule.
+- SPEC-005 (extension API): the facade now exports `minimise`, `restore-last`, `detach-minimised`, `rule-traits-with` (IMP-181) and `*double-click-interval*`; the `:collapses` trait is part of what a user rule may declare.
+- SPEC-006 (input): bar presses, double-clicks, drag threshold, the restore-ignore interval, held float bars.
+- SPEC-004 was brought to format 7 by REV-042 already (notes, PHASE-11 § What reconcile owes); later formats are SL-038's.
+"""
+disposition = "design-wrong"
+response = """
+The code is as designed; the specs lag. Reconcile writes a REV over SPEC-002, SPEC-003, SPEC-005 and SPEC-006 (brief: Governance/spec). SPEC-004 needs nothing more from SL-036.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The code is as designed; the specs lag. Reconcile writes a REV over SPEC-002, SPEC-003, SPEC-005 and SPEC-006 (brief: Governance/spec). SPEC-004 needs nothing more from SL-036.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written (review-246.md § Reconciliation Brief)."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Expected PRD-002's glossary to define the slice's terms; observed none of minimised, shade, fold, shelve, suppressed"
+detail = """
+Expected: PRD-002 defines minimised, shade, fold, shelve and suppressed (C-372; design § Reconcile owes).
+Observed: `doctrine show PRD-002` has none of them.
+"""
+disposition = "design-wrong"
+response = """
+Reconcile adds the five terms to PRD-002 by REV (brief: Governance/spec).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Reconcile adds the five terms to PRD-002 by REV (brief: Governance/spec).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written (review-246.md § Reconciliation Brief)."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Expected the decisions SL-036 overtakes to say so; observed DEC-034, -154, -156, -193, -194, -250 and -326 unchanged"
+detail = """
+Expected (C-373 to C-377, C-379):
+- DEC-156: minimise is now advertised (`capabilities.minimize`).
+- DEC-154: marks are no longer only zooms (`:minimised`).
+- DEC-193 and DEC-194: the new mark, and format 7.
+- DEC-034: hidden tabs are still sent sizes; suppressed windows are not.
+- DEC-326: a window never sent a size is sent 0 x 0 once, in a hidden pad or layer too, and one no context holds.
+- DEC-250: `bar-activation` is `strip-focus-window`, `bar-window` is `bar-destination`.
+Observed: each record reads as before SL-036.
+"""
+disposition = "design-wrong"
+response = """
+Reconcile amends each decision's body with a pointer to what SL-036 changed (brief: Governance/spec). DEC-194's "format 7" is SL-036's; later formats are SL-038's and IMP-094's and do not belong in this amendment.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Reconcile amends each decision's body with a pointer to what SL-036 changed (brief: Governance/spec). DEC-194's "format 7" is SL-036's; later formats are SL-038's and IMP-094's and do not belong in this amendment.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written (review-246.md § Reconciliation Brief)."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Expected ISS-048 resolved by SL-036; observed it still open"
+detail = """
+Expected: ISS-048 (a window opening into a hidden pad does not start) is resolved by SL-036's 0 x 0 first proposal (C-378; DEC-326). Test: `a-window-in-a-hidden-pad-starts-and-closes` (pads-headless), `a-window-never-sent-a-size-is-sent-0-by-0-once` (cell).
+Observed: `doctrine show ISS-048`: open.
+"""
+disposition = "fix-now"
+response = """
+Resolved as fixed at close, citing the two tests named, per the design's own list.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Resolved as fixed at close, citing the two tests named, per the design's own list.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written (review-246.md § Reconciliation Brief)."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Expected design.md to state the built behaviour; observed seven points where it says otherwise"
+detail = """
+From the notes, PHASE-11 § What reconcile owes, "A word in the design, from the log":
+1. `bar-extent` stops at 0; the text gives -1 for a bar 2 high between boxes that share a 3 px border.
+2. Mirrored twice, one of two bars that stood before the master can still stand there; the prose says they end up after it (RV-235).
+3. A bar of odd thickness at a half-pixel offset is one pixel off "exactly" (IMP-176; EX-3 of PHASE-02).
+4. A press region and a press say whether the bar is a title (`title-p`); the design's list of slots has none.
+5. A container's bar focuses the last used of its open windows; a test of SL-029 expected the first in tree order, and was changed on purpose. The capability tests expect `:minimize`.
+6. A lost hold is also one whose shade changed and changed back, or whose float was replaced by one of the other shade (checkpoint 2; RV-243 withdrew PHASE-10's account).
+7. A client's request is acted on in the order of the commands queued before it, but at once for a window not yet adopted.
+"""
+disposition = "design-wrong"
+response = """
+Each point is the design's wording, not the code; reconcile edits design.md directly (brief: Per-slice).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Each point is the design's wording, not the code; reconcile edits design.md directly (brief: Per-slice).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written (review-246.md § Reconciliation Brief)."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Expected the design to carry the user's audit rulings; observed four behaviours changed or settled after the lock"
+detail = """
+The user ruled on 2026-12-18, during VH-2 and at audit:
+1. A pointer resize on a shaded float's bar starts nothing (`5ad398d0`; test `a-resize-press-on-a-shaded-floats-bar-starts-nothing`). Before, it grew the hidden box unseen.
+2. The double-click interval is `orrery:*double-click-interval*`, 300 ms by default (`6c3ea64e`); the design and DEC-344 give a constant 220. docs/layout.md is updated.
+3. ISS-054, option 1: `toggle-floating` on a pin or a pad's window that the context holds minimised opens that occurrence and focuses it (`13e141ce`).
+4. RSK-012's case, a touch pressing a bar while the mouse holds a float, stays a known limit.
+"""
+disposition = "design-wrong"
+response = """
+The user's rulings are binding (tier 1); the code carries them (5ad398d0, 6c3ea64e, 13e141ce and 59a90632). Reconcile writes them into design.md (Per-slice), DEC-344 (the interval is a variable, 300 by default), SPEC-006 (with F-1), and RSK-012 (the touch case accepted) (brief).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The user's rulings are binding (tier 1); the code carries them (5ad398d0, 6c3ea64e, 13e141ce and 59a90632). Reconcile writes them into design.md (Per-slice), DEC-344 (the interval is a variable, 300 by default), SPEC-006 (with F-1), and RSK-012 (the touch case accepted) (brief).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written (review-246.md § Reconciliation Brief)."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "Expected the design to say what it leaves to the build; observed five behaviours it is silent on"
+detail = """
+From the notes, § Where the design is silent, after the user's rulings (two of the original seven are now F-6):
+1. A pad that shows only shaded floats draws no dim.
+2. An empty group counts as open in `recent-child`.
+3. `group` towards a bar takes the next open window beyond it.
+4. A container that refuses a focus says nothing.
+5. An accordion whose `:strip-height` is 0 draws no bars for its minimised children.
+Each is coherent with the design's intent; none was raised by the user in VH-2.
+"""
+disposition = "design-wrong"
+response = """
+Accepted as built; reconcile records each in design.md, so canon says what happens (brief: Per-slice).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Accepted as built; reconcile records each in design.md, so canon says what happens (brief: Per-slice).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written (review-246.md § Reconciliation Brief)."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "Expected slice conformance to match SL-036's touch; observed three undeclared paths of its own and one undelivered"
+detail = """
+`doctrine slice conformance SL-036` (run from the main tree; the workspace has no phase state):
+- undeclared, edited by SL-036 commits: `src/commands/tiers.lisp`, `src/model/lists.lisp`, `scripts/perturb-defaults.lisp`.
+- undelivered: `src/model/neighbour.lisp`. The design (§ Focus) has callers pass the eligible windows to `neighbour-on`, so the file needed no change.
+- the rest of the 173 undeclared paths are tests and docs (no design-target selector covers `t/` or `docs/`) and other work interleaved in the recorded ranges: IMP-064 (`src/model/keymap.lisp`, `keys.lisp`, `reconcile.lisp`, `src/session/session.lisp`, `src/wm/bindings.lisp`, `flake.nix`, `src/model/scroll.lisp`), IMP-094 and SL-038 (`src/model/selection.lisp`, `src/session/restart-state.lisp`, `t/floating-containers.lisp`, `t/float-boxes.lisp`), and other sessions' `.doctrine` files.
+"""
+disposition = "design-wrong"
+response = """
+The selector registry is wrong for SL-036's own paths: add design-target selectors for src/commands/tiers.lisp, src/model/lists.lisp and scripts/perturb-defaults.lisp, remove src/model/neighbour.lisp (`doctrine slice selector`), with design § files as the mirror (brief: Per-slice). Tests, docs and the interleaved work of IMP-064, IMP-094 and SL-038 are tolerated as undeclared: tests and docs are companions of every phase, and the other work landed between SL-036's commits from concurrent sessions; it is their slices' to audit.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The selector registry is wrong for SL-036's own paths: add design-target selectors for src/commands/tiers.lisp, src/model/lists.lisp and scripts/perturb-defaults.lisp, remove src/model/neighbour.lisp (`doctrine slice selector`), with design § files as the mirror (brief: Per-slice). Tests, docs and the interleaved work of IMP-064, IMP-094 and SL-038 are tolerated as undeclared: tests and docs are companions of every phase, and the other work landed between SL-036's commits from concurrent sessions; it is their slices' to audit.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written (review-246.md § Reconciliation Brief)."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "Expected move-window to land a window open, as toggle-floating now does; observed it keeps a minimised occurrence the destination already held"
+detail = """
+Slice scope: "reattach and `move-window` land visible". `move-to-context`: "When DESTINATION already holds WINDOW, only detach from SOURCE; that occurrence keeps its own layer and marks."
+So `move-window` of a pin or a pad's window into a context that holds it minimised drops the overlay's occurrence and leaves the window a bar, the keyboard elsewhere: ISS-054's outcome, by the other command. The ISS-054 fix (`13e141ce`) is in `toggle-selection-floating` only, as the user ruled for the toggle. Found at audit, reading the fix.
+"""
+disposition = "fix-now"
+response = """
+Fixed in 59a90632: move-to-context opens the destination's occurrence when it only detaches, so move-window and toggle-floating alike; the toggle's own restore from 13e141ce is removed. Tests: a-window-moved-to-a-context-that-holds-it-minimised-opens-there (context), tiling-an-overlays-window-opens-its-minimised-occurrence-here (commands). Gate 22944 checks, 0 failed, lint 0. The design's wording joins F-6's entry.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed in 59a90632: move-to-context opens the destination's occurrence when it only detaches, so move-window and toggle-floating alike; the toggle's own restore from 13e141ce is removed. Tests: a-window-moved-to-a-context-that-holds-it-minimised-opens-there (context), tiling-an-overlays-window-opens-its-minimised-occurrence-here (commands). Gate 22944 checks, 0 failed, lint 0. The design's wording joins F-6's entry.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written (review-246.md § Reconciliation Brief)."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

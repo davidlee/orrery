@@ -19,8 +19,9 @@ Attaching such a window from an overlay (`attach-window`) leaves both as they we
 
 ## Resolved (2026-12-18)
 
-The user chose option 1 at SL-036's audit. `toggle-selection-floating` restores the
-context's occurrence (`restore-item`) after the move and before the focus. Test:
+The user chose option 1 at SL-036's audit. `move-to-context`, when the destination
+already holds the window, opens that occurrence (`restore-item`) as an arrival
+opens: so `toggle-floating` and `move-window` alike (RV-246 F-9). Tests:
 `tiling-an-overlays-window-opens-its-minimised-occurrence-here` (commands), for a
-pad and the pins. `move-window` into a context that holds the window minimised still
-leaves that occurrence minimised; the ruling was for the toggle only.
+pad and the pins; `a-window-moved-to-a-context-that-holds-it-minimised-opens-there`
+(context).
