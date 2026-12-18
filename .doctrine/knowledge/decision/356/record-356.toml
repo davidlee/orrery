@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 356
+slug = "landing-on-an-inactive-tab-previews-it-as-active-cancel-restores-the-previous-tab"
+title = "Landing on an inactive tab previews it as active; cancel restores the previous tab"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "IMP-183 first recorded 'an inactive tab activates on landing', a real write a cancel could not undo. Research (SL-041 research.md, cross-thread finding 1) found tab activation is history-driven, so the switcher's history raise previews it with no write."
+choice = "Preview by history raise; commit on release; cancel restores."
+alternatives = ["Activate the tab on landing (a stored history write), not undone by cancel"]
+rationale = "One preview contract (REQ-067) for every pending gesture; cancel is clean."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-041"

@@ -1,0 +1,1 @@
+switch-occurrences offers a minimised occurrence too. While it is the candidate it previews shown restored (DEC-357); commit restores and focuses it; cancel leaves it minimised. This widens SL-041's scope to the switcher's candidate list.

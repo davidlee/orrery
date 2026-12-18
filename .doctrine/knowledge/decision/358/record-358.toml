@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 358
+slug = "the-supertab-switcher-offers-minimised-windows-previewed-and-restored-as-directional-focus-does"
+title = "The Super+Tab switcher offers minimised windows, previewed and restored as directional focus does"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The switcher today excludes suppressed windows (FOCUSABLE-CELL in switch-occurrences; pending-candidate raises nothing for a window minimised since)."
+choice = "Offer minimised windows in the switcher with the same preview and commit."
+alternatives = ["Leave the switcher as is; only the directional gesture reaches minimised windows"]
+rationale = "One pending-gesture behaviour for minimised windows and inactive tabs, whichever gesture reached them (user, 2026-12-18)."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-041"

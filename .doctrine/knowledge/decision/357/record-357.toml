@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 357
+slug = "a-pending-minimised-candidate-previews-shown-restored-commit-restores-it-cancel-leaves-it-minimised"
+title = "A pending minimised candidate previews shown restored; commit restores it, cancel leaves it minimised"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A suppressed window raised into the focus history changes nothing visible (SL-041 research.md, cross-thread finding 2). The alternatives were a bar highlight read by chrome painting, or showing the window restored for the preview only."
+choice = "Show the candidate restored for the preview only."
+alternatives = ["Highlight the minimised bar only, restoring on commit", "Restore on landing (rejected in IMP-183: restores every window passed over)"]
+rationale = "Minimised windows then behave as inactive tabs do (user, 2026-12-18), and the preview shows what commit gives (DEC-155)."
+consequences = ["The plan inputs need a per-seat 'preview unsuppressed' read beside the history raise.", "The layout reflows for the current candidate while pending."]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-041"

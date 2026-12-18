@@ -1,0 +1,1 @@
+A directional candidate that is an inactive tab is previewed as the switcher previews: the seat's focus reads as if the candidate were focused (REQ-067), so the plan shows its tab active. Nothing is stored until the gesture commits on release; every other exit leaves the stored history, and so the previously active tab, as it was.

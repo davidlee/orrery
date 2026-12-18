@@ -4,9 +4,13 @@
 
 Super+Alt+arrow moves focus in a direction, as Super+arrow does, but it can also
 land on an inactive tab or a minimised window's bar. Landing on an inactive tab
-makes that tab active. Landing on a minimised bar highlights it. On release of
-the modifiers, the window under the highlight restores and takes the focus.
+shows that tab active. Landing on a minimised bar shows the window restored. On
+release of the modifiers, the candidate is focused, and restored if minimised.
 Escape cancels and restores nothing. Super+arrow is unchanged.
+
+The Super+Tab switcher offers minimised windows too, previewed and restored the
+same way (DEC-358). While pending, an inactive tab shows as active and a
+minimised window shows restored; cancel puts both back (DEC-356, DEC-357).
 
 ## Context
 
@@ -63,12 +67,13 @@ Today's pieces:
    holding the landed candidate. Generalise `leave-mode`'s commit and the
    departure rules from the switch to any pending gesture, rather than adding a
    parallel path.
-5. **Preview.** The pending candidate's strip draws as focused (or a preview
-   colour) while the gesture runs.
+5. **Preview.** The plan reads the pending candidate as focused (REQ-067) and,
+   when minimised, as not minimised (DEC-357). No stored write until commit.
 6. **Commit and cancel.** Release restores (if minimised) and focuses the
    candidate. Escape, or a display change that removes the candidate, discards
    it.
-7. **Commands and binding.** `focus-*-all` commands (names for design), a
+7. **Switcher.** `switch-occurrences` offers minimised windows (DEC-358).
+8. **Commands and binding.** `focus-*-all` commands (names for design), a
    `:release` keymap, and Super+Alt+arrow bound to enter it. Super+Alt+arrow is
    free in both the shipped root keymap and the user config.
 
@@ -84,13 +89,10 @@ Today's pieces:
 
 - **Assumption:** an inactive tab and a minimised bar both appear in
   `placed-bars`, so the pool needs no new geometry.
-- **Open:** does activating a tab on landing revert on cancel? The switcher
-  leaves what it previewed untouched on cancel; a tab activation is a real write.
 - **Open:** which modifier release ends the mode: Super, Alt, or both?
 - **Open:** shipped default binding (DEC-030 / DEC-011 keymap) or the user's
   config only?
 - **Open:** a minimised window inside an inactive tab: one landing, or two?
-- **Open:** preview drawing: reuse the focused bar colours or add a style pair.
 - **Risk:** generalising the switch commit touches DEC-104 / DEC-129 / RV-133
   behaviour; the switcher's tests must stay green unchanged.
 - **Risk:** plans are evaluated from the primary seat (IMP-075); a second seat's
