@@ -1,0 +1,2660 @@
+schema = "commitment-ledger/1"
+
+# Extracted from the locked design (design run revision 77, SL-041, RV-248 concluded), 2026-12-18.
+# Quotes are verbatim; change is recorded as a variance, never as an edit.
+# RV-248 routes no finding to demonstrate, probe or control, so there are no review rows.
+
+[[extracted]]
+section = "sec-1"
+fingerprint = "4149f735e21a"
+
+[[extracted]]
+section = "sec-2"
+fingerprint = "2340536c82e5"
+
+[[extracted]]
+section = "sec-3"
+fingerprint = "9f54fa74b10b"
+
+[[extracted]]
+section = "sec-4"
+fingerprint = "9576c2e97d3e"
+
+[[extracted]]
+section = "sec-5"
+fingerprint = "acd3d64b7b56"
+
+[[extracted]]
+section = "sec-6"
+fingerprint = "275fae832c9c"
+
+[[extracted]]
+section = "sec-7"
+fingerprint = "b683dd496d87"
+
+[[extracted]]
+section = "sec-8"
+fingerprint = "30a2b94d0955"
+
+[[commitment]]
+id = "C-001"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+Super+Alt+arrow, called **reach**, is a second directional focus that can also land on them:'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
+how = "P6 EX-1 and EX-2 add the reach command, its keymap and the root binding"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-002"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+- Landing on an inactive tab shows that tab active.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "pending on an inactive tab shows it active in the plan"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-003"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+- Landing on a minimised window shows the window restored.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-05/EX-6"]
+how = "a suppressed candidate is shown restored and focused; a minimised step candidate stays previewed restored"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-004"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+- Releasing Super or Alt focuses what reach landed on, restoring it if it was minimised.'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-06/EX-6"]
+how = "commit restores the subject and focuses its window; the river test proves release"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-005"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+- Escape, or any other way out, puts everything back: nothing was stored.'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-05/EX-7"]
+how = "Escape, click and display change commit nothing; unresolved ends on Escape"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-006"
+kind = "implicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+Super+arrow does not change.'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-02/EX-7"]
+how = "every pre-existing plan-neighbour test passes with no edit"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-007"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+The Super+Tab switcher gains the same reach over minimised windows (section 6).'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-5"]
+how = "the switcher resolves and offers suppressed windows through showing-cell"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-008"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+A seat holds at most one, in its gesture slot, while its mode's keymap is up.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "the gesture slot holds at most one gesture"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-009"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+The gesture is previewed by what the plan reads, not by anything stored'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-5"]
+how = "the plan evaluates from the unsuppressed forest; :preview nil shows nothing of the candidate"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-010"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+it is committed only when the mode ends on release (`leave-mode :commit`)'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-04/EX-4"]
+how = "commit-pending runs from leave-mode on release"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-011"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+This design generalises the switcher's code to serve both gestures. It does not copy it.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-5"]
+how = "one candidate reader, one commit and one set of departure rules serve both (VA-1 reads the diff)"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-012"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+  Root --> Pending: reach-side finds a stop (enter *reach-keymap*)'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "reach with a stop calls enter-mode with *reach-keymap* and a new pending-step"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-013"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+  Root --> Root: reach-side finds no stop'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-4"]
+how = "with no stop nothing happens, no mode is entered"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-014"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+  Pending --> Committed: Super or Alt released'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-06/EX-6"]
+how = "release commits through commit-pending"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-015"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+  Pending --> Root: Escape, a click, the candidate moved, the display changed'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-05/EX-6"]
+how = "Escape, click, display change commit nothing; a candidate that moves cell ends uncommitted"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-016"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+  Pending --> Unresolved: the subject closes or dissolves'''
+satisfied_by = ["PHASE-05/EX-6", "PHASE-05/EX-7"]
+how = "a closed window or dissolved container is unresolved"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-017"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+  Unresolved --> Pending: reach-side finds a stop from the focused window'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "a reach key in an unresolved step steps from the focused window"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-018"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+  Unresolved --> Root: release, Escape, a click (nothing committed)'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "in an unresolved step release commits nothing; Escape and click end it"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-019"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+  Committed --> Root: restore the subject, focus its window'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "commit restores the subject and focuses its window"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-020"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+A fast tap, with Super or Alt released before the mode is up, goes from Pending to Committed at once (DEC-061).'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-06/EX-2"]
+how = "a fast tap commits one step; each command declares *reach-keymap* as entered-keymap"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-021"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+- **Pure, in `src/model`:** the reach pool, the step from an origin, the pending step value, and the unsuppressed forest the preview is evaluated from.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-5", "PHASE-02/EX-1", "PHASE-02/EX-3", "PHASE-03/EX-1", "PHASE-05/EX-1"]
+how = "focus-stop, step-towards, subject-window, reach-pool, reach-step, unsuppressing and pending-step are pure model code"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-022"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+- **Thin, in `src/wm`:** the seat's gesture slot, commit and discard, the departure rules, and the plan inputs.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-04/EX-4", "PHASE-05/EX-2", "PHASE-05/EX-5"]
+how = "plan-inputs, seat slot, commit and departure readers live in src/wm"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-023"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+- **Commands, in `src/commands`:** `reach-left`, `reach-right`, `reach-up` and `reach-down`, the `*reach-keymap*`, and the shipped binding.'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
+how = "reach (side), the four side commands, *reach-keymap* and the root binding"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-024"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+Out of scope: grouping (`group-*`) with the new stops, moving in layer order or among siblings over minimised windows (IMP-166 keeps both), pointer interaction (a press on a bar already restores), and glyphs for minimised state (IMP-118).'''
+satisfied_by = []
+how = ""
+needs = []
+verdict = "deferred"
+note = "Out-of-scope statement; no criterion claims it. Check by diff at audit (no group-*, layer-order or glyph change). Not a phase obligation."
+
+[[commitment]]
+id = "C-025"
+kind = "explicit"
+source = { section = "sec-2", heading = "Stops" }
+quote = '''
+(defstruct (focus-stop (:constructor focus-stop (subject window rect &optional strip)))
+  subject   ; the window or container the stop stands for (DEC-364)
+  window    ; the window choosing the stop focuses
+  rect      ; where the stop is, in the plan's screen coordinates
+  strip)    ; the container whose shared tab bar the stop is a tab of, else NIL (DEC-391)'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "focus-stop has subject, window, rect and strip with the stated constructor"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-026"
+kind = "explicit"
+source = { section = "sec-2", heading = "Stops" }
+quote = '''
+A window's stop has the window as its subject. A strip's stop has its container as its subject, and its window is `bar-destination`'s.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "plan-neighbour's pool builds window stops and strip stops as stated"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-027"
+kind = "explicit"
+source = { section = "sec-2", heading = "Stops" }
+quote = '''
+`plan-neighbour` returns the chosen stop's window, and its subject when that is a container, as the `folded` value it returns today. `folded-answer` goes.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "plan-neighbour returns the stop's window and its container subject as folded; folded-answer removed"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-028"
+kind = "implicit"
+source = { section = "sec-2", heading = "Stops" }
+quote = '''
+Super+arrow's behaviour and tests do not change.'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-02/EX-7"]
+how = "plan-neighbour tests pass with no edit"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-029"
+kind = "explicit"
+source = { section = "sec-2", heading = "The reach pool" }
+quote = '''
+(defun reach-pool (plan owned history) ...)  ; => list of FOCUS-STOP, plan order'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "reach-pool (plan owned history) answers stops in plan order"
+needs = ["C-025", "C-047", "C-044"]
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-030"
+kind = "explicit"
+source = { section = "sec-2", heading = "The reach pool" }
+quote = '''
+`owned` is the list of windows the cell owns, the suppressed ones included (`owned-windows`). `history` is the seat's stored history in that cell (`seat-owned-history`, read without the preview, section 3).'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-03/EX-4"]
+how = "pool keeps stops whose window OWNED holds (owned includes suppressed); history is seat-owned-history over the stored history"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-031"
+kind = "explicit"
+source = { section = "sec-2", heading = "The reach pool" }
+quote = '''
+| a window the picture shows, through its placement or its own bar, a minimised window's bar included | the window | its item frame (`plan-item-frames`) | DEC-027, DEC-359 |'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "each window's item frame, minimised bar included"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-032"
+kind = "explicit"
+source = { section = "sec-2", heading = "The reach pool" }
+quote = '''
+| a container's strip, folded or minimised | the container | the strip's box | DEC-250, DEC-359 |'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "each folded or minimised container's strip, subject the container"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-033"
+kind = "explicit"
+source = { section = "sec-2", heading = "The reach pool" }
+quote = '''
+| each child of a shown tab bar, the active one included | the child, a window or a container | its tab's box | DEC-359, DEC-367 |'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "each child of a shown tab bar by its tab's box, active included"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-034"
+kind = "explicit"
+source = { section = "sec-2", heading = "The reach pool" }
+quote = '''
+One kind of frame is dropped: a frame whose bar is a shared tab bar (`shared-title-bar`). That frame is the active tab's whole pane, and the active tab's own tab stands for it instead (DEC-367).'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "frames whose bar is a shared tab bar are left out"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-035"
+kind = "explicit"
+source = { section = "sec-2", heading = "The reach pool" }
+quote = '''
+A window inside a minimised container has no bar of its own and no visible placement, so it never has a frame. It is reached through its container's strip.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "a window inside a minimised container has no frame; reached only through its strip"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-036"
+kind = "explicit"
+source = { section = "sec-2", heading = "The reach pool" }
+quote = '''
+A minimised window inside an inactive tab is reached through that tab, as one stop (DEC-359).'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "a minimised window in an inactive tab is one stop, its tab"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-037"
+kind = "explicit"
+source = { section = "sec-2", heading = "The reach pool" }
+quote = '''
+When a tab bar's active child is a container, the windows it shows keep their own frames. Its tab is one more stop, for the container, beside them'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "a container as the active tab is one stop beside the windows' frames"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-038"
+kind = "explicit"
+source = { section = "sec-2", heading = "A stop's window" }
+quote = '''
+- a window subject is its own window;'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "subject-window returns a window subject itself"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-039"
+kind = "explicit"
+source = { section = "sec-2", heading = "A stop's window" }
+quote = '''
+- a container subject's window is the one of its open windows that the cell owns and the seat used last, else the first of them in tree order;'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "most recent owned open window in history first, else tree order"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-040"
+kind = "explicit"
+source = { section = "sec-2", heading = "A stop's window" }
+quote = '''
+- a container with no such window is no stop.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-2"]
+how = "subject-window is NIL, and a stop with no window is not in the pool"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-041"
+kind = "explicit"
+source = { section = "sec-2", heading = "A stop's window" }
+quote = '''
+The pool keeps a stop only when its window is one the cell owns (`owned`).'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "a window OWNED does not hold is not in the pool"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-042"
+kind = "implicit"
+source = { section = "sec-2", heading = "A stop's window" }
+quote = '''
+A press keeps `bar-focus`'s answer as today; only the pool filters.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "bar-focus calls subject-window and a press focuses the same window as before"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-043"
+kind = "explicit"
+source = { section = "sec-2", heading = "A stop's window" }
+quote = '''
+Its body moves into a pure function, and `bar-focus` calls it:'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "subject-window is pure; bar-focus calls it"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-044"
+kind = "explicit"
+source = { section = "sec-2", heading = "A stop's window" }
+quote = '''
+(defun subject-window (subject owned history)
+  "SUBJECT itself when it is a window; else the first of SUBJECT's OPEN-WINDOWS
+that OWNED holds, most recent in HISTORY first; NIL when there is none."
+  (if (container-p subject)
+      (first (recent-first (owned-only (open-windows subject) owned) history))
+      subject))'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "subject-window (subject owned history) as stated"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-045"
+kind = "explicit"
+source = { section = "sec-2", heading = "A stop's window" }
+quote = '''
+A container whose windows are all minimised in their own right has no window, and so no stop.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-2"]
+how = "NIL for all-minimised; such a container is no stop"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-046"
+kind = "implicit"
+source = { section = "sec-2", heading = "A stop's window" }
+quote = '''
+Reach follows the press. This slice leaves Super+arrow as it is, and ISS-055 records the mismatch.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "bar-focus and Super+arrow stay as they were; reach filters in the pool only"
+needs = []
+verdict = "weak"
+note = "ISS-055's mismatch is recorded outside the plan; no EX cites it."
+
+[[commitment]]
+id = "C-047"
+kind = "explicit"
+source = { section = "sec-2", heading = "A tab's box" }
+quote = '''
+(defun bar-item-rects (placed)
+  "(item . rect) for each item of PLACED, a placed bar, that holds a column: a
+title or strip's subject over the whole bar, a tab bar's children over their
+tabs (TAB-SPANS). Screen coordinates."'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "bar-item-rects (placed) as stated"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-048"
+kind = "explicit"
+source = { section = "sec-2", heading = "A tab's box" }
+quote = '''
+`bar-press-regions` subtracts the bar's origin to get the local boxes its press regions are built from, and keeps the items whose caption names a window, as it does today.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "bar-press-regions builds local boxes from it, keeping caption-window items"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-049"
+kind = "explicit"
+source = { section = "sec-2", heading = "A tab's box" }
+quote = '''
+The pool uses the rects as they are, and keeps the items with a stop window (`subject-window`).'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
+how = "tab boxes via bar-item-rects; stops kept by subject-window"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-050"
+kind = "explicit"
+source = { section = "sec-2", heading = "Layer" }
+quote = '''
+A step offers only stops whose window is in the layer of the origin's window (`plan-layer`, DEC-188). A tile does not reach a minimised float's strip. The switcher reaches it (section 6).'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-6"]
+how = "reach-step leaves out stops outside WINDOW's layer; a tile does not reach a minimised float's strip"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-051"
+kind = "explicit"
+source = { section = "sec-3", heading = "One step, over any pool" }
+quote = '''
+The choosing moves into a function of its own, over stops (section 2). `plan-neighbour` keeps building its pool and origin and calls it, so Super+arrow's behaviour and tests stay as they are.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-3"]
+how = "step-towards holds the choosing; plan-neighbour keeps its pool and origin and calls it"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-052"
+kind = "explicit"
+source = { section = "sec-3", heading = "One step, over any pool" }
+quote = '''
+(defun step-towards (stops origin side style)
+  "The first of STOPS nearest ORIGIN, a rect, towards SIDE, by the strict then
+the beyond rule (DEC-018); NIL when none is past ORIGIN."'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "step-towards (stops origin side style) as stated"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-053"
+kind = "explicit"
+source = { section = "sec-3", heading = "One step, over any pool" }
+quote = '''
+(defun reach-step (plan pool subject window side)
+  "The stop of POOL, built from PLAN, reached from SUBJECT towards SIDE; NIL when
+none is. The origin is SUBJECT's stop in POOL, else WINDOW's own placement in
+PLAN (WINDOW-ITEM-RECT). Stops standing for SUBJECT or for WINDOW are not
+offered, nor are stops outside WINDOW's layer. From a stop with a strip, towards
+a side along its bar's axis, the stops of that strip are chosen from first
+(DEC-391)."'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "reach-step (plan pool subject window side) with the origin and exclusions stated"
+needs = ["C-052", "C-029"]
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-054"
+kind = "explicit"
+source = { section = "sec-3", heading = "One step, over any pool" }
+quote = '''
+Each caller removes its own origin before choosing, by one rule: a step never offers a stop that would commit to the window it starts from. `plan-neighbour` leaves out the stops of the run's windows, as it does today. `reach-step` leaves out the stops whose subject is its subject or whose window is its window.'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-02/EX-3"]
+how = "plan-neighbour leaves out its run's stops; reach-step leaves out subject's and window's stops"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-055"
+kind = "explicit"
+source = { section = "sec-3", heading = "Where a step measures from" }
+quote = '''
+- With nothing pending, the subject is the focused window. A focused active tab measures from its tab. Any other window measures from its item frame, as Super+arrow does.'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-5", "PHASE-06/EX-1"]
+how = "origin is the subject's stop, tab for a focused tab; otherwise item frame; subject is the focused window with nothing pending"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-056"
+kind = "explicit"
+source = { section = "sec-3", heading = "Where a step measures from" }
+quote = '''
+- With a step pending, the subject is the pending step's subject (section 4). When that subject no longer resolves, the subject is the focused window, as with nothing pending.'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-05/EX-3"]
+how = "reach steps from the pending step's subject when it resolves, else the focused window"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-057"
+kind = "explicit"
+source = { section = "sec-3", heading = "Where a step measures from" }
+quote = '''
+- A subject with no stop, such as a focused window covered by a zoom, measures from its window's placement, as `plan-neighbour` does today. With no placement there is no step.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "WINDOW's placement when the subject has no stop; NIL with neither"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-058"
+kind = "explicit"
+source = { section = "sec-3", heading = "Where a step measures from" }
+quote = '''
+Every step reads its pool from the cell's plan evaluated without the gesture's preview (DEC-366).'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-06/EX-1"]
+how = "reach evaluates fresh-plan with :preview nil"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-059"
+kind = "explicit"
+source = { section = "sec-3", heading = "Where a step measures from" }
+quote = '''
+It is then filtered to the windows the cell owns, the suppressed ones included (`owned-plan`, `owned-windows`).'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "owned-plan over the cell's owned windows"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-060"
+kind = "explicit"
+source = { section = "sec-3", heading = "Where a step measures from" }
+quote = '''
+A real change, such as a window opening, closing or reflowing, is seen at the next step (DEC-363). The preview's own reflow is not. The preview's camera is, because the camera is display state (section 5).'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-03/EX-5", "PHASE-06/EX-5"]
+how = "each reach re-evaluates the live plan; the preview's reflow is not seen; the camera is kept"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-061"
+kind = "explicit"
+source = { section = "sec-3", heading = "Stepping along a strip" }
+quote = '''
+A step from a tab, towards a side along its bar's axis, chooses among the same bar's tabs first (DEC-391). It calls `step-towards` over the stops whose strip is the origin's, and over the whole pool only when that finds none.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "strip-first step-towards, whole pool only when none found"
+needs = ["C-052"]
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-062"
+kind = "explicit"
+source = { section = "sec-3", heading = "Stepping along a strip" }
+quote = '''
+Across the bar's axis, and from a stop with no strip, it uses the whole pool.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "whole pool across the axis or with no strip"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-063"
+kind = "explicit"
+source = { section = "sec-3", heading = "Stepping along a strip" }
+quote = '''
+Adjacent minimised bars share an edge and are not tabs, so they keep the geometric rule: along their container's axis the next bar is strictly past the origin and nearer than anything beyond the container (DEC-360).'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-3"]
+how = "folded or minimised strip stops carry no strip; adjacent minimised bars keep the geometric rule (DEC-360)"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-064"
+kind = "explicit"
+source = { section = "sec-3", heading = "Stepping along a strip" }
+quote = '''
+| `a1`, focused (tab `0..200`) | right | `a2`, `a3`, `B` | `a2` |'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "the stepping table row (right from a1) holds"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-065"
+kind = "explicit"
+source = { section = "sec-3", heading = "Stepping along a strip" }
+quote = '''
+| `a2` (`200..400`) | right | `a3`, `B` | `a3` |'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "the stepping table row (right from a2) holds"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-066"
+kind = "explicit"
+source = { section = "sec-3", heading = "Stepping along a strip" }
+quote = '''
+| `a3` (`400..600`) | right | `B` | `B` |'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "the stepping table row (right from a3) holds"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-067"
+kind = "explicit"
+source = { section = "sec-3", heading = "Stepping along a strip" }
+quote = '''
+| `a2` | left | `a1` | `a1` |'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "the stepping table row (left from a2) holds"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-068"
+kind = "explicit"
+source = { section = "sec-3", heading = "Stepping along a strip" }
+quote = '''
+At the strip's end, the step leaves to the nearest stop beyond. Leaving a focused tab sideways or upwards is measured from its tab, not its pane, so the nearest-centre choice favours neighbours near the container's top (DEC-370).'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5"]
+how = "strip end leaves to the nearest stop beyond; first step from a focused tab walks its strip"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-069"
+kind = "explicit"
+source = { section = "sec-3", heading = "Stepping along a strip" }
+quote = '''
+**Fallback held, not built (DEC-370).** If leaving a tab that way proves odd in use, the origin of a tab stop becomes its tab along the strip's axis and its pane across it.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "the DEC-370 fallback origin is not built; VH-1 judges it in use"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-070"
+kind = "explicit"
+source = { section = "sec-3", heading = "A container as the active tab" }
+quote = '''
+- Sideways, the step stays among `K`'s windows when there are any on that side, as Super+arrow does.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "sideways from a window inside an active-tab container stays among its windows"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-071"
+kind = "explicit"
+source = { section = "sec-3", heading = "A container as the active tab" }
+quote = '''
+- Upwards from a window at the top of `K`, `K`'s tab is not offered: it stands for `k1`. The step lands on the outer tab whose centre is nearest `k1`'s, and sideways steps walk the strip from there. This tab may not be the one beside `K`'s, the nearest-centre trade-off DEC-370 accepts.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "up from a container tab's window lands on the nearest outer tab, never its own container's tab"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-072"
+kind = "explicit"
+source = { section = "sec-3", heading = "A container as the active tab" }
+quote = '''
+- From a sibling tab, `K`'s tab is a stop like any other. Its commit focuses `k1`.'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-05/EX-4"]
+how = "a container tab is a stop like any other; its commit focuses its window"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-073"
+kind = "explicit"
+source = { section = "sec-3", heading = "A container as the active tab" }
+quote = '''
+- From `K`'s tab, `k1`'s frame is not offered, since `K`'s tab already stands for `k1`.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "from that container's tab its window's frame is not offered"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-074"
+kind = "explicit"
+source = { section = "sec-3", heading = "The first step and a fast tap" }
+quote = '''
+`reach-<side>` with nothing pending steps from the focused window.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "reach steps from the focused window with nothing pending"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-075"
+kind = "explicit"
+source = { section = "sec-3", heading = "The first step and a fast tap" }
+quote = '''
+When it finds a stop, it starts the gesture there and enters `*reach-keymap*`. When it finds none, nothing happens: no gesture and no mode.'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-4"]
+how = "with a stop starts the gesture and enters the keymap; with none nothing happens"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-076"
+kind = "explicit"
+source = { section = "sec-3", heading = "The first step and a fast tap" }
+quote = '''
+So a quick Super+Alt+arrow focuses the stop next to the focus, and restores it if it was minimised. This needs no code of its own: commit (section 4) handles a gesture of one step the same way as a longer one.'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-06/EX-6"]
+how = "a fast tap commits one step through the shared commit"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-077"
+kind = "explicit"
+source = { section = "sec-4", heading = "Two gestures, one slot" }
+quote = '''
+(defstruct (pending-step (:constructor pending-step (subject cell)))
+  subject   ; a window, or the id of a container (DEC-364)
+  cell)     ; the cell the step was taken in'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "pending-step (subject cell) as stated"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-078"
+kind = "explicit"
+source = { section = "sec-4", heading = "Two gestures, one slot" }
+quote = '''
+The step holds only what cannot be derived again (DEC-364). A window is held as itself. A container is held by its id, which survives the rebuilds a tree edit makes (`find-container`, `rebuild-container`).'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "a window as itself, a container by its id"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-079"
+kind = "explicit"
+source = { section = "sec-4", heading = "Two gestures, one slot" }
+quote = '''
+**Assumption, checked in the first phase:** the containers inside floats carry ids too. If they do not, a container in a float is held by its float's window.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "the phase confirms containers in floats carry ids and records it"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-080"
+kind = "explicit"
+source = { section = "sec-4", heading = "Two gestures, one slot" }
+quote = '''
+- **The subject as it stands now:** the window, or `find-container` over the cell's tree and floats.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "subject resolved as the window or find-container over tree and floats"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-081"
+kind = "explicit"
+source = { section = "sec-4", heading = "Two gestures, one slot" }
+quote = '''
+- **The stop's window:** `subject-window`, section 2.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "the stop's window is subject-window"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-082"
+kind = "explicit"
+source = { section = "sec-4", heading = "Two gestures, one slot" }
+quote = '''
+- **The next step's origin:** the subject's stop in the current pool, section 3.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "reach-step measures from the step's subject"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-083"
+kind = "explicit"
+source = { section = "sec-4", heading = "Two gestures, one slot" }
+quote = '''
+A subject resolves only while the step's cell owns its window (`owned-windows`), checked at every read.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-7"]
+how = "resolves only while the cell owns the stop's window, at every read"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-084"
+kind = "explicit"
+source = { section = "sec-4", heading = "Two gestures, one slot" }
+quote = '''
+Commit reads the same resolution, so it never restores or focuses a covered occurrence.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "commit-pending reads the same resolution; unresolved commits nothing"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-085"
+kind = "explicit"
+source = { section = "sec-4", heading = "Two gestures, one slot" }
+quote = '''
+A subject that no longer resolves gives no candidate.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "an unresolved subject gives no candidate"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-086"
+kind = "explicit"
+source = { section = "sec-4", heading = "Reading the candidate" }
+quote = '''
+(defun pending-candidate (seat &optional (wm *wm*))
+  "The occurrence SEAT's pending gesture previews, resolved at every read, or NIL:
+a switch's candidate window in the cell that shows it (SHOWING-CELL); a step's
+subject resolved in its cell, and that subject's window (SUBJECT-WINDOW), chosen
+by the seat's stored history."'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-05/EX-3"]
+how = "switch half resolves via showing-cell (PHASE-04), step half and stored-history window via PHASE-05"
+needs = ["C-077", "C-044"]
+gated_by = ["PHASE-05/EN-2", "PHASE-05/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-087"
+kind = "explicit"
+source = { section = "sec-4", heading = "Reading the candidate" }
+quote = '''
+A container subject's window is chosen by the seat's stored history in the step's cell: `seat-owned-history` over `seat-stored-history`, through the history argument section 5 gives it. It cannot read `seat-history`, which reads `pending-candidate` and would recurse.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "seat-owned-history over seat-stored-history, never seat-history"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-088"
+kind = "explicit"
+source = { section = "sec-4", heading = "Reading the candidate" }
+quote = '''
+The window is not cached. DEC-364 derives it on every read.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "nothing is cached"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-089"
+kind = "explicit"
+source = { section = "sec-4", heading = "Reading the candidate" }
+quote = '''
+- It reads a step as well as a switch.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "pending-candidate reads a step"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-090"
+kind = "explicit"
+source = { section = "sec-4", heading = "Reading the candidate" }
+quote = '''
+It resolves the switch's window through `showing-cell`, not `focusable-cell`.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "pending-candidate resolves a switch through showing-cell"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-091"
+kind = "implicit"
+source = { section = "sec-4", heading = "Reading the candidate" }
+quote = '''
+`take-focus` still refuses a suppressed window (DEC-328).'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "take-focus still refuses a suppressed window"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-092"
+kind = "explicit"
+source = { section = "sec-4", heading = "Reading the candidate" }
+quote = '''
+`seat-history`, `keyboard-focus` and the departure rules read `pending-candidate`, so they serve both gestures with no change of their own.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "the departure rules read seat-pending and pending-candidate (VA-1: no reader reaches seat-history)"
+needs = ["C-086"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-093"
+kind = "explicit"
+source = { section = "sec-4", heading = "Reading the candidate" }
+quote = '''
+It now does so only when the candidate is not suppressed there, and otherwise keeps the seat's stored cell.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "active-cell follows the candidate's cell only when it is not suppressed there"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-094"
+kind = "explicit"
+source = { section = "sec-4", heading = "Reading the candidate" }
+quote = '''
+The preview, the departures and commit still read the full candidate.'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-05/EX-5"]
+how = "commit and departures read the full candidate"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-095"
+kind = "explicit"
+source = { section = "sec-4", heading = "The sites that change" }
+quote = '''
+| `active-cell` | follows the candidate's cell | follows it only when the candidate is not suppressed there |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "active-cell row"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-096"
+kind = "explicit"
+source = { section = "sec-4", heading = "The sites that change" }
+quote = '''
+| `shown-focus` (new) | — | the pending candidate when it resolves, else `keyboard-focus`; read by the chrome and the raises (section 5) |'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "shown-focus (seat &optional wm) as stated"
+needs = ["C-086"]
+verdict = "proportionate"
+note = "C-086 'needs' is met by its PHASE-04 half (EX-1); the step half lands in PHASE-05."
+
+[[commitment]]
+id = "C-097"
+kind = "explicit"
+source = { section = "sec-4", heading = "The sites that change" }
+quote = '''
+| `seat-pending` (new) | — | the seat's pending switch or step, or NIL |'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "seat-pending answers the seat's pending switch or step, or NIL"
+needs = ["C-077"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-098"
+kind = "explicit"
+source = { section = "sec-4", heading = "The sites that change" }
+quote = '''
+| `pending-subject` (new) | — | what commit restores: the step's subject resolved in its cell, or the switch's candidate window |'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "pending-subject answers what commit restores"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-099"
+kind = "implicit"
+source = { section = "sec-4", heading = "The sites that change" }
+quote = '''
+| `seat-switch` | the pending switch | unchanged: the switch-only reader, for `step-switch`, the switcher's commands and its tests |'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "seat-switch stays switch-only, unrenamed"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-4", heading = "The sites that change" }
+quote = '''
+| `commit-switch` → `commit-pending` | stores the raised history and the active cell | first restores the candidate's subject when it is suppressed, then stores the raised history and the active cell as before |'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "commit-pending restores before raising and storing"
+needs = ["C-086"]
+verdict = "proportionate"
+note = "C-086 'needs' is met by its PHASE-04 half (EX-1)."
+
+[[commitment]]
+id = "C-101"
+kind = "implicit"
+source = { section = "sec-4", heading = "The sites that change" }
+quote = '''
+| `drop-from-switch` | drops matching entries from a switch | unchanged: a step needs no drop (below) |'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "drop-from-switch stays switch-only"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-102"
+kind = "explicit"
+source = { section = "sec-4", heading = "The sites that change" }
+quote = '''
+| `leave-mode` | calls `commit-switch` | calls `commit-pending` |'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "leave-mode calls commit-pending"
+needs = ["C-100"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-103"
+kind = "explicit"
+source = { section = "sec-4", heading = "The sites that change" }
+quote = '''
+| `capture-departures`, `settle-departures` | read `seat-switch` | read `seat-pending` and `pending-candidate`; a step whose window changes across a write ends, as a switch does |'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "capture-departures and settle-departures read seat-pending and pending-candidate"
+needs = ["C-086"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-4", heading = "The sites that change" }
+quote = '''
+| `minimise-item` | drops windows it suppresses from a pending switch | drops nothing (DEC-363) |'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "minimise-item drops nothing from a pending switch"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-105"
+kind = "explicit"
+source = { section = "sec-4", heading = "The sites that change" }
+quote = '''
+| `end-gesture`, `enter-mode`, the gesture slot | docstrings name a switch | name any pending gesture |'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "docstrings name any pending gesture"
+needs = []
+verdict = "weak"
+note = "EX-8's docstring half has no VT or VA beyond the gate; PHASE-05 VA-1 reads the diff for reader/commit unity only."
+
+[[commitment]]
+id = "C-106"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commit" }
+quote = '''
+(defun commit-pending (seat &optional (wm *wm*))
+  (let ((candidate (pending-candidate seat wm)))
+    (when candidate
+      (let ((cell (occurrence-cell candidate))
+            (window (occurrence-window candidate))
+            (subject (pending-subject seat wm)))  ; the step's subject, or the switch's window
+        (when (member window (cell-suppressed-windows cell) :test #'eq)
+          (restore-item cell subject wm)
+          (reveal-float window))
+        ;; as COMMIT-SWITCH today
+        (setf (seat-%focus-history seat)
+              (effective-history (seat-%focus-history seat) candidate)
+              (seat-%active-cell seat) cell)))))'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-05/EX-4"]
+how = "commit-pending restores the subject and reveal-float first, then stores history and cell"
+needs = ["C-086"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-107"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commit" }
+quote = '''
+- **A container stop** restores the container and the containers above it. The marks of windows minimised inside it are kept (`restore-item`, DEC-331), as a press on its bar does.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "a container subject restored with its ancestors, inner marks kept"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-108"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commit" }
+quote = '''
+- **A window**, from a step or the switcher, restores the window and the containers above it, as `focus-window` and `restore-last` do (DEC-328, DEC-345).'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-04/EX-4"]
+how = "a window subject restored with its containers"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-109"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commit" }
+quote = '''
+- **A candidate that does not resolve** is committed as nothing. The gesture ends, and the focus is as it was before it (DEC-364).'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-05/EX-4"]
+how = "an unresolved candidate commits nothing"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-110"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commit" }
+quote = '''
+`commit-pending` does not call `user-focus`.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "commit-pending does not call user-focus"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-111"
+kind = "explicit"
+source = { section = "sec-4", heading = "Commit" }
+quote = '''
+The history raise is the focus write, as the switcher's commit is today (DEC-104, RV-133). `leave-mode` then forgets the sent focus, so the keyboard follows (DEC-129).'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "stores the raised history and active cell as the focus write"
+needs = []
+verdict = "proportionate"
+note = "leave-mode's forget-sent-focus is existing behaviour, unchanged."
+
+[[commitment]]
+id = "C-112"
+kind = "explicit"
+source = { section = "sec-4", heading = "Discard and mid-gesture changes" }
+quote = '''
+Every exit except release discards: Escape (Super+Alt+Escape, DEC-054), a click (DEC-132), a context switch, a display change. Nothing was stored, so nothing is undone.'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-05/EX-6"]
+how = "Escape, a click, a context switch and a display change commit nothing"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-113"
+kind = "explicit"
+source = { section = "sec-4", heading = "Discard and mid-gesture changes" }
+quote = '''
+| the candidate closes, or no shown cell holds it | drops it and goes on | a window subject no longer resolves: unresolved (below) | REQ-067, DEC-363 |'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "the mid-gesture table row holds for a step"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-114"
+kind = "explicit"
+source = { section = "sec-4", heading = "Discard and mid-gesture changes" }
+quote = '''
+| a container stop's current window closes | — | the container's next open window becomes the candidate | DEC-364 |'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "the mid-gesture table row holds for a step"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-115"
+kind = "explicit"
+source = { section = "sec-4", heading = "Discard and mid-gesture changes" }
+quote = '''
+| the candidate moves to another cell, or the display changes | ends uncommitted | ends uncommitted | DEC-284 |'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "the mid-gesture table row holds for a step"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-116"
+kind = "explicit"
+source = { section = "sec-4", heading = "Discard and mid-gesture changes" }
+quote = '''
+| the candidate is minimised (control socket, client) | stays the candidate, previewed restored | stays the candidate, previewed restored | DEC-357, DEC-358, DEC-363 |'''
+satisfied_by = ["PHASE-05/EX-6", "PHASE-04/EX-5"]
+how = "a minimised candidate stays, previewed restored (switch: minimise-item drops nothing)"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-117"
+kind = "explicit"
+source = { section = "sec-4", heading = "Discard and mid-gesture changes" }
+quote = '''
+| the step's container dissolves | — | unresolved (below) | DEC-364 |'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "the mid-gesture table row holds for a step"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-118"
+kind = "explicit"
+source = { section = "sec-4", heading = "Discard and mid-gesture changes" }
+quote = '''
+| a container stop's window changes across a display write, such as a pad shown | — | ends uncommitted, by the preview rule | DEC-284 |'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "the mid-gesture table row holds for a step"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-119"
+kind = "explicit"
+source = { section = "sec-4", heading = "Discard and mid-gesture changes" }
+quote = '''
+| other windows open, close or reflow | the candidate stays | the candidate stays; the next step reads the live pool | DEC-363, DEC-366 |'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "the mid-gesture table row holds for a step"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-120"
+kind = "explicit"
+source = { section = "sec-4", heading = "Discard and mid-gesture changes" }
+quote = '''
+An **unresolved** step stays in the gesture slot with no candidate.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-7"]
+how = "an unresolved step gives no candidate and stays"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-121"
+kind = "explicit"
+source = { section = "sec-4", heading = "Discard and mid-gesture changes" }
+quote = '''
+Unresolved is not latched: the subject is resolved on every read, so a window that its cell owns again, for instance once the pinned cell that covered it is hidden, resolves again, is previewed again, and is committed on release.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "unresolved is not latched; a covered then uncovered subject resolves and commits"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-122"
+kind = "explicit"
+source = { section = "sec-4", heading = "Discard and mid-gesture changes" }
+quote = '''
+A closed window and a dissolved container never resolve again. Nothing is previewed and the mode stays up. Release commits nothing, so the focus is as it was before the gesture (DEC-363).'''
+satisfied_by = ["PHASE-05/EX-7", "PHASE-05/EX-6"]
+how = "release commits nothing in an unresolved step"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-123"
+kind = "explicit"
+source = { section = "sec-4", heading = "Discard and mid-gesture changes" }
+quote = '''
+Escape and a click end it as they end any gesture: `end-gesture` sees a gesture in the slot.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "Escape and a click end an unresolved gesture"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-124"
+kind = "explicit"
+source = { section = "sec-4", heading = "Discard and mid-gesture changes" }
+quote = '''
+A reach key starts afresh, as with nothing pending: it steps from the focused window in the current cell (section 3) and stores the new step in the slot, without entering the mode again.'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-4"]
+how = "a reach key in an unresolved step steps from the focused window without re-entering the mode"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-125"
+kind = "explicit"
+source = { section = "sec-4", heading = "Discard and mid-gesture changes" }
+quote = '''
+An unresolved step previews nothing, so the departure rules capture nothing for it, and a display change leaves it in place.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "an unresolved step captures nothing and stays across a display change"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-126"
+kind = "implicit"
+source = { section = "sec-4", heading = "Discard and mid-gesture changes" }
+quote = '''
+A switch whose last entry goes still empties the slot, as today.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "unchanged behaviour: every other switcher test passes"
+needs = []
+verdict = "weak"
+note = "No EX states it; relies on the unchanged switcher tests."
+
+[[commitment]]
+id = "C-127"
+kind = "explicit"
+source = { section = "sec-5", heading = "What the plan reads" }
+quote = '''
+A pending step is previewed the same way, through the same readers (section 4). For an inactive tab, that is all (DEC-356).'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "pending on an inactive tab the plan shows it active"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-128"
+kind = "explicit"
+source = { section = "sec-5", heading = "What the plan reads" }
+quote = '''
+So while the candidate is suppressed, the plan is evaluated from a forest with the candidate's subject unsuppressed (DEC-357, DEC-361).'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "the forest is unsuppressing of the cell's forest when the candidate is suppressed"
+needs = []
+verdict = "deferred"
+note = "The with-preview half of PHASE-03/EX-2 is proved by PHASE-04/VT-1 once a suppressed candidate can exist."
+
+[[commitment]]
+id = "C-129"
+kind = "explicit"
+source = { section = "sec-5", heading = "What the plan reads" }
+quote = '''
+(defun unsuppressing (tree floating subject)
+  "(values tree floating) with the minimised mark of SUBJECT's occurrence and of
+each container above it cleared: the set RESTORE-ITEM clears. TREE and FLOATING
+themselves when none is set."'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "unsuppressing (tree floating subject) as stated"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-130"
+kind = "explicit"
+source = { section = "sec-5", heading = "What the plan reads" }
+quote = '''
+The lineage walk is shared, so the two cannot drift apart: `restore-item` clears each item `unsuppressing` would.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "restore-item walks the same lineage through one shared function"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-131"
+kind = "explicit"
+source = { section = "sec-5", heading = "`plan-inputs` carries the forest" }
+quote = '''
+(defun plan-inputs (wm &optional (cell (presented-cell wm)) &key (preview t))
+  "(values area focus-history style camera stacking forest) ..."'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "plan-inputs (wm &optional cell &key (preview t)) answers six values"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-132"
+kind = "explicit"
+source = { section = "sec-5", heading = "`plan-inputs` carries the forest" }
+quote = '''
+- The forest is `unsuppressing` of the cell's forest when the primary seat's candidate is suppressed in this cell. Otherwise it is the cell's own forest.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "forest is unsuppressing of the cell's forest, else its own"
+needs = ["C-129"]
+verdict = "deferred"
+note = "The with-preview half of PHASE-03/EX-2 is proved by PHASE-04/VT-1 once a suppressed candidate can exist."
+
+[[commitment]]
+id = "C-133"
+kind = "explicit"
+source = { section = "sec-5", heading = "`plan-inputs` carries the forest" }
+quote = '''
+- The focus history is the primary seat's history, less the windows suppressed in that forest, so the previewed candidate stays in it.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "history less the windows suppressed in that forest"
+needs = []
+verdict = "deferred"
+note = "The with-preview half of PHASE-03/EX-2 is proved by PHASE-04/VT-1 once a suppressed candidate can exist."
+
+[[commitment]]
+id = "C-134"
+kind = "explicit"
+source = { section = "sec-5", heading = "`plan-inputs` carries the forest" }
+quote = '''
+- The forest is the cell's own.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "with :preview nil the cell's own forest"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-135"
+kind = "explicit"
+source = { section = "sec-5", heading = "`plan-inputs` carries the forest" }
+quote = '''
+- The histories are read from the seat's stored history, with no candidate raised.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "histories from seat-stored-history with no candidate raised"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-136"
+kind = "explicit"
+source = { section = "sec-5", heading = "`plan-inputs` carries the forest" }
+quote = '''
+`evaluate-cell` and `replan` (`src/wm/cell.lisp`) take the forest as a positional argument after `stacking`, and stop reading `cell-%tree` and `cell-%floating` themselves.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "evaluate-cell and replan take the forest after stacking and stop reading the cell's tree"
+needs = ["C-131"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-137"
+kind = "implicit"
+source = { section = "sec-5", heading = "`plan-inputs` carries the forest" }
+quote = '''
+The callers that bind only the first values (`src/wm/drag.lisp`, `write-float-box`, `front-float`) do not change.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "callers binding only the first values are unchanged"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-138"
+kind = "explicit"
+source = { section = "sec-5", heading = "`plan-inputs` carries the forest" }
+quote = '''
+`fresh-plan` passes `:preview` through.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "fresh-plan passes :preview through"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-139"
+kind = "explicit"
+source = { section = "sec-5", heading = "`plan-inputs` carries the forest" }
+quote = '''
+`seat-owned-history` takes the history it filters as an optional argument, defaulting to `seat-history`. `plan-inputs` passes `seat-stored-history` when `:preview` is nil.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "seat-owned-history takes an optional history; plan-inputs passes seat-stored-history"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-140"
+kind = "explicit"
+source = { section = "sec-5", heading = "The camera" }
+quote = '''
+- A step's preview-free plan (section 3) starts from it, so each step measures in the view the user is looking at. That evaluation then follows the stored focus and clamps, as every plan does (`show-camera`), so the view it measures in can differ from the one it started from. A scroll moves every rect alike, so the stepping order barely changes.'''
+satisfied_by = ["PHASE-06/EX-5", "PHASE-03/EX-2"]
+how = "the preview-free plan starts from the cell's stored camera; cancel keeps the preview camera"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-141"
+kind = "explicit"
+source = { section = "sec-5", heading = "The camera" }
+quote = '''
+- On cancel the view stays where the preview left it, as the switcher's does. The camera moves again only when the focused window is out of view, which brings that window back into view.'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "cancel keeps the preview's camera and restores the focus into view"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-142"
+kind = "explicit"
+source = { section = "sec-5", heading = "The primary seat only" }
+quote = '''
+A second seat's step and switch still resolve, step and commit correctly, and only the preview is missing.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "a second seat's step commits correctly and leaves the primary seat's plan as it was"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-143"
+kind = "explicit"
+source = { section = "sec-5", heading = "The keyboard while pending" }
+quote = '''
+So while a minimised window is previewed, the keyboard stays on the window that had it, in that window's cell. The keyboard moves to the candidate only at commit, once the window is restored.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "while a suppressed candidate is pending the keyboard stays on the committed focus"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-144"
+kind = "implicit"
+source = { section = "sec-5", heading = "The keyboard while pending" }
+quote = '''
+An inactive tab's window is not suppressed, so it behaves as a switch candidate does today.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "an inactive tab's window behaves as a switch candidate does today (existing tests unchanged)"
+needs = []
+verdict = "weak"
+note = "No EX states it; rests on unchanged tests."
+
+[[commitment]]
+id = "C-145"
+kind = "explicit"
+source = { section = "sec-5", heading = "The keyboard while pending" }
+quote = '''
+The keyboard goes back from B to the committed focus A, and moves to C at release. A preview keeps no keyboard state of its own.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "the keyboard goes A, B, A while pending and C at release"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-146"
+kind = "explicit"
+source = { section = "sec-5", heading = "The focus the display shows" }
+quote = '''
+(defun shown-focus (seat &optional (wm *wm*))
+  "(values window cell): SEAT's pending candidate when it resolves, else its
+KEYBOARD-FOCUS. What the focus colour and the focused raise paint."'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "shown-focus as stated"
+needs = ["C-086"]
+verdict = "proportionate"
+note = "C-086 'needs' is met by its PHASE-04 half (EX-1)."
+
+[[commitment]]
+id = "C-147"
+kind = "explicit"
+source = { section = "sec-5", heading = "The focus the display shows" }
+quote = '''
+`wm-desired-chrome` and `render` read `shown-focus` of the primary seat for the chrome and the raises.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "wm-desired-chrome and render read shown-focus of the primary seat"
+needs = ["C-146"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-148"
+kind = "explicit"
+source = { section = "sec-5", heading = "The focus the display shows" }
+quote = '''
+The chrome takes one focus, so the selection outline, drawn in the tree that holds that focus, follows it too.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "the selection outline follows shown-focus"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-149"
+kind = "implicit"
+source = { section = "sec-5", heading = "The focus the display shows" }
+quote = '''
+Sending the keyboard focus still reads `keyboard-focus`.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "sending the keyboard focus still reads keyboard-focus"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-150"
+kind = "explicit"
+source = { section = "sec-6", heading = "The switcher" }
+quote = '''
+The Super+Tab switcher offers minimised windows too, previewed and committed as a reach step is (DEC-358). Its candidates stay window occurrences.'''
+satisfied_by = ["PHASE-04/EX-5", "PHASE-04/EX-1", "PHASE-04/EX-4"]
+how = "the switcher offers a suppressed window; previewed and committed as a step"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-151"
+kind = "explicit"
+source = { section = "sec-6", heading = "The switcher" }
+quote = '''
+`switch-occurrences` (`src/wm/seat.lisp`) keeps an occurrence whose cell is the one that shows its window (`showing-cell`), suppressed or not.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "switch-occurrences keeps an occurrence whose cell shows its window, suppressed or not"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-152"
+kind = "implicit"
+source = { section = "sec-6", heading = "The switcher" }
+quote = '''
+The fallback for stale windows is unchanged.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "the stale-window fallback is unchanged"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-153"
+kind = "explicit"
+source = { section = "sec-6", heading = "The switcher" }
+quote = '''
+- **Previewed:** a suppressed candidate resolves (section 4) and is shown restored (section 5).'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-3"]
+how = "EX-1: a suppressed candidate resolves and its plan shows it restored and focused; VT-1 proves it"
+needs = ["C-132"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = "Needs edge to C-132 added for the EN-1 gate."
+
+[[commitment]]
+id = "C-154"
+kind = "explicit"
+source = { section = "sec-6", heading = "The switcher" }
+quote = '''
+`commit-pending` restores the window and the containers above it, keeping its siblings' marks (DEC-331), then raises it as the switcher's commit does today.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "commit-pending restores the window and containers above it, then raises"
+needs = ["C-106"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-155"
+kind = "implicit"
+source = { section = "sec-6", heading = "The switcher" }
+quote = '''
+The switcher never commits a container: its candidates are windows (DEC-364).'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "switcher candidates stay window occurrences"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-156"
+kind = "explicit"
+source = { section = "sec-6", heading = "The switcher" }
+quote = '''
+`minimise-item` no longer drops the windows it suppresses from a pending switch, so a candidate minimised mid-switch stays and is shown restored (DEC-363). A window that closes, or that no shown cell holds, is still dropped by `forget-occurrences`.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "minimise-item drops nothing from a pending switch; forget-occurrences still drops closed or unheld windows"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-157"
+kind = "explicit"
+source = { section = "sec-6", heading = "The switcher" }
+quote = '''
+It now takes the second offer that may take the focus in its cell (`focusable-cell`), so it skips a suppressed offer and focuses the next open window, as it does today.'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "focus-last takes the second offer that may take focus in its cell"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-158"
+kind = "implicit"
+source = { section = "sec-6", heading = "The switcher" }
+quote = '''
+and `take-focus` refuses a suppressed window.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "take-focus refuses a suppressed window"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-159"
+kind = "implicit"
+source = { section = "sec-6", heading = "The switcher" }
+quote = '''
+Every existing switcher test keeps its assertions except five, which assert the behaviour DEC-357, DEC-358 and DEC-363 replace.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "five tests rewritten; every other switcher test unchanged"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-160"
+kind = "explicit"
+source = { section = "sec-6", heading = "The switcher" }
+quote = '''
+- `the-switcher-leaves-out-suppressed-windows` (`t/seat.lisp:2571`): the switcher offers the suppressed window.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "EX-7 names the-switcher-leaves-out-suppressed-windows among the five tests"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-161"
+kind = "explicit"
+source = { section = "sec-6", heading = "The switcher" }
+quote = '''
+- `minimising-takes-its-windows-from-a-pending-switch` (`t/context.lisp:3064`): minimising leaves the switch's entries in place.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "EX-7 names minimising-takes-its-windows-from-a-pending-switch among the five tests"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-162"
+kind = "explicit"
+source = { section = "sec-6", heading = "The switcher" }
+quote = '''
+- `minimising-leaves-a-switch-the-window-another-cell-shows-open` (`t/context.lisp:3081`): checked, and kept if it still holds.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "EX-7 names minimising-leaves-a-switch-the-window-another-cell-shows-open among the five tests"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-163"
+kind = "explicit"
+source = { section = "sec-6", heading = "The switcher" }
+quote = '''
+- `a-preview-ends-when-its-window-is-minimised` (`t/seat.lisp:2547`): minimising the candidate keeps it as the candidate. `pending-candidate` still answers it, and `commit-pending`, the one test caller of the renamed `commit-switch`, restores it and raises it. The keyboards follow section 5's rule: they stay off the candidate while it is suppressed.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "EX-7 names a-preview-ends-when-its-window-is-minimised among the five tests"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-164"
+kind = "explicit"
+source = { section = "sec-6", heading = "The switcher" }
+quote = '''
+- `a-window-minimised-where-it-is-shown-is-not-previewed-in-a-cell-it-covers` (`t/seat.lisp:2560`): the candidate, suppressed in the pins cell that shows it, resolves in that cell and is previewed restored there. It does not resolve in the base cell the pins cover.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "EX-7 names a-window-minimised-where-it-is-shown-is-not-previewed-in-a-cell-it-covers among the five tests"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-165"
+kind = "explicit"
+source = { section = "sec-6", heading = "The switcher" }
+quote = '''
+One property test changes its oracle too. `no-suppressed-window-is-ever-chosen` (`t/properties.lisp:4161`) rejects every reader choosing a window suppressed in its cell, by the stored marks. It now holds each reader to its own rule:'''
+satisfied_by = ["PHASE-04/EX-8"]
+how = "EX-8 states the reader-by-reader oracle"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-166"
+kind = "explicit"
+source = { section = "sec-6", heading = "The switcher" }
+quote = '''
+- `:focus`, the keyboard, and every reader that shows no preview keep the stored-marks rule.'''
+satisfied_by = ["PHASE-04/EX-8"]
+how = "EX-8 states the reader-by-reader oracle"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-167"
+kind = "explicit"
+source = { section = "sec-6", heading = "The switcher" }
+quote = '''
+- `:cell-window` keeps the stored-marks rule too: it reads the cells' tiers (`focusable-tiers`) and the history, never a plan.'''
+satisfied_by = ["PHASE-04/EX-8"]
+how = "EX-8 states the reader-by-reader oracle"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-168"
+kind = "explicit"
+source = { section = "sec-6", heading = "The switcher" }
+quote = '''
+- `:switcher` and `:candidate` may choose a suppressed window. Each choice must be in the cell that shows its window (`showing-cell`). The switcher offers every suppressed window there, not only the candidate (DEC-358).'''
+satisfied_by = ["PHASE-04/EX-8"]
+how = "EX-8 states the reader-by-reader oracle"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-169"
+kind = "explicit"
+source = { section = "sec-6", heading = "The switcher" }
+quote = '''
+- `:switcher` alone may also offer a stale window no cell holds, in a shown cell that remembers it, as its fallback does. `:candidate` never answers a stale window: `pending-candidate` resolves only through `showing-cell`.'''
+satisfied_by = ["PHASE-04/EX-8"]
+how = "EX-8 states the reader-by-reader oracle"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-170"
+kind = "explicit"
+source = { section = "sec-6", heading = "The switcher" }
+quote = '''
+- The plan readers (`:active-leaf`, `:active-occurrence`, `:zoom`) are checked against the marks of the forest the plan was evaluated from. For the cell where the primary seat's candidate is suppressed, that is the reference forest `unsuppressing` answers. It clears the candidate's ancestors too, so an open sibling under the same minimised container may become active there.'''
+satisfied_by = ["PHASE-04/EX-8"]
+how = "EX-8 states the reader-by-reader oracle"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-171"
+kind = "explicit"
+source = { section = "sec-6", heading = "The switcher" }
+quote = '''
+Its coverage count of "suppressed candidates" counts trials whose candidate is suppressed in its cell, not trials whose candidate is NIL.'''
+satisfied_by = ["PHASE-04/EX-8"]
+how = "EX-8 states the reader-by-reader oracle"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-172"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands and the binding" }
+quote = '''
+`src/commands/commands.lisp` gains one directional function and its four side commands (DEC-362):'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
+how = "reach and its four side commands in src/commands/commands.lisp"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-173"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands and the binding" }
+quote = '''
+(defun reach (side)
+  "Step the current seat's reach towards SIDE: from the pending step's subject
+when it resolves, else from the focused window. Start a pending step and enter *REACH-KEYMAP*
+when none is pending; else move the pending step. Nothing when no stop lies
+that way."'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "reach as stated"
+needs = ["C-053", "C-077"]
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-174"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands and the binding" }
+quote = '''
+(define-side-commands reach (side)
+                      "Reach the tab, bar or window on the ~A side, restoring on release."
+  (reach side))'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "define-side-commands reach gives the four commands"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-175"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands and the binding" }
+quote = '''
+`reach` is thin. It reads the cell, the owned windows and the stored history. It evaluates `(owned-plan (fresh-plan *wm* cell :preview nil) owned)`, builds `reach-pool`, and asks `reach-step` for the next stop (sections 2 and 3).'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "reach reads cell, owned and stored history; evaluates owned-plan of fresh-plan :preview nil; builds reach-pool; asks reach-step"
+needs = ["C-173", "C-131"]
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-176"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands and the binding" }
+quote = '''
+- With nothing pending, it calls `enter-mode` with `*reach-keymap*` and a new `pending-step`, as `switch-window` enters the switcher.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "with nothing pending enter-mode with *reach-keymap* and a new pending-step"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-177"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands and the binding" }
+quote = '''
+- With a step pending, it stores a new `pending-step` in the gesture slot, without entering the mode again. From a resolved step the cell is the step's own; a step never changes cell. From an unresolved one it is the current cell, as with nothing pending (section 4).'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "with a step pending stores a new step without re-entering the mode, in the step's cell when it resolves"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-178"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands and the binding" }
+quote = '''
+Each of the four commands declares `*reach-keymap*` as its `entered-keymap`, so a fast tap is read correctly (DEC-061, section 3).'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "each command declares *reach-keymap* as its entered-keymap"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-179"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands and the binding" }
+quote = '''
+The keymap releases on either modifier. Its keys carry both modifiers, since a release keymap matches exactly. Escape arrives as Super+Alt+Escape (DEC-054).'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-4"]
+how = "the keymap exits on release of Super or Alt with four Super+Alt+arrow keys; Escape commits nothing"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-180"
+kind = "implicit"
+source = { section = "sec-7", heading = "Commands and the binding" }
+quote = '''
+Reach sends no watch and applies no mask of its own.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "no modifier watch and no mask of its own"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-181"
+kind = "implicit"
+source = { section = "sec-7", heading = "Commands and the binding" }
+quote = '''
+`Super+Alt+MouseLeft` stays `drag-under-pointer` (DEC-378).'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "Super+Alt+MouseLeft stays drag-under-pointer"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-182"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands and the binding" }
+quote = '''
+(defkeymap (*reach-keymap* :exit (:release "Super" "Alt"))
+  ("Super+Alt+Left" reach-left)
+  ("Super+Alt+Right" reach-right)
+  ("Super+Alt+Up" reach-up)
+  ("Super+Alt+Down" reach-down))'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "*reach-keymap* as stated"
+needs = ["C-174"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-183"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands and the binding" }
+quote = '''
+The root keymap ships the same four keys to the same commands.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "the root keymap binds the same four keys"
+needs = ["C-174"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-184"
+kind = "implicit"
+source = { section = "sec-7", heading = "Commands and the binding" }
+quote = '''
+No other binding uses Super+Alt+arrow in the root keymap or the user's config.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "root keymap binds only reach to Super+Alt+arrow (EN-2 checks the user's config)"
+needs = []
+verdict = "weak"
+note = "Rests on PHASE-06 EN-2 (an entry criterion) and VA-1's STD-001 check; no VT asserts uniqueness of the binding."
+
+[[commitment]]
+id = "C-185"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands and the binding" }
+quote = '''
+`scripts/perturb-defaults.lisp` lists `("reach" "orrery.commands::*reach-keymap*")` among its `*keymaps*`, so the default-perturbation run empties it like every other shipped keymap (STD-001, POL-002).'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "perturb-defaults.lisp lists the reach keymap"
+needs = ["C-182"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-186"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact" }
+quote = '''
+| `src/model/neighbour.lisp` | `focus-stop`; `step-towards` taken out of `plan-neighbour`, whose pool becomes stops and whose `folded` value comes from the chosen stop (`folded-answer` goes); `reach-pool`, `reach-step`, `subject-window` |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-5", "PHASE-02/EX-1", "PHASE-02/EX-3"]
+how = "focus-stop, step-towards, folded from chosen stop, reach-pool, reach-step, subject-window"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-187"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact" }
+quote = '''
+| `src/wm/mode.lisp` | `leave-mode` calls `commit-pending`; docstrings |'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-05/EX-8"]
+how = "leave-mode calls commit-pending; docstrings"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-188"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact" }
+quote = '''
+| `src/packages.lisp` | exports |'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-02/EX-7", "PHASE-03/EX-6", "PHASE-04/EX-9", "PHASE-05/EX-8", "PHASE-06/EX-3"]
+how = "each phase's EX exports the names it adds that tests use"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-189"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+Most are pure, over literal plans built by the existing fixtures (`barred-plan`, `strip-plan`, `marked-plan`), with styles of their own (STD-001, STD-002, STD-003).'''
+satisfied_by = ["PHASE-02/VA-1"]
+how = "VA-1 reads that tests build literal plans with the existing fixtures and own styles (STD-001..003)"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-190"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- The pool of section 2's example is exactly its four stops; the active tab's pane is not one.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "the example gives exactly its four stops; the active tab's pane is not one"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-191"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- A minimised container is one stop, standing for its most recently used open window. A container whose windows are all minimised in their own right is no stop.'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-1"]
+how = "a minimised container is one stop with its most recent open window; none when all minimised"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-192"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- A minimised window inside an inactive tab is one stop.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "a minimised window in an inactive tab is one stop"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-193"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- A container as the active tab is a stop beside the frames of the windows it shows.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "a container as the active tab is one stop beside its windows' frames"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-194"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- Each row of section 3's stepping table; at a strip's end the step leaves to the nearest stop beyond.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "each stepping-table row; strip end leaves to the nearest stop beyond"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-195"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- Right from a tab, with the next tab an active container whose window frame under the bar is nearer, lands on the next tab (DEC-391); down from the same tab enters the pane.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "right lands on the next tab (DEC-391); down enters the pane"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-196"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- The first step from a focused active tab steps along its strip (DEC-370).'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "the first step from a focused active tab walks its strip"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-197"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- Up from a window at the top of a container tab lands on the nearest outer tab, not on its own container's tab.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "up from a container tab's window lands on the nearest outer tab"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-198"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- A tile's step does not reach a minimised float's strip.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "a tile's step does not reach a minimised float's strip"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-199"
+kind = "implicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- Every existing `plan-neighbour` test passes unchanged.'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-02/EX-7"]
+how = "plan-neighbour tests pass unchanged"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-200"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- Property: for any placed bar, the entries of `bar-item-rects` whose item has a caption window (`bar-caption-window`), less the bar's origin, give the boxes of `bar-press-regions`.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "bar-item-rects entries, less origin, give the press regions (VT-2 property)"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-201"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- Property: `unsuppressing` clears the marks `restore-item` clears, for any tree and item.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "unsuppressing clears what restore-item clears (VT-1 property)"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-202"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- Pending on an inactive tab, the plan shows that tab active; stored history and marks are unchanged.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "pending on an inactive tab the plan shows it active; history and marks unchanged"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-203"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- Pending on a minimised window, the plan shows it restored and focused, and the focus colour and the focused raise go to it; its mark is unchanged and the keyboard stays where it was.'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-2"]
+how = "shown focus on the restored window; mark and keyboard unchanged while pending"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-204"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- A switch from base A to an open pinned B, then to C minimised in the pinned cell: the keyboard goes A, B, A while pending, and C at release.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "the keyboard goes A, B, A while pending and C at release"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-205"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- A reach pending on base B, then B moved into the shown pinned cell from a background context: the step is unresolved and release commits nothing. Covered, then uncovered by hiding the pinned cell, then released: the step resolves again and release commits B in the base.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "covered then uncovered resolves again and commits B"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-206"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- `focus-last` with history A, suppressed B, open C in one shown cell focuses C.'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "focus-last with A, suppressed B, open C focuses C"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-207"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- Stepping past a minimised window leaves it minimised.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "stepping past a minimised window leaves it minimised (VT-1 keyword)"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-208"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- Release commits: a window is restored with its containers and focused; a container stop is restored with the marks inside it kept and its window focused.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "a window is restored with its containers; a container with inner marks kept"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-209"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- Escape, a click and a display change commit nothing.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "Escape, a click and a display change commit nothing"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-210"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- Each row of section 4's mid-gesture table.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "each row of the mid-gesture table holds for a step"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-211"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- In an unresolved step, release commits nothing, Escape leaves the mode, and a reach key steps from the focused window without entering the mode again.'''
+satisfied_by = ["PHASE-05/EX-7", "PHASE-06/EX-4"]
+how = "unresolved release commits nothing; Escape ends; a reach key restarts without re-entering"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-212"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- A fast tap commits one step; with no stop, no mode is entered.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "a fast tap commits one step; no stop, no mode"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-213"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- A second seat's step commits correctly and leaves the primary seat's plan as it was.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "a second seat's step commits correctly"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-214"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- The switcher offers a minimised window, previews it restored and restores it on commit; minimising the candidate mid-switch keeps it.'''
+satisfied_by = ["PHASE-04/EX-5", "PHASE-04/EX-4", "PHASE-04/EX-1"]
+how = "the switcher offers, previews and commits a minimised window; a minimised candidate stays"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-215"
+kind = "implicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- The switcher's other tests pass with their assertions unchanged; the five of section 6 and the property oracle are rewritten as it states.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "other switcher tests unchanged; five tests and the oracle rewritten (EX-7, EX-8)"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-216"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- A switch onto a window minimised in the pinned cell, while the pinned cell remembers another open window, leaves the keyboard on the window that had it until release; commit and cancel both checked.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "the keyboard stays on the window that had it until release"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-217"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- A shared tab bar whose child's window a pinned cell holds offers no stop for that child in the covered cell.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "a shared tab bar child whose window OWNED does not hold offers no stop"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-218"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+- On a scrolling strip, a cancelled reach keeps the preview's camera while the focused window is still in view: a 0..100 view with A at 40..80 and the candidate B at 100..140, no margin; previewing B moves the camera from 0 to 40, and after cancel it stays at 40. When the preview scrolled the focused window out of view, cancel brings it back into view.'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "scrolling strip camera 0 to 40, kept after cancel; brought back when focus left view"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-219"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+Super+Alt+arrow onto a minimised window's bar, then release, leaves that window restored and holding the keyboard.'''
+satisfied_by = ["PHASE-06/EX-6"]
+how = "river test: onto a minimised bar then release leaves it restored and holding the keyboard"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-220"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+The test waits for the focus event, not for a time.'''
+satisfied_by = ["PHASE-06/EX-6"]
+how = "the test waits for the focus event"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-221"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+The default-perturbation run stays green with `*reach-keymap*` emptied (POL-002)'''
+satisfied_by = ["PHASE-06/EX-3", "PHASE-06/EX-7"]
+how = "perturb-defaults lists the keymap; just perturb is green"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-222"
+kind = "explicit"
+source = { section = "sec-8", heading = "Key tests" }
+quote = '''
+the build has zero warnings (POL-001)'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-02/EX-7", "PHASE-03/EX-6", "PHASE-04/EX-9", "PHASE-05/EX-8", "PHASE-06/EX-7"]
+how = "every phase ends with just gate green, zero warnings"
+needs = []
+verdict = "proportionate"
+
+# Proofs: one row per verification criterion of plan.toml.
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-6", "PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-4", "PHASE-02/EX-6"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-3", "PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-02/EX-6"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-7", "PHASE-02/EX-3", "PHASE-02/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-1"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-2", "PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-04/EX-4", "PHASE-04/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-2"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-5", "PHASE-04/EX-7"]
+
+[[proof]]
+criterion = "PHASE-04/VT-4"
+proves = ["PHASE-04/EX-6"]
+
+[[proof]]
+criterion = "PHASE-04/VT-5"
+proves = ["PHASE-04/EX-8"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-7", "PHASE-04/EX-4", "PHASE-04/EX-9"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-7"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-5", "PHASE-05/EX-6"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-8", "PHASE-05/EX-3"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-4"]
+
+[[proof]]
+criterion = "PHASE-06/VT-2"
+proves = ["PHASE-06/EX-5"]
+
+[[proof]]
+criterion = "PHASE-06/VT-3"
+proves = ["PHASE-06/EX-6"]
+
+[[proof]]
+criterion = "PHASE-06/VT-4"
+proves = ["PHASE-06/EX-3"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-7", "PHASE-06/EX-3", "PHASE-06/EX-2"]
+
+[[proof]]
+criterion = "PHASE-06/VH-1"
+proves = []

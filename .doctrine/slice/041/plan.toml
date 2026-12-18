@@ -1,0 +1,186 @@
+# Implementation plan for SL-041 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-041"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# One [[phase]] per ordered phase, in execution order — the authored array order
+# IS the order; never sort by id. Ids are PHASE-NN (zero-padded), immutable and
+# never reused once authored — edits append, they never renumber. Criterion ids
+# are local to their phase, bare, and equally immutable. Reference a criterion
+# from another phase phase-qualified (PHASE-03/EX-8).
+
+[[phase]]
+id        = "PHASE-01"
+name      = "Stops and one step"
+objective = "Directional focus chooses among `focus-stop` values through one choosing function, `step-towards`, and a tab's box has one source, `bar-item-rects`. `subject-window` is pure and `bar-focus` calls it. Super+arrow and a bar press behave exactly as before."
+entrance_criteria = [
+  { id = "EN-1", text = "SL-041's design is locked (design run revision 77 or later)." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`focus-stop` in `src/model/neighbour.lisp` has `subject`, `window`, `rect` and `strip`, with the constructor `(focus-stop subject window rect &optional strip)`." },
+  { id = "EX-2", text = "`step-towards (stops origin side style)` holds `plan-neighbour`'s choosing: shrink the origin by the style's overlap allowance, keep stops past it (`beyond-p`), prefer the strict ones (`strict-p`), take the nearest centre, ties to the earlier stop; NIL when none is past ORIGIN." },
+  { id = "EX-3", text = "`plan-neighbour` builds its pool as stops from its two sources (a window's stop has the window as subject; a strip's stop has its container as subject and `bar-destination`'s window), leaves out the run's windows' stops, and calls `step-towards`. It returns the chosen stop's window, and as its `folded` value the stop's subject when that is a container. `folded-answer` is gone. Every `plan-neighbour` test that stood before this phase passes with no edit." },
+  { id = "EX-4", text = "`bar-item-rects (placed)` in `src/model/chrome.lisp` answers `(item . rect)` in screen coordinates for each item of a placed bar that holds a column: a title's or strip's subject over the whole bar, a tab bar's children over their tabs (`tab-spans`). `bar-press-regions` builds its local boxes from it by subtracting the bar's origin, and keeps only items whose caption names a window, as today." },
+  { id = "EX-5", text = "`subject-window (subject owned history)` is pure: SUBJECT when it is a window, else the first of its `open-windows` that OWNED holds, most recent in HISTORY first, else in tree order; NIL when there is none. `bar-focus` calls it, and a press focuses the same window as before." },
+  { id = "EX-6", text = "`src/packages.lisp` exports the names this phase adds that tests use. `just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "the step over stops, the folded value from the chosen stop, and the old tests unchanged", test_file = "t/neighbour.lisp", keywords = ["step-towards", "focus-stop", "a-step-ties-go-to-the-earlier-stop", "a-strip-stop-answers-its-container-as-folded"], waived = false },
+  { id = "VT-2", expects = "property: for any placed bar, `bar-item-rects` entries with a caption window (`bar-caption-window`), less the bar's origin, are `bar-press-regions`' boxes", test_file = "t/properties.lisp", keywords = ["bar-item-rects", "bar-press-regions", "a-bars-item-rects-give-its-press-regions"], waived = false },
+  { id = "VT-3", expects = "a container's window: the most recent owned open one, else the first in tree order; none when all are minimised in their own right or none is owned", test_file = "t/neighbour.lisp", keywords = ["subject-window", "a-containers-window-is-its-most-recent-owned-open-one", "a-container-with-every-window-minimised-has-no-window"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green. `jj diff` shows no edit to any `plan-neighbour` test or bar-press test that stood before this phase. `bar-focus` keeps its signature and its callers are unchanged." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-02"
+name      = "The reach pool and the reach step"
+objective = "Pure: `reach-pool` lists every stop reach may land on, and `reach-step` chooses the next one from a subject, along a strip first. Nothing calls them yet outside tests."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01/EX-1, EX-2, EX-4 and EX-5 hold: `focus-stop`, `step-towards`, `bar-item-rects` and `subject-window` exist." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`reach-pool (plan owned history)` answers stops in plan order: each window the picture shows by its item frame (`plan-item-frames`), a minimised window's bar included; each folded or minimised container's strip, subject the container; each child of a shown tab bar by its tab's box (`bar-item-rects`), the active child included, with `strip` the bar's container; a folded or minimised strip's stop has no `strip`. Frames whose bar is a shared tab bar (`shared-title-bar`) are left out. No suppressed-window filter applies. A window inside a minimised container has no frame and is reached only through its container's strip." },
+  { id = "EX-2", text = "A stop's window is `subject-window` of its subject over OWNED and HISTORY. A stop with no window, or whose window OWNED does not hold, is not in the pool. A minimised window inside an inactive tab is one stop, its tab. A container as the active tab is one stop beside the frames of the windows it shows." },
+  { id = "EX-3", text = "`reach-step (plan pool subject window side)` measures from SUBJECT's stop in POOL, else WINDOW's placement (`window-item-rect`); NIL with neither. It leaves out stops whose subject is SUBJECT or whose window is WINDOW, and stops outside WINDOW's layer (`plan-layer`). From a stop with a strip, towards a side along its bar's axis, it calls `step-towards` over that strip's stops first and the whole pool only when that finds none; otherwise the whole pool. Adjacent minimised bars, having no strip, keep the geometric rule: along their container's axis the next bar is chosen (DEC-360)." },
+  { id = "EX-4", text = "The design's example (section 2) gives exactly its four stops, and `a1`'s pane is not one. Each row of section 3's stepping table holds. At a strip's end the step leaves to the nearest stop beyond." },
+  { id = "EX-5", text = "Sideways from a window inside a container that is the active tab, the step stays among that container's windows when there are any on that side. Right from a tab whose next tab is an active container with a window frame under the bar nearer than the tab, the step lands on the next tab (DEC-391); down from the same tab it enters the pane. The first step from a focused active tab steps along its strip (DEC-370). Up from a window at the top of a container tab lands on the nearest outer tab, never its own container's tab; from that container's tab, its window's frame is not offered." },
+  { id = "EX-6", text = "A tile's step does not reach a minimised float's strip. A shared tab bar whose child's window OWNED does not hold offers no stop for that child. The DEC-370 fallback origin (tab along the axis, pane across) is not built." },
+  { id = "EX-7", text = "Every `plan-neighbour` test that stood before PHASE-01 passes with no edit. `src/packages.lisp` exports the names this phase adds that tests use. `just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "the pool: the example's four stops, a minimised container as one stop with its most recent open window, no stop for an all-minimised container, one stop for a minimised window in an inactive tab, a container tab beside its windows' frames, no stop for an unowned tab", test_file = "t/neighbour.lisp", keywords = ["reach-pool", "the-reach-pool-of-a-tab-bar-and-a-minimised-bar", "a-minimised-container-is-one-stop", "a-minimised-window-in-an-inactive-tab-is-one-stop", "a-container-tab-is-a-stop-beside-its-windows", "a-tab-whose-window-another-cell-holds-is-no-stop"], waived = false },
+  { id = "VT-2", expects = "the step: the stepping table, adjacent minimised bars, sideways within a container tab, strip end, strip first over a nearer frame, the first step from a focused tab, up from a container tab's window, layer", test_file = "t/neighbour.lisp", keywords = ["reach-step", "reach-steps-along-a-tab-strip", "a-reach-step-leaves-a-strip-at-its-end", "a-reach-step-walks-adjacent-minimised-bars", "a-reach-step-stays-among-a-container-tabs-windows", "a-reach-step-prefers-the-next-tab-to-a-nearer-frame", "the-first-reach-step-from-a-focused-tab-walks-its-strip", "up-from-a-container-tabs-window-reaches-an-outer-tab", "a-tile-does-not-reach-a-minimised-floats-strip"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green. Reading the diff: one choosing function (`step-towards`) serves both pools; `reach-pool` reuses `plan-item-frames`, the strip source and `bar-item-rects` with no copy of their geometry. The tests build literal plans with the existing fixtures (`barred-plan`, `strip-plan`, `marked-plan`) and styles of their own (STD-001, STD-002, STD-003). No code builds DEC-370's fallback origin." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-03"
+name      = "The forest a plan is evaluated from"
+objective = "A plan's inputs carry its forest, and can leave out the preview. `unsuppressing` answers the forest a minimised candidate is previewed from, sharing `restore-item`'s lineage walk. No gesture can yet make the forest differ from the cell's own, so behaviour is unchanged."
+entrance_criteria = [
+  { id = "EN-1", text = "SL-041's design is locked. This phase does not need PHASE-01 or PHASE-02." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`unsuppressing (tree floating subject)` in `src/model/tree.lisp` answers `(values tree floating)` with the minimised mark cleared on SUBJECT's occurrence and on each container above it, and TREE and FLOATING themselves when none is set. `restore-item` walks the same lineage through one shared function, so it clears exactly the marks `unsuppressing` clears." },
+  { id = "EX-2", text = "`plan-inputs (wm &optional cell &key (preview t))` answers `(values area focus-history style camera stacking forest)`. With the preview: the forest is `unsuppressing` of the cell's forest when the primary seat's candidate is suppressed in that cell, else the cell's own; the focus history is the primary seat's history less the windows suppressed in that forest. With `:preview nil`: the cell's own forest, and histories from `seat-stored-history` with no candidate raised." },
+  { id = "EX-3", text = "`evaluate-cell` and `replan` take the forest as a positional argument after `stacking` and no longer read `cell-%tree` or `cell-%floating` themselves; `replan`'s keywords follow it. `fresh-plan` passes `:preview` through. The callers that bind only the first values (`src/wm/drag.lisp`, `write-float-box`, `front-float`) are unchanged." },
+  { id = "EX-4", text = "`seat-owned-history` takes the history it filters as an optional argument, defaulting to `seat-history`; `plan-inputs` passes `seat-stored-history` under `:preview nil`." },
+  { id = "EX-5", text = "A plan evaluated with `:preview nil` while a switch is pending does not show the candidate's raise: the candidate's inactive tab stays inactive." },
+  { id = "EX-6", text = "`src/packages.lisp` exports the names this phase adds that tests use. `just gate` is green with zero warnings (POL-001), with no edit to a test that stood before this phase." },
+]
+verification = [
+  { id = "VT-1", expects = "property: `unsuppressing` clears exactly the marks `restore-item` clears, for any tree and item", test_file = "t/properties.lisp", keywords = ["unsuppressing", "restore-item", "unsuppressing-clears-what-restore-item-clears"], waived = false },
+  { id = "VT-2", expects = "`unsuppressing` returns its arguments when nothing is set, and clears the subject's and its ancestors' marks, not its siblings'", test_file = "t/tree.lisp", keywords = ["unsuppressing", "unsuppressing-an-open-item-changes-nothing", "unsuppressing-keeps-a-siblings-mark"], waived = false },
+  { id = "VT-3", expects = "a preview-free plan ignores a pending switch's raise", test_file = "t/seat.lisp", keywords = [":preview nil", "a-preview-free-plan-shows-no-candidate"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green. Every caller of `plan-inputs`, `evaluate-cell`, `replan` and `fresh-plan` was read; none but `evaluate-cell` and `replan` reads a cell's forest to evaluate a plan." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-04"
+name      = "The switcher reaches minimised windows"
+objective = "DEC-358, through the generalised gesture sites: the switcher offers a suppressed window in the cell that shows it, previews it restored, keeps the keyboard where it was while it is suppressed, paints it as the shown focus, and restores it on release."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03/EX-1 to EX-4 hold: `plan-inputs` answers the forest and previews a suppressed candidate unsuppressed." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`pending-candidate` resolves a switch's window through `showing-cell`, not `focusable-cell`, so a suppressed candidate resolves and its plan shows it restored and focused (the forest of PHASE-03/EX-2). `take-focus` still refuses a suppressed window (DEC-328), and focus elsewhere keeps `focusable-cell`." },
+  { id = "EX-2", text = "`active-cell` takes the candidate's cell only when the candidate is not suppressed there; otherwise it keeps the seat's stored cell. While a suppressed candidate is pending the keyboard stays on the committed focus, and moves to the candidate only at commit." },
+  { id = "EX-3", text = "`shown-focus (seat &optional wm)` answers `(values window cell)`: the pending candidate when it resolves, else `keyboard-focus`. `wm-desired-chrome` and `render` read it for the primary seat's focus colour, focused raise and selection outline. Sending the keyboard focus still reads `keyboard-focus`." },
+  { id = "EX-4", text = "`commit-switch` is renamed `commit-pending`, and `leave-mode` calls it. It reads `pending-subject` (for a switch, its candidate window); when the candidate's window is suppressed in its cell it calls `restore-item` on the subject and `reveal-float` on the window first, then stores the raised history and the active cell as before. It does not call `user-focus`. A candidate that does not resolve commits nothing." },
+  { id = "EX-5", text = "`switch-occurrences` keeps an occurrence whose cell shows its window (`showing-cell`), suppressed or not; its stale-window fallback is unchanged. `minimise-item` drops nothing from a pending switch. `forget-occurrences` still drops a window that closes or that no shown cell holds." },
+  { id = "EX-6", text = "`focus-last` takes the second of the switcher's offers that may take the focus in its cell (`focusable-cell`): with history A, suppressed B, open C in one shown cell, it focuses C." },
+  { id = "EX-7", text = "The five tests of design section 6 are rewritten to its rules: `the-switcher-leaves-out-suppressed-windows`, `minimising-takes-its-windows-from-a-pending-switch`, `minimising-leaves-a-switch-the-window-another-cell-shows-open` (checked; kept if it holds), `a-preview-ends-when-its-window-is-minimised`, `a-window-minimised-where-it-is-shown-is-not-previewed-in-a-cell-it-covers`. Every other switcher test passes with its assertions unchanged." },
+  { id = "EX-8", text = "`no-suppressed-window-is-ever-chosen` holds each reader to its own rule as design section 6 lists: `:focus`, `:cell-window` and the preview-free readers by the stored marks; `:switcher` and `:candidate` may choose a suppressed window, only in its `showing-cell`; `:switcher` alone may offer a stale window its fallback keeps; the plan readers against the forest the plan was evaluated from. Its coverage count counts trials whose candidate is suppressed in its cell." },
+  { id = "EX-9", text = "`src/packages.lisp` exports the names this phase adds that tests use. `just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "offered, previewed restored with shown focus on it, mark and keyboard unchanged while pending, restored on commit; minimised mid-switch stays", test_file = "t/seat.lisp", keywords = ["shown-focus", "commit-pending", "the-switcher-offers-a-minimised-window", "a-minimised-candidate-is-previewed-restored", "a-switch-restores-its-minimised-candidate-on-release", "a-pinned-suppressed-candidate-leaves-the-keyboard-until-release"], waived = false },
+  { id = "VT-2", expects = "the keyboard goes A, B, A while pending and C at release, for base A, open pinned B, C minimised in the pinned cell", test_file = "t/seat.lisp", keywords = ["the-keyboard-returns-to-the-committed-focus-for-a-suppressed-candidate"], waived = false },
+  { id = "VT-3", expects = "minimising the candidate leaves the switch's entries", test_file = "t/context.lisp", keywords = ["minimising-takes-its-windows-from-a-pending-switch", "minimising-leaves-a-switch-the-window-another-cell-shows-open"], waived = false },
+  { id = "VT-4", expects = "`focus-last` skips a suppressed offer", test_file = "t/commands.lisp", keywords = ["focus-last-skips-a-minimised-offer"], waived = false },
+  { id = "VT-5", expects = "the reader-by-reader oracle and its coverage count", test_file = "t/properties.lisp", keywords = ["no-suppressed-window-is-ever-chosen", "showing-cell"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green. `jj diff t/` against the commit before this phase touches only the five tests and the property oracle among the switcher's tests, plus new tests. `commit-switch` no longer exists." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-05"
+name      = "The pending step"
+objective = "A seat's gesture slot can hold a `pending-step`, read by the same candidate reader, commit and departure rules as a switch. Its subject resolves on every read, so it is previewed, committed, left unresolved or ended as design section 4 says. Nothing yet starts one except tests."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-04/EX-1, EX-2 and EX-4 hold: `pending-candidate` resolves through `showing-cell`, `active-cell` does not follow a suppressed candidate, and `commit-pending` restores before it raises." },
+  { id = "EN-2", text = "PHASE-01/EX-5 holds: `subject-window` exists." },
+  { id = "EN-3", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`pending-step (subject cell)` in `src/model/switch.lisp`, beside `pending-switch`, holds a window as itself or a container by its id. The phase confirms containers inside floats carry ids (`edit-floating` stamps them), and records it in the phase sheet; if they do not, a container in a float is held by its float's window instead, recorded as a variance." },
+  { id = "EX-2", text = "The gesture slot holds at most one gesture: a pending switch, a pending step, `:selecting`, or nothing. `seat-pending` answers the seat's pending switch or step, or NIL. `seat-switch` stays the switch-only reader and `drop-from-switch` stays switch-only, both unrenamed." },
+  { id = "EX-3", text = "`pending-candidate` reads a step: its subject resolved in its cell (the window, or `find-container` over the cell's tree and floats), only while the cell owns the stop's window (`owned-windows`), and that subject's window by `subject-window` over the seat's stored history (`seat-owned-history` over `seat-stored-history`, never `seat-history`). Nothing is cached. A subject that does not resolve gives no candidate." },
+  { id = "EX-4", text = "`pending-subject` answers what commit restores: a step's subject resolved in its cell, or a switch's candidate window. `commit-pending` restores a container subject with its ancestors and keeps the marks of windows minimised inside it (DEC-331), and focuses its window; a window subject is restored with its containers. An unresolved step commits nothing." },
+  { id = "EX-5", text = "`capture-departures` and `settle-departures` read `seat-pending` and `pending-candidate`: a step whose window changes across a write ends uncommitted, as a switch does. An unresolved step captures nothing and stays across a display change." },
+  { id = "EX-6", text = "Each row of design section 4's mid-gesture table holds for a step: a window subject that closes or that no shown cell holds is unresolved; a container stop's closed window gives way to its next open window; a move to another cell, a context switch or a display change ends it; a minimised candidate stays, previewed restored; a dissolved container is unresolved; a container stop whose window changes across a display write ends; other windows' changes leave the candidate." },
+  { id = "EX-7", text = "Unresolved is not latched: a window subject covered by a pinned cell, then uncovered, resolves again and is committed on release. In an unresolved step release commits nothing and Escape and a click end the gesture. Pending on an inactive tab, the plan shows it active and stored history and marks are unchanged." },
+  { id = "EX-8", text = "`end-gesture`, `enter-mode` and the gesture slot's docstrings name any pending gesture. `src/packages.lisp` exports the names this phase adds that tests use. `just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "a step's candidate, preview, commit of a window and of a container, and nothing committed when unresolved", test_file = "t/seat.lisp", keywords = ["pending-step", "seat-pending", "pending-subject", "a-pending-step-on-an-inactive-tab-shows-it-active", "a-step-commits-a-container-with-its-inner-marks-kept", "an-unresolved-step-commits-nothing", "a-covered-step-resolves-again-when-uncovered", "escape-ends-an-unresolved-step"], waived = false },
+  { id = "VT-2", expects = "the mid-gesture table for a step, and departures over any gesture", test_file = "t/context.lisp", keywords = ["a-container-step-follows-its-next-open-window", "a-step-ends-when-its-window-changes-cell", "a-step-on-a-dissolved-container-is-unresolved", "a-minimised-step-candidate-stays"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green. Reading the diff: one candidate reader, one commit and one set of departure rules serve both gestures; no reader reaches `seat-history` from `pending-candidate`." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-06"
+name      = "Reach: commands, binding and the river test"
+objective = "Super+Alt+arrow runs `reach-<side>`, enters `*reach-keymap*`, steps, previews and commits on release of Super or Alt. The default-perturbation run and one river test show it holds outside unit tests."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02, PHASE-03 and PHASE-05 are completed: the pool and step exist, `fresh-plan` takes `:preview`, and the gesture slot holds a step." },
+  { id = "EN-2", text = "No binding in the root keymap or `~/.config/orrery/init.lisp` uses Super+Alt+arrow (read again before binding)." },
+  { id = "EN-3", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`reach (side)` in `src/commands/commands.lisp` reads the cell, its owned windows and the stored history, evaluates `(owned-plan (fresh-plan *wm* cell :preview nil) owned)`, builds `reach-pool`, and asks `reach-step` from the pending step's subject when it resolves, else the focused window. With nothing pending and a stop found it calls `enter-mode` with `*reach-keymap*` and a new `pending-step`; with a step pending it stores a new step without entering the mode again, in the step's cell when it resolves, else the current cell. With no stop, nothing happens." },
+  { id = "EX-2", text = "`define-side-commands reach` gives `reach-left`, `reach-right`, `reach-up`, `reach-down`, each declaring `*reach-keymap*` as its `entered-keymap`. `*reach-keymap*` has `:exit (:release \"Super\" \"Alt\")` and the four Super+Alt+arrow keys. The root keymap binds the same four keys to them. Reach sends no modifier watch and applies no mask of its own; `Super+Alt+MouseLeft` stays `drag-under-pointer`." },
+  { id = "EX-3", text = "`scripts/perturb-defaults.lisp` lists `(\"reach\" \"orrery.commands::*reach-keymap*\")` in `*keymaps*`. `src/packages.lisp` exports the new names the tests and config need." },
+  { id = "EX-4", text = "A fast tap commits one step. With no stop no mode is entered. In an unresolved step a reach key steps from the focused window without entering the mode again. A second seat's step commits correctly and leaves the primary seat's plan as it was. Escape, a click, a context switch and a display change commit nothing. Stepping past a minimised window leaves it minimised." },
+  { id = "EX-5", text = "A reach step's preview-free plan starts from the cell's stored camera, the one the user sees. On a scrolling strip (view 0..100, A at 40..80, candidate B at 100..140, no margin), previewing B moves the camera from 0 to 40 and after cancel it stays at 40; when the preview scrolled the focused window out of view, cancel brings it back into view." },
+  { id = "EX-6", text = "One river test in `t/modes-headless.lisp` (STD-005, STD-004): Super+Alt+arrow onto a minimised window's bar, then release, leaves that window restored and holding the keyboard; it waits for the focus event, not for a time." },
+  { id = "EX-7", text = "`just gate` is green with zero warnings (POL-001). `just integration` and `just perturb` are green in a fresh `nix develop` (POL-002)." },
+]
+verification = [
+  { id = "VT-1", expects = "fast tap, no stop no mode, unresolved restart without re-entering, second seat, release/escape/click", test_file = "t/commands.lisp", keywords = ["reach-left", "*reach-keymap*", "a-fast-reach-tap-commits-one-step", "a-reach-with-no-stop-enters-no-mode", "a-reach-key-in-an-unresolved-step-starts-afresh", "a-second-seats-reach-leaves-the-primary-plan", "stepping-past-a-minimised-window-leaves-it-minimised"], waived = false },
+  { id = "VT-2", expects = "the camera kept on cancel, and brought back when the focus left the view", test_file = "t/camera.lisp", keywords = ["a-cancelled-reach-keeps-the-preview-camera", "a-cancelled-reach-brings-the-focus-back-into-view"], waived = false },
+  { id = "VT-3", expects = "release onto a minimised bar restores it and gives it the keyboard, under river", test_file = "t/modes-headless.lisp", keywords = ["reach-releases-onto-a-minimised-window"], waived = false },
+  { id = "VT-4", expects = "the perturbation run empties the reach keymap", test_file = "scripts/perturb-defaults.lisp", keywords = ["*reach-keymap*"], waived = false },
+  { id = "VA-1", expects = "`just gate`, `just integration` and `just perturb` are green in a fresh `nix develop`; outputs noted in the phase sheet. No test reads the user's config or depends on the root keymap's Super+Alt+arrow (STD-001)." },
+  { id = "VH-1", expects = "The user tries Super+Alt+arrow over tabs and minimised bars in their session and judges whether leaving a tab sideways or upwards feels right (DEC-370's held fallback)." },
+]
+specs        = []
+requirements = []
