@@ -30,20 +30,20 @@ question; its layer-order and sibling questions stay there.
   measures a fold.
 - A direction steps through the candidates along a strip's axis before it
   leaves the strip.
+- A minimised window restores only when the movement ends, on release of the
+  mode's modifiers, as the switcher commits. Restore-on-landing would restore
+  every minimised window the movement passes. An inactive tab activates on
+  landing.
 
-## Open questions
+## Shape of the deferred restore
 
-- Restore on landing, or only when movement ends (IMP-166's question)?
-  Restore-on-landing restores every minimised window a movement passes over.
-  Deferring copies the switcher's shape: a `:release` keymap (the
-  `*switcher-keymap*` pattern), a pending gesture beside `pending-switch`, a
-  preview drawn on the strip, and a commit on release. The cost is
-  generalising `leave-mode`'s commit and `settle-departures` from the switch to
-  any pending gesture, and measuring the next step from a strip origin, not a
-  window. Activating an inactive tab on landing is harmless either way.
+The switcher's pattern: a `:release` keymap (`*switcher-keymap*`), a pending
+gesture beside `pending-switch`, a preview drawn on the strip, and a commit on
+release. The work: generalise `leave-mode`'s commit and `settle-departures`
+from the switch to any pending gesture, and measure the next step from a strip
+origin, not a window.
 
 ## Path
 
-Prototype in `~/.config/orrery/init.lisp` first (PRD-003): a config command over
-the picker's inventory with the skip filters dropped. Each reach into
-`orrery::` internals marks an extension point to promote.
+A slice: the deferred restore needs seat gesture and commit internals that a
+config prototype should not reach.
