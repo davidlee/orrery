@@ -24,7 +24,7 @@ ref   = "SL-038"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "A float's picture keeps whole-plan slots: expected a self-contained plan, observed :zooms/:history/:stacking (and a plain float's :floating) inherited"
 detail = """
@@ -34,10 +34,23 @@ Observed: src/model/chrome.lisp:361-373 filters :windows/:containers/:bars/:styl
 Behaviour today: verified equal to before for the cases read (desired-chrome receives a tier plan, so a picture's zooms are the floating layer's; any zoomed float suppressed every float's shadow before too). The risk is the next reader of a picture slot.
 Suggestion: one picture invariant (tree = the float's item, :floating empty or the float alone, zooms of the float only), display-wide facts passed explicitly.
 """
+disposition = "fix-now"
+response = "Fixed in 4b96f092. FLOAT-PICTURE (src/model/chrome.lisp) gives a self-contained plan: the float's windows, containers and bars; its zooms, history and stacking alone; a container as tree with nothing floating, or for a plain float a NIL tree and its own floating entry alone. The fact that silences shadows travels explicitly: CHROME-PARTS passes the plan's zooms to each float's picture and the tiles picture its own (PICTURE-CHROME -> SHADOW-STRIPS / CONTAINER-SHADOW-STRIPS), so behaviour is unchanged: one zoomed float leaves every float of its tier shadowless, and the tiles of a whole plan keep theirs. PICTURE-CHROME keeps its (container-p float) fork: a container casts one shadow round its box, a plain float its own. Tests: a-floats-picture-is-of-that-float-alone, a-zoomed-float-leaves-every-float-of-its-tier-shadowless, a-zoomed-float-leaves-the-tiles-of-a-whole-plan-their-shadows (red first against the first draft, which gave the tiles picture the plan's zooms; caught by the pi batch review). Gate 22993 pass, lint 0."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 4b96f092. FLOAT-PICTURE (src/model/chrome.lisp) gives a self-contained plan: the float's windows, containers and bars; its zooms, history and stacking alone; a container as tree with nothing floating, or for a plain float a NIL tree and its own floating entry alone. The fact that silences shadows travels explicitly: CHROME-PARTS passes the plan's zooms to each float's picture and the tiles picture its own (PICTURE-CHROME -> SHADOW-STRIPS / CONTAINER-SHADOW-STRIPS), so behaviour is unchanged: one zoomed float leaves every float of its tier shadowless, and the tiles of a whole plan keep theirs. PICTURE-CHROME keeps its (container-p float) fork: a container casts one shadow round its box, a plain float its own. Tests: a-floats-picture-is-of-that-float-alone, a-zoomed-float-leaves-every-float-of-its-tier-shadowless, a-zoomed-float-leaves-the-tiles-of-a-whole-plan-their-shadows (red first against the first draft, which gave the tiles picture the plan's zooms; caught by the pi batch review). Gate 22993 pass, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against 4b96f092: the picture invariant holds for every reader traced by the batch-3 D review; the tier zoom fact is explicit."
 
 [[finding]]
 id = "F-2"
@@ -241,7 +254,7 @@ note = "Verified: diff read; batch reviewed by a pi thread, its items fixed or r
 
 [[finding]]
 id = "F-9"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "PICTURES-CHROME recovers picture membership by decoding chrome keys (CHROME-KEY-SUBJECT restates the key layout)"
 detail = """
@@ -249,10 +262,23 @@ Lens: maintainability, verified; notes.md already records this as debt.
 Observed: src/model/chrome.lisp:375-398 - CHROME-KEY-SUBJECT re-encodes the key shapes the key constructors own; STACK-OPERATIONS re-parts a tier's chrome that DESIRED-CHROME just built picture by picture.
 Suggestion: hand chrome over already parted by picture, or key each item with its picture.
 """
+disposition = "fix-now"
+response = "Fixed in 4b96f092. CHROME-PARTS returns a tier's chrome one list per picture of PLAN-PICTURES, then the outlines; DESIRED-CHROME is its JOINED-CHROME. STACK-OPERATIONS and RAISE-OPERATIONS take parts; TIER-CHROME and the render pass carry them, the pad dim at the front of the tiles part. PICTURES-CHROME and CHROME-KEY-SUBJECT are deleted. A tier that asks for no chrome (NIL, above a fullscreen window) still raises its windows: the worker's first draft dropped that, caught on reading, pinned by a-tier-that-asks-for-no-chrome-still-raises-its-windows (red first). each-floating-containers-chrome-raises-with-its-own-picture cross-checks each part's rings against its picture's windows; a negative control that swaps two float parts fails it 12 times. Gate 22993 pass, lint 0."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 4b96f092. CHROME-PARTS returns a tier's chrome one list per picture of PLAN-PICTURES, then the outlines; DESIRED-CHROME is its JOINED-CHROME. STACK-OPERATIONS and RAISE-OPERATIONS take parts; TIER-CHROME and the render pass carry them, the pad dim at the front of the tiles part. PICTURES-CHROME and CHROME-KEY-SUBJECT are deleted. A tier that asks for no chrome (NIL, above a fullscreen window) still raises its windows: the worker's first draft dropped that, caught on reading, pinned by a-tier-that-asks-for-no-chrome-still-raises-its-windows (red first). each-floating-containers-chrome-raises-with-its-own-picture cross-checks each part's rings against its picture's windows; a negative control that swaps two float parts fails it 12 times. Gate 22993 pass, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against 4b96f092: no key decoding remains; the parted shape is documented where it is produced and consumed."
 
 [[finding]]
 id = "F-10"

@@ -257,6 +257,18 @@ contested on the ledger. pi `judgement` review: no behaviour change; value order
 name ANCHOR (clashes with SPEC-003's "anchored"), redundant cond guards and two test gaps
 were applied; its "follow as a keyword" was declined (a boolean flag).
 
+Batch 3, D (F-1, F-9), `4b96f092`: two pi `implement` runs. F-1's hit its 60-request
+ceiling before answering; its diff was whole and green. F-9's dropped the raises of a tier
+that asks for no chrome (NIL parts; a tier above a fullscreen window), caught on reading
+and pinned red-first; it also reported two lint warnings that the gate does not show (its
+own environment). pi `judgement` review: the first draft gave the tiles picture the plan's
+zooms (a whole plan's tiles lost their shadows to a float's zoom), a vacuous pad-dim
+assertion, an attribution test that read its expectations from the parts under test, a
+wrong SHADOW-STRIPS docstring, three spellings of one flattening: all fixed by hand
+(JOINED-CHROME; tests call CHROME-PARTS rather than wrapping DESIRED-CHROME), because the
+pi gateway then answered `402 Insufficient Balance`. Not taken: making SHADOW-STRIPS's
+ZOOMS a keyword. RV-245 reads done.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-18 · RV-245 raised; batches 1 and 2 of its fixes landed, batch 3 open · 240a7abc
