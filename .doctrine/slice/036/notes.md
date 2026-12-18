@@ -662,7 +662,7 @@ Use an empty context with three or four terminals, some with a long title. Title
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · status reconcile; PHASE-01 to PHASE-11 completed; VH-1 and VH-2 met; RV-246 concluded (9 findings, all verified); workspace `sl036-audit` at 718784e1, not yet on main
+fresh-as-of: 2026-12-18 · status done; RV-246 reconciled by REV-043 (done); ISS-048 resolved; workspace `sl036-audit` rebased onto main 4b3d8b06, gate 23004/0, lint 0, integration 190/1249/0, perturb pass; not yet promoted
 
 ### Produced
 - Inquiry: 13 questions, accepted by the user as sufficient to draft
@@ -683,7 +683,8 @@ fresh-as-of: 2026-12-18 · status reconcile; PHASE-01 to PHASE-11 completed; VH-
 - minted: CHR-045 (the upgrade of the live session, done 2026-12-17), IMP-176, IMP-177, IMP-178,
   ISS-051 (ruled by the user, deferred), ISS-052, ISS-053, ISS-054 (fixed at audit)
 - VH-2 (2026-12-18): IMP-181 (`rule-traits-with`, done), IMP-182 (centred master-stack, parked by the user)
-- RV-246, the audit, with its reconciliation brief
+- RV-246, the audit, with its reconciliation brief and outcome
+- REV-043 (done): SPEC-002, SPEC-003, SPEC-005, SPEC-006, PRD-002; reconcile notes on DEC-034, 154, 156, 193, 194, 250, 326, 344; RSK-012's touch case accepted
 - the documents: `docs/layout.md` § Minimised windows, `docs/keys.md` § Minimising,
   `docs/control-socket.md`, `docs/configuration.md`, `docs/session.md`, `docs/architecture.md`
 
@@ -702,9 +703,8 @@ fresh-as-of: 2026-12-18 · status reconcile; PHASE-01 to PHASE-11 completed; VH-
   fail the session-script tests
 
 ### Open
-- ISS-048: resolve at close (RV-246 F-4)
-- Reconcile: RV-246 § Reconciliation Brief
-- The workspace's commits go to main before close; the user promotes
+- The workspace's commits are rebased on main, not on it; landing and promotion are the user's
+- IMP-176, IMP-178, IMP-182 (parked), ISS-051 (deferred), ISS-052, ISS-053, RSK-012 (mouse case)
 
 ## Design surface triage (exploring, 2026-12-16)
 

@@ -38,3 +38,7 @@ window that was never sent a size, and records it in a `proposed-p` slot
 (DEC-326). Its design leaves hidden pads and layers out (RV-214 F-35). Doing the
 same for every window not yet proposed a size, shown or not, would fix this, and
 might replace SL-036's special case. Best done after SL-036 lands.
+
+Resolved 2026-12-18 by SL-036 (RV-246 F-4): an adopted window never sent a size is proposed 0 × 0 once (DEC-326), in a
+hidden pad or layer too. Tests: `a-window-in-a-hidden-pad-starts-and-closes` (pads-headless, against river) and
+`a-window-never-sent-a-size-is-sent-0-by-0-once` (cell).

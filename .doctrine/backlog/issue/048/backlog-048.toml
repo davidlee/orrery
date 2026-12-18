@@ -5,10 +5,10 @@ id = 48
 slug = "hidden-pad-window-not-started"
 title = "A window that opens into a hidden pad does not start, and ignores close, until the pad is shown"
 kind = "issue"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "fixed"
 created = "2026-12-16"
-updated = "2026-12-16"
+updated = "2026-12-18"
 tags = []
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
