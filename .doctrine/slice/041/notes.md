@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · inquiring (design run rev 26)
+fresh-as-of: 2026-12-18 · inquiring (design run rev 28)
 
 ### Produced
 - IMP-183 — origin backlog item; rulings on strip geometry, in-strip stepping, deferred restore
@@ -22,6 +22,7 @@ fresh-as-of: 2026-12-18 · inquiring (design run rev 26)
 - DEC-364 — a pending step holds its subject (window, or container by id) and cell
 - DEC-366 — a step measures on the plan evaluated without the preview (fresh read, inq-11)
 - DEC-367 — reach pool: every tab one stop by its tab rect; the active tab's replaces its frame (fresh read, inq-12)
+- DEC-370 — every reach step measures from its subject's pool entry; focused window when nothing pending (critical read, inq-13)
 - commits 1f555856..59b3f227 (doctrine only; no code)
 
 ### Learned
@@ -32,5 +33,7 @@ fresh-as-of: 2026-12-18 · inquiring (design run rev 26)
 - sufficiency-accepted not yet recorded: fresh read done (DEC-366, DEC-367 added); awaiting the user
 - drafting notes from the fresh read: container stop's window follows bar-focus (owned history, open windows), not bar-destination; a container with no open window is no stop; unsuppressing is primary-seat only (IMP-075); fast tap with no neighbour enters no mode
 - inq-1's note still says DEC-356..363 (cosmetic)
+- DEC-370 held fallback: if leaving a focused tab sideways/up from its tab rect feels odd, measure tab rect along the strip's axis, frame across it
+- drafting: pending-candidate must resolve a minimised candidate through showing-cell, not focusable-cell (DEC-357/358 via DEC-361); a tab bar's active child that is a container is a stop beside its shown windows' entries
 - reconcile targets: DEC-011, DEC-030, DEC-346, DEC-284, SPEC-006, IMP-166; DEC-250 still proposed
 - DEC-360 — in-strip stepping assumed to fall out of geometry; tests decide

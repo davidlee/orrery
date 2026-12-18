@@ -1,0 +1,5 @@
+A reach step's origin is its subject's rect in the reach pool (DEC-359, DEC-367), read from the preview-free plan (DEC-366). With a step pending the subject is the pending step's (DEC-364); with nothing pending it is the focused window. For a focused active tab that is its tab rect; for any other window, its item rect, as today. A focused window with no pool entry measures from its placement, as plan-neighbour does now. DEC-360 thus has one origin rule and no first-step exception.
+
+This amends DEC-367, whose body kept the focused window's item rect (its frame) for a reach's first step: from that frame the next tab's centre is not past the frame's centre (beyond-p, src/model/neighbour.lisp:25-34), so the first step left the strip or skipped a tab, against IMP-183. It amends DEC-360's 'With no candidate pending, the origin is the focused window's, as today' to 'the focused window's pool entry'.
+
+Held fallback (user, 2026-12-18): if leaving a focused tab sideways or upward from its tab rect proves odd in use, measure from the tab rect along the strip's axis and from the frame across it. Not built unless needed.

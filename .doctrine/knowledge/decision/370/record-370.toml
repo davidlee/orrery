@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 370
+slug = "every-reach-step-measures-from-its-subjects-pool-entry-with-nothing-pending-the-subject-is-the"
+title = "Every reach step measures from its subject's pool entry; with nothing pending the subject is the focused window"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-041 critical read (2026-12-18): a reach's first step from a focused active tab measured from its whole-pane frame, so in-strip stepping failed on the first step (inq-13)."
+choice = "Origin = the subject's pool entry on every step; the focused window is the subject when nothing is pending."
+alternatives = ["Tab rect along the strip's axis, frame across it (held as fallback)", "Accept the gap: in-strip stepping from the second step only"]
+rationale = "One origin rule for every step; no special case beside geometry."
+consequences = ["Leaving a focused tab sideways or upward is measured from the tab strip, so nearest-centre favours neighbours near the container's top.", "DEC-360 and DEC-367 amended.", "Verification pins first-step in-strip stepping from a focused tab and leaving a focused tab sideways."]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-041"
