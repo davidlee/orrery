@@ -1,0 +1,208 @@
+id    = 256
+slug  = "phase-04-implementation-review-the-switcher-reaches-minimised-windows"
+title = "PHASE-04 implementation review: the switcher reaches minimised windows"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "pi judgement review of the PHASE-04 diff; controls 01-11 run on the final source (10 caught, 05 equivalent)."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-041"
+phase = "PHASE-04"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "reveal-float in commit-pending untested"
+detail = "Deleting (reveal-float ...) in commit-pending passed every test (pi review of the PHASE-04 diff)."
+disposition = "fix-now"
+response = "Test a-commit-shows-the-floats-that-hold-its-minimised-candidate (f floats in the base and is pinned, floats hidden, minimised in the pins); control 11 caught."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Test a-commit-shows-the-floats-that-hold-its-minimised-candidate (f floats in the base and is pinned, floats hidden, minimised in the pins); control 11 caught."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "render focused raise untested"
+detail = "render reverting to keyboard-focus passed every test; the preview test read wm-desired-chrome only."
+disposition = "fix-now"
+response = "Test the-focused-raise-goes-to-a-previewed-minimised-candidate (placed-on-top of rendered); control 08 caught."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Test the-focused-raise-goes-to-a-previewed-minimised-candidate (placed-on-top of rendered); control 08 caught."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "send-focus not distinguished under a suppressed preview"
+detail = "send-focus reading shown-focus passed every test."
+disposition = "fix-now"
+response = "Test the-keyboard-focus-sent-stays-off-a-previewed-minimised-candidate; control 10 caught."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Test the-keyboard-focus-sent-stays-off-a-previewed-minimised-candidate; control 10 caught."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "coverage predicate of the oracle unasserted"
+detail = "Counting every non-NIL candidate would pass."
+disposition = "fix-now"
+response = "suppressed-candidate-p factored and asserted true/false in each-reader-is-held-to-its-own-rule."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "suppressed-candidate-p factored and asserted true/false in each-reader-is-held-to-its-own-rule."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "start-switching duplicated in a new test"
+detail = "a-switch-restores-its-minimised-candidate-on-release inlined start-switching."
+disposition = "fix-now"
+response = "Replaced with (start-switching seat cell)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Replaced with (start-switching seat cell)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "tier-chromes-of fixture reads keyboard-focus"
+detail = "t/fixtures/wm.lisp tier-chromes-of passes keyboard-focus, production now shown-focus; disagrees only while a suppressed candidate is previewed."
+disposition = "tolerated"
+response = "No test previews a suppressed candidate through it; VA-1 limits edits to existing fixtures. Noted for the checkpoint."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "No test previews a suppressed candidate through it; VA-1 limits edits to existing fixtures. Noted for the checkpoint."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "oracle re-expresses the stale fallback; plan reference used the candidate window"
+detail = "choice-defect-p restates the fallback; plan-forest-suppressed-p unsuppressed occurrence-window."
+disposition = "fix-now"
+response = "plan-forest-suppressed-p now unsuppresses pending-subject. The restated fallback is the oracle being independent by intent; the fallback has its own command test (t/commands.lisp ~2937)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "plan-forest-suppressed-p now unsuppresses pending-subject. The restated fallback is the oracle being independent by intent; the fallback has its own command test (t/commands.lisp ~2937)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "pending-subject seam equivalent in PHASE-04"
+detail = "previewed-forest unsuppressing occurrence-window instead of pending-subject passes: for a switch they are the same window."
+disposition = "follow-up"
+response = "PHASE-05 widens pending-subject to a container step; its EX-9 container case distinguishes them."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "PHASE-05 widens pending-subject to a container step; its EX-9 container case distinguishes them."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -196,6 +196,51 @@ Controls, each in a copy of the tree; 5 of 6 caught, the third an equivalent mut
 For PHASE-04: `previewed-forest` (src/wm/wm.lisp) takes the window of `pending-candidate`; widen it to the pending
 subject there. `drag-live-in-p` reads the cell's own forest (RV-255 F-5).
 
+### PHASE-04 (charter C, 2026-12-18)
+
+Commit `34032440`. Gate 23195 checks, 0 failed, lint 0; integration 190 tests, 1249 checks, 0 failed. RV-256: eight
+findings, six fixed (four tests, a helper, the oracle's subject), one tolerated (`tier-chromes-of` fixture reads
+`keyboard-focus`), one follow-up (the `pending-subject` seam in `previewed-forest` is equivalent until PHASE-05's
+container step). VA-1: among existing tests, `jj diff t/` changes only the five of design section 6 (three renamed:
+`the-switcher-offers-a-minimised-window`, `a-minimised-candidate-stays-the-candidate`,
+`minimising-leaves-a-pending-switchs-entries`; `minimising-leaves-a-switch-the-window-another-cell-shows-open`
+unchanged), the oracle (`gen-seated-state`, `reference-suppressed-p`, `no-suppressed-window-is-ever-chosen`) and the
+shaded-float fixture (one `step-switch`); `commit-switch` is gone from `src` and `t`. `take-focus` still refuses a
+suppressed window (DEC-328; `a-suppressed-window-takes-no-focus` unchanged and green). `drag-live-in-p` left reading the
+cell's own tree and floats (RV-255 F-5): design names drag.lisp among the callers that do not change; a switch that
+raises a new candidate mid-drag ends a resize or swap drag either way (the history differs), and a move or grow's
+shade check wants the stored marks.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| stubs, exports | sub-orchestrator | | `shown-focus` (= `keyboard-focus`), `pending-subject`, `commit-switch` renamed `commit-pending` |
+| red | pi `implement` | $0.16 | 14 tests and rewrites; 10 red for their own reason, 4 green by design (stub, unresolved commit, a kept test, `focus-last` before offers widen); two expectations wrong (an active window read off the stored tree; the second seat's keyboard order after minimising p), fixed at green |
+| oracle rewrite | Sonnet `capsule-worker` | | reason: reader-by-reader transcription into a 4200-line file. `choice-defect-p`, `plan-forest-suppressed-p`, `each-reader-is-held-to-its-own-rule`; the generator starts the switch after the marks. Red on the coverage count only, as briefed |
+| green, refactor | sub-orchestrator | | shorter than a brief; `suppressed-in-p` shared by `focusable-cell` and `occurrence-suppressed-p` |
+| oracle and review | pi `judgement` | $0.10 | 3 untested sites (`reveal-float`, render's raise, `send-focus`), coverage predicate, a duplicate, a fixture |
+| repair | pi `implement` | $0.07 | four tests, the predicate, `start-switching`; right first time |
+
+Controls, each in a copy of the tree, on the final source; 10 of 11 caught, the fifth an equivalent mutant:
+
+| broken | caught by |
+|---|---|
+| `pending-candidate` via `focusable-cell` | twelve tests, the property and `each-reader-is-held-to-its-own-rule` |
+| `active-cell` follows a suppressed candidate | `a-pinned-suppressed-candidate-leaves-the-keyboard-until-release`, `the-keyboard-returns-to-the-committed-focus-for-a-suppressed-candidate` |
+| chrome reads `keyboard-focus` | `a-minimised-candidate-is-previewed-restored` |
+| no restore on commit | six commit tests |
+| restore after the raise | not caught: equivalent. Nothing reads between the restore and the history write |
+| `minimise-item` still drops | `minimising-leaves-a-pending-switchs-entries`, `minimising-leaves-a-switch-the-window-another-cell-shows-open` |
+| `focus-last` takes the second offer as is | `focus-last-skips-a-minimised-offer`, `focus-last-passes-a-minimised-window` |
+| render raises by `keyboard-focus` (repair) | `the-focused-raise-goes-to-a-previewed-minimised-candidate` |
+| `send-focus` reads `shown-focus` (repair) | `the-keyboard-focus-sent-stays-off-a-previewed-minimised-candidate` |
+| no `reveal-float` on commit (repair) | `a-commit-shows-the-floats-that-hold-its-minimised-candidate` |
+| PHASE-03 control 03, PREVIEW ignored for the forest (re-run) | `a-preview-free-plan-keeps-a-minimised-candidate-suppressed` (a PHASE-04 repair test; VT-1's tests alone did not catch it) |
+
+For PHASE-05: `pending-subject` answers only a switch's window and ignores WM; `previewed-forest` and
+`plan-forest-suppressed-p` (t/properties.lisp) already unsuppress it, so a container subject flows through both.
+`commit-pending` restores `pending-subject`. `occurrence-suppressed-p` and `suppressed-in-p` are the suppression test.
+`tier-chromes-of` (t/fixtures/wm.lisp) still reads `keyboard-focus` (RV-256 F-6).
+
 ## Autonomy log
 
 One line per envelope decision: phase · what · why · tier (decided / deferred / escalated).
@@ -214,3 +259,13 @@ One line per envelope decision: phase · what · why · tier (decided / deferred
 - PHASE-03 · VT-2's third test `unsuppressing-clears-the-subject-and-its-ancestors` and `evaluate-cell-evaluates-the-forest-it-is-given` added beside the plan's keywords · names only · decided
 - PHASE-03 · control 03 (PREVIEW ignored for the forest) recorded as equivalent, proved by PHASE-04/VT-1 · no suppressed candidate can exist yet · decided
 - PHASE-03 · `rg ':preview' src t` matches `:previewing` (pre-existing seat name); checked as `rg ':preview\b'`, empty · the criterion's intent is the keyword · decided
+- PHASE-04 · one source commit, not the sketch's four · the rewritten tests break with the change that needs them, and the old oracle fails once a suppressed candidate resolves, so no smaller split is green · decided
+- PHASE-04 · `the-switcher-leaves-out-suppressed-windows` renamed `the-switcher-offers-a-minimised-window` (VT-1's keyword) · its old name states the replaced rule, as EX-7 renames two others · decided
+- PHASE-04 · `commit-pending` without a WM keeps `commit-switch`'s behaviour (history raised, no cell, no restore); an unresolved candidate now writes nothing and answers NIL · the design's sketch sets the cell unconditionally; the no-WM path is a snapshot path the design does not discuss · decided
+- PHASE-04 · `focus-last` filters offers by `(eq cell (focusable-cell window))`, so a stale second offer is passed over too (today it focused nothing) · the design's words name `focusable-cell` · decided
+- PHASE-04 · `drag-live-in-p` unchanged (RV-255 F-5 re-checked) · design lists drag.lisp among callers that do not change; outcome the same either way · decided
+- PHASE-04 · `suppressed-in-p` extracted; `focusable-cell` uses it · one suppression test · decided
+- PHASE-04 · oracle generator starts the switch after the marks (Sonnet) · gives suppressed candidates; a mid-switch minimise is covered by the deterministic tests · decided
+- PHASE-04 · control 05 (restore after the raise) recorded as equivalent · nothing reads between · decided
+- PHASE-04 · new tests beside the plan's keywords: `shown-focus-is-the-keyboards-without-a-candidate`, `commit-pending-commits-nothing-for-an-unresolved-candidate`, the four repair tests · names only · decided
+- PHASE-04 · RV-256 F-6 (`tier-chromes-of` fixture reads `keyboard-focus`) tolerated · VA-1 bars editing an existing fixture; no test previews a suppressed candidate through it · decided
