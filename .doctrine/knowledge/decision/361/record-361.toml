@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 361
+slug = "a-pending-gesture-is-read-through-its-candidate-the-switch-only-sites-generalise-to-any-pending"
+title = "A pending gesture is read through its candidate; the switch-only sites generalise to any pending gesture"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "About 16 call sites assume the seat's gesture is a pending switch (SL-041 research.md, cross-thread finding 4; raw/thread-2-code.md). Most read only its candidate."
+choice = "One candidate reader over two pending-gesture values; rename and generalise the switch-only sites; preview a minimised candidate by evaluating from an unsuppressed tree."
+alternatives = ["A parallel directional gesture with its own commit, discard and departure code", "A highlight drawn by chrome for a minimised candidate"]
+rationale = "No parallel implementation; the preview contract lives once."
+consequences = ["Renames across src/wm (seat-switch, commit-switch, drop-from-switch) and their tests' callers.", "plan-inputs gains a pending-preview input."]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-041"
