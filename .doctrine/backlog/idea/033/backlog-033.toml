@@ -5,11 +5,11 @@ id = 33
 slug = "river-axis-bindings-protocol"
 title = "Axis bindings in river-window-management-v1: a pointer binding that matches scroll, to unblock Mod+wheel"
 kind = "idea"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "started"
+resolution = ""
 created = "2026-12-13"
-updated = "2026-12-13"
-tags = ["area:api", "area:input", "scope:post-v1"]
+updated = "2026-12-17"
+tags = ["area:api", "area:input", "next", "scope:post-v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
 # — `originates_from` for backlog→slice provenance — governed_by, related, drift) are

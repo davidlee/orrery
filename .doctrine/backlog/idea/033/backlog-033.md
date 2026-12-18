@@ -4,6 +4,10 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
+**Status (2026-12-17):** the river side is built and pushed to the user's fork;
+orrery's side is not started. Read §9 first. §§2–7 are the earlier research, and
+§9 supersedes them where they differ.
+
 Holds the protocol-level research and the proposal sketch for binding the mouse
 wheel / trackpad scroll in river's window-management protocol. It is the
 unblock for IMP-064 (Mod+wheel steps context) and a possible generalisation of
@@ -147,3 +151,102 @@ Estimate: ~150 lines, one slice, contingent on the river side existing.
 Draft the upstream issue (and an MR if the issue draws a positive response) with
 §1 and §3 as its body, offering shape 1 (A1, discrete) and shape A4, and asking
 which upstream prefers. Nothing is sent upstream without the user's say-so.
+
+**Superseded (2026-12-17):** river's `CONTRIBUTING.md` forbids LLM/AI use for
+all upstream contributions. This work goes ahead as a local fork; upstream
+contact, if any, is the user's to make without agent content.
+
+Upstream issue, taken over by the user (2026-12-17) rather than duplicated:
+https://codeberg.org/river/river/issues/429
+
+## 8. Fork hand-off brief
+
+`river-axis-bindings-brief.md` (this folder) is the freestanding brief for a
+session inside the river fork: context, locked requirements/constraints, and the
+architectural questions (OQ-1…OQ-10) to design interactively with the user.
+
+## 9. Built in the fork (2026-12-17)
+
+Branch `axis-bindings` on `ssh://git@codeberg.org/davlee/river.git`, based on
+river `main` at `1f03689`. Local checkout: `~/.local/src/river`.
+
+| Commit | Contents |
+|---|---|
+| `b29f0bf` | protocol: `river-axis-bindings-v1.xml`, build wiring, install |
+| `3055e8d` | implementation: `AxisBinding.zig`, `AxisBindings.zig`; `Cursor`, `Seat`, `Server` |
+| `ad1de75` | headless test: `test/axis_bindings.py` |
+
+Tag `axis-bindings-1` marks `ad1de75`, so the pinned commit stays fetchable when
+the branch is rebased. Tag each commit orrery pins (`axis-bindings-2`, …) and
+leave old tags in place. Use lightweight tags (`git tag NAME COMMIT`): river's
+`build.zig` parses `git describe`, and an annotated tag with a hyphen in its name
+breaks the build.
+
+The commits carry no AI trailers, and nothing has gone upstream (brief §0).
+
+### Shape
+
+A separate protocol at version 1. The XML is the full contract.
+
+```
+river_axis_bindings_v1.get_axis_binding(seat, id, orientation, modifiers)
+river_axis_binding_v1
+  requests: destroy, enable, disable
+  events:   delta(value: fixed, value120: int)   summed since the last event
+            stop                                 scrolling ended (fingers lifted)
+```
+
+### Decisions
+
+The user approved the design. OQ numbers are the brief's (its §5), not §6 above.
+
+| Question | Decision | Reason |
+|---|---|---|
+| OQ-1, OQ-5 shape, location | Own protocol file, like `river-xkb-bindings-v1` | A fork-only version 8 of the window management protocol would collide with upstream's version 8 |
+| OQ-2 granularity | Summed deltas; no thresholds or cooldown in river | On river #429, lhp asked for "a proper delta", with the policy left to the WM |
+| OQ-3 consumption | Wheel: decided per event. Touchpad: decided at the first event and held until the fingers lift | Releasing Mod before the fingers must not scroll the window underneath |
+| OQ-4 vocabulary | Bind an orientation, not a direction; the sign of the delta is the direction. First match wins | Reversing a swipe could otherwise leak scroll to the window |
+| OQ-6 batching | Consecutive axis events join one manage sequence; `stop` or any other input ends the batch | No manage-sequence storm, and a key press cannot overtake a focus change |
+| OQ-7 cursor modes | Match in every mode; pointer focus and mode do not change | The WM can ignore scroll during a drag |
+| OQ-8 sources | All sources; non-zero `value120` means discrete steps | The WM needs no separate source argument |
+| OQ-9 verification | Standalone headless script in the fork | No dependence on orrery |
+| OQ-10 maintenance | `main` mirrors upstream; the work stays on `axis-bindings` | Small commits that rebase |
+
+**Departure from the brief:** R1 asked for matching on direction. A WM cannot
+bind only WheelUp and let WheelDown through to the window.
+
+**Rejected:** a literal seat operation (the WM starts and ends a scroll op, like
+`op_start_pointer`). A wheel has no natural end, and all scroll would be taken
+while the op ran. lhp's phrase "seat operations" may have meant this; it is not
+confirmed. The delta events and batching would carry over if so.
+
+**Correction to §3 and the brief:** `delta_discrete` is in 120ths of a step, not
+±1. High-resolution wheels send fractions, and `scroll_factor` scales them.
+
+### Evidence
+
+- 15/15 tests pass against a headless river, on five consecutive runs: matching,
+  unbound scroll reaching the window, Mod released or pressed mid-swipe, 200
+  touchpad events in one manage sequence while the WM is busy, a binding
+  destroyed mid-swipe, scroll with a button held and during a pointer op.
+- With batching and the touchpad hold removed, five of those tests failed.
+- **Not tested:** real hardware; partial wheel steps (high-resolution wheels,
+  scroll factors), which wlroots' virtual pointer cannot produce.
+- **Known limit:** if a touchpad disappears mid-swipe without reporting that the
+  fingers lifted, its next swipe follows the old route, then it corrects itself.
+
+Run it with `test/axis_bindings.py RIVER PROTOCOL_DIR...`. It needs pywayland,
+wayland's XML, wayland-protocols and wlr-protocols.
+
+### Remaining, in orrery (IMP-064)
+
+1. Pin `flake.nix`'s river to `ad1de75` (tag `axis-bindings-1`) on the fork. Drop the `postInstall` copy
+   of `river-workspace-v1.xml`: river installs it since `dba7e0e`.
+2. Bind `river_axis_bindings_v1` only when river advertises it, so orrery still
+   runs on stock river.
+3. Accumulate `value120` when it is non-zero, one step per 120; otherwise
+   accumulate `value` against a threshold (to be chosen). Reset on `stop`. The
+   150 ms cooldown belongs here.
+4. Add wheel designators to `src/model/keys.lisp` (§5) and map them to the
+   context and focus steps.
+5. Try it on a real wheel and touchpad.

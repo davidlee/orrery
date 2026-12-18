@@ -1,9 +1,9 @@
 id = 26
 slug = "per-context-ordinary-title-bars"
 title = "Per-context opt-in for ordinary window title bars"
-status = "design"
+status = "abandoned"
 created = "2026-12-10"
-updated = "2026-12-10"
+updated = "2026-12-16"
 tags = []
 
 [relationships]
