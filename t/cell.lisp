@@ -630,6 +630,8 @@ the cell."
                              :area '(0 0 800 600)))
            (cell (presented-cell wm))
            (forest (nth-value 5 (plan-inputs wm cell))))
+      (is (equal (list b a) (nth-value 1 (plan-inputs wm cell)))
+          "the focus history keeps the minimised float")
       (is (eq (cell-tree cell) (car forest)))
       (is (eq (cell-floating cell) (cdr forest)))
       (is (equal forest (cell-forest cell))))))
@@ -1199,6 +1201,13 @@ ranges over 0..960. Read the plan inputs under STRIP-STYLE: bind *STYLE* to it."
     (cell-remove-windows cell '(a))
     (is (equalp (camera-at 649) (cell-camera cell))
         "removing a window reset the cell's camera")))
+
+(test evaluate-cell-evaluates-the-forest-it-is-given
+  (let* ((cell (cell-with-floats '(share-h () a b) '()))
+         (plan (evaluate-cell cell (rect 0 0 100 50) '() (make-style) (origin-camera) '()
+                              (cons (tree-of '(share-h () a)) '()))))
+    (is (placement-visible-p (plan-placement plan 'a)))
+    (is (null (plan-placement plan 'b)) "the cell's own tree was evaluated")))
 
 (test evaluate-cell-moves-a-strip-and-not-its-floats
   ;; following g, whose window is 987..1293, moves every tile 329 left

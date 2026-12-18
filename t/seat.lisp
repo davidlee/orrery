@@ -2787,3 +2787,22 @@ further apart, acted on at one time, are none."
     (is (equal '(:p) (keyboards wm)))
     (is (equal '(() (:p)) (list (suppressed-names (pinned-cell wm))
                                 (suppressed-names (presented-cell wm)))))))
+
+;;; SL-041 PHASE-03
+(test a-preview-free-plan-shows-no-candidate
+  (with-zero-style
+    (with-test-cancel-keys
+      (let* ((*test-keymap* (test-keymap))
+             (wm (make-test-wm :tree '(tabbed () a b) :area '(0 0 100 50)
+                               :focus '(b a)))
+             (seat (first (wm-seats wm)))
+             (cell (presented-cell wm)))
+        (setf (seat-keymap seat) '*test-keymap*
+              (seat-gesture seat) (start-switch (history-in (seat-history seat) cell)))
+        (is (eq 'b (seat-focus seat cell)))
+        ;; the preview path raises the candidate
+        (is (placement-visible-p (plan-placement (fresh-plan wm cell) 'b)))
+        ;; without preview the stored focus shows a and leaves b's tab inactive
+        (is (placement-visible-p (plan-placement (fresh-plan wm cell nil) 'a)))
+        (is (not (placement-visible-p (plan-placement (fresh-plan wm cell nil) 'b)))
+            "the candidate's tab was shown without preview")))))

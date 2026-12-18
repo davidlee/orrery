@@ -604,20 +604,35 @@ context included."
 ;;; Arrange and render: evaluate the tree once per manage sequence, then send
 ;;; the operations the plan implies. The appliers make no decisions.
 
-(defun plan-inputs (wm &optional (cell (presented-cell wm)))
+(defun previewed-forest (seat cell wm)
+  "CELL's forest as SEAT's pending gesture previews it: when SEAT's candidate
+\(PENDING-CANDIDATE) is in CELL, UNSUPPRESSING its window, so a suppressed
+candidate is shown open (DEC-357); CELL's own forest (CELL-FOREST) otherwise."
+  (let ((forest (cell-forest cell))
+        (candidate (pending-candidate seat wm)))
+    (if (and candidate (eq cell (occurrence-cell candidate)))
+        (multiple-value-call #'cons
+          (unsuppressing (car forest) (cdr forest) (occurrence-window candidate)))
+        forest)))
+
+(defun plan-inputs (wm &optional (cell (presented-cell wm)) (preview t))
   "What a plan of CELL, WM's current cell by default, is evaluated from: (values
 area focus-history style camera stacking forest), the style being *STYLE*'s current
-value, the camera CELL's (see CELL-CAMERA), the focus history without suppressed
-windows (SEAT-FOCUS-HISTORY), the stacking with them (SEAT-OWNED-HISTORY): a
-shaded float keeps its place among the floats, and the forest CELL's own
-\(CELL-FOREST). The only place they are chosen."
-  (let ((seat (primary-seat wm)))
+value and the camera CELL's (see CELL-CAMERA). The primary seat's gesture is
+previewed (PREVIEWED-FOREST, SEAT-HISTORY) unless PREVIEW is nil, which reads
+CELL's own forest and the stored history (SEAT-STORED-HISTORY). The stacking is
+that history's windows CELL owns, suppressed ones too (SEAT-OWNED-HISTORY): a
+shaded float keeps its place among the floats. The focus history is that less the
+windows the forest suppresses (SEAT-FOCUS-HISTORY). The only place they are chosen."
+  (let* ((seat (primary-seat wm))
+         (forest (if preview (previewed-forest seat cell wm) (cell-forest cell)))
+         (history (if preview (seat-history seat wm) (seat-stored-history seat))))
     (values (wm-area wm)
-            (seat-focus-history seat cell wm)
+            (seat-focus-history seat cell wm history forest)
             *style*
             (cell-camera cell)
-            (seat-owned-history seat cell wm)
-            (cell-forest cell))))
+            (seat-owned-history seat cell wm history)
+            forest)))
 
 (defun write-float-box (wm cell window box function)
   "Set WINDOW's float box in CELL to (FUNCTION BOX AREA STYLE): BOX is the box
@@ -669,12 +684,13 @@ output is laid out."
     (when output
       (make-zoom-inputs #'window-zoom-requested-p (output-rect output)))))
 
-(defun fresh-plan (&optional (wm *wm*) (cell (presented-cell wm)))
+(defun fresh-plan (&optional (wm *wm*) (cell (presented-cell wm)) (preview t))
   "The rule plan of CELL's tree and floating list as it is now, evaluated without
 storing; CELL is the current cell unless one is given, as the toggle reads its
-context's cell. On the WM thread only: without CELL, PRESENTED-CELL's guard runs
+context's cell, and the primary seat's gesture previewed unless PREVIEW is nil
+\(PLAN-INPUTS). On the WM thread only: without CELL, PRESENTED-CELL's guard runs
 before PLAN-INPUTS reads any WM state; a caller passing CELL is already on it."
-  (multiple-value-call #'evaluate-cell cell (plan-inputs wm cell)))
+  (multiple-value-call #'evaluate-cell cell (plan-inputs wm cell preview)))
 
 (defun arrange (wm)
   "Replan each shown cell in WM's area, showing the zoom its active window's

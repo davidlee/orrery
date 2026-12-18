@@ -743,9 +743,7 @@ suppresses lapses, and stays so when the window is restored."
 occurrence there and of each container above it. Other marks, its siblings' among
 them, are kept, no hidden layer is shown and no focus moves. The one operation
 every caller that restores goes through."
-  ;; From the outside in: a write rebuilds the containers above its item only, so
-  ;; those still to come are the cell's own.
-  (dolist (each (reverse (lineage (cell-holding-tree cell item) item)))
+  (dolist (each (opening-lineage (cell-tree cell) (cell-floating cell) item))
     (shade-item wm cell each nil)))
 
 (defun client-minimises (wm window)

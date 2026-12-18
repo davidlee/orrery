@@ -4232,3 +4232,28 @@ marks on the way from the root, not by SUPPRESSED-WINDOWS."
     (loop for count in (list minimised-containers passed-candidates lost-overlays)
           for case in '("minimised containers" "suppressed candidates" "overlays with none open")
           do (is (< 5 count) "only ~D trials had ~A" count case))))
+
+;;; SL-041 PHASE-03
+(test unsuppressing-clears-what-restore-item-clears
+  (let ((cleared 0)
+        (wm (make-test-wm)))
+    (with-fixed-random-state
+      (for-all ((form (gen-tree-literal :max-depth 2 :allow-empty nil)))
+        (let* ((literal (mark-some-children-minimised form))
+               (cell (cell-with-floats literal '()))
+               (tree (cell-tree cell))
+               (item (alexandria:random-elt
+                      (append (tree-windows tree)
+                              (rest (tree-containers tree))))))
+          (when (some (lambda (each)
+                        (let ((child (tree-child tree each)))
+                          (and child (minimised-p child))))
+                      (lineage tree item))
+            (incf cleared))
+          (multiple-value-bind (tree*)
+              (unsuppressing tree (cell-floating cell) item)
+            (restore-item cell item wm)
+            (is (equal (tree-form tree*) (tree-form (cell-tree cell)))
+                "~S: unsuppressing ~S disagreed with restore-item"
+                literal item)))))
+    (is (plusp cleared) "fixture: no trial had a mark to clear")))

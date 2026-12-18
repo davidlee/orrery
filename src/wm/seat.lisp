@@ -145,15 +145,15 @@ alone: ACTIVE-CELL also follows a pending switch's preview and falls back when
 the cell is not shown."
   (and seat (seat-%active-cell seat)))
 
-(defun seat-owned-history (seat cell &optional (wm *wm*))
-  "The windows SEAT has focused in CELL that CELL owns, the suppressed among them,
-most recent first: what CELL's floats are stacked by (PLAN-INPUTS), so that a
+(defun seat-owned-history (seat cell &optional (wm *wm*) (history (seat-history seat wm)))
+  "The windows of HISTORY, SEAT's by default (SEAT-HISTORY), that SEAT has focused
+in CELL and CELL owns, the suppressed among them, most recent first: what CELL's floats are stacked by (PLAN-INPUTS), so that a
 shaded float keeps its place. '() when SEAT is NIL, and unfiltered when WM is NIL or CELL is no cell of WM. A
 window a cell of WM holds is left out when CELL does not own it, whether a
 shown cell above holds it or no tier of CELL holds it. A window no cell holds any
 more is a stale occurrence and stays, as it does today. The stored history keeps
 everything, so unpinning brings the old order back (design § Focus)."
-  (let ((windows (history-windows (seat-history seat wm) cell)))
+  (let ((windows (history-windows history cell)))
     (if (and wm (cell-context wm cell))
         (let ((owned (owned-windows wm cell)))
           (remove-if (lambda (window)
@@ -162,14 +162,17 @@ everything, so unpinning brings the old order back (design § Focus)."
                      windows))
         windows)))
 
-(defun seat-focus-history (seat cell &optional (wm *wm*))
+(defun seat-focus-history (seat cell &optional (wm *wm*) (history (seat-history seat wm))
+                                               forest)
   "The windows SEAT may have in focus in CELL, most recent first: SEAT-OWNED-HISTORY
-less CELL's suppressed windows, so that none is ever CELL's focus, its fallback
-after a departure, or what its layout opens. The stored history keeps them, so a
-restored window takes its old place. Unfiltered where SEAT-OWNED-HISTORY is."
-  (let ((windows (seat-owned-history seat cell wm)))
+of HISTORY less the windows FOREST, CELL's own when NIL (CELL-FOREST), suppresses,
+so that none is ever CELL's focus, its fallback after a departure, or what its
+layout opens. The stored history keeps them, so a restored window takes its old
+place. Unfiltered where SEAT-OWNED-HISTORY is."
+  (let ((windows (seat-owned-history seat cell wm history)))
     (if (and wm (cell-context wm cell))
-        (items-without windows (cell-suppressed-windows cell))
+        (destructuring-bind (tree . floating) (or forest (cell-forest cell))
+          (items-without windows (suppressed-windows tree floating)))
         windows)))
 
 (defun seat-focus (seat cell &optional (wm *wm*))

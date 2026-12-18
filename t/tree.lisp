@@ -3193,3 +3193,49 @@ with the window or container.")
              (when settled
                (is (eq box (child-box settled)))
                (is (= 1 (child-weight settled)))))))
+
+;;; SL-041 PHASE-03
+(test unsuppressing-an-open-item-changes-nothing
+  (let* ((tree (tree-of '(share-h () (:minimised a) (share-v () b c))))
+         (floating (floating-list-of '((p) ((share-h () q (:minimised r))))))
+         (subjects (list 'b (tree-container-of tree 'b) 'q 'p)))
+    (dolist (subject subjects)
+      (multiple-value-bind (tree* floating*)
+          (unsuppressing tree floating subject)
+        (is (eq tree tree*) "~S rebuilt the tree" subject)
+        (is (eq floating floating*) "~S rebuilt the floats" subject)))))
+
+(test unsuppressing-keeps-a-siblings-mark
+  (let* ((tree (tree-of '(share-h () (:minimised a) (:minimised b))))
+         (floating (floating-list-of '((p)))))
+    (multiple-value-bind (tree* floating*)
+        (unsuppressing tree floating 'b)
+      (is (equal '(share-h () (:minimised a) b) (tree-form tree*)))
+      (is (eq floating floating*) "the floats changed"))))
+
+(test unsuppressing-clears-the-subject-and-its-ancestors
+  (let* ((tree (tree-of
+                '(share-h ()
+                  (:minimised (share-v ()
+                                (:minimised (tabbed ()
+                                              (share-h () (:minimised b) c)))))
+                  (:minimised (share-v () d)))))
+         (floating (floating-list-of '((p)))))
+    (multiple-value-bind (tree* floating*)
+        (unsuppressing tree floating 'b)
+      (is (equal '(share-h ()
+                    (share-v () (tabbed () (share-h () b c)))
+                    (:minimised (share-v () d)))
+                  (tree-form tree*)))
+      (is (eq floating floating*) "the floats changed")))
+  (let* ((tree (tree-of '(share-h () a)))
+         (floating (floating-list-of
+                    '((p :minimised :on)
+                      ((share-h () q (:minimised (share-v () (:minimised r) s)))
+                       :minimised :on)))))
+    (multiple-value-bind (tree* floating*)
+        (unsuppressing tree floating 'r)
+      (is (eq tree tree*))
+      (is (equal '((p :minimised :on)
+                   ((share-h () q (share-v () r s))))
+                 (floating-list-form floating*))))))

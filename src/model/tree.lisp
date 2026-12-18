@@ -322,6 +322,23 @@ so it does not count."
       (tree-windows item :unless #'minimised-p)
       (list item)))
 
+(defun opening-lineage (tree floating item)
+  "What opening ITEM, a window or a container of TREE or FLOATING, clears the
+minimised mark of: ITEM and each container above it in the tree that holds it
+\(HOLDING-TREE), outermost first. From the outside in, a write rebuilds only the
+containers above its item, so those still to come are the ones given. The one
+walk UNSUPPRESSING and RESTORE-ITEM share."
+  (reverse (lineage (holding-tree tree floating item) item)))
+
+(defun unsuppressing (tree floating subject)
+  "(values tree floating) with the minimised mark of SUBJECT's occurrence and of
+each container above it cleared: the set RESTORE-ITEM clears. TREE and FLOATING
+themselves when none is set."
+  (dolist (item (opening-lineage tree floating subject) (values tree floating))
+    (setf (values tree floating)
+          (with-occurrence-marks tree floating item
+                                 (lambda (marks) (with-mark marks :minimised nil))))))
+
 (defun all-minimised-p (item)
   "True when ITEM holds windows and none of them is open in it (OPEN-WINDOWS)."
   (and (item-windows item) (null (open-windows item))))
