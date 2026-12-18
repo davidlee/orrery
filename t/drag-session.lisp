@@ -1962,6 +1962,18 @@ gives a the keyboard."
                (is (drag-p (seat-drag (first (wm-seats wm)))))
                (is (equal (list 'a shade 100 0) (after-events wm '((:release 1050)))))))))
 
+(test a-resize-press-on-a-shaded-floats-bar-starts-nothing
+  ;; The box is out of sight, so a grow would change it unseen: blocked, by the
+  ;; user's ruling at SL-036's audit. The bar is all of it, (250 130 500 20).
+  (with-titled-drag-session
+    (let* ((wm (grab-ready-wm :floating *shaded-float*))
+           (seat (first (wm-seats wm))))
+      (setf (seat-pointer-position seat) '(720 . 140))
+      (let ((sent (grab-sent wm seat #'drag-resize)))
+        (is (null (calls-named :op-start-pointer sent)))
+        (is (null (seat-drag seat)))
+        (is (equal '(:shaded 0 0) (rest (float-state wm))))))))
+
 (test a-press-restores-a-shaded-float-where-no-drag-can-start
   (with-titled-drag-session
     (let ((wm (grab-ready-wm :floating *shaded-float*)))

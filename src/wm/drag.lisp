@@ -106,7 +106,8 @@ no drag under a zoom); or when no tile is under the pointer."
 of WINDOW, grabbed at POSITION in PLAN, or NIL when the site has nothing for the
 request. A float is dragged, so a :swap request over one gives a :move, and a
 :resize over one gives a :grow of what GROW-EDGES picks from POSITION: an edge inside
-a floating container moves there, any other the float's box; a tiled window gives
+a floating container moves there, any other the float's box. A shaded float gives no
+:grow, since its box is out of sight and would change unseen; a tiled window gives
 whichever drag the plan has something for, an edge for a resize and the window
 alone for a swap. A tiled window gives none while MOVING-P, when its strip is drawn
 off its rest: a tile drag acts on tiles that stay where the user sees them."
@@ -114,7 +115,8 @@ off its rest: a tile drag acts on tiles that stay where the user sees them."
         ((eq :floating (plan-layer plan window))
          (ecase request
            (:swap (values :move nil))
-           (:resize (values :grow (grow-edges plan window position)))))
+           (:resize (unless (placement-suppressed-p (plan-placement plan window))
+                      (values :grow (grow-edges plan window position))))))
         (moving-p nil)
         (t
          (let ((edges (and (eq :resize request)
