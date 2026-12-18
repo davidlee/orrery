@@ -24,14 +24,23 @@ shape for the directional case — a separate modifier, not a momentary mode —
 and widens it to inactive tabs. Settling this may settle IMP-166's directional
 question; its layer-order and sibling questions stay there.
 
+## Settled (user, 2026-12-18)
+
+- Candidate geometry is the strip rect of the tab or minimised bar, as DEC-250
+  measures a fold.
+- A direction steps through the candidates along a strip's axis before it
+  leaves the strip.
+
 ## Open questions
 
-- Candidate geometry: an inactive tab and a minimised bar have a strip rect, not
-  a window rect. Measure to the strip (as DEC-250 does for folds)?
-- Several minimised or inactive candidates in one strip: does a direction step
-  through them along the strip's axis before leaving it?
 - Restore on landing, or only when movement ends (IMP-166's question)?
-- Does Super+Alt+arrow collide with anything in the config? (Currently free.)
+  Restore-on-landing restores every minimised window a movement passes over.
+  Deferring copies the switcher's shape: a `:release` keymap (the
+  `*switcher-keymap*` pattern), a pending gesture beside `pending-switch`, a
+  preview drawn on the strip, and a commit on release. The cost is
+  generalising `leave-mode`'s commit and `settle-departures` from the switch to
+  any pending gesture, and measuring the next step from a strip origin, not a
+  window. Activating an inactive tab on landing is harmless either way.
 
 ## Path
 
