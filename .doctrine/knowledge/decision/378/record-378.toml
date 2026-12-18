@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 378
+slug = "super-alt-mouseleft-pressed-binding-reveals-modifiers"
+title = "Super+Alt+MouseLeft also runs drag-under-pointer; a pressed binding records its modifiers as known and down"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-377 reads an unknown Alt as up. River matches binding modifiers exactly (DEC-054), so Super+Alt+MouseLeft does not fire the Super+MouseLeft binding, and a drag begun with Alt held would read Alt as unknown."
+choice = """The shipped keymap binds ("Super+Alt+MouseLeft" drag-under-pointer) beside Super+MouseLeft. A pressed binding's modifiers are recorded in the seat as known and down (seat-known, seat-modifiers) at the press (*PRESS*), since the exact match proves them down; the same manage sequence watches Alt (DEC-377). The command does not distinguish the bindings; a drag with Alt held is a swap from its first step. Accepted gap: Alt released before the first watch request is not reported until another watched bit changes (full state then corrects it); the hint shows the swap meanwhile."""
+alternatives = ["Leave Super+Alt+MouseLeft unbound: Alt only pressed after the grab"]
+rationale = "A drag started as a swap is natural (user); the exact match makes the seeding truthful seat knowledge, not drag state (DEC-371)."
+consequences = ["DEC-125 revised on landing; a perturb row for the new default binding (STD-001)"]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-040"

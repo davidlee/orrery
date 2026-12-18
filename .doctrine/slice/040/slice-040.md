@@ -12,12 +12,14 @@ Pointer drags arrange windows, rather than only swapping tiles and moving floats
   the nearest edge, or beside that window's container through a thin band along a
   shared edge, or into a tab group through a title bar or tab.
 - A plain drag of a title bar, tab or folded strip does the same for that window.
-- Alt held at the drop swaps instead; the hint shows which the drop will do.
-- `Super+Right`, pressed during a move, switches the destination between tiled and
-  floating.
+- Alt held at the drop swaps instead, whatever is carried: a whole float swaps as one
+  (DEC-371); the hint shows which the drop will do. `Super+Alt+MouseLeft` starts a
+  drag that swaps from its first step (DEC-378).
+- `Super+MouseRight`, pressed during a move, switches the destination between tiled
+  and floating (DEC-379).
 - A tile dropped on a plain float joins it as a floating container.
-- One hint rectangle shows where the window will land, coloured by operation; the
-  cursor shows `grabbing`, the resize arrows, or `no-drop`.
+- One hint rectangle shows where the window will land, coloured by operation; where
+  a drop would be refused there is no hint. The cursor is unchanged (DEC-368).
 
 ## Context
 
@@ -55,15 +57,20 @@ the user's lived baseline.
 3. **Floats**: `Super+Left` on any window of a float moves the whole float.
 4. **Bars**: a plain drag of any title, tab or folded strip starts a move past the
    threshold; clicks below it unchanged. Includes the test that presses a bar inside
-   a float (RV-247 F-9).
-5. **Swap on Alt**, read live through `modifiers_update`; the watch mask agreed with
-   SL-041.
-6. **Tiled ↔ floating** destination on `Super+Right` during a move.
+   a float (RV-247 F-9). A `wl_pointer` on orrery's chrome surfaces ends a hold whose
+   button came up before the op started (DEC-376, RSK-012's race for bars).
+5. **Swap on Alt**, read live through `modifiers_update`; Alt OR-ed into the one
+   mask `reconcile-xkb-seats` computes while a move runs (DEC-377, agreed with
+   SL-041); `Super+Alt+MouseLeft` bound (DEC-378).
+6. **Tiled ↔ floating** destination on `Super+MouseRight` during a move (DEC-379).
 7. **The hint** drawn at the proposed box, plain: one outline per operation colour.
 8. **Liveness**: what a move-and-insert drag needs to stay live, and what ends it.
 
-Tunables (band width, threshold, hint colours) are exposed as parameters, for
-IMP-185 to tune.
+Tunables (band width, threshold, hint colours and width) are exposed as parameters,
+with SL-040's defaults (DEC-384), for IMP-185 to tune.
+
+Decisions of the design run: DEC-368, DEC-371, DEC-372, DEC-374..379, DEC-381,
+DEC-384.
 
 ## Non-Goals
 
@@ -74,7 +81,9 @@ IMP-185 to tune.
 - RFC-003 R1 (`group-*` between floats): stays with `IMP-093`.
 - Key twins: existing commands, `SL-041`'s reach keys, `IDE-036`'s clipboard; none
   built here.
-- Resize: `Super+Right` drags unchanged.
+- Resize: `Super+MouseRight` drags unchanged.
+- Cursor shapes (`wp_cursor_shape`): `IMP-066`; REQ-069's cursor criterion stays
+  pending (DEC-368).
 
 ## Summary
 
@@ -85,8 +94,10 @@ To be written as the run goes (`notes.md`).
 - `IMP-185`: the feel half, maybe a prototype run, after this lands.
 - PRD-001 already revised to RFC-007 (REV-045: REQ-069, REQ-016); this slice
   implements REQ-069 and REQ-016's criterion 2.
-- Records revised when this lands: DEC-122, DEC-124, DEC-125, IMP-109, RFC-003 R6,
-  DEC-352.
+- Records revised when this lands: DEC-120, DEC-122, DEC-124, DEC-125, DEC-127,
+  DEC-128, DEC-339, DEC-352, IMP-109, RFC-003 R6; IMP-088 resolved (DEC-375);
+  RSK-012 narrowed to the `Super+Left` binding's race; REQ-069 and IMP-066 noted for
+  the pending cursor criterion.
 
 ## History
 

@@ -15,6 +15,24 @@ scope (`slice-040.md` § Context) and `RFC-007` § Context. Two not recorded the
   `ordinary-title-request`, `src/model/plan.lisp:612`); only a folded one has a strip
   whose subject is the container.
 
+## Design triage (2026-12-18, run dr-01a287cb)
+
+Evidence: `research/research.md` (X-1..X-7 cross-thread findings).
+
+- Open questions: the run's inq-1..inq-12 (`doctrine design tree SL-040`).
+- Risks: two collections written by one drop (X-2); liveness of a drag that writes
+  only at the drop (X-6); the `:swap` switches spread across model, WM and chrome (X-7);
+  RSK-012 under the mid-move `Super+Right`.
+- Assumptions: an Alt change mid-op reaches the WM in its own manage sequence with an
+  `op_delta` (river source read, research § River question); a move within a cell keeps
+  focus history (occurrence = cell × window, inferred).
+- Shaping choices proposed: the drop as a pure `(tree floating) → (tree floating)`
+  function stored by `store-collections`; one proposal value for hint and drop.
+- Constraining governance: ADR-003, ADR-004, ADR-005, DEC-024, DEC-025, DEC-120,
+  DEC-126..128, DEC-332, DEC-333, DEC-339, DEC-055, RFC-003 R7, REQ-069, REQ-016,
+  POL-001, POL-002, STD-001..005.
+- Drift: REQ-069's cursor criterion vs SL-040's Non-Goals (inq-9).
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-18 · proposed (full slice for the core; design next) · 9083dd1b

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 381
+slug = "hint-two-raised-outlines-from-stored-proposal"
+title = "The hint is two raised outlines read from the drag's stored proposal: the grabbed window and the outcome box"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Today tier-chrome hands the running swap drag to its cell's tiles tier; swap-outlines hit-tests again and draws grabbed and target outlines, raised once above every tier by outline-operations. DEC-372 stores the proposal and box on the drag; DEC-368: no hint where refused."
+choice = "Chrome reads the drag's stored proposal and box and hit-tests nothing. A placing carry with a proposal draws the grabbed window's outline (grabbed colour; a float drawn in its start box is outlined there) and one hint rectangle at the box (operation colour); refused (nil) draws the grabbed outline only; :box draws nothing. Keys (:drop ROLE EDGE), ROLE :grabbed or :hint, replace (:swap ROLE EDGE); outline-operations raises :selection and :drop above every tier. Drawn by the drag cell's tiles tier, with no :above input; running-swap-drag becomes the seat's running :move with a proposal. Parameters: one special mapping each operation (:beside :band :join :swap :float) to a colour, defaults one move colour for :beside/:band/:join, one for :swap, one for :float; a grabbed colour; a line width; each default a perturb row (STD-001). swap-outlines, swap-tile-outline and the +swap-*+ constants are removed. Style keys and appearance: IMP-185."
+alternatives = ["Chrome recomputes the hit test (as swap-outlines does)", "Five distinct default colours"]
+rationale = "Chrome draws what the drop will do, from the same stored value; the existing raise already puts it above every tier."
+consequences = ["DEC-122 revised on landing", "Swap-outline tests move to the hint form (inq-11)"]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-040"

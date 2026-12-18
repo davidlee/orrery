@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 384
+slug = "sl-040-drop-detail-defaults"
+title = "SL-040's defaults for RFC-007's open drop details; values and open targets to IMP-185"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RFC-007 left open: band width and climbing, tab slot rule, a drop on the window's own bar, a minimised bar as target, the bar-drag threshold. SL-040 exposes tunables for IMP-185."
+choice = "Band: parameter *DROP-BAND-WIDTH*, pixels, default 24; climbs once, to the first ancestor laid out across that edge. Tab slot: the pointer's half of a tab picks the side (left half before, right half after). A drop on the dragged window's own bar or inside the carried item: refused (no hint). A minimised window's bar or a folded strip as target: refused. Threshold: +DRAG-THRESHOLD+ becomes parameter *DRAG-THRESHOLD*, same value. Every new parameter (band width, threshold, DEC-381's hint colours and width) gets a perturb row (STD-001)."
+alternatives = ["Settle values and minimised-bar targets in SL-040"]
+rationale = "Builds against simple, visible defaults; refusals show as no hint; feel stays with IMP-185."
+consequences = ["IMP-185 owns band width and climbing, slot markers, threshold value, minimised and folded bars as join targets"]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-040"

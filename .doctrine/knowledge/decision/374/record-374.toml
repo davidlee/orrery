@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 374
+slug = "dropped-takes-puts-settles"
+title = "DROPPED takes, puts and settles in one pure (tree floating) function, stored by store-collections"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-372: the hint and the drop both apply the proposal. The cell has two writers (edit-tree, edit-floating) and store-collections; pure crossings floated/unfloated exist; edit-floating settles entries (R7)."
+choice = "DROPPED (tree floating item proposal) -> (values tree floating): 1 take ITEM out of its place unnormalised (remove-item, or the entry); 2 put by operation: :beside/:band -> tree-insert (:beside target side) in the target's tree (tiled or a floating container's; :band's target is the ancestor); target a plain float -> lift the entry to a one-child share-h container keeping its box (precedent entry-site) then insert; :join on a tab of a tabbed group -> tree-insert (:before tab)/(:after tab); :join on an ordinary title bar -> tree-group target and item under tabbed; :float -> append ITEM to floating in the proposed box; :swap -> exchange occurrences (each takes the other's place: slot weight/width or entry box, keeping own marks) by one replace-wherever helper used twice through a placeholder; :box -> nothing. 3 settle: normalise the tree, SETTLED-ENTRY each entry (R7). The drop stores the result with STORE-COLLECTIONS; the hint evaluates it. A :join on a folded strip is refused until inq-10. Focus: the carried window keeps the focus its grab gave; history unchanged (occurrence = cell x window). Selection: left to its resolver, as for any edit not through it."
+alternatives = ["Separate appliers per operation or per collection", "Normalise at take time"]
+rationale = "One pure applier shared by hint and drop; reuses tree-insert, tree-group, the entry lift and the two writers; unnormalised take keeps targets alive until the put."
+consequences = ["No new writer of either collection", "A replace-occurrence helper across collections; tree-swap-items becomes its same-tree case or is kept and shared", "Folded-strip join decided in inq-10"]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-040"

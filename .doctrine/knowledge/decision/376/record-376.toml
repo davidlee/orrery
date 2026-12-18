@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 376
+slug = "every-bar-press-holds-chrome-release-ends-it"
+title = "Every bar press holds below the threshold; a chrome wl_pointer release ends a hold whose button is already up"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RFC-007 Q8: every bar starts a move past a threshold. River starts an op without checking that a button is held (river/Seat.zig:1198-1204) and schedules op_release only for a release during the op (river/Cursor.zig:570-573), so a click released before the answering manage sequence finishes leaves a stuck op (RSK-012), in which no client has pointer focus; under SL-040 the stuck hold would become a carry and the next click would drop it."
+choice = "Every title, tab and folded-strip press takes a below-threshold hold (DEC-333 generalised); its site comes from the pressed region (window and subject), not a hit-tile match against PRESSED; the other start guards stay. Items: a tile's title or a tiled tab -> that window; a title or tab in a floating container -> that window alone; a plain float's title -> the whole float (:box); a floating container's folded strip -> the whole float (:box), fixing the (eq pressed window) bug; a tiled container's folded strip -> that container. Release below the threshold is a click: focus at press, double-click minimise at release (as float bars today). Orrery binds a wl_pointer per seat for its chrome surfaces; a button release seen on a chrome surface (which river delivers only while no op has taken the pointer) is posted with a manage_dirty, and a below-threshold hold whose button is up ends (op_end) without becoming a carry."
+alternatives = ["Generalise and accept RSK-012", "Wait for a river fix (op_release at once when op_start_pointer finds no button held)"]
+rationale = "Closes RSK-012 for every bar press inside orrery; the same wl_pointer is what IMP-066's wp_cursor_shape attaches to."
+consequences = ["A wl_pointer object per seat in SL-040's scope", "RSK-012 remains for the Super+Left binding's own race (DEC-010 question)", "DEC-120's start guard and DEC-352 revised on landing"]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-040"

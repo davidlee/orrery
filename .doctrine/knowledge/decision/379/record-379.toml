@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 379
+slug = "super-mouseright-during-move-flips-destination"
+title = "Super+MouseRight during a :move flips its destination, in start-drag"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RFC-007 Q6: the secondary button mid-drag switches the destination. River fires a matching pointer binding during an op without leaving op mode, so op_release still comes (river/Cursor.zig:490-502)."
+choice = "START-DRAG: when the seat holds a running :move and the request is :resize (drag-resize, Super+MouseRight), flip the drag's FLOATING-P; DEC-372 recomputes the proposal and the hint changes in that sequence. Otherwise as today; :resize and :grow refuse a second press. A bare right button reaches no binding, so a plain bar carry flips only with Super held. Super+Alt+MouseRight is not bound. The drop comes with op_release, when every button is up. No new RSK-012 exposure: the press arrives within a running op."
+alternatives = ["A separate command or binding for the flip"]
+rationale = "One branch on the single button path into drags; drag-resize stays unaware of moves."
+consequences = ["DEC-125 revised on landing: Super+MouseRight gains a meaning during a move"]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-040"

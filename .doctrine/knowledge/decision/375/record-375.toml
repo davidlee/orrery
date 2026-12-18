@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 375
+slug = "carry-live-permissive-drop-strict"
+title = "A carry stays live while its item holds its place kind; it drops only the proposal its hint showed"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The swap's strict premises (DEC-127: tree eq, history, camera, same-tiles-p) existed because its target was fixed against the grab's plan. DEC-372 recomputes the proposal on the drawn plan each step."
+choice = "Running liveness of a :move: WM unlocked; cell shown and its tier visible (DEC-321); grabbed window open and owned; ITEM still in the cell in the same kind of place the grab found (a whole float still a whole float; a tree item still in a tree); for a tile drag no zoom drawn (QUE-009). Edits by others do not end it; the next manage recomputes the proposal and redraws the hint. The :box state keeps today's float premises (holding-entry; shade kept below threshold); drawing a float in its start box is a box write of the same kind. At release the drop acts only when DISPLAY-AS-RENDERED-P, CELL-PLAN-CURRENT-P for the drag's cell, and the proposal recomputed then EQUALS the drag's last proposal (the hint shown); otherwise the drop is abandoned and the drag ends. :resize and :grow keep their strict premises."
+alternatives = ["Carry the swap's strict premises to every placing carry"]
+rationale = "The user sees every change before release; one equality check replaces tree, history, camera and same-tiles-p, and closes IMP-088's seam (drag-finish against a rule plan)."
+consequences = ["DEC-127 revised for :move", "IMP-088 resolved by this slice", "The drag stores its last proposal (DEC-372) and liveness compares it at the drop"]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-040"

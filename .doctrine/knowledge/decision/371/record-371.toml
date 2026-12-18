@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 371
+slug = "one-move-kind-carries-an-item-alt-swaps-places"
+title = "One :move drag kind carries an item to a destination; Alt swaps places, read live"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RFC-007 adds carries that move a box live and carries that place an item only at the drop, convertible mid-drag by Super+Right (destination) and Alt (swap). Today's kinds: :resize :swap :move :grow; :swap is tiles-only and is switched on across model, WM and chrome."
+choice = "Kinds :resize and :grow unchanged; :swap retired; every carry is :move. A :move drag holds WINDOW (the grabbed window), ITEM (what is carried: a window, a folded container, or a whole float's item) and FLOATING-P (destination; starts as whether ITEM floats, flipped by Super+Right). A whole float with FLOATING-P true and Alt up writes its box each step; every other carry writes only at the drop. Alt is never stored: the proposal reads the seat's modifiers each step. Alt held swaps PLACES: a place is a tree slot (tiled tree or a floating container's tree) or a float's box; the carried item and the item under the pointer each take the other's (tile/tile slots; tile/container window slots across trees; whole float/tile: float item takes the slot, the tile floats in the float's box; whole float/float: boxes exchange; whole float/window in another container: that window floats alone in the box, the float's item takes its slot; itself or inside the dragged float: nothing, no hint). While Alt is held a carried float is drawn in its start box (each step is a function of total motion). Switches on :swap become PLACING-P (drag and modifiers: the drop writes) and TILE-DRAG-P (:resize, or a :move whose item is tiled; DEC-339, QUE-009)."
+alternatives = ["Keep :swap and add :place, converting kinds on Alt and Super+Right", "Alt ignored when carrying a whole float"]
+rationale = "One kind avoids premises that change kind mid-drag. Alt means swap whatever is carried (user). Swap as an exchange of places is one rule across both collections; tree-swap-items is its same-tree case."
+consequences = ["A pure cross-collection swap is needed beside the cross-collection move (inq-3)", "placing-p depends on modifiers, so liveness and chrome read them", "DEC-124 and DEC-339 revised on landing"]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-040"

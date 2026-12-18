@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 377
+slug = "alt-watched-during-move-drag"
+title = "Alt is watched while a seat holds a :move drag, OR-ed into the one mask reconcile-xkb-seats computes; an unknown Alt reads as up"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RFC-007 Q2/Q10: the drop reads Alt live; SL-041 also watches Super/Alt. Today WATCHED-MODIFIERS (mode, entered on-release keymaps, DEC-061) is the only source of the mask, applied by RECONCILE-XKB-SEATS each manage. modifiers_update reports full state; river sends nothing when a watch starts (river/XkbBindingsSeat.zig), so an unwatched bit is unknown until it changes (DEC-055)."
+choice = "Seat mask = WATCHED-MODIFIERS OR drag-watched (Alt while the seat holds a running :move), computed only in RECONCILE-XKB-SEATS; no source sends modifiers_watch itself. Alt is held when its bit is known and down; unknown reads as up (as RELEASED-P treats unknown bits). The Alt bit leaves the mask when the drag ends unless another source keeps it. SL-041 adds its bits only through WATCHED-MODIFIERS (constraint on both slices)."
+alternatives = ["Watch Alt at all times"]
+rationale = "Union by construction; a manage sequence per Alt change only while a drag runs."
+consequences = ["SL-041 must not call apply-xkb-state with its own mask", "An Alt held before a plain bar press reads as up until it changes, unless another source already watches Alt"]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-040"

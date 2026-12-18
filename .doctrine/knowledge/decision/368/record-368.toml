@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 368
+slug = "sl-040-no-cursor-shape"
+title = "SL-040 binds no cursor shape; REQ-069's cursor criterion waits for IMP-066"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "REQ-069 asks that the cursor show a running drag and a refused drop. Orrery has no wp_cursor_shape code; binding it is a new protocol surface unrelated to SL-040's correctness risks (two tree writers, liveness, one drop proposal). SL-040 Non-Goals defer cursor shapes to IMP-185/IMP-066."
+choice = "SL-040 binds no cursor shape. REQ-069's cursor criterion stays pending until IMP-066. Meanwhile the hint carries refusal: where a drop would be refused (another tier, another output, a gap), no hint is drawn."
+alternatives = ["Bind wp_cursor_shape in SL-040 for grabbing, not-allowed and resize arrows"]
+rationale = "Keeps the slice on its correctness risk; the hint already shows outcome and refusal, so the user is not left guessing."
+consequences = ["REQ-069 cannot be marked verified by SL-040 alone; note the pending criterion on REQ-069 and IMP-066", "DEC-122's 'cursor unchanged' stays true after SL-040"]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-040"
