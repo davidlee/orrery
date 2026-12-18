@@ -56,18 +56,24 @@ Today's pieces:
 
 ## Scope & Objectives
 
-Settled in design (DEC-356..364):
+Settled in design (DEC-356..370):
 
-1. **Candidate pool** (DEC-359). A caller keyword on `plan-neighbour` admits each
-   inactive tab (its own rect, from one function shared with
-   `bar-press-regions`), each minimised bar, and a minimised container as one
-   strip. A minimised window in an inactive tab is one stop.
-2. **Step origin** (DEC-360, DEC-363). While pending, a step is measured from the
-   candidate's rect in the current pool; in-strip stepping falls out of geometry.
-3. **Pending gestures** (DEC-361). `pending-switch` and a new `pending-step`
-   share `gesture-candidate`; a step holds its subject (window, or container by
-   id) and cell, and commit restores the subject (DEC-364); the switch-only sites generalise (`seat-pending`,
-   `commit-pending`, `drop-from-pending`), no parallel path.
+1. **Candidate pool** (DEC-359, DEC-367). A pure `reach-pool` of stops beside
+   Super+arrow's: each tab of a shown tab bar by its own rect (from one function
+   shared with `bar-press-regions`; the active tab's rect replaces its pane),
+   each minimised bar, and a minimised container as one strip. A minimised
+   window in an inactive tab is one stop. Both pools feed one shared choosing
+   step; `plan-neighbour`'s behaviour is unchanged.
+2. **Step origin** (DEC-360, DEC-363, DEC-366, DEC-370). Every step measures
+   from its subject's pool entry, the focused window's when nothing is pending,
+   on the cell's plan evaluated without the preview; in-strip stepping falls
+   out of geometry from the first step.
+3. **Pending gestures** (DEC-361, DEC-364). `pending-switch` and a new
+   `pending-step` share one candidate reader (`pending-candidate`); a step holds
+   its subject (window, or container by id) and cell, and commit restores the
+   subject; the switch-only sites generalise (`seat-pending`, `commit-pending`,
+   `drop-from-pending`), no parallel path. `seat-switch` stays as the
+   switch-only reader (a departure from DEC-361, amended at reconcile).
 4. **Preview** (DEC-356, DEC-357). The plan reads the candidate as focused
    (REQ-067) and, when minimised, as not minimised (`unsuppressing`). Nothing is
    stored until commit.
@@ -91,19 +97,24 @@ Settled in design (DEC-356..364):
 - **Corrected assumption:** minimised bars are in `placed-bars`, but inactive
   tabs are not; per-tab rects need a derivation (research.md finding 3).
 - **Reconcile:** amend DEC-011 / DEC-030 (Super+Alt+arrow), DEC-346 (a second
-  directional family lands on minimised bars), SPEC-006 (gesture slot),
-  DEC-284 (departures for any pending gesture); narrow IMP-166.
+  directional family lands on minimised bars), SPEC-006 and REQ-067 (gesture
+  slot, preview), DEC-263 / DEC-284 (departures for any pending gesture),
+  DEC-360 / DEC-361 / DEC-367 (as amended; `seat-switch` kept); DEC-250's
+  status; narrow IMP-166; ISS-055 stays open.
 - **Risk:** generalising the switch commit touches DEC-104 / DEC-129 / RV-133
-  behaviour; the switcher's tests must stay green unchanged.
+  behaviour; the switcher's tests must keep their assertions, except the three
+  that assert the behaviour DEC-358 / DEC-363 replace.
 - **Risk:** plans are evaluated from the primary seat (IMP-075); a second seat's
   pending gesture must not read another seat's plan.
 
 ## Verification intent
 
-- Pure tests over `plan-neighbour`'s new pool, in-strip stepping and strip
-  origins (fixtures in `t/neighbour.lisp` style; STD-002, STD-003).
+- Pure tests over the reach pool, in-strip stepping (from the first step, per
+  DEC-370) and strip origins (fixtures in `t/neighbour.lisp` style; STD-002,
+  STD-003); `plan-neighbour`'s tests unchanged.
 - Pure tests for the gesture's step, commit and discard.
-- The switcher suite green and unchanged.
+- The switcher suite green, its assertions unchanged but for the three
+  rewritten to DEC-358 / DEC-363.
 - One river test for release-commits-and-restores, the part a unit test cannot
   show (STD-005, STD-004).
 - Default-perturbation run green (POL-002); zero warnings (POL-001).

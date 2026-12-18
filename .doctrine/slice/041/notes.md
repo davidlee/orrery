@@ -4,6 +4,31 @@ Durable per-slice scratchpad — tracked in git. The place to lift anything from
 disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 `rm -rf` before the slice close-out audit harvests it.
 
+## Review passes (design run rev 53)
+
+Passes so far: a hostile read of sec-1..3 before the run reached review (not on
+RV-248; its five findings were applied in draft), and RV-248 F-1..F-3 over
+sec-1, 4, 7, answered fix-now at rev 52-53 and awaiting the raiser's verify.
+
+A further pass would probe:
+
+- sec-4's Unresolved step (added for F-1/F-3): every exit path from it
+  (release, Escape, click, context switch, display change, a reach key), and
+  that `end-gesture`, `leave-mode` and the departure rules behave with a step
+  that has no candidate; that no reader assumes a pending gesture has one.
+- sec-5's `plan-inputs` change: the forest as a sixth value and a positional
+  argument of `evaluate-cell` / `replan`; every caller of both, and whether
+  `:preview nil` leaves any reader of the previewed history (zoom, float
+  stacking) inconsistent with the plan a step measures on.
+- sec-2/3 against code: `bar-item-rects` vs `bar-press-regions` coordinates,
+  and `step-towards` extraction leaving `plan-neighbour`'s tests unchanged.
+- the cost F-2 states (`owned-windows` per `seat-history` read while a
+  container stop is pending): whether any per-frame path reads it repeatedly.
+
+None of these touches a settled decision; each is a correctness read of the
+draft against the code, which a fresh-context reviewer does better than the
+author.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-18 · reviewing (design run rev 49)

@@ -1,0 +1,97 @@
+id    = 248
+slug  = "design-review-of-sl-041"
+title = "design review of SL-041"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-041"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "drop-from-pending drops a container step when its derived window closes, against DEC-364"
+detail = """
+sec-4 (sites table, mid-gesture table) says drop-from-pending drops a step whole when its candidate matches. A closing window reaches it through reap-closed-windows (src/wm/wm.lisp:485-504) -> forget-occurrences (src/wm/seat.lisp:415) with a predicate on the closed window. For a container stop the candidate window is derived (subject-window, most recent open window). If that window closes while the container still holds other open windows, the step is dropped, though DEC-364 holds the subject so that the window is re-derived on each read.
+
+The step branch is also redundant. A closed window subject has no showing-cell, so pending-candidate already answers NIL. A dissolved container does not resolve (find-container), so it answers NIL too. A container whose current window closed re-derives the next. Proposed: drop-from-pending acts on switches only; a step needs no drop because derivation covers closure and dissolution. Restate the mid-gesture rows to match.
+
+Related: settle-departures (src/wm/context.lisp:428-444) ends a gesture whose previewed window changed across a with-departures write. For a container step the derived window can change on such a write (for example, a shown pad changes owned-windows). The design should state that this ends the step, or say why not."""
+disposition = "fix-now"
+route = "review"
+response = """
+Verified: forget-occurrences (src/wm/seat.lisp:415) passes drop-from-switch a predicate on the closed window, and reap-closed-windows (src/wm/wm.lisp:485-504) removes the windows from every cell first. A step branch keyed on the derived window would end a container step whose current window closed, against DEC-364. Repaired in sec-4: drop-from-switch keeps its name and stays switch-only; no drop-from-pending. A step whose subject no longer resolves (closed window, dissolved container) is unresolved: it stays in the slot with no candidate, nothing previewed, release commits nothing, Escape and a click end it through end-gesture. A container stop whose current window closes re-derives the next. Settle-departures: a container stop whose window changes across a display write ends uncommitted by the preview rule, stated in the sites and mid-gesture tables. sec-1 diagram gains the Unresolved state (see F-3). sec-8 records DEC-363 and the drop-from-switch kept for reconcile.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Verified: forget-occurrences (src/wm/seat.lisp:415) passes drop-from-switch a predicate on the closed window, and reap-closed-windows (src/wm/wm.lisp:485-504) removes the windows from every cell first. A step branch keyed on the derived window would end a container step whose current window closed, against DEC-364. Repaired in sec-4: drop-from-switch keeps its name and stays switch-only; no drop-from-pending. A step whose subject no longer resolves (closed window, dissolved container) is unresolved: it stays in the slot with no candidate, nothing previewed, release commits nothing, Escape and a click end it through end-gesture. A container stop whose current window closes re-derives the next. Settle-departures: a container stop whose window changes across a display write ends uncommitted by the preview rule, stated in the sites and mid-gesture tables. sec-1 diagram gains the Unresolved state (see F-3). sec-8 records DEC-363 and the drop-from-switch kept for reconcile.
+"""
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "minor"
+title = "pending-candidate's history source for a step is unstated: recursion trap and per-read cost"
+detail = """
+For a step, pending-candidate resolves the window through subject-window, which needs a history. seat-owned-history defaults to seat-history (sec-5), and seat-history calls pending-candidate (src/wm/seat.lisp:64-69). So the obvious call recurses without end. sec-4 must say that pending-candidate reads the stored history (seat-stored-history through seat-owned-history's new argument).
+
+pending-candidate is read on every seat-history call, which means every plan-inputs call and every keyboard-focus read. A container subject then computes owned-windows (tier membership) on each read. State the cost, or derive the window once per step and validate it on read."""
+disposition = "fix-now"
+response = """
+Verified: seat-owned-history reads seat-history (src/wm/seat.lisp:156), which reads pending-candidate (:67-69), so resolving a container subject's window through the default recurses. Repaired in sec-4 Reading the candidate: a container subject's window is chosen from seat-owned-history over seat-stored-history, through the history argument sec-5 already adds. Cost stated: the window is not cached (DEC-364 derives on read), so while a container stop is pending each seat-history read computes owned-windows, membership only with no plan; a window stop costs what a switch does today.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Verified: seat-owned-history reads seat-history (src/wm/seat.lisp:156), which reads pending-candidate (:67-69), so resolving a container subject's window through the default recurses. Repaired in sec-4 Reading the candidate: a container subject's window is chosen from seat-owned-history over seat-stored-history, through the history argument sec-5 already adds. Cost stated: the window is not cached (DEC-364 derives on read), so while a container stop is pending each seat-history read computes owned-windows, membership only with no plan; a window stop costs what a switch does today.
+"""
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "State diagram omits the mode-up, nothing-pending state that sec-4 describes"
+detail = """sec-1's diagram sends "the candidate gone" from Pending to Root. sec-4 says that when a step is dropped (a close goes through reap-closed-windows, outside with-departures), the gesture slot empties but the mode stays up, and the release commits nothing. The diagram lacks that state. The design also does not say what a reach key does in it: reach sees nothing pending and calls enter-mode, which leaves and re-enters the mode, measuring from the focused window. Add the state and its edges, or route "candidate gone" to Root in both places."""
+disposition = "fix-now"
+response = """
+Accepted, reshaped by F-1: steps no longer empty the slot, so the state is a step with no candidate rather than an empty slot. sec-1 diagram gains Unresolved (Pending to Unresolved on close or dissolution; Unresolved to Pending on a reach key; Unresolved to Root on release, Escape or a click, committing nothing), with a sentence under it. sec-4 and sec-7 state what a reach key does there: it starts afresh from the focused window in the current cell and stores the new step without re-entering the mode. Self-attack sibling found and fixed: an unresolved step captures no departure, so a display change leaves it; its own cell is never read again. A switch whose last entry goes still empties the slot, as today. sec-8 gains a test line for the unresolved step.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted, reshaped by F-1: steps no longer empty the slot, so the state is a step with no candidate rather than an empty slot. sec-1 diagram gains Unresolved (Pending to Unresolved on close or dissolution; Unresolved to Pending on a reach key; Unresolved to Root on release, Escape or a click, committing nothing), with a sentence under it. sec-4 and sec-7 state what a reach key does there: it starts afresh from the focused window in the current cell and stores the new step without re-entering the mode. Self-attack sibling found and fixed: an unresolved step captures no departure, so a display change leaves it; its own cell is never read again. A switch whose last entry goes still empties the slot, as today. sec-8 gains a test line for the unresolved step.
+"""
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
