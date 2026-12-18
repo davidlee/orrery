@@ -87,7 +87,7 @@ role = "raiser"
 
 [[finding]]
 id = "F-4"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "Undocumented EQ contract behind inner-edge :grow liveness"
 detail = """
@@ -96,14 +96,27 @@ Observed: src/model/drag.lisp:112 keeps a :grow with tree edges live only while 
 Mitigation found: t/drag-session.lisp a-grow-from-a-corner-moves-an-inner-edge-and-a-side-of-the-box drives two steps that write box and tree and asserts the drag lives, so a regression would fail a test.
 Expected: the contract stated where it is made - EDIT-FLOATING's docstring (an entry no edit changed comes back EQ) - not only implied by one session test.
 """
+disposition = "fix-now"
+response = "Fixed in 240a7abc: edit-floating's docstring states that an entry no edit changed comes back EQ, which drag-live-p's :grow test relies on; t/cell.lisp a-box-write-keeps-a-floating-containers-item-eq holds it."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 240a7abc: edit-floating's docstring states that an entry no edit changed comes back EQ, which drag-live-p's :grow test relies on; t/cell.lisp a-box-write-keeps-a-floating-containers-item-eq holds it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified: diff read; batch reviewed by a pi thread, its items fixed or rebutted; nix develop -c just gate green (22934 checks, lint 0)."
+
 [[finding]]
 id = "F-5"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "MOVE-EDGE passes changed-p through the edit's stop channel to choose a box stretch"
 detail = """
@@ -111,14 +124,27 @@ Lens: maintainability, verified; severity lowered from minor.
 Observed: src/commands/commands.lisp:581-591 - the edit returns `(not (eq new-tree tree))` as the third value of EDIT-THROUGH-SEAT-SELECTION's edit, and a NIL result means "stretch the float's box" - the same NIL that also means the selection edit was skipped. Behaviour matches the deliberate "an inner edge at its limit moves the box" rule; the protocol is overloaded, not wrong.
 Suggestion: have the model say "no edge moved" explicitly and branch on that.
 """
+disposition = "fix-now"
+response = "Fixed in 240a7abc: resize-selection's third value is :no-edge-moved when the tree is unchanged; move-edge stretches the float's box on a plain float or on that answer, in one expression (stretch-focused-float)."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 240a7abc: resize-selection's third value is :no-edge-moved when the tree is unchanged; move-edge stretches the float's box on a plain float or on that answer, in one expression (stretch-focused-float)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified: diff read; batch reviewed by a pi thread, its items fixed or rebutted; nix develop -c just gate green (22934 checks, lint 0)."
+
 [[finding]]
 id = "F-6"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "Two model functions choose a plan item's style: OWNER-STYLE and ITEM-STYLE agree only because floating-style clears :nested-gap"
 detail = """
@@ -126,14 +152,27 @@ Lens: maintainability, verified.
 Observed: src/model/drag.lisp:198-204 OWNER-STYLE gives FLOATING-STYLE to any container in a float; src/model/plan.lisp:642-649 ITEM-STYLE gives (nested-style (floating-style ...)) below depth 2. They agree because NESTED-STYLE (style.lisp:342-347) is the identity when :nested-gap is nil, which FLOATING-STYLE (349-354) sets. A future style key that nesting changes would split them.
 Suggestion: one function for "the style a container's rule sees in PLAN"; both callers read it.
 """
+disposition = "fix-now"
+response = "Fixed in 240a7abc: holding-style (plan or floating style by holding tree), owner-style on it, item-style on owner-style; drag.lisp no longer defines a style rule. The batch review claimed owner-style changed for a container nested in a float; rebutted: floating-style clears :nested-gap, so NESTED-STYLE of it is the same style, before and after."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 240a7abc: holding-style (plan or floating style by holding tree), owner-style on it, item-style on owner-style; drag.lisp no longer defines a style rule. The batch review claimed owner-style changed for a container nested in a float; rebutted: floating-style clears :nested-gap, so NESTED-STYLE of it is the same style, before and after."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified: diff read; batch reviewed by a pi thread, its items fixed or rebutted; nix develop -c just gate green (22934 checks, lint 0)."
+
 [[finding]]
 id = "F-7"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "PLAN-HOLDING-TREE lives in drag.lisp and is re-derived inline at two sites"
 detail = """
@@ -141,14 +180,27 @@ Lens: maintainability, verified.
 Observed: defined src/model/drag.lisp:226-229; inlined as `(holding-tree (plan-tree plan) (plan-floating plan) ...)` in src/model/plan.lisp:644 (ITEM-STYLE) and src/wm/wm.lisp:815-818.
 Suggestion: move it beside PLAN-LAYER in plan.lisp and use it at both sites.
 """
+disposition = "fix-now"
+response = "Fixed in 240a7abc: plan-holding-tree in plan.lisp beside plan-layer, its parameter ITEM; item-style and wm.lisp's tier chrome call it; no inline copy left."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 240a7abc: plan-holding-tree in plan.lisp beside plan-layer, its parameter ITEM; item-style and wm.lisp's tier chrome call it; no inline copy left."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified: diff read; batch reviewed by a pi thread, its items fixed or rebutted; nix develop -c just gate green (22934 checks, lint 0)."
+
 [[finding]]
 id = "F-8"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "FLOAT-FOCUSED-P kept its name when its meaning narrowed to a plain float; WHOLE-FLOAT-SELECTED-P repeats its shape"
 detail = """
@@ -156,10 +208,23 @@ Lens: maintainability / naming, verified.
 Observed: src/commands/commands.lisp:89-102. FLOAT-FOCUSED-P now means "a plain float, not a window in a floating container" (docstring) but its name says any float; its guards read the old name. WHOLE-FLOAT-SELECTED-P is the same `(and cell (floating-entry (cell-floating cell) X))` over a different X.
 Suggestion: rename (e.g. PLAIN-FLOAT-FOCUSED-P) and share the "is X a float's whole item" test.
 """
+disposition = "fix-now"
+response = "Fixed in 240a7abc: plain-float-focused-p at every use; whole-float-p shared with whole-float-selected-p."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 240a7abc: plain-float-focused-p at every use; whole-float-p shared with whole-float-selected-p."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified: diff read; batch reviewed by a pi thread, its items fixed or rebutted; nix develop -c just gate green (22934 checks, lint 0)."
 
 [[finding]]
 id = "F-9"
