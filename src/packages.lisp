@@ -57,7 +57,7 @@ caller-owned memory, shared memory, and statx."))
    #:placement-lines #:placement-suppressed-p
    #:placement-with #:hidden-placement #:title-request #:folded-request
    #:folded-along
-   #:rule-traits #:make-rule-traits #:rule-traits-axis
+   #:rule-traits #:make-rule-traits #:rule-traits-with #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
    #:rule-traits-beside #:rule-traits-entry #:rule-traits-mirror
    #:rule-traits-reserve #:rule-traits-root-only-p #:rule-traits-style-params
@@ -613,7 +613,7 @@ mailbox and gate locks."))
    #:placement
    #:rule-params #:rule-params-key #:container-with-rule-params
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
-   #:rule-traits #:make-rule-traits #:rule-traits-axis
+   #:rule-traits #:make-rule-traits #:rule-traits-with #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
    #:rule-traits-beside #:rule-traits-entry #:rule-traits-mirror
    #:rule-traits-reserve #:rule-traits-style-params

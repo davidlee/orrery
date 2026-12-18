@@ -29,6 +29,18 @@
     (setf (rule-traits rule) (make-rule-traits :axis :vertical))
     (is (eq :vertical (rule-traits-axis (rule-traits rule))))))
 
+(test rule-traits-with-replaces-only-the-slots-it-names
+  ;; every builtin rule: a change of one slot keeps all the others, whatever
+  ;; slots the traits have
+  (dolist (rule '(share-h share-v master-stack overlay tabbed accordion run-h))
+    (let* ((traits (rule-traits rule))
+           (changed (rule-traits-with traits :entry 'some-entry)))
+      (is (equalp traits (rule-traits-with traits)) "~S: nothing named" rule)
+      (is (eq 'some-entry (rule-traits-entry changed)) "~S: the entry" rule)
+      (is (equalp traits (rule-traits-with changed
+                                           :entry (rule-traits-entry traits)))
+          "~S: the rest kept" rule))))
+
 (test placement-visible-defaults-to-true
   (let* ((r (rect 0 0 10 10))
          (p (placement r)))

@@ -112,6 +112,17 @@ bar in the slot of each minimised child of any other."
   (run-rule nil :read-only t)
   (collapses nil :read-only t))
 
+(defun rule-traits-with (traits &rest changes)
+  "TRAITS with the slots CHANGES names, as MAKE-RULE-TRAITS keywords, replaced,
+and every other slot kept: those added later too, which a copy that names its
+slots would drop. For a config that changes one trait of a rule (IMP-181)."
+  (apply #'make-rule-traits
+         (append changes
+                 (loop for slot in (sb-mop:class-slots (find-class 'rule-traits))
+                       for name = (sb-mop:slot-definition-name slot)
+                       collect (intern (symbol-name name) :keyword)
+                       collect (slot-value traits name)))))
+
 (defun rule-traits (rule)
   "The traits declared for the symbol RULE; the defaults when none were."
   (or (get rule 'rule-traits) (make-rule-traits)))
