@@ -1,0 +1,201 @@
+# Implementation plan for SL-042 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-042"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# One [[phase]] per ordered phase, in execution order — the authored array order
+# IS the order; never sort by id. Ids are PHASE-NN (zero-padded), immutable and
+# never reused once authored — edits append, they never renumber. Criterion ids
+# are local to their phase, bare, and equally immutable. Reference a criterion
+# from another phase phase-qualified (PHASE-03/EX-8).
+
+[[phase]]
+id        = "PHASE-01"
+name      = "Field encoding, and the windows and contexts fields"
+objective = "`encode-field` gains `:number` and `:params`, and `:symbol` answers null for nil. `windows` and `orphans` serve a window's identifier and reported size; `contexts` serves each context's recency rank through a new exported reader, `recent-contexts`. No picker line changes."
+entrance_criteria = [
+  { id = "EN-1", text = "SL-042's design is locked (design run dr-01a2879e, revision 91 or later)." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`encode-field` (`src/model/control.lisp`) has a `:number` type: a real as a JSON double (`2` reads `2.0`, `1/3` reads `0.3333333333333333`), nil as null." },
+  { id = "EX-2", text = "`encode-field` has a `:params` type: a params plist as an object with snake_case keys in plist order, nil as null. `encode-param-value` encodes each value: integer as integer, other rational or float as number, string as string, `t` as `true`, a keyword or other symbol as its wire name, `nil` as `[]`, a proper list as an array of encoded values. `:widths nil` reads `\"widths\":[]`, distinct from an absent `widths` key." },
+  { id = "EX-3", text = "`encode-object (plist &optional (encode-value #'encode-plain-value))` serves both `:objects` and `:params`; there is no second object builder. `:symbol` answers `'null` for nil, and the existing `:symbol` fields encode as before." },
+  { id = "EX-4", text = "`window-item` gains `identifier` (string or null, from `window-identifier`) and `width`, `height` (integers from `window-size`, 0 until the client reports a size). `windows` and `orphans` both serve them. Every `windows` and `orphans` line is unchanged." },
+  { id = "EX-5", text = "`orrery.wm` exports `recent-contexts (&optional (wm *wm*))`, a fresh copy of the WM's contexts most recently used first, beside `context-sequence`. `context-item` takes the rank as a third argument; `contexts` reads `recent-contexts` once and serves `recency`: 1 for the current context, 2 for the one used before it, never-visited contexts after every visited one in the order they were made, also after `swap-contexts` and `tidy-contexts`. Overlay contexts (pads, the pinned context) are not in `contexts` and get no rank. Every `contexts` line is unchanged." },
+  { id = "EX-6", text = "`docs/control-socket.md` shows the `contexts` definition it quotes and the `windows` fields as they now are, the new fields marked provisional (REQ-046)." },
+  { id = "EX-7", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "encoding: numbers as doubles and nil as null; params integers, rationals, keywords, strings, t, lists, and :widths nil as [] distinct from an absent key; :symbol nil as null", test_file = "t/control.lisp", keywords = [":number", ":params", "encode-param-value", "a-number-field-is-a-double-and-nil-is-null", "params-encode-each-value-by-its-type", "a-nil-param-is-an-empty-array-not-an-absent-key", "a-nil-symbol-field-is-null"], waived = false },
+  { id = "VT-2", expects = "windows and orphans serve identifier and reported size, 0 before a report; lines unchanged", test_file = "t/control.lisp", keywords = ["\"identifier\"", "a-window-serves-its-identifier-and-reported-size", "an-orphan-serves-its-identifier-and-size"], waived = false },
+  { id = "VT-3", expects = "recency: current 1, previous 2, never-visited after visited in creation order, also after a swap; recent-contexts answers a copy the caller may change without changing the WM's order; lines unchanged", test_file = "t/control.lisp", keywords = ["\"recency\"", "recent-contexts", "contexts-rank-the-current-first-and-the-previous-second", "never-visited-contexts-rank-after-visited-ones-in-creation-order", "recent-contexts-answers-a-copy"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green. Reading the diff: one object builder serves `:objects` and `:params`; `recent-contexts` returns a copy; existing tests of line output pass with no edit. `docs/control-socket.md` read against the served `windows` and `contexts` fields (EX-6)." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-02"
+name      = "The tree fields"
+objective = "Every `tree` item serves eight structured fields, so no client parses a tree line. `tree-items` takes the child record and builds both the line and the fields from it. No tree line changes."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01/EX-1, EX-2 and EX-3 hold: `:number`, `:params` and `:symbol` nil encode as designed." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`tree-items (item depth child)` takes ITEM's child record in its parent (nil for the root) in place of the marks string, and builds the line and the fields from it, reading each value once." },
+  { id = "EX-2", text = "Every `tree` item serves `rule`, `params`, `app_id`, `title`, `weight`, `width`, `focused` and `minimised`. A container: its rule name, its rule's params (null when the rule has none), weight (null for the root), its own width or null, `focused` false. A window: `app_id` and `title`, null `rule` and `params`, weight, width or null, `focused` true for the focused window. The context line, the first item, has every one null or false." },
+  { id = "EX-3", text = "`minimised` is the item's own state: true on a minimised container, false on a window inside it." },
+  { id = "EX-4", text = "For a fixture with a weight, a width, a focused window and a minimised container, every `tree` line equals an exact expected string, so the new fields change no line." },
+  { id = "EX-5", text = "`docs/control-socket.md` documents the `tree` query's fields, provisional (REQ-046)." },
+  { id = "EX-6", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "tree fields: a container's rule and params, a window's app id and title, weights and widths as numbers, the root's null weight, null params for a paramless container and every window, the focused window, minimised on the container and not the window inside it, the context line all null or false", test_file = "t/control-headless.lisp", keywords = ["\"app_id\"", "\"minimised\"", "\"weight\"", "tree-items-serve-each-items-rule-params-and-window", "a-minimised-containers-window-is-not-itself-minimised"], waived = false },
+  { id = "VT-2", expects = "tree lines equal exact strings for a fixture with a weight, a width, a focused window and a minimised container", test_file = "t/control-headless.lisp", keywords = ["tree-lines-are-unchanged-by-the-fields"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green. Reading the diff: `tree-items` reads each child value once for both the line and the fields; the marks string is gone from its signature. `docs/control-socket.md` read against the served `tree` fields (EX-5)." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-03"
+name      = "The plan query"
+objective = "A new `plan` query serves one context's display plan: the output, the area, the visible containers and the visible windows, zoom applied. Its readers, `laid-out-output-rect` and `display-plan`, are exported from `orrery.wm`; `replan` and `display-plan` share one zoom step, `zoomed-plan`."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01/EX-3 holds: `:symbol` and `:id` answer null for nil, so the output item's null `id` and `tier` encode." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`orrery.wm` exports `laid-out-output-rect`: the laid-out output's whole rect, or nil while none is laid out. `wm-zoom-inputs` uses it. `laid-out-output` and `output-rect` stay internal." },
+  { id = "EX-2", text = "`zoomed-plan (plan zoom owned)` in `src/wm/cell.lisp` is `replan`'s former `show-zoom` branch, internal. `replan` keeps its signature and calls it. Every existing zoom and arrange test passes with no edit." },
+  { id = "EX-3", text = "`orrery.wm` exports `display-plan (&optional (wm *wm*) (cell (presented-cell wm)))`: `fresh-plan` through `zoomed-plan` with `wm-zoom-inputs` and `owned-windows`, unstored, on the WM thread." },
+  { id = "EX-4", text = "`plan` takes an optional context designator, (a context, its name, its 1-based position, or `@id`), resolved as `(or designator (current-context))` through `with-sequence-contexts`; it refuses a pad or the pinned context. It serves, in order: one `output` item (null id, the laid-out output's rect), one `area` item (the context's id, the plan's area), the plan's visible container entries (`container-entry-visible-p`) in plan order, each with `windows` the ids of its `item-windows` the plan places visibly, then the plan's visible windows (`placement-visible-p`) in plan order, each with `tier` `float` when `plan-layer` answers `:floating`, else `tile`. Fields: `kind id x y width height tier windows`; rects are integers; a key that does not apply is null (`tier`) or `[]` (`windows`)." },
+  { id = "EX-5", text = "A minimised window, an inactive tab's window and an inactive tab's container are left out, and no container's `windows` lists them. A fullscreen window is served at the output's rect (its zoom rect), and the windows and containers it covers are left out; a context that is not shown is zoomed as it would be shown." },
+  { id = "EX-6", text = "The context's floats are served whether or not the floats tier is shown; a window inside a floating container has tier `float`, and that container follows the tiled containers." },
+  { id = "EX-7", text = "Each `plan` line is `kind x y width height tier id`; the output item's line ends in a bare `@`. With no laid-out output `plan` serves no items; when evaluation fails it serves no items and the warning rides the reply." },
+  { id = "EX-8", text = "`docs/control-socket.md` documents the `plan` query, provisional (REQ-046). `src/packages.lisp` exports `laid-out-output-rect` and `display-plan`, and not `zoomed-plan`. The `plan` query reaches no `orrery.wm::` internal. `just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "plan serves output, area, visible containers with visible windows, visible windows with tier, in plan order, for the current context and a designated unshown one; refuses a pad and the pin; nothing without an output; nothing with a warning on a failed evaluation; lines and the bare @", test_file = "t/control.lisp", keywords = ["\"plan\"", "display-plan", "plan-serves-the-output-area-containers-and-windows-in-plan-order", "plan-refuses-a-pad-and-the-pinned-context", "plan-serves-nothing-without-a-laid-out-output", "a-plan-line-ends-in-its-designator"], waived = false },
+  { id = "VT-2", expects = "plan leaves out minimised and inactive-tab windows and inactive-tab containers; serves hidden-tier floats with tier float, a floating container after tiled ones; serves a fullscreen window at its zoom rect and leaves out what it covers, also for an unshown context", test_file = "t/control.lisp", keywords = ["plan-leaves-out-what-is-not-drawn", "plan-serves-floats-whatever-the-tier-shows", "plan-serves-a-fullscreen-window-as-drawn"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green. Reading the diff: `replan`'s signature is unchanged and its zoom step is `zoomed-plan`; `jj diff` shows no edit to an existing zoom or arrange test; the `plan` query reaches no `orrery.wm::` internal. `docs/control-socket.md` read against the served `plan` items." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-04"
+name      = "Attach focuses a held window"
+objective = "`attach-window` on a window the current context already holds focuses it through `focus-window`, outside `with-overlay-focus`, restoring it when minimised (DEC-380). Every other attach is unchanged."
+entrance_criteria = [
+  { id = "EN-1", text = "SL-042's design is locked; this phase needs nothing from earlier phases and may run in parallel with them in a jj workspace of its own." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`attach-window`, when its target is the current context and `cell-holds-window-p` says the current cell holds the window (tree or floating list), calls `focus-window` on it outside `with-overlay-focus`. Otherwise it runs `attach-to-context` inside `with-overlay-focus`, as before. Its docstring cites DEC-179 and DEC-380." },
+  { id = "EX-2", text = "On a held window it focuses it; on a minimised one, or one inside a minimised container, it restores and focuses it; on a float while the floats tier is hidden it shows the floats and focuses it; on a held window river has closed it is refused as `focus-window` refuses it." },
+  { id = "EX-3", text = "With the keyboard on a pad, attaching a held base window leaves the keyboard on that window. A held window the shown pin also holds is focused in the pin, and the current context stays current. A held window a shown pad also holds, with the keyboard in the base, takes the keyboard to the pad's window." },
+  { id = "EX-4", text = "Attaching a held window ends a pending gesture; attaching a window that is not held keeps a pending gesture, as before." },
+  { id = "EX-5", text = "Attaching into another context that already holds the window changes nothing and keeps the focus. `place-in-context` and `attach-to-context` still leave a held window alone. Every attach test that stood before this phase passes with no edit." },
+  { id = "EX-6", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "held, minimised, hidden float, closed, gesture ended vs kept, another context's held window unchanged", test_file = "t/commands.lisp", keywords = ["attach-window", "attaching-a-held-window-focuses-it", "attaching-a-held-minimised-window-restores-and-focuses-it", "attaching-a-held-float-shows-the-floats", "attaching-a-held-closed-window-is-refused", "attaching-a-held-window-ends-a-pending-gesture", "attaching-into-another-context-that-holds-the-window-changes-nothing"], waived = false },
+  { id = "VT-2", expects = "keyboard: from a pad, stays on the picked base window; a held window in the shown pin is focused there; a held window a shown pad holds takes the keyboard there", test_file = "t/pads.lisp", keywords = ["attach-window", "attaching-a-held-window-from-a-pad-keeps-the-keyboard-on-it", "attaching-a-held-window-the-pin-shows-focuses-it-in-the-pin", "attaching-a-held-window-a-shown-pad-holds-focuses-the-pad"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green. `jj diff` shows no edit to an attach test that stood before this phase, and no change to `place-in-context` or `attach-to-context`." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-05"
+name      = "The plugin's pure modules"
+objective = "The picker's pure logic lives in four leaf Luau modules under `contrib/noctalia/picker/lib/`, tested by the `luau` CLI over literal replies in the promoted shapes, in the gate (DEC-388)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01/EX-4, EX-5 and PHASE-02/EX-2 hold: the fixture shapes the tests use are the shipped ones. (The modules need no running orrery; this phase may start as soon as those shapes are committed.)" },
+  { id = "EN-2", text = "`luau` and `luau-compile` resolve in `nix develop` once added to the dev tools; if the jail lacks them, stop and ask the user (CHR-021)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`lib/tree.luau`, `lib/rows.luau`, `lib/views.luau` and `lib/request.luau` export the functions design § Pure modules lists. Each requires nothing and calls no `noctalia.*` or `ui.*` function; `fuzzyScore` and the icon function arrive as arguments, lookups in `ctx`." },
+  { id = "EX-2", text = "`rows`: `orphan(w)` and `minimisedHere(w, ctx)` are the window marks' predicates; orphan and minimised rows set `muted`, `badge` and `badgeColor` the same way. A container row's title is its `rule`, its subtitle `rows.params(params)`: each key and value as `key value`, joined by `, `, a list's numbers by spaces, numbers by `rows.size`, an empty list as `none` (`widths 0.25 0.5`; `widths none` for `[]`); none when params is null. A tree window row's title is its `title`, else `app_id`, else id; subtitle its `app_id`. The badge is `×` and the weight when not 1 (`rows.size`: two decimals, trailing zeros and point trimmed), then `  ●` when focused." },
+  { id = "EX-3", text = "`tree`: `link` drops the context line and sets each `parent` from depth; `hiddenByMinimised` sees an ancestor; a collapsed container hides its descendants; a query shows every match with its ancestors whatever is collapsed; `text` is a window's title and app id, a container's rule; `first` is the focused window with no query, else the first matching window." },
+  { id = "EX-4", text = "`views`: `served` keeps a view with no `field`, every view when there are no items, otherwise a view whose `field` the first item serves as a number; `apply` keeps with `keep(item, ctx)` then sorts by its numeric field. The window kind's orphan and minimised views keep with `rows.orphan` and `rows.minimisedHere`." },
+  { id = "EX-5", text = "`request.merge(decoded, defaults)` refuses a non-object or an unknown `kind`; takes `prompt`, `source`, `action`, `delete` and `preview` from the request when present, else the kind's defaults; refuses `source`, `action` or `delete` that is not an array of strings and `preview` that is not a boolean; ignores other keys; answers nil and a problem when refused." },
+  { id = "EX-6", text = "`test/check.luau` and `test/*_test.luau` cover every key case of design § Pure modules and their tests. `just luau-test` runs them and `just gate` includes it; `luau` (with `luau-compile`) is in the dev shell's tools; `just lint` runs `luau-compile` over every `.luau` file under `contrib/`. `just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "rows: orphan and minimised-here marks; tree badge ×2, ×0.33, none for 1, trailing ●; container title and params subtitle incl. widths none; null params no subtitle", test_file = "contrib/noctalia/picker/test/rows_test.luau", keywords = ["minimisedHere", "orphan", "×0.33", "widths none", "  ●", ", "], waived = false },
+  { id = "VT-2", expects = "tree: minimised container mutes its window, badge only on the container; collapse hides; query keeps ancestors; matches by title/app id and rule; first row", test_file = "contrib/noctalia/picker/test/tree_test.luau", keywords = ["hiddenByMinimised", "visibleRows", "folded", "first"], waived = false },
+  { id = "VT-3", expects = "views: recent sorts by recency; a view whose field the items lack is not served; orphan and minimised views", test_file = "contrib/noctalia/picker/test/views_test.luau", keywords = ["served", "apply", "recency"], waived = false },
+  { id = "VT-4", expects = "request: {kind=window} merges the window defaults; own action replaces; string source and unknown kind refused with a problem", test_file = "contrib/noctalia/picker/test/request_test.luau", keywords = ["merge", "attach-window"], waived = false },
+  { id = "VA-1", expects = "`just gate` runs the Luau tests and is green. `grep -n 'require\\|noctalia\\.\\|ui\\.' contrib/noctalia/picker/lib/` finds nothing; only the tests (and, from PHASE-06, `pick.luau`) require the lib modules." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-06"
+name      = "The panel, preview and packaging"
+objective = "`contrib/noctalia/picker` is a complete plugin: manifest, `pick.luau` on the promoted fields and the leaf modules, `preview` on `plan` and `windows`. The flake ships it as `noctalia-plugins`; the contrib README and main README document install and optional dependencies."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 to PHASE-05 exit criteria hold: every field and query the plugin reads is shipped, `attach-window` focuses a held window, and the leaf modules are in the gate." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`plugin.toml` declares id `orrery/picker`, `plugin_api = 57`, and panels `pick` (760 wide) and `pick-preview` (1600 wide); it declares no `keys` panel." },
+  { id = "EX-2", text = "`pick.luau` holds the kinds' defaults (window: `Attach a window`, `orrery --json windows`, `orrery attach-window`; context: `Switch context`, `orrery --json contexts`, `orrery switch-context`; tree: `Focus a window`, `orrery --json tree`, `orrery focus-window`, delete `orrery detach-window`) and acts on `request.merge`'s result; no kind defaults `preview`, so a request without it shows no image; a refused request shows its problem and runs nothing. The action runs with the chosen item's `@id` appended." },
+  { id = "EX-3", text = "`pick.luau` alone (with the tests) requires the leaf modules. It reads only promoted fields, through them (window kind: `identifier`, `width`, `height` for the preview, `contexts` and `minimised` for the marks, a `contexts` lookup for names and the current id; context kind: `position` and `recency`; tree kind: the item's own fields, and a `windows` lookup for a window's preview): no `text` parsing (`parseTreeLine` is gone) and no config query is named. The tree kind keeps the first item's id before `tree.link`; the recent context view keeps `start = 2`; the context kind passes its context's id to `preview box`, the tree kind the first item's id and the container's id; `preview window` runs only for a window with an `identifier`; `preview` runs only when the request's `preview` is true." },
+  { id = "EX-4", text = "`preview` keeps `preview window IDENTIFIER WIDTH HEIGHT OUT` and takes `preview box CONTEXT [CONTAINER] OUT`, arguments counted. The box form reads `orrery --json plan @CONTEXT` and `orrery --json windows`, joins by id with `jq`, draws the `area` item with every window item (or the named `container` item with its `windows`), places it on the wallpaper by the `output` item, crops each capture to its client size (a 0 side kept whole) and scales it into its rect. It still calls `noctalia msg wallpaper-get`. It skips a window `windows` lacks or with no `identifier`, exits non-zero when it has nothing to show (an empty plan, or a CONTAINER the plan does not serve), and reads `PREVIEW_PLAN` and `PREVIEW_WINDOWS` in place of `PREVIEW_BOXES`." },
+  { id = "EX-5", text = "`just lint` shellchecks `contrib/noctalia/picker/preview` and `luau-compile`s `pick.luau`. `grep -rn '::' contrib/` finds nothing." },
+  { id = "EX-6", text = "`flake.nix` has `packages.noctalia-plugins`: a copy of `contrib/noctalia` whose `picker/preview` is wrapped with grim, ImageMagick and jq prefixed to PATH, inherited PATH kept; `orrery-cli` is not wrapped in. `nix build .#noctalia-plugins` succeeds." },
+  { id = "EX-7", text = "`contrib/noctalia/README.md` covers adding the source (checkout and flake) and enabling the plugin; the one-line bindings for the three kinds with and without a preview; that `\"preview\": true` belongs on `pick-preview` and a request without it on `pick`; each optional dependency and what it serves (noctalia, v5.7.0 named as tested, plugin API 57; grim, ImageMagick, jq), and that without the preview tools the preview shows nothing and the picker still works; that `orrery` must be on noctalia's PATH and a checkout's `bin/orrery` needs jq and socat; that the plugin reads `windows`, `contexts`, `tree` and `plan`, provisional (REQ-046). The main README lists noctalia, grim, ImageMagick and jq as optional, each with its feature, and points to the contrib README (REQ-047)." },
+  { id = "EX-8", text = "orrery ships no default picker binding (DEC-382) and adds no STD-001 perturbation row. `just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VA-1", expects = "`preview box CONTEXT OUT` draws the area and `preview box CONTEXT CONTAINER OUT` the container (arguments counted), each from `PREVIEW_PLAN` and `PREVIEW_WINDOWS` fixtures. With `PREVIEW_PLAN` naming one window that `PREVIEW_WINDOWS` lacks and another whose `identifier` is null, `preview box` draws the box without both and exits zero; with an empty plan, or a CONTAINER the plan does not serve, it exits non-zero." },
+  { id = "VA-2", expects = "Against the running session, `orrery --json windows | contexts | tree | plan` replies carry every field `pick.luau` and `preview` read (a read of both against the replies), and `preview box` on the current context writes an image." },
+  { id = "VA-3", expects = "`nix build .#noctalia-plugins` succeeds and the built `picker/preview` wrapper prefixes PATH (read the wrapper). `grep -rn '::' contrib/` is empty. `just gate` and `just lint` are green." },
+  { id = "VA-4", expects = "Read `plugin.toml`, `pick.luau`'s kind defaults and request handling, and both READMEs against EX-1, EX-2, EX-3 and EX-7 item by item; `jj diff` adds no default binding and no perturbation row (EX-8)." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-07"
+name      = "Retire the config copies"
+objective = "The user's config (`~/.config/orrery`) drops the prototype plugin, its queries and `panel-picker`, and binds each picker with one `noctalia msg panel-open` line to the shipped plugin. Key help moves to a config-side plugin of its own id. The user confirms the pickers live."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-06 exit criteria hold, and PHASE-04/EX-1 holds: `attach-window` focuses a held window, so `*attach-and-focus*` can go." },
+  { id = "EN-2", text = "The agent has listed each config change (design § Retiring the config copies) and the user has agreed to it before any config edit (inq-10). Only this phase edits the config." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "Removed from the config: `panel-picker` and the multi-line bodies of the three `pick-*-panel` definitions; the queries `windows-with-identifier`, `preview-boxes` and `contexts-with-recency`, with `rect-fields` and `box-items`; `*attach-and-focus*`; `noctalia/picker/` (`plugin.toml`, `pick.luau`, `preview`) and the path source that points at it." },
+  { id = "EX-2", text = "`pick-window-panel`, `pick-context-panel` and `pick-tree-panel` keep their names, each now one `noctalia msg panel-open orrery/picker:pick-preview '{\"kind\":…,\"preview\":true}'` line; the user's bindings and `paste-windows` call them unchanged. The dmenu pickers are untouched." },
+  { id = "EX-3", text = "`keys.luau` is in a config-side plugin of its own id (e.g. `orrery-config/keys`) under a second path source, and the Lisp side opens that panel id (DEC-386)." },
+  { id = "EX-4", text = "noctalia's `orrery` source points at the shipped `contrib/noctalia` and `orrery/picker` is enabled. `grep '::'` over the config shows no reach that served the pickers." },
+  { id = "EX-5", text = "No test reads the config (STD-001). `just perturb` is green (POL-002); `just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VA-1", expects = "The listed removals are gone and the kept names are one-line bindings (read the config diff); `grep '::'` over the config finds no picker reach; noctalia lists `orrery/picker` enabled from `contrib/noctalia`." },
+  { id = "VA-2", expects = "`just perturb` and `just gate` are green." },
+  { id = "VH-1", expects = "The user confirms the attach, context and tree pickers, with minimised and orphan marks and previews, after the config copies are retired; attaching a held window focuses it; key help still opens." },
+]
+specs        = []
+requirements = []
