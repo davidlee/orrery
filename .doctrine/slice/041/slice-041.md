@@ -56,30 +56,30 @@ Today's pieces:
 
 ## Scope & Objectives
 
-1. **Candidate pool.** A caller keyword on `plan-neighbour` admits inactive tabs
-   and minimised bars as strip entries, each standing for its window. Measured to
-   the strip rect.
-2. **In-strip stepping.** Along a strip's axis, a direction steps to the next
-   candidate in that strip before leaving it.
-3. **Strip origin.** A step can start from a pending candidate's strip rect, not
-   only from a window.
-4. **Pending directional gesture.** A seat gesture beside `pending-switch`,
-   holding the landed candidate. Generalise `leave-mode`'s commit and the
-   departure rules from the switch to any pending gesture, rather than adding a
-   parallel path.
-5. **Preview.** The plan reads the pending candidate as focused (REQ-067) and,
-   when minimised, as not minimised (DEC-357). No stored write until commit.
-6. **Commit and cancel.** Release restores (if minimised) and focuses the
-   candidate. Escape, or a display change that removes the candidate, discards
-   it.
-7. **Switcher.** `switch-occurrences` offers minimised windows (DEC-358).
-8. **Commands and binding.** `focus-*-all` commands (names for design), a
-   `:release` keymap, and Super+Alt+arrow bound to enter it. Super+Alt+arrow is
-   free in both the shipped root keymap and the user config.
+Settled in design (DEC-356..363):
+
+1. **Candidate pool** (DEC-359). A caller keyword on `plan-neighbour` admits each
+   inactive tab (its own rect, from one function shared with
+   `bar-press-regions`), each minimised bar, and a minimised container as one
+   strip. A minimised window in an inactive tab is one stop.
+2. **Step origin** (DEC-360, DEC-363). While pending, a step is measured from the
+   candidate's rect in the current pool; in-strip stepping falls out of geometry.
+3. **Pending gestures** (DEC-361). `pending-switch` and a new `pending-step`
+   share `gesture-candidate`; the switch-only sites generalise (`seat-pending`,
+   `commit-pending`, `drop-from-pending`), no parallel path.
+4. **Preview** (DEC-356, DEC-357). The plan reads the candidate as focused
+   (REQ-067) and, when minimised, as not minimised (`unsuppressing`). Nothing is
+   stored until commit.
+5. **Commit and cancel.** Release restores (if minimised) and focuses the
+   candidate; every other exit discards it. Mid-gesture changes per DEC-363.
+6. **Switcher** (DEC-358). `switch-occurrences` offers minimised windows;
+   `minimise-item` no longer drops them from a pending switch.
+7. **Commands and binding** (DEC-362). `reach-<direction>`, `*reach-keymap*`
+   released on Super or Alt, Super+Alt+arrow shipped; a perturb-defaults row.
 
 ## Non-Goals
 
-- Changing Super+arrow, or DEC-346's skip.
+- Changing Super+arrow, or DEC-346's skip for it.
 - Layer-order and sibling movement over minimised windows (IMP-166 keeps them).
 - Grouping (`group-*`) with the new candidates.
 - Pointer interaction; the bar press already restores.
@@ -87,12 +87,11 @@ Today's pieces:
 
 ## Risks, assumptions, open questions
 
-- **Assumption:** an inactive tab and a minimised bar both appear in
-  `placed-bars`, so the pool needs no new geometry.
-- **Open:** which modifier release ends the mode: Super, Alt, or both?
-- **Open:** shipped default binding (DEC-030 / DEC-011 keymap) or the user's
-  config only?
-- **Open:** a minimised window inside an inactive tab: one landing, or two?
+- **Corrected assumption:** minimised bars are in `placed-bars`, but inactive
+  tabs are not; per-tab rects need a derivation (research.md finding 3).
+- **Reconcile:** amend DEC-011 / DEC-030 (Super+Alt+arrow), DEC-346 (a second
+  directional family lands on minimised bars), SPEC-006 (gesture slot),
+  DEC-284 (departures for any pending gesture); narrow IMP-166.
 - **Risk:** generalising the switch commit touches DEC-104 / DEC-129 / RV-133
   behaviour; the switcher's tests must stay green unchanged.
 - **Risk:** plans are evaluated from the primary seat (IMP-075); a second seat's
