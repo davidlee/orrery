@@ -29,5 +29,11 @@ supersedes    = []   # record ids this one replaces (set by doctrine supersede)
 superseded_by = []   # set on superseded predecessor (verb-written)
 
 [[relation]]
+label = "references"
+role = "concerns"
+descriptor = "amends the no-op clause: attach into the current context of a held window focuses it"
+target = "DEC-096"
+
+[[relation]]
 label = "shapes"
 target = "SL-042"
