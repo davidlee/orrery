@@ -70,7 +70,7 @@ note = "Verified: defined once, in t/fixtures/wm.lisp; gate green."
 
 [[finding]]
 id = "F-3"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "New-window placement split across FOLLOWED-TREE and ENTRY-POSITION with an order-dependent hint, and a container built in the WM layer"
 detail = """
@@ -80,10 +80,23 @@ Observed: src/wm/context.lisp:786-802 FOLLOWED-TREE reads (cell-hint cell) witho
 Also TOGGLE-FLOATING-IN-CONTEXT (context.lisp:855-911, ~57 lines) derives its moved item two ways in its two branches (`(cell-holding-tree cell (first windows))` vs `(and (null (rest items)) (first items))`).
 Suggestion: a model function returning (values tree position) from tree, floating, focus, hint and policy; the WM takes the hint once and applies.
 """
+disposition = "fix-now"
+response = "Fixed in 0bc84b13. ENTRY-SITE (src/model/tree.lisp), pure, returns (values position site holder) from tiles, floating, focus, history, policy and the taken hint; it builds the one-child share-h for a hinted plain float. ENTRY-POSITION (src/wm/context.lisp) gathers inputs and takes the hint once; PLACE-IN-CONTEXT applies via EDIT-HOLDING-TREE on HOLDER (was BESIDE). FOLLOWED-TREE deleted. Not following passes no focus, rather than a boolean flag. Seven pure ENTRY-SITE tests in t/tree.lisp, including a nested tile and a hinted window inside a floating container. Sub-point not taken: TOGGLE-FLOATING-IN-CONTEXT's two derivations name two different facts. Floating several siblings makes one new container, read back after the move; tiling several floats makes none, so only a sole item can stand for the move. One formula would select the tiles' root after tiling several floats. Gate green: 22960 pass, lint 0. A pi judgement review of the batch found no behaviour change; its items (value order, ANCHOR's name clashing with SPEC-003's 'anchored on the recent tile', redundant cond guards, two test gaps) were applied before commit."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 0bc84b13. ENTRY-SITE (src/model/tree.lisp), pure, returns (values position site holder) from tiles, floating, focus, history, policy and the taken hint; it builds the one-child share-h for a hinted plain float. ENTRY-POSITION (src/wm/context.lisp) gathers inputs and takes the hint once; PLACE-IN-CONTEXT applies via EDIT-HOLDING-TREE on HOLDER (was BESIDE). FOLLOWED-TREE deleted. Not following passes no focus, rather than a boolean flag. Seven pure ENTRY-SITE tests in t/tree.lisp, including a nested tile and a hinted window inside a floating container. Sub-point not taken: TOGGLE-FLOATING-IN-CONTEXT's two derivations name two different facts. Floating several siblings makes one new container, read back after the move; tiling several floats makes none, so only a sole item can stand for the move. One formula would select the tiles' root after tiling several floats. Gate green: 22960 pass, lint 0. A pi judgement review of the batch found no behaviour change; its items (value order, ANCHOR's name clashing with SPEC-003's 'anchored on the recent tile', redundant cond guards, two test gaps) were applied before commit."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against 0bc84b13: no container built in src/wm, the hint is taken once, and the behaviour-preservation trace by the batch-3 E review holds. The toggle sub-point is accepted as two facts, not duplication."
 
 [[finding]]
 id = "F-4"

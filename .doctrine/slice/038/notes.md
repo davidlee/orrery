@@ -250,6 +250,13 @@ maintainability. F-12: a window of a floating container sent to an overlay (`pin
 `send-to-pad`) leaves its container and arrives as a plain float in its geometry, with no
 float offset; the container settles as before (R7). Batch 1 landed in `0bffdaed`, batch 2 in `240a7abc`.
 
+Batch 3, E (F-3), `0bc84b13`: pi `implement` (60 requests, $0.13) built ENTRY-SITE and
+took the hint once, green; its rewrite of TOGGLE-FLOATING-IN-CONTEXT's moved item (an
+ACTED flag, the float found as the last floating entry) was reverted, the sub-point
+contested on the ledger. pi `judgement` review: no behaviour change; value order, the
+name ANCHOR (clashes with SPEC-003's "anchored"), redundant cond guards and two test gaps
+were applied; its "follow as a keyword" was declined (a boolean flag).
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-18 · RV-245 raised; batches 1 and 2 of its fixes landed, batch 3 open · 240a7abc
