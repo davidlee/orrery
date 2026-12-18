@@ -85,10 +85,10 @@ The curated list, by group, as `src/packages.lisp` has it.
 | Session | `start` `stop` `refresh` `call-in-wm` `spawn` `*wm*` `main` `not-running` `no-answer` `start-control-socket` `stop-control-socket` `recent-errors` `skipped-error-condition` `skipped-error-backtrace` `skipped-error-time` |
 | Command authoring | `defcommand` `defquery` `refuse` |
 | Keymaps and modes | `bind` `unbind` `defkeymap` `*root-keymap*` `parse-key` `invalid-key` `enter-keymap` `leave-keymap` `*cancel-keys*` `entered-keymap` |
-| Rules | `share-h` `run-h` `share-v` `master-stack` `overlay` `tabbed` `accordion` `placement` `rule-params` `rule-params-key` `container-with-rule-params` `rect` `rect-x` `rect-y` `rect-width` `rect-height` `split-weighted` `rule-traits` `make-rule-traits` `rule-traits-axis` `rule-traits-transparent-p` `rule-traits-move-edge` `rule-traits-step` `rule-traits-beside` `rule-traits-entry` `rule-traits-mirror` `rule-traits-reserve` `rule-traits-style-params` `rule-traits-root-only-p` `rule-traits-child-insets` `rule-axis` `axis-step` `entry-predecessor` `default-move-edge` `default-step` `default-beside` `default-entry` |
-| Style | `*style*` `*cursor-theme*` `make-style` `style-with` `make-ring` `ring-width` `ring-focused` `ring-unfocused` `ring-reserved-p`, and a `style-` reader per slot: `inner-gap` `padding` `rings` `bar-height` `title-bars` `tab-focused` `tab-active` `tab-inactive` `bar-focused` `bar-active` `bar-inactive` `bar-border` `font-family` `font-size` `selection-width` `selection-colour` `pad-dim` `float-offset` `float-margin` `float-shadow` `inner-border` `outer-border` `container-border` `nested-gap` |
+| Rules | `share-h` `run-h` `share-v` `master-stack` `overlay` `tabbed` `accordion` `placement` `rule-params` `rule-params-key` `container-with-rule-params` `rect` `rect-x` `rect-y` `rect-width` `rect-height` `split-weighted` `rule-traits` `make-rule-traits` `rule-traits-with` `rule-traits-axis` `rule-traits-transparent-p` `rule-traits-move-edge` `rule-traits-step` `rule-traits-beside` `rule-traits-entry` `rule-traits-mirror` `rule-traits-reserve` `rule-traits-style-params` `rule-traits-root-only-p` `rule-traits-child-insets` `rule-axis` `axis-step` `entry-predecessor` `default-move-edge` `default-step` `default-beside` `default-entry` |
+| Style | `*style*` `*cursor-theme*` `make-style` `style-with` `make-ring` `ring-width` `ring-focused` `ring-unfocused` `ring-reserved-p`, and a `style-` reader per slot: `inner-gap` `padding` `rings` `bar-height` `title-bars` `tab-focused` `tab-active` `tab-inactive` `bar-focused` `bar-active` `bar-inactive` `bar-minimised` `bar-border` `font-family` `font-size` `selection-width` `selection-colour` `pad-dim` `float-offset` `float-margin` `float-shadow` `inner-border` `outer-border` `container-border` `nested-gap` |
 | Reading a rule's children and a plan | `child-item` `child-weight` `container-rule` `container-children` `container-params` `placement-rect` `placement-visible-p` `plan-placement` `clamp-transfer` `trade-weight` |
-| The cell | `presented-cell` `showing-cell` `cell-tree` `cell-plan` `edit-tree` `*rules*` `*new-window-policy*` |
+| The cell | `presented-cell` `showing-cell` `cell-tree` `cell-plan` `edit-tree` `*rules*` `*new-window-policy*` `*double-click-interval*` |
 | Tree edits | `container` `child` `tree-windows` `tree-set-rule` `tree-set-param` |
 | WM state, read-only | `wm-windows` `wm-area` `window-width` `window-height` |
 | Contexts, pads, claims | `current-context` `find-context` `context-new-window-policy` `pinned-context` `ensure-pad` `summon-pad` `pad-shown-p` `shown-pad` `tier-shown-p` `reveal-float` `add-window-claim` `window-claim-pending-p` `remove-window-claim` |
@@ -170,6 +170,14 @@ does today:
   root's rule. A command may cycle through another cycle where it makes sense.
   Every entry of a cycle names a registered rule.
 
+A rule's traits include `:collapses`, which declares that the rule places its
+minimised children itself; every built-in rule declares it (DEC-316). Without
+it a user's rule works unchanged: after the rule answers, the evaluator gives
+each minimised child a bar at the top of its slot, so the rule frees no space.
+`rule-traits-with` copies traits with some slots changed and keeps every other
+slot, so a rule derived from a built-in keeps `:collapses` and `:style-params`
+(IMP-181, SL-036).
+
 Registering a rule appends it to the default cycle unless its defining form
 opts out. Removing a rule from a cycle stops that cycle offering it; it stays
 defined, and containers using it keep it (REQ-040). A saved tree that names a
@@ -215,6 +223,12 @@ did returns an outcome, as `move-to-context` does (`:moved`, `:detached`,
 shape is IMP-130's. Intended (IMP-104): a REPL listing of
 the table with origin and mark, beside the socket's `commands` query.
 
+Three commands minimise and restore, with no keys bound in `src` (PRD-003,
+SL-036): `minimise` marks what the selection covers, `restore-last` opens the most
+recently used suppressed window of the current context, and `detach-minimised`
+takes every suppressed window of the current context out of it. There is no
+toggle, because a minimised window never has the focus.
+
 ### Keymaps
 
 `defkeymap` defines a keymap variable with its mode options (exit rule,
@@ -239,6 +253,11 @@ setting `*style*`; `*cursor-theme*` sits beside it. Its readers are public
 (DEC-293). Whether style has entries beyond the one value (named styles,
 per-context style) is open.
 
+`:bar-minimised` is a colour pair, fill and text colour, for every minimised
+bar and tab (DEC-346). Unset, a minimised bar uses `:bar-inactive` and a
+minimised tab uses `:tab-inactive`. The facade exports its reader
+`style-bar-minimised` with the other slot readers (DEC-293).
+
 ## Defaults
 
 REQ-042 asks that every default be replaceable from config. Every shipped
@@ -254,7 +273,7 @@ them past it today:
 | Policies | `*new-window-policy*`, `*entry-policy*` | `setf`; per context, `context-new-window-policy` |
 | Commands | the command table | `defcommand` with the same name |
 | Pads | `*pads*`, `*default-pad-box*` | `define-pad`, `setf` |
-| Tunables | `*resize-step*`, `*column-width-presets*`, `*minimum-share*`‡, `*client-maximize*`‡ | `setf` |
+| Tunables | `*resize-step*`, `*column-width-presets*`, `*minimum-share*`‡, `*client-maximize*`‡, `*double-click-interval*` (milliseconds, 300 by default) | `setf` |
 
 A test that reads one of these supplies it (STD-001).
 

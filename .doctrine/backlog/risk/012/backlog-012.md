@@ -78,3 +78,7 @@ SL-036, checkpoint 2 (2026-12-17, RV-243 F-1, Codex, from river's source; not ob
 same pointer operation when the pointer happens to rest on that float, and lifting the finger sends no `op_release`. The float then follows the pointer until the
 next click ends the operation. Older than SL-036 for an open float's title; a shaded float also stays shaded until then. River does not say
 whether a press was a touch.
+
+SL-036 audit (2026-12-18, RV-246 F-6): the user accepted the touch case as a known limit. A touch that presses a bar while
+the mouse holds a float takes the place of the mouse's press, and a touch on a float's bar starts a hold that only the mouse
+ends. SL-036's design records it (§ When each one acts). The risk stays open for the mouse case above.

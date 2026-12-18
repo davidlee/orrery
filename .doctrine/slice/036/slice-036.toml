@@ -59,10 +59,6 @@ selector = "src/model/drag.lisp"
 intent = "design-target"
 
 [[selector]]
-selector = "src/model/neighbour.lisp"
-intent = "design-target"
-
-[[selector]]
 selector = "src/model/display.lisp"
 intent = "design-target"
 
@@ -145,6 +141,21 @@ intent = "design-target"
 [[selector]]
 selector = "src/wm/chrome.lisp"
 intent = "design-target"
+
+[[selector]]
+selector = "src/commands/tiers.lisp"
+intent = "design-target"
+note = "RV-246 F-8: edited by SL-036, added at reconcile"
+
+[[selector]]
+selector = "src/model/lists.lisp"
+intent = "design-target"
+note = "RV-246 F-8: edited by SL-036, added at reconcile"
+
+[[selector]]
+selector = "scripts/perturb-defaults.lisp"
+intent = "design-target"
+note = "RV-246 F-8: edited by SL-036, added at reconcile"
 
 [[relation]]
 label = "references"

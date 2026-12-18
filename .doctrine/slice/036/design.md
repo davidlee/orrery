@@ -123,14 +123,17 @@ Today `share` splits a rect along one axis by weight. It becomes a split with tw
 ```lisp
 (defun bar-extent (params extent count)
   "The extent one minimised child takes of EXTENT shared by COUNT children:
-the bar and the room around it, at most an equal share; 0 without a bar."
+the bar and the room around it, at most an equal share; 0 without a bar. The
+room is negative where boxes share a border, and a thinner bar then takes 0."
   (let ((height (getf params :bar-height 0)))
     (if (plusp height)
-        (min (+ height (getf params :bar-room 0)) (/ extent count))
+        (max 0 (min (+ height (getf params :bar-room 0)) (/ extent count)))
         0)))
 ```
 
-The cap keeps the arithmetic exact and leaves every open child some space, however many bars there are. With every child minimised, the bars lie at the start of the rect and the rest is empty.
+The cap keeps the arithmetic exact and leaves every open child some space, however many bars there are. The floor at 0 matters where boxes share a border: the room is then negative, and a bar 2 high between boxes that share a 3-pixel border would otherwise take -1. With every child minimised, the bars lie at the start of the rect and the rest is empty.
+
+The extent is exact, but the drawn bar may not be. Each edge of a tile is rounded, halves to even. When the bar and its room add up to an odd number and the tile starts on a half pixel, the two edges round different ways, and the bar is drawn one pixel thinner or thicker than `:bar-height` (IMP-176).
 
 Two cases leave a minimised window without a bar. A style with `:bar-height` 0 asks for none, so the child takes no space. And where the cap leaves less than the room around a bar, nothing is left to draw, as happens today to any tile too small for its insets. Commands and queries still reach the window.
 
@@ -209,7 +212,7 @@ INDEX is the master's place before the edit. An edit that only changes weights t
 
 With every child minimised there is no master. The step, edge-move and mirror handlers then change nothing.
 
-A mirror keeps the master and the columns the user sees. When bars stood before the master, mirroring twice brings the columns back but leaves those bars after the master. Restoring one of them then puts it in a side column, where before the mirrors it would have become the master. This is accepted: child order says both who is master and who stands where, and the visible layout is the one to keep.
+A mirror keeps the master and the columns the user sees. When bars stood before the master, mirroring twice brings the columns back, but not always the bars: they may end after the master, and of two such bars one can still stand before it (RV-235). Restoring a bar that ended after the master then puts it in a side column, where before the mirrors it would have become the master. This is accepted: child order says both who is master and who stands where, and the visible layout is the one to keep.
 
 `column-top` gives the position that puts an arriving window at the top of a side column. An arrival placed before the master would become the master, so the position is always after it. With *m* bars before the master, *n* children before the arrival, and the left count taken for *n* others:
 
@@ -298,7 +301,7 @@ A style gains one pair, `:bar-minimised`, a fill and a text colour, for every mi
 
 A container's bar is labelled with its most recent open window, which is not always what a press focuses (DEC-331). With every window inside minimised there is no open one, and the label falls back to the most recent by the stored order, then to the first in tree order. One function in `src/model/plan.lisp`, `bar-caption-window`, answers this for labels.
 
-A bar's press region also names a window, and today there is no region when that window is missing. Since `active-leaf` can now be NIL, a container with every window minimised would have a bar that cannot be pressed. `bar-press-regions` therefore takes its window from `bar-caption-window` too, which always finds one in a container that holds any. The region says only which bar was pressed. Section 5 says what the press focuses.
+A bar's press region also names a window, and says whether the bar is that window's own title (`title-p`), as against a tab or a folded strip. Today there is no region when that window is missing. Since `active-leaf` can now be NIL, a container with every window minimised would have a bar that cannot be pressed. `bar-press-regions` therefore takes its window from `bar-caption-window` too, which always finds one in a container that holds any. The region says only which bar was pressed. Section 5 says what the press focuses.
 
 Both mean the same by "open". `open-windows`, beside `suppressed-windows`, answers the windows of an item that are neither minimised nor inside a minimised container within it. The item's own mark is on the child that holds it, so it does not count here.
 
@@ -374,7 +377,7 @@ Only the named occurrence changes. The same window minimised in another context 
 
 A container whose windows are each minimised as well opens, and nothing in it takes the focus. Its bars come into view, except in a tabbed container or an accordion where another child has an open window: that child stays in front, since no focus moved. The windows behind it are reached by command.
 
-For a container's bar or tab, the press focuses the most recent of the windows that the cell owns and that are open inside it (`open-windows`, section 4). When there are none it focuses nothing, and the focus stays where it was. It must not fall back to the window the region names, as `strip-focus-window` does for other bars: a pad or the pins may show that window open, and the press would send the keyboard there. A press on the bar or tab of an open container chooses in the same way among its open windows, and does nothing when it has none. Only when a higher layer covers every open window does it focus the one the region names, as today.
+For a container's bar or tab, the press focuses the most recent of the windows that the cell owns and that are open inside it (`open-windows`, section 4). This changes a press on an open container's bar too: it used to focus the first window in tree order, and a test of SL-029 that said so now expects the last used. When there are none it focuses nothing, and the focus stays where it was. It must not fall back to the window the region names, as `strip-focus-window` does for other bars: a pad or the pins may show that window open, and the press would send the keyboard there. A press on the bar or tab of an open container chooses in the same way among its open windows, and does nothing when it has none. Only when a higher layer covers every open window does it focus the one the region names, as today.
 
 ### Focusing a window by name
 
@@ -406,6 +409,8 @@ Suppressed windows are passed over by next and previous, by the most-recently-us
 
 A window that opens, is attached or is moved in lands open. It is placed by the most recent open tile, because the filtered history supplies that tile. An insertion hint whose target has been suppressed since is ignored, so an arrival is never put inside a minimised container by it.
 
+A move into a context that already holds the window minimised opens that occurrence, as an arrival lands open (ISS-054). `move-to-context`, which then only detaches the window from its source, restores the destination's occurrence. So `move-window`, and `toggle-floating` of a pin's or a pad's window, both leave the window open there.
+
 <!-- doctrine:section sec-6 -->
 ## Clicks, double-clicks and drags on bars
 
@@ -432,13 +437,15 @@ A new file, `src/model/gesture.lisp`, holds the last press on a bar and decides 
   subject      ; the window or container whose bar was pressed
   cell         ; the cell it was pressed in, compared with EQ only
   time         ; milliseconds, monotonic
-  shaded-p)    ; whether the subject was minimised at this press; a release obeys it
+  shaded-p     ; whether the subject was minimised at this press; a release obeys it
+  title-p)     ; whether the bar is the subject's own title, copied from the press region
 
-(defconstant +double-click-interval+ 220)  ; milliseconds
 (defconstant +drag-threshold+ 8)           ; pixels
 ```
 
-A press is the second of a double-click when it is on the same open subject in the same cell within the interval, and no drag came between. The pair minimises. After it the stored press is cleared, so a third press starts again.
+The interval is a variable a user may set, `orrery:*double-click-interval*`, in milliseconds, 300 by default (DEC-344). It is read in `src/wm/seat.lisp` and passed to the pure functions as an argument.
+
+A press is the second of a double-click when it and the press before it are both on the title of the same open subject in the same cell, within the interval, and no drag came between. The pair minimises. After it the stored press is cleared, so a third press starts again.
 
 A click that restores moves the bar from under the pointer, and a tile may now lie there. So for one interval after the restore, presses on any bar are ignored (DEC-344), whether or not the restore moved the focus. The interval counts from the event that restored: the press for a tile, the release for a float, which may have been held for a long time. This also makes a double-click on a minimised window end restored, with no rule of its own. A press on a client's own surface still reaches the client, which is accepted.
 
@@ -464,10 +471,14 @@ stateDiagram-v2
 - **Open float.** The press focuses it at once, as today, and takes hold.
 - **Shaded float.** The press takes hold without focusing.
 - **Held.** No motion is applied until it passes the threshold. From then on the box follows the total motion, and the gesture is a drag, even if the pointer comes back to where it started. River reports the motion once per manage sequence, so a move out and back between two reports is not seen and counts as a click.
-- **Lost.** Nothing is restored or minimised. A held press is also lost when its window closes or is opened or minimised by other means before the release. The release checks this itself, because a close and a release can arrive in one drain, before the closed window is removed. A drag that has begun goes on if only the mark changed.
+- **Lost.** Nothing is restored or minimised. A held press is also lost when its window closes or is opened or minimised by other means before the release, even when its shade is changed and changed back, or its float is replaced by one of the other shade. The release checks this itself, because a close and a release can arrive in one drain, before the closed window is removed. A drag that has begun goes on if only the mark changed.
 - **No hold.** Where `grab-site` starts no drag, as under a maximised tile, no release will follow. The float's bar then acts on the press, as a tile's does.
 
 The threshold applies to a drag begun on a float's bar, shaded or open. Without it on an open float, a double-click with a slight tremor would move the window and not minimise it. Drags begun with a modifier key and a button keep moving from the first pixel.
+
+A pointer resize begun on a shaded float's bar starts nothing. Otherwise it would change the hidden box, which shows only in the bar's width (the user's ruling at audit, RV-246 F-6).
+
+A touch that presses a bar while the mouse holds a float takes the place of the mouse's press, and a touch on a float's bar starts a hold that only the mouse ends. This is a known limit, accepted with RSK-012.
 
 ### What changes in the code
 
@@ -492,6 +503,8 @@ River reports `minimize_requested` for a window. There are two cases (DEC-336):
 | not yet adopted | the window keeps a one-shot flag, `minimize-requested-p`. Its new occurrence is marked as it is inserted, before it can be drawn or focused, and the flag is cleared |
 
 The flag works the same for a window placed by the insertion rules and for one claimed by a pad. A window placed by the rules is remembered in the focus history and not focused. A claimed one gets no history entry, as today. A window matched by a restored session takes its mark from the saved state, and its flag is dropped.
+
+A request from an attached window is acted on in its turn, after the commands queued before it. A request from a window not yet adopted sets the flag at once.
 
 The request is not a lasting preference: nothing minimises the window again after it is restored, and it attaches elsewhere open.
 
@@ -563,7 +576,8 @@ A window's facts, in events and in the `windows` and `orphans` queries, gain `mi
 | `src/model/plan.lisp` | open-child fallbacks; the generic fold; shaded floats; the stacking order; the camera's extent from the rule's parameters; no proposals for suppressed windows |
 | `src/model/chrome.lisp` | vertical bars; the minimised colour; caption apart from press target; raising shaded floats |
 | `src/model/direction.lisp`, `src/model/resize.lisp`, `src/model/drag.lisp` | edits through laid-out columns and `with-master`; nearest open neighbour; space less bars; the extent an edge's fraction is of; the drag threshold |
-| `src/model/neighbour.lisp`, `src/model/display.lisp` | suppressed windows passed over |
+| `src/model/display.lisp` | suppressed windows passed over. `neighbour-on` needs no change, since its callers pass the eligible windows (section 5) |
+| `src/model/lists.lisp` | two list helpers, `items-without` and `insert-nth` |
 | `src/model/gesture.lisp` | new: presses, double-clicks |
 | `src/model/style.lisp` | `:bar-minimised` |
 | `src/model/restart-state.lisp`, `src/model/events.lisp` | format 7; two events and the `minimised` fact |
@@ -574,6 +588,8 @@ A window's facts, in events and in the `windows` and `orphans` queries, gain `mi
 | `src/river/river.lisp` | `minimize_requested`; the time of a press and of a release |
 | `src/commands/minimise.lisp` | new: the three commands |
 | `src/commands/commands.lisp`, `src/commands/queries.lisp` | open windows for navigation; `focus-window` restores; query fields |
+| `src/commands/tiers.lisp` | a suppressed tile that must float before it goes to an overlay is refused, since a minimised window is not floated (section 7) |
+| `scripts/perturb-defaults.lisp` | the run with changed defaults sets `:bar-minimised` and `*double-click-interval*` (POL-002) |
 | `src/packages.lisp`, `orrery.asd` | exports and the two new files |
 
 This slice is built on the finished code of SL-035 (layer visibility), and on SL-037 (scrolling that slides) if that lands first, as expected.
@@ -635,6 +651,16 @@ Requests and state:
 Two headless tests run against river, for what only river and a real client can show (STD-005). In the first, a real window is minimised, river hides it, a press on its bar is delivered, and the window returns. It waits for the events the WM sends (STD-004). That no size is proposed is left to the pure test of the operations. An early request needs no river test for its order: river announces a window and reports its pending request in one sequence, in that order, so a WM test can send the same two events. That river starts a hidden window from a 0 × 0 proposal is something only river can show, so a second headless test covers it: a window is claimed by a hidden pad, and the test waits for its dimensions and then closes it, with the pad still hidden.
 
 The user checks vertical labels and the gestures on their own screen.
+
+### Left to the build
+
+The design does not settle five behaviours. Each is accepted as built (RV-246 F-7):
+
+- A pad that shows only shaded floats draws no dim.
+- An empty group counts as open in `recent-child`.
+- `group` towards a bar takes the next open window beyond it.
+- A container that refuses a focus says nothing.
+- An accordion whose `:strip-height` is 0 draws no bars for its minimised children.
 
 ### Done
 

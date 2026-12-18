@@ -137,6 +137,11 @@ next float, in any context, starts from it.
 - A window that a hidden tier holds and no shown one does is not drawn, and
   it is not an orphan: showing the tier reaches it (DEC-252, PRD-001
   reachability invariant).
+- **Minimising is per occurrence** (SL-036, REV-043). The `:minimised` mark
+  sits on one occurrence, a window's or a container's, in one context. It
+  changes no membership: a minimised window is still held and owned, and
+  `owned-windows` and `window-contexts` count it. Suppression, the
+  reading of the mark, is in § Focus across tiers.
 
 ### Attach, detach and move
 
@@ -150,7 +155,7 @@ There are three operations on one window (DEC-096):
   cell's one-shot hint (`entry-position`; DEC-097, DEC-183, DEC-190). An
   attach to the current context focuses the window. An attach elsewhere
   appends it to the seat's history. An attached occurrence starts
-  unmarked (DEC-144).
+  unmarked (DEC-144), so it lands open (SL-036, REV-043, DEC-326).
 - **Detach** (`detach-from-context`) removes an occurrence, drops every
   seat's occurrences in that cell, and warns once with the count of
   windows it orphaned.
@@ -159,14 +164,19 @@ There are three operations on one window (DEC-096):
   - `:unchanged` when source and destination are the same context. This
     is tested first, before any other check.
   - `:detached` when the destination already holds the window. The
-    destination's occurrence stays as it was, and the source's goes
-    (DEC-255).
+    destination's occurrence stays as it was, except that it is opened
+    with `restore-item` if it was minimised (ISS-054), as an arrival lands
+    open. The source's goes (DEC-255). So `move-window` and
+    `toggle-floating` of a pin's or a pad's window leave the window open
+    there.
   - `:moved` otherwise.
   - NIL for a refusal: the window is not attachable, the source does not
     hold it, or a tile needs a destination that draws tiles.
 
   A move adds the new occurrence before it removes the old one, so the
-  window is never in no context (REQ-049).
+  window is never in no context (REQ-049). A moved occurrence arrives open:
+  the minimised mark is removed on a move, also from every window inside a
+  moved container (SL-036, REV-043, DEC-326).
 
 `move-items-to-context` moves sibling items, windows or containers, with
 every window in them (DEC-210, DEC-211). The root never moves. Windows
@@ -377,6 +387,36 @@ subject. This section states the rules that depend on the display.
   no such context, it shows the hidden pins when they float the window, and
   focuses it there. It refuses an orphan, and a window held only by a
   hidden pad. It never summons a pad.
+- **Suppression** (SL-036, REV-043, DEC-328). A window is suppressed in a
+  cell when it, or a container above it, is minimised
+  (`suppressed-windows`, `src/model/tree.lisp`). `seat-focus-history` drops
+  suppressed windows as well as unowned ones, and the stored history stays
+  whole. The readers that do not go through it skip them on their own:
+  `pending-candidate` (the preview ends), `switch-occurrences`,
+  `summon-target` and `front-float`, `next-tier-window` and `cell-window`.
+  `departed-cell-p` counts a suppressed window as not live. Minimising the
+  last open window of a pad or the pins therefore clears the seat's active
+  cell (`forget-active-cell`), and the keyboard returns to the current
+  context. No window is restored to fill the gap.
+- **Explicit focus restores.** `restore-item` (`src/wm/context.lisp`) is
+  the one operation that opens an item: it clears the mark on the item and
+  on each container above it, shows no layer and moves no focus.
+  `focus-window` calls it, through `open-and-focus`, on each of its routes
+  and then calls `user-focus`. `take-focus` refuses a suppressed window,
+  changes nothing and never restores (DEC-328).
+- **Container activation.** A press on a container's bar or tab focuses its
+  most recently used open window, or nothing when it has none (DEC-331).
+  A press that restores the container does the same.
+- **Commands.** `minimise` marks the selected items in the focused cell.
+  `restore-last` restores and focuses the current context's most recently
+  used suppressed window, with `restore-item` on that context's occurrence
+  alone. `detach-minimised` detaches every suppressed window of the current
+  context, closing no client. All three are in `src/commands/minimise.lisp` and
+  unbound.
+- **A client's request.** `minimize_requested` (`client-minimises`) marks
+  the occurrence in the cell that `showing-cell` answers, and nothing else.
+  For a window not yet adopted it sets `minimize-requested-p`, and the
+  adoption marks the new occurrence (DEC-336).
 - **Switching contexts.** A seat settles on its remembered focus in the
   incoming cell (DEC-095). A seat whose active cell is an overlay's keeps
   its window and its keyboard on the overlay across the switch (DEC-253).
@@ -576,6 +616,7 @@ listed with their subject.
 - The display: DEC-094, DEC-244 to DEC-246, DEC-252, DEC-254, DEC-256 to
   DEC-260, DEC-267, DEC-270 to DEC-273, DEC-281.
 - Hidden tiers: DEC-315, DEC-317, DEC-320, DEC-322.
+- Minimising and suppression: DEC-326, DEC-328, DEC-331, DEC-336.
 - Focus across tiers: DEC-095, DEC-179, DEC-253, DEC-261, DEC-263 to
   DEC-265, DEC-283, DEC-284.
 - Pads and claims: DEC-278, DEC-279, DEC-282, DEC-287 to DEC-289 (DEC-286

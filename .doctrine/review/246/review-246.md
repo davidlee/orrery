@@ -114,3 +114,23 @@ twice.
 ### At close
 
 - ISS-048 resolved as fixed (F-4).
+
+## Reconciliation Outcome
+
+The user agreed to every write below on 2026-12-18 ("agree").
+
+### Direct edits applied
+- design.md (F-5): the seven wording corrections: `bar-extent` floors at 0; two mirrors can leave a bar before the master (RV-235); the one-pixel case (IMP-176); `title-p` on a press region and a press; a container's bar focuses the last used open window; the wider lost hold; a request acted on in queue order, at once before adoption.
+- design.md (F-6, F-9): § When each one acts gains the refused resize on a shaded bar and the touch limit (RSK-012); § Recognition makes the interval `orrery:*double-click-interval*`, 300 ms by default; § Windows that arrive gains the move into a context that holds the window minimised (ISS-054).
+- design.md (F-7): § Left to the build lists the five behaviours as built.
+- Selector registry (F-8): `src/commands/tiers.lisp`, `src/model/lists.lisp`, `scripts/perturb-defaults.lisp` added as design targets; `src/model/neighbour.lisp` removed. § Code impact mirrors it.
+- DEC-034, DEC-154, DEC-156, DEC-193, DEC-194, DEC-250, DEC-326 (F-3) and DEC-344 (F-6): a dated reconcile note each.
+- RSK-012 (F-6): the touch case recorded as accepted; the risk stays open for the mouse case.
+
+### REVs completed
+- REV-043 (`reconcile-sl-036`): done. SPEC-002, SPEC-003, SPEC-005 and SPEC-006 describe minimising (F-1, with F-6 and F-9); PRD-002 defines minimised, open, suppressed, shade, fold and shelve (F-2). Narrative in revision-043.md.
+
+### At close
+- ISS-048 resolved as fixed (F-4).
+
+Reconcile pass complete — handoff to /close.

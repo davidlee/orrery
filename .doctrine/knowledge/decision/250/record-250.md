@@ -38,3 +38,7 @@ still applies: when the direction has nothing in it, the nearest centre past the
 origin wins, even in another column. That is the deliberate reach-across; it is
 what makes a direction out of the last child of a container land on a stranger
 rather than do nothing. Ruled on in the same session: kept.
+
+## Note, 2026-12-18 (SL-036 reconcile, RV-246 F-3)
+
+Two functions named here were renamed: `bar-activation` is `strip-focus-window` (`src/model/tree.lisp`), and `bar-window` is `bar-destination` (`src/model/chrome.lisp`). The choice stands.

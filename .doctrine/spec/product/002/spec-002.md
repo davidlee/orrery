@@ -117,6 +117,17 @@ They follow that design and are reconciled when SL-005 closes.
 | arrangement | How the user has grouped and ordered windows: the layout trees of all cells, plus the floating windows. It holds no geometry. |
 | layout | What the user sees when rules are applied. User-facing text may say "a tiling layout" for a container under the tile rule. Code and designs say *rule*. |
 
+**Minimising**
+
+| term | meaning |
+|---|---|
+| minimised | A child (a window or container occurrence) that carries the minimised mark in one context. It shrinks to its bar and keeps its place (DEC-325). The same window can be minimised in one context and open in another. |
+| open | A child that is not minimised. |
+| suppressed | A window that is minimised, or that lies under a minimised container. It is never a seat's keyboard focus, a container's active content or a zoom subject. It is not the same as hidden: a window behind another tab is hidden, not suppressed (DEC-328). |
+| shade | A minimised float. Only its title bar stays, at the same place; the box is kept. |
+| fold | A minimised tile whose siblings lie above and below it. A horizontal bar stays in its place, and the open siblings share the height it gave up (DEC-316). |
+| shelve | A minimised tile whose siblings lie to its left and right. A vertical bar stays in its place, and the open siblings share the width it gave up (DEC-316, DEC-324). |
+
 **Contexts, outputs and cells**
 
 | term | meaning |

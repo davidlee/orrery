@@ -19,7 +19,7 @@ settings per rule the container has used, keyed by the rule's name as a
 keyword (DEC-206, DEC-207). A rule, its reserve function and its handlers
 see only the current rule's entry, read by `rule-params` and written by
 `container-with-rule-params`. A child holds a window or another container, a positive
-rational weight, the occurrence's zoom marks (ADR-004) and a width. A share
+rational weight, the occurrence's marks (zoom, ADR-004; minimised, below) and a width. A share
 rule interprets each weight relative to the weights of its siblings.
 
 The width is nil or a positive rational: the child's width as a column of a
@@ -33,6 +33,33 @@ container = (id, rule, params, children)
 child     = (item, weight, marks, width)
 item      = window | container
 ```
+
+**The minimised mark.** Marks are a property list, keyed by `mark-key`: the two
+zooms and `:minimised` (value `:on`; absence means open; DEC-325). Minimised is not a
+zoom, so nothing that loops over zooms sees it. Containers may carry it, and
+`reitem` keeps it on a container child while it drops zooms (REV-043, SL-036). What
+an edit does to the mark:
+
+| Edit | The mark |
+|---|---|
+| An edit inside a minimised container | Stays on the container. |
+| A minimised container collapses into its last child | Moves to that child. |
+| Move or swap within a context, float or tile | Travels with the item. |
+| Group a run | Members keep theirs; the new container has none. |
+| Unwrap | The container's mark goes; its children keep their own. |
+| Move to another context | Removed, also inside a moved container: arrivals land open (DEC-326). |
+| Detach | Goes with the occurrence. |
+
+`tree-set-marks` writes through `replant-child`, so minimising or restoring
+rebuilds only the path to the child and normalises nothing elsewhere.
+
+`suppressed-windows` (tree and floats) answers the windows that are minimised or lie
+under a minimised container, in tree order and then stored order. `open-windows`
+answers the windows of one item that are neither minimised nor under a minimised
+container within it. Both are pure, and every reader that chooses a window uses them
+(DEC-328). Suppression is not visibility: a window behind another tab is hidden, not
+suppressed, and a shaded float is suppressed though its bar shows. Membership is
+unchanged: a suppressed window still belongs to its cell.
 
 Tree values have read-only slots. The container constructor copies its
 params two levels deep (the outer list and each entry) and its children
@@ -85,11 +112,42 @@ passes the first child. This gives rules the focus information they need
 through an argument. Rules use exact rational geometry and leave window
 rounding to the evaluator. A placement can request a title of a given height
 or a strip that fills the folded tile's inset box and hides its subtree (DEC-231).
+A strip request also names an orientation, `:horizontal` or `:vertical`, which
+follows the axis along which the child collapsed (DEC-324).
 
 The evaluator checks the entire result before using it. The rule must
 return a proper list with one placement per child. Each rect's position,
 size and far edges must fit signed 32-bit integers after rounding.
 An invalid result signals `invalid-placements` with the rule's name.
+
+### Minimised children
+
+A minimised child takes a fixed extent and the open children share the rest by
+weight, in child order (DEC-316). `bar-extent` gives the extent: the style's bar
+height plus `:bar-room` (the insets a tile has along the axis), at most an equal
+share of the rect, floored at 0 because the room is negative where boxes share a
+border, and 0 where the bar height is 0. With every child minimised the bars lie at
+the start of the rect. The values `:bar-height` and `:bar-room` reach `share-h`,
+`share-v`, `master-stack` and `run-h` through `:style-params`, so a rule still never
+reads the style. A container's own `:bar-height` param wins.
+
+The `:collapses` trait says that a rule places its minimised children itself. All
+built-in rules declare it. For a rule without it, the evaluator replaces each
+minimised child's placement by a bar at the top of its slot, even when the rule hid
+the child, so a user rule works unchanged but frees no space.
+
+| Rule | A minimised child |
+|---|---|
+| `share-h`, `run-h` | A narrow column with a vertical bar; `run-extent` sums the real widths. |
+| `share-v` | A row with a horizontal bar. |
+| `accordion` | One of its folded strips, never the open child. |
+| `tabbed` | Still a tab; its content is never shown. |
+| `overlay` | Hidden, with no bar. |
+| `master-stack` | A row in a side column. |
+
+`recent-child` falls back to the first open child that holds an open window, then to
+the first open child, then to nil, so a tabbed container never hides an open window
+behind a group of minimised ones.
 
 ### Rule traits and handlers
 
@@ -134,6 +192,17 @@ active child.
 | `tabbed` | Same visibility as `overlay`, in the rect below a reserve for its tab bar | No axis, keeps one child |
 | `accordion` | The active child takes the remaining height. A bar for each child retains tree order above and below the open content. | Vertical, keeps one child |
 | `run-h` | Columns left to right from the rect's left edge, each with the rect's full height; weights are ignored. A column is as wide as its own width, else the root's `:width` (default 1/2), times the rect's width, and is shown at most 2 rects wide. The cap changes no stored width. The strip may run past the rect's right edge. The camera step keeps the view within the strip, whose extent is the sum of the widths shown. It also reads `:margin` (default 32 px), which the rule does not. Render's motion step reads two more that the rule does not: `:duration`, in milliseconds (default 180; 0 turns the slide off), and `:easing`, `:cubic-out` (the default) or `:linear`. With any other value the strip moves at once, with one warning for that scroll (DEC-330, DEC-342). | Horizontal, keeps one child, root only |
+
+In `master-stack` the master is the first open child. The others are dealt left
+and right in child order under `:left-max`, minimised ones counted, so minimising
+does not move windows between columns (DEC-343). A side column is laid out only while
+it holds an open child; with no open child on either side, one full-width column
+holds all children. `master-columns` answers the columns dealt and serves
+`master-stack-refit`, `master-stack-mirror` and `column-top`, which decide what
+`:left-max` means. `master-stack-columns` answers the columns laid out and serves
+the rule and its step and edge handlers. `with-master` rebuilds children with the
+master back at its index, or before the first open child, so no edit promotes
+another window.
 
 `master-stack` supplies all four handlers and a mirror, written once over
 its columns. A column window's step towards the master swaps with it; the
@@ -292,6 +361,17 @@ immediate active pane title. Bar height, border and focused, active and
 inactive title and strip colours come from the style. A window rect with no area is hidden. Hidden windows
 keep their rects.
 
+A minimised tile is a strip request in its slot. A minimised container is one bar
+for everything inside it, labelled by `bar-caption-window`: its most recent open
+window, else the most recent by stored order, else the first in tree order
+(DEC-331). A shaded float gets a strip where its title is (above the box with
+titles on, at the top of the box with them off); its stored box does not change.
+The shaded bar is raised and hit like a visible float's, and casts no shadow.
+Bars are drawn lying down; a vertical bar is the same picture turned a quarter
+turn, with its border sides mapped accordingly. Every minimised bar and tab takes
+the style pair `:bar-minimised` (fill and text), falling back to `:bar-inactive`
+for a bar and `:tab-inactive` for a tab (DEC-346).
+
 For example, `share-h` can divide a 100 × 60 area into two 50 × 60
 tiles. With zero padding, an 8 px inner gap and a 2 px reserved ring,
 each window rect is 38 × 48 with no borders. The border boxes are 8 px apart.
@@ -302,6 +382,7 @@ The two 50 px tiles still meet at their shared edge.
 | Window entries | One placement per window in tree order, with an integer window rect, a visibility flag and the widths of the container lines on its edges. |
 | Container entries | One entry per non-empty container, parent before children. Each records the container, its rounded rect, its visibility, its active child, the rect its children are laid out in and the outline its border follows. |
 | Bars | Ordered shared tabs, titles and folded strips. Each records its subject, bounds and reserve rect. The bounds are the inset box the bar shares with what it titles. A bar appears ahead of bars from its descendants. |
+| Stacking | The owned focus history before suppressed windows are dropped. Floats stack by it, so a shaded float keeps its place. `plan-inputs` answers it as its fifth value (SL-036). |
 | Style | The style used for the evaluation. Render uses it to derive chrome from this plan. |
 
 A container entry refers to a container in that plan's tree. A consumer
@@ -390,7 +471,11 @@ squared distance. Ties go to the earlier plan entry. An empty candidate
 set gives `nil` (PRD-001 REQ-014, REV-007, DEC-018, DEC-027).
 
 `arrange-operations` proposes the size of every window entry with area,
-including hidden windows. `render-operations` hides hidden entries and
+including hidden windows, except suppressed ones: a placement's `suppressed-p` says
+that the client is minimised, or inside a minimised container, so it keeps the size
+it last had and gets a new one when restored (DEC-326, amending DEC-034 for these
+windows). A window never proposed a size (`window-proposed-p`) is proposed 0 × 0 once,
+so river starts it and the client chooses its own size. `render-operations` hides hidden entries and
 shows and positions visible entries. If the client's reported size is
 smaller than its planned rect, render centres it on that axis. If the size
 is too large or unknown, render aligns it to the origin on that axis

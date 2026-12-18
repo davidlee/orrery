@@ -261,7 +261,9 @@ with, so any write that replaces the history voids it. Its rules are in
 shows the window, raises it there, and forgets what river was last sent.
 `user-focus` ends the gesture first. `click-focus` is `user-focus` for a
 click on a window, a press that starts a drag, or a press on a bar: a title, a
-folded strip or a tab. A window that no shown cell holds changes nothing.
+folded strip or a tab. A window that no shown cell holds, and one suppressed where it is shown, change
+nothing: `take-focus` and `user-focus` refuse it, and the focus history
+filters drop it (REV-043, SL-036; SPEC-003 owns the rest).
 Presses on bars are read for the primary seat only.
 
 `send-focus` runs after every other focus write in a manage sequence. For
@@ -429,10 +431,52 @@ is no seat left to send it on.
 The cursor does not change during a drag. `*cursor-theme*` sets the theme
 for every seat, and is sent once per value.
 
+### Presses on bars (REV-043, SL-036)
+
+A press on a bar is a click, a double-click or the start of a drag
+(DEC-333, DEC-344). A single click never waits to see whether a second follows.
+
+| On | Click | Double-click | Drag |
+|---|---|---|---|
+| an open float's title | focuses | minimises | moves it |
+| a shaded (minimised) float's bar | restores and focuses | ends restored and focused | moves it, still shaded; the focus stays |
+| a tile's own title | focuses | minimises | nothing |
+| a minimised tile's or window's bar or tab | restores and focuses it | the same; the second press is ignored | nothing |
+| a minimised container's bar or tab | restores it, and focuses its most recent open window if it has one | the same; the second press is ignored | nothing |
+| any other tab, or an open container's bar | focuses; nothing when no window is open | no meaning | nothing |
+
+**Recognition is pure** (`src/model/gesture.lisp`). A `press` value holds the
+subject, the cell, the time, `shaded-p` and `title-p`. The time is an argument,
+and no function there reads a clock. A press is the second of a double-click
+when both presses are on the title of the same open subject in the same cell,
+within `*double-click-interval*` milliseconds (300 by default; a user variable,
+read in `src/wm/seat.lisp`), with no drag between. It minimises, and a third
+press starts again. After a click restores, presses on any bar are ignored for
+one interval, counted from the event that restored, because the bar has moved
+from under the pointer (DEC-344).
+
+**When it acts.** A tile acts on the press. A float acts on the release, since
+the press may start a drag: `press-bar-region` focuses an open float and takes
+hold of it with `grab-site`; a shaded float is held without focus.
+
+- No motion is applied until it passes `+drag-threshold+` (8 pixels). From then
+  the gesture is a drag. A `:move` released below it is a click (`drag-finish`).
+  The threshold applies only to drags begun on a float's bar.
+- A lost hold does nothing: the window closed, or was opened or minimised by
+  other means, even when its shade changed and changed back, or its float was
+  replaced by one of the other shade.
+- Where `grab-site` starts no hold, no release follows, and the float's bar
+  acts on the press, as a tile's does.
+- A pointer resize begun on a shaded float's bar starts nothing.
+
+The seat holds the last press and the ignore-until time in `seat-clicks`. The
+clock is read in `src/river/river.lisp` as the event arrives, not when the
+manage sequence acts on it.
+
 ## Source boundaries and verification
 
 The decisions are pure functions in `src/model/` (L1): `keys`, `keymap`,
-`mode`, `reconcile`, `focus-history`, `switch` and `drag`. They know no seat
+`mode`, `reconcile`, `focus-history`, `switch`, `drag` and `gesture`. They know no seat
 and no river object. The appliers are in `src/wm/` (L2): `seat`, `bindings`,
 `mode` and `drag`. Only `src/wm/bindings.lisp` creates or destroys river
 binding objects. Only `src/wm/mode.lisp` puts a seat into a mode or takes it
@@ -453,6 +497,7 @@ bindings are defaults, not part of this contract.
 | Focus history, focus requests and seat removal | `t/focus-history.lisp`, `t/seat.lisp`, `t/layer-shell.lisp`; `t/pointer-headless.lisp` for clicks against river |
 | The switcher | `t/switch.lisp`, `t/seat.lisp` |
 | Drags | `t/drag.lisp`, `t/drag-session.lisp`; `t/drag-headless.lisp` against river |
+| Presses on bars | `t/gesture.lisp` (pure); `t/drag-session.lisp` |
 
 The requirements are pending. No evidence has been checked against their
 criteria yet (IMP-034). Tests must supply every shipped default they read
@@ -469,7 +514,7 @@ differ, this spec follows the note and the code.
 - Focus: DEC-008, DEC-095, DEC-104, DEC-106, DEC-115, DEC-129, DEC-132.
 - The switcher: DEC-058, DEC-155, DEC-264.
 - Drags: DEC-120, DEC-122 to DEC-124, DEC-126 to DEC-128, DEC-130, DEC-131,
-  DEC-133, DEC-134, DEC-321, DEC-323, DEC-332, DEC-339.
+  DEC-133, DEC-134, DEC-321, DEC-323, DEC-332, DEC-333, DEC-339, DEC-344.
 
 Scope decisions by the user, 2026-12-15: SPEC-003 owns the focus rules that
 depend on the display. Pointer drags belong here. The selection belongs to
@@ -497,6 +542,9 @@ SPEC-002.
 - **The primary seat (IMP-144, IMP-075).** Focus is kept per seat, but plans
   follow the primary seat, and a new window joins its history only. A second
   seat can have its keyboard on a window the layout hides.
+- **A touch on a bar while the mouse holds a float (RSK-012).** The touch
+  takes the place of the mouse's press, and a touch on a float's bar starts a
+  hold that only the mouse ends. Accepted (REV-043, SL-036).
 - **Several keyboards on one seat.** River's last modifier update is taken
   as the seat's state. Releasing a modifier on one keyboard ends an
   on-release mode that another keyboard still holds.
