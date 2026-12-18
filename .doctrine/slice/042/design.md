@@ -91,7 +91,7 @@ Every tree item gains eight fields (DEC-369). The context's own line, the first 
 
 | key | container | window | context line |
 |---|---|---|---|
-| `rule` | rule name, e.g. `"columns"` | null | null |
+| `rule` | rule name, e.g. `"run-h"` | null | null |
 | `params` | the rule's params, an object; null when the rule has none | null | null |
 | `app_id`, `title` | null | the window's | null |
 | `weight` | number; null for the root | number | null |
