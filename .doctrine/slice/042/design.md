@@ -33,7 +33,7 @@ The diagram shows who calls whom. Every arrow into orrery goes through the socke
 The boundary follows ADR-003 (layered source: pure decisions below, thin protocol appliers above) and its layer rule, REQ-033:
 
 - **`src/model` (pure):** JSON encoding of the new field types (`:number`, `:params`).
-- **`src/wm` (state, the WM thread):** three exported readers, `recent-contexts`, `laid-out-output-rect` and `display-plan`, and `zoomed-plan`, the zoom step `replan` and `display-plan` share, which stays internal. No new state.
+- **`src/wm` (state, the WM thread):** three exported readers, `recent-contexts`, `laid-out-output-rect` and `display-plan`. An internal function, `zoomed-plan`, is the zoom step that `replan` and `display-plan` share. No new state.
 - **`src/commands` (commands and queries):** the new fields, the `plan` query, and the held-window case of `attach-window`.
 - **`contrib/noctalia/picker` (outside orrery, optional):** the plugin, its pure Luau modules and their tests, and `preview`.
 - **`flake.nix`:** a `noctalia-plugins` package that carries the preview's tools.
