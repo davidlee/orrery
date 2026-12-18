@@ -420,7 +420,7 @@ The plugin then runs `orrery`, `grim`, `magick` and `jq` from noctalia's own PAT
 
 `flake.nix` gains `packages.noctalia-plugins` (DEC-383): a copy of `contrib/noctalia` whose `picker/preview` is wrapped so that grim, ImageMagick and jq are on its PATH. A Home Manager user pins it as a read-only path source.
 
-`orrery-cli` is not wrapped (DEC-383, amended 2026-12-18): the panel runs `orrery` from noctalia's PATH (below), and a preview pinned to another build could disagree with it. Both reach the one orrery the session runs.
+`orrery-cli` is not wrapped (DEC-383, amended 2026-12-18): the panel runs `orrery` from noctalia's PATH, and a preview pinned to another build could disagree with it. Both reach the one orrery the session runs.
 
 **The wrapper prefixes PATH; it does not replace it.** `preview` also runs `noctalia msg wallpaper-get`, and noctalia is not one of the wrapped tools. The wrapper puts its tools first and keeps the inherited PATH after them, so `noctalia` still resolves from the session:
 
@@ -434,8 +434,6 @@ noctalia-plugins = pkgs.runCommand "orrery-noctalia-plugins" {
     --prefix PATH : ${pkgs.lib.makeBinPath (with pkgs; [grim imagemagick jq])}
 '';
 ```
-
-`pick.luau` and `preview` run `orrery` from noctalia's PATH, not from the package: the user's session already has the orrery CLI the compositor uses, and a second copy pinned in the plugin could drift from it.
 
 ### Documentation
 
