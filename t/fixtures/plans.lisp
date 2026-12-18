@@ -288,9 +288,11 @@ The tier's cell is PLAN itself: opaque here, compared with EQ only."
   "RAISE-OPERATIONS of the one-cell display of PLAN and ITEMS, that cell's
 desired chrome, with FOCUSED, a window of PLAN, as the window the keyboard is
 on and PLAN as its cell: what one plan's raise answered before the display
-split it into tiers."
+split it into tiers. ITEMS are each tier's one picture, so PLAN floats no
+container."
   (multiple-value-bind (tiers chrome) (one-cell-display plan items)
-    (raise-operations tiers chrome focused plan)))
+    (raise-operations tiers (mapcar (lambda (items) (list items '())) chrome)
+                      focused plan)))
 
 (defun two-zoom-plan (&key (shown-p t))
   "A plan with one zoom per layer: tile A is maximised, and float F, the active

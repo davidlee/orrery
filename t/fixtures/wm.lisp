@@ -817,11 +817,12 @@ MAKE-TEST-WM."
   (run-command wm #'orrery.wm::wm-desired-chrome wm))
 
 (defun tier-chromes-of (wm)
-  "The chrome of each tier of WM's display, bottom to top, read with *WM* bound
-as on the WM thread."
+  "The flat chrome of each tier of WM's display, bottom to top, read with *WM*
+bound as on the WM thread."
   (run-command wm (lambda ()
-                    (multiple-value-call #'orrery.wm::tier-chrome wm (wm-tiers wm)
-                      (keyboard-focus (primary-seat wm) wm)))))
+                    (mapcar #'joined-chrome
+                            (multiple-value-call #'orrery.wm::tier-chrome wm (wm-tiers wm)
+                              (keyboard-focus (primary-seat wm) wm))))))
 
 (defun outline-strips (wm)
   "The (index edge) of each (:selection index edge) item WM's desired chrome asks for."

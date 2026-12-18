@@ -174,7 +174,7 @@ caller-owned memory, shared memory, and statx."))
    #:chrome-item-height #:chrome-item-orientation #:chrome-item-picture
    #:chrome-item-press-regions
    #:chrome-key-kind #:chrome-key-window #:shadow-key #:shadow-strip-rects
-   #:shadow-strips #:swap-key #:pad-dim-key #:pad-dim-item #:desired-chrome
+   #:shadow-strips #:swap-key #:pad-dim-key #:pad-dim-item #:chrome-parts #:joined-chrome #:desired-chrome
    #:press-region #:make-press-region #:press-region-box
    #:press-region-window #:press-region-subject #:press-region-cell #:press-region-title-p
    #:press-boxes #:pressed-region

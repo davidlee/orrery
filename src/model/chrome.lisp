@@ -339,13 +339,15 @@ it, and a bar with no area draws none."
     (nreverse bars)))
 
 ;;; Pictures. In a floating container a window looks as a tile does, and nothing in one
-;;; float cuts or covers what another draws. So each is drawn as a plan of its own whose
-;;; tree is that container: every window in it is a tile there.
+;;; float cuts or covers what another draws. So each float is drawn as a plan of its own
+;;; whose tree is that container, every window in it a tile there, and a plain float
+;;; keeps only its own entry and windows.
 
 (defun plan-pictures (plan)
   "PLAN as the pictures its chrome is derived from and stacked by, bottom to top, each
 \(FLOAT . PICTURE), PICTURE a plan: the tiles first, under NIL, then each float, a window
-or a container, in the order drawn. PLAN alone, under NIL, when it floats no container."
+or a container, in the order drawn, each a picture of that float alone (FLOAT-PICTURE).
+PLAN alone, under NIL, when it floats no container."
   (let ((floating (plan-floating plan)))
     (if (notany #'container-p (mapcar #'child-item floating))
         (list (cons nil plan))
@@ -359,44 +361,24 @@ or a container, in the order drawn. PLAN alone, under NIL, when it floats no con
                         drawn))))))
 
 (defun float-picture (plan float)
-  "The plan of FLOAT, a float's item in PLAN, alone: PLAN with its entries and bars only,
-and, for a container, with it as the tree and nothing floating."
+  "The plan of FLOAT, a float's item in PLAN, alone: PLAN with the windows, containers and
+bars of FLOAT, their zooms, history and stacking alone, and its style the floating style.
+Its tree is FLOAT and it floats nothing when FLOAT is a container; for a plain window its
+tree is NIL and it floats that window's own entry alone."
   (flet ((of-float (entries subject)
            (remove-if-not (lambda (entry) (lineage float (funcall subject entry)))
                           entries)))
-    (apply #'plan-with plan
-           :windows (of-float (plan-windows plan) #'car)
-           :containers (of-float (plan-containers plan) #'container-entry-container)
-           :bars (of-float (plan-bars plan) #'bar-subject)
-           :style (floating-style (plan-style plan))
-           (when (container-p float)
-             (list :tree float :floating '())))))
-
-(defun chrome-key-subject (key)
-  "What the chrome KEY names is of: a window or the id of a container; NIL for an outline
-or the pad dim."
-  (ecase (chrome-key-kind key)
-    ((:ring :shadow :container) (second key))
-    (:bar (if (eq :child (second key)) (third key) (second key)))
-    (:frame (let ((framed (second key)))
-              (if (consp framed) (chrome-key-subject framed) framed)))
-    ((:selection :swap :pad-dim) nil)))
-
-(defun pictures-chrome (pictures items)
-  "ITEMS, chrome of a plan whose PLAN-PICTURES are PICTURES, parted by picture: one list
-for each, in ITEMS' order. What no float claims is the tiles'."
-  (flet ((float-of (item)
-           (let ((subject (chrome-key-subject (chrome-item-key item))))
-             (and subject
-                  (find-if (lambda (float)
-                             (or (member subject (item-windows float) :test #'eq)
-                                 (find-container float subject)))
-                           (remove nil (mapcar #'car pictures)))))))
-    (let ((floats (mapcar #'float-of items)))
-      (loop for (float) in pictures
-            collect (loop for item in items
-                          for its in floats
-                          when (eq its float) collect item)))))
+    (plan-with plan
+               :windows (of-float (plan-windows plan) #'car)
+               :containers (of-float (plan-containers plan) #'container-entry-container)
+               :bars (of-float (plan-bars plan) #'bar-subject)
+               :style (floating-style (plan-style plan))
+               :tree (and (container-p float) float)
+               :floating (unless (container-p float)
+                           (list (floating-entry (plan-floating plan) float)))
+               :zooms (of-float (plan-zooms plan) #'car)
+               :history (of-float (plan-history plan) #'identity)
+               :stacking (of-float (plan-stacking plan) #'identity))))
 
 ;;; Frames. A frame is the part of one rect outside another rect within it, as
 ;;; four strips: the top and bottom ones run its whole width and own the
@@ -740,18 +722,20 @@ fills of the shadow's colour that remain."
                                                                    fw fh
                                                                    colour)))))))))
 
-(defun shadow-strips (plan size-of &optional (bars (placed-bars plan)))
+(defun shadow-strips (plan size-of &optional (bars (placed-bars plan))
+                                            (zooms (plan-zooms plan)))
   "The shadow strips of PLAN's floats and visible tiles, in plan order, as chrome
 items: per window, per layer, the strips of its border box, its title or folded
 strip included. A tile's strips are cut to its own tile, the room its gap share
 gives, and by the tab bars BARS, so that no shadow reaches a neighbour or paints over a bar; a float's are whole.
 SIZE-OF maps a window to the (values width height) its client reports. None
-when PLAN has no style, its style has no float shadow, or PLAN shows any zoom:
-a tier's plan carries its own layer's zoom alone, so the floats above a
-maximised tile keep their shadows and the tiles beneath a maximised float keep
-theirs."
+when PLAN has no style, its style has no float shadow, or ZOOMS, PLAN's own by
+default, is non-empty. A tier's plan carries its own layer's zoom alone, so the
+floats above a maximised tile keep their shadows and the tiles beneath a maximised
+float keep theirs. A float's picture is passed the zooms of the plan it is of
+\(CHROME-PARTS): one zoomed float leaves every float of its tier shadowless."
   (let ((style (plan-style plan)))
-    (when (and style (style-float-shadow style) (null (plan-zooms plan)))
+    (when (and style (style-float-shadow style) (null zooms))
       (let ((bar-boxes (mapcar #'placed-bar-box bars)))
         (loop for (window . placed) in (plan-windows plan)
               for rect = (placement-rect placed)
@@ -766,15 +750,16 @@ theirs."
                                   (rect-box (window-tile-rect plan window placed bars)))
                         :cuts (unless floating-p bar-boxes)))))))
 
-(defun container-shadow-strips (picture container size-of)
+(defun container-shadow-strips (picture container size-of zooms)
   "The shadow strips of CONTAINER, a floating container whose picture is PICTURE: one
 shadow round its whole box, as a plain float has (SHADOW-STRIPS), which the first window
-shown in it carries. None where SHADOW-STRIPS gives none, and for a folded float."
+shown in it carries. None where SHADOW-STRIPS gives none, when ZOOMS, the tier's zooms,
+is non-empty, and for a folded float."
   (let ((style (plan-style picture))
         (entry (plan-container-entry picture container))
         (carrier (find-if #'placement-visible-p (plan-windows picture) :key #'cdr)))
     (when (and carrier entry (container-entry-visible-p entry)
-               style (style-float-shadow style) (null (plan-zooms picture)))
+               style (style-float-shadow style) (null zooms))
       (window-shadow-strips (car carrier) (cdr carrier)
                             (border-box (inset-tile (container-entry-rect entry) style)
                                         style)
@@ -1158,31 +1143,52 @@ plan is of, which a press region carries."
                             :follow-bottom-p (followed-p placed :below)
                             :follow-right-p (followed-p placed :right)))))
 
-(defun picture-chrome (picture float size-of label-of focused cell)
+(defun picture-chrome (picture float size-of label-of focused cell zooms)
   "The chrome of PICTURE, one of PLAN-PICTURES, of the float FLOAT or NIL: its container
-borders and frames, its ring strips, its shadow strips, then its bars. The arguments
-are as for DESIRED-CHROME."
+borders and frames, its ring strips, its shadow strips, then its bars. ZOOMS are the
+tier's zooms, which decide whether any shadow is cast. The other arguments are as for
+DESIRED-CHROME."
   (let ((bars (placed-bars picture)))
     (append (container-borders picture focused)
             (container-frames picture focused bars)
             (ring-strips picture focused bars)
             (if (container-p float)
-                (container-shadow-strips picture float size-of)
-                (shadow-strips picture size-of bars))
+                (container-shadow-strips picture float size-of zooms)
+                (shadow-strips picture size-of bars zooms))
             (bar-items picture label-of focused bars cell))))
 
+(defun chrome-parts (plan size-of label-of focused outlined &key drag cell above)
+  "The chrome PLAN asks for, parted bottom to top: one list per picture of
+PLAN-PICTURES in its order (PICTURE-CHROME), then one last list holding the
+interaction outlines: the selection outline of OUTLINED, items of PLAN's tree or
+of one float, then the swap outlines in PLAN of DRAG, a running swap drag or nil,
+read with ABOVE, the tiers over the drag's tiles tier. SIZE-OF maps a window to
+the (values width height) its client reports, LABEL-OF to its label; FOCUSED is
+the focused window or nil. CELL, the cell PLAN is of, opaque here, lets its bars
+take a press; without it none does. The tiles picture casts shadows by its own
+zooms, a float's by PLAN's."
+  (let ((zooms (plan-zooms plan)))
+    (append (loop for (float . picture) in (plan-pictures plan)
+                  collect (picture-chrome picture float size-of label-of focused
+                                         cell (if float zooms (plan-zooms picture))))
+            (list (append
+                   (and outlined (selection-outline plan (placed-bars plan) outlined))
+                   (swap-outlines drag plan above))))))
+
 (defun desired-chrome (plan size-of label-of focused outlined &key drag cell above)
-  "The chrome PLAN asks for: that of each of its pictures, bottom to top
-\(PICTURE-CHROME), then the selection outline of OUTLINED, items of
-PLAN's tree or of one float, then the swap outlines in PLAN of DRAG, a running swap drag or
-nil, read with ABOVE, the tiers over the drag's tiles tier. SIZE-OF maps a window
-to the (values width height) its client reports, LABEL-OF to its label; FOCUSED
-is the focused window or nil. CELL, the cell PLAN is of, opaque here, lets its
-bars take a press; without it none does."
-  (append (loop for (float . picture) in (plan-pictures plan)
-                append (picture-chrome picture float size-of label-of focused cell))
-          (and outlined (selection-outline plan (placed-bars plan) outlined))
-          (swap-outlines drag plan above)))
+  "The chrome PLAN asks for, flat: CHROME-PARTS joined in order, that of each of
+its pictures, bottom to top, then the selection outline of OUTLINED, items of
+PLAN's tree or of one float, then the swap outlines in PLAN of DRAG, a running
+swap drag or nil, read with ABOVE, the tiers over the drag's tiles tier. SIZE-OF
+maps a window to the (values width height) its client reports, LABEL-OF to its
+label; FOCUSED is the focused window or nil. CELL, the cell PLAN is of, opaque
+here, lets its bars take a press; without it none does."
+  (joined-chrome (chrome-parts plan size-of label-of focused outlined
+                               :drag drag :cell cell :above above)))
+
+(defun joined-chrome (parts)
+  "The chrome items of PARTS, parted as CHROME-PARTS parts them, joined in order."
+  (apply #'append parts))
 
 ;;; The stack
 
@@ -1217,23 +1223,23 @@ accepts, in desired order."
         when (and (member (chrome-key-kind key) kinds) (funcall keep key))
           collect (list :raise-chrome key)))
 
-(defun stack-operations (plan desired focused)
+(defun stack-operations (plan parts focused)
   "Raise one tier's windows and chrome, picture by picture, bottom to top
-\(PLAN-PICTURES, PICTURE-STACK-OPERATIONS). Nothing raises the tiles, which lie at the
-bottom, but a floating container has all its visible windows raised, so that it lies
-whole above what is under it. DESIRED is the tier's own chrome, whose strips are raised
-by key."
-  (let ((pictures (plan-pictures plan)))
-    (loop for (float . picture) in pictures
-          for items in (if (rest pictures)
-                           (pictures-chrome pictures desired)
-                           (list desired))
-          append (append (when (container-p float)
-                           (loop for (window . placed) in (plan-windows picture)
-                                 when (and (placement-visible-p placed)
-                                           (not (eq window focused)))
-                                   collect (list :top window)))
-                         (picture-stack-operations picture items focused)))))
+\(PLAN-PICTURES, PICTURE-STACK-OPERATIONS). PARTS is the tier's chrome parted as
+CHROME-PARTS: one list per picture, then the outlines, which are raised once by
+OUTLINE-OPERATIONS and not here; NIL for a tier that asks for none, whose windows
+are raised all the same. Nothing raises the tiles, which lie at the bottom, but a
+floating container has all its visible windows raised, so that it lies whole above
+what is under it."
+  (loop for (float . picture) in (plan-pictures plan)
+        for tail = parts then (rest tail)
+        for items = (first tail)
+        append (append (when (container-p float)
+                         (loop for (window . placed) in (plan-windows picture)
+                               when (and (placement-visible-p placed)
+                                         (not (eq window focused)))
+                                 collect (list :top window)))
+                       (picture-stack-operations picture items focused))))
 
 (defun picture-stack-operations (plan desired focused)
   "Raise the windows and chrome of PLAN, a picture, by layer, bottom to top: first the dim,
@@ -1271,19 +1277,21 @@ whole display, above every tier, so no tier's bar, ring or container line cuts
 them."
   (raises-of-kinds desired '(:selection :swap)))
 
-(defun raise-operations (tiers chrome focused-window focused-cell)
+(defun raise-operations (tiers parts focused-window focused-cell)
   "Raise a display: the stack of each of TIERS, bottom to top, then the
-interaction outlines once, above them all. CHROME is each tier's desired chrome,
-a list parallel to TIERS, and FOCUSED-WINDOW and FOCUSED-CELL are the pair
-KEYBOARD-FOCUS answers; only the tier TIER-FOCUS names raises its focused tile
-and ring as focused, since only it draws them in the focus colour. A display of
-one cell raises what one plan raised."
+interaction outlines once, above them all. PARTS is each tier's desired chrome
+parted as CHROME-PARTS, a list parallel to TIERS, NIL for a tier that asks for
+none, and FOCUSED-WINDOW and
+FOCUSED-CELL are the pair KEYBOARD-FOCUS answers; only the tier TIER-FOCUS names
+raises its focused tile and ring as focused, since only it draws them in the
+focus colour. A display of one cell raises what one plan raised."
   (append (loop for tier in tiers
-                for items in chrome
-                append (stack-operations (tier-plan tier) items
+                for its-parts in parts
+                append (stack-operations (tier-plan tier) its-parts
                                          (tier-focus tier focused-window
                                                      focused-cell)))
-          (outline-operations (apply #'append chrome))))
+          (outline-operations
+           (loop for its-parts in parts append (joined-chrome its-parts)))))
 
 ;;; Reconcile
 

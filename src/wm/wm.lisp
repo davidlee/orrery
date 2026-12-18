@@ -778,20 +778,21 @@ or a style."
 
 (defun tier-chrome (wm tiers window cell)
   "The chrome each of TIERS asks for, one list per tier, parallel to TIERS and
-read bottom to top: DESIRED-CHROME of the tier's own plan, given the focus only
-by the tier whose cell is the keyboard's and holds its window (TIER-FOCUS), so
-the keyboard's ring is the focused one and no other tier's is (DEC-260); the
-selection outline only by that tier too, read against the tree that holds its WINDOW, the
-tiles' or a float's: a selection applies only under the focus it was made in (DEC-083);
-the swap drag only by the tiles tier of the drag's cell, read against the tiers
+read bottom to top, each tier's CHROME-PARTS of its own plan: one list per
+picture, then its interaction outlines. The focus goes only to the tier whose
+cell is the keyboard's and holds its window (TIER-FOCUS), so the keyboard's ring
+is the focused one and no other tier's is (DEC-260); the selection outline only
+by that tier too, read against the tree that holds its WINDOW, the tiles' or a
+float's: a selection applies only under the focus it was made in (DEC-083); the
+swap drag only by the tiles tier of the drag's cell, read against the tiers
 above it, whose windows it may not target; and strips whose press carries the
 tier's cell. Only the drawn tiers of TIERS (DRAWN-TIERS) ask for anything: no
 tier above one whose plan shows a fullscreen window does, since river draws
 that window over every other and its chrome would stay on screen without it.
-The tier of the shown pad also asks for the pad dim, first in its list, while
-it is drawn and its plan places a visible window where the output and style
-are known. WINDOW and CELL are the pair the primary seat's KEYBOARD-FOCUS
-answers."
+An undrawn tier's entry is NIL. The tier of the shown pad also asks for the pad dim, at the front of its first
+part, while it is drawn and its plan places a visible window where the output
+and style are known. WINDOW and CELL are the pair the primary seat's
+KEYBOARD-FOCUS answers."
   (let* ((seat (primary-seat wm))
          (drag (running-swap-drag wm))
          (drawn (drawn-tiers tiers))
@@ -801,33 +802,36 @@ answers."
     (loop for tail on tiers
           for tier = (first tail)
           collect (when (member tier drawn :test #'eq)
-                    (let ((plan (tier-plan tier))
-                          (tiles-p (eq :tiled (tier-layer tier)))
-                          (that-cell (tier-cell tier))
-                          (focus (tier-focus tier window cell)))
-                      (append
-                       (and (eq that-cell pad-cell) (pad-dim-chrome plan output))
-                       (desired-chrome
-                        plan #'window-size #'window-label
-                        focus
-                        (and focus
-                             (outlined-items seat
-                                             (plan-holding-tree plan focus)
-                                             focus))
-                        :cell that-cell
-                        :above (rest tail)
-                        :drag (and tiles-p drag
-                                   (eq (drag-cell drag) that-cell)
-                                   drag))))))))
+                    (let* ((plan (tier-plan tier))
+                           (tiles-p (eq :tiled (tier-layer tier)))
+                           (that-cell (tier-cell tier))
+                           (focus (tier-focus tier window cell))
+                           (parts (chrome-parts
+                                   plan #'window-size #'window-label
+                                   focus
+                                   (and focus
+                                        (outlined-items seat
+                                                        (plan-holding-tree plan focus)
+                                                        focus))
+                                   :cell that-cell
+                                   :above (rest tail)
+                                   :drag (and tiles-p drag
+                                              (eq (drag-cell drag) that-cell)
+                                              drag)))
+                           (dim (and (eq that-cell pad-cell)
+                                     (pad-dim-chrome plan output))))
+                      (cons (append dim (first parts)) (rest parts)))))))
 
 (defun wm-desired-chrome (wm)
-  "The chrome the display asks for: TIER-CHROME of WM's tiers, joined bottom to
-top. The focus rings go to the tier holding the window the primary seat's
-keyboard focus names, as does the selection outline (DEC-008, DEC-081), the running swap drag's outlines to the tiles tier of
-the drag's cell, a tier above one showing a fullscreen window draws none, and
-the shown pad's tier begins with the pad dim while it draws a window."
+  "The chrome the display asks for, flat: TIER-CHROME of WM's tiers, joined
+bottom to top. The focus rings go to the tier holding the window the primary
+seat's keyboard focus names, as does the selection outline (DEC-008, DEC-081),
+the running swap drag's outlines to the tiles tier of the drag's cell, a tier
+above one showing a fullscreen window draws none, and the shown pad's tier
+begins with the pad dim while it draws a window."
   (multiple-value-bind (window cell) (keyboard-focus (primary-seat wm) wm)
-    (apply #'append (tier-chrome wm (wm-tiers wm) window cell))))
+    (loop for parts in (tier-chrome wm (wm-tiers wm) window cell)
+          append (joined-chrome parts))))
 
 (defun live-windows (wm)
   "WM's windows that river has as live: adopted and not yet closed. A window
@@ -913,8 +917,8 @@ Records the layers drawn in RENDERED-LAYERS."
                                                      #'window-size))
       (setf (wm-rendered-layers wm) (shown-layers wm))
       (destroy-unmapped-chrome wm)
-      (let ((chrome (tier-chrome wm tiers window cell)))
-        (apply-chrome wm (chrome-operations (live-chrome-items wm)
-                                            (apply #'append chrome)))
-        (dolist (operation (raise-operations tiers chrome window cell))
+      (let* ((parts (tier-chrome wm tiers window cell))
+             (chrome (loop for its-parts in parts append (joined-chrome its-parts))))
+        (apply-chrome wm (chrome-operations (live-chrome-items wm) chrome))
+        (dolist (operation (raise-operations tiers parts window cell))
           (send-raise-operation wm operation))))))

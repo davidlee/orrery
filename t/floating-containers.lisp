@@ -477,6 +477,75 @@ first."
                                    (chrome-item-width shadow) (chrome-item-height shadow))))))
       (is (equal (shadows 'f) (shadows '(share-h () a (share-v () b c))))))))
 
+(test a-floats-picture-is-of-that-float-alone
+  ;; RV-245 F-1: a float's picture is a plan of the float alone, showing no
+  ;; zoom, history, stacking or floating entry of another float.
+  (let* ((container (tree-set-marks (stamped '(share-h () a b)) 'a
+                                    (constantly '(:maximized :on))))
+         (plan (show-in-output
+                (float-plan (list (list container) 'f)
+                            :history '(a f b x))))
+         (pictures (orrery.model::plan-pictures plan))
+         (container-picture (cdr (assoc container pictures)))
+         (float-picture (cdr (assoc 'f pictures))))
+    (is (equal '((a . :maximized)) (plan-zooms plan))
+        "fixture: the container's window is zoomed")
+    (is (equal '((a . :maximized)) (plan-zooms container-picture))
+        "a container's picture lost its own window's zoom")
+    (is (null (plan-zooms float-picture))
+        "a plain float's picture shows another float's zoom")
+    (is (equal '(a b) (plan-history container-picture))
+        "a container's picture keeps another float's history")
+    (is (equal '(f) (plan-history float-picture))
+        "a plain float's picture keeps another float's history")
+    (is (equal '(a b) (plan-stacking container-picture))
+        "a container's picture keeps another float's stacking")
+    (is (equal '(f) (plan-stacking float-picture))
+        "a plain float's picture keeps another float's stacking")
+    (is (eq container (plan-tree container-picture)))
+    (is (null (plan-tree float-picture)))
+    (is (null (plan-floating container-picture)))
+    (is (equal '(f) (mapcar #'child-item (plan-floating float-picture)))
+        "a plain float's picture keeps another float's entry")))
+
+(test a-zoomed-float-leaves-every-float-of-its-tier-shadowless
+  ;; RV-245 F-1: the tier's zoom, not a picture's, decides shadows: with one
+  ;; float maximised, neither a plain float nor a floating container casts one.
+  (let ((style (barred-style :float-shadow '((4) #x00000044))))
+    (dolist (zoomed '(f a))
+      (let* ((container (if (eq zoomed 'a)
+                            (tree-set-marks (stamped '(share-h () a b)) 'a
+                                            (constantly '(:maximized :on)))
+                            (stamped '(share-h () a b))))
+             (plan (show-in-output
+                    (float-plan (list (if (eq zoomed 'f)
+                                          (list 'f :maximized :on)
+                                          'f)
+                                      (list container))
+                                :history (if (eq zoomed 'f) '(f a b) '(a f b))
+                                :style style)))
+             (floating (layer-plan plan :floating))
+             (items (desired-chrome floating (reported-sizes floating)
+                                    #'title-of zoomed nil)))
+        (is (eq :maximized (plan-zoom-of floating zoomed))
+            "fixture: ~S is not zoomed in the floating tier" zoomed)
+        (is (null (chrome-of-kind :shadow items))
+            "a float casts a shadow while ~S is zoomed" zoomed)))))
+
+(test a-zoomed-float-leaves-the-tiles-of-a-whole-plan-their-shadows
+  ;; RV-245 F-1: the floats' zoom is the floats' fact; the tiles picture of a plan
+  ;; that floats a container judges its shadows by its own zooms.
+  (let* ((plan (show-in-output
+                (float-plan (list (list 'f :maximized :on)
+                                  (list (stamped '(share-h () a b))))
+                            :history '(f a b x)
+                            :style (barred-style :float-shadow '((4) #x00000044)))))
+         (items (desired-chrome plan (reported-sizes plan) #'title-of 'f nil)))
+    (is (eq :maximized (plan-zoom-of plan 'f)) "fixture: f is not zoomed")
+    (is (find 'x (chrome-of-kind :shadow items)
+              :key (lambda (item) (chrome-key-window (chrome-item-key item))))
+        "the tile x lost its shadow to a float's zoom")))
+
 (test floats-stack-whole-the-one-focused-last-on-top
   (let* ((style (barred-style :title-bars t))
          (mint (counting-minter))
@@ -487,30 +556,83 @@ first."
                                      ((f d b) (a b) (c d) (f)))
           for plan = (float-plan (list (list rear) '(f) (list front))
                                  :style style :history history)
-          for raised = (loop for (nil what)
-                               in (stack-operations
-                                   plan (desired-chrome plan (reported-sizes plan) #'title-of
-                                                        (first history) nil)
-                                   (first history))
-                             collect (if (consp what)
-                                         (orrery.model::chrome-key-subject what)
-                                         what))
+          for pictures = (orrery.model::plan-pictures plan)
+          for parts = (chrome-parts plan (reported-sizes plan) #'title-of
+                                    (first history) nil)
+          for floats = (loop for (float . picture) in pictures
+                             for part in parts
+                             when float
+                               collect (list float
+                                             (mapcar #'car (plan-windows picture))
+                                             (mapcar #'chrome-item-key part)))
+          for raised = (loop for operation in (stack-operations plan parts (first history))
+                             for key = (second operation)
+                             for entry = (if (eq :top (first operation))
+                                             (find-if (lambda (entry)
+                                                        (member key (second entry)))
+                                                      floats)
+                                             (find-if (lambda (entry)
+                                                        (member key (third entry) :test #'equal))
+                                                      floats))
+                             collect (first entry))
           do (flet ((places (windows)
-                      (loop for subject in raised
-                            for place from 0
-                            when (or (member subject windows)
-                                     (loop for tree in (list rear front)
-                                             thereis (and (equal windows (item-windows tree))
-                                                          (find-container tree subject))))
-                              collect place)))
+                      (let ((float (first (find-if
+                                           (lambda (entry)
+                                             (equal windows (second entry)))
+                                           floats))))
+                        (loop for subject in raised
+                              for place from 0
+                              when (eq subject float) collect place))))
                (loop for (lower higher) on (mapcar #'places order)
                      while higher
-                     do (is (< (reduce #'max lower) (reduce #'min higher))
+                     do (is (< (reduce #'max lower)
+                               (reduce #'min higher))
                             "~S: ~S" history raised))))))
+
+(test each-floating-containers-chrome-raises-with-its-own-picture
+  ;; RV-245 F-9: STACK-OPERATIONS zips PLAN-PICTURES with the tier's parted
+  ;; chrome, so a float's rings and bars are raised with its own windows and
+  ;; before the next picture's.
+  (let* ((style (barred-style :title-bars t))
+         (rear (stamped '(share-h () a b)))
+         (front (stamped '(tabbed () c d)))
+         (plan (float-plan (list (list rear) (list front))
+                           :tiles '(share-h ()) :style style :history '(a c)))
+         (pictures (orrery.model::plan-pictures plan))
+         (parts (chrome-parts plan (reported-sizes plan) #'title-of 'a nil))
+         (window-picture
+          (loop for (float . picture) in pictures
+                for index from 0
+                when float
+                  append (loop for (window) in (plan-windows picture)
+                               collect (cons window index))))
+         (key-picture
+          (loop for (float) in pictures
+                for part in parts
+                for index from 0
+                when float
+                  append (loop for item in part
+                               collect (cons (chrome-item-key item) index))))
+         (classes
+          (loop for operation in (stack-operations plan parts 'a)
+                for key = (second operation)
+                collect (ecase (first operation)
+                          (:top (cdr (assoc key window-picture)))
+                          (:raise-chrome (cdr (assoc key key-picture)))))))
+    (is (member 1 classes) "fixture: the rear container raised nothing")
+    (is (member 2 classes) "fixture: the front container raised nothing")
+    (loop for (float . picture) in pictures
+          for part in parts
+          do (dolist (item (chrome-of-kind :ring part))
+               (is (plan-placement picture (chrome-key-window (chrome-item-key item)))
+                   "a ring of ~S is chrome of another picture than ~S's"
+                   (chrome-key-window (chrome-item-key item)) float)))
+    (is (equal classes (sort (copy-list classes) #'<))
+        "a float's chrome is raised with another picture: ~S" classes)))
 
 (test every-shown-window-of-a-floating-container-is-raised
   (let* ((plan (float-plan (list (list (stamped '(share-h () a (tabbed () b c))))) :history '(c a)))
-         (raised (loop for (kind window) in (stack-operations plan '() 'c)
+         (raised (loop for (kind window) in (stack-operations plan (list '() '() '()) 'c)
                        when (eq :top kind) collect window)))
     (is (equal '(a c) (sort raised #'string<)))))
 
