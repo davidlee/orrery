@@ -94,9 +94,12 @@ before the membership test — and names CALL-IN-WM."
 unless WINDOW is suppressed there, when there is none, even if a cell beneath holds
 it open."
   (let ((cell (showing-cell window wm)))
-    (and cell
-         (not (member window (cell-suppressed-windows cell) :test #'eq))
-         cell)))
+    (and cell (not (suppressed-in-p window cell)) cell)))
+
+(defun suppressed-in-p (window cell)
+  "True when WINDOW is suppressed in CELL by its stored marks: minimised, or under
+a minimised container."
+  (member window (cell-suppressed-windows cell) :test #'eq))
 
 (defun context-sequence (wm)
   "WM's contexts sorted by ordinal, as a new list: the order the user steps
@@ -723,17 +726,13 @@ keyboard falls to the next open window of its own history in CELL
 \(SEAT-FOCUS-HISTORY), and no window is restored to fill a gap. A seat that
 remembers no open window in CELL, an overlay's, forgets the cell
 \(DEPARTED-CELL-P), so its keyboard returns to the base and the next window to be
-pinned does not take it. A pending switch loses each window that no cell shows
-open any more, and goes on from the next. CELL's hint on a window that this
+pinned does not take it. A pending switch keeps the windows this suppresses: a
+candidate stays, previewed restored (DEC-363). CELL's hint on a window that this
 suppresses lapses, and stays so when the window is restored."
   (shade-item wm cell item :on)
   (let ((suppressed (cell-suppressed-windows cell)))
     (clear-hint cell suppressed)
     (dolist (seat (live-seats wm))
-      (drop-from-switch seat (lambda (occurrence)
-                               (let ((window (occurrence-window occurrence)))
-                                 (and (member window suppressed :test #'eq)
-                                      (null (focusable-cell window wm))))))
       (forget-active-cell seat (lambda (active)
                                  (and (eq active cell)
                                       (departed-cell-p wm seat cell)))))))

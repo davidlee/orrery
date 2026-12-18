@@ -3716,6 +3716,14 @@ ARGUMENTS, one seat after the other."
     (is (equal '(:c :a) (keyboards wm)) "fixture")
     (is (equal '(:a :c) (keyboards-after wm #'focus-last)))))
 
+(test focus-last-skips-a-minimised-offer
+  ;; Offers c, b (minimised), a: today the switcher leaves b out, so this is
+  ;; green; it turns red once the switcher offers b, until focus-last skips it.
+  (let ((wm (seated-wm '(((:base :a :b :c))))))
+    (minimise-in wm :base :b)
+    (is (equal '(:c) (keyboards wm)) "fixture")
+    (is (equal '(:a) (keyboards-after wm #'focus-last)))))
+
 (test another-layer-answers-an-open-window
   ;; the first seat's history answers f and p; the second remembers no float and
   ;; no pin, so the layout answers the topmost open one, h and r

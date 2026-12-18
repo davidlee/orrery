@@ -3061,7 +3061,7 @@ order: a window as its proxy, a container built of its windows' proxies."
                                             (first (seat-stored-history seat))))))
         "a minimised window was raised")))
 
-(test minimising-takes-its-windows-from-a-pending-switch
+(test minimising-leaves-a-pending-switchs-entries
   ;; the container minimised holds c, the first seat's focus, and b, the second
   ;; seat's candidate
   (let* ((wm (seated-wm '(((:base :a :b :d :c)) ((:base :c :d :b :a)))
@@ -3072,11 +3072,17 @@ order: a window as its proxy, a container built of its windows' proxies."
                    collect (mapcar #'window-proxy (switch-offerings seat)))))
       (dolist (seat (wm-seats wm)) (start-switching seat cell))
       (is (equal '(:d :b) (keyboards wm)) "fixture: the previews")
+      (is (equal '((:c :d :b :a) (:a :b :d :c)) (offered)) "fixture: the offerings")
       (minimise-item wm cell (second (tree-containers (cell-tree cell))))
-      (is (equal '((:d :a) (:a :d)) (offered)))
-      (is (equal '(:d :d) (keyboards wm)) "a dropped candidate gives way to the next")
+      (is (equal '((:c :d :b :a) (:a :b :d :c)) (offered))
+          "minimising took windows from a pending switch")
+      (is (equal '(:d :b)
+                 (loop for seat in (wm-seats wm)
+                       collect (window-proxy (candidate-window seat))))
+          "a candidate was dropped")
       (minimise-in wm :base :d :a)
-      (is (equal '(nil nil) (mapcar #'seat-switch (wm-seats wm)))))))
+      (is-true (every #'seat-switch (wm-seats wm))
+               "minimising the rest ended a pending switch"))))
 
 (test minimising-leaves-a-switch-the-window-another-cell-shows-open
   (let ((wm (seated-wm '(((:base :a) (:pins :b) (:base :c)) ((:pins :b) (:base :a)))

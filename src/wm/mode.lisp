@@ -24,14 +24,14 @@ removed."
           (t (empty-keymap)))))
 
 (defun leave-mode (seat &key commit)
-  "Return SEAT to root, ending the gesture its mode serves. With COMMIT, store
-SEAT's full history with the pending switch's candidate raised, so no other
-cell's occurrences are lost (DEC-104), and forget what was sent, so the next
-SEND-FOCUS sends the focus: the switcher commit takes the keyboard back
-(DEC-129). Does nothing at root or once removed."
+  "Return SEAT to root, ending the gesture its mode serves. With COMMIT, commit
+the pending gesture (COMMIT-PENDING: a suppressed candidate restored, then the
+history raised), and forget what was sent, so the next SEND-FOCUS sends the
+focus: the switcher commit takes the keyboard back (DEC-129). Does nothing at
+root or once removed."
   (when (seat-mode-keymap seat)
     (when commit
-      (commit-switch seat)
+      (commit-pending seat)
       (forget-sent-focus seat))
     (setf (seat-keymap seat) '*root-keymap*
           (seat-gesture seat) nil)))

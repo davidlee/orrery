@@ -339,7 +339,7 @@ mailbox and gate locks."))
    ;; chrome: buffer release (river) and teardown (session)
    #:release-buffer #:destroy-all-chrome
    ;; the cell: one tree, its floating list, its latest plan and its camera
-   #:cell #:presented-cell #:showing-cell #:cell-tree #:cell-plan #:cell-camera #:edit-tree
+   #:cell #:presented-cell #:showing-cell #:focusable-cell #:cell-tree #:cell-plan #:cell-camera #:edit-tree
    #:edited-tree
    #:store-edited-trees #:*rules*
    #:cell-windows #:cell-floating #:cell-holds-window-p #:cell-suppressed-windows
@@ -394,7 +394,7 @@ mailbox and gate locks."))
    ;; seats and their focus
    #:make-seat #:seat-proxy #:seat-keymap #:seat-removed-p #:current-seat
    #:seat-history #:switch-occurrences #:seat-focus #:call-with-selection #:seat-focus-history #:take-focus #:user-focus
-   #:active-cell #:keyboard-focus #:primary-seat
+   #:active-cell #:keyboard-focus #:shown-focus #:commit-pending #:primary-seat
    #:click-focus #:seat-drag
    #:previous-window #:remember-window #:request-close
    #:*root-keymap* #:mark-seat-removed #:forget-sent-focus

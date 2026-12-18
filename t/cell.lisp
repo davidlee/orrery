@@ -1310,6 +1310,7 @@ top."
              "the plan ARRANGE stored is out of date at once")
     ;; a preview of f raises it over g, which keeps its place under h
     (enter-mode seat '*test-release-keymap* (start-switch (switch-occurrences seat wm)))
+    (step-switch seat :next)
     (is (equal '(:f :h) (keyboards wm)) "fixture: the switch previews f, not g")
     (is (equal '(:g :h :f) (stacked-names wm)))
     (is-true (orrery.wm::cell-plan-current-p wm (presented-cell wm)))))

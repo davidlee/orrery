@@ -606,13 +606,14 @@ context included."
 
 (defun previewed-forest (seat cell wm)
   "CELL's forest as SEAT's pending gesture previews it: when SEAT's candidate
-\(PENDING-CANDIDATE) is in CELL, UNSUPPRESSING its window, so a suppressed
-candidate is shown open (DEC-357); CELL's own forest (CELL-FOREST) otherwise."
+\(PENDING-CANDIDATE) is in CELL, UNSUPPRESSING the gesture's subject
+\(PENDING-SUBJECT), so a suppressed candidate is shown open (DEC-357); CELL's own
+forest (CELL-FOREST) otherwise."
   (let ((forest (cell-forest cell))
         (candidate (pending-candidate seat wm)))
     (if (and candidate (eq cell (occurrence-cell candidate)))
         (multiple-value-call #'cons
-          (unsuppressing (car forest) (cdr forest) (occurrence-window candidate)))
+          (unsuppressing (car forest) (cdr forest) (pending-subject seat wm)))
         forest)))
 
 (defun plan-inputs (wm &optional (cell (presented-cell wm)) (preview t))
@@ -843,11 +844,11 @@ KEYBOARD-FOCUS answers."
 (defun wm-desired-chrome (wm)
   "The chrome the display asks for, flat: TIER-CHROME of WM's tiers, joined
 bottom to top. The focus rings go to the tier holding the window the primary
-seat's keyboard focus names, as does the selection outline (DEC-008, DEC-081),
+seat's shown focus names (SHOWN-FOCUS), as does the selection outline (DEC-008, DEC-081),
 the running swap drag's outlines to the tiles tier of the drag's cell, a tier
 above one showing a fullscreen window draws none, and the shown pad's tier
 begins with the pad dim while it draws a window."
-  (multiple-value-bind (window cell) (keyboard-focus (primary-seat wm) wm)
+  (multiple-value-bind (window cell) (shown-focus (primary-seat wm) wm)
     (loop for parts in (tier-chrome wm (wm-tiers wm) window cell)
           append (joined-chrome parts))))
 
@@ -925,12 +926,12 @@ that the next scroll slides."
 live window no tier places; then each tier's chrome, first destroying what the
 last render unmapped; then the raise list, which raises each tier's stack bottom
 to top and the interaction outlines once above them all. The tiers and the
-keyboard focus are read once a pass. The chrome functions are in chrome.lisp.
+primary seat's shown focus (SHOWN-FOCUS) are read once a pass. The chrome functions are in chrome.lisp.
 Records the layers drawn in RENDERED-LAYERS."
   (advance-strips wm)
   (let* ((seat (primary-seat wm))
          (tiers (wm-tiers wm)))
-    (multiple-value-bind (window cell) (keyboard-focus seat wm)
+    (multiple-value-bind (window cell) (shown-focus seat wm)
       (send-operations wm (display-render-operations tiers (live-windows wm)
                                                      #'window-size))
       (setf (wm-rendered-layers wm) (shown-layers wm))

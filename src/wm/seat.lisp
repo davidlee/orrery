@@ -50,18 +50,18 @@
 
 (defun pending-candidate (seat &optional (wm *wm*))
   "The occurrence SEAT's pending switch previews, resolved at every read: the
-window of the switch's candidate in the cell of WM that shows it open
-\(FOCUSABLE-CELL). NIL when SEAT is NIL, nothing is pending, or there is no such
-cell: a window minimised since, or that no cell holds any more, raises nothing.
-Without a
-WM the candidate stands as the snapshot stores it, as SEAT-FOCUS-HISTORY is
-unfiltered without one."
+window of the switch's candidate in the cell of WM that shows it (SHOWING-CELL),
+suppressed there or not, so a minimised candidate is previewed restored
+\(DEC-357, DEC-358). NIL when SEAT is NIL, nothing is pending, or no shown cell
+holds the window any more. Focus elsewhere keeps FOCUSABLE-CELL (TAKE-FOCUS,
+DEC-328). Without a WM the candidate stands as the snapshot stores it, as
+SEAT-FOCUS-HISTORY is unfiltered without one."
   (let* ((switch (and seat (seat-switch seat)))
          (candidate (and switch (switch-candidate switch))))
     (when candidate
       (let ((window (occurrence-window candidate)))
         (if wm
-            (let ((cell (focusable-cell window wm)))
+            (let ((cell (showing-cell window wm)))
               (and cell (occurrence cell window)))
             candidate)))))
 
@@ -81,13 +81,13 @@ is held and the first branch offers it. The fallback keeps the occurrences of a
 stale window, one no cell of WM holds any more, in the cells it is remembered
 in, when the display shows one of them. A live window no shown cell can show,
 held only by a background context, by a hidden pad, or by the pinned cell in a
-layer it does not draw, is not offered, and neither is one suppressed in the
-cell that shows it (FOCUSABLE-CELL). The seat's present KEYBOARD-FOCUS comes
-first, since after a fallback it may not be the most recent."
+layer it does not draw, is not offered. One suppressed in the cell that shows it
+is offered there, to be restored on commit (DEC-358). The seat's present
+KEYBOARD-FOCUS comes first, since after a fallback it may not be the most recent."
   (let* ((occurrences
            (remove-if-not (lambda (occurrence)
                             (let* ((window (occurrence-window occurrence))
-                                   (shown (focusable-cell window wm)))
+                                   (shown (showing-cell window wm)))
                               (if shown
                                   (eq (occurrence-cell occurrence) shown)
                                   (and (member (occurrence-cell occurrence)
@@ -100,19 +100,35 @@ first, since after a fallback it may not be the most recent."
         (cons first (remove first occurrences :test #'equal))
         occurrences)))
 
-(defun commit-switch (seat &optional (wm *wm*))
-  "Store SEAT's pending switch as its focus history, the candidate raised, so no
-other cell's occurrences are lost (DEC-104), and, when WM is given and the
-candidate resolves in it, take the cell the candidate is shown in as the one
-SEAT last took the focus in, so the keyboard stays there: committing writes both
-\(RV-133). Without a WM it writes the history alone, as it does for a candidate
-no shown cell holds. NIL when SEAT is NIL or nothing is pending, else the
-history it stored. Leaves the switch in place: the caller ends it (LEAVE-MODE)."
-  (when (and seat (seat-switch seat))
-    (let ((candidate (pending-candidate seat wm)))
+(defun pending-subject (seat &optional (wm *wm*))
+  "What committing SEAT's pending gesture restores, and what its preview shows
+open: a switch's candidate window. NIL when nothing is pending."
+  (declare (ignore wm))
+  (let ((candidate (and seat (seat-switch seat) (switch-candidate (seat-switch seat)))))
+    (and candidate (occurrence-window candidate))))
+
+(defun occurrence-suppressed-p (occurrence)
+  "True when OCCURRENCE's window is suppressed in its cell (SUPPRESSED-IN-P)."
+  (suppressed-in-p (occurrence-window occurrence) (occurrence-cell occurrence)))
+
+(defun commit-pending (seat &optional (wm *wm*))
+  "Commit SEAT's pending gesture: when its candidate (PENDING-CANDIDATE) is
+suppressed in its cell, first restore the subject (PENDING-SUBJECT, RESTORE-ITEM)
+and show the floats that hold it (REVEAL-FLOAT), as RESTORE-LAST does (DEC-345);
+then store the focus history with the candidate raised, so no other cell's
+occurrences are lost (DEC-104), and, when WM is given, the candidate's cell as
+the one SEAT last took the focus in, so the keyboard stays there (RV-133). The
+history raise is the focus write: no USER-FOCUS. Without a WM it writes the
+history alone. A candidate that does not resolve commits nothing. NIL then, else
+the history it stored. Leaves the gesture in place: the caller ends it (LEAVE-MODE)."
+  (let ((candidate (pending-candidate seat wm)))
+    (when candidate
+      (when (and wm (occurrence-suppressed-p candidate))
+        (restore-item (occurrence-cell candidate) (pending-subject seat wm) wm)
+        (reveal-float (occurrence-window candidate) wm))
       (setf (seat-%focus-history seat)
             (effective-history (seat-%focus-history seat) candidate))
-      (when (and wm candidate)
+      (when wm
         (setf (seat-%active-cell seat) (occurrence-cell candidate)))
       (seat-%focus-history seat))))
 
@@ -182,11 +198,13 @@ seat's by default, is what SEAT-FOCUS-HISTORY filters CELL's windows by."
 
 (defun active-cell (seat &optional (wm *wm*))
   "The shown cell that has SEAT's keyboard: the one a pending switch's candidate
-is shown in, else the one it last took the focus in, else the presented cell
-when that one is not shown; NIL when SEAT is NIL (DEC-264)."
+is shown in, unless it is suppressed there, else the one it last took the focus
+in, else the presented cell when that one is not shown; NIL when SEAT is NIL
+\(DEC-264). A suppressed candidate leaves the keyboard on the committed focus
+until commit restores it (design § The keyboard while pending)."
   (when seat
     (let* ((candidate (pending-candidate seat wm))
-           (cell (if candidate
+           (cell (if (and candidate (not (occurrence-suppressed-p candidate)))
                      (occurrence-cell candidate)
                      (seat-%active-cell seat))))
       (if (member cell (shown-cells wm) :test #'eq)
@@ -206,6 +224,16 @@ base (design § Focus). NIL and NIL when SEAT is NIL."
       (if (or window (not (overlay-cell-p wm cell)))
           (values window cell)
           (values (seat-focus seat presented wm) presented)))))
+
+(defun shown-focus (seat &optional (wm *wm*))
+  "(values window cell): SEAT's pending candidate when it resolves, else its
+KEYBOARD-FOCUS. What the focus colour and the focused raise paint; sending the
+keyboard focus reads KEYBOARD-FOCUS. The two part only while a suppressed
+candidate is previewed."
+  (let ((candidate (pending-candidate seat wm)))
+    (if candidate
+        (values (occurrence-window candidate) (occurrence-cell candidate))
+        (keyboard-focus seat wm))))
 
 (defun call-with-selection (function seat cell &rest arguments)
   "Call FUNCTION with what the model resolves a selection from, SEAT's in CELL:

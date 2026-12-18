@@ -1298,7 +1298,7 @@ them."
 interaction outlines once, above them all. PARTS is each tier's desired chrome
 parted as CHROME-PARTS, a list parallel to TIERS, NIL for a tier that asks for
 none, and FOCUSED-WINDOW and
-FOCUSED-CELL are the pair KEYBOARD-FOCUS answers; only the tier TIER-FOCUS names
+FOCUSED-CELL are the pair SHOWN-FOCUS answers; only the tier TIER-FOCUS names
 raises its focused tile and ring as focused, since only it draws them in the
 focus colour. A display of one cell raises what one plan raised."
   (append (loop for tier in tiers

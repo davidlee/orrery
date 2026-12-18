@@ -4132,8 +4132,9 @@ there were."
 
 (defun gen-seated-state ()
   "A generator of WMs with two seats, random windows tiled, floating, pinned and in
-the pad, some in several of them, and random histories. A seat may have a pending
-switch, started before random windows and containers are minimised and zoomed."
+the pad, some in several of them, and random histories. Random windows and
+containers are minimised and zoomed, then a seat may start a switch, which may be
+stepped onto a suppressed window."
   (lambda ()
     (let* ((names '(:a :b :c :d :e :f))
            (tiles (random-names names 6))
@@ -4148,9 +4149,6 @@ switch, started before random windows and containers are minimised and zoomed."
                                                                    held (length held)))))
                           :tree (random-seated-form tiles 2) :floats floats
                           :pins (rest (second places)) :pads (rest (third places)))))
-      (dolist (seat (wm-seats wm))
-        (when (chance-p 2)
-          (setf (seat-gesture seat) (start-switch (switch-occurrences seat wm)))))
       (loop for (place) in places
             for cell = (place-cell wm place)
             do (dolist (item (append (cell-windows cell) (rest (tree-containers (cell-tree cell)))))
@@ -4158,15 +4156,62 @@ switch, started before random windows and containers are minimised and zoomed."
                    (edit-marks cell item (lambda (marks) (with-mark marks :minimised :on))))
                  (when (and (not (container-p item)) (chance-p 4))
                    (mark-in-cell cell item :fullscreen :on))))
+      (dolist (seat (wm-seats wm))
+        (when (chance-p 2)
+          (setf (seat-gesture seat) (start-switch (switch-occurrences seat wm)))))
       wm)))
 
-(defun reference-suppressed-p (cell window)
-  "True when WINDOW, or a container it is in, is minimised in CELL: read from the
-marks on the way from the root, not by SUPPRESSED-WINDOWS."
+(defun forest-suppressed-p (tree floating window)
+  "True when WINDOW, or a container it is in, is minimised in the forest TREE and
+FLOATING: read from the marks on the way from the root, not by
+SUPPRESSED-WINDOWS."
   (flet ((marked-p (child) (and child (minimised-p child))))
-    (or (marked-p (floating-entry (cell-floating cell) window))
-        (some (lambda (item) (marked-p (tree-child (cell-tree cell) item)))
-              (lineage (cell-tree cell) window)))))
+    (or (marked-p (floating-entry floating window))
+        (some (lambda (item) (marked-p (tree-child tree item)))
+              (lineage tree window)))))
+
+(defun reference-suppressed-p (cell window)
+  "True when WINDOW is suppressed in CELL by CELL's stored marks."
+  (forest-suppressed-p (cell-tree cell) (cell-floating cell) window))
+
+(defun suppressed-candidate-p (seat wm)
+  "True when SEAT's pending candidate resolves in a cell that suppresses it by the
+stored marks."
+  (let ((candidate (orrery.wm::pending-candidate seat wm)))
+    (and candidate
+         (reference-suppressed-p (occurrence-cell candidate)
+                                 (occurrence-window candidate))
+         t)))
+
+(defun plan-forest-suppressed-p (wm cell window)
+  "True when WINDOW is suppressed in the forest CELL's plan is evaluated from: the
+cell's own, but with the primary seat's candidate subject unsuppressed
+\(UNSUPPRESSING) when it is in CELL."
+  (let ((candidate (orrery.wm::pending-candidate (primary-seat wm) wm))
+        (tree (cell-tree cell))
+        (floating (cell-floating cell)))
+    (when (and candidate (eq (occurrence-cell candidate) cell))
+      (setf (values tree floating)
+            (unsuppressing tree floating
+                           (orrery.wm::pending-subject (primary-seat wm) wm))))
+    (forest-suppressed-p tree floating window)))
+
+(defun choice-defect-p (wm reader cell window)
+  "True when READER's choice of WINDOW in CELL breaks READER's rule. The readers
+that preview nothing never choose a window suppressed in its cell by the stored
+marks. The switcher and the candidate may, in the cell that shows the window; the
+switcher alone may also offer a stale window, in a shown cell. The plan readers
+are held to the marks of the forest their plan was evaluated from."
+  (let ((showing (showing-cell window wm)))
+    (ecase reader
+      ((:focus :summon :cell-window) (reference-suppressed-p cell window))
+      (:candidate (not (eq cell showing)))
+      (:switcher (if showing
+                     (not (eq cell showing))
+                     (not (and (member cell (shown-cells wm))
+                               (null (window-cells wm window))))))
+      ((:active-leaf :active-occurrence :zoom)
+       (plan-forest-suppressed-p wm cell window)))))
 
 (defun choices (wm)
   "What WM's readers choose, as (READER CELL WINDOW), WINDOW possibly NIL."
@@ -4198,14 +4243,14 @@ marks on the way from the root, not by SUPPRESSED-WINDOWS."
                         collect (list :zoom cell window))))))
 
 (test no-suppressed-window-is-ever-chosen
-  (let ((chosen '()) (minimised-containers 0) (passed-candidates 0) (lost-overlays 0))
+  (let ((chosen '()) (minimised-containers 0) (suppressed-candidates 0) (lost-overlays 0))
     (with-fixed-random-state
       (for-all ((wm (gen-seated-state)))
         (arranged wm)
         (let ((defects (loop for (reader cell window) in (choices wm)
                              when window
                                do (pushnew reader chosen)
-                               and when (reference-suppressed-p cell window)
+                               and when (choice-defect-p wm reader cell window)
                                      collect (list reader (window-proxy window)))))
           (is (null defects) "~S in ~S" defects (proxy-form wm)))
         (dolist (cell (shown-cells wm))
@@ -4219,8 +4264,8 @@ marks on the way from the root, not by SUPPRESSED-WINDOWS."
                     (tree-containers (cell-tree (presented-cell wm))))
           (incf minimised-containers))
         (dolist (seat (wm-seats wm))
-          (when (and (seat-switch seat) (null (orrery.wm::pending-candidate seat wm)))
-            (incf passed-candidates))
+          (when (suppressed-candidate-p seat wm)
+            (incf suppressed-candidates))
           (let ((stored (seat-stored-cell seat)))
             (when (and stored (not (eq stored (presented-cell wm)))
                        (null (seat-focus seat stored wm)))
@@ -4229,9 +4274,41 @@ marks on the way from the root, not by SUPPRESSED-WINDOWS."
                    :active-occurrence :zoom)
                  chosen)
         "a reader never chose: ~S" chosen)
-    (loop for count in (list minimised-containers passed-candidates lost-overlays)
+    (loop for count in (list minimised-containers suppressed-candidates lost-overlays)
           for case in '("minimised containers" "suppressed candidates" "overlays with none open")
           do (is (< 5 count) "only ~D trials had ~A" count case))))
+
+(test each-reader-is-held-to-its-own-rule
+  ;; the primary seat previews b, which is then minimised, as is a
+  (let* ((wm (seated-wm '(((:base :a :b :c)) ((:base :c :b :a)))))
+         (seat (primary-seat wm))
+         (base (presented-cell wm))
+         (pad (place-cell wm :pad))
+         (a (called wm :a))
+         (b (called wm :b))
+         (stale (arriving-window wm "stale")))
+    (start-switching seat base)
+    (is-false (suppressed-candidate-p seat wm)
+              "an open candidate is not suppressed")
+    (mark-minimised wm :base :b)
+    (mark-minimised wm :base :a)
+    (is-true (suppressed-candidate-p seat wm)
+             "the minimised candidate is not suppressed")
+    (is-true (orrery.wm::pending-candidate seat wm) "fixture: the candidate resolves")
+    (is (subsetp (list a b) (mapcar #'occurrence-window (switch-occurrences seat wm)))
+        "the switcher left out a suppressed window")
+    (flet ((defect-p (reader cell window) (choice-defect-p wm reader cell window)))
+      (is-false (defect-p :candidate base b) "the candidate may be suppressed")
+      (is-false (defect-p :switcher base b) "the switcher may offer a suppressed window")
+      (is-false (defect-p :switcher base a) "the switcher may offer every suppressed window")
+      (is-true (defect-p :focus base b) "the keyboard may not choose a suppressed window")
+      (is-true (defect-p :cell-window base b) "a cell's window may not be suppressed")
+      (is-true (defect-p :candidate pad b) "the candidate is answered in the cell that shows it")
+      (is-true (defect-p :switcher pad b) "the switcher offers it in the cell that shows it")
+      (is-true (defect-p :candidate base stale) "the candidate is never stale")
+      (is-false (defect-p :switcher base stale) "the switcher may offer a stale window")
+      (is-false (defect-p :active-leaf base b) "the plan unsuppresses its candidate")
+      (is-true (defect-p :active-leaf base a) "the plan skips every other suppressed window"))))
 
 ;;; SL-041 PHASE-03
 (test unsuppressing-clears-what-restore-item-clears

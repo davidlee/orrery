@@ -237,9 +237,14 @@ seat focused there before, when there is one."
 
 (defcommand focus-last ()
   "Focus the current seat's previously focused window, if it has one: the second
-window SWITCH-WINDOW would offer."
+window SWITCH-WINDOW would offer that may take the focus in its cell
+\(FOCUSABLE-CELL), so a minimised offer is passed over."
   (when-let* ((seat (current-seat))
-              (occurrence (second (switch-occurrences seat))))
+              (occurrence (second (remove-if-not
+                                   (lambda (occurrence)
+                                     (eq (occurrence-cell occurrence)
+                                         (focusable-cell (occurrence-window occurrence))))
+                                   (switch-occurrences seat)))))
     (take-focus seat (occurrence-window occurrence))))
 
 (defcommand swap-last ()

@@ -27,7 +27,7 @@ take no focus. A tier's plan is its cell's plan restricted to its layer
   "WINDOW when TIER's cell is CELL and TIER's windows include WINDOW, else NIL:
 the one tier that holds WINDOW and is the tier of CELL, and so the only one that
 paints it in the focus colour or gives it the focused raise. CELL and WINDOW are
-the pair KEYBOARD-FOCUS answers."
+the pair SHOWN-FOCUS answers."
   (when (and window
              (eq cell (tier-cell tier))
              (member window (tier-windows tier) :test #'eq))
