@@ -284,16 +284,26 @@ response = "Verified: owned-plan keeps a container's bar while any window under 
 
 [[finding]]
 id = "F-11"
-status = "open"
+status = "answered"
 severity = "major"
 title = "Nearest-centre geometry can skip the next tab for a child frame inside the pane"
 detail = """
 Sec-3 design.md:188–197 relies on adjacent tabs being nearer than other stops; sec-2 :90 and sec-3 :203–208 explicitly retain the visible child frames of an active container tab. src/model/neighbour.lisp:25–38 and :113–121 uses strictness and two-dimensional centre distance, without a same-strip preference. Counterexample by rectangle arithmetic (inference for a layout fixture): a 600-wide bar has two tabs (0,0,300,24) and (300,0,300,24); the second tab is an active container with six 100-wide child frames in a 100-high pane below, including B at (300,24,100,100). B is a different window than both tab representatives. Reach right from the first tab: both the second tab and B are strictly past it; distances squared are 90000 to the next tab and 43600 to B. Reach enters the pane instead of visiting the next tab. This geometry fits a shallow share-h pane inside the active tab. Add the mixed container case to sec-8 and enforce same-strip priority where the shared chooser fails, per DEC-360's fallback, while keeping the shared generic chooser for leaving the strip.
 """
+disposition = "fix-now"
+route = "review"
+response = "Verified by arithmetic against src/model/neighbour.lisp:25-38 and :113-121: both stops strictly past, B nearer. User ruled the strip rule (DEC-391, amends DEC-360): focus-stop gains a strip slot; a reach step from a tab along its bar's axis chooses among that strip's stops first, then the whole pool. sec-2 struct and example, sec-3 reach-step docstring and stepping text with the counterexample diagram, sec-8 test (right lands on the next tab; down enters the pane), reconcile row. slice-041.md scope swept."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Verified by arithmetic against src/model/neighbour.lisp:25-38 and :113-121: both stops strictly past, B nearer. User ruled the strip rule (DEC-391, amends DEC-360): focus-stop gains a strip slot; a reach step from a tab along its bar's axis chooses among that strip's stops first, then the whole pool. sec-2 struct and example, sec-3 reach-step docstring and stepping text with the counterexample diagram, sec-8 test (right lands on the next tab; down enters the pane), reconcile row. slice-041.md scope swept."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 391
+slug = "reach-strip-first"
+title = "A reach step from a tab along its bar's axis chooses among that bar's tabs first; amends DEC-360"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RV-248 F-11 (Codex): with an active container tab whose windows sit just under the bar, nearest-centre geometry (src/model/neighbour.lisp:25-38, :113-121) prefers a window frame in the pane to the next tab: from tab (0,0,300,24), the next tab (300,0,300,24) is 300 px away, window B (300,24,100,100) about 209 px, both strictly past. This breaks IMP-183's ruling that a direction walks a strip before leaving it; DEC-360 deferred a rule until a counterexample appeared."
+choice = "A focus-stop records the container whose shared tab bar it is a tab of (its strip), else NIL. When a reach step's origin stop has a strip and the side lies along that bar's axis, the step chooses among the stops of the same strip first, by the same chooser; only when none lies that way does it choose from the whole pool."
+alternatives = ["Pure geometry: accept that reach can enter an active container tab's pane before its tab"]
+rationale = "Restores IMP-183's in-strip ruling with one filter in front of the shared chooser; Super+arrow is unchanged."
+consequences = ["DEC-360 amended: in-strip stepping is geometry within the strip, not over the whole pool.", "SL-041 design sec-2 (focus-stop strip slot) and sec-3 (reach-step) updated; sec-8 pins the counterexample."]
+decided_by = "user"
+decided_on = "2026-12-18"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-041"

@@ -56,7 +56,7 @@ Today's pieces:
 
 ## Scope & Objectives
 
-Settled in design (DEC-356..370):
+Settled in design (DEC-356..370, DEC-385, DEC-391):
 
 1. **Candidate pool** (DEC-359, DEC-367). A pure `reach-pool` of stops beside
    Super+arrow's: each tab of a shown tab bar by its own rect (from one function
@@ -66,8 +66,8 @@ Settled in design (DEC-356..370):
    step; `plan-neighbour`'s behaviour is unchanged.
 2. **Step origin** (DEC-360, DEC-363, DEC-366, DEC-370). Every step measures
    from its subject's pool entry, the focused window's when nothing is pending,
-   on the cell's plan evaluated without the preview; in-strip stepping falls
-   out of geometry from the first step.
+   on the cell's plan evaluated without the preview. From a tab, a step along
+   its bar chooses among that bar's tabs first (DEC-391), from the first step.
 3. **Pending gestures** (DEC-361, DEC-364). `pending-switch` and a new
    `pending-step` share one candidate reader (`pending-candidate`); a step holds
    its subject (window, or container by id) and cell, and commit restores the

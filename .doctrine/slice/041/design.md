@@ -57,10 +57,11 @@ A step of directional focus chooses among **stops**. Today the candidates are `(
 `plan-neighbour` then works out which container a strip stood for, from the window it chose (`folded-answer`). One value now carries all three facts, for both kinds of directional focus:
 
 ```lisp
-(defstruct (focus-stop (:constructor focus-stop (subject window rect)))
+(defstruct (focus-stop (:constructor focus-stop (subject window rect &optional strip)))
   subject   ; the window or container the stop stands for (DEC-364)
   window    ; the window choosing the stop focuses
-  rect)     ; where the stop is, in the plan's screen coordinates
+  rect      ; where the stop is, in the plan's screen coordinates
+  strip)    ; the container whose shared tab bar the stop is a tab of, else NIL (DEC-391)
 ```
 
 Super+arrow's pool is the same two sources as stops. A window's stop has the window as its subject. A strip's stop has its container as its subject, and its window is `bar-destination`'s. `plan-neighbour` returns the chosen stop's window, and its subject when that is a container, as the `folded` value it returns today. `folded-answer` goes. Super+arrow's behaviour and tests do not change.
@@ -137,10 +138,10 @@ A step offers only stops whose window is in the layer of the origin's window (`p
 A share-h root holds two items. `A` is a tab container with children `a1` (active), `a2`, and `a3` (minimised). `B` is a window minimised to a vertical bar:
 
 ```
-(#S(focus-stop :subject a1 :window a1 :rect (0 0 200 24))    ; active tab
- #S(focus-stop :subject a2 :window a2 :rect (200 0 200 24))  ; inactive tab
- #S(focus-stop :subject a3 :window a3 :rect (400 0 200 24))  ; minimised, inside a tab
- #S(focus-stop :subject B  :window B  :rect (600 0 24 800))) ; minimised bar
+(#S(focus-stop :subject a1 :window a1 :rect (0 0 200 24) :strip A)   ; active tab
+ #S(focus-stop :subject a2 :window a2 :rect (200 0 200 24) :strip A) ; inactive tab
+ #S(focus-stop :subject a3 :window a3 :rect (400 0 200 24) :strip A) ; minimised, inside a tab
+ #S(focus-stop :subject B  :window B  :rect (600 0 24 800)))         ; minimised bar
 ```
 
 `a1`'s pane, `(0 0 600 800)`, is not a stop.
@@ -169,7 +170,9 @@ the beyond rule (DEC-018); NIL when none is past ORIGIN."
   "The stop of POOL, built from PLAN, reached from SUBJECT towards SIDE; NIL when
 none is. The origin is SUBJECT's stop in POOL, else WINDOW's own placement in
 PLAN (WINDOW-ITEM-RECT). Stops standing for SUBJECT or for WINDOW are not
-offered, nor are stops outside WINDOW's layer."
+offered, nor are stops outside WINDOW's layer. From a stop with a strip, towards
+a side along its bar's axis, the stops of that strip are chosen from first
+(DEC-391)."
   ...)
 ```
 
@@ -187,7 +190,19 @@ Every step reads its pool from the cell's plan evaluated without the gesture's p
 
 ### Stepping along a strip
 
-Adjacent tabs share an edge, and so do adjacent minimised bars. Along the strip's axis, the next entry is therefore strictly past the origin and nearer than anything beyond the container (DEC-360). In the example of section 2:
+A step from a tab, towards a side along its bar's axis, chooses among the same bar's tabs first (DEC-391). It calls `step-towards` over the stops whose strip is the origin's, and over the whole pool only when that finds none. Across the bar's axis, and from a stop with no strip, it uses the whole pool.
+
+Geometry alone does not keep a step in the strip. When the active tab is a container whose windows sit just under the bar, a window frame there can be nearer than the next tab:
+
+```
+ tab 1 (0..300)       │ tab 2 (300..600), active
+──────────────────────┼────────────────────────────
+                      │ [B][  ][  ]  ← windows inside tab 2's container
+```
+
+Right from tab 1, tab 2's centre is 300 pixels away and B's about 209, and both are strictly past tab 1. The strip comes first, so the step lands on tab 2.
+
+Adjacent minimised bars share an edge and are not tabs, so they keep the geometric rule: along their container's axis the next bar is strictly past the origin and nearer than anything beyond the container (DEC-360). In the example of section 2:
 
 | From | Side | Strictly past | Chosen |
 |---|---|---|---|
@@ -472,6 +487,7 @@ The pool and the step (`t/neighbour.lisp`):
 - A minimised window inside an inactive tab is one stop.
 - A container as the active tab is a stop beside the frames of the windows it shows.
 - Each row of section 3's stepping table; at a strip's end the step leaves to the nearest stop beyond.
+- Right from a tab, with the next tab an active container whose window frame under the bar is nearer, lands on the next tab (DEC-391); down from the same tab enters the pane.
 - The first step from a focused active tab steps along its strip (DEC-370).
 - Up from a window at the top of a container tab lands on the nearest outer tab, not on its own container's tab.
 - A tile's step does not reach a minimised float's strip.
@@ -507,7 +523,7 @@ The default-perturbation run stays green with `*reach-keymap*` emptied (POL-002)
 | DEC-346 | a second directional family lands on minimised bars |
 | DEC-263, DEC-284 | departures apply to any pending gesture |
 | DEC-264 | the keyboard cell does not follow a suppressed candidate |
-| DEC-360, DEC-361, DEC-367 | as amended by DEC-363, DEC-364, DEC-370, DEC-385 |
+| DEC-360, DEC-361, DEC-367 | as amended by DEC-363, DEC-364, DEC-370, DEC-385, DEC-391 |
 | DEC-363 | a step whose subject no longer resolves stays unresolved until the mode ends, committing nothing; a container stop re-derives its window (section 4) |
 | SPEC-006, REQ-067 | the gesture slot and the preview contract hold for any pending gesture |
 | DEC-250 | status, still `proposed` though SL-027 is done |
