@@ -33,7 +33,7 @@ The diagram shows who calls whom. Every arrow into orrery goes through the socke
 The boundary follows ADR-003 (layered source: pure decisions below, thin protocol appliers above) and its layer rule, REQ-033:
 
 - **`src/model` (pure):** JSON encoding of the new field types (`:number`, `:params`).
-- **`src/wm` (state, the WM thread):** three exported readers, `recent-contexts`, `laid-out-output-rect` and `display-plan`, and `zoomed-plan`, the zoom step `replan` and `display-plan` share. No new state.
+- **`src/wm` (state, the WM thread):** three exported readers, `recent-contexts`, `laid-out-output-rect` and `display-plan`, and `zoomed-plan`, the zoom step `replan` and `display-plan` share, which stays internal. No new state.
 - **`src/commands` (commands and queries):** the new fields, the `plan` query, and the held-window case of `attach-window`.
 - **`contrib/noctalia/picker` (outside orrery, optional):** the plugin, its pure Luau modules and their tests, and `preview`.
 - **`flake.nix`:** a `noctalia-plugins` package that carries the preview's tools.
@@ -480,7 +480,7 @@ After the phase, `grep '::'` over the config shows no reach that served the pick
 | `src/wm/context.lisp` | `recent-contexts` |
 | `src/wm/wm.lisp` | `laid-out-output-rect`; `wm-zoom-inputs` uses it; `display-plan` |
 | `src/wm/cell.lisp` | `zoomed-plan`, from `replan`'s body; `replan` calls it |
-| `src/packages.lisp` | export `recent-contexts`, `laid-out-output-rect`, `display-plan` |
+| `src/packages.lisp` | export `recent-contexts`, `laid-out-output-rect`, `display-plan`; `zoomed-plan` stays internal |
 | `src/commands/queries.lisp` | `window-item` (identifier, width, height); `context-item` and `contexts` (recency); `tree-items` and `tree` (eight fields); the `plan` query |
 | `src/commands/commands.lisp` | `attach-window`'s held-window branch |
 | `t/control.lisp`, `t/control-headless.lisp`, `t/commands.lisp`, `t/fixtures/queries.lisp` | the tests below (the shipped query tests are in `t/control-headless.lisp`); fixtures as needed |
@@ -514,7 +514,7 @@ Lisp unit tests (STD-002: behaviour; STD-003: helpers in `t/fixtures/`):
 
 Luau tests: § The plugin, key cases.
 
-Agent-checked (VA): the plugin runs against a live session with only shipped queries; `grep '::' contrib/` finds nothing, and the config shows no reach serving the pickers.
+Agent-checked (VA): the plugin runs against a live session with only shipped queries; `grep '::' contrib/` finds nothing, and the config shows no reach serving the pickers. `preview box` skips what it cannot join: with `PREVIEW_PLAN` naming one window that `PREVIEW_WINDOWS` lacks and another whose `identifier` is null, it draws the box without both and exits zero.
 
 Hand-checked (VH): the user confirms the attach, context and tree pickers, with minimised and orphan marks and previews, after the config copies are retired.
 

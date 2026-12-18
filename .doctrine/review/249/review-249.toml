@@ -767,12 +767,12 @@ note = "pi verify: sec-4 states the pad/pin keyboard move and end-gesture via us
 
 [[finding]]
 id = "F-40"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "sec-5: preview's plan/windows join has undefined holes"
 detail = "pi cold C3. Two round trips; a window may close between them or have no identifier yet (river.lisp:88). Unjoined rows run grim -T with an empty identifier."
 disposition = "design-wrong"
-response = "Revised at rev 44: preview skips an unjoined window or one without identifier; stated in sec-5. Tested by hand (DEC-388)."
+response = "Revised at rev 49: sec-8's agent check (VA) runs preview box with PREVIEW_PLAN naming one window PREVIEW_WINDOWS lacks and one with an empty identifier; the box is drawn without both and preview exits zero."
 
 [[finding.turn]]
 act = "raise"
@@ -783,6 +783,22 @@ act = "dispose"
 role = "responder"
 disposition = "design-wrong"
 response = "Revised at rev 44: preview skips an unjoined window or one without identifier; stated in sec-5. Tested by hand (DEC-388)."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "pi verify: the skip rule is stated in sec-5, but the claimed check is not: DEC-388 covers previews by hand only in general, and sec-8's verification names no check of the unjoined or identifier-less skip."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at rev 49: sec-8's agent check (VA) runs preview box with PREVIEW_PLAN naming one window PREVIEW_WINDOWS lacks and one with an empty identifier; the box is drawn without both and preview exits zero."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify: sec-8 VA check agrees with sec-5's skip and exit rules and is runnable with PREVIEW_PLAN/PREVIEW_WINDOWS. Its nit (identifier is string or null, not empty) applied at rev 51."
 
 [[finding]]
 id = "F-41"
@@ -975,6 +991,30 @@ response = "Partly accepted: first(rows, query) moved to tree.luau and tested. v
 act = "verify"
 role = "raiser"
 note = "pi verify: first(rows, query) in tree exports and tested; views kept with the sharing reason stated."
+
+[[finding]]
+id = "F-49"
+status = "verified"
+severity = "minor"
+title = "sec-1/sec-8: zoomed-plan's export status ambiguous"
+detail = """pi verify NEW-1. sec-1 lists zoomed-plan with the "three exported readers"; sec-8's src/packages.lisp row exports only recent-contexts, laid-out-output-rect, display-plan. Only orrery.wm calls it."""
+disposition = "design-wrong"
+response = "Revised at rev 48-49: sec-1 and sec-8's packages.lisp row say zoomed-plan stays internal."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Revised at rev 48-49: sec-1 and sec-8's packages.lisp row say zoomed-plan stays internal."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify: sec-1 and sec-8 both say zoomed-plan stays internal; no export mention contradicts."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
