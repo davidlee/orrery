@@ -163,12 +163,12 @@ the beyond rule (DEC-018); NIL when none is past ORIGIN."
 (defun reach-step (plan pool subject window side)
   "The stop of POOL, built from PLAN, reached from SUBJECT towards SIDE; NIL when
 none is. The origin is SUBJECT's stop in POOL, else WINDOW's own placement in
-PLAN (WINDOW-ITEM-RECT). SUBJECT's own stops are not offered, nor are stops
-outside WINDOW's layer."
+PLAN (WINDOW-ITEM-RECT). Stops standing for SUBJECT or for WINDOW are not
+offered, nor are stops outside WINDOW's layer."
   ...)
 ```
 
-Each caller removes its own origin before choosing. `plan-neighbour` leaves out the stops of the run's windows, as it does today. `reach-step` leaves out only the stops whose subject is its subject. A stop for another subject that stands for the same window stays, such as a container's tab when its window has the focus. That stop is a waypoint, as the next subsection shows.
+Each caller removes its own origin before choosing, by one rule: a step never offers a stop that would commit to the window it starts from. `plan-neighbour` leaves out the stops of the run's windows, as it does today. `reach-step` leaves out the stops whose subject is its subject or whose window is its window.
 
 ### Where a step measures from
 
@@ -200,14 +200,289 @@ At the strip's end, the step leaves to the nearest stop beyond. Leaving a focuse
 Suppose a tab container's active child is a container `K`, and `k1`, a window inside `K`, has the focus. `k1` has a frame of its own, so it measures from that frame, not from `K`'s tab:
 
 - Sideways, the step stays among `K`'s windows when there are any on that side, as Super+arrow does.
-- Upwards from a window at the top of `K`, the nearest stop is `K`'s tab. That stop's window is `k1`, so the preview shows nothing new, and a commit there focuses `k1` again.
-- From `K`'s tab, sideways steps walk the outer tab strip, as from any tab.
+- Upwards from a window at the top of `K`, `K`'s tab is not offered: it stands for `k1`. The step lands on the outer tab whose centre is nearest `k1`'s, and sideways steps walk the strip from there. This tab may not be the one beside `K`'s, the nearest-centre trade-off DEC-370 accepts.
+- From a sibling tab, `K`'s tab is a stop like any other. Its commit focuses `k1`.
+- From `K`'s tab, `k1`'s frame is not offered, since `K`'s tab already stands for `k1`.
 
-So a window inside a container tab reaches the outer strip in two steps: up to its container's tab, then along. This follows from the rules above without a rule of its own, and a test pins it.
+No rule of its own is needed, and a test pins the step up from `k1`.
 
 ### The first step and a fast tap
 
 `reach-<side>` with nothing pending steps from the focused window. When it finds a stop, it starts the gesture there and enters `*reach-keymap*`. When it finds none, nothing happens: no gesture and no mode.
 
 When Super or Alt is already up as the mode is entered (a fast tap), `enter-mode` leaves it at once and commits (DEC-061). So a quick Super+Alt+arrow focuses the stop next to the focus, and restores it if it was minimised. This needs no code of its own: commit (section 4) handles a gesture of one step the same way as a longer one.
+
+<!-- doctrine:section sec-4 -->
+## The pending gesture
+
+### Two gestures, one slot
+
+A seat's `gesture` slot holds a pending switch, `:selecting`, or nothing (`src/wm/seat.lisp`). It gains a fourth value, the pending step:
+
+```lisp
+;; src/model/switch.lisp, beside PENDING-SWITCH
+(defstruct (pending-step (:constructor pending-step (subject cell)))
+  subject   ; a window, or the id of a container (DEC-364)
+  cell)     ; the cell the step was taken in
+```
+
+The step holds only what cannot be derived again (DEC-364). A window is held as itself. A container is held by its id, which survives the rebuilds a tree edit makes (`find-container`, `rebuild-container`). Every container of a cell's tree carries an id: `stamp-ids` runs on construction and on every tree write (`src/wm/cell.lisp:85`, `:127`).
+
+**Assumption, checked in the first phase:** the containers inside floats carry ids too. If they do not, a container in a float is held by its float's window.
+
+Everything else is derived on each read, never stored:
+
+- **The subject as it stands now:** the window, or `find-container` over the cell's tree and floats.
+- **The stop's window:** `subject-window`, section 2.
+- **The next step's origin:** the subject's stop in the current pool, section 3.
+
+A subject that no longer resolves gives no candidate.
+
+### Reading the candidate
+
+Most of the switch-only sites read only "the occurrence this gesture previews". One reader answers that for both gestures:
+
+```lisp
+(defun pending-candidate (seat &optional (wm *wm*))
+  "The occurrence SEAT's pending gesture previews, resolved at every read, or NIL:
+a switch's candidate window in the cell that shows it (SHOWING-CELL); a step's
+subject resolved in its cell, and that subject's window (SUBJECT-WINDOW)."
+  ...)
+```
+
+`pending-candidate` keeps its name, but its meaning widens in two ways:
+
+- It reads a step as well as a switch.
+- It resolves the switch's window through `showing-cell`, not `focusable-cell`. Today `focusable-cell` rejects a window suppressed in the cell that shows it, so a minimised candidate resolves to nothing and raises nothing. The preview and commit of a minimised candidate (DEC-357, DEC-358) need it resolved. Focus elsewhere keeps `focusable-cell`: `take-focus` still refuses a suppressed window (DEC-328).
+
+`seat-history`, `active-cell`, `keyboard-focus` and the departure rules read `pending-candidate`, so they serve both gestures with no change of their own.
+
+### The sites that change
+
+| Site | Today | Now |
+|---|---|---|
+| `seat-pending` (new) | — | the seat's pending switch or step, or NIL |
+| `seat-switch` | the pending switch | unchanged: the switch-only reader, for `step-switch`, the switcher's commands and its tests |
+| `commit-switch` → `commit-pending` | stores the raised history and the active cell | first restores the candidate's subject when it is suppressed, then stores the raised history and the active cell as before |
+| `drop-from-switch` → `drop-from-pending` | drops matching entries from a switch | a switch as before; a step whose candidate matches is dropped whole |
+| `leave-mode` | calls `commit-switch` | calls `commit-pending` |
+| `capture-departures`, `settle-departures` | read `seat-switch` | read `seat-pending` and `pending-candidate` |
+| `minimise-item` | drops windows it suppresses from a pending switch | drops nothing (DEC-363) |
+| `end-gesture`, `enter-mode`, the gesture slot | docstrings name a switch | name any pending gesture |
+
+DEC-361 named `seat-switch` among the renames. It stays as the switch-only reader instead, beside the new `seat-pending`. Three switch-only callers need a switch, not any gesture, and about eighty test sites read it. Renaming it would change the switcher's tests, which DEC-361 requires to stay unchanged.
+
+### Commit
+
+`commit-pending` restores before it focuses, as `restore-last` does (DEC-345):
+
+```lisp
+(defun commit-pending (seat &optional (wm *wm*))
+  (let ((candidate (pending-candidate seat wm)))
+    (when candidate
+      (let ((cell (occurrence-cell candidate))
+            (window (occurrence-window candidate))
+            (subject (pending-subject seat wm)))  ; the step's subject, or the switch's window
+        (when (member window (cell-suppressed-windows cell) :test #'eq)
+          (restore-item cell subject wm)
+          (reveal-float window))
+        ;; as COMMIT-SWITCH today
+        (setf (seat-%focus-history seat)
+              (effective-history (seat-%focus-history seat) candidate)
+              (seat-%active-cell seat) cell)))))
+```
+
+- **A container stop** restores the container and the containers above it. The marks of windows minimised inside it are kept (`restore-item`, DEC-331), as a press on its bar does.
+- **A window**, from a step or the switcher, restores the window and the containers above it, as `focus-window` and `restore-last` do (DEC-328, DEC-345).
+- **A candidate that does not resolve** is committed as nothing. The step ends, and the focus is as it was before the gesture (DEC-364).
+
+`commit-pending` does not call `user-focus`. That function ends the gesture, and the gesture is already ending in `leave-mode`. The history raise is the focus write, as the switcher's commit is today (DEC-104, RV-133). `leave-mode` then forgets the sent focus, so the keyboard follows (DEC-129).
+
+### Discard and mid-gesture changes
+
+Every exit except release discards: Escape (Super+Alt+Escape, DEC-054), a click (DEC-132), a context switch, a display change. Nothing was stored, so nothing is undone.
+
+| Change while pending | Switch | Step | Decision |
+|---|---|---|---|
+| the candidate closes, or no shown cell holds it | drops it and goes on | ends uncommitted (`drop-from-pending`) | REQ-067, DEC-363 |
+| the candidate moves to another cell, or the display changes | ends uncommitted | ends uncommitted | DEC-284 |
+| the candidate is minimised (control socket, client) | stays the candidate, previewed restored | stays the candidate, previewed restored | DEC-357, DEC-358, DEC-363 |
+| the step's container dissolves | — | no candidate; release commits nothing | DEC-364 |
+| other windows open, close or reflow | the candidate stays | the candidate stays; the next step reads the live pool | DEC-363, DEC-366 |
+
+When a step is dropped whole, the gesture slot empties but the mode stays up, as it does today for a switch whose last entry goes. The release that follows commits nothing.
+
+<!-- doctrine:section sec-5 -->
+## The preview
+
+### What the plan reads
+
+The switcher's preview is not drawn by chrome. `pending-candidate` raises the candidate in `seat-history`, the plan reads that history, and so the candidate paints as focused and its tab as active (REQ-067, DEC-264). A pending step is previewed the same way, through the same reader (section 4). For an inactive tab, that is all (DEC-356).
+
+A minimised candidate needs one more input. Raising a suppressed window changes nothing on screen, because the plan skips it. So while the candidate is suppressed, the plan is evaluated from a forest with the candidate's subject unsuppressed (DEC-357, DEC-361). Here the forest is the cell's tree and floating list, the two things a plan is evaluated from.
+
+```lisp
+;; src/model/tree.lisp
+(defun unsuppressing (tree floating subject)
+  "(values tree floating) with the minimised mark of SUBJECT's occurrence and of
+each container above it cleared: the set RESTORE-ITEM clears. TREE and FLOATING
+themselves when none is set."
+  ...)
+```
+
+`restore-item` (`src/wm/context.lisp`) walks the same lineage to clear the same marks, through the cell. The lineage walk is shared, so the two cannot drift apart: `restore-item` clears each item `unsuppressing` would.
+
+### `plan-inputs` carries the forest
+
+`plan-inputs` (`src/wm/wm.lisp`) is the only place a plan's inputs are chosen. It gains a sixth value, the forest, and a keyword that leaves out the preview:
+
+```lisp
+(defun plan-inputs (wm &optional (cell (presented-cell wm)) &key (preview t))
+  "(values area focus-history style camera stacking forest) ..."
+  ...)
+```
+
+**With the preview** (every caller today):
+- The forest is `unsuppressing` of the cell's forest when the primary seat's candidate is suppressed in this cell. Otherwise it is the cell's own forest.
+- The focus history is the primary seat's history, less the windows suppressed in that forest, so the previewed candidate stays in it.
+
+**Without it** (`:preview nil`, reach's steps, DEC-366):
+- The forest is the cell's own.
+- The histories are read from the seat's stored history, with no candidate raised.
+
+`evaluate-cell` and `replan` (`src/wm/cell.lisp`) take the forest as a positional argument after `stacking`, and stop reading `cell-%tree` and `cell-%floating` themselves. `replan`'s keywords come after it, so `(multiple-value-call #'replan cell (plan-inputs wm cell) :zoom …)` still reads. The callers that bind only the first values (`src/wm/drag.lisp`, `write-float-box`, `front-float`) do not change. `fresh-plan` passes `:preview` through.
+
+`seat-owned-history` takes the history it filters as an optional argument, defaulting to `seat-history`. `plan-inputs` passes `seat-stored-history` when `:preview` is nil.
+
+### The primary seat only
+
+Plans are evaluated from the primary seat alone (`plan-inputs`, IMP-075). So only the primary seat's gesture is previewed, as the switcher is today. A second seat's step and switch still resolve, step and commit correctly, and only the preview is missing. That is IMP-075's to change, not this slice's.
+
+### The keyboard while pending
+
+The plan's history keeps a previewed minimised candidate, but `seat-focus-history` does not, since it filters by the cell's stored marks. So while a minimised window is previewed, the keyboard stays on the window that had it. The keyboard moves to the candidate only at commit, once the window is restored. An inactive tab's window is not suppressed, so it behaves as a switch candidate does today.
+
+<!-- doctrine:section sec-6 -->
+## The switcher
+
+The Super+Tab switcher offers minimised windows too, previewed and committed as a reach step is (DEC-358). Its candidates stay window occurrences.
+
+- **Offered:** `switch-occurrences` (`src/wm/seat.lisp`) keeps an occurrence whose cell is the one that shows its window (`showing-cell`), suppressed or not. Today it uses `focusable-cell`, which drops a suppressed one. The fallback for stale windows is unchanged.
+- **Previewed:** a suppressed candidate resolves (section 4) and is shown restored (section 5).
+- **Committed:** `commit-pending` restores the window and the containers above it, keeping its siblings' marks (DEC-331), then raises it as the switcher's commit does today. This matches `focus-window` and `restore-last` (DEC-328, DEC-345). The switcher never commits a container: its candidates are windows (DEC-364).
+- **Kept when minimised:** `minimise-item` no longer drops the windows it suppresses from a pending switch, so a candidate minimised mid-switch stays and is shown restored (DEC-363). A window that closes, or that no shown cell holds, is still dropped by `forget-occurrences`.
+
+Every existing switcher test keeps its assertions except three, which assert the behaviour DEC-358 and DEC-363 replace, and are rewritten to the new rule:
+
+- `the-switcher-leaves-out-suppressed-windows` (`t/seat.lisp:2571`);
+- `minimising-takes-its-windows-from-a-pending-switch` (`t/context.lisp:3064`);
+- `minimising-leaves-a-switch-the-window-another-cell-shows-open` (`t/context.lisp:3081`), which is checked and kept if it still holds.
+
+The one test caller of the renamed `commit-switch` (`t/seat.lisp:2557`) changes its name only.
+
+<!-- doctrine:section sec-7 -->
+## Commands and the binding
+
+`src/commands/commands.lisp` gains one directional function and its four side commands (DEC-362):
+
+```lisp
+(defun reach (side)
+  "Step the current seat's reach towards SIDE: from the pending step's subject,
+else from the focused window. Start a pending step and enter *REACH-KEYMAP*
+when none is pending; else move the pending step. Nothing when no stop lies
+that way."
+  ...)
+
+(define-side-commands reach (side)
+                      "Reach the tab, bar or window on the ~A side, restoring on release."
+  (reach side))
+```
+
+`reach` is thin. It reads the cell, the owned windows and the stored history. It evaluates `(owned-plan (fresh-plan *wm* cell :preview nil) owned)`, builds `reach-pool`, and asks `reach-step` for the next stop (sections 2 and 3). Then it writes the result:
+
+- With nothing pending, it calls `enter-mode` with `*reach-keymap*` and a new `pending-step`, as `switch-window` enters the switcher.
+- With a step pending, it stores a new `pending-step` in the gesture slot. The cell is the step's own; a step never changes cell.
+
+Each of the four commands declares `*reach-keymap*` as its `entered-keymap`, so a fast tap is read correctly (DEC-061, section 3).
+
+The keymap releases on either modifier. Its keys carry both modifiers, since a release keymap matches exactly. Escape arrives as Super+Alt+Escape (DEC-054).
+
+```lisp
+(defkeymap (*reach-keymap* :exit (:release "Super" "Alt"))
+  ("Super+Alt+Left" reach-left)
+  ("Super+Alt+Right" reach-right)
+  ("Super+Alt+Up" reach-up)
+  ("Super+Alt+Down" reach-down))
+```
+
+The root keymap ships the same four keys to the same commands. No other binding uses Super+Alt+arrow in the root keymap or the user's config. DEC-011 and DEC-030 still record it as `split-<direction>`, and are amended at reconcile.
+
+`scripts/perturb-defaults.lisp` lists `("reach" "orrery.commands::*reach-keymap*")` among its `*keymaps*`, so the default-perturbation run empties it like every other shipped keymap (STD-001, POL-002).
+
+<!-- doctrine:section sec-8 -->
+## Code impact and verification
+
+### Code impact
+
+| Path | Change |
+|---|---|
+| `src/model/neighbour.lisp` | `focus-stop`; `step-towards` taken out of `plan-neighbour`, whose pool becomes stops and whose `folded` value comes from the chosen stop (`folded-answer` goes); `reach-pool`, `reach-step`, `subject-window` |
+| `src/model/chrome.lisp` | `bar-item-rects`; `bar-press-regions` built from it; the reach pool's sources without the suppressed filter |
+| `src/model/tree.lisp` | `unsuppressing`, sharing the lineage walk with `restore-item` |
+| `src/model/switch.lisp` | `pending-step` |
+| `src/wm/seat.lisp` | `seat-pending`; `pending-candidate` over both gestures, through `showing-cell`; `commit-switch` → `commit-pending`; `drop-from-switch` → `drop-from-pending`; `switch-occurrences` offers suppressed occurrences; `bar-focus` calls `subject-window`; `seat-owned-history` takes its history; docstrings of the gesture slot |
+| `src/wm/mode.lisp` | `leave-mode` calls `commit-pending`; docstrings |
+| `src/wm/context.lisp` | departures read `seat-pending`; `minimise-item` drops nothing from a gesture; `restore-item` shares the lineage walk |
+| `src/wm/wm.lisp`, `src/wm/cell.lisp` | `plan-inputs` returns the forest and takes `:preview`; `evaluate-cell` and `replan` take the forest; `fresh-plan` passes `:preview` |
+| `src/commands/commands.lisp` | `reach`, `reach-<side>`, `*reach-keymap*`, four root bindings |
+| `scripts/perturb-defaults.lisp` | a `*keymaps*` row for `*reach-keymap*` |
+| `src/packages.lisp` | exports |
+
+### Key tests
+
+Most are pure, over literal plans built by the existing fixtures (`barred-plan`, `strip-plan`, `marked-plan`), with styles of their own (STD-001, STD-002, STD-003).
+
+The pool and the step (`t/neighbour.lisp`):
+
+- The pool of section 2's example is exactly its four stops; the active tab's pane is not one.
+- A minimised container is one stop, standing for its most recently used open window. A container whose windows are all minimised in their own right is no stop.
+- A minimised window inside an inactive tab is one stop.
+- A container as the active tab is a stop beside the frames of the windows it shows.
+- Each row of section 3's stepping table; at a strip's end the step leaves to the nearest stop beyond.
+- The first step from a focused active tab steps along its strip (DEC-370).
+- Up from a window at the top of a container tab lands on the nearest outer tab, not on its own container's tab.
+- A tile's step does not reach a minimised float's strip.
+- Every existing `plan-neighbour` test passes unchanged.
+- Property: for any placed bar, `bar-item-rects` less the bar's origin gives the boxes of `bar-press-regions`.
+- Property: `unsuppressing` clears the marks `restore-item` clears, for any tree and item.
+
+The gesture (`t/seat.lisp`, `t/context.lisp`, `t/modes-headless.lisp`):
+
+- Pending on an inactive tab, the plan shows that tab active; stored history and marks are unchanged.
+- Pending on a minimised window, the plan shows it restored and focused; its mark is unchanged and the keyboard stays where it was.
+- Stepping past a minimised window leaves it minimised.
+- Release commits: a window is restored with its containers and focused; a container stop is restored with the marks inside it kept and its window focused.
+- Escape, a click and a display change commit nothing.
+- Each row of section 4's mid-gesture table.
+- A fast tap commits one step; with no stop, no mode is entered.
+- A second seat's step commits correctly and leaves the primary seat's plan as it was.
+- The switcher offers a minimised window, previews it restored and restores it on commit; minimising the candidate mid-switch keeps it.
+- The switcher's other tests pass with their assertions unchanged.
+
+One river test (STD-005, STD-004): Super+Alt+arrow onto a minimised window's bar, then release, leaves that window restored and holding the keyboard. A unit test cannot show that river delivers the release and the focus. The test waits for the focus event, not for a time.
+
+The default-perturbation run stays green with `*reach-keymap*` emptied (POL-002), and the build has zero warnings (POL-001).
+
+### Records amended at reconcile
+
+| Record | Amendment |
+|---|---|
+| DEC-011, DEC-030 | Super+Alt+arrow is `reach-<side>` |
+| DEC-346 | a second directional family lands on minimised bars |
+| DEC-263, DEC-284 | departures apply to any pending gesture |
+| DEC-360, DEC-361, DEC-367 | as amended by DEC-363, DEC-364, DEC-370; `seat-switch` kept (section 4) |
+| SPEC-006, REQ-067 | the gesture slot and the preview contract hold for any pending gesture |
+| DEC-250 | status, still `proposed` though SL-027 is done |
+| IMP-166 | narrowed to moving in layer order and among siblings |
+| ISS-055 | stays open: Super+arrow's strip rule |
 
