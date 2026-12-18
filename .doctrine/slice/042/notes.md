@@ -50,3 +50,33 @@ assessment before `sufficiency-accepted`. Unverified suspicions, not findings.
 - Picker behaviour not inquired: persisted view names (`pluginDataDir`),
   Delete on the window kind, capture of hidden windows (CHR-035, out of
   scope).
+
+## Sufficiency assessment: outcome (2026-12-18)
+
+Each point checked against `src/`. None needs a new inquiry; four are
+constraints the draft must state.
+
+- DEC-365: FRESH-PLAN is the target plan, camera baked in (`evaluate-cell`,
+  `src/wm/cell.lisp:279`); DEC-332 keeps query reads on the target camera, so
+  FRESH-PLAN is right. Visible = `placement-visible-p`, as the prototype.
+  The plan includes the cell's floats whether or not the floats tier is shown;
+  the draft states this. The designator resolves via `with-contexts`, as
+  `tree`'s does, so overlays (pads, the pin) are admitted.
+- DEC-365 consumer: the flake wrap must prefix PATH, not replace it, so
+  `noctalia msg wallpaper-get` still resolves. Draft constraint.
+- DEC-369 params: stored values are rationals (`:ratio`, `:width`), integers
+  (`:left-max`, `:margin`, `:duration`, bar sizes), keywords (`:all`,
+  `:cubic-out`), a list of rationals (`:widths`), and NIL (`:widths nil` is
+  meaningful, unlike absent). `tree-set-param` (`src/model/tree.lisp:986`)
+  stores any user value. DEC-369's encoding covers all but NIL; the draft
+  picks NIL's encoding.
+- DEC-380: ATTACH-WINDOW wraps its body in WITH-OVERLAY-FOCUS
+  (`src/commands/commands.lisp:59,941`). Run inside it, FOCUS-WINDOW's focus
+  of a base window is handed back to the pad window the keyboard was on, so
+  the attach-focus is undone. DEC-380 says the held case "runs FOCUS-WINDOW";
+  the draft runs it outside the wrapper. Hidden float: FOCUS-WINDOW's
+  `focus-in-context` reveals it; pin: its `showing-cell` branch. No change.
+- REQ-046: no marking mechanism exists in code (IMP-104 open). New fields are
+  provisional by default, as every existing field is. Draft states it.
+- Persisted view names and Delete port unchanged; DEC-382 gives Delete to the
+  tree kind only.
