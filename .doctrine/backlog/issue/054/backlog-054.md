@@ -16,3 +16,11 @@ to decide:
 3. Leave it as it is today.
 
 Attaching such a window from an overlay (`attach-window`) leaves both as they were, and loses nothing.
+
+## Resolved (2026-12-18)
+
+The user chose option 1 at SL-036's audit. `toggle-selection-floating` restores the
+context's occurrence (`restore-item`) after the move and before the focus. Test:
+`tiling-an-overlays-window-opens-its-minimised-occurrence-here` (commands), for a
+pad and the pins. `move-window` into a context that holds the window minimised still
+leaves that occurrence minimised; the ruling was for the toggle only.
