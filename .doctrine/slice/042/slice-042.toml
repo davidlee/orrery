@@ -1,0 +1,72 @@
+id = 42
+slug = "noctalia-picker"
+title = "Ship the noctalia picker with orrery: promote the config prototype"
+status = "design"
+created = "2026-12-18"
+updated = "2026-12-18"
+tags = ["area:api", "area:chrome"]
+
+[relationships]
+needs = []                      # slice→work hard prerequisite
+after = []                      # slice→work soft sequence: { to, rank }
+
+[[selector]]
+selector = "src/commands/queries.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/commands/**"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/wm/**"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "contrib/noctalia/**"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "t/**"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "README.md"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "docs/**"
+intent = "scope-relevant"
+
+[[relation]]
+label = "governed_by"
+target = "ADR-003"
+
+[[relation]]
+label = "references"
+role = "originates_from"
+target = "IMP-139"
+
+[[relation]]
+label = "references"
+role = "originates_from"
+target = "IMP-147"
+
+[[relation]]
+label = "references"
+role = "originates_from"
+target = "IMP-148"
+
+[[relation]]
+label = "references"
+role = "originates_from"
+target = "IMP-146"
+
+# STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
+# `[relationships]` axis. Slices carry no typed STRUCTURAL
+# relation axes — the `[relationships]` table above holds only the dep/seq payload
+# (`needs`/`after`). Author a structural edge with the `doctrine link` verb
+# — it validates the (source, label) pair and resolves the target:
+#   doctrine link SL-NNN specs SPEC-NNN
+#   doctrine link SL-NNN governed_by ADR-NNN
+# `doctrine inspect SL-NNN` renders the inbound + outbound edges.

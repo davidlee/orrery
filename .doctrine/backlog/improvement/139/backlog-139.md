@@ -369,3 +369,17 @@ At the user's direction:
 - `luau-analyze` is clean apart from noctalia's globals.
 - Not yet run against orrery: `detach-window` from the panel. It goes live
   once the config is evaluated.
+
+## Prototype: minimised marks (2026-12-18)
+
+`~/.config/orrery/noctalia/picker/pick.luau`: one helper, `outOfSight`,
+marks orphan and minimised rows alike. The icon dims, and the badge names
+the state in a palette colour (orphan `tertiary`, minimised `secondary`).
+- Tree picker: the minimised item carries the badge; everything inside a
+  minimised container dims.
+- Attach picker: marks a window minimised in the current context, and has a
+  "Minimised here" view. `windows-with-identifier` (config) now declares the
+  `minimised` field.
+
+Gap: the tree picker parses weight, width, focus and `minimised` from each
+line's text. It needs them as fields (IMP-146). Promotion: SL-042.
