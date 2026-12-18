@@ -1214,14 +1214,27 @@ note = "pi verify: sec-1 and sec-8 both say zoomed-plan stays internal; no expor
 
 [[finding]]
 id = "F-50"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "sec-5: a preview request on the narrow pick panel is not refused"
 detail = "pi verify (F-34..37 round), new. preview:true on pick (760 wide) draws the prototype's 800-wide image (pick.luau:635); a request without preview on pick-preview leaves the wide panel half empty. Nothing rejects the mismatched pair."
+disposition = "tolerated"
+response = "Tolerated with user assent (2026-12-18): noctalia does not tell a panel script which panel opened it, so the plugin cannot detect the mismatch; the documented bindings pair panel and flag, and sec-6's README list now states the pairing (rev 55)."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Tolerated with user assent (2026-12-18): noctalia does not tell a panel script which panel opened it, so the plugin cannot detect the mismatch; the documented bindings pair panel and flag, and sec-6's README list now states the pairing (rev 55)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "User chose tolerate; README line in sec-6 confirmed by orchestrator."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

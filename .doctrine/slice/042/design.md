@@ -443,6 +443,7 @@ noctalia-plugins = pkgs.runCommand "orrery-noctalia-plugins" {
 
 - adding the source (checkout and flake), enabling the plugin;
 - the one-line bindings for the three kinds, with and without a preview;
+- that `"preview": true` belongs on the `pick-preview` panel and a request without it on `pick`: the plugin cannot tell which panel opened it, so a mismatched pair draws an image wider than `pick` or leaves `pick-preview` half empty;
 - what each optional dependency serves: noctalia v5.7.0 or later (plugin API 57) for the picker, grim, ImageMagick and jq for previews;
 - that the picker lists nothing unless `orrery` is on noctalia's PATH, and that a checkout's `bin/orrery` needs jq and socat there too (`orrery-cli` from the flake carries its own);
 - that the plugin reads `windows`, `contexts`, `tree` and `plan`, whose fields are provisional (REQ-046).
