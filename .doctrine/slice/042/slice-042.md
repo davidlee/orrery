@@ -38,25 +38,29 @@ the plugin ships under an optional `contrib/noctalia/` directory.
    - `contexts`: a `recency` rank (IMP-148).
    - `tree`: structured fields per item (IMP-146), including `weight`,
      `width`, `focused` and `minimised`; `text` unchanged.
-   - the boxes a composed preview needs (`preview-boxes`'s data) as a
-     shipped query or as fields on `tree`/`contexts` (IMP-148; design picks).
+   - a new `plan` query: one context's display plan, the geometry a
+     composed preview needs, replacing `preview-boxes` (DEC-365).
 2. **Attach focuses a held window.** `attach-window` on a window the current
-   context already holds focuses it instead of refusing silently (IMP-139's
-   first small idea; replaces `*attach-and-focus*`).
+   context already holds focuses it, restoring it when minimised, instead
+   of doing nothing (DEC-380; IMP-139's first small idea; replaces
+   `*attach-and-focus*`).
 3. **Plugin in `contrib/noctalia/`.** Move `plugin.toml`, `pick.luau` and
    `preview` into the repo, rewritten against the promoted fields: no line
-   parsing, no config queries.
-4. **Opening a picker.** A supported way to open a picker panel from a key,
-   replacing the config's `panel-picker` (design picks: shipped helper,
-   shipped commands, or documented shell lines).
+   parsing, no config queries. Its pure logic moves into leaf Luau modules
+   tested under the `luau` CLI in the gate (DEC-388).
+4. **Opening a picker.** A documented one-line `noctalia msg panel-open`
+   binding per kind, replacing the config's `panel-picker`; a request needs
+   only its kind. orrery ships no default binding (DEC-382).
 5. **Install and docs.** How a user adds the plugin source to noctalia; the
-   optional runtime tools the preview needs.
+   optional runtime tools the preview needs; a `noctalia-plugins` flake
+   output that wraps the preview's tools (DEC-383).
 6. **Config retired.** The user's config copies are removed or reduced to
    bindings once the shipped versions work.
 
 ## Non-Goals
 
-- Key help (IDE-029, `keys.luau`): later, into the same plugin.
+- Key help (IDE-029, `keys.luau`): later, as its own plugin `orrery/keys`;
+  until then a config-side plugin (DEC-386).
 - Window clipboard (copy/paste windows) and the other config prototypes
   (`extend.lisp`, float shadow, per-context title bars): their own items.
 - The orphan bar widget (IDE-032) and the layout-rule bar widget (IDE-026).
@@ -70,32 +74,35 @@ the plugin ships under an optional `contrib/noctalia/` directory.
 
 - `src/commands/queries.lisp` — window, context and tree queries.
 - `src/commands/` — `attach-window`.
-- `src/wm/` — read-only accessors the queries need (identifier, size,
-  output rect, recency).
+- `src/wm/` — read-only accessors the queries need (recency, output rect,
+  display plan) and the zoom step `replan` and the display plan share.
+- `src/model/control.lisp` — JSON encoding of numbers and params.
 - `contrib/noctalia/**` — new.
 - `t/**` — query and command tests.
-- `README.md` / `docs/**` — install notes.
+- `README.md` / `docs/**` — install notes; `docs/control-socket.md`.
+- `flake.nix`, `justfile` — the plugin package, `luau` tests and lint.
 
 ## Risks, assumptions, open questions
 
-- **OQ-1: one plugin, two sources.** `plugin.toml` declares the key-help panel
+- **OQ-1 (settled by DEC-386): one plugin, two sources.** `plugin.toml` declares the key-help panel
   too. Shipping the picker while key help stays in config either splits the
   plugin (two ids) or ships `keys.luau` early. Design decides.
-- **OQ-2: noctalia API drift.** The prototype pins `plugin_api = 57` against
+- **OQ-2 (settled, design § Manifest): noctalia API drift.** The prototype pins `plugin_api = 57` against
   noctalia v5.7.0. How the contrib plugin states and checks its noctalia
   version is open.
-- **OQ-3: testing Luau.** No Luau test harness exists. Pure parts (row
+- **OQ-3 (settled by DEC-388): testing Luau.** No Luau test harness exists. Pure parts (row
   building, view filtering) could be tested with `luau` from nixpkgs; panel
   rendering cannot. Design decides what is tested and how (STD-005).
-- **OQ-4: preview's runtime tools.** grim, ImageMagick and jq are not orrery
+- **OQ-4 (settled by DEC-383): preview's runtime tools.** grim, ImageMagick and jq are not orrery
   dependencies. The flake may offer them to the contrib plugin only.
 - Assumption: noctalia's plugin source can point at a path inside the orrery
   checkout or its installed share directory.
 
 ## Verification / closure intent
 
-- Unit tests for every promoted query field and for `attach-window` on a held
-  window (STD-002, STD-003).
+- Unit tests for every promoted query field, the `plan` query and
+  `attach-window` on a held window (STD-002, STD-003); Luau tests of the
+  plugin's pure modules in the gate (DEC-388).
 - The contrib plugin runs against a live session using only shipped queries;
   `grep '::' contrib/` and the user's config show no reaches left for it (VA).
 - The user confirms the attach, context and tree pickers work, with
@@ -109,5 +116,5 @@ promote the query fields and the attach behaviour it reaches internals for.
 
 ## Follow-Ups
 
-- IDE-029 key help into the shipped plugin.
-- Window clipboard: a backlog item.
+- IDE-029 key help as its own shipped plugin, `orrery/keys` (DEC-386).
+- Window clipboard: IDE-036.

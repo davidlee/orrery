@@ -14,7 +14,9 @@ fresh-as-of: 2026-12-18 · design reviewing (rev 47) · ebcfc9ba
 - research round: `research/research.md` (gitignored; raw threads in `research/raw/`)
 - design run dr-01a2879e: 10 inquiries resolved; decisions committed ad269f40
 - `design.md` drafted, 8 sections (13f1af9d); revised through rev 47 (ebcfc9ba)
-- RV-249: 48 findings from four pi rounds (two hostile, verify, verify, cold attack), all answered `design-wrong` or `tolerated` (F-44); none yet verified by the raiser
+- RV-249: 50 findings from five pi rounds (two hostile, verify, verify, cold attack) plus verify rounds on 2026-12-18; all verified (F-44, F-50 tolerated)
+- section review with the user, sec-1..sec-8 attested (design rev 83); prose fixes in sec-1, 2, 3, 5, 6, 8
+- scope updated to the accepted decisions; selectors gained cell.lisp, control-headless.lisp, control-socket.md
 - DEC-365, DEC-369, DEC-383 amended in place with user assent (ebcfc9ba)
 - config prototype (user's `~/.config/orrery`, not this repo): minimised marks in the picker, `minimised` field on `windows-with-identifier`
 
@@ -80,3 +82,11 @@ constraints the draft must state.
   provisional by default, as every existing field is. Draft states it.
 - Persisted view names and Delete port unchanged; DEC-382 gives Delete to the
   tree kind only.
+
+## Further review passes (2026-12-18, after RV-249 and the section review)
+
+No further design pass is needed. RV-249 ran five pi rounds, the last a cold attack, and every answer was checked by a separate pi verify; the section review found only prose defects. What a further pass would probe, and where that probing now lands instead:
+
+- the zoom step's extraction from `replan` (`zoomed-plan`): a regression risk in arrange, not a design question; the fullscreen `plan` tests and `just perturb` cover it at implementation;
+- `preview`'s jq join and capture scaling: shell detail; shellcheck plus the VA skip check;
+- noctalia API behaviour (plugin API 57, `require` resolution): only a live run shows it; VH at the last phase.

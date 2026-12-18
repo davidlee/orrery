@@ -78,6 +78,18 @@ intent = "design-target"
 selector = "justfile"
 intent = "design-target"
 
+[[selector]]
+selector = "src/wm/cell.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/control-headless.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/control-socket.md"
+intent = "design-target"
+
 [[relation]]
 label = "governed_by"
 target = "ADR-003"
