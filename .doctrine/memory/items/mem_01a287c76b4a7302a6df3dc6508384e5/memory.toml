@@ -1,0 +1,46 @@
+memory_uid = "mem_01a287c76b4a7302a6df3dc6508384e5"
+memory_key = "mem.fact.focus.switcher-preview-is-history-raise"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "The switcher's preview is a focus-history raise, not chrome; inactive tabs have no rect of their own"
+summary = "pending-candidate raises the candidate into seat-history; the plan paints it focused and shows its tab active. Nothing in chrome reads a gesture. Inactive tabs exist only as press spans in bar coordinates."
+created = "2026-12-18"
+updated = "2026-12-18"
+
+[scope]
+paths = ["src/wm/seat.lisp", "src/model/chrome.lisp"]
+globs = []
+commands = []
+tags = ["area:focus", "area:chrome"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "e5a960ad398123e4b33b15970f4d7b5ce42c0053"
+ref_name = ""
+checkout_state_id = "a7b027d9f65f8c53ef7e0b8fe687280aae080464df1dd53a079bf2a8aa1cf346"
+base_commit = "59b3f2276c2a424da5fa425d17a9c0e17910ec1f"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "slice"
+ref = "SL-041"
+

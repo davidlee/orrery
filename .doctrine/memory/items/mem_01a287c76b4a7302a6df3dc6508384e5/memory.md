@@ -1,0 +1,5 @@
+- The window switcher shows its candidate by raising it in the seat's focus history (`pending-candidate` → `seat-history`, `src/wm/seat.lisp`); `plan-inputs` (`src/wm/wm.lisp`) reads that history, so the candidate paints as focused and a hidden tab shows active. No chrome or paint code reads a pending gesture. Consequence: a preview of anything the plan hides for another reason (a minimised window) needs a plan input, not a paint hook (DEC-357, DEC-361).
+- Tab activation is history-driven (`active-child` = `recent-child`, `src/model/plan.lisp`), so a history raise previews a tab with no stored write (DEC-356).
+- An inactive tab is not a bar and not a plan item: a container has one `:tab` bar, and each child's tab exists only as a press span in the bar's own coordinates (`bar-press-spans` / `bar-press-regions`, `src/model/chrome.lisp`). Directional reach to a tab needs a derived per-tab rect (DEC-359).
+- Minimised windows keep their bars in `placed-bars`; the directional skip is one filter, `plan-suppressed-windows`, in `plan-item-rects` and `folded-container-rects`.
+Verified 2026-12-18 in SL-041 research.
