@@ -187,3 +187,14 @@ before `/audit`.
 - **Operator inputs**: none needed.
 
 ## Autonomy log
+
+- PHASE-01 · `evaluate-cell` takes `shown-plan`'s zoom keywords (`&rest zoom`, built by `zoom-arguments`), so `replan`, `display-plan` and `fresh-plan` share one guarded composition and `zoomed-plan` is retired; EX-7's "evaluate-cell calls evaluate-shown" holds through `shown-plan` · removes a second handler-case the worker had added · decided
+- PHASE-01 · test helper `shown-plan` (`t/fixtures/wm.lisp`, the stored plan of a WM) renamed `on-screen-plan`: the exported model `shown-plan` took its symbol; the worker had redefined the model function in the fixture · decided
+- PHASE-01 · `taken-out`, `replaced`, `exchanged` refactored onto `with-holding-tree` and `occurrence-child` after the worker's pass (no second write-back path) · decided
+
+## Implementation passes (sub-orchestrator, PHASE-01..02)
+
+- PHASE-01 A1, pi `implement`, $0.07: VT-1..3 tests. Claimed red "only undefined-function"; false: nine `(is applied-p)` compile errors and four expectations missing `(:minimised x)` / reading the wrong entry. Caught by A2. Brief later runs to compile-check.
+- PHASE-01 A2, pi `implement`, $0.10: tree helpers green; reported the test defects with evidence instead of editing them (as briefed). I fixed the tests and refactored the helpers.
+- PHASE-01 B1, pi `implement`, $0.13: plan/WM part green; clobbered the model `shown-plan` from a fixture and duplicated the evaluation handler-case. Both reworked by me (log above).
+- PHASE-01 gate (host): 23891 checks, 0 failed; lint 0 warnings. Commit `153e95f5`.
