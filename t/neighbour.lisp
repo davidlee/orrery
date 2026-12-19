@@ -636,11 +636,23 @@ SIDE in PLAN, as two values, or NIL when it answers none."
     (is (equal '((a a nil) (d d nil))
                (reach-pool-form plan owned '(c b))))))
 
-(test a-tab-group-with-nothing-open-is-one-stop
-  (let ((plan (barred-plan '(share-h () a (tabbed () (:minimised b) (:minimised c)) d)
-                           :history '(a))))
-    (is (equal '(((:container b) c nil) (a a nil) (d d nil))
-               (reach-pool-form plan '(a b c d) '(a c b))))))
+(test a-folded-tab-group-is-a-stop-per-tab-as-its-tab-bar-would-be
+  ;; upright in a row or flat in a column, its tabs lie left to right
+  (dolist (parent '(share-h share-v))
+    (let* ((plan (barred-plan `(,parent () a
+                                        (tabbed () (:minimised b) (:minimised c)) d)
+                              :history '(a)))
+           (owned '(a b c d))
+           (pool (reach-pool plan owned '(a c b))))
+      (is (equal '((b b (:container b)) (c c (:container b)) (a a nil) (d d nil))
+                 (reach-pool-form plan owned '(a c b))))
+      (is (eq 'b (reach-in plan pool 'c 'c :left)) "~S" parent)
+      (is (eq 'c (reach-in plan pool 'b 'b :right)) "~S" parent)
+      (when (eq parent 'share-h)
+        (is (equal '(c b a) (list (reach-in plan pool 'd 'd :left)
+                                  (reach-in plan pool 'c 'c :left)
+                                  (reach-in plan pool 'b 'b :left))))
+        (is (eq 'b (reach-in plan pool 'a 'a :right)))))))
 
 (test a-minimised-window-in-an-inactive-tab-is-one-stop
   (let* ((plan (barred-plan '(share-h () (tabbed () a (:minimised b)) c)

@@ -43,8 +43,8 @@ FROM's far edge."
                        (:copier nil))
   "One place a step of directional focus can land. SUBJECT: the window or
 container it stands for. WINDOW: the window choosing it focuses. RECT: where it
-is, in the plan's screen coordinates. STRIP: the container whose shared tab bar
-it is a tab of, else NIL."
+is, in the plan's screen coordinates. STRIP: the container whose shared tab bar,
+shown or folded (FOLDED-TABS), it is a tab of, else NIL."
   (subject nil :read-only t)
   (window nil :read-only t)
   (rect nil :read-only t)
@@ -102,9 +102,21 @@ strip, a stop with the container as subject and the window it focuses
 ;;; Reach (SL-041): directional focus that can also land on an inactive tab, a
 ;;; minimised window's bar and a minimised container's strip.
 
+(defun folded-tabs (container rect)
+  "(window rect CONTAINER) for each window of CONTAINER, a CLOSED-STACK-P folded to a
+strip in RECT: side by side across it, as the tabs of its bar would be, so that steps
+walk them one by one."
+  (let ((windows (item-windows container)))
+    (loop for window in windows
+          for (x . width) in (split-weighted (rect-x rect) (rect-width rect)
+                                             (mapcar (constantly 1) windows))
+          collect (list window (rect x (rect-y rect) width (rect-height rect))
+                        container))))
+
 (defun reach-pool (plan owned history)
   "The stops reach may land on in PLAN, in plan order: each tab of a shown tab
-bar and each folded or minimised container's strip, then each window frame
+bar, each folded or minimised container's strip, or each of its FOLDED-TABS when
+nothing in it is open, then each window frame
 PLAN-ITEM-FRAMES gives but those a shared tab bar frames. A stop's window is
 SUBJECT-WINDOW of its subject over OWNED and HISTORY; a stop without one, or
 whose window OWNED does not hold, is left out."
@@ -117,10 +129,12 @@ whose window OWNED does not hold, is left out."
                       append (case (bar-kind bar)
                                (:tab (loop for (item . rect) in (bar-item-rects placed)
                                            collect (list item rect container)))
-                               (:strip (when (container-p container)
-                                         (list (list container
-                                                     (box-rect (placed-bar-box placed))
-                                                     nil))))))
+                               (:strip
+                                (let ((box (box-rect (placed-bar-box placed))))
+                                  (cond ((closed-stack-p container)
+                                         (folded-tabs container box))
+                                        ((container-p container)
+                                         (list (list container box nil))))))))
                 (loop for (window rect bar) in (plan-item-frames plan bars)
                       unless (and bar (eq :tab (bar-kind (placed-bar-bar bar))))
                         collect (list window rect nil)))

@@ -4228,6 +4228,28 @@ minimised and focuses the landed one."
         (is (equal (occurrence base c) (first (seat-stored-history seat)))
             "release did not commit c, the stop reached from the bar")))))
 
+(test a-held-reach-walks-the-tabs-of-a-folded-group
+  (with-test-switcher ()
+    (with-reach-style
+      (let* ((wm (seated-wm '(((:base :b :c :a)))
+                            :tree '(share-h () (tabbed () :b :c) :a)))
+             (seat (wm-seat wm)))
+        (minimise-in wm :base :b :c)
+        (flet ((shown (command)
+                 (run-command-as wm seat command)
+                 (let ((plan (fresh-plan wm (presented-cell wm))))
+                   (remove-if-not (lambda (name)
+                                    (placement-visible-p
+                                     (plan-placement plan (called wm name))))
+                                  '(:b :c)))))
+          (is (equal '(:c) (shown #'reach-left)))
+          (is (equal '(:b) (shown #'reach-left)))
+          (is (equal '(:c) (shown #'reach-right)))
+          (is (equal '(:b) (shown #'reach-left))))
+        (let ((*wm* wm)) (leave-mode seat :commit t))
+        (is (equal '(:b) (keyboards wm)))
+        (is (equal '(:c) (suppressed-names (presented-cell wm))))))))
+
 (test a-cancelled-reach-commits-nothing
   "Escape, a click, a context switch and a display change each discard a reach
 step onto a minimised window: focus, stored history and marks unchanged."
