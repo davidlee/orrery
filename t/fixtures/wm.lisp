@@ -119,7 +119,7 @@ policy, and the style a plan is evaluated in (STD-001)."
 (defun make-test-wm (&key tree plan (seats (list (make-seat :seat))) focus area
                        (manager (river-manager)) (xkb-bindings :xkb-bindings)
                        axis-bindings layer-shell
-                       workspace-manager contexts minter floating
+                       workspace-manager contexts minter floating seat-binder
                        subscribers pending-restore held-p on-restore-failed)
   "A WM built by hand. TREE is its first context's tree, a tree or a tree literal
 \(a new cell's tree without one), and PLAN the cell's stored plan, a plan or a plan
@@ -162,6 +162,7 @@ plan from that, never from the literal."
                  'wm :minter minter :manager manager :xkb-bindings xkb-bindings
                      :axis-bindings axis-bindings
                      :layer-shell layer-shell :workspace-manager workspace-manager
+                     :seat-binder seat-binder
                      :cell (new-cell tree plan)
                      :subscribers subscribers :pending-restore pending-restore
                      :held-p held-p :on-restore-failed on-restore-failed)))

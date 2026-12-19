@@ -342,7 +342,7 @@ mailbox and gate locks."))
    #:wm-published-state #:wm-state-subscribers
    #:wm-display
    #:wm-display-name #:wm-manager #:wm-mailbox #:wm-gate #:wm-seats #:wm-outputs
-   #:wm-motion-handoff
+   #:wm-seat-binder #:wm-motion-handoff
    #:wm-xkb-bindings #:wm-axis-bindings #:wm-layer-shell #:wm-workspace-manager #:wm-viewporter
    #:wm-single-pixel-buffers #:wm-compositor #:wm-shm
    ;; chrome: buffer release (river) and teardown (session)
@@ -428,7 +428,7 @@ mailbox and gate locks."))
    #:manage #:render
    ;; ending the session, from a manage sequence
    #:end-session #:request-exit #:send-exit-session #:version-at-least-p
-   #:exit-session-supported-p #:exit-session-unsupported-text
+   #:release-proxy #:exit-session-supported-p #:exit-session-unsupported-text
    ;; the manage sequence's own request, and its guards
    #:send-manage-dirty #:call-guarded #:report-guarded
    ;; the restore: what a saved state asks of the WM
@@ -447,6 +447,13 @@ mailbox and gate locks."))
    #:seat-switch #:seat-pending #:pending-candidate #:pending-subject #:seat-gesture #:seat-modifiers #:seat-watched #:seat-known #:seat-pressed-modifiers #:seat-pointer-position
    #:seat-shell-interaction #:record-press #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats
    #:reconcile-cursor-themes
+   ;; the chrome pointer: its seat slots, proxy, button state and press
+   #:seat-wl-seat #:seat-wl-pointer #:seat-chrome-buttons #:seat-chrome-press
+   #:chrome-pointer #:chrome-pointer-surface #:chrome-pointer-position
+   #:chrome-press #:chrome-press-surface #:chrome-press-position
+   #:chrome-press-instant #:chrome-press-released-p
+   #:chrome-button #:retire-chrome-pointer #:take-chrome-pointer
+   #:release-chrome-pointer
    #:reap-removed-seats
    #:seat-layer-seat #:seat-layer-focus #:seat-keyboard-window
    #:reconcile-layer-seats #:send-focus

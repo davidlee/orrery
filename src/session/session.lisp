@@ -31,36 +31,52 @@
 (defmethod wl-registry-global ((registry registry) name interface version)
   (push (list interface name version) (registry-globals registry)))
 
+(defun bind-advertised-global (registry global class)
+  "Bind GLOBAL, an advertised global (INTERFACE NAME VERSION), to a new proxy of
+CLASS at its version, capped at the protocol XML's; answer the proxy, or NIL when
+GLOBAL is NIL."
+  (when global
+    (destructuring-bind (interface name version) global
+      (declare (ignore interface))
+      (let ((proxy (make-instance class :version version)))
+        (wl-registry-bind registry name proxy)
+        proxy))))
+
 (defun bind-global (registry interface class &key (if-absent :error))
   "Bind the advertised global named INTERFACE to a new proxy of CLASS, at the
 version advertised, capped at the version of the protocol XML. When the
 compositor does not offer it, signal an error when IF-ABSENT is :ERROR; return
 NIL when it is NIL."
-  (destructuring-bind (&optional name version)
-      (rest (assoc interface (registry-globals registry) :test #'string=))
-    (if name
-        (wl-registry-bind registry name (make-instance class :version version))
-        (ecase if-absent
-          (:error (error "The compositor does not offer ~A. Is it river, and is ~
-                          no other window manager running?" interface))
-          ((nil) nil)))))
+  (or (bind-advertised-global registry
+                              (find interface (registry-globals registry)
+                                    :key #'first :test #'string=)
+                              class)
+      (ecase if-absent
+        (:error (error "The compositor does not offer ~A. Is it river, and is ~
+                        no other window manager running?" interface))
+        ((nil) nil))))
+
+(defun bind-named (registry name class)
+  "Bind the advertised global with numeric NAME to a new proxy of CLASS at its
+advertised version, capped at the protocol XML's; NIL when the registry holds no
+such name."
+  (bind-advertised-global
+   registry
+   (find name (registry-globals registry) :key #'second)
+   class))
 
 (defun release-global (proxy)
   "Release PROXY, a bound global, by its destructor request. wl_compositor has
 one from version 7 and wl_shm from version 2; bound at a lower version, they are
 destroyed on the client side only. wp_viewporter and
 wp_single_pixel_buffer_manager_v1 send their destroy requests."
-  (flet ((release-from (since release)
-           (if (version-at-least-p proxy since)
-               (funcall release proxy)
-               (wayland-destroy proxy))))
-    (typecase proxy
-      (wl-compositor (release-from 7 #'wl-compositor-release))
-      (wl-shm (release-from 2 #'wl-shm-release))
-      (wp-viewporter (wp-viewporter-destroy proxy))
-      (wp-single-pixel-buffer-manager-v1
-       (wp-single-pixel-buffer-manager-v1-destroy proxy))
-      (t (wayland-destroy proxy)))))
+  (typecase proxy
+    (wl-compositor (release-proxy proxy 7 #'wl-compositor-release))
+    (wl-shm (release-proxy proxy 2 #'wl-shm-release))
+    (wp-viewporter (wp-viewporter-destroy proxy))
+    (wp-single-pixel-buffer-manager-v1
+     (wp-single-pixel-buffer-manager-v1-destroy proxy))
+    (t (wayland-destroy proxy))))
 
 (defun connect (display-name &rest wm-initargs)
   "Connect to DISPLAY-NAME and bind window management, layer shell when river
@@ -82,6 +98,8 @@ WM. If a global cannot be bound, release those bound, and the connection."
                            :display-name display-name
                            :manager (bind "river_window_manager_v1"
                                           'river-window-manager-v1)
+                           :seat-binder (lambda (name)
+                                          (bind-named registry name 'wl-seat))
                            :xkb-bindings (bind "river_xkb_bindings_v1"
                                                'river-xkb-bindings-v1)
                            ;; Optional: without it wheels cannot be bound

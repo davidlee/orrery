@@ -168,6 +168,9 @@ hide. Written only by context.lisp and restore.")
    (seats :initform '() :accessor wm-seats
           :documentation "Seat records in arrival order: the first live one
 is the primary seat.")
+   (seat-binder :initarg :seat-binder :initform nil :reader wm-seat-binder
+                :documentation "A function of a wl_seat global name answering
+the bound wl-seat proxy, or NIL: the session's registry seam.")
    (xkb-bindings :initarg :xkb-bindings :reader wm-xkb-bindings
                  :documentation "The river_xkb_bindings_v1 global proxy.")
    (axis-bindings :initarg :axis-bindings :initform nil :reader wm-axis-bindings
@@ -445,6 +448,13 @@ publishes the state it leaves to WM's state subscribers (see PUBLISH-STATE)."
   "True when PROXY's interface is bound at SINCE or later: a request since that
 version can be marshalled, and one before it cannot."
   (<= since (version proxy)))
+
+(defun release-proxy (proxy since release)
+  "Release PROXY by RELEASE when its interface is bound at SINCE or later; before
+SINCE, destroy it on the client side only."
+  (if (version-at-least-p proxy since)
+      (funcall release proxy)
+      (wayland-destroy proxy)))
 
 (defparameter *xcursor-theme-since* 2
   "The version of river_seat_v1 that offers set_xcursor_theme.")

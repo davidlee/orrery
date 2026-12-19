@@ -186,6 +186,14 @@
     (when seat
       (mark-seat-removed seat))))
 
+(defmethod river-seat-v1-wl-seat ((proxy river-seat-v1) name)
+  ;; Acts directly, not posted: the wl_seat's capabilities event follows at once
+  ;; and must find its seat.
+  (let ((seat (seat-of proxy))
+        (binder (wm-seat-binder *wm*)))
+    (when (and seat binder)
+      (setf (seat-wl-seat seat) (funcall binder name)))))
+
 (defmethod river-seat-v1-pointer-position ((proxy river-seat-v1) x y)
   ;; Posts, like the xkb-seat handlers: the seat changes only on the WM thread.
   ;; A proxy no seat holds posts nothing.
@@ -225,6 +233,56 @@
         (instant (motion-instant)))
     (when seat
       (post (wm-mailbox *wm*) (lambda () (drag-finish seat instant))))))
+
+;;; wl_seat and wl_pointer: the seat's own chrome pointer.
+
+(defmethod wl-seat-capabilities ((proxy wl-seat) capabilities)
+  ;; A bitfield argument arrives unmarshalled as (bits . keywords). The pointer
+  ;; bookkeeping is direct; the retire posts, since chrome state changes only
+  ;; inside a manage sequence, in river's order.
+  (let ((seat (find proxy (wm-seats *wm*) :key #'seat-wl-seat)))
+    (when seat
+      (if (member :pointer (cdr capabilities))
+          (take-chrome-pointer seat)
+          (when (release-chrome-pointer seat)
+            (post (wm-mailbox *wm*) (lambda () (retire-chrome-pointer seat))))))))
+
+(defmethod wl-pointer-enter ((pointer chrome-pointer) serial surface x y)
+  ;; Acts directly, not posted: the pointer's own bookkeeping, read by its next
+  ;; event and by a button press's posted work.
+  (declare (ignore serial))
+  (setf (chrome-pointer-surface pointer) surface
+        (chrome-pointer-position pointer) (cons x y)))
+
+(defmethod wl-pointer-motion ((pointer chrome-pointer) time x y)
+  ;; Acts directly, as enter: the position is the pointer's own bookkeeping.
+  (declare (ignore time))
+  (setf (chrome-pointer-position pointer) (cons x y)))
+
+(defmethod wl-pointer-leave ((pointer chrome-pointer) serial surface)
+  ;; Surface and position clear directly; the retire posts, since chrome state
+  ;; changes only inside a manage sequence, in river's order.
+  (declare (ignore serial surface))
+  (setf (chrome-pointer-surface pointer) nil
+        (chrome-pointer-position pointer) nil)
+  (let ((seat (find pointer (wm-seats *wm*) :key #'seat-wl-pointer)))
+    (when seat
+      (post (wm-mailbox *wm*) (lambda () (retire-chrome-pointer seat))))))
+
+(defmethod wl-pointer-button ((pointer chrome-pointer) serial time button state)
+  ;; The clock is read here, as for river's shell_surface_interaction; the change
+  ;; posts, since chrome state changes only inside a manage sequence, in river's
+  ;; order. A pointer no seat holds posts nothing.
+  (declare (ignore serial time))
+  (let ((seat (find pointer (wm-seats *wm*) :key #'seat-wl-pointer))
+        (pressed-p (eq :pressed (cdr state)))
+        (surface (chrome-pointer-surface pointer))
+        (position (chrome-pointer-position pointer))
+        (instant (motion-instant)))
+    (when seat
+      (post (wm-mailbox *wm*)
+            (lambda ()
+              (chrome-button seat button pressed-p surface position instant))))))
 
 ;;; wl_buffer: river no longer reads a chrome buffer.
 

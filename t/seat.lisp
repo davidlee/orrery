@@ -3488,3 +3488,308 @@ further apart, acted on at one time, are none."
           "the preview-free stacking did not follow the stored history")
       (is (eq g (first (nth-value 4 (orrery.wm::plan-inputs wm base))))
           "the preview did not raise the candidate"))))
+
+
+;;; SL-040 PHASE-07: the chrome pointer.
+
+(defun chrome-button-name-code (designator)
+  "The Linux input event code of the pointer button DESIGNATOR names, from the
+model's *BUTTONS* table."
+  (button-code (parse-key designator)))
+
+(test a-chrome-button-press-adds-and-release-removes-it
+  (let ((seat (make-seat :seat))
+        (right (chrome-button-name-code "MouseRight")))
+    (chrome-button seat right t :bar '(10 . 20) 1000)
+    (is (equal (list right) (seat-chrome-buttons seat))
+        "the press did not add ~S to chrome-buttons: ~S"
+        right (seat-chrome-buttons seat))
+    (chrome-button seat right nil :bar '(10 . 20) 1500)
+    (is-false (seat-chrome-buttons seat)
+              "the release left chrome-buttons as ~S" (seat-chrome-buttons seat))))
+
+(test a-left-press-records-chrome-press-and-its-release-marks-it
+  (let* ((seat (make-seat :seat))
+         (left (chrome-button-name-code "MouseLeft"))
+         (surface :bar)
+         (position '(10 . 20)))
+    (chrome-button seat left t surface position 1000)
+    (let ((press (seat-chrome-press seat)))
+      (is-true press "the left press recorded no chrome-press")
+      (when press
+        (is (eq surface (chrome-press-surface press))
+            "chrome-press surface is ~S, not ~S"
+            (chrome-press-surface press) surface)
+        (is (equal position (chrome-press-position press))
+            "chrome-press position is ~S, not ~S"
+            (chrome-press-position press) position)
+        (is (eql 1000 (chrome-press-instant press))
+            "chrome-press instant is ~S, not 1000"
+            (chrome-press-instant press))
+        (is-false (chrome-press-released-p press))
+        (chrome-button seat left nil surface position 1500)
+        (is-true (chrome-press-released-p press)
+                 "the left release did not mark chrome-press released")
+        (is-false (seat-chrome-buttons seat)
+                  "the left release left chrome-buttons as ~S"
+                  (seat-chrome-buttons seat))
+        (is (eq press (seat-chrome-press seat))
+            "the left release dropped or replaced chrome-press")))))
+
+(test a-left-press-with-another-button-held-records-no-chrome-press
+  (let* ((seat (make-seat :seat))
+         (left (chrome-button-name-code "MouseLeft"))
+         (right (chrome-button-name-code "MouseRight")))
+    (chrome-button seat right t :bar '(1 . 2) 1000)
+    (chrome-button seat left t :bar '(1 . 2) 1001)
+    (is-false (seat-chrome-press seat)
+              "a left press with right held recorded ~S" (seat-chrome-press seat))
+    (let ((buttons (seat-chrome-buttons seat)))
+      (is-true (member left buttons)
+               "chrome-buttons lost the left button: ~S" buttons)
+      (is-true (member right buttons)
+               "chrome-buttons lost the right button: ~S" buttons)
+      (is (= 2 (length buttons))
+          "chrome-buttons holds ~S, not both buttons once" buttons))))
+
+(test a-non-left-press-alone-records-no-chrome-press
+  (let* ((seat (make-seat :seat))
+         (right (chrome-button-name-code "MouseRight")))
+    (chrome-button seat right t :bar '(1 . 2) 1000)
+    (is-false (seat-chrome-press seat)
+              "a right press alone recorded ~S" (seat-chrome-press seat))
+    (is (equal (list right) (seat-chrome-buttons seat))
+        "the right press changed chrome-buttons to ~S"
+        (seat-chrome-buttons seat))))
+
+(test a-second-left-press-replaces-the-chrome-press-record
+  (let* ((seat (make-seat :seat))
+         (left (chrome-button-name-code "MouseLeft")))
+    (chrome-button seat left t :first '(1 . 2) 1000)
+    (let ((first (seat-chrome-press seat)))
+      (chrome-button seat left nil :first '(1 . 2) 1500)
+      (chrome-button seat left t :second '(3 . 4) 2000)
+      (let ((second (seat-chrome-press seat)))
+        (is-false (eq first second)
+                  "the second left press kept the first chrome-press")
+        (is (eq :second (chrome-press-surface second))
+            "the second chrome-press surface is ~S, not :SECOND"
+            (chrome-press-surface second))
+        (is (equal '(3 . 4) (chrome-press-position second))
+            "the second chrome-press position is ~S, not (3 . 4)"
+            (chrome-press-position second))
+        (is (eql 2000 (chrome-press-instant second))
+            "the second chrome-press instant is ~S, not 2000"
+            (chrome-press-instant second))
+        (is-false (chrome-press-released-p second)
+                  "the second chrome-press is marked released")))))
+
+(test retire-chrome-pointer-clears-both-slots
+  (let* ((seat (make-seat :seat))
+         (left (chrome-button-name-code "MouseLeft")))
+    (chrome-button seat left t :bar '(1 . 2) 1000)
+    (is-true (seat-chrome-buttons seat) "fixture: no held button")
+    (is-true (seat-chrome-press seat) "fixture: no chrome-press")
+    (retire-chrome-pointer seat)
+    (is-false (seat-chrome-buttons seat)
+              "retire-chrome-pointer left chrome-buttons as ~S"
+              (seat-chrome-buttons seat))
+    (is-false (seat-chrome-press seat)
+              "retire-chrome-pointer left chrome-press as ~S"
+              (seat-chrome-press seat))))
+
+(test chrome-pointer-handlers-only-post
+  (let* ((seat (make-seat :seat))
+         (wm (make-test-wm :seats (list seat)))
+         (pointer (make-instance 'chrome-pointer :version 3))
+         (stranger (make-instance 'chrome-pointer :version 3))
+         (left (chrome-button-name-code "MouseLeft")))
+    (setf (seat-wl-pointer seat) pointer)
+    (setf (chrome-pointer-surface pointer) :bar
+          (chrome-pointer-position pointer) '(5 . 7))
+    ;; a button press posts, and the message records the pointer's surface and
+    ;; position and the press instant read in the handler
+    (with-clock (motion-instant now 1234)
+      (let ((message (posted-message-of
+                      wm (lambda ()
+                           (wl:wl-pointer-button
+                            pointer 1 100 left
+                            (wl:wl-pointer-unmarshal-button-state 1))))))
+        (is-false (seat-chrome-buttons seat)
+                  "the handler changed chrome-buttons before its message ran")
+        (is-false (seat-chrome-press seat)
+                  "the handler changed chrome-press before its message ran")
+        (when (functionp message)
+          (funcall message)
+          (let ((press (seat-chrome-press seat)))
+            (is-true press "the posted button message recorded no chrome-press")
+            (when press
+              (is (eq :bar (chrome-press-surface press))
+                  "chrome-press surface is ~S, not the pointer's :BAR"
+                  (chrome-press-surface press))
+              (is (equal '(5 . 7) (chrome-press-position press))
+                  "chrome-press position is ~S, not the pointer's (5 . 7)"
+                  (chrome-press-position press))
+              (is (eql 1234 (chrome-press-instant press))
+                  "chrome-press instant is ~S, not the handler's 1234"
+                  (chrome-press-instant press)))))))
+    ;; a leave clears the pointer's surface and position directly and posts the
+    ;; retire, which clears both seat slots when it runs
+    (let ((message (posted-message-of
+                    wm (lambda () (wl:wl-pointer-leave pointer 2 :bar)))))
+      (is-false (chrome-pointer-surface pointer)
+                "wl-pointer-leave left the pointer's surface set")
+      (is-false (chrome-pointer-position pointer)
+                "wl-pointer-leave left the pointer's position set")
+      (is-true (seat-chrome-buttons seat)
+               "wl-pointer-leave cleared chrome-buttons before its message ran")
+      (is-true (seat-chrome-press seat)
+               "wl-pointer-leave cleared chrome-press before its message ran")
+      (when (functionp message)
+        (funcall message)
+        (is-false (seat-chrome-buttons seat)
+                  "the leave message left chrome-buttons as ~S"
+                  (seat-chrome-buttons seat))
+        (is-false (seat-chrome-press seat)
+                  "the leave message left chrome-press as ~S"
+                  (seat-chrome-press seat))))
+    ;; a pointer no seat holds posts nothing
+    (is-false (posted-by-river
+               wm (lambda ()
+                    (wl:wl-pointer-button
+                     stranger 3 100 left
+                     (wl:wl-pointer-unmarshal-button-state 1))
+                    (wl:wl-pointer-leave stranger 4 :bar)))
+              "a pointer no seat holds posted work")))
+
+(test wl-seat-capabilities-with-pointer-takes-a-chrome-pointer
+  (let* ((seat (make-seat :seat))
+         (wm (make-test-wm :seats (list seat)))
+         (wl-seat (make-instance 'wl:wl-seat :version 5)))
+    (setf (seat-wl-seat seat) wl-seat)
+    (let ((*wm* wm))
+      (let ((requests (requests-sent
+                       *chrome-pointer-requests*
+                       (lambda ()
+                         (wl:wl-seat-capabilities
+                          wl-seat (wl:wl-seat-unmarshal-capability 1))))))
+        (is (= 1 (length requests))
+            "taking the chrome pointer sent ~S" requests)
+        (let ((pointer (seat-wl-pointer seat)))
+          (is-true (typep pointer 'chrome-pointer)
+                   "capabilities with a pointer stored ~S, not a chrome-pointer"
+                   pointer)
+          (is (equal (list (list :get-pointer wl-seat pointer)) requests)
+              "the get_pointer request was ~S" requests))))))
+
+(test wl-seat-capabilities-without-pointer-releases-and-retires
+  (let* ((seat (make-seat :seat))
+         (wm (make-test-wm :seats (list seat)))
+         (wl-seat (make-instance 'wl:wl-seat :version 5))
+         (pointer (make-instance 'chrome-pointer :version 3))
+         (left (chrome-button-name-code "MouseLeft")))
+    (setf (seat-wl-seat seat) wl-seat
+          (seat-wl-pointer seat) pointer)
+    (chrome-button seat left t :bar '(1 . 2) 1000)
+    (let ((message nil))
+      (let ((*wm* wm))
+        (is (equal (list (list :pointer-release pointer))
+                   (requests-sent
+                    *chrome-pointer-requests*
+                    (lambda ()
+                      (setf message
+                            (posted-message-of
+                             wm (lambda ()
+                                  (wl:wl-seat-capabilities
+                                   wl-seat
+                                   (wl:wl-seat-unmarshal-capability 0))))))))
+            "losing the pointer capability did not send just the pointer release"))
+      (is-false (seat-wl-pointer seat)
+                "losing the pointer capability left seat-wl-pointer ~S"
+                (seat-wl-pointer seat))
+      (is-true (seat-chrome-buttons seat)
+               "the handler cleared chrome-buttons before its message ran")
+      (is-true (seat-chrome-press seat)
+               "the handler cleared chrome-press before its message ran")
+      (when (functionp message)
+        (funcall message)
+        (is-false (seat-chrome-buttons seat)
+                  "the retire message left chrome-buttons as ~S"
+                  (seat-chrome-buttons seat))
+        (is-false (seat-chrome-press seat)
+                  "the retire message left chrome-press as ~S"
+                  (seat-chrome-press seat))))))
+
+(test reap-removed-seats-releases-chrome-pointer-and-seat-before-proxy
+  (with-test-root ((test-keymap))
+    (let* ((gone (make-seat :seat-gone))
+           (pointer (make-instance 'wl:wl-pointer :version 3))
+           (wl-seat (make-instance 'wl:wl-seat :version 5))
+           (wm (make-test-wm :seats (list gone))))
+      (setf (seat-wl-pointer gone) pointer
+            (seat-wl-seat gone) wl-seat)
+      (mark-seat-removed gone)
+      (let ((requests (requests-sent *chrome-pointer-requests*
+                                     (lambda () (reap-removed-seats wm)))))
+        (is (equal (list (list :pointer-release pointer)
+                         (list :seat-release wl-seat)
+                         (list :destroy-seat :seat-gone))
+                   requests)
+            "reap sent ~S, not pointer release, seat release, then seat destroy"
+            requests))
+      (is-false (seat-wl-pointer gone)
+                "reap left the removed seat's wl-pointer as ~S"
+                (seat-wl-pointer gone))
+      (is-false (seat-wl-seat gone)
+                "reap left the removed seat's wl-seat as ~S"
+                (seat-wl-seat gone))
+      (is-false (wm-seats wm)
+                "reap kept the removed seat in wm-seats: ~S" (wm-seats wm)))))
+
+(test river-seat-wl-seat-binds-through-the-seam
+  (let* ((proxy (make-instance 'rwm:river-seat-v1))
+         (stranger (make-instance 'rwm:river-seat-v1))
+         (seat (make-seat proxy))
+         (answer (make-instance 'wl:wl-seat :version 5))
+         (calls '())
+         (wm (make-test-wm :seats (list seat)
+                           :seat-binder (lambda (name)
+                                          (push name calls)
+                                          answer))))
+    (let ((*wm* wm))
+      (rwm:river-seat-v1-wl-seat proxy 42))
+    (is (equal '(42) calls)
+        "river's wl_seat event called the binder with ~S, not 42" calls)
+    (is (eq answer (seat-wl-seat seat))
+        "the seat stored ~S, not the wl_seat the binder answered"
+        (seat-wl-seat seat))
+    ;; a proxy no seat holds calls nothing
+    (setf calls '())
+    (let ((*wm* wm))
+      (rwm:river-seat-v1-wl-seat stranger 43))
+    (is-false calls
+              "a proxy no seat holds called the binder with ~S" calls)))
+
+(test chrome-pointer-enter-and-motion-track-surface-and-position
+  (let* ((seat (make-seat :seat))
+         (wm (make-test-wm :seats (list seat)))
+         (pointer (make-instance 'chrome-pointer :version 3)))
+    (setf (seat-wl-pointer seat) pointer)
+    (is-false (posted-by-river
+               wm (lambda () (wl:wl-pointer-enter pointer 1 :bar 12 34)))
+              "wl-pointer-enter posted work")
+    (is (eq :bar (chrome-pointer-surface pointer))
+        "wl-pointer-enter recorded surface ~S, not :BAR"
+        (chrome-pointer-surface pointer))
+    (is (equal '(12 . 34) (chrome-pointer-position pointer))
+        "wl-pointer-enter recorded position ~S, not (12 . 34)"
+        (chrome-pointer-position pointer))
+    (is-false (posted-by-river
+               wm (lambda () (wl:wl-pointer-motion pointer 2 56 78)))
+              "wl-pointer-motion posted work")
+    (is (eq :bar (chrome-pointer-surface pointer))
+        "wl-pointer-motion changed the surface to ~S"
+        (chrome-pointer-surface pointer))
+    (is (equal '(56 . 78) (chrome-pointer-position pointer))
+        "wl-pointer-motion recorded position ~S, not (56 . 78)"
+        (chrome-pointer-position pointer))))

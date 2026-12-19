@@ -234,3 +234,56 @@ fails at expansion."
                  "XCURSOR_SIZE=32")
                (spawn-environment "wayland-9"))
         "the cursor theme did not reach the child")))
+
+
+;;; SL-040 PHASE-07: binding a global by its name.
+
+(defun bind-named-and-requests (registry name class)
+  "The result of BIND-NAMED on REGISTRY for NAME and CLASS, and the requests it
+sent, oldest first. An error the call signals escapes as itself instead of
+being recorded as a request."
+  (let (result)
+    (let ((requests (requests-sent
+                     *chrome-pointer-requests*
+                     (lambda ()
+                       (setf result
+                             (orrery.session::bind-named registry name class))))))
+      (when (and requests (eq :error (first (first requests))))
+        (error (second (first requests))))
+      (values result requests))))
+
+(test bind-named-binds-a-wl-seat-by-its-global-name
+  (let ((registry (make-instance 'orrery.session::registry)))
+    (setf (orrery.session::registry-globals registry)
+          '(("wl_seat" 11 9) ("wl_seat" 12 5)))
+    (multiple-value-bind (result requests)
+        (bind-named-and-requests registry 12 'wl:wl-seat)
+      (is (= 1 (length requests))
+          "bind-named sent ~S, not one wl_registry.bind" requests)
+      (let ((call (first requests)))
+        (is (eq :bind (first call))
+            "bind-named sent ~S, not wl_registry.bind" (first call))
+        (is (eq registry (second call))
+            "bind-named bound on ~S, not the registry" (second call))
+        (is (eql 12 (third call))
+            "bind-named bound global name ~S, not 12" (third call))
+        (let ((proxy (fourth call)))
+          (is (eq proxy result)
+              "bind-named answered ~S, not the proxy it bound" result)
+          (is-true (typep proxy 'wl:wl-seat)
+                   "bind-named bound ~S, not a wl-seat" proxy)
+          (when (typep proxy 'wl:wl-seat)
+            (is (eql 5 (com.andrewsoutar.cl-wayland-client/core:version proxy))
+                "bind-named bound version ~S, not the second entry's 5"
+                (com.andrewsoutar.cl-wayland-client/core:version proxy))))))))
+
+(test bind-named-for-an-absent-name-answers-nil-and-sends-nothing
+  (let ((registry (make-instance 'orrery.session::registry)))
+    (setf (orrery.session::registry-globals registry)
+          '(("wl_seat" 11 9) ("wl_seat" 12 5)))
+    (multiple-value-bind (result requests)
+        (bind-named-and-requests registry 99 'wl:wl-seat)
+      (is-false result
+                "bind-named for an absent name answered ~S" result)
+      (is-false requests
+                "bind-named for an absent name sent ~S" requests))))

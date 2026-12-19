@@ -23,6 +23,10 @@
                                               ; presses are ignored (src/model/gesture.lisp)
   (drag nil)                                  ; a drag, :ending, or NIL
   (pressed-modifiers nil)                     ; modifier bits of the press that started a drag, or NIL
+  (wl-seat nil)                               ; the core wl_seat bound for this seat, or NIL
+  (wl-pointer nil)                            ; the chrome pointer, a chrome-pointer, or NIL
+  (chrome-buttons '())                        ; button codes the chrome pointer holds now
+  (chrome-press nil)                          ; a chrome-press, or NIL
   (eating-p nil)                              ; whether the last eat request was ensure
   (xkb-seat nil)                              ; river_xkb_bindings_seat_v1, or NIL
   (layer-seat nil)                            ; river_layer_shell_seat_v1, or NIL
@@ -522,7 +526,8 @@ REAP-REMOVED-SEATS its proxy (DEC-007)."
         (seat-keymap seat) nil
         (seat-gesture seat) nil
         (seat-drag seat) nil
-        (seat-shell-interaction seat) nil))
+        (seat-shell-interaction seat) nil)
+  (retire-chrome-pointer seat))
 
 (defun primary-seat (wm)
   "The first seat in WM that river has not removed, or NIL."
@@ -554,6 +559,10 @@ reconciled (DEC-007). No cancel is sent: the eat flag goes with river's seat."
              (when (seat-layer-seat seat)
                (river-layer-shell-seat-v1-destroy (seat-layer-seat seat))
                (setf (seat-layer-seat seat) nil))
+             (release-chrome-pointer seat)
+             (when (seat-wl-seat seat)
+               (release-proxy (seat-wl-seat seat) 5 #'wl-seat-release)
+               (setf (seat-wl-seat seat) nil))
              (river-seat-v1-destroy (seat-proxy seat)))
             (t (push seat live))))
     (setf (wm-seats wm) (nreverse live))))
@@ -629,6 +638,59 @@ live seat, a protocol error. PLACE's subforms are evaluated more than once."
          (setf ,place ,object)
          ,@get-seat
          ,object)))
+
+;;; The chrome pointer: one wl_pointer per seat while the seat has the pointer
+;;; capability, and the chrome state its own events write.
+
+(defclass chrome-pointer (wl-pointer)
+  ((surface :initform nil :accessor chrome-pointer-surface)
+   (position :initform nil :accessor chrome-pointer-position))
+  (:documentation "A wl_pointer a seat holds for chrome input: the surface it is
+over and the surface-local position (x . y), written by its own events."))
+
+(defstruct chrome-press
+  "A left-button press on a chrome surface: its SURFACE and POSITION, the
+INSTANT it arrived, and RELEASED-P once its release is seen."
+  surface position instant released-p)
+
+(defun chrome-button (seat button pressed-p surface position instant)
+  "Record a chrome pointer BUTTON event on SEAT, PRESSED-P or released, at
+SURFACE and POSITION at INSTANT. A press adds BUTTON to CHROME-BUTTONS and, for
+the left button with no other button held and a non-NIL SURFACE, starts a fresh
+CHROME-PRESS; a release removes BUTTON and marks the left press released."
+  (let ((left-p (eql button (button-code (parse-key "MouseLeft")))))
+    (cond (pressed-p
+           (when (and left-p surface (null (remove button (seat-chrome-buttons seat))))
+             (setf (seat-chrome-press seat)
+                   (make-chrome-press :surface surface :position position :instant instant)))
+           (pushnew button (seat-chrome-buttons seat)))
+          (t
+           (setf (seat-chrome-buttons seat) (remove button (seat-chrome-buttons seat)))
+           (when (and left-p (seat-chrome-press seat))
+             (setf (chrome-press-released-p (seat-chrome-press seat)) t))))))
+
+(defun retire-chrome-pointer (seat)
+  "Clear SEAT's held chrome buttons and its recorded chrome press."
+  (setf (seat-chrome-buttons seat) '()
+        (seat-chrome-press seat) nil))
+
+(defun release-chrome-pointer (seat)
+  "Release SEAT's chrome pointer when it has one, by its release request at
+version 3 or later and by destroying it in the client before that; clear the
+slot. Answers true when it released one."
+  (let ((pointer (seat-wl-pointer seat)))
+    (when pointer
+      (release-proxy pointer 3 #'wl-pointer-release)
+      (setf (seat-wl-pointer seat) nil)
+      t)))
+
+(defun take-chrome-pointer (seat)
+  "Give SEAT a chrome pointer when it has a wl_seat and none yet, by
+wl_seat.get_pointer; the slot holds the pointer before the request is sent.
+Answers the pointer, or NIL without a wl_seat."
+  (when (seat-wl-seat seat)
+    (ensure-seat-object (seat-wl-pointer seat) 'chrome-pointer (pointer)
+      (wl-seat-get-pointer (seat-wl-seat seat) pointer))))
 
 ;;; The layer-shell seat: one river_layer_shell_seat_v1 per live seat while the
 ;;; layer-shell global is bound. Its events say when a layer surface holds the

@@ -83,6 +83,19 @@ the keyword REQUESTS-SENT records them under.")
   "The one request a session exit sends, by the keyword REQUESTS-SENT records
 it under.")
 
+(defparameter *chrome-pointer-requests*
+  '((:get-pointer . wl:wl-seat-get-pointer)
+    (:pointer-release . wl:wl-pointer-release)
+    (:seat-release . wl:wl-seat-release)
+    (:destroy . wl:wayland-destroy)
+    (:bind . wl:wl-registry-bind)
+    (:destroy-seat . rwm:river-seat-v1-destroy))
+  "The core protocol requests the chrome pointer sends, and the seat proxy's
+destroy that follows them, by the keyword REQUESTS-SENT records them under:
+get_pointer when capabilities gain a pointer; pointer and seat release when
+capabilities lose it or reap removes the seat; wayland-destroy at old protocol
+versions; wl_registry.bind for BIND-NAMED; and the destroyed river seat proxy.")
+
 (defun signal-due-p (keyword count signals)
   "True when the COUNTth call (1-based) of KEYWORD is to signal: SIGNALS has
 KEYWORD, or (KEYWORD COUNT)."
