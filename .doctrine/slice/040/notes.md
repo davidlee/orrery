@@ -103,7 +103,7 @@ amended in place (see each record's "Amended" sentence). For drafting, not quest
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · plan (design locked, run dr-01a287cb rev 78) · ea1ab54e
+fresh-as-of: 2026-12-19 · ready (plan 8 phases, reviews RV-263/RV-264 done) · 5b8263de
 
 ### Produced
 - RFC-007 (resolved) and `rfc-007-prior-art.md`
@@ -115,6 +115,9 @@ fresh-as-of: 2026-12-18 · plan (design locked, run dr-01a287cb rev 78) · ea1ab
 - `design.md` sec-1..9, locked; RV-250 whole-design review concluded, disposed
   conducted (commits 64bc38c4, e852c8b9, 3b92b090)
 - 26 design-target selectors (incl. `t/fixtures/*.lisp`)
+- plan.toml (8 phases, order 01 02 03 04 06 05 07 08), plan.md, commitment-ledger.toml
+  (393 rows, 3 realisation variances); RV-263 (commitments, pi) and RV-264
+  (sequencing, Codex gpt-6.2-sol) concluded, all findings verified
 - minted: ISS-056 — `hit-tile` may miss a folded container strip outside the tiled path
 
 ### Learned
@@ -125,7 +128,10 @@ fresh-as-of: 2026-12-18 · plan (design locked, run dr-01a287cb rev 78) · ea1ab
   button-up (RV-250 F-15; design "Bar presses and holds")
 
 ### Open
-- RV-250 F-10 — route demonstrate: plan must place its band-edge criterion on a phase
+- RV-250 F-10 — transcribed as PHASE-03/EX-4 + VT-2; verify after PHASE-03 lands
+- research.md baseline drifted (slice scope edits, design.md added); not restamped
+- weak ledger rows C-014 (cross-output refusal rests on same-cell liveness), C-055
+  (Alt never stored on the drag: holds by construction)
 - RSK-012 — refuted, close at reconcile
 - REQ-069 — cursor criterion pending (DEC-368, IMP-066)
 - Records to revise on landing: design.md "Code impact, verification and records to
@@ -139,3 +145,16 @@ follow-through of repairs. The operator kept DEC-381 and DEC-389. No further des
 pass is needed: the next adversarial attention belongs on the plan. The latent
 `hit-tile` gap (a folded strip, which belongs to its container, is not hit) is a
 backlog candidate outside this slice.
+
+## Plan (2026-12-19)
+
+- Order 01 02 03 04 06 05 07 08: PHASE-06 (pure `drop-outlines`) runs before the
+  PHASE-05 cutover so no placing drop ever lands without its hint (RV-264 F-1, F-6).
+- Realisation variances, recorded in the commitment ledger: the `proposal` value
+  lives in `drag.lisp` (compile order, RV-264 F-12); `drop-proposal` takes
+  `:floating-drawn-p` (RV-264 F-9); grab-time ALT-P read from the pressed binding's
+  modifiers (C-060, RV-264 F-3).
+- PHASE-04 de-risks sec-7 first: a river test that Alt mid-op reaches the WM with an
+  `op_delta`, no motion supplying the sequence. If it fails, /consult before PHASE-05.
+- Gotcha for workers: `op-delta`/`op-release` already appear in `t/drag-headless.lisp`,
+  so VT keywords there are test names, not those strings.

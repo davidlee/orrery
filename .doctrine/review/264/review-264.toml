@@ -32,6 +32,11 @@ act = "conclude"
 role = "raiser"
 note = "Correction to prior conclusion basis: reviewed commit 488d41a1. The working plan.toml matches it, but the working commitment ledger has subsequent changes adding PHASE-05/EX-17 to C-307 and C-324. C-324 is therefore already repaired in the working file; C-323 still names only PHASE-06/EX-4, so F-17 remains open for C-323. All criterion references resolve. F-8, F-14, F-15 and F-16 are verified at plan level. No implementation or suites ran."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Replayed F-17 at 5b8263de. Verified that C-307, C-323 and C-324 now cite the PHASE-05/EX-17 retirement alongside the additive PHASE-06 exits, with PHASE-05/EN-5 gating the dependency. No new sequencing finding from this repair."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-040"
 
@@ -424,7 +429,7 @@ note = "488d41a1 plan.toml:127 requires no seed from a refused grab only, which 
 
 [[finding]]
 id = "F-17"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The commitment ledger still assigns final swap chrome retirement to PHASE-06"
 detail = "488d41a1 makes PHASE-06/EX-4 deliberately transitional (:selection :swap :drop) and moves the exact final raise list and removal of swap-key to PHASE-05/EX-17 (plan.toml:147,183). That repair invalidates the existing sequencing assignments for C-323 and C-324 (commitment-ledger.toml:3627–3647). Both still cite only PHASE-06/EX-4 although C-323 includes replacing swap-key and C-324 requires the exact final (:selection :drop) list. At the PHASE-06 boundary a green implementation must still accept the old :swap keys under the existing unit tests (t/chrome.lisp:2720–2732,2760–2765). Inference: the commitment ledger would let PHASE-06 claim the final state while PHASE-05's cleanup remains outstanding. Keep the pure drop-key and transitional raise proof at PHASE-06 and attach the final removal/narrowing to PHASE-05/EX-17, with PHASE-05/EN-5 recording its PHASE-06 prerequisite as appropriate."
@@ -440,6 +445,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Accepted. C-323 now cites PHASE-06/EX-4 and PHASE-05/EX-17. A sweep of every row quoting swap retirement or 'replaces' found no other row satisfied only in PHASE-06; C-307 and C-324 were repaired in the same commit."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "5b8263de commitment-ledger.toml:3631–3633,3642–3644,3451–3453 now maps C-323, C-324 and C-307 to PHASE-05/EX-17 alongside their earlier PHASE-06 exits. plan.toml:145–147 keeps PHASE-06 additive, line 167 gates the cutover on the transitional chrome, and line 183 removes swap-key and swap-outlines and narrows the live raise list. The cited exits now cover both stages."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
