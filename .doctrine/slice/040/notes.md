@@ -203,6 +203,8 @@ before `/audit`.
 - PHASE-03 · a whole float's `:float` size is its own floating-list box, not `floated-box` of the tiles · `floated-box` reads tile siblings only · decided
 - PHASE-03 · `drop-site` within the floating layer reads the last bar holding the point before the topmost body: a lower float's bar under an upper float's body would win · accepted for now; overlapping floats with bars under bodies are rare, IMP-185/feel work may revisit · decided
 - PHASE-03 · `hint-box`'s positive-area guard has no negative control (no fixture yields a zero-area landing rect) · accepted with reason · decided
+- PHASE-06 · `drop-outlines` draws nothing for any drag but a `:move` past its threshold, and treats a stored `:box` proposal as the live box; a NIL proposal past the threshold is "placing, refused" (grabbed only), the hint draws only with a proposal and a stored hint rect · the design's state table, read from the stored values alone (chrome has no Alt) · decided
+- PHASE-06 · parameters, `drop-key` and exports written before the tests (a test binding an unexported special would not read), `drop-outlines` and the raise left for red · decided
 
 ## Implementation passes (sub-orchestrator, PHASE-01..02)
 
@@ -218,3 +220,6 @@ before `/audit`.
 - PHASE-03 T2, pi `implement`, $0.09: VT-3 tests (7), red on undefined hint-box only; the :float box row passes on I1's code (contract for existing code).
 - PHASE-03 hint-box written by me (smaller than a brief); negative control on the :join fallback fails one test as expected. Refactor: `layer-shows-p` over `placed-bar-at`, band edge test via `side-distance`.
 - PHASE-03 gate (host): 24394 checks, 0 failed; lint 0 warnings; `just perturb drop-band-width` pass. Commit `3ebaecd5`. Another writer's uncommitted `src/commands/commands.lisp` (Super+v → Super+l) was present during the gate and left uncommitted.
+- PHASE-06 T1, pi `implement`, $0.11: VT-1 tests (11) in `t/chrome.lisp`, red verified by me: only undefined `drop-outlines` and the missing `:drop` raise. No misreport this time; tests read as a fair contract.
+- PHASE-06 `drop-outlines` and the raise written by me (smaller than a brief). Negative control: unresolved ITEM fails exactly the rebuilt-container test.
+- PHASE-06 gate (host): 24418 checks, 0 failed; lint 0 warnings; perturb `drop-hint-colours`, `drop-grabbed-colour`, `drop-outline-width` pass. EX-8 read from source: move hint colours = `+swap-target-colour+`, grabbed = `+swap-grabbed-colour+`; no cursor request. Commit `6e72a8e3`. Foreign `src/commands/commands.lisp` edit present, left uncommitted.
