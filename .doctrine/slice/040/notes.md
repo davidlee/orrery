@@ -191,6 +191,9 @@ before `/audit`.
 - PHASE-01 · `evaluate-cell` takes `shown-plan`'s zoom keywords (`&rest zoom`, built by `zoom-arguments`), so `replan`, `display-plan` and `fresh-plan` share one guarded composition and `zoomed-plan` is retired; EX-7's "evaluate-cell calls evaluate-shown" holds through `shown-plan` · removes a second handler-case the worker had added · decided
 - PHASE-01 · test helper `shown-plan` (`t/fixtures/wm.lisp`, the stored plan of a WM) renamed `on-screen-plan`: the exported model `shown-plan` took its symbol; the worker had redefined the model function in the fixture · decided
 - PHASE-01 · `taken-out`, `replaced`, `exchanged` refactored onto `with-holding-tree` and `occurrence-child` after the worker's pass (no second write-back path) · decided
+- PHASE-02 · `placing-p`'s "whole float" is ITEM being an entry item of the grab plan's floating list (`entry-of` over `plan-floating` of `drag-plan`); a tile flipped to FLOATING-P stays placing (it places a `:float`) · the drag alone cannot tell a plain float from a tile (both carry the window) · decided
+- PHASE-02 · `dropped`'s `:swap` passes ITEM and target straight to `exchanged` (which resolves both) and one local `settled` closes every branch; `plain-float-p` answers the entry · worker's pass resolved twice and repeated the settle-or-refuse tail · decided
+- PHASE-02 · test fixes: a `:band` test's tree lacked the `r` its expectations named; two `is-false` messages sat outside the form; the top/bottom lift test merged into the left/right one · decided
 
 ## Implementation passes (sub-orchestrator, PHASE-01..02)
 
@@ -198,3 +201,6 @@ before `/audit`.
 - PHASE-01 A2, pi `implement`, $0.10: tree helpers green; reported the test defects with evidence instead of editing them (as briefed). I fixed the tests and refactored the helpers.
 - PHASE-01 B1, pi `implement`, $0.13: plan/WM part green; clobbered the model `shown-plan` from a fixture and duplicated the evaluation handler-case. Both reworked by me (log above).
 - PHASE-01 gate (host): 23891 checks, 0 failed; lint 0 warnings. Commit `153e95f5`.
+- PHASE-02 T, pi `implement`, $0.20: VT-1/VT-2 tests, red for the right reason this time (brief named the FiveAM `is` trap), but added `declaim ftype` and `symbol-function` scaffolding and one self-contradicting fixture.
+- PHASE-02 I, pi `implement`, $0.10: drag.lisp + drop.lisp green; removed the scaffolding; reported the bad fixture instead of editing it. Cold build: `drag-watched-modifiers` warning-free in drag.lisp (EX-10); the first cold `just lint` showed the known 2 context.lisp style warnings, the repeat 0.
+- PHASE-02 gate (host): 24165 checks, 0 failed; lint 0 warnings. Commit `5981d0cd`.
