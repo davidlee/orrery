@@ -2,4 +2,4 @@ SL-036 inq-6. Activating a window bar restores that occurrence and focuses it. V
 
 
 
-Amended 2026-12-20 (user assent, IMP-187): a container that shows one child at a time (tabbed, overlay) and has no open window folds to its bar in its parent, whether or not it is marked minimised. Opening such a container alone would leave it folded, so activating its bar, by press or by a committed reach step, also restores and focuses its most recently used window. Every other descendant mark survives. Containers of other rules keep the choice above.
+Amended 2026-12-20 (user assent, IMP-187): a container that shows one child at a time (tabbed, overlay) and has no open window folds to its bar in its parent, whether or not it is marked minimised. Opening such a container alone would leave it folded, so a press on its bar also restores and focuses its most recently used window. Reach (Super+Alt+arrow) steps through its windows one by one, as if its bar still showed their tabs, and restores the one it ends on. Every other descendant mark survives. Containers of other rules keep the choice above.
