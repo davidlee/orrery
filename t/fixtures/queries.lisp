@@ -10,15 +10,27 @@
   "The items of a decoded ok reply, as a list."
   (coerce (gethash "ok" reply) 'list))
 
-(defun served-items (wm wire-name &key lines-p)
-  "The decoded items of the shipped query WIRE-NAME, served from a table holding
-only it, over WM with *WM* bound as on the WM thread."
-  (let* ((table (table-add-entry (make-table) (shipped-entry wire-name)))
+(defun served-reply (wm wire-name &key lines-p (arguments '()))
+  "The decoded reply of the shipped query WIRE-NAME, served from a table holding
+it and the context parameter type, over WM with *WM* bound as on the WM thread.
+ARGUMENTS is the call's parsed arguments, as MAKE-CALL :arguments takes them:
+a list of designators."
+  (let* ((table (table-add-type
+                 (table-add-entry (make-table) (shipped-entry wire-name))
+                 (shipped-type "context")))
          (call (make-call :entry (find-entry table wire-name)
-                          :arguments '() :lines-p lines-p))
+                          :arguments arguments :lines-p lines-p))
          (*wm* wm))
-    (reply-items
-     (com.inuoe.jzon:parse (reply-json call (perform-call call table))))))
+    (com.inuoe.jzon:parse (reply-json call (perform-call call table)))))
+
+(defun served-items (wm wire-name &key lines-p (arguments '()))
+  "The decoded items of the shipped query WIRE-NAME, served from a table holding
+it, over WM with *WM* bound as on the WM thread, and the reply's warnings as a
+second value, a list, empty when absent. ARGUMENTS is as SERVED-REPLY takes it."
+  (let* ((reply (served-reply wm wire-name :lines-p lines-p :arguments arguments))
+         (warnings (gethash "warnings" reply)))
+    (values (reply-items reply)
+            (if warnings (coerce warnings 'list) '()))))
 
 (defun item-field (item key)
   "ITEM's field KEY; an error when the key is missing, so a missing field is not
@@ -35,6 +47,16 @@ read as false."
 
 (defun array-list (array)
   (coerce array 'list))
+
+(defun plan-item-form (item)
+  "ITEM of the plan query as the compact list (kind id x y width height tier
+windows), with JSON nulls as NIL and windows as a list."
+  (flet ((value (key)
+           (let ((field (item-field item key)))
+             (if (eq field 'null) nil field))))
+    (list (value "kind") (value "id") (value "x") (value "y")
+          (value "width") (value "height") (value "tier")
+          (array-list (value "windows")))))
 
 ;;; The world: contexts home (a b x), "work" (c d x), an unnamed one (e) and the
 ;;; trailing blank one. The primary seat focuses b at home and d in work. The WM

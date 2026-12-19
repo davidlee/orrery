@@ -180,3 +180,70 @@ not apply, and minimised is the item's own state."
                    :rule nil :params nil :app-id nil :title nil :weight nil
                    :width nil :focused nil :minimised nil)
              (tree-items (cell-tree cell) 0 nil)))))
+
+;;; The plan (DEC-365): one context's display plan, the geometry a preview
+;;; draws. Rects are rounded to integers, as the plan rounds a tile.
+
+(defun plan-rect-fields (rect)
+  "RECT rounded to integers, as a plist of its x, y, width and height."
+  (let ((rounded (round-rect rect)))
+    (list :x (rect-x rounded) :y (rect-y rounded)
+          :width (rect-width rounded) :height (rect-height rounded))))
+
+(defun plan-item (kind id rect tier windows)
+  "A plan item of KIND, ID, the four fields of RECT, TIER and WINDOW ids."
+  (append (list :kind kind :id id)
+          (plan-rect-fields rect)
+          (list :tier tier :windows windows)))
+
+(defun plan-container-item (entry visible-windows)
+  "The plan item for container ENTRY, listing VISIBLE-WINDOWS (in plan order)
+that are among the container's own ITEM-WINDOWS."
+  (let ((container (container-entry-container entry)))
+    (plan-item "container" (container-id container)
+               (container-entry-rect entry) nil
+               (loop for window in visible-windows
+                     when (member window (item-windows container) :test #'eq)
+                       collect (window-id window)))))
+
+(defun plan-window-item (plan window placed)
+  "The plan item for WINDOW at PLACED in PLAN, with its tier."
+  (plan-item "window" (window-id window) (placement-rect placed)
+             (if (eq (plan-layer plan window) :floating) "float" "tile")
+             '()))
+
+(defquery plan (&optional (designator context nil))
+  "The display plan of one context: the current context, or the one DESIGNATOR
+names (a context, its name, its 1-based position, or @id); a pad or the pinned
+context is refused. Items come in order: one output item for the laid-out
+output's whole rect; one area item for the plan's area; one item for each
+visible container entry, in plan order, with the ids of its windows the plan
+places visibly; then one item for each visibly placed window, in plan order,
+with its tier, float or tile. Rects are integers. A key that does not apply is
+null (tier) or empty (windows). An inactive tab's windows and container, and
+minimised windows, are left out, as are the windows a zoomed window covers; a
+fullscreen window is served as it is drawn. Floats are served whatever the
+floats tier shows. With no laid-out output, or on a failed evaluation, there
+are no items. One line an item: kind, x, y, width, height, tier, and the
+designator last; the output's line ends in a bare @."
+  (:fields (kind :string) (id :id) (x :integer) (y :integer)
+           (width :integer) (height :integer) (tier :string) (windows :ids))
+  (:line kind x y width height tier id)
+  (with-sequence-contexts ((context (or designator (current-context))))
+    (let ((output-rect (laid-out-output-rect *wm*)))
+      (when output-rect
+        (let* ((cell (context-cell context))
+               (plan (display-plan *wm* cell))
+               (area (plan-area plan)))
+          (when area
+            (let* ((placed (remove-if-not #'placement-visible-p (plan-windows plan)
+                                          :key #'cdr))
+                   (visible-windows (mapcar #'car placed)))
+              (append
+               (list (plan-item "output" nil output-rect nil '())
+                     (plan-item "area" (context-id context) area nil '()))
+               (loop for entry in (plan-containers plan)
+                     when (container-entry-visible-p entry)
+                       collect (plan-container-item entry visible-windows))
+               (loop for (window . placement) in placed
+                     collect (plan-window-item plan window placement))))))))))

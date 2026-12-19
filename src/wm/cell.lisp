@@ -308,6 +308,18 @@ fullscreen window covers. The constructor takes both and neither changes."
   (requested-p nil :read-only t)
   (output-rect nil :read-only t))
 
+(defun zoomed-plan (plan zoom owned)
+  "PLAN shown with SHOW-ZOOM when ZOOM, a ZOOM-INPUTS, is given, a subject outside
+OWNED (a list of windows, or T for any) showing no zoom; PLAN itself otherwise."
+  (if zoom
+      (show-zoom plan
+                 (zoom-inputs-requested-p zoom)
+                 (zoom-inputs-output-rect zoom)
+                 (if (eq owned t)
+                     (constantly t)
+                     (lambda (window) (member window owned :test #'eq))))
+      plan))
+
 (defun replan (cell area history style camera stacking forest
                &key zoom (owned nil owned-p))
   "Store and return the rule plan of FOREST, CELL's tree and floating list, in AREA, as
@@ -325,14 +337,7 @@ is nil, so the cell keeps the camera it had."
     (when shown-camera
       (setf (cell-%camera cell) shown-camera))
     (setf (cell-%plan cell)
-          (if zoom
-              (show-zoom plan
-                         (zoom-inputs-requested-p zoom)
-                         (zoom-inputs-output-rect zoom)
-                         (if owned-p
-                             (lambda (window) (member window owned :test #'eq))
-                             (constantly t)))
-              plan))))
+          (zoomed-plan plan zoom (if owned-p owned t)))))
 
 (defun expect-departure (cell windows)
   "Drop CELL's stale plan and clear its hint when the hint's target is among

@@ -1694,3 +1694,299 @@ the request error validation answers before any call is made."
     (is (= 4385 (compact-json-characters (attribute-payload-text wide))))
     (is (= 8481 (compact-json-octets (attribute-payload-text wide))))
     (is (null (within-record-bounds-p wide)))))
+
+;;; The plan query (SL-042 PHASE-03, DEC-365).
+
+(test plan-serves-the-output-area-containers-and-windows-in-plan-order
+  ;; rejects: any order but output, area, containers pre-order, tiles then
+  ;; floats; a missing output or area item; a null output id carrying a value;
+  ;; an area id that is not the context's; a container without its visible
+  ;; windows or with them unordered; a float without tier float.
+  (with-zero-style
+    (let* ((a (identified-window "a"))
+           (b (identified-window "b"))
+           (c (identified-window "c"))
+           (f (identified-window "f"))
+           (wm (make-test-wm :minter (string-minter)
+                             :tree `(share-h nil ,a (share-v nil ,b ,c))
+                             :focus (list a b c)
+                             :floating (floats-in-box f)
+                             :area '(0 0 100 100)))
+           (context (current-context wm))
+           (plan (fresh-plan wm (presented-cell wm)))
+           (containers (mapcar (lambda (entry)
+                                 (container-id (container-entry-container entry)))
+                               (plan-containers plan)))
+           (expected
+             (list (list "output" nil 0 0 100 100 nil '())
+                   (list "area" (context-id context) 0 0 100 100 nil '())
+                   (list "container" (first containers) 0 0 100 100 nil
+                         '("a" "b" "c"))
+                   (list "container" (second containers) 50 0 50 100 nil
+                         '("b" "c"))
+                   (list "window" "a" 0 0 50 100 "tile" '())
+                   (list "window" "b" 50 0 50 50 "tile" '())
+                   (list "window" "c" 50 50 50 50 "tile" '())
+                   (list "window" "f" 25 25 50 50 "float" '()))))
+      (let* ((items (served-items wm "plan"))
+             (forms (mapcar #'plan-item-form items)))
+        (is (equal expected forms))
+        (is (equal '("output" "area" "container" "container"
+                     "window" "window" "window" "window")
+                   (mapcar #'first forms)))
+        (is (eq 'null (item-field (first items) "id")))
+        (is (equal (context-id context)
+                   (item-field (second items) "id")))
+        (dolist (item items)
+          (dolist (key '("x" "y" "width" "height"))
+            (is (integerp (item-field item key))
+                "~A is ~S" key (item-field item key))))))))
+
+(test plan-serves-a-designated-unshown-context
+  ;; rejects: always serving the current context; resolving a name but not an
+  ;; @id; returning the current context's items for another context.
+  (with-zero-style
+    (let* ((home (identified-window "home"))
+           (w1 (identified-window "w1"))
+           (w2 (identified-window "w2"))
+           (wm (make-test-wm :minter (string-minter)
+                             :tree `(share-h nil ,home)
+                             :focus (list home)
+                             :area '(0 0 100 100)
+                             :contexts (list (list :name "work"
+                                                   :tree `(share-h nil ,w1 ,w2)
+                                                   :focus (list w1 w2)))))
+           (other (find-context wm "work"))
+           (expected
+             (list (list "output" nil 0 0 100 100 nil '())
+                   (list "area" (context-id other) 0 0 100 100 nil '())
+                   (list "container"
+                         (container-id (cell-tree (context-cell other)))
+                         0 0 100 100 nil '("w1" "w2"))
+                   (list "window" "w1" 0 0 50 100 "tile" '())
+                   (list "window" "w2" 50 0 50 100 "tile" '())))
+           (by-name (served-items wm "plan" :arguments (list "work")))
+           (by-id (served-items wm "plan"
+                                :arguments
+                                (list (parse-context-designator
+                                       (format nil "@~A" (context-id other)))))))
+      (is (not (eq other (current-context wm))))
+      (is (equal expected (mapcar #'plan-item-form by-name)))
+      (is (equal expected (mapcar #'plan-item-form by-id)))
+      (is (not (equal expected
+                      (mapcar #'plan-item-form (served-items wm "plan"))))))))
+
+(test plan-refuses-a-pad-and-the-pinned-context
+  ;; rejects: serving a pad's or the pinned context's plan instead of refusing
+  ;; a context outside the sequence, or returning items with the refusal.
+  (with-zero-style
+    (destructuring-bind (a p q)
+        (mapcar #'identified-window '("a" "p" "q"))
+      (let* ((wm (make-pad-wm :minter (string-minter)
+                              :tree `(share-h nil ,a)
+                              :focus (list a)
+                              :pinned (floats-in-box q)
+                              :pads (floats-in-box p)
+                              :area '(0 0 100 100)))
+             (pinned (pinned-context wm)))
+        (dolist (arguments
+                 (list (list "pad")
+                       (list (parse-context-designator
+                              (format nil "@~A" (context-id pinned))))))
+          (let ((reply (served-reply wm "plan" :arguments arguments)))
+            (is (equal '() (reply-items reply)))
+            (is (equal "refused" (gethash "err" reply)))
+            (is (search "outside the sequence" (gethash "message" reply))
+                "the refusal does not say why: ~S" reply)))))))
+
+(test plan-serves-nothing-without-a-laid-out-output
+  ;; rejects: serving output/area items when no output is laid out, or
+  ;; warning about the missing area.
+  (with-zero-style
+    (let* ((a (identified-window "a"))
+           (wm (make-test-wm :minter (string-minter)
+                             :tree `(share-h nil ,a)
+                             :focus (list a))))
+      (multiple-value-bind (items warnings)
+          (served-items wm "plan")
+        (is (equal '() items))
+        (is (equal '() warnings))))))
+
+(test plan-serves-nothing-and-warns-when-evaluation-fails
+  ;; rejects: serving output/area items after evaluate-cell's empty plan, or
+  ;; swallowing the evaluation warning instead of putting it on the reply.
+  (with-zero-style
+    (let* ((a (identified-window "a"))
+           (wm (make-test-wm :minter (string-minter)
+                             :tree `(run-h nil ,a)
+                             :focus (list a)
+                             :area '(0 0 100 100))))
+      (with-rule-functions
+          (('run-h (lambda (&rest arguments)
+                     (declare (ignore arguments))
+                     (error "orrery-test-rule-boom"))))
+        (multiple-value-bind (items warnings)
+            (served-items wm "plan")
+          (is (equal '() items))
+          (is (some (lambda (warning)
+                      (search "evaluating the layout failed" warning))
+                    warnings)
+              "the reply carried no evaluation warning: ~S" warnings))))))
+
+(test a-plan-line-ends-in-its-designator
+  ;; rejects: omitting the designator from the output line, putting a value
+  ;; where its null id belongs, or printing id before tier.
+  (with-zero-style
+    (let* ((a (identified-window "a"))
+           (wm (make-test-wm :minter (string-minter)
+                             :tree `(share-h nil ,a)
+                             :focus (list a)
+                             :area '(0 0 100 100)))
+           (lines (served-items wm "plan" :lines-p t)))
+      (is (equal
+           (list (tab-joined "output" "0" "0" "100" "100" "" "@")
+                 (tab-joined "area" "0" "0" "100" "100" ""
+                             (format nil "@~A"
+                                     (context-id (current-context wm))))
+                 (tab-joined "container" "0" "0" "100" "100" ""
+                             (format nil "@~A"
+                                     (container-id (cell-tree (presented-cell wm)))))
+                 (tab-joined "window" "0" "0" "100" "100" "tile" "@a"))
+           lines))
+      (is (alexandria:ends-with-subseq
+           (format nil "~C@" #\Tab) (first lines)))
+      (is (alexandria:ends-with-subseq "@a" (fourth lines))))))
+
+(test plan-leaves-out-what-is-not-drawn
+  ;; rejects: serving a minimised window, an inactive tab's window or an
+  ;; inactive tab's container, or listing any of them in a container's windows.
+  (with-zero-style
+    (let* ((a (identified-window "a"))
+           (m (identified-window "m"))
+           (b (identified-window "b"))
+           (c (identified-window "c"))
+           (d (identified-window "d"))
+           (e (identified-window "e"))
+           (wm (make-test-wm :minter (string-minter)
+                             :tree `(share-h nil ,a (:minimised ,m)
+                                       (tabbed nil ,b ,c (share-v nil ,d ,e)))
+                             :focus (list a c d e b)
+                             :area '(0 0 100 100)))
+           (context (current-context wm))
+           (plan (fresh-plan wm (presented-cell wm)))
+           (visible-containers
+             (mapcar (lambda (entry)
+                       (container-id (container-entry-container entry)))
+                     (remove-if-not #'container-entry-visible-p
+                                    (plan-containers plan))))
+           (expected
+             (list (list "output" nil 0 0 100 100 nil '())
+                   (list "area" (context-id context) 0 0 100 100 nil '())
+                   (list "container" (first visible-containers) 0 0 100 100 nil
+                         '("a" "b"))
+                   (list "container" (second visible-containers) 50 0 50 100 nil
+                         '("b"))
+                   (list "window" "a" 0 0 50 100 "tile" '())
+                   (list "window" "b" 50 0 50 100 "tile" '())))
+           (forms (mapcar #'plan-item-form (served-items wm "plan"))))
+      (is (= 3 (length (plan-containers plan))))
+      (is (equal expected forms))
+      (is (equal '("output" "area" "container" "container" "window" "window")
+                 (mapcar #'first forms)))
+      (let ((listed (loop for form in forms
+                          when (equal "container" (first form))
+                            append (eighth form))))
+        (dolist (id '("m" "c" "d" "e"))
+          (is (not (member id listed :test #'equal))
+              "~A was listed in a container's windows" id))))))
+
+(test plan-serves-floats-whatever-the-tier-shows
+  ;; rejects: hiding the floats with the floats tier; serving a window of a
+  ;; floating container as a tile; putting that container among the tiled ones.
+  (with-zero-style
+    (let* ((a (identified-window "a"))
+           (b (identified-window "b"))
+           (f (identified-window "f"))
+           (g (identified-window "g"))
+           (h (identified-window "h"))
+           (wm (make-test-wm :minter (string-minter)
+                             :tree `(share-h nil ,a ,b)
+                             :focus (list a b f g h)
+                             :floating (list (list `(share-v nil ,g ,h)
+                                                   *float-box*)
+                                             (list f *float-box*))
+                             :area '(0 0 100 100)))
+           (context (current-context wm))
+           (containers (mapcar (lambda (entry)
+                                 (container-id (container-entry-container entry)))
+                               (plan-containers (fresh-plan wm))))
+           (expected
+             (list (list "output" nil 0 0 100 100 nil '())
+                   (list "area" (context-id context) 0 0 100 100 nil '())
+                   (list "container" (first containers) 0 0 100 100 nil
+                         '("a" "b"))
+                   (list "container" (second containers) 25 25 50 50 nil
+                         '("g" "h"))
+                   (list "window" "a" 0 0 50 100 "tile" '())
+                   (list "window" "b" 50 0 50 100 "tile" '())
+                   ;; floats bottom to top; hidden, they stack in the
+                   ;; floating list's order
+                   (list "window" "g" 25 25 50 25 "float" '())
+                   (list "window" "h" 25 50 50 25 "float" '())
+                   (list "window" "f" 25 25 50 50 "float" '()))))
+      (setf (tier-shown-p :floats wm) nil)
+      (is (not (tier-shown-p :floats wm)))
+      (let ((forms (mapcar #'plan-item-form (served-items wm "plan"))))
+        (is (equal expected forms))
+        (is (equal '("output" "area" "container" "container"
+                     "window" "window" "window" "window" "window")
+                   (mapcar #'first forms)))))))
+
+(test plan-serves-a-fullscreen-window-as-drawn
+  ;; rejects: serving the rule plan's tiled rect for a fullscreen window,
+  ;; keeping the windows or containers it covers, or keeping an unshown
+  ;; context's zoom unapplied.
+  (with-zero-style
+    (let* ((a (identified-window "a"))
+           (b (identified-window "b"))
+           (c (identified-window "c"))
+           (d (identified-window "d"))
+           (wm (make-test-wm :minter (string-minter)
+                             :tree `(share-h nil ,a ,b)
+                             :focus (list b a)
+                             :area '(0 0 100 100)
+                             :contexts (list (list :name "other"
+                                                   :tree `(share-h nil ,c ,d)
+                                                   :focus (list c)))))
+           (other (find-context wm "other"))
+           (current-expected
+             (list (list "output" nil 0 0 100 100 nil '())
+                   (list "area" (context-id (current-context wm))
+                         0 10 100 40 nil '())
+                   (list "window" "a" 0 0 100 100 "tile" '())))
+           (other-expected
+             (list (list "output" nil 0 0 100 100 nil '())
+                   (list "area" (context-id other) 0 10 100 40 nil '())
+                   (list "window" "c" 0 0 100 100 "tile" '()))))
+      (setf (output-non-exclusive-area (first (wm-outputs wm)))
+            (rect 0 10 100 40))
+      (setf (window-fullscreen-requested-p a) t)
+      (setf (window-fullscreen-requested-p c) t)
+      (flet ((check (cell arguments expected)
+               (let* ((items (served-items wm "plan" :arguments arguments))
+                      (forms (mapcar #'plan-item-form items))
+                      (plan (display-plan wm cell)))
+                 (is (equal expected forms))
+                 (is (equal '("output" "area" "window")
+                            (mapcar #'first forms)))
+                 (is (equal
+                      (loop for (window . placed) in (plan-windows plan)
+                            when (placement-visible-p placed)
+                              collect (list (window-id window)
+                                            (rect-form (placement-rect placed))))
+                      (loop for form in forms
+                            when (equal "window" (first form))
+                              collect (list (second form)
+                                            (subseq form 2 6))))))))
+        (check (presented-cell wm) '() current-expected)
+        (check (context-cell other) (list "other") other-expected)))))

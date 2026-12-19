@@ -677,13 +677,18 @@ holding the sides where the client itself draws its line (FLOAT-LEAST)."
 STRETCHED-BOX, to the same floor RESIZED-FLOAT-BOX keeps."
   (stretched-box box area style edge share (float-least item)))
 
+(defun laid-out-output-rect (wm)
+  "The whole rect of the laid-out output, or NIL while none is laid out."
+  (let ((output (laid-out-output wm)))
+    (when output (output-rect output))))
+
 (defun wm-zoom-inputs (wm)
   "What a plan's zoom is resolved from in WM: a ZOOM-INPUTS of
 WINDOW-ZOOM-REQUESTED-P and the laid-out output's whole rect, or NIL while no
 output is laid out."
-  (let ((output (laid-out-output wm)))
-    (when output
-      (make-zoom-inputs #'window-zoom-requested-p (output-rect output)))))
+  (let ((rect (laid-out-output-rect wm)))
+    (when rect
+      (make-zoom-inputs #'window-zoom-requested-p rect))))
 
 (defun fresh-plan (&optional (wm *wm*) (cell (presented-cell wm)) (preview t))
   "The rule plan of CELL's tree and floating list as it is now, evaluated without
@@ -692,6 +697,11 @@ context's cell, and the primary seat's gesture previewed unless PREVIEW is nil
 \(PLAN-INPUTS). On the WM thread only: without CELL, PRESENTED-CELL's guard runs
 before PLAN-INPUTS reads any WM state; a caller passing CELL is already on it."
   (multiple-value-call #'evaluate-cell cell (plan-inputs wm cell preview)))
+
+(defun display-plan (&optional (wm *wm*) (cell (presented-cell wm)))
+  "The plan ARRANGE would show for CELL now, unstored: FRESH-PLAN through
+ZOOMED-PLAN with WM-ZOOM-INPUTS and OWNED-WINDOWS. On the WM thread only."
+  (zoomed-plan (fresh-plan wm cell) (wm-zoom-inputs wm) (owned-windows wm cell)))
 
 (defun arrange (wm)
   "Replan each shown cell in WM's area, showing the zoom its active window's
