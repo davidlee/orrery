@@ -68,6 +68,8 @@ All new fields are **provisional** (REQ-046). orrery has no way yet to mark a fi
 
 Both readers are already exported from `orrery.wm`. This replaces the config's `windows-with-identifier`, as DEC-171 asks: fields on the existing query, not a second listing.
 
+The event stream's window object carries the same three keys (`window-fact`, `*event-table*`): DEC-304's parity rule makes an event's window the `windows` query's. The snapshot copies a window's reported size (`live-window-facts`), so an event's size is the one at its last event; a resize alone sends no event (RV-265 F-1).
+
 ### `contexts`
 
 Each item gains `recency` (integer): its 1-based position in the WM's contexts ordered by use, 1 for the current context (DEC-373). A context never visited is ranked too, after the visited ones, in the order they were made; that is already the order the WM keeps (`mru-raise` moves a context to the front, and `add-context` appends to the end).
@@ -182,7 +184,7 @@ Window items are the plan's windows in its order, tiles in tree order then float
 
 **A zoomed window is served as it is drawn.** `fresh-plan` alone is the rule plan: a fullscreen or maximised window would keep its tiled rect, and the windows it covers would stay visible. `arrange` shows each cell's plan through `show-zoom`, which gives a zoomed window its zoom rect and hides what it covers. `display-plan` applies the same step, so `plan` serves the zoomed rect and leaves the covered windows and containers out, as it leaves out any invisible placement.
 
-**The plan includes the context's floats whether or not the floats tier is shown.** `fresh-plan` evaluates the cell's tree and floating list; the floats tier's visibility (SL-035) decides what river draws, not what the plan holds. A preview of a context whose floats are hidden therefore shows its floats. This matches what the context shows when the floats tier is next shown, and the prototype did the same. A client that wants only what is on screen now reads the `tiers` query beside it.
+**The plan includes the context's floats whether or not the floats tier is shown.** `fresh-plan` evaluates the cell's tree and floating list; the floats tier's visibility (SL-035) decides what river draws, not what the plan holds. A preview of a context whose floats are hidden therefore shows its floats. This matches what the context shows when the floats tier is next shown, and the prototype did the same. A client that wants only what is on screen now reads the `tiers` query beside it. While the tier is hidden, its floats are served in the floating list's stored order; once shown they may stack otherwise, so a preview of overlapping floats can differ from what showing the tier draws (RV-265 F-5).
 
 With no laid-out output there is no area to evaluate in, and `plan` serves no items. Each call evaluates one cell on the WM thread, as a toggle's `fresh-plan` does; the preview asks once per selection that rests 0.12 s, so the cost is one evaluation per settled row, not one per context as `preview-boxes` paid. A plan evaluation that fails warns and answers the empty plan (`evaluate-cell`), so `plan` serves no items for that context and the warning is reported with the reply; nothing else stops (REQ-030).
 
@@ -357,11 +359,11 @@ The logic that carries the minimised and orphan rules moves out of `pick.luau` i
 | `views` | `served(views, items)`, `apply(view, items, ctx)`: keep, then sort by a numeric field; a view's `keep` takes `(item, ctx)` |
 | `request` | `merge(decoded, defaults)`: the request a panel acts on, or nil and a problem |
 
-`ctx` carries the lookups a row or a view reads (context names, the current context id, an icon function), so the modules hold no state. The window kind's views keep with `rows.orphan` and `rows.minimisedHere`, so a view and a row's mark read one rule.
+`ctx` carries the lookups a row or a view reads (context names, the current context id, an icon function, and `hidden`, the panel's `tree.hiddenByMinimised`, through which `treeRow` mutes, since a leaf module may not require another), so the modules hold no state. The window kind's views keep with `rows.orphan` and `rows.minimisedHere`, so a view and a row's mark read one rule.
 
 Rows read the promoted fields as follows:
 
-- **A container row:** title its `rule`; subtitle `rows.params(params)`, each key and value as `key value`, joined by `, ` (a list's numbers by spaces, numbers by `rows.size`, an empty list as `none`, so `:widths nil` reads `widths none`); none when `params` is null.
+- **A container row:** title its `rule`; subtitle `rows.params(params)`, each key and value as `key value`, keys in alphabetical order (a decoded JSON object keeps no order), joined by `, ` (a list's numbers by spaces, numbers by `rows.size`, an empty list as `none`, so `:widths nil` reads `widths none`); none when `params` is null.
 - **A window row (tree):** title its `title`, else `app_id`, else id; subtitle its `app_id`.
 - **The badge:** `×` and the weight when it is not 1, then `  ●` when focused. `rows.size` writes a number as `tree-size-text` does: two decimal places with trailing zeros and point trimmed, so `2` reads `2`, `0.5` `0.5`, `1/3` `0.33`.
 
@@ -482,7 +484,10 @@ After the phase, `grep '::'` over the config shows no reach that served the pick
 | `src/packages.lisp` | export `recent-contexts`, `laid-out-output-rect`, `display-plan`; `zoomed-plan` stays internal |
 | `src/commands/queries.lisp` | `window-item` (identifier, width, height); `context-item` and `contexts` (recency); `tree-items` and `tree` (eight fields); the `plan` query |
 | `src/commands/commands.lisp` | `attach-window`'s held-window branch |
-| `t/control.lisp`, `t/control-headless.lisp`, `t/commands.lisp`, `t/fixtures/queries.lisp` | the tests below (the shipped query tests are in `t/control-headless.lisp`); fixtures as needed |
+| `src/model/events.lisp` | the event window gains `identifier`, `width`, `height` (DEC-304 parity) |
+| `src/model/restart-state.lisp` | `live-window-facts` gains `width`, `height` |
+| `src/wm/restore.lisp` | `state-windows` copies the reported size |
+| `t/control.lisp`, `t/commands.lisp`, `t/context.lisp`, `t/pads.lisp`, `t/events.lisp`, `t/fixtures/queries.lisp`, `t/fixtures/events.lisp`, `t/fixtures/restart-state.lisp` | the tests below: query tests in `t/control.lisp` (the gate's unit suite), attach tests in `t/context.lisp` and `t/pads.lisp`; event expectations; fixtures |
 | `contrib/noctalia/**` | new: README, the picker plugin, its modules and tests |
 | `flake.nix` | `packages.noctalia-plugins`; `luau` in the dev tools |
 | `justfile` | `luau-test` in the gate; `luau-compile` and `shellcheck preview` in `lint` |

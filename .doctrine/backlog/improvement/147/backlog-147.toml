@@ -5,10 +5,10 @@ id = 147
 slug = "picker-shows-a-preview-image-of-each-window"
 title = "Picker shows a preview image of each window"
 kind = "improvement"
-status = "started"
-resolution = ""
+status = "resolved"
+resolution = "done"
 created = "2026-12-13"
-updated = "2026-12-13"
+updated = "2026-12-19"
 tags = ["area:chrome"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

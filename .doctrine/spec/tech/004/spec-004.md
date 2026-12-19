@@ -64,7 +64,8 @@ so the file does not grow with the session's age.
 Two values carry this state. `snapshot` holds live objects: the contexts,
 each with its tree and floating list by reference, window facts keyed by
 window, and focus by window. It also holds what only the event stream reads
-and no file has: each window's title and app id, who has the keyboard, and
+and no file has: each window's title, app id and reported size (SL-042),
+who has the keyboard, and
 when orrery started, loaded its init file and whether it restored
 (DEC-297). `saved-state` is what a file decodes to:
 windows named by identifier. The current pad has the same form in both as in

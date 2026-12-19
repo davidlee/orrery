@@ -2870,3 +2870,39 @@ proves = ["PHASE-09/EX-1"]
 [[proof]]
 criterion = "PHASE-09/VA-2"
 proves = ["PHASE-09/EX-2", "PHASE-09/EX-3"]
+
+[[variance]]
+commitment = "C-212"
+class = "realisation"
+change = "the query tests are unit tests in t/control.lisp (the gate's suite), not t/control-headless.lisp; attach tests in t/context.lisp and t/pads.lisp; event expectations in t/events.lisp and fixtures; src/model/events.lisp, restart-state.lisp and src/wm/restore.lisp carry the event window's new fields (DEC-304 parity)"
+basis = "RV-261 (plan); notes PHASE-01 autonomy log; RV-265 F-1, F-2; user reply 'y' 2026-12-19"
+phase = "PHASE-01"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-145"
+class = "realisation"
+change = "ctx also carries hidden, the panel's tree.hiddenByMinimised, through which treeRow mutes; a leaf module may not require another"
+basis = "notes PHASE-05 autonomy log; RV-265 F-4; user reply 'y' 2026-12-19"
+phase = "PHASE-05"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-147"
+class = "realisation"
+change = "rows.params lists keys in alphabetical order: a decoded JSON object keeps no key order in Luau"
+basis = "notes PHASE-05 autonomy log; RV-265 F-4; user reply 'y' 2026-12-19"
+phase = "PHASE-05"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-75"
+class = "realisation"
+change = "while the floats tier is hidden its floats are served in the floating list's stored order, which may differ from how they stack once shown (tolerated)"
+basis = "notes PHASE-03 autonomy log; RV-265 F-5 tolerated; user reply 'y' 2026-12-19"
+phase = "PHASE-03"
+retires = false
+successor = ""

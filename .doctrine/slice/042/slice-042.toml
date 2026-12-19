@@ -83,12 +83,48 @@ selector = "src/wm/cell.lisp"
 intent = "design-target"
 
 [[selector]]
-selector = "t/control-headless.lisp"
+selector = "docs/control-socket.md"
 intent = "design-target"
 
 [[selector]]
-selector = "docs/control-socket.md"
+selector = "src/model/events.lisp"
 intent = "design-target"
+note = "RV-265 F-1/F-2 reconcile"
+
+[[selector]]
+selector = "src/model/restart-state.lisp"
+intent = "design-target"
+note = "RV-265 F-1/F-2 reconcile"
+
+[[selector]]
+selector = "src/wm/restore.lisp"
+intent = "design-target"
+note = "RV-265 F-1/F-2 reconcile"
+
+[[selector]]
+selector = "t/events.lisp"
+intent = "design-target"
+note = "RV-265 F-1/F-2 reconcile"
+
+[[selector]]
+selector = "t/fixtures/events.lisp"
+intent = "design-target"
+note = "RV-265 F-1/F-2 reconcile"
+
+[[selector]]
+selector = "t/fixtures/restart-state.lisp"
+intent = "design-target"
+note = "RV-265 F-1/F-2 reconcile"
+
+[[selector]]
+selector = "t/context.lisp"
+intent = "design-target"
+note = "RV-265 F-1/F-2 reconcile"
+
+[[selector]]
+selector = "t/pads.lisp"
+intent = "design-target"
+note = "RV-265 F-1/F-2 reconcile"
 
 [[relation]]
 label = "governed_by"

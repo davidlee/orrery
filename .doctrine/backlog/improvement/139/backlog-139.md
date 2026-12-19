@@ -383,3 +383,7 @@ the state in a palette colour (orphan `tertiary`, minimised `secondary`).
 
 Gap: the tree picker parses weight, width, focus and `minimised` from each
 line's text. It needs them as fields (IMP-146). Promotion: SL-042.
+
+## SL-042 (2026-12-19)
+
+Delivered: the small idea "attach a window the current view holds focuses it" (DEC-380), and the custom noctalia plugin with window, context and tree pickers and previews, shipped in `contrib/noctalia` (IMP-146, IMP-147, IMP-148 resolved). Still open here: detach selection; the orphan bar widget (IDE-032).

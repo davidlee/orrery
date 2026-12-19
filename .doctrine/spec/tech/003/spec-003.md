@@ -156,6 +156,11 @@ There are three operations on one window (DEC-096):
   attach to the current context focuses the window. An attach elsewhere
   appends it to the seat's history. An attached occurrence starts
   unmarked (DEC-144), so it lands open (SL-036, REV-043, DEC-326).
+  The `attach-window` command on a window the current context already
+  holds focuses it instead, through `focus-window` (DEC-179), which opens it
+  when minimised; it runs outside `with-overlay-focus`. A held window in
+  another context is left alone (DEC-380; `place-in-context` still leaves a
+  held window alone).
 - **Detach** (`detach-from-context`) removes an occurrence, drops every
   seat's occurrences in that cell, and warns once with the count of
   windows it orphaned.
@@ -320,6 +325,8 @@ once it is uncovered.
 reckons the cell where the cell would sit: a pad's cell in the pad
 position, replacing any shown pad, and any other cell in the presented
 position. Zoom (`show-zoom`) and the focus filter both read it.
+`replan` and `display-plan` (the plan `arrange` would show for a cell now,
+unstored, which the `plan` query serves) share one zoom step, `zoomed-plan`.
 
 Zoom is resolved inside each tier before composition (DEC-259; refined by
 DEC-271 to DEC-273). A maximised window hides only the other windows of

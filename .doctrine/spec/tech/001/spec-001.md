@@ -325,8 +325,13 @@ events: no eval, and no text run as code or passed to a shell.
 - **Queries.** `tiers` (`tier`, `shown`), an item for each of `floats`,
   `pinned` and `pad`, bottom to top (SPEC-003 § Hidden tiers), whose line is
   those two fields and carries no `@id`,
-  `contexts` (`id`, `position`, `name`, `current`, `windows`),
-  `windows` (`id`, `app_id`, `title`, `focused`, `contexts`, `attributes`),
+  `contexts` (`id`, `position`, `recency`, `name`, `current`, `windows`;
+  `recency` is the 1-based rank by use, 1 for the current context, never-visited
+  contexts after the visited ones in the order they were made, DEC-373),
+  `windows` and `orphans` (`id`, `app_id`, `title`, `identifier`, the
+  foreign-toplevel identifier, `width` and `height`, the size the client last
+  reported, 0 until it reports one, `focused`, `contexts`, `minimised`,
+  `attributes`),
   `commands` (`name`, `kind`, `parameters`, `doc`, the whole docstring, and
   `summary`, its first line), `tree` (`depth`, `kind` — `context`,
   `container` or `window` — `id`, the id the item stands for, and `text`, its
@@ -340,7 +345,26 @@ events: no eval, and no text run as code or passed to a shell.
   neither mark). `id` is the item's own id — the context's, a
   container's or a window's — so a caller that needs to act on an item reads
   it here rather than parsing `text`; the line is unchanged and carries no id
-  field of its own.
+  field of its own. Each item also carries `rule` and `params` (a container's;
+  null otherwise, and `params` null when the rule has none), `app_id` and
+  `title` (a window's), `weight` (null for the root and the context line),
+  `width` (its own width, else null), `focused` and `minimised` (the item's own
+  state, not an ancestor's), so no client parses the line (DEC-369).
+  `plan` takes an optional designator of a context of the sequence (a pad or
+  the pinned context is refused) and serves its display plan, the plan
+  `arrange` would show now, zoom included (`display-plan`, DEC-365): an
+  `output` item (the laid-out output's rect, no id), an `area` item, each
+  visible container with the ids of its visible windows, and each visible
+  window with its `tier`, `tile` or `float`, in plan order; fields `kind`,
+  `id`, `x`, `y`, `width`, `height`, `tier`, `windows`; line `kind x y width
+  height tier id`. It serves nothing without a laid-out output, or with a
+  warning when evaluation fails. Floats are served whatever the floats tier
+  shows.
+  Encodings: a `:number` field is always a double, nil null; a `:params`
+  field is an object of snake_case keys in plist order, each value by its own
+  type (integer, other real as a double, string, `t` true, symbol its wire
+  name, list an array), nil as `[]`, distinct from an absent key; a `:symbol`
+  field is null for nil.
   `attributes` is an object of caller-chosen keys to
   a string or an array of strings; a window with none carries `{}`, never
   `null`. Lines carry ids as `@id`; a designator argument accepts the same
@@ -364,7 +388,10 @@ events: no eval, and no text run as code or passed to a shell.
   events, their fields and types are one table, `*event-table*`
   (`src/model/events.lisp`), and `change-events` works them out from an old and
   a new snapshot. `docs/control-socket.md` documents them. The vocabulary is
-  provisional: events and fields may be added at any time (DEC-304).
+  provisional: events and fields may be added at any time (DEC-304). An
+  event's window carries the `windows` query's fields, `identifier`, `width`
+  and `height` included; the size is the one at the last event, since a resize
+  alone sends no event.
 - **Subscribers.** Each has a thread and a bounded change queue (1024 changes),
   and there are at most 16. The WM thread only adds `(instant old new)` to each
   queue. A client that takes over 1 s to accept a line, or whose queue fills, is
@@ -392,6 +419,7 @@ events: no eval, and no text run as code or passed to a shell.
 | Thread guards, plan publication and the plan before proxy destruction | `t/cell.lisp` |
 | Call abandonment, calls pending at shutdown, `refresh` racing `stop`, and a call that leaves without returning (`call-unwound`) | `t/shutdown.lisp` |
 | Command table, request parsing, outcomes and replies | `t/control.lisp` |
+| Query fields, their encodings and the `plan` query | `t/control.lisp` |
 | Socket lifecycle, deadlines, existing paths, the client | `t/control-headless.lisp` |
 | Events from two snapshots, their order and their lines | `t/events.lisp` |
 | Subscribing, each way a stream ends, limits, a stalled client, the stop | `t/subscribers.lisp` |

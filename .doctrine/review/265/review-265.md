@@ -109,3 +109,28 @@ control fails when `plan` uses `fresh-plan` alone.
 
 Note for reconcile: the REV ids REV-046 and RV-262 are taken in another
 workspace; do not reuse them.
+
+## Reconciliation Outcome
+
+User agreed to the drafted reconcile, 2026-12-19 ("y").
+
+### Direct edits applied
+- design.md § `windows` and `orphans`: the event window's `identifier`, `width`, `height` (DEC-304 parity); a resize alone sends no event (F-1).
+- design.md § Code impact: rows for src/model/events.lisp, restart-state.lisp, src/wm/restore.lisp; the test row names the files the tests landed in (F-1, F-2).
+- Selector registry: `t/control-headless.lisp` removed; eight design-target paths added (F-2). `slice conformance SL-042`: 35 conformant, 0 undelivered, 1 undeclared (`.doctrine/slice/042/notes.md`: PHASE-07's only in-repo change, a doctrine record).
+- design.md § Pure modules: `ctx.hidden`; `rows.params` keys alphabetical (F-4).
+- design.md § Shape: hidden-tier floats served in stored order (F-5).
+- commitment-ledger.toml: realisation variances on C-212, C-145, C-147, C-75.
+
+### REVs completed
+- REV-047 (`reconcile-sl-042`): done. SPEC-001 § Control interface (query fields, `plan`, encodings, event window, verification row); SPEC-004 § the two values (reported size); SPEC-003 § Attach (held window, DEC-380) and § Zoom (`zoomed-plan` shared by `replan` and `display-plan`); REQ-007 held-attach criterion. Covers the brief and C-102, C-242, C-244. SPEC-004 and both SPEC-003 passages are reconcile-time grep gaps, user agreed.
+
+### Direct record edits
+- DEC-096: note, amended by DEC-380 for the held case (C-243).
+- DEC-117: note, stale focus-window consequence; SL-042 fields (C-245).
+- IMP-146, IMP-147, IMP-148: resolved · done (C-246). IMP-139: note on what SL-042 delivered; stays started.
+
+### Withdrawn / tolerated / follow-up
+- F-5 tolerated (stated in design); F-8 tolerated; F-6 follow-up ISS-057; F-9 aligned; F-3, F-7 fixed during audit.
+
+Reconcile pass complete; handoff to /close.
