@@ -90,3 +90,32 @@ No further design pass is needed. RV-249 ran five pi rounds, the last a cold att
 - the zoom step's extraction from `replan` (`zoomed-plan`): a regression risk in arrange, not a design question; the fullscreen `plan` tests and `just perturb` cover it at implementation;
 - `preview`'s jq join and capture scaling: shell detail; shellcheck plus the VA skip check;
 - noctalia API behaviour (plugin API 57, `require` resolution): only a live run shows it; VH at the last phase.
+
+## Implementation run
+
+Seat: `/super-orchestrator`, started 2026-12-19, PHASE-01 to PHASE-05, PHASE-08, PHASE-06, PHASE-09, in the plan's
+order. Main checkout (`~/dev/orrery`), no workspace. Halts before PHASE-07 and before `/audit`.
+
+- **Seat rulings**: PHASE-07 is the user's. It needs their agreement to each config edit (EN-2), their promotion
+  (EX-6) and their live check (VH-1), so the run stops before it. Never touch `~/.config/orrery` or the user's live
+  orrery. Never promote, and never move `main`/`stable`. Commit by explicit path (jj), source and `.doctrine`
+  separately. No Codex unless the user opts in.
+- **PHASE-01/EX-8 landed early** (`2ae46bb1`): `luau` added to the flake's `tools`, so the pi forms could be rebuilt
+  with it. PHASE-01 still owes EX-8's user notice: no revision from PHASE-01 on may be promoted before PHASE-07's
+  config edit (RV-261 F-3).
+- **Host gate** (authoritative): `nix develop -c just gate`. Baseline at `2ae46bb1`: 23469 checks, 0 failed, lint 0
+  warnings. `nix develop -c just integration`: 191 tests, 1260 checks, 0 failed. The unit count varies by a check or
+  two between runs (a property draws its cases). Compare failures, not the count.
+- **pi forms**: rebuilt 2026-12-19 with `~/flakes/bin/dev-envs-forms`, and the user approved both (`quotient allow`).
+  `read` is read-only. Both forms have sbcl, just, rg, jj, doctrine, river, foot, jq, socat, shellcheck, python3,
+  timeout, and now luau and luau-compile. Neither has nix, grim, magick or noctalia. So checks that need those run on
+  the host, done by the sub-orchestrator or a Claude worker: PHASE-06/VA-2 (nested river), PHASE-08/VA-1 (grim, magick,
+  `noctalia msg`) and PHASE-09 (`nix build`). The first `just lint` of a run can fail on a cold cache; only a repeat
+  counts.
+- **Env**: background tasks are enabled (`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` unset), so spawns run in the background
+  and wake the parent. `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` is unset. The session runs in auto mode.
+- **Other writers**: none known at the start, with the working copy clean. Other sessions may edit `.doctrine/`. Leave
+  their files alone.
+- **Operator inputs**: none needed.
+
+## Autonomy log

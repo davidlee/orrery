@@ -1,9 +1,9 @@
 id = 42
 slug = "noctalia-picker"
 title = "Ship the noctalia picker with orrery: promote the config prototype"
-status = "ready"
+status = "started"
 created = "2026-12-18"
-updated = "2026-12-18"
+updated = "2026-12-19"
 tags = ["area:api", "area:chrome"]
 
 [relationships]
