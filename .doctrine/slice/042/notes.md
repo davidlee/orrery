@@ -119,3 +119,10 @@ order. Main checkout (`~/dev/orrery`), no workspace. Halts before PHASE-07 and b
 - **Operator inputs**: none needed.
 
 ## Autonomy log
+
+- PHASE-01 · the event stream's window object gains `identifier`, `width`, `height` (`src/model/events.lisp`, `live-window-facts`, `state-windows`), and 17 event tests' expected shapes gain them through the fixtures (`window-said`, `window-json`). Why: `t/events.lisp` `the-window-fields-are-the-windows-querys` holds DEC-304's "a window … as in the windows query"; the design (§ Query fields) was silent on events. Keeping parity extends a provisional vocabulary DEC-304 lets grow; the alternative, narrowing the parity test, would weaken a contract test. A resize alone still sends no event, and `snapshot-equal` is unchanged, so a published snapshot's size can lag a resize. Design drift for audit (SPEC-001 at reconcile should name the event window's new fields). · decided
+- PHASE-01 · strengthened `the-window-fields-are-the-windows-querys` with a reported size on window "a" (800×600); negative control: `state-windows` writing `:width 0` fails it. · decided
+
+## Review passes (implementation run)
+
+- PHASE-01 · pi `implement`, 4 runs (tests; code+docs; event parity; event expectations) ≈ $0.15 total. Misses: none in code; first code pass stopped correctly at a test outside its brief rather than editing it. Docs: event `identifier` said "null when river gave none" (never null there: the snapshot keeps only identified windows), `contexts` order said "sequence order" (it is display order), quoted `contexts` comment cited a DEC id; fixed by me.
