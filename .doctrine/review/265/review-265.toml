@@ -1,0 +1,254 @@
+id    = 265
+slug  = "sl-042-audit-conformance-of-shipped-picker-queries-and-attach"
+title = "SL-042 audit: conformance of shipped picker, queries and attach"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Conformance audit of SL-042 on the main checkout. Examined: code against design.md sections 1–8 (two pi judgement read passes, auditor spot-checks of encoding, the plan query, display-plan and attach-window); Key-test and Luau key-case coverage; `rg '::' contrib/`; slice conformance (traced each undeclared/undelivered path to its phase); commitment ledger (6 deferred → brief, 5 weak checked); the notes' autonomy-log decisions; gate (just gate 23698/0, Luau 61/0, lint 0; doctrine check gate). Nine findings verified: three design-wrong (brief), two fix-now done, two tolerated, one follow-up (ISS-057), one aligned. No blocker."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-042"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Event stream's window object gained identifier, width, height; design and SPEC-001 plan name only the queries"
+detail = """
+Expected: design.md § Query fields and § Code impact list every surface that changes; § Records amended at reconcile names SPEC-001's new fields on `windows`, `contexts`, `tree` only.
+Observed: PHASE-01 (commit d275d4e7) also extended the event table's window item (`src/model/events.lisp` `*event-table*`, `window-fact`), `live-window-facts` (`src/model/restart-state.lisp`, new `width`/`height` slots) and `state-windows` (`src/wm/restore.lisp`), with 17 event test expectations (`t/events.lisp`, `t/fixtures/events.lisp`, `t/fixtures/restart-state.lisp`). Reason (notes.md Autonomy log, PHASE-01): `the-window-fields-are-the-windows-querys` holds DEC-304's parity rule, "a window … as in the windows query". docs/control-socket.md:348 already documents the event's `identifier`.
+Consequence: a resize alone sends no event and `snapshot-equal` is unchanged, so an event's window size can lag a resize. The design is silent on both."""
+disposition = "design-wrong"
+response = """The code is right: DEC-304's parity rule ("a window … as in the windows query") requires the event's window to carry the query's fields, and narrowing the parity test would weaken a contract. The design missed the event surface. Reconcile: design.md § Query fields (windows) and § Code impact name the event window's new fields and the three files; SPEC-001 REV names them on the event window too, with the caveat that a resize alone sends no event. See the reconciliation brief."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """The code is right: DEC-304's parity rule ("a window … as in the windows query") requires the event's window to carry the query's fields, and narrowing the parity test would weaken a contract. The design missed the event surface. Reconcile: design.md § Query fields (windows) and § Code impact name the event window's new fields and the three files; SPEC-001 REV names them on the event window too, with the caveat that a resize alone sends no event. See the reconciliation brief."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Selectors and design § Code impact name t/control-headless.lisp; tests landed in t/control.lisp, t/context.lisp, t/pads.lisp"
+detail = """
+Expected: `slice conformance SL-042` clean against the design-target selectors.
+Observed: undelivered `t/control-headless.lisp`. design.md § Code impact says "the shipped query tests are in `t/control-headless.lisp`", but the plan (RV-261) moved them to unit tests in `t/control.lisp` because `control-headless` runs outside the gate. Undeclared paths from real slice work: `src/model/events.lisp`, `src/model/restart-state.lisp`, `src/wm/restore.lisp`, `t/events.lisp`, `t/fixtures/events.lisp`, `t/fixtures/restart-state.lisp` (PHASE-01, see F-1), `t/context.lisp`, `t/pads.lisp` (PHASE-04's attach tests). Commitment C-212 is graded weak for the same row."""
+disposition = "design-wrong"
+response = "The plan (RV-261) moved the tests to the gate's unit suite, and the design's § Code impact row and selectors were not updated. Reconcile: `doctrine slice selector rm` for t/control-headless.lisp; `slice selector add` (design-target) for src/model/events.lisp, src/model/restart-state.lisp, src/wm/restore.lisp, t/events.lisp, t/fixtures/events.lisp, t/fixtures/restart-state.lisp, t/context.lisp, t/pads.lisp. design.md § Code impact mirrors it. See the reconciliation brief."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "The plan (RV-261) moved the tests to the gate's unit suite, and the design's § Code impact row and selectors were not updated. Reconcile: `doctrine slice selector rm` for t/control-headless.lisp; `slice selector add` (design-target) for src/model/events.lisp, src/model/restart-state.lisp, src/wm/restore.lisp, t/events.lisp, t/fixtures/events.lisp, t/fixtures/restart-state.lisp, t/context.lisp, t/pads.lisp. design.md § Code impact mirrors it. See the reconciliation brief."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "PHASE-07's recorded delta range covers SL-040's doctrine commits, not the phase's own work"
+detail = """
+Expected: PHASE-07 edits only the user's config, outside the repo, so its recorded source delta holds no source paths.
+Observed: `.doctrine/state/slice/042/boundaries.toml` records PHASE-07 as 3b3b3fdc..488d41a1 (4 commits). Its diff holds `.doctrine/review/263*`, `.doctrine/review/264*`, `.doctrine/slice/040/{plan.md,plan.toml,commitment-ledger.toml}` (another session's SL-040 plan work) and `.doctrine/slice/042/notes.md`. Every one is undeclared in `slice conformance SL-042`, so the conformance noise is a registry error, not scope creep."""
+disposition = "fix-now"
+response = "Fixed during the audit: `doctrine slice record-delta 042 PHASE-07 --commit 6cbf60637 --force` records PHASE-07's own commit (notes only). Conformance now lists 9 undeclared paths, down from 18: no SL-040 or RV-263/264 paths remain. The remaining paths are F-2's, plus `.doctrine/slice/042/notes.md`, which is PHASE-07's real (doctrine-only) change."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed during the audit: `doctrine slice record-delta 042 PHASE-07 --commit 6cbf60637 --force` records PHASE-07's own commit (notes only). Conformance now lists 9 undeclared paths, down from 18: no SL-040 or RV-263/264 paths remain. The remaining paths are F-2's, plus `.doctrine/slice/042/notes.md`, which is PHASE-07's real (doctrine-only) change."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "Design leaves out two Luau contracts the code needed: params keys sorted, ctx.hidden"
+detail = """
+Expected: design.md § Pure modules states what `rows.params` and `ctx` carry.
+Observed (notes.md Autonomy log, PHASE-05; contrib/noctalia/picker/lib/rows.luau):
+1. `rows.params` joins keys in alphabetical order. A decoded JSON object keeps no key order in Luau, so the served plist order (design § Encoding) cannot reach the row. The design names no order for the subtitle.
+2. `ctx` carries `names`, `current`, `icon` and `hidden`. `rows.treeRow` mutes through `ctx.hidden`, which the panel sets to `tree.hiddenByMinimised`, because a leaf module may not require another. The design lists only the context names, the current id and an icon function.
+Both are forced by constraints the design already states (Luau tables; leaf modules). Neither is a code defect."""
+disposition = "design-wrong"
+response = "Both behaviours are correct and forced by constraints the design states. Reconcile: design.md § Pure modules says that `rows.params` lists keys in alphabetical order (a decoded object keeps no order), and that `ctx` also carries `hidden`, the panel's `tree.hiddenByMinimised`, through which `treeRow` mutes. See the reconciliation brief."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Both behaviours are correct and forced by constraints the design states. Reconcile: design.md § Pure modules says that `rows.params` lists keys in alphabetical order (a decoded object keeps no order), and that `ctx` also carries `hidden`, the panel's `tree.hiddenByMinimised`, through which `treeRow` mutes. See the reconciliation brief."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Preview of a hidden-floats context stacks its floats in stored order, which may differ from how they show"
+detail = """
+Expected (design § Shape): window items in plan order, floats bottom to top; floats served whatever the floats tier shows.
+Observed (notes.md Autonomy log, PHASE-03; t/control.lisp `plan-serves-floats-whatever-the-tier-shows`): while the floats tier is hidden, `plan-inputs` stacks the floats in the floating list's order, not by focus history. When the tier is shown again, the floats may stack in another order. A preview of that context can therefore draw overlapping floats in the wrong z-order. The phase rejected a pi change to `plan-inputs` that re-stacked them, because that would also change `arrange` and lay outside the phase's code impact."""
+disposition = "tolerated"
+response = """Accepted. The design promises plan order, and the plan's own order is what is served; the order that shows on re-showing is focus-dependent and not yet decided. Re-stacking would change `plan-inputs` and so `arrange`, outside this slice. The effect is cosmetic: only overlapping floats of a context whose floats tier is hidden, only in a preview. Reconcile notes it in design.md § Shape beside "floats whatever the tier shows", so the limit is stated."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """Accepted. The design promises plan order, and the plan's own order is what is served; the order that shows on re-showing is focus-dependent and not yet decided. Re-stacking would change `plan-inputs` and so `arrange`, outside this slice. The effect is cosmetic: only overlapping floats of a context whose floats tier is hidden, only in a preview. Reconcile notes it in design.md § Shape beside "floats whatever the tier shows", so the limit is stated."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "A window with no reported size after a restart previews uncropped (width 0); waived live by the user"
+detail = """
+Expected (design § `preview`): each capture cropped to the client size from `windows`; "a 0 side is kept whole".
+Observed (notes.md, PHASE-07 VH-1): after the user restarted orrery, Firefox served `width 0` because it had reported no size since the restart. Its preview showed a margin. The user waived it at VH-1. The prototype had the same behaviour.
+Unverified hypothesis: `window-width`/`window-height` are set only from river's dimensions event (src/river/river.lisp:67). After an orrery restart, river may not send dimensions again until the window changes size. Neither `live-window-facts` nor restart-state restores the size. This defect is in orrery's window state, not in the plugin."""
+disposition = "follow-up"
+response = "ISS-057 (references SL-042, originates_from). The defect is in orrery's window state across a restart, not in this slice's surface, and the user waived it at VH-1. The plugin behaves as designed for a 0 size."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "ISS-057 (references SL-042, originates_from). The defect is in orrery's window state across a restart, not in this slice's surface, and the user waived it at VH-1. The plugin behaves as designed for a 0 size."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = """tree.luau's local `str` returns "" where the three same-named copies return nil"""
+detail = '''
+Expected: one name, one contract. The leaf-module rule (DEC-388) forces each module to carry its own copy of the helper. The notes accepted this repetition at PHASE-05.
+Observed: `lib/request.luau:5`, `lib/rows.luau:5` and `pick.luau:70` define `str` as "a non-empty string, else nil". `lib/tree.luau:5` defines `str` as "a non-empty string, else \"\"", for concatenation in `tree.text`. A later edit that moves code between modules can carry the wrong one. Nothing is wrong today.'''
+disposition = "fix-now"
+response = """Fixed during the audit: tree.luau's helper is renamed `textOf` (a non-empty string, else ""), so `str` keeps one contract wherever it appears. `just luau-test` gives 61 passed, 0 failed; `luau-compile` is clean."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """Fixed during the audit: tree.luau's helper is renamed `textOf` (a non-empty string, else ""), so `str` keeps one contract wherever it appears. `just luau-test` gives 61 passed, 0 failed; `luau-compile` is clean."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "request.merge silently drops a present but non-string or empty `prompt`; it refuses the other ill-typed keys"
+detail = """
+Expected (design § The request): "takes `prompt` … from the request when present"; refusals cover `source`/`action`/`delete` that are not string arrays, and a `preview` that is not a boolean.
+Observed: `lib/request.luau:50` `prompt = str(decoded.prompt) or str(base.prompt)`. A `"prompt": 3` or `"prompt": ""` falls back to the kind's default without a problem. The design does not list `prompt` among the refusals, so this follows the letter of the design. It is still the one key whose bad value is ignored, not reported."""
+disposition = "tolerated"
+response = "Accepted. The prompt is display text: a bad value falls back to the kind's sensible default, and nothing runs differently. Refusing it would add a rule the design does not ask for, for no behavioural gain. The keys that are refused are the ones whose bad value would run the wrong command (`source`/`action`/`delete`) or misdraw the panel (`preview`)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Accepted. The prompt is display text: a bad value falls back to the kind's sensible default, and nothing runs differently. Refusing it would add a rule the design does not ask for, for no behavioural gain. The keys that are refused are the ones whose bad value would run the wrong command (`source`/`action`/`delete`) or misdraw the panel (`preview`)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "pick.luau has no committed test; its wiring was checked by a gitignored stub harness"
+detail = """
+Expected (design § Pure modules; DEC-388): leaf modules are tested in the gate. Panel rendering, keys, previews and the live flow are checked by hand (VH).
+Observed: as designed. In addition, PHASE-06 checked `pick.luau`'s wiring with `.doctrine/state/slice/042/smoke/run.sh` (gitignored; it stubs `noctalia`, `ui` and `panel` and rewrites the requires). It ran 7 checks with 5 negative controls. VH-1 passed. The harness is not in the gate, so a regression in `pick.luau`'s wiring shows only at a live check."""
+disposition = "aligned"
+response = "As designed (DEC-388: the panel is hand-checked). The phase went beyond that with a stub harness, and VH-1 passed. A committed panel test would need a require shim; it is a candidate if the panel grows, not a defect now."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "As designed (DEC-388: the panel is hand-checked). The phase went beyond that with a stub harness, and VH-1 passed. A committed panel test would need a require shim; it is a candidate if the panel grows, not a defect now."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -6,30 +6,27 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-18 · design reviewing (rev 47) · ebcfc9ba
+fresh-as-of: 2026-12-19 · audit RV-265 concluded · slice → reconcile
 
 ### Produced
 - SL-042 scoped and linked to IMP-139, IMP-146, IMP-147, IMP-148 (commit 106284a4)
 - CHR-030 inventory of config prototypes; minted IDE-036 — window clipboard (commit 9df79650)
-- research round: `research/research.md` (gitignored; raw threads in `research/raw/`)
-- design run dr-01a2879e: 10 inquiries resolved; decisions committed ad269f40
-- `design.md` drafted, 8 sections (13f1af9d); revised through rev 47 (ebcfc9ba)
-- RV-249: 50 findings from five pi rounds (two hostile, verify, verify, cold attack) plus verify rounds on 2026-12-18; all verified (F-44, F-50 tolerated)
-- section review with the user, sec-1..sec-8 attested (design rev 83); prose fixes in sec-1, 2, 3, 5, 6, 8
-- scope updated to the accepted decisions; selectors gained cell.lisp, control-headless.lisp, control-socket.md
-- DEC-365, DEC-369, DEC-383 amended in place with user assent (ebcfc9ba)
-- config prototype (user's `~/.config/orrery`, not this repo): minimised marks in the picker, `minimised` field on `windows-with-identifier`
+- research round: `research/research.md` (raw threads in `research/raw/`)
+- design run dr-01a2879e locked; RV-249 (design), RV-260/RV-261 (plan) done
+- nine phases completed (Implementation run, below); config retired, VH-1 passed 2026-12-19
+- audit RV-265: 9 findings, all verified; fix-now F-3 (PHASE-07 delta re-recorded), F-7 (`tree.luau` `textOf`)
+- ISS-057 — window size 0 after an orrery restart (RV-265 F-6)
 
 ### Learned
 - QUOTIENT-META.md — two-lane research round; pi cannot reach `~/.local/src` (commit 058b7c48)
-- noctalia v5.7.0 passes a panel's `onOpen` only the request string, no entry id (`src/shell/panel/plugin_panel.cpp:257`); hence the request's `preview` flag (RV-249 F-31)
+- noctalia v5.7.0 passes a panel's `onOpen` only the request string (RV-249 F-31)
 - `fresh-plan` skips `show-zoom`; only `replan` zooms (RV-249 F-38)
+- DEC-304 event/query window parity: a new `windows` field reaches the event stream and restart snapshot too (RV-265 F-1)
+- a recorded phase range that spans another session's commits pollutes conformance; record by `--commit` (RV-265 F-3)
 
 ### Open
-- RV-249 answers F-38..F-48 unverified; earlier rounds verified
-- reviewing gate: `review.scope` (slice scope items 1 and 4 still say "design picks"), `review.selectors`, `review.passes`, section review (all 8), review disposition, design acceptance
-- DEC-365, DEC-369, DEC-373, DEC-380, DEC-382, DEC-383, DEC-386, DEC-388
-- revision targets at reconcile: SPEC-001 (fields, `plan`, params encoding), DEC-096 (via DEC-380), REQ-007 (held-attach criterion), DEC-117 (stale focus-window note)
+- reconcile: RV-265 § Reconciliation Brief (design.md direct edits, selector registry, SPEC-001/DEC-096/REQ-007/DEC-117 REV, IMP-146/148 status)
+- standing risks: ISS-057; event size lags a resize; `pick.luau` wiring hand-checked only (RV-265 F-9)
 
 ## Sufficiency assessment: points to press (2026-12-18)
 
