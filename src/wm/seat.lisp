@@ -375,6 +375,12 @@ does a bar folded away with the container it is in."
                   (lineage (cell-holding-tree cell subject) subject)))
          (not (folded-away-p (cell-tree cell) (cell-floating cell) subject)))))
 
+(defstruct chrome-press
+  "A left-button press on a chrome surface: its SURFACE and POSITION, the
+INSTANT it arrived, RELEASED-P once its release is seen, and CONSUMED-P once a
+hold has taken it."
+  surface position instant released-p consumed-p)
+
 ;; A press on a bar takes hold of its item; the drag session is in drag.lisp.
 ;; What opens and minimises an item is in context.lisp.
 (declaim (ftype (function (t t) t) grab-bar)
@@ -653,12 +659,6 @@ live seat, a protocol error. PLACE's subforms are evaluated more than once."
    (position :initform nil :accessor chrome-pointer-position))
   (:documentation "A wl_pointer a seat holds for chrome input: the surface it is
 over and the surface-local position (x . y), written by its own events."))
-
-(defstruct chrome-press
-  "A left-button press on a chrome surface: its SURFACE and POSITION, the
-INSTANT it arrived, RELEASED-P once its release is seen, and CONSUMED-P once a
-hold has taken it."
-  surface position instant released-p consumed-p)
 
 (defun held-chrome-press (seat surface)
   "SEAT's recorded CHROME-PRESS when it is on SURFACE and not yet consumed: mark

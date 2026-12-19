@@ -871,6 +871,8 @@ An undrawn tier's entry is NIL. The tier of the shown pad also asks for the pad 
 part, while it is drawn and its plan places a visible window where the output
 and style are known. WINDOW and CELL are the pair the primary seat's
 KEYBOARD-FOCUS answers."
+  ;; the context structure is defined later, in context.lisp
+  (declare (notinline context-cell))
   (let* ((seat (primary-seat wm))
          (carry (running-carry wm))
          (drawn (drawn-tiers tiers))
