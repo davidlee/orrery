@@ -158,3 +158,32 @@ backlog candidate outside this slice.
   `op_delta`, no motion supplying the sequence. If it fails, /consult before PHASE-05.
 - Gotcha for workers: `op-delta`/`op-release` already appear in `t/drag-headless.lisp`,
   so VT keywords there are test names, not those strings.
+
+## Implementation run
+
+Seat: `/super-orchestrator`, started 2026-12-19, PHASE-01 to PHASE-08 in the plan's
+order (01 02 03 04 06 05 07 08). Main checkout (`~/dev/orrery`), no workspace. Halts
+before `/audit`.
+
+- **Seat rulings**: PHASE-08/VH-1 is the user's live check; the run leaves it open and
+  does not mark it. Never touch `~/.config/orrery` or the user's live orrery. Never
+  promote, never move `main`/`stable`. Commit by explicit path (jj), source and
+  `.doctrine` separately. No Codex unless the user opts in.
+- **PHASE-04/EX-6 is a stop condition**: if Alt mid-op does not reach the WM with an
+  `op_delta`, park PHASE-04 and escalate (`/consult`); PHASE-06 (pure) may still run,
+  PHASE-05 and later may not.
+- **Host gate** (authoritative): `nix develop -c just gate`. Baseline at `a951fa79`+merge
+  (`1fd3b6a4`): 23699 checks, 0 failed, lint 0 warnings. The unit count varies by a
+  check or two between runs; compare failures, not the count.
+- **pi forms**: probed 2026-12-19. The write form has sbcl, just, river, foot, luau,
+  luau-compile, shellcheck, jj, doctrine, jq, socat, timeout; `just gate` passes in it,
+  lint 0 warnings. No nix in the forms: `nix develop -c …` runs on the host only. The
+  first `just lint` of a run can fail on a cold cache; only a repeat counts.
+- **Env**: background tasks enabled (`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` unset), so
+  spawns run in the background and wake the parent. `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`
+  unset. Auto mode.
+- **Other writers**: the working copy was clean at the start. Other sessions may edit
+  `.doctrine/` (SL-042 is in reconcile). Leave their files alone.
+- **Operator inputs**: none needed.
+
+## Autonomy log
