@@ -15,7 +15,7 @@ refuses one that only a hidden pad holds, because summoning a pad is the user's
 act. The focus does not move, so every press picks the same window again. An app
 whose only window is in a hidden pad can be neither raised nor started.
 
-## Sketch (proposed, not agreed)
+## Sketch (agreed by the user 2026-12-19)
 
 The user wants to choose whether the key raises the pad. `raise-or-run` gets an
 optional third parameter, `pads`:
@@ -36,3 +36,15 @@ optional third parameter, `pads`:
 Tests first, beside the existing `raise-or-run` tests: both values, each with
 and without other windows of the app, and leaving the pad. Then
 `docs/contexts.md`.
+
+## Resolution (2026-12-19)
+
+Done as sketched. `window-place` answers where a window would be focused; both
+`focus-window` and `app-windows` read it. The optional parameter's type is
+`pad-mode`, so the control socket takes `skip` and `show` too.
+
+Not yet done: the config's `:show` key, which needs a build with this change.
+
+Seen on the way, not from this change: on a cold fasl cache `just lint` fails on
+`main` too: SBCL notes a call to `context-cell` compiled before it had seen the
+`context` structure. A second run on the same cache is clean.
