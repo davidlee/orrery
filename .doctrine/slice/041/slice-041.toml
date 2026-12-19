@@ -56,7 +56,8 @@ intent = "design-target"
 
 [[selector]]
 selector = "t/**"
-intent = "scope-relevant"
+intent = "design-target"
+note = "RV-262 F-4: edited in scope, reconciled"
 
 [[selector]]
 selector = "src/model/tree.lisp"
@@ -73,6 +74,16 @@ intent = "design-target"
 [[selector]]
 selector = "scripts/perturb-defaults.lisp"
 intent = "design-target"
+
+[[selector]]
+selector = "src/model/display.lisp"
+intent = "design-target"
+note = "RV-262 F-4: edited in scope, reconciled"
+
+[[selector]]
+selector = "src/wm/drag.lisp"
+intent = "design-target"
+note = "RV-262 F-4: edited in scope, reconciled"
 
 [[relation]]
 label = "governed_by"
