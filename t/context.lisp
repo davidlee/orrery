@@ -1237,6 +1237,119 @@ would report. Return the proposals and focus requests the manage sent, in order.
     (is (equal before (membership-state wm)))
     (is (equal sequence (context-sequence wm)))))
 
+;;; Attaching a held window focuses it (SL-042 PHASE-04, VT-1; DEC-380).
+
+(test attaching-a-held-window-focuses-it
+  ;; rejects: the old no-op that left the keyboard where it was.
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let* ((wm (contexts-wm (list a b)))
+           (before (cell-form wm)))
+      (is (eq a (primary-focus wm)) "fixture: the keyboard is not on a")
+      (is (null (command-warnings wm #'attach-window b)))
+      (is (eq b (primary-focus wm)) "attaching a held window did not focus it")
+      (is (equal before (cell-form wm)) "attaching a held window changed the cell"))))
+
+(test attaching-a-held-minimised-window-restores-and-focuses-it
+  ;; rejects: leaving the mark on and the keyboard elsewhere.
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let ((wm (contexts-wm (list a b))))
+      (minimise-item wm (presented-cell wm) b)
+      (is (equal '(:on) (marks-in-cells wm b :minimised)) "fixture: b is not minimised")
+      (is (null (command-warnings wm #'attach-window b)))
+      (is (eq b (primary-focus wm)) "attaching a held minimised window did not focus it")
+      (is (equal '(nil) (marks-in-cells wm b :minimised))
+          "attaching a held minimised window did not restore it"))))
+
+(test attaching-a-window-in-a-held-minimised-container-restores-it
+  ;; rejects: restoring the window without its container, or focusing neither.
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let* ((wm (make-test-wm :tree (list 'share-h nil a (list 'share-v nil b))
+                             :focus (list a)
+                             :area '(0 0 100 100)))
+           (cell (presented-cell wm)))
+      (register-windows wm a b)
+      (let ((container (group-of wm :b)))
+        (minimise-item wm cell container)
+        (is-marks '(:minimised :on) (window-marks (cell-tree cell) container))
+        (is (null (command-warnings wm #'attach-window b)))
+        (is (eq b (primary-focus wm))
+            "attaching a window in a minimised container did not focus it")
+        (is-marks '() (window-marks (cell-tree cell) container))
+        (is (not (member b (cell-suppressed-windows cell)))
+            "the minimised container still suppresses b")))))
+
+(test attaching-a-held-float-shows-the-floats
+  ;; rejects: focusing a float of a hidden tier without showing the tier.
+  (destructuring-bind (a f) (adopted-windows :a :f)
+    (let ((wm (make-test-wm :tree (list 'share-h nil a)
+                            :floating (floats-in-box f)
+                            :focus (list a)
+                            :area '(0 0 100 100))))
+      (register-windows wm a f)
+      (setf (tier-shown-p :floats wm) nil)
+      (is-false (tier-shown-p :floats wm) "fixture: the floats are shown")
+      (is (null (command-warnings wm #'attach-window f)))
+      (is-true (tier-shown-p :floats wm)
+               "attaching a held float did not show the floats")
+      (is (eq f (primary-focus wm)) "attaching a held float did not focus it"))))
+
+(test attaching-a-held-closed-window-is-refused
+  ;; rejects: the generic attach refusal instead of focus-window's closed refusal.
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let* ((wm (contexts-wm (list a b)))
+           (before (cell-form wm)))
+      (setf (window-closed-p b) t)
+      (let ((warnings (command-warnings wm #'attach-window b)))
+        (is (= 1 (length warnings)) "the refusal did not warn once: ~S" warnings)
+        (is (search "has closed" (first warnings))
+            "the refusal is not focus-window's: ~S" warnings))
+      (is (eq a (primary-focus wm)) "a refused attach moved the focus")
+      (is (equal before (cell-form wm)) "a refused attach changed the cell"))))
+
+(test attaching-a-held-window-ends-a-pending-gesture
+  ;; rejects: attaching a held window leaving a pending switch pending.
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let* ((wm (contexts-wm (list a b)))
+           (seat (wm-seat wm)))
+      (run-command wm #'switch-window)
+      (is (not (null (seat-switch seat))) "fixture: no pending switch")
+      (is (null (command-warnings wm #'attach-window b)))
+      (is (null (seat-switch seat))
+          "attaching a held window left the pending switch")
+      (is (eq '*root-keymap* (seat-keymap seat))
+          "attaching a held window left the seat in its mode")
+      (is (eq b (primary-focus wm)) "attaching a held window did not focus it"))))
+
+(test attaching-a-window-not-held-keeps-a-pending-gesture
+  ;; rejects: ending a pending gesture merely because a window was attached.
+  (destructuring-bind (a b w) (adopted-windows :a :b :w)
+    (let* ((wm (contexts-wm (list a b) (list :windows (list w) :name "other")))
+           (seat (wm-seat wm)))
+      (run-command wm #'switch-window)
+      (let ((switch (seat-switch seat)))
+        (is (not (null switch)) "fixture: no pending switch")
+        (is (null (command-warnings wm #'attach-window w)))
+        (is (eq switch (seat-switch seat))
+            "attaching a window not held ended the pending switch")
+        (is (member w (cell-windows (presented-cell wm)))
+            "the window was not attached to the current context")))))
+
+(test attaching-into-another-context-that-holds-the-window-changes-nothing
+  ;; rejects: switching to the target or moving the keyboard when it already holds it.
+  (destructuring-bind (a w) (adopted-windows :a :w)
+    (let* ((wm (contexts-wm (list a) (list :windows (list w) :name "other")))
+           (home (current-context wm))
+           (other (find-context wm "other"))
+           (before (cell-form wm))
+           (other-before (cell-tree-form (context-cell other)))
+           (focus (primary-focus wm)))
+      (is (null (command-warnings wm #'attach-window w other)))
+      (is (eq home (current-context wm)) "attaching into another context switched to it")
+      (is (eq focus (primary-focus wm)) "attaching into another context moved the focus")
+      (is (equal before (cell-form wm)) "the current context changed")
+      (is (equal other-before (cell-tree-form (context-cell other)))
+          "the other context's windows changed"))))
+
 ;;; focus-window: the current context when it holds the window, else the most
 ;;; recently used one that does; an orphan is refused (DEC-179).
 

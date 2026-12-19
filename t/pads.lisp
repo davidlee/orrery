@@ -1050,6 +1050,76 @@
           (is (eq (context-cell pad) where)
               "attaching the pad's window moved the keyboard out of the pad"))))))
 
+;;; Attaching a held window focuses it where focus-window puts it (SL-042
+;;; PHASE-04, VT-2).
+
+(test attaching-a-held-window-from-a-pad-keeps-the-keyboard-on-it
+  ;; rejects: the old no-op keeping the keyboard on the pad when a base window was picked.
+  (with-zero-style
+    (destructuring-bind (a p) (adopted-windows :a :p)
+      (multiple-value-bind (wm pad seat) (base-pad-wm (list a) (list p))
+        (let ((base (presented-cell wm)))
+          (is (eq p (keyboard-focus seat wm))
+              "fixture: the keyboard is not on the pad's window")
+          (is (eq (context-cell pad) (nth-value 1 (keyboard-focus seat wm)))
+              "fixture: the keyboard is not in the pad")
+          (is (null (command-warnings wm #'attach-window a)))
+          (multiple-value-bind (window where) (keyboard-focus seat wm)
+            (is (eq a window)
+                "attaching the held base window did not focus it")
+            (is (eq base where)
+                "attaching the held base window left the keyboard off the base")))))))
+
+(test attaching-a-held-window-the-pin-shows-focuses-it-in-the-pin
+  ;; rejects: focusing the base occurrence instead of the pin that draws it.
+  (with-zero-style
+    (destructuring-bind (a b) (adopted-windows :a :b)
+      (let* ((wm (make-pad-wm :tree (list 'share-h nil a b) :focus (list b)
+                              :pinned (floats-in-box a)
+                              :pads '()
+                              :area '(0 0 100 100)))
+             (base (current-context wm))
+             (pinned (pinned-cell wm))
+             (seat (wm-seat wm)))
+        (is-true (tier-shown-p :pinned wm) "fixture: the pins are hidden")
+        (is (eq b (keyboard-focus seat wm)) "fixture: the keyboard is not on b")
+        (is (null (command-warnings wm #'attach-window a)))
+        (multiple-value-bind (window where) (keyboard-focus seat wm)
+          (is (eq a window)
+              "attaching a held window the pin shows did not focus it there")
+          (is (eq pinned where)
+              "the keyboard is not in the pin's cell"))
+        (is (eq base (current-context wm))
+            "attaching a held window the pin shows switched context")))))
+
+(test attaching-a-held-window-a-shown-pad-holds-focuses-the-pad
+  ;; rejects: focusing the base occurrence when the shown pad draws the window above it.
+  (with-zero-style
+    (destructuring-bind (a p) (adopted-windows :a :p)
+      (let* ((wm (make-pad-wm :tree (list 'share-h nil a p) :focus (list a)
+                              :pinned '()
+                              :pads (floats-in-box p)
+                              :area '(0 0 100 100)))
+             (pad (find-context wm "pad"))
+             (pad-cell (context-cell pad))
+             (base (current-context wm))
+             (seat (wm-seat wm)))
+        (summon-pad pad seat wm)
+        (take-focus seat a wm)
+        (is (eq a (keyboard-focus seat wm)) "fixture: keyboard not on a")
+        (is (eq (presented-cell wm) (nth-value 1 (keyboard-focus seat wm)))
+            "fixture: keyboard not in the base")
+        (is (member p (cell-windows (presented-cell wm)))
+            "fixture: the current context does not hold p")
+        (is (null (command-warnings wm #'attach-window p)))
+        (multiple-value-bind (window where) (keyboard-focus seat wm)
+          (is (eq p window)
+              "attaching a held window the pad shows did not focus it there")
+          (is (eq pad-cell where)
+              "the keyboard is not in the pad's cell"))
+        (is (eq base (current-context wm))
+            "attaching moved the current context")))))
+
 (test move-window-of-a-pad-window-into-the-pin-leaves-the-keyboard-in-the-base
   ;; EX-4: the keyboard is the base's, not the pin's, once the pad's window has
   ;; gone to the pin.

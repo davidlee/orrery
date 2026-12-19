@@ -968,11 +968,17 @@ closed."
   "Put WINDOW in the context CONTEXT as well: by default the focused window and
 the current context. Without a focused window it does nothing, silently. An
 overlay keeps the keyboard when it still shows the window, and the keyboard
-follows the window out into the base when the overlay no longer does."
+follows the window out into the base when the overlay no longer does. A window
+the current context already holds is focused instead, where FOCUS-WINDOW
+focuses it (DEC-179), and opened when it is minimised (DEC-380); a context
+other than the current one that holds it is left alone."
   (when window
     (with-contexts ((target context))
-      (with-overlay-focus
-        (attach-to-context *wm* (current-seat) (list window) target)))))
+      (if (and (eq target (current-context))
+               (cell-holds-window-p (context-cell target) window))
+          (focus-window window)
+          (with-overlay-focus
+            (attach-to-context *wm* (current-seat) (list window) target))))))
 
 (defcommand detach-window (&optional (window window nil)
                                      (context context
