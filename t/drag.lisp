@@ -916,3 +916,98 @@ float's move and its grow are the same either way."
     (is (eq 'a (hit-tile plan band)) "hit-tile does not answer the rect's window")
     (is (null (hit-tile plan (cons (1- (rect-x drawn)) (cdr band))))
         "hit-tile answers a point outside the rect")))
+
+;;; SL-040: the carried item and the proposal
+
+(test a-proposal-holds-its-operation-and-fields
+  (let* ((box (rect 1/4 1/4 1/2 1/2))
+         (p (proposal :beside :target 'b :where :left :box box :window 'w)))
+    (is (eq :beside (proposal-operation p)))
+    (is (eq 'b (proposal-target p)))
+    (is (eq :left (proposal-where p)))
+    (is (eq box (proposal-box p)))
+    (is (eq 'w (proposal-window p))))
+  (let ((p (proposal :box)))
+    (is (eq :box (proposal-operation p)))
+    (is (null (proposal-target p)))
+    (is (null (proposal-where p)))
+    (is (null (proposal-box p)))
+    (is (null (proposal-window p)))))
+
+(test drag-updated-and-drag-moved-keep-the-item-floating-proposal-and-hint
+  (let* ((hint (list 1 2 3 4))
+         (drag (make-drag
+                :kind :move :cell :cell :window 'a :start '(100 . 100)
+                :plan (make-plan) :item 'c :floating-p t
+                :proposal :p1 :hint hint))
+         (moved (drag-moved drag 5 -3))
+         (updated (drag-updated drag :point '(7 . 8)))
+         (replaced (drag-updated drag
+                                 :item 'd :floating-p nil :proposal :p2 :hint nil)))
+    (dolist (same (list drag moved updated))
+      (is (eq 'c (drag-item same)))
+      (is-true (drag-floating-p same))
+      (is (eq :p1 (drag-proposal same)))
+      (is (eq hint (drag-hint same))))
+    (is (eq 'd (drag-item replaced)))
+    (is-false (drag-floating-p replaced))
+    (is (eq :p2 (drag-proposal replaced)))
+    (is (null (drag-hint replaced)))))
+
+(test drag-flipped-inverts-the-destination-and-keeps-the-rest
+  (let* ((drag (make-drag :kind :move :cell :cell :window 'a :start '(10 . 20)
+                          :plan (make-plan)))
+         (flipped (drag-flipped drag)))
+    (is-false (drag-floating-p drag))
+    (is-true (drag-floating-p flipped))
+    (is-false (drag-floating-p (drag-flipped flipped)))
+    (is (eq 'a (drag-window flipped)))
+    (is (eq :move (drag-kind flipped)))
+    (is (equal '(10 . 20) (drag-point flipped)))))
+
+(test drag-proposed-replaces-both-slots-together
+  (let* ((drag (make-drag :kind :move :cell :cell :window 'a :start '(10 . 20)
+                          :plan (make-plan)))
+         (proposed (drag-proposed drag :p1 '(1 2 3 4)))
+         (cleared (drag-proposed proposed :p2 nil)))
+    (is (eq :p1 (drag-proposal proposed)))
+    (is (equal '(1 2 3 4) (drag-hint proposed)))
+    (is (eq :p2 (drag-proposal cleared)))
+    (is (null (drag-hint cleared))
+        "a later proposal with NIL hint clears the earlier hint")
+    (is (eq 'a (drag-window cleared)))
+    (is (equal '(10 . 20) (drag-point cleared)))
+    (is (null (drag-proposal drag)) "the original is unchanged")
+    (is (null (drag-hint drag)))))
+
+(test placing-p-is-true-for-every-move-except-a-whole-float-live-box
+  (let* ((plan (evaluated-plan '(share-h () a b)
+                               :floating '((f (1/4 1/4 1/2 1/2)))))
+         (drag-of (lambda (kind item floating-p)
+                    (make-drag
+                     :kind kind :cell :cell :window item :start '(0 . 0)
+                     :plan plan :item item :floating-p floating-p))))
+    (flet ((placing (kind item floating-p alt-p)
+             (placing-p (funcall drag-of kind item floating-p) alt-p)))
+      (is-true (placing :move 'a nil nil) "a tile")
+      (is-true (placing :move 'a t nil) "a tile flipped to float")
+      (is-true (placing :move 'f t t) "a whole float with Alt held")
+      (is-true (placing :move 'f nil nil) "a whole float flipped to tiled")
+      (is-false (placing :move 'f t nil)
+                "a whole float with FLOATING-P true and Alt up is the live box")
+      (is-false (placing :resize 'a nil nil) "a resize")
+      (is-false (placing :resize 'f t nil) "a resize is never placing"))))
+
+(test drag-watched-modifiers-is-alts-bits-for-a-running-move-and-zero-otherwise
+  (let ((alt (orrery.model::modifier-bits "Alt"))
+        (move (make-drag :kind :move :cell :cell :window 'a :start '(0 . 0)
+                         :plan (make-plan))))
+    (is (eql alt (drag-watched-modifiers move)) "a carried :move")
+    (is (eql alt (drag-watched-modifiers
+                  (drag-updated move :past-threshold-p nil)))
+        "a :move held below the threshold")
+    (is (zerop (drag-watched-modifiers
+                (make-drag :kind :resize :cell :cell :window 'a :start '(0 . 0)
+                           :plan (make-plan))))
+        "a :resize")
+    (is (zerop (drag-watched-modifiers nil)) "no drag")))

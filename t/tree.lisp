@@ -3242,12 +3242,6 @@ with the window or container.")
 
 ;;; SL-040 drop helpers
 
-(defun floating-entries (&rest entries)
-  "A floating list from (ITEM MARKS BOX) triples."
-  (loop for (item marks box) in entries
-        collect (child-with (first (floating-list-of (list (cons item marks))))
-                            :box box)))
-
 (test resolved-item-finds-a-whole-float
   (let ((tree (tree-of '(share-h () a)))
         (floating (floating-list-of '((p :maximized :on)))))

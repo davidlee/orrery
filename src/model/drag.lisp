@@ -4,13 +4,30 @@
 ;;;; § Drag resize. This file is pure: it names no WM, seat, cell, session or
 ;;;; river symbol; a drag is a value the WM holds and replaces.
 
-;;; The drag
+;;; The drag and its proposal
+
+(defstruct (proposal (:copier nil)
+                     (:constructor proposal (operation &key target where box window)))
+  "What a release would do: OPERATION is :beside, :band, :join, :swap, :float
+or :box; TARGET is :beside the window under the pointer, :swap the item under
+the pointer, :join the bar's item (a title's subject, or a tabbed group), :band
+the ancestor, :float and :box NIL; WHERE is :beside or :band a SIDE, :join
+\(:before tab), (:after tab) or NIL (the group under tabbed); BOX is :float the
+box the item floats in, else NIL; WINDOW is the window under the pointer that
+justified the proposal (the hit window, or a bar's caption window), a release
+dependency, and NIL for :float and :box."
+  (operation nil :read-only t)
+  (target nil :read-only t)
+  (where nil :read-only t)
+  (box nil :read-only t)
+  (window nil :read-only t))
 
 (defstruct (drag (:copier nil)
                  (:constructor make-drag
                      (&key kind cell window start plan edges
                            (last-tree (plan-holding-tree plan window)) (point start)
-                           (past-threshold-p t) shade-changed-p)))
+                           (past-threshold-p t) shade-changed-p
+                           item floating-p proposal hint)))
   "One pointer drag. KIND is :resize, :swap, :move or :grow; CELL is the cell it
 acts on, compared with EQ only; WINDOW is the grabbed window; START is where the
 button went down, (x . y); PLAN is the plan of the state the grab leaves: the one
@@ -21,7 +38,9 @@ the tree that holds WINDOW as the drag last wrote it, initially the plan's; POIN
 START plus the latest delta; PAST-THRESHOLD-P, true but for a drag begun on a float's bar, says whether the motion
 has made it a drag (PASSES-THRESHOLD-P): until then it moves nothing, and its release
 is a click. SHADE-CHANGED-P says whether its float was opened or minimised since the
-grab, which ends it below the threshold and is no matter past it."
+grab, which ends it below the threshold and is no matter past it. ITEM is what a
+:move carries; FLOATING-P is its destination, true for a free box; PROPOSAL and
+HINT are the last frame's proposal and its box."
   (kind nil :read-only t)
   (cell nil :read-only t)
   (window nil :read-only t)
@@ -31,7 +50,11 @@ grab, which ends it below the threshold and is no matter past it."
   (last-tree nil :read-only t)
   (point nil :read-only t)
   (past-threshold-p t :read-only t)
-  (shade-changed-p nil :read-only t))
+  (shade-changed-p nil :read-only t)
+  (item nil :read-only t)
+  (floating-p nil :read-only t)
+  (proposal nil :read-only t)
+  (hint nil :read-only t))
 
 (defstruct (drag-edge (:copier nil))
   "One edge a resize moves: EDGE, :left, :right, :top or :bottom, and the
@@ -42,15 +65,21 @@ EXTENT of its owner's content along that edge's axis, fixed at the grab."
 (defun drag-updated (drag &key (point (drag-point drag))
                                 (last-tree (drag-last-tree drag))
                                 (past-threshold-p (drag-past-threshold-p drag))
-                                (shade-changed-p (drag-shade-changed-p drag)))
-  "DRAG with POINT, LAST-TREE, PAST-THRESHOLD-P and SHADE-CHANGED-P replaced; every
-other slot is shared."
+                                (shade-changed-p (drag-shade-changed-p drag))
+                                (item (drag-item drag))
+                                (floating-p (drag-floating-p drag))
+                                (proposal (drag-proposal drag))
+                                (hint (drag-hint drag)))
+  "DRAG with POINT, LAST-TREE, PAST-THRESHOLD-P, SHADE-CHANGED-P, ITEM,
+FLOATING-P, PROPOSAL and HINT replaced; every other slot is shared."
   (make-drag :kind (drag-kind drag) :cell (drag-cell drag)
              :window (drag-window drag) :start (drag-start drag)
              :plan (drag-plan drag) :edges (drag-edges drag)
              :point point :last-tree last-tree
              :past-threshold-p past-threshold-p
-             :shade-changed-p shade-changed-p))
+             :shade-changed-p shade-changed-p
+             :item item :floating-p floating-p
+             :proposal proposal :hint hint))
 
 (defun drag-moved (drag dx dy)
   "DRAG after the total motion DX DY since its start: a new drag whose point
@@ -64,6 +93,29 @@ is its start plus that delta."
 (defun drag-wrote (drag tree)
   "DRAG after writing TREE: a new drag whose last tree is TREE."
   (drag-updated drag :last-tree tree))
+
+(defun drag-flipped (drag)
+  "DRAG with its destination FLOATING-P inverted."
+  (drag-updated drag :floating-p (not (drag-floating-p drag))))
+
+(defun drag-proposed (drag proposal hint)
+  "DRAG with PROPOSAL and HINT replaced together, as one frame's result."
+  (drag-updated drag :proposal proposal :hint hint))
+
+(defun placing-p (drag alt-p)
+  "True when DRAG's drop writes: every :move except the live box, a whole float
+with FLOATING-P true and Alt up."
+  (and (eq :move (drag-kind drag))
+       (not (and (drag-floating-p drag)
+                 (not alt-p)
+                 (entry-of (plan-floating (drag-plan drag))
+                           (drag-item drag))))))
+
+(defun drag-watched-modifiers (drag)
+  "Alt's bits for a running :move, held or carried, else 0."
+  (if (and drag (eq :move (drag-kind drag)))
+      (modifier-bits "Alt")
+      0))
 
 (defun drag-tree-edges (drag)
   "The DRAG-EDGEs among DRAG's edges: those a container moves."
