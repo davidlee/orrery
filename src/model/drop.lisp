@@ -221,6 +221,19 @@ float's own entry is the carried float, so a target inside it is inside ITEM."
             (placed (join-proposal placed point item-under window))
             (t (body-proposal plan window point band-width))))))))
 
+(defun proposal-windows (proposal)
+  "The windows PROPOSAL depends on: its WINDOW, the windows its TARGET stands
+for (a container's tree, or the window itself), and the tab a :join anchors to
+in WHERE. :box and :float depend on none."
+  (let ((where (proposal-where proposal)))
+    (remove nil
+            (append (list (proposal-window proposal))
+                    (and (proposal-target proposal)
+                         (item-windows (proposal-target proposal)))
+                    (and (consp where)
+                         (second where)
+                         (item-windows (second where)))))))
+
 ;;; Applying a drop
 
 (defun settle-floating (floating)

@@ -640,10 +640,14 @@ one that the release comes with."
 (defun drop-c-on-b (wm)
   "Check that WM's first seat drags c, which a render sees, and drops it on b, at x 18
 to 484 with the camera at 489. c takes b's place, at 507 on the canvas, and the camera
-goes to 471 to show it whole: the scroll would ease from 462. It is drawn at rest."
+goes to 471 to show it whole: the scroll would ease from 462. It is drawn at rest.
+Alt is held (EX-12) across the frame that stores the :swap proposal, whose release in
+the next manage applies it."
   (let ((seat (primary-seat wm)))
     (check-drag-seen wm seat '(990 . 300))
-    (scrolls-at-rest wm (drag-step-to seat '(200 . 300)) (lambda () (drag-finish seat)))
+    (holding-alt seat t)
+    (moved-sent wm seat '(200 . 300))
+    (scrolls-at-rest wm (lambda () (drag-finish seat)))
     (is (equal '(a c b d) (mapcar #'window-proxy
                                   (tree-windows (cell-tree (presented-cell wm)))))
         "fixture: the drop exchanged nothing")))
@@ -667,17 +671,30 @@ goes to 471 to show it whole: the scroll would ease from 462. It is drawn at res
         (check-drag-unseen wm seat (pressing seat '(990 . 300) command)
                            (lambda () (drag-finish seat)))))))
 
-(test a-press-and-another-end-in-one-sequence-draw-at-rest
-  "Opening e moves the camera on to 969, and losing d back to 480."
-  (dolist (ending '(:opened :closed :locked))
+(test a-press-and-another-edit-in-one-sequence-leaves-the-carry-at-rest
+  ;; Reversed (EX-7, DEC-375): opening e (camera 969) and closing d (camera 480)
+  ;; are edits by others and leave the tile carry running, the strip at rest;
+  ;; a lock still ends it unseen.
+  (with-strip (wm now)
+    (let ((seat (primary-seat wm)))
+      (apply #'check-drag-unseen wm seat (pressing seat '(990 . 300))
+             (ending-work wm seat :locked))))
+  (dolist (ending '(:opened :closed))
     (with-strip (wm now)
-      (let ((seat (primary-seat wm)))
-        (apply #'check-drag-unseen wm seat (pressing seat '(990 . 300))
-               (ending-work wm seat ending))))))
+      (let ((seat (primary-seat wm))
+            (started nil))
+        (apply #'scrolls-at-rest wm (pressing seat '(990 . 300))
+               (lambda () (setf started (drag-p (seat-drag seat))))
+               (ending-work wm seat ending))
+        (is-true started "fixture: the press started no drag")
+        (is (drag-p (seat-drag seat)) "~A ended the tile carry" ending)
+        (is-drawn-at 0 wm (frame-after wm (focusing wm 'a)))))))
 
-(test a-scroll-as-a-drag-ends-is-drawn-at-rest
-  "The drag was seen. A lock and a release move no camera, so d takes the focus too."
-  (loop for (ending . focus) in '((:release d) (:opened) (:closed) (:locked d))
+(test a-scroll-as-a-carry-ends-or-runs-on-is-drawn-at-rest
+  "The drag was seen. A lock and a release end it and d takes the focus too;
+  Reversed (EX-7, DEC-375): opening e and closing d leave the tile carry running,
+  so the next scroll stays at rest."
+  (loop for (ending . focus) in '((:release d) (:locked d))
         do (with-strip (wm now)
              (let ((seat (primary-seat wm)))
                (check-drag-seen wm seat '(990 . 300))
@@ -685,7 +702,14 @@ goes to 471 to show it whole: the scroll would ease from 462. It is drawn at res
                       (append (ending-work wm seat ending)
                               (mapcar (lambda (name) (focusing wm name)) focus)))
                (is (not (drag-p (seat-drag seat))) "fixture: ~S ended no drag" ending)
-               (eases-next wm)))))
+               (eases-next wm))))
+  (dolist (ending '(:opened :closed))
+    (with-strip (wm now)
+      (let ((seat (primary-seat wm)))
+        (check-drag-seen wm seat '(990 . 300))
+        (apply #'scrolls-at-rest wm (ending-work wm seat ending))
+        (is (drag-p (seat-drag seat)) "~A ended the tile carry" ending)
+        (is-drawn-at 0 wm (frame-after wm (focusing wm 'a)))))))
 
 (test a-removed-seats-swap-draws-at-rest
   "One seat drags a, the second or the first, and goes in the sequence where the focus

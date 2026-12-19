@@ -8,29 +8,34 @@
 
 ;;; What the session reads
 
+(defun drawn-layers (wm cell)
+  "The layers of CELL drawn now, bottom to top: the TIER-LAYERs of WM-TIERS'
+drawn tiers whose TIER-CELL is CELL. WM-TIERS composes CELL-LAYERS' tiers, so a
+layer the cell does not give is never among them."
+  (loop for tier in (drawn-tiers (wm-tiers wm))
+        when (eq cell (tier-cell tier))
+          collect (tier-layer tier)))
+
 (defun drag-live-in-p (wm drag)
   "True when DRAG may still act in WM: its cell is one of SHOWN-CELLS, the WM is
 unlocked, its window is open and the cell owns it (OWNED-WINDOWS), and its kind's
 premise holds (DRAG-LIVE-P), read with the PLAN-INPUTS of the drag's own cell and
-not the presented one. A :swap drag also needs the cell's stored plan to give the
-tiles its plan gave: its outlines and its drop may act only on what the user saw."
+not the presented one, its DRAWN-LAYERS the layers of that cell drawn now."
   (let ((cell (drag-cell drag)))
     (and (member cell (shown-cells wm) :test #'eq)
-         (multiple-value-bind (area history style camera) (plan-inputs wm cell)
-           (and (drag-live-p drag
-                             :cell cell
-                             :owned (owned-windows wm cell)
-                             :tree (cell-tree cell)
-                             :floating (cell-floating cell)
-                             :area area
-                             :history history
-                             :style style
-                             :camera camera
-                             :locked-p (wm-locked-p wm)
-                             :window-closed-p (window-closed-p
-                                               (drag-window drag)))
-                (or (not (eq :swap (drag-kind drag)))
-                    (same-tiles-p (drag-plan drag) (cell-plan cell))))))))
+         (multiple-value-bind (area history style) (plan-inputs wm cell)
+           (drag-live-p drag
+                        :cell cell
+                        :owned (owned-windows wm cell)
+                        :tree (cell-tree cell)
+                        :floating (cell-floating cell)
+                        :area area
+                        :history history
+                        :style style
+                        :drawn-layers (drawn-layers wm cell)
+                        :locked-p (wm-locked-p wm)
+                        :window-closed-p (window-closed-p
+                                          (drag-window drag)))))))
 
 (defun drag-running-p (seat)
   "True when SEAT's slot holds a running drag, a DRAG value: not NIL and not
@@ -41,13 +46,21 @@ tiles its plan gave: its outlines and its drop may act only on what the user saw
   "The running drags of WM's seats."
   (remove-if-not #'drag-p (mapcar #'seat-drag (wm-seats wm))))
 
-(defun running-swap-drag (wm)
-  "The one running :swap drag of WM's seats, or NIL: whichever seat holds it."
-  (find :swap (running-drags wm) :key #'drag-kind))
+(defun running-carry (wm)
+  "The running :move past its threshold of WM's seats, or NIL: whichever seat
+holds one."
+  (find-if (lambda (drag)
+             (and (eq :move (drag-kind drag))
+                  (drag-past-threshold-p drag)))
+           (running-drags wm)))
 
 (defun tile-drag-running-p (wm)
-  "True when a seat of WM holds a running drag of a tile (TILE-DRAG-P)."
-  (some #'tile-drag-p (running-drags wm)))
+  "True when a seat of WM holds a running drag of a tile (TILE-DRAG-P with the
+seat's Alt)."
+  (some (lambda (seat)
+          (let ((drag (seat-drag seat)))
+            (and (drag-p drag) (tile-drag-p drag (alt-held-p seat)))))
+        (wm-seats wm)))
 
 (defun cell-plan-current-p (wm cell)
   "True when CELL's stored plan was evaluated and shown from CELL as it is now:
@@ -103,41 +116,50 @@ no drag under a zoom); or when no tile is under the pointer."
 ;;; Starting
 
 (defun site-drag (plan window position request moving-p)
-  "The KIND and EDGES of the drag a REQUEST, :resize or :swap, makes at the site
-of WINDOW, grabbed at POSITION in PLAN, or NIL when the site has nothing for the
-request. A float is dragged, so a :swap request over one gives a :move, and a
-:resize over one gives a :grow of what GROW-EDGES picks from POSITION: an edge inside
-a floating container moves there, any other the float's box. A shaded float gives no
-:grow, since its box is out of sight and would change unseen; a tiled window gives
-whichever drag the plan has something for, an edge for a resize and the window
-alone for a swap. A tiled window gives none while MOVING-P, when its strip is drawn
-off its rest: a tile drag acts on tiles that stay where the user sees them."
-  (cond ((null window) nil)
-        ((eq :floating (plan-layer plan window))
-         (ecase request
-           (:swap (values :move nil))
-           (:resize (unless (placement-suppressed-p (plan-placement plan window))
-                      (values :grow (grow-edges plan window position))))))
-        (moving-p nil)
-        (t
-         (let ((edges (and (eq :resize request)
-                           (resize-edges plan window position))))
-           (when (or edges (eq :swap request))
-             (values request edges))))))
+  "The drag a REQUEST, :resize or :move, makes at the site of WINDOW, grabbed at
+POSITION in PLAN: (values kind edges item floating-p), or NIL when the site has
+nothing for the request. A :move carries CARRIED-ITEM's ITEM and FLOATING-P for
+any window, a whole float even while MOVING-P, and a tile gives none while
+MOVING-P. A :resize over a float gives a :grow of what GROW-EDGES picks from
+POSITION: an edge inside a floating container moves there, any other the float's
+box; a shaded float gives no :grow, since its box is out of sight and would
+change unseen; a tiled window gives its edges, or none while MOVING-P."
+  (cond
+    ((null window) nil)
+    ((eq :move request)
+     (multiple-value-bind (item floating-p)
+         (carried-item (plan-floating plan) window)
+       (cond (floating-p (values :move nil item t))
+             ((not moving-p) (values :move nil window nil)))))
+    ((eq :resize request)
+     (if (eq :floating (plan-layer plan window))
+         (unless (placement-suppressed-p (plan-placement plan window))
+           (values :grow (grow-edges plan window position)))
+         (unless moving-p
+           (let ((edges (resize-edges plan window position)))
+             (when edges (values :resize edges))))))
+    (t nil)))
 
 (defun start-drag (seat request)
-  "Start a drag of REQUEST, :resize or :swap, for SEAT from the button press that
-runs (*PRESS*), by GRAB-SITE. A call no button press began, from a key or the
-control socket, can never start one: it is refused."
+  "Start a drag of REQUEST, :resize or :move, for SEAT from the button press that
+runs (*PRESS*), by GRAB-SITE. A running :move is flipped, not replaced, when the
+request is :resize (DRAG-FLIPPED), storing no pressed modifiers. A call no button
+press began, from a key or the control socket, can never start one: it is refused."
   (if (button-p *press*)
-      (let ((drag (grab-site seat request)))
-        (when drag
-          (setf (seat-pressed-modifiers seat) (button-modifiers *press*)))
-        drag)
+      (let ((drag (seat-drag seat))
+            (alt-p (and (logtest (modifier-bits "Alt")
+                                 (button-modifiers *press*))
+                        t)))
+        (if (and (drag-p drag) (eq :move (drag-kind drag)) (eq :resize request))
+            (setf (seat-drag seat) (drag-flipped drag))
+            (let ((drag (grab-site seat request nil alt-p)))
+              (when drag
+                (setf (seat-pressed-modifiers seat) (button-modifiers *press*)))
+              drag)))
       (refuse "orrery: a ~(~A~) drag starts only from a button binding." request)))
 
-(defun grab-site (seat request &optional pressed)
-  "Start the drag REQUEST, :resize or :swap, makes under SEAT's pointer, a button
+(defun grab-site (seat request &optional pressed alt-p)
+  "Start the drag REQUEST, :resize or :move, makes under SEAT's pointer, a button
 being down: set the seat's slot to the fresh drag, then send river
 op_start_pointer for it, as SEND-FOCUS writes state before its request. Return the
 drag. Every guard must hold, else NIL and nothing sent: the WM is unlocked,
@@ -145,20 +167,24 @@ SEAT's slot is NIL and no seat of the WM holds a running drag, and SEAT's pointe
 is over a window a tier of the display draws, as DRAG-START-SITE finds it: over
 PRESSED, when river has said which window's bar the press was on, and the drag then
 starts below its threshold (DRAG-PAST-THRESHOLD-P). What the site gives
-the gesture is SITE-DRAG's. The press is a press on that window, so it takes the
-focus, as a click does, whether or not a drag follows it: a float comes to the
-front, since floats stack by focus recency, and a press the gesture has nothing
-for, as one on a tile of a moving strip, is not a dead one. The start of a tile drag
-is recorded for the next render (WM-TILE-DRAG-SINCE-RENDER-P), which may never see
-the drag."
+the gesture is SITE-DRAG's; a pressed bar's ITEM and FLOATING-P are
+BAR-CARRIED-ITEM's of PRESSED. ALT-P is Alt's state at the grab. The press is a
+press on that window, so it takes the focus, as a click does, whether or not a
+drag follows it: a float comes to the front, since floats stack by focus recency,
+and a press the gesture has nothing for, as one on a tile of a moving strip, is
+not a dead one. The start of a tile drag is recorded for the next render
+\(WM-TILE-DRAG-SINCE-RENDER-P), which may never see the drag."
   (let ((wm *wm*))
     (when (and (not (wm-locked-p wm))
                (null (seat-drag seat))
                (null (running-drags wm)))
       (multiple-value-bind (window cell plan position) (drag-start-site wm seat)
         (when (or (null pressed) (eq pressed window))
-          (multiple-value-bind (kind edges)
+          (multiple-value-bind (kind edges item floating-p)
               (site-drag plan window position request (/= 0 (cell-offset wm cell)))
+            (when pressed
+              (multiple-value-setq (item floating-p)
+                (bar-carried-item (cell-floating cell) pressed)))
             (click-focus seat window wm)
             (when kind
               (setf (seat-drag seat)
@@ -168,11 +194,11 @@ the drag."
                                ;; drag holds a fresh plan of the state it leaves,
                                ;; which ARRANGE stores later in this sequence.
                                :plan (fresh-plan wm cell)
-                               :edges edges
+                               :edges edges :item item :floating-p floating-p
                                ;; Only a press on a float's bar names what it
                                ;; pressed, and may yet be a click.
                                :past-threshold-p (null pressed)))
-              (when (tile-drag-p (seat-drag seat))
+              (when (tile-drag-p (seat-drag seat) alt-p)
                 (setf (wm-tile-drag-since-render-p wm) t))
               (river-seat-v1-op-start-pointer (seat-proxy seat))
               (seat-drag seat))))))))
@@ -183,12 +209,12 @@ the drag."
   "SEAT's DRAG after a live step by DX DY, the total motion since the grab: a
 resize writes RESIZE-TREE where the tree that holds its window is stored unless
 that tree equals the one the drag last wrote, and records the tree stored; a
-move rewrites its float's box from the box the grab found, and a :grow its box's
-sides, if it has any, then its tree, as a resize does, so that each is a
-function of the total motion; then the drag's point moves, for every kind. A
-step that changes nothing leaves the tree EQ, so the drag stays live. Below its
-threshold a drag writes nothing; past it, no press before it counts for a double-click
-\(CLICKS-DRAGGED)."
+:grow writes its box's sides, if it has any, then its tree, as a resize does, so
+that each is a function of the total motion; a :move writes no collection (the
+frame writes its float box in WRITE-CARRIED-BOXES); then the drag's point moves,
+for every kind. A step that changes nothing leaves the tree EQ, so the drag stays
+live. Below its threshold a drag writes nothing; past it, no press before it counts
+for a double-click (CLICKS-DRAGGED)."
   (flet ((write-box (function)
            (write-float-box *wm* (drag-cell drag) (drag-window drag)
                             (plan-box (drag-plan drag) (drag-window drag))
@@ -204,8 +230,7 @@ threshold a drag writes nothing; past it, no press before it counts for a double
       (setf (seat-clicks seat) (clicks-dragged (seat-clicks seat)))
       (ecase (drag-kind drag)
         (:resize (write-tree))
-        (:move
-         (write-box (lambda (box area style) (moved-box box area style dx dy))))
+        (:move nil)
         (:grow
          (when (drag-box-sides drag)
            (write-box (lambda (box area style)
@@ -213,21 +238,53 @@ threshold a drag writes nothing; past it, no press before it counts for a double
                                                               (drag-window drag))
                                            box area style
                                            (drag-box-sides drag) dx dy))))
-         (write-tree))
-        (:swap nil))))
+         (write-tree)))))
   (setf (seat-drag seat) drag))
 
 (defun drag-step (seat dx dy)
   "Step SEAT's drag by DX DY, river's total motion since the grab: a live drag
-steps, a resize writing its tree and a move or a grow the float's box; a drag
-that is no longer live ends. A slot holding no drag becomes :ending, so that a
-press river schedules in this sequence starts nothing, and nothing is sent; a
-slot already :ending changes nothing."
+steps, a resize writing its tree and a :grow the float's box; a :move records
+its point for the frame's carried box and proposal; a drag that is no longer live
+ends. A slot holding no drag becomes :ending, so that a press river schedules in
+this sequence starts nothing, and nothing is sent; a slot already :ending changes
+nothing."
   (let ((drag (seat-drag seat)))
     (cond ((null drag) (setf (seat-drag seat) :ending))
           ((eq :ending drag))
           ((not (drag-live-in-p *wm* drag)) (end-drag seat))
           (t (drag-step-live seat drag dx dy)))))
+
+(defun write-carried-box (wm seat drag)
+  "Write DRAG's whole-float entry box in its cell, when ITEM still floats there:
+the grab plan's entry box moved by the total motion in the live box
+\(PLACING-P with SEAT's Alt), else the grab plan's entry box. Through
+WRITE-FLOAT-BOX, and only when it differs; DRAWN as WRITE-FLOAT-BOX reads it."
+  (let* ((cell (drag-cell drag))
+         (item (drag-item drag))
+         (resolved (resolved-item (cell-tree cell) (cell-floating cell) item))
+         (start-entry (entry-of (plan-floating (drag-plan drag)) item)))
+    (when (and resolved start-entry (entry-of (cell-floating cell) resolved))
+      (let* ((start-box (child-box start-entry))
+             (live-box-p (not (placing-p drag (alt-held-p seat))))
+             (dx (- (car (drag-point drag)) (car (drag-start drag))))
+             (dy (- (cdr (drag-point drag)) (cdr (drag-start drag)))))
+        (write-float-box wm cell resolved start-box
+                         (if live-box-p
+                             (lambda (box area style)
+                               (moved-box box area style dx dy))
+                             (constantly start-box)))))))
+
+(defun write-carried-boxes (wm)
+  "Write each running whole-float :move of WM past its threshold that is still
+live (DRAG-LIVE-IN-P): its entry's box before ARRANGE draws it."
+  (dolist (seat (wm-seats wm))
+    (let ((drag (seat-drag seat)))
+      (when (and (drag-p drag)
+                 (eq :move (drag-kind drag))
+                 (carries-whole-float-p drag)
+                 (drag-past-threshold-p drag)
+                 (drag-live-in-p wm drag))
+        (write-carried-box wm seat drag)))))
 
 ;;; Ending
 
@@ -244,51 +301,128 @@ live, as the release may come in one drain with what ends it."
   (and (not (drag-past-threshold-p drag))
        (drag-live-in-p *wm* drag)))
 
+(defun release-windows-open-p (drag proposal)
+  "True when no window PROPOSAL depends on, nor any window ITEM currently holds,
+has closed (WINDOW-CLOSED-P)."
+  (let* ((cell (drag-cell drag))
+         (resolved (resolved-item (cell-tree cell) (cell-floating cell)
+                                  (drag-item drag))))
+    (notany #'window-closed-p
+            (append (proposal-windows proposal)
+                    (and resolved (item-windows resolved))))))
+
 (defun drag-finish (seat &optional instant)
-  "Finish SEAT's drag on river's op_release, which arrived at INSTANT: a running drag
-that is still a click (CLICK-OF-DRAG-P) acts as one first (FINISH-CLICK), but not
-without an INSTANT, and a running :swap drag drops; then any running drag ends, so
-river is sent op_end and the slot becomes :ending; nothing otherwise. A resize has written its last step already, so ending needs
-no liveness check (C-150); a swap drops only when the display is as the last
-render drew it (DISPLAY-AS-RENDERED-P, so a summon or a hide in the same drain
-abandons the drop), when it is live against the plan of the tree as it is now,
-exchanging its window and the target with TREE-SWAP-ITEMS. The target is
-DRAG-TARGET's in the cell's stored plan, the one last drawn, with the tiers above
-the drag's tiles tier, as the outlines' is, so it is none the user cannot see.
-Both are read less their closed windows (OPEN-PLAN, POINTER-TIERS). An abandoned
-drop ends the drag all the same. A drop leaves the focus where it was."
+  "Finish SEAT's drag on river's op_release, which arrived at INSTANT: a running
+drag still a click (CLICK-OF-DRAG-P) acts as one first (FINISH-CLICK), but not
+without an INSTANT. Past its threshold a :move is decided by its stored
+proposal: NIL ends; :box writes its whole float's box from the total motion when
+it is still the live box and live; a placing proposal applies DROPPED to the
+cell's tree and floating list with ITEM and the stored proposal when the release
+guards hold (DISPLAY-AS-RENDERED-P, CELL-PLAN-CURRENT-P of the drag's cell,
+DRAG-LIVE-IN-P, and no closed window among the proposal's dependency windows or
+ITEM's current windows), storing both collections with STORE-COLLECTIONS when
+applied. A drop leaves the focus, focus history and selection where they were.
+Every path ends the drag, sending op_end."
   (let ((drag (seat-drag seat)))
     (when (drag-p drag)
       (when (and instant (click-of-drag-p drag))
         (finish-click *wm* seat instant))
-      (when (and (eq :swap (drag-kind drag))
-                 (display-as-rendered-p *wm*)
-                 (drag-live-in-p *wm* drag)
-                 (same-tiles-p (drag-plan drag)
-                               (fresh-plan *wm* (drag-cell drag))))
-        (let ((target (drag-target drag (open-plan (cell-plan (drag-cell drag)))
-                                   (tiers-above (pointer-tiers *wm*)
-                                                (drag-cell drag) :tiled))))
-          (when target
-            (edit-tree (drag-cell drag)
-                       (lambda (tree)
-                         (tree-swap-items tree (drag-window drag) target))))))
+      (when (drag-past-threshold-p drag)
+        (let ((proposal (drag-proposal drag))
+              (cell (drag-cell drag)))
+          (cond
+            ((null proposal))
+            ((eq :box (proposal-operation proposal))
+             (when (and (not (placing-p drag (alt-held-p seat)))
+                        (drag-live-in-p *wm* drag))
+               (write-carried-box *wm* seat drag)))
+            ((and (display-as-rendered-p *wm*)
+                  (cell-plan-current-p *wm* cell)
+                  (drag-live-in-p *wm* drag)
+                  (release-windows-open-p drag proposal))
+             (multiple-value-bind (tree floating applied-p)
+                 (dropped (cell-tree cell) (cell-floating cell)
+                          (drag-item drag) proposal)
+               (when applied-p
+                 (store-collections cell tree floating)))))))
       (end-drag seat))))
 
 (defun settle-drags (wm)
   "End each running drag of WM whose premises no longer hold, and each :resize
-and :swap while a zoomed float is drawn over the tiles (ZOOMED-FLOAT-DRAWN-P),
-where none could start (QUE-009). MANAGE runs it right after ARRANGE, so a drag
-ends in the sequence that broke it: a context switch, a lock, a closed window or
-any other edit of its tree. The zoom is asked about only here, where every plan is
-current: a step or a drop earlier in the sequence acts on the tiles the user saw."
+while a zoomed float is drawn over the tiles (ZOOMED-FLOAT-DRAWN-P), where none
+could start (QUE-009). MANAGE runs it right after ARRANGE, so a drag ends in the
+sequence that broke it: a context switch, a lock, a closed window or any other
+edit of its tree. The zoom is asked about only here, where every plan is
+current: a step or a drop earlier in the sequence acts on the tiles the user
+saw. A placing :move under a zoom runs on; its proposal is refused, not the
+carry."
   (dolist (seat (wm-seats wm))
     (when (drag-running-p seat)
       (let ((drag (seat-drag seat)))
         (unless (and (drag-live-in-p wm drag)
-                     (not (and (tile-drag-p drag)
+                     (not (and (eq :resize (drag-kind drag))
                                (zoomed-float-drawn-p (wm-tiers wm)))))
           (end-drag seat))))))
+
+(defun drop-plan (cell drawn above)
+  "The plan a carry in CELL proposes on: CELL's stored plan less its closed
+windows (OPEN-PLAN), less the windows the tiers ABOVE hold, and less any layer
+not among DRAWN, the cell's drawn layers."
+  (let ((plan (plan-without (open-plan (cell-plan cell))
+                            (loop for tier in above append (tier-windows tier)))))
+    (if (rest drawn) plan (layer-plan plan (first drawn)))))
+
+(defun placing-proposal (wm drag alt-p)
+  "(values proposal hint) of DRAG, a placing :move past its threshold, with Alt
+ALT-P: DROP-PROPOSAL over DROP-PLAN, with ABOVE the tiers over the cell's topmost
+drawn layer, then HINT-BOX over the collections and inputs SHOWN-PLAN-INPUTS
+gathers; NIL NIL when either is NIL."
+  (let* ((cell (drag-cell drag))
+         (drawn (drawn-layers wm cell))
+         (above (tiers-above (pointer-tiers wm) cell (car (last drawn))))
+         (proposal (drop-proposal drag (drop-plan cell drawn above) above alt-p
+                                  :remembered (window-remembered-box
+                                               (drag-window drag))
+                                  :floating-drawn-p (and (member :floating drawn) t)))
+         (hint (and proposal
+                    (multiple-value-bind (area history style camera stacking forest
+                                          zoom owned)
+                        (shown-plan-inputs wm cell)
+                      (hint-box drag (car forest) (cdr forest)
+                                (list* area history style camera stacking
+                                       (zoom-arguments zoom owned))
+                                proposal)))))
+    (if hint (values proposal hint) (values nil nil))))
+
+(defun frame-proposal (wm drag alt-p)
+  "(values proposal hint) one frame stores for DRAG, a running :move, with Alt
+ALT-P: (proposal :box) and no hint for a hold below the threshold that would be
+a live box, and for a live box (PLACING-P false); nothing for any other hold, or
+for a placing carry while a zoomed float is drawn over the tiles; else
+PLACING-PROPOSAL."
+  (cond ((not (drag-past-threshold-p drag))
+         (values (and (carries-whole-float-p drag) (drag-floating-p drag) (not alt-p)
+                      (proposal :box))
+                 nil))
+        ((not (placing-p drag alt-p)) (values (proposal :box) nil))
+        ((zoomed-float-drawn-p (wm-tiers wm)) (values nil nil))
+        (t (placing-proposal wm drag alt-p))))
+
+(defun propose-drops (wm)
+  "Store in each running :move of WM's seats the proposal and hint its frame
+prepares (FRAME-PROPOSAL, with the seat's Alt), together (DRAG-PROPOSED). MANAGE
+runs it right after SETTLE-DRAGS, so each is read against the plan ARRANGE
+stored in this sequence. A carry that is a tile drag latches
+WM-TILE-DRAG-SINCE-RENDER-P, so the render under way holds strips at rest."
+  (dolist (seat (wm-seats wm))
+    (let ((drag (seat-drag seat)))
+      (when (and (drag-p drag) (eq :move (drag-kind drag)))
+        (let ((alt-p (alt-held-p seat)))
+          (setf (seat-drag seat)
+                (multiple-value-call #'drag-proposed drag
+                  (frame-proposal wm drag alt-p)))
+          (when (tile-drag-p drag alt-p)
+            (setf (wm-tile-drag-since-render-p wm) t)))))))
 
 (defun clear-ended-drags (wm)
   "Give each seat of WM whose slot holds :ending a NIL slot. MANAGE runs it before

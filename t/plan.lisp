@@ -2173,53 +2173,6 @@ BARS the bars the rule published, to read them with the plan literals."
   (is (equalp (plan-tiles (evaluated-plan '(share-h () a b) :style (test-style)))
               (plan-tiles (tiled-plan '((a 10 20 60 60) (b 70 20 60 60)))))))
 
-;;; same-tiles-p
-
-(test same-tiles-p-holds-of-a-plan-and-its-own-re-evaluation
-  ;; the same tree, area, history and style; a different plan object
-  (let* ((tree (stamped '(share-h () a b)))
-         (plan (evaluate tree *tile* '(b a) (make-style)))
-         (again (evaluate tree *tile* '(b a) (make-style))))
-    (is (not (eq plan again)) "the two evaluations are one plan")
-    (is-true (same-tiles-p plan again))))
-
-(test same-tiles-p-tells-plans-apart
-  (let ((form '(share-h () a b))
-        (monocle '(overlay () (share-h () a b) (share-h () c d))))
-    (let ((plan (evaluated-plan form)))
-      (is-false (same-tiles-p plan
-                              (evaluated-plan form :area (rect 11 20 120 60)))
-                "the area the same form was laid out in")
-      (is-false (same-tiles-p plan (evaluated-plan '(share-v () a b)))
-                "the rule the same windows were laid out by")
-      (is-false (same-tiles-p (evaluated-plan monocle :history '(b a))
-                              (evaluated-plan monocle :history '(d c)))
-                "flipped visibility: the history picked the other child")
-      (is-false (same-tiles-p plan (evaluated-plan '(share-h () b a)))
-                "another window at each position: the order exchanged")
-      (is-false (same-tiles-p plan (evaluated-plan '(share-h () a b c)))
-                "another window count"))))
-
-(test a-float-does-not-change-the-tiles-of-a-plan
-  (let* ((tiles '((a 0 0 10 10) (b 10 0 10 10)))
-         (f '(f 12 2 5 5))
-         (g '(g 30 0 5 5))
-         (without (tiled-plan tiles))
-         (with (tiled-plan (append tiles (list f)) :floating '(f))))
-    (is-true (same-tiles-p with without) "a float added")
-    (is-true (same-tiles-p without with) "a float removed")
-    (is-true (same-tiles-p with (tiled-plan (append tiles '((f 14 3 5 5)))
-                                             :floating '(f)))
-             "a float moved")
-    (is-true (same-tiles-p (tiled-plan (append tiles (list f g)) :floating '(f g))
-                           (tiled-plan (append tiles (list g f)) :floating '(g f)))
-             "two floats reordered")
-    (is-false (same-tiles-p with
-                           (tiled-plan (append '((a 1 0 10 10) (b 10 0 10 10))
-                                               (list f))
-                                       :floating '(f)))
-              "a tile moved beside the same float")))
-
 ;;; shown plan (SL-013 PHASE-02)
 ;;;
 ;;; The zoom decisions, then SHOW-ZOOM. Windows are symbols. A test states
@@ -3540,11 +3493,14 @@ SHARE of its own extent in AREA with STYLE, as (x y width height)."
            (loop for (point window) in rows
                  do (is (eq window (hit-tile plan point))
                         "~S, titles ~S" point titles-p)))
-  (let ((above (list (a-tier (layer-plan (shaded-plan) :floating))))
-        (tiles (tiled-plan '((a 0 0 100 600) (b 100 0 900 600)))))
-    (is (null (drag-target (a-swap-drag-to tiles '(300 . 165)) tiles above))
-        "a tile was dropped through the bar")
-    (is (eq 'b (drag-target (a-swap-drag-to tiles '(300 . 300)) tiles above)))))
+  (let* ((above (a-tier (layer-plan (shaded-plan) :floating)))
+         (tiles (tiled-plan '((a 0 0 100 600) (b 100 0 900 600)))))
+    (is (eq 'f (drop-site (tier-plan above) '(300 . 165)))
+        "the bar of the tier above shows the point, hiding the tile")
+    (is (null (drop-site (tier-plan above) '(300 . 300)))
+        "the shaded float's body shows nowhere")
+    (is (eq 'b (hit-tile tiles '(300 . 300)))
+        "the tile beneath the bar alone is what shows there")))
 
 (test render-hides-a-shaded-floats-client
   (let ((plan (shaded-plan :titles-p t)))

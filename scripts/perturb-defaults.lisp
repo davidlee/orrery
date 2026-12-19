@@ -81,6 +81,7 @@ file's defkeymaps, whose root keymap variable lives in src/wm/seat.lisp.")
      "'(:beside #x102030ff :band #x203040ff :join #x304050ff :swap #x405060ff :float #x506070ff)")
     ("drop-grabbed-colour" "orrery.model:*drop-grabbed-colour*" "#x605040ff")
     ("drop-outline-width" "orrery.model:*drop-outline-width*" "5")
+    ("drag-threshold" "orrery.model:*drag-threshold*" "13")
     ("cancel-keys" "orrery.wm::*cancel-keys*" "(list (orrery.model:parse-key \"F11\"))")
     ("binding-super-alt-mouse-left" "orrery.wm::*root-keymap*"
      "(orrery.model:keymap-unbind old (orrery.model:parse-key \"Super+Alt+MouseLeft\"))")

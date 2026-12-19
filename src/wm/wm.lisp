@@ -342,6 +342,10 @@ send is not repeated."
 (declaim (ftype (function (t t) t) window-claim-for))
 (declaim (ftype (function (t t) t) admit-claimed-window))
 (declaim (ftype (function (t) t) settle-adopted-claims))
+;; Drag-session frame steps, drag.lisp: they run after the drain and after
+;; ARRANGE (also after this file).
+(declaim (ftype (function (t) t) write-carried-boxes))
+(declaim (ftype (function (t) t) propose-drops))
 
 ;;; A stop takes two manage sequences (design § Stopping). An eat request lives
 ;;; on river's seat, and river makes every seat inert at stop, dropping requests
@@ -383,8 +387,11 @@ while the WM is held (see RELEASE-RESTORE). A message that unwinds
 the drain asks for one more sequence for those it left queued, unless the stop
 had already happened. ACT-ON-PRESSES runs right before ARRANGE, so a press
 on a bar focuses what it stands for in this sequence and the arrangement that
-follows its own. SETTLE-DRAGS runs right after ARRANGE, so a drag whose
-premises an earlier step broke ends in this sequence. A request to end the
+follows its own. WRITE-CARRIED-BOXES runs after the drain and before ARRANGE, so
+a carried float's box is written before its plan is drawn. SETTLE-DRAGS runs
+right after ARRANGE, so a drag whose premises an earlier step broke ends in this
+sequence, and PROPOSE-DROPS runs right after it, storing each running carry's
+proposal and hint. A request to end the
 session goes after them all, so nothing orrery sends follows it (see
 REQUEST-EXIT). SETTLE-RESTORE runs before the drain, so every message this
 sequence runs, and every step that follows, sees the restored state. However
@@ -419,8 +426,10 @@ publishes the state it leaves to WM's state subscribers (see PUBLISH-STATE)."
            (act-on-presses wm)
            (reconcile-xkb-seats wm)
            (reap-removed-seats wm)
+           (write-carried-boxes wm)
            (arrange wm)
            (settle-drags wm)
+           (propose-drops wm)
            (send-focus wm)
            (when (wm-exit-requested wm)
              (send-exit-session wm)))))
@@ -635,15 +644,29 @@ windows the forest suppresses (SEAT-FOCUS-HISTORY). The only place they are chos
             (seat-owned-history seat cell wm history)
             forest)))
 
-(defun write-float-box (wm cell window box function)
-  "Set WINDOW's float box in CELL to (FUNCTION BOX AREA STYLE): BOX is the box
+(defun write-float-box (wm cell item box function)
+  "Set ITEM's float box in CELL to (FUNCTION BOX AREA STYLE): BOX is the box
 the edit starts from, and AREA and STYLE are the rendered ones the edit is
 displayed with, STYLE the FLOATING-STYLE, read by PLAN-INPUTS of CELL, so an edit a clamp held back leaves
-no blind zone. The one writer both a moving and a resizing of a float's box go
-through."
+no blind zone. ITEM is a whole float's item or a window inside one, found across
+versions (ENTRY-OF, else HOLDING-ENTRY). Writes through EDIT-FLOATING, and only
+when the box differs. The one writer both a moving and a resizing of a float's
+box go through."
   (multiple-value-bind (area history style) (plan-inputs wm cell)
     (declare (ignore history))
-    (setf (floating-box cell window) (funcall function box area (floating-style style)))))
+    (flet ((entry-of-item (floating)
+             (or (entry-of floating item) (holding-entry floating item))))
+      (let* ((entry (entry-of-item (cell-floating cell)))
+             (new (and entry (funcall function box area (floating-style style)))))
+        (when (and entry (not (equalp new (child-box entry))))
+          (edit-floating cell
+                         (lambda (floating)
+                           (let ((entry (entry-of-item floating)))
+                             (if entry
+                                 (substitute (child-with entry :box new)
+                                             entry floating :test #'eq)
+                                 floating)))))
+        (or new box)))))
 
 ;;; A resize reads one thing no other box edit does: the least extent WINDOW's
 ;;; client will take. Both of the calls that resize -- a grow drag and the
@@ -829,17 +852,17 @@ cell is the keyboard's and holds its window (TIER-FOCUS), so the keyboard's ring
 is the focused one and no other tier's is (DEC-260); the selection outline only
 by that tier too, read against the tree that holds its WINDOW, the tiles' or a
 float's: a selection applies only under the focus it was made in (DEC-083); the
-swap drag only by the tiles tier of the drag's cell, read against the tiers
-above it, whose windows it may not target; and strips whose press carries the
-tier's cell. Only the drawn tiers of TIERS (DRAWN-TIERS) ask for anything: no
-tier above one whose plan shows a fullscreen window does, since river draws
-that window over every other and its chrome would stay on screen without it.
+carry's drop outlines only by the drawn tier of the drag's cell that holds ITEM
+(CARRY-LAYER); and strips whose press carries the tier's cell. Only the drawn
+tiers of TIERS (DRAWN-TIERS) ask for anything: no tier above one whose plan shows
+a fullscreen window does, since river draws that window over every other and its
+chrome would stay on screen without it.
 An undrawn tier's entry is NIL. The tier of the shown pad also asks for the pad dim, at the front of its first
 part, while it is drawn and its plan places a visible window where the output
 and style are known. WINDOW and CELL are the pair the primary seat's
 KEYBOARD-FOCUS answers."
   (let* ((seat (primary-seat wm))
-         (drag (running-swap-drag wm))
+         (carry (running-carry wm))
          (drawn (drawn-tiers tiers))
          (pad (shown-pad wm))
          (pad-cell (and pad (context-cell pad)))
@@ -848,7 +871,6 @@ KEYBOARD-FOCUS answers."
           for tier = (first tail)
           collect (when (member tier drawn :test #'eq)
                     (let* ((plan (tier-plan tier))
-                           (tiles-p (eq :tiled (tier-layer tier)))
                            (that-cell (tier-cell tier))
                            (focus (tier-focus tier window cell))
                            (parts (chrome-parts
@@ -859,10 +881,13 @@ KEYBOARD-FOCUS answers."
                                                         (plan-holding-tree plan focus)
                                                         focus))
                                    :cell that-cell
-                                   :above (rest tail)
-                                   :drag (and tiles-p drag
-                                              (eq (drag-cell drag) that-cell)
-                                              drag)))
+                                   :drag (and carry
+                                              (eq (drag-cell carry) that-cell)
+                                              (eq (tier-layer tier)
+                                                  (carry-layer
+                                                   carry (cell-tree that-cell)
+                                                   (cell-floating that-cell)))
+                                              carry)))
                            (dim (and (eq that-cell pad-cell)
                                      (pad-dim-chrome plan output))))
                       (cons (append dim (first parts)) (rest parts)))))))
@@ -871,9 +896,9 @@ KEYBOARD-FOCUS answers."
   "The chrome the display asks for, flat: TIER-CHROME of WM's tiers, joined
 bottom to top. The focus rings go to the tier holding the window the primary
 seat's shown focus names (SHOWN-FOCUS), as does the selection outline (DEC-008, DEC-081),
-the running swap drag's outlines to the tiles tier of the drag's cell, a tier
-above one showing a fullscreen window draws none, and the shown pad's tier
-begins with the pad dim while it draws a window."
+the running carry's outlines to the drawn tier of the drag's cell that holds
+ITEM, a tier above one showing a fullscreen window draws none, and the shown
+pad's tier begins with the pad dim while it draws a window."
   (multiple-value-bind (window cell) (shown-focus (primary-seat wm) wm)
     (loop for parts in (tier-chrome wm (wm-tiers wm) window cell)
           append (joined-chrome parts))))

@@ -12,10 +12,7 @@
 
 (defun drop-drag (item point plan &key (start point) floating-p)
   "A placing drag of ITEM at POINT, (x . y), in PLAN, started at START."
-  (make-drag :kind :move :cell :cell
-             :window (if (container-p item) (first (item-windows item)) item)
-             :start start :point point :plan plan
-             :item item :floating-p floating-p))
+  (move-drag item plan :start start :point point :floating-p floating-p))
 
 (defun drop-tile-rect (plan window)
   "The tile WINDOW occupies in PLAN, with PLAN's placed bars."

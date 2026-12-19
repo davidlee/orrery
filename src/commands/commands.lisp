@@ -853,11 +853,12 @@ call and the pointer is over a window of the layout on screen."
   (start-drag (current-seat) :resize))
 
 (defcommand drag-under-pointer ()
-  "Drag what is under the pointer, when a button press began this call: a
-floating window moves with it, a tiled one swaps with the window it is released
-over. No drag starts without such a press, or over no window of the layout on
-screen."
-  (start-drag (current-seat) :swap))
+  "Drag what is under the pointer, when a button press began this call: a whole
+float moves as a free box, or places among tiles with Alt held; a tile or a
+window of a floating container is carried and placed where it is released (a
+swap with Alt held). No drag starts without such a press, or over no window of
+the layout on screen."
+  (start-drag (current-seat) :move))
 
 ;;; The context and window parameter types. A parsed (:id ID) resolves to the
 ;;; live object the WM holds under that id, and an id that names nothing is

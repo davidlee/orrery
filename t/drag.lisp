@@ -499,8 +499,9 @@ tile in PLAN."
                 :history history :floating floating))
 
 (test a-drag-is-live-under-the-premises-it-was-made-in
-  (is-true (drag-live-under (row-drag-of :resize)))
-  (is-true (drag-live-under (row-drag-of :swap))))
+  (let ((resize (row-drag-of :resize)))
+    (is-true (drag-live-under resize))
+    (is-true (drag-live-under (move-drag 'a (drag-plan resize))))))
 
 (test a-drag-is-not-live-in-another-cell
   (is-false (drag-live-under (row-drag-of :resize) :cell :another-cell)))
@@ -518,10 +519,10 @@ tile in PLAN."
              "an equal area, freshly made, is the same area")
     (is-false (drag-live-under drag :style (test-style :inner-gap 3)))))
 
-(test a-moved-camera-ends-a-swap-and-leaves-a-resize-live
-  ;; the drag's plan records no camera (it was never shown by SHOW-CAMERA)
-  (is-false (drag-live-under (row-drag-of :swap) :camera (camera-at 1)))
-  (is-true (drag-live-under (row-drag-of :resize) :camera (camera-at 1))))
+(test a-resize-lives-without-a-camera-premise
+  ;; DRAG-LIVE-P reads no camera premise: a resize is live under its premises
+  ;; whatever its plan records as the camera it was shown from.
+  (is-true (drag-live-under (row-drag-of :resize))))
 
 (test a-drag-is-not-live-while-locked-or-once-its-window-closed
   (let ((drag (row-drag-of :swap)))
@@ -532,13 +533,14 @@ tile in PLAN."
   (let ((drag (drag-wrote (row-drag-of :resize) (stamped '(share-h () b c)))))
     (is-false (drag-live-under drag))))
 
-(test a-swap-ends-when-the-focus-history-reveals-another-tab
-  (let* ((drag (grabbed-drag :swap '(tabbed () a b) 'a '(100 . 100)
-                             :history '(a)))
-         (revealed (evaluated-plan (plan-tree (drag-plan drag)) :history '(b))))
-    (is-false (placement-visible-p (plan-placement (drag-plan drag) 'b)))
+(test a-carry-lives-when-the-focus-history-reveals-another-tab
+  (let* ((plan (evaluated-plan '(tabbed () a b) :area *wide-area* :history '(a)))
+         (drag (move-drag 'a plan :window 'a :floating-p nil))
+         (revealed (evaluated-plan (plan-tree plan) :history '(b))))
+    (is-false (placement-visible-p (plan-placement plan 'b)))
     (is-true (placement-visible-p (plan-placement revealed 'b)))
-    (is-false (drag-live-under drag :history '(b)))
+    (is-true (drag-live-under drag :history '(b))
+             "the carry ended when the focus history revealed another tab")
     (is-true (drag-live-under drag :history (list 'a))
              "an equal history, freshly made, is the same history")))
 
@@ -558,60 +560,211 @@ tile in PLAN."
 
 (test a-tile-drag-outlives-a-history-that-differs-by-floats
   ;; f floats; z is in no layer of the cell, as a window no cell holds any more.
-  (dolist (kind '(:resize :swap))
-    (let ((drag (row-drag-of kind :history '(a b) :floating *middle-float*)))
-      (dolist (history '((f a b) (a f b) (a b f) (z a b) (a z b)))
-        (is-true (drag-live-under drag :history history)
-                 "~A ended on history ~S" kind history)))
-    (is-true (drag-live-under (row-drag-of kind :history '(f a z b)
-                                                :floating *middle-float*)
+  (let ((drag (row-drag-of :resize :history '(a b) :floating *middle-float*)))
+    (dolist (history '((f a b) (a f b) (a b f) (z a b) (a z b)))
+      (is-true (drag-live-under drag :history history)
+               "a resize ended on history ~S" history))
+    (is-true (drag-live-under (row-drag-of :resize :history '(f a z b)
+                                                 :floating *middle-float*)
                               :history '(a b))
-             "~A ended when the windows that are no tiles left its history" kind)))
+             "a resize ended when the windows that are no tiles left its history")))
 
 (test a-tile-drag-outlives-a-change-of-the-floats-stacking
   ;; the plan's stacking is not its history: s is shaded, and only the one has it
-  (dolist (kind '(:resize :swap))
-    (let ((drag (grabbed-drag kind '(share-h () a b) 'a *grab-point*
-                              :history '(f g a b) :stacking '(f s g a b)
-                              :floating (floats-in-box 'f 'g '(s :minimised :on)))))
-      (dolist (history '((f g a b) (g f a b)))
-        (is-true (drag-live-under drag :history history)
-                 "~A ended on history ~S" kind history)))))
+  (let ((drag (grabbed-drag :resize '(share-h () a b) 'a *grab-point*
+                            :history '(f g a b) :stacking '(f s g a b)
+                            :floating (floats-in-box 'f 'g '(s :minimised :on)))))
+    (dolist (history '((f g a b) (g f a b)))
+      (is-true (drag-live-under drag :history history)
+               "a resize ended on history ~S" history))))
 
 (test a-drag-ends-when-a-tile-enters-or-leaves-its-history
   (loop for (grabbed . later) in '(((a b) (b a) (a) (b) (a f) (f b a))
                                    ((a) (a b) (f a b)))
-        do (dolist (kind '(:resize :swap))
-             (dolist (history later)
-               (is-false (drag-live-under (row-drag-of kind :history grabbed
-                                                            :floating *middle-float*)
-                                          :history history)
-                         "~A from ~S stayed live on ~S" kind grabbed history)))))
+        do (dolist (history later)
+             (is-false (drag-live-under (row-drag-of :resize :history grabbed
+                                                           :floating *middle-float*)
+                                        :history history)
+                       "a resize from ~S stayed live on ~S" grabbed history))))
 
 (test a-drag-ends-when-its-cell-no-longer-owns-the-window
-  (let* ((plan (drag-plan (row-drag-of :swap :floating *middle-float*)))
+  (let* ((plan (drag-plan (row-drag-of :resize :floating *middle-float*)))
          (windows (mapcar #'car (plan-windows plan))))
-    (loop for (kind window) in '((:resize a) (:swap a) (:move f) (:grow f))
-          for drag = (make-drag :kind kind :cell :cell :window window
-                                :start '(100 . 100) :plan plan)
+    (loop for (kind window) in '((:resize a) (:move a) (:move f) (:grow f))
+          for drag = (if (eq kind :move)
+                         (move-drag window plan :window window
+                                    :floating-p (eq window 'f))
+                         (make-drag :kind kind :cell :cell :window window
+                                    :start '(100 . 100) :plan plan))
           do (is-true (drag-live-under drag :owned (list window))
                       "~A ended though its window is owned" kind)
              (is-false (drag-live-under drag :owned (remove window windows))
                        "~A stayed live though its window is not owned" kind))))
 
-(test a-move-of-a-window-in-a-floating-container-lives-while-its-float-holds-it-in-its-shade
-  (flet ((floating (form &rest marks)
-           (boxed-floating-list (list (list form *float-box* marks)))))
-    (let* ((held (floating '(share-h () f g)))
-           (drag (make-drag :kind :move :cell :cell :window 'f :start '(100 . 100)
-                            :past-threshold-p nil
-                            :plan (make-plan :floating held))))
-      (is-true (drag-live-under drag :floating held :owned '(f)))
-      (is-true (drag-live-under drag :floating (floating '(share-h () g f)) :owned '(f)))
-      (is-false (drag-live-under drag :floating (floating '(share-h () g h)) :owned '(f)))
-      (is-false (drag-live-under drag :floating (floating '(share-h () f g) :minimised :on)
-                                      :owned '(f))
-                "its float was folded since the grab"))))
+(test a-move-of-a-whole-float-lives-while-its-float-holds-it-in-its-shade
+  (let* ((container (stamped '(share-h () f g)))
+         (held (boxed-floating-list (list (list container *float-box*))))
+         (plan (make-plan :floating held))
+         (entry (first held))
+         (drag (move-drag container plan :window 'f :floating-p t
+                                       :past-threshold-p nil))
+         (rebuilt (boxed-floating-list
+                   (list (list (tree-set-marks container 'g
+                                               (constantly '(:maximized :on)))
+                               *float-box*)))))
+    (is-true (drag-live-under drag :floating held :owned '(f)))
+    (is-true (drag-live-under drag :floating rebuilt :owned '(f))
+             "a container rebuilt under the same id is still its float")
+    (is-false (drag-live-under
+               drag :floating (boxed-floating-list
+                               (list (list '(share-h () g h) *float-box*)))
+               :owned '(f))
+              "its float was replaced by another")
+    (is-false (drag-live-under drag :floating
+                               (list (child-with entry :marks '(:minimised :on)))
+                               :owned '(f))
+              "its float was folded since the grab")))
+
+;;; SL-040 PHASE-05: the carry's premises
+
+(test drag-live-p-move-carry-lives-through-edits-by-others
+  (let* ((plan (evaluated-plan '(share-h () a b c)))
+         (drag (move-drag 'a plan))
+         (closed (evaluated-plan '(share-h () a c)))
+         (more (evaluated-plan '(share-h () a b c d))))
+    (is-true (drag-live-under drag) "the carry starts live")
+    (is-true (drag-live-under drag :tree (plan-tree closed))
+             "a sibling closed")
+    (is-true (drag-live-under drag :history '(c b))
+             "the focus changed")
+    (is-true (drag-live-under drag :tree (plan-tree more))
+             "a new window arrived")))
+
+(test drag-live-p-move-carry-lives-when-its-container-is-rebuilt-under-the-same-id
+  (let* ((plan (evaluated-plan '(share-h () a (share-v () b c))))
+         (tree (plan-tree plan))
+         (container (tree-container-of tree 'b))
+         (rebuilt (tree-set-marks tree 'c (constantly '(:maximized :on))))
+         (new-container (tree-container-of rebuilt 'b))
+         (drag (move-drag container plan :window 'b :floating-p nil)))
+    (is (not (eq container new-container))
+        "fixture: the edit rebuilt the carried container")
+    (is (equal (container-id container) (container-id new-container))
+        "fixture: the rebuilt container keeps its id")
+    (is-true (drag-live-under drag :tree rebuilt)
+             "a container rebuilt under the same id ended the carry")))
+
+(test drag-live-p-move-carry-ends-when-the-place-kind-changes
+  (let* ((plan (evaluated-plan '(share-h () a b) :floating *middle-float*))
+         (whole (move-drag 'f plan :floating-p t))
+         (moved-tree (evaluated-plan '(share-h () a b f))))
+    (is-true (drag-live-under whole) "fixture: a whole float is live")
+    (is-false (drag-live-under whole
+                               :tree (plan-tree moved-tree) :floating nil)
+              "a whole float that became a tree item kept the carry")
+    (let* ((container (stamped '(share-h () f g)))
+           (held (evaluated-plan '(share-h () a b)
+                                 :floating (list (list container *float-box*))))
+           (tab (move-drag 'f held :floating-p nil)))
+      (is-true (drag-live-under tab :tree (plan-tree held)
+                                     :floating (plan-floating held))
+               "fixture: a tab of a floating container is live")
+      (is-false (drag-live-under
+                 tab :tree (plan-tree held)
+                 :floating (boxed-floating-list (list (list 'f *float-box*))))
+                "a tab pulled from a floating container that became a plain float"))))
+
+(test drag-live-p-move-carry-ends-when-its-layer-is-not-drawn
+  (let* ((plan (evaluated-plan '(share-h () a b) :floating *middle-float*))
+         (tile (move-drag 'a plan))
+         (whole (move-drag 'f plan :floating-p t))
+         (container (stamped '(share-h () f g)))
+         (held (evaluated-plan '(share-h () a b)
+                               :floating (list (list container *float-box*)))))
+    (is-true (drag-live-under tile :drawn-layers '(:tiled))
+             "a tile is drawn in the tiled layer")
+    (is-false (drag-live-under tile :drawn-layers '(:floating))
+              "a tile carried with its tiled layer undrawn")
+    (is-true (drag-live-under whole :drawn-layers '(:floating))
+             "a whole float is drawn in the floating layer")
+    (is-false (drag-live-under whole :drawn-layers '(:tiled))
+              "a whole float carried with its floating layer undrawn")
+    (let ((tab (move-drag 'f held :floating-p nil)))
+      (is-true (drag-live-under tab :tree (plan-tree held)
+                                     :floating (plan-floating held)
+                                     :drawn-layers '(:floating))
+               "a window inside a floating container is drawn in the floating layer")
+      (is-false (drag-live-under tab :tree (plan-tree held)
+                                      :floating (plan-floating held)
+                                      :drawn-layers '(:tiled))
+                "a window in a floating container carried with floats undrawn"))))
+
+(test drag-live-p-move-below-threshold-reads-shade-kept-p
+  (let* ((plan (evaluated-plan '(share-h () a b)))
+         (drag (move-drag 'a plan :past-threshold-p nil))
+         (minimised (tree-set-marks (plan-tree plan) 'a
+                                    (constantly '(:minimised :on)))))
+    (is-true (drag-live-under drag)
+             "a hold whose tile keeps its shade is live")
+    (is-false (drag-live-under drag :tree minimised)
+              "a hold ended when its tile was minimised since the grab")
+    (is-true (drag-live-under (drag-updated drag :past-threshold-p t)
+                              :tree minimised)
+             "past the threshold the shade is no longer a premise")))
+
+(test shade-kept-p-keeps-a-tile-s-occurrence-mark
+  (let* ((plan (evaluated-plan '(share-h () a b)))
+         (drag (move-drag 'a plan :past-threshold-p nil))
+         (minimised (tree-set-marks (plan-tree plan) 'a
+                                    (constantly '(:minimised :on)))))
+    (is-true (orrery.model::shade-kept-p drag (plan-tree plan) (plan-floating plan)))
+    (is-false (orrery.model::shade-kept-p drag minimised (plan-floating plan))
+              "a tile minimised since the grab")
+    (is-false (orrery.model::shade-kept-p (drag-updated drag :shade-changed-p t)
+                            (plan-tree plan) (plan-floating plan))
+              "the shade-changed-p latch ended the hold")))
+
+(test shade-kept-p-keeps-a-whole-float-s-entry-mark
+  (let* ((plan (evaluated-plan
+                '(share-h () a b)
+                :floating '((f (1/4 1/4 1/2 1/2) (:minimised :on)))))
+         (entry (first (plan-floating plan)))
+         (drag (move-drag 'f plan :floating-p t :past-threshold-p nil))
+         (opened (list (child-with entry :marks nil)))
+         (moved (list (child-with entry :box (rect 1/5 1/5 1/2 1/2)))))
+    (is-true (orrery.model::shade-kept-p drag (plan-tree plan) (plan-floating plan)))
+    (is-true (orrery.model::shade-kept-p drag (plan-tree plan) moved)
+             "a move of the box is no shade change")
+    (is-false (orrery.model::shade-kept-p drag (plan-tree plan) opened)
+              "a whole float opened since the grab")
+    (is-false (orrery.model::shade-kept-p (drag-updated drag :shade-changed-p t)
+                            (plan-tree plan) (plan-floating plan))
+              "the shade-changed-p latch ended the hold")))
+
+(test shade-kept-p-keeps-a-folded-container-s-occurrence-mark-and-latch
+  (let* ((tree (stamped '(share-h () a (share-v () c d))))
+         (container (tree-container-of tree 'c))
+         (folded (tree-set-marks tree container (constantly '(:minimised :on))))
+         (plan (evaluated-plan folded :area *wide-area*))
+         (drag (move-drag container plan :window 'c :past-threshold-p nil))
+         (opened (tree-set-marks folded container (constantly nil)))
+         (folded-again (tree-set-marks opened container
+                                       (constantly '(:minimised :on)))))
+    (is (not (eq folded tree)))
+    (is (equal (container-id (tree-container-of folded-again 'c))
+               (container-id container)))
+    (is-true (orrery.model::shade-kept-p drag folded nil)
+             "the folded container's mark is its own occurrence")
+    (is-false (orrery.model::shade-kept-p drag opened nil)
+              "the folded container was opened since the grab")
+    (is-true (orrery.model::shade-kept-p drag folded-again nil)
+             "an open and fold leaves the final mark the same")
+    (is-false (orrery.model::shade-kept-p (drag-updated drag :shade-changed-p t)
+                            folded-again nil)
+              "the shade-changed-p latch catches the open and fold")
+    (is-false (drag-live-under (drag-updated drag :shade-changed-p t)
+                               :tree folded-again)
+              "the latch ends a hold below the threshold")))
 
 ;;; Resizing inside a floating container (RFC-003, drag-resize): an inner edge
 ;;; resizes the children, an outer edge the box.
@@ -669,21 +822,43 @@ moves: an (edge extent) spec for an inner edge, a bare side for the box's."
                               :floating other :owned '(f g h))
              "a grow of the box alone reads no tree")))
 
-(test tile-drag-p-is-true-for-a-swap-and-a-resize-only
-  (loop for (kind tile-p) in '((:swap t) (:resize t) (:move nil) (:grow nil))
-        do (is (eq tile-p (tile-drag-p (make-drag :kind kind :plan (make-plan))))
-               "~S" kind)))
+(test tile-drag-p-with-alt-p-is-true-for-a-resize-and-a-placing-move
+  (let* ((plan (evaluated-plan '(share-h () a b) :floating *middle-float*))
+         (resize (make-drag :kind :resize :plan plan))
+         (grow (make-drag :kind :grow :plan plan))
+         (swap (make-drag :kind :swap :plan plan)))
+    (flet ((move (item floating-p past-threshold-p)
+             (move-drag item plan :floating-p floating-p
+                               :past-threshold-p past-threshold-p)))
+      (loop for (label drag alt-p expected) in
+            (list (list "a resize with Alt" resize t t)
+                  (list "a resize without Alt" resize nil t)
+                  (list "a :grow with Alt" grow t nil)
+                  (list "a :swap with Alt" swap t nil)
+                  (list "a tiled move past the threshold, Alt up"
+                        (move 'a nil t) nil t)
+                  (list "a tiled move past the threshold with Alt"
+                        (move 'a nil t) t t)
+                  (list "a whole-float move past the threshold with Alt"
+                        (move 'f t t) t t)
+                  (list "a whole-float move past the threshold, Alt up"
+                        (move 'f t t) nil nil)
+                  (list "a tiled move below the threshold with Alt"
+                        (move 'a nil nil) t nil)
+                  (list "a whole-float move below the threshold with Alt"
+                        (move 'f t nil) t nil))
+            do (is (eq expected (tile-drag-p drag alt-p)) "~A" label)))))
 
 (test a-tile-of-a-moving-strip-starts-no-drag
-  "A swap or a resize of the tile a, at its right edge, is refused just when MOVING-P. A
+  "A move or a resize of the tile a, at its right edge, is refused just when MOVING-P. A
 float's move and its grow are the same either way."
   (let ((plan (evaluated-plan '(share-h () a b) :area *wide-area*
                                                 :floating *middle-float*)))
     (flet ((site (window request moving-p)
              (multiple-value-list
               (orrery.wm::site-drag plan window *grab-point* request moving-p))))
-      (loop for (window request kind tile-p) in '((a :swap :swap t) (a :resize :resize t)
-                                                  (f :swap :move nil) (f :resize :grow nil))
+      (loop for (window request kind tile-p) in '((a :move :move t) (a :resize :resize t)
+                                                  (f :move :move nil) (f :resize :grow nil))
             for at-rest = (site window request nil)
             do (is (eq kind (first at-rest)) "~S of ~S" request window)
                (is (equalp (if tile-p '(nil) at-rest) (site window request t))
@@ -730,9 +905,6 @@ float's move and its grow are the same either way."
   "TILED-PLAN of ENTRIES with f and g floating, and HISTORY."
   (tiled-plan entries :floating '(f g) :history history))
 
-(defun swap-target-at (plan point &optional (grabbed 'a))
-  "DRAG-TARGET of a swap drag of GRABBED in PLAN whose pointer is at POINT."
-  (drag-target (make-drag :kind :swap :window grabbed :start point :plan plan) plan))
 
 (test a-point-over-a-float-that-lies-over-a-tile-hits-the-float
   (let ((plan (plan-with-float)))
@@ -768,134 +940,31 @@ float's move and its grow are the same either way."
     (is (eq 'f (hit-tile (plan-with-float entries '(b a)) '(31 . 1)))
         "the float is still hit")))
 
-(test a-swap-targets-the-tile-under-a-float-of-its-own-plan
-  (let* ((plan (plan-with-float '((a 0 0 10 10) (b 10 0 10 10) (f 12 2 5 5)
-                                  (g 30 0 5 5))))
-         (above (list (a-tier (plan-with-float '((f 12 2 5 5)))
-                              :layer :floating))))
-    (is (eq 'b (swap-target-at plan '(11 . 4))) "beside the float")
-    (is (eq 'b (swap-target-at plan '(14 . 4))) "over the float, b beneath")
-    (is (null (swap-target-at plan '(31 . 1))) "over the float with no tile beneath")
-    (is (null (drag-target (a-swap-drag-to plan '(14 . 4)) plan above))
-        "over a float in a tier above")))
-
-(test a-swap-targets-the-focused-of-two-overlapping-tiles-in-the-plan-it-is-given
-  ;; The grab's own plan, whose focus has moved since, has no say.
-  (flet ((focused (window)
-           (tiled-plan '((a 0 0 10 10) (b 20 0 10 10) (c 25 0 10 10))
-                       :history (list window))))
-    (loop for (then now) in '((b c) (c b) (f c) (c f))
-          for expected = (if (eq now 'c) 'c 'b)
-          do (is (eq expected (drag-target (a-swap-drag-to (focused then) '(27 . 5))
-                                           (focused now)))
-                 "~A focused at the grab, ~A now" then now))))
-
-(test a-tile-cannot-be-dropped-on-a-bar
-  (let* ((area (rect 0 0 1000 620))
-         (style (test-style :bar-height 20))
-         (row (evaluated-plan '(share-h () a (:minimised b) c)
-                              :area area :style style))
-         (container (evaluated-plan
-                     '(share-h () a (:minimised (share-v () x y)) c)
-                     :area area :style style))
-         (column (evaluated-plan '(share-v () a (:minimised b) c)
-                                 :area area :style style)))
-    (is (null (swap-target-at row '(500 . 300))) "on the bar")
-    (is (eq 'c (swap-target-at row '(900 . 300))) "fixture: c is under 900")
-    (is (null (swap-target-at container '(500 . 300)))
-        "on a minimised container's bar")
-    (is (null (swap-target-at column '(500 . 310))) "on a bar between rows")
-    (is (eq 'c (swap-target-at column '(500 . 600))) "fixture: c is under 600")))
-
 (test a-drag-ends-when-a-float-is-added-removed-or-moved
-  (let ((form '(share-h () a b)))
-    (dolist (kind '(:resize :swap))
-      (let* ((drag (grabbed-drag kind form 'a '(100 . 100)
-                                 :floating '((f (1/4 1/4 1/2 1/2)))))
-             (entry (first (plan-floating (drag-plan drag)))))
-        (flet ((floating (box) (list (child-with entry :box box))))
-          (is-true (drag-live-under drag :floating
-                                    (floating (rect 1/4 1/4 1/2 1/2)))
-                   "~A: an equal fresh float ended the drag" kind)
-          (is-false (drag-live-under drag :floating
-                                     (append (floating (rect 1/4 1/4 1/2 1/2))
-                                             (boxed-floating-list '((g (0 0 1 1))))))
-                    "~A: an added float left the drag live" kind)
-          (is-false (drag-live-under drag :floating nil)
-                    "~A: a removed float left the drag live" kind)
-          (is-false (drag-live-under drag :floating
-                                     (floating (rect 1/4 1/4 1/2 3/5)))
-                    "~A: a moved float left the drag live" kind))))))
+  (let* ((drag (grabbed-drag :resize '(share-h () a b) 'a '(100 . 100)
+                             :floating '((f (1/4 1/4 1/2 1/2)))))
+         (entry (first (plan-floating (drag-plan drag)))))
+    (flet ((floating (box) (list (child-with entry :box box))))
+      (is-true (drag-live-under drag :floating
+                                (floating (rect 1/4 1/4 1/2 1/2)))
+               "an equal fresh float ended the resize")
+      (is-false (drag-live-under drag :floating
+                                 (append (floating (rect 1/4 1/4 1/2 1/2))
+                                         (boxed-floating-list '((g (0 0 1 1))))))
+                "an added float left the resize live")
+      (is-false (drag-live-under drag :floating nil)
+                "a removed float left the resize live")
+      (is-false (drag-live-under drag :floating
+                                 (floating (rect 1/4 1/4 1/2 3/5)))
+                "a moved float left the resize live"))))
 
 ;;; The pointer across tiers (SL-029 PHASE-06, design § The consumers): a higher
 ;;; tier's windows are hit where they are drawn, frame and rings included, and a
-;;; tile a higher tier holds is no target at all. The swap outline and the drop
-;;; both read DRAG-TARGET with the tiers above the drag's tiles tier.
+;;; tile a higher tier holds is no target at all.
 
 (defparameter *higher-tier-tiles* '((p 200 100 100 100))
   "The tiles of a higher tier in the tests below: one window p, (200 100) 100 by
 100, whose ring band lies over the tiles of the tier below.")
-
-(test drag-target-answers-none-in-a-higher-tiers-hit-rect
-  ;; VT-1: the higher-tier hit rects, the ring band included.
-  (let* ((style (ringed-style))
-         (base (tiled-plan '((a 0 0 100 600) (b 100 0 400 600)) :style style))
-         (pin (tiled-plan *higher-tier-tiles* :style style))
-         (tiers (list (a-tier base :cell :base :layer :tiled)
-                      (a-tier pin :cell :pin :layer :floating)))
-         (above (tiers-above tiers :base :tiled))
-         (frame (item-frame pin 'p))
-         (hits (orrery.model::hit-rect frame style))
-         (band (a-ring-only-point pin 'p)))
-    (is (equal (list (second tiers)) above)
-        "tiers-above did not answer the tiers above the base's tiles tier")
-    (is (plusp (- (rect-x frame) (rect-x hits)))
-        "fixture: the style draws no ring outside the frame")
-    (is (not (orrery.model::rect-holds-point-p frame band))
-        "fixture: the band point is outside the frame")
-    (is (eq 'p (hit-tile pin band)) "fixture: the band point is in p's ring")
-    (is (eq 'p (hit-tile pin '(250 . 150))) "fixture: p's frame holds its centre")
-    (is (eq 'b (drag-target (a-swap-drag-to base band) base))
-        "fixture: without the higher tier the tile beneath is the target")
-    (is (eq 'b (drag-target (a-swap-drag-to base '(250 . 150)) base))
-        "fixture: without the higher tier the frame's point is over b")
-    (is (null (drag-target (a-swap-drag-to base band) base above))
-        "a point in the higher tier's ring band was a target")
-    (is (null (drag-target (a-swap-drag-to base '(250 . 150)) base above))
-        "a point in the higher tier's frame was a target")
-    (is (eq 'b (drag-target (a-swap-drag-to base '(450 . 300)) base above))
-        "a point outside every higher rect lost its target")))
-
-(test drag-target-answers-none-over-a-tiles-place-a-higher-tier-covers
-  ;; A tile a higher tier holds is drawn nowhere, so its base place is no
-  ;; target, wherever its pin floats.
-  (let* ((base (tiled-plan '((a 0 0 100 600) (b 100 0 100 600) (c 200 0 200 600))))
-         (pin (tiled-plan '((b 600 400 100 100)))) ; the pin floats elsewhere
-         (tiers (list (a-tier base :cell :base :layer :tiled)
-                      (a-tier pin :cell :pin :layer :floating)))
-         (above (tiers-above tiers :base :tiled))
-         (covered '(150 . 300))
-         (drawn '(250 . 300)))
-    (is (eq 'b (hit-tile base covered)) "fixture: the point is over b's base tile")
-    (is (null (hit-tile pin covered)) "fixture: the pin floats elsewhere")
-    (is (eq 'b (drag-target (a-swap-drag-to base covered) base))
-        "fixture: without the higher tier b is the target")
-    (is (null (drag-target (a-swap-drag-to base covered) base above))
-        "the place of a tile a higher tier holds was a target")
-    (is (eq 'c (drag-target (a-swap-drag-to base drawn) base above))
-        "a tile no higher tier holds lost its target")))
-
-(test drag-target-with-no-higher-tier-answers-what-it-answers-alone
-  ;; ABOVE NIL is the rule alone. A-SWAP-TARGETS-THE-TILE-UNDER-A-
-  ;; FLOAT-OF-ITS-OWN-PLAN and the drop tests in t/drag-session.lisp guard the
-  ;; answer without ABOVE.
-  (let* ((plan (plan-with-float))
-         (over-b (a-swap-drag-to plan '(11 . 4) :start '(0 . 0)))
-         (over-float (a-swap-drag-to plan '(14 . 4) :start '(0 . 0))))
-    (is (eq 'b (drag-target over-b plan)) "fixture: b is the target under the point")
-    (is (eq 'b (drag-target over-b plan nil)) "ABOVE NIL lost the target")
-    (is (eq 'b (drag-target over-float plan)) "fixture: the tile under the float is the target")
-    (is (eq 'b (drag-target over-float plan nil)) "ABOVE NIL lost the tile under the float")))
 
 (test plan-hit-rects-and-hit-tile-agree-on-the-ring-band
   ;; PHASE-06 T-geom: one geometry, shared: the rects are the frames HIT-TILE

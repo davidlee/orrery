@@ -28,7 +28,7 @@ dependency, and NIL for :float and :box."
                            (last-tree (plan-holding-tree plan window)) (point start)
                            (past-threshold-p t) shade-changed-p
                            item floating-p proposal hint)))
-  "One pointer drag. KIND is :resize, :swap, :move or :grow; CELL is the cell it
+  "One pointer drag. KIND is :resize, :move or :grow; CELL is the cell it
 acts on, compared with EQ only; WINDOW is the grabbed window; START is where the
 button went down, (x . y); PLAN is the plan of the state the grab leaves: the one
 it found, re-evaluated after the press took the focus the drag must survive;
@@ -102,14 +102,31 @@ is its start plus that delta."
   "DRAG with PROPOSAL and HINT replaced together, as one frame's result."
   (drag-updated drag :proposal proposal :hint hint))
 
+(defun carries-whole-float-p (drag)
+  "True when DRAG's ITEM is the item of an entry of its grab plan's floating
+list: a whole float, not an item inside one."
+  (and (entry-of (plan-floating (drag-plan drag)) (drag-item drag)) t))
+
+(defun carry-layer (drag tree floating)
+  "The layer that holds DRAG's ITEM, resolved in TREE and FLOATING, when ITEM still
+holds the kind of place the grab found: :floating for a whole float still an
+entry's item; for any other item not an entry's own, :tiled in TREE and :floating
+inside a floating container. NIL when ITEM is gone or its place kind changed."
+  (let ((resolved (resolved-item tree floating (drag-item drag))))
+    (cond ((null resolved) nil)
+          ((carries-whole-float-p drag)
+           (and (entry-of floating resolved) :floating))
+          ((entry-of floating resolved) nil)
+          ((item-in-tree tree resolved) :tiled)
+          (t :floating))))
+
 (defun placing-p (drag alt-p)
   "True when DRAG's drop writes: every :move except the live box, a whole float
 with FLOATING-P true and Alt up."
   (and (eq :move (drag-kind drag))
        (not (and (drag-floating-p drag)
                  (not alt-p)
-                 (entry-of (plan-floating (drag-plan drag))
-                           (drag-item drag))))))
+                 (carries-whole-float-p drag)))))
 
 (defun drag-watched-modifiers (drag)
   "Alt's bits for a running :move, held or carried, else 0."
@@ -125,46 +142,58 @@ with FLOATING-P true and Alt up."
   "The sides of its float's box DRAG moves: the plain SIDE keywords among its edges."
   (remove-if-not #'keywordp (drag-edges drag)))
 
-(defun tile-drag-p (drag)
-  "True when DRAG acts on a tile, as a :swap and a :resize do, and not on a float."
-  (and (member (drag-kind drag) '(:swap :resize)) t))
+(defun tile-drag-p (drag alt-p)
+  "True when DRAG's strip motion acts on tiles now: a :resize, or a :move past
+its threshold with ALT-P or FLOATING-P false."
+  (or (eq :resize (drag-kind drag))
+      (and (eq :move (drag-kind drag))
+           (drag-past-threshold-p drag)
+           (or alt-p (not (drag-floating-p drag))))))
 
-(defun shade-kept-p (drag floating)
-  "True when DRAG's float, which FLOATING, a floating list, holds, has been neither
-opened nor minimised since the grab, nor replaced by an occurrence of the other shade."
-  (flet ((shadedp (floating)
-           (minimised-p (holding-entry floating (drag-window drag)))))
+(defun shade-kept-p (drag tree floating)
+  "True when DRAG's ITEM's occurrence in TREE and FLOATING keeps the shade it was
+grabbed in (SHADE-CHANGED-P aside): its item, resolved in either collection, is
+minimised in the current occurrence exactly as in the grab plan's."
+  (flet ((shadedp (tree floating item)
+           (let ((child (occurrence-child tree floating
+                                         (resolved-item tree floating item))))
+             (and child (minimised-p child)))))
     (and (not (drag-shade-changed-p drag))
-         (eq (shadedp floating) (shadedp (plan-floating (drag-plan drag)))))))
+         (let ((item (drag-item drag))
+               (plan (drag-plan drag)))
+           (eq (shadedp tree floating item)
+               (shadedp (plan-tree plan) (plan-floating plan) item))))))
 
-(defun drag-live-p (drag &key cell owned tree floating area history style camera
-                                 locked-p window-closed-p)
+(defun drag-live-p (drag &key cell owned tree floating area history style
+                                 drawn-layers locked-p window-closed-p)
   "True when DRAG may still act: CELL is DRAG's cell, the WM is not LOCKED-P and
 its window is not WINDOW-CLOSED-P and is in OWNED, the windows the cell owns on
-the display. A move's and a grow's premise is their float, whose box they rewrite
-on every step, so beyond that they read FLOATING alone. Below its threshold a move's
-premise is also the shade its float was pressed in, which a click obeys: nothing has
-changed it since (SHADE-KEPT-P). A grow that moves edges inside its float
-also needs the tree of FLOATING that holds its window to be EQ the one it last
-wrote: an edit by anything else ends it. A resize's and a swap's
-is the plan they were evaluated with: TREE is EQ the tree they last wrote and
-holds their window; FLOATING, AREA and STYLE equal the plan's; and HISTORY names
-the tiles of TREE in the plan's order, whatever floats are among them, nor does
-it matter how those are stacked. A swap
-needs CAMERA to equal the plan's too, since it hit-tests tiles where the user saw
-them; a resize ignores it, since its own step may scroll the camera."
+the display. A :move needs ITEM, resolved in TREE and FLOATING: a whole float
+still an entry's item in FLOATING with :floating drawn, or any other item not an
+entry's own and its layer (:tiled in TREE, :floating in a floating container)
+drawn among DRAWN-LAYERS; below its threshold its shade must also be kept
+(SHADE-KEPT-P). A :grow's premise is its float entry, whose box it rewrites, the
+same shade below the threshold, and the tree of FLOATING that holds its window
+EQ the one it last wrote when it moves inner edges. A :resize's is the plan it was
+evaluated with: TREE is EQ the tree they last wrote
+and holds their window; FLOATING, AREA and STYLE equal the plan's; and HISTORY
+names the tiles of TREE in the plan's order, whatever floats are among them, nor
+does it matter how those are stacked, nor where the camera is."
   (and (not locked-p)
        (not window-closed-p)
        (eq cell (drag-cell drag))
        (member (drag-window drag) owned :test #'eq)
        (ecase (drag-kind drag)
-         ((:move :grow) (and (holding-entry floating (drag-window drag))
-                             (or (drag-past-threshold-p drag)
-                                 (shade-kept-p drag floating))
-                             (or (null (drag-tree-edges drag))
-                                 (eq (holding-tree tree floating (drag-window drag))
-                                     (drag-last-tree drag)))))
-         ((:resize :swap)
+         (:move (and (member (carry-layer drag tree floating) drawn-layers)
+                     (or (drag-past-threshold-p drag)
+                         (shade-kept-p drag tree floating))))
+         (:grow (and (holding-entry floating (drag-window drag))
+                     (or (drag-past-threshold-p drag)
+                         (shade-kept-p drag tree floating))
+                     (or (null (drag-tree-edges drag))
+                         (eq (holding-tree tree floating (drag-window drag))
+                             (drag-last-tree drag)))))
+         (:resize
           (let ((plan (drag-plan drag))
                 (tiles (tree-windows tree)))
             (and (eq tree (drag-last-tree drag))
@@ -172,36 +201,9 @@ them; a resize ignores it, since its own step may scroll the camera."
                         (owned-only history tiles))
                  (plan-current-p plan (plan-tree plan) floating area
                                  (plan-history plan) style
-                                 (if (eq :swap (drag-kind drag))
-                                     camera
-                                     (plan-camera plan))
+                                 (plan-camera plan)
                                  (plan-stacking plan))
                  (lineage tree (drag-window drag))))))))
-
-(defun drag-target (drag plan &optional above)
-  "The tile HIT-TILE finds at DRAG's point in the tiled layer of PLAN, unless it
-is the grabbed window: NIL for a gap, the grabbed window, a point outside the
-plan, or a drag that is no swap. PLAN is the drag's cell's plan as last drawn, not
-the one the grab made: the tiles are the same (SAME-TILES-P), but the focus,
-which picks between two tiles whose rings overlap, may have moved since. A float
-of PLAN is neither a target nor in the way. ABOVE, the composed tiers now over
-the drag's tiles tier, says what is in the way: a point in a hit rect of one of
-their plans (PLAN-HIT-RECTS) is no target, and PLAN is read less every window
-they hold (PLAN-WITHOUT), so a tile drawn nowhere is none either. The one
-reading the outlines and the drop share."
-  (when (eq :swap (drag-kind drag))
-    (let ((point (drag-point drag)))
-      (when (notany (lambda (tier)
-                      (some (lambda (rect)
-                              (rect-holds-point-p (second rect) point))
-                            (plan-hit-rects (tier-plan tier))))
-                    above)
-        (let ((target (hit-tile (plan-without (layer-plan plan :tiled)
-                                              (loop for tier in above
-                                                    append (tier-windows tier)))
-                                point)))
-          (unless (eq target (drag-window drag))
-            target))))))
 
 ;;; Choosing the edges at the grab
 

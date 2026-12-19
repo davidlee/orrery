@@ -128,17 +128,22 @@ measured from its own start."
                 (check-release-delta 2 (- x3 x0*))
                 (await-divider-near left (+ second-divider (- x3 x0*)))))))))))
 
-(defun drag-target-window ()
-  "The tile the primary seat's drag is over, whatever floats above it, read
-on the WM thread, or NIL."
-  (in-wm (let ((drag (seat-drag (current-seat))))
-           (and (drag-p drag) (drag-target drag (cell-plan (drag-cell drag)))))))
+(defun drop-outline-items (role)
+  "The desired chrome items of the running carry whose key is a drop outline of
+ROLE, :grabbed or :hint, read on the WM thread."
+  (in-wm (remove-if-not (lambda (item)
+                          (let ((key (chrome-item-key item)))
+                            (and (eq :drop (chrome-key-kind key))
+                                 (eq role (second key)))))
+                        (desired-chrome-of *wm*))))
 
-(test swap-gesture-exchanges-the-grabbed-window-with-the-one-the-release-frame-is-over
-  "A swap drag from the left window passes over the middle one, which is outlined
-as the target, and ends over the right one in the release frame: those two trade
-places, the middle one stays, the decisive delta first appears in the release
-sequence, and no swap outline outlives the drag."
+(test alt-swap-gesture-exchanges-the-grabbed-window-with-the-one-under-the-waypoint
+  "A Super+Alt+MouseLeft drag from the left window passes over the middle one,
+with Alt held: the stored proposal is a :swap of the middle window and its
+\(:drop :hint ...\) outline is drawn. The release frame's last motion is over
+the right window, but the stored proposal swaps the left and middle windows;
+the right one stays, the decisive delta first appears in the release sequence,
+and no drop outline outlives the drag."
   (with-saved-values (*rules* *root-keymap*)
     (setf *rules* '(share-h)
           *root-keymap* (empty-keymap))
@@ -146,8 +151,8 @@ sequence, and no swap outline outlives the drag."
       (spawn-windows 3)
       (await-plan-sizes)
       (with-observer
-        (with-held-modifiers (display "Super")
-          (bind-and-wait "Super+MouseLeft" 'drag-under-pointer)
+        (with-held-modifiers (display "Super" "Alt")
+          (bind-and-wait "Super+Alt+MouseLeft" 'drag-under-pointer)
           (with-virtual-pointer (display)
             (destructuring-bind (a b c) (windows-left-to-right)
               (let ((start (window-centre a))
@@ -159,19 +164,147 @@ sequence, and no swap outline outlives the drag."
                 (drag-gesture "MouseLeft" start over-b over-c
                               :at-waypoint
                               (lambda ()
-                                (is-eventually (eq b (drag-target-window))
-                                               "the drag is over ~S, not b" (drag-target-window))
-                                (is (equal '(:grabbed :grabbed :grabbed :grabbed
-                                             :target :target :target :target)
-                                           (in-wm (swap-outline-roles *wm*))))))
+                                (is-eventually
+                                 (let ((drag (drag-slot)))
+                                   (and (drag-p drag)
+                                        (let ((proposal (drag-proposal drag)))
+                                          (and proposal
+                                               (eq :swap (proposal-operation proposal))
+                                               (eq b (proposal-target proposal))))))
+                                 "the stored proposal is not a :swap of b: ~S"
+                                 (let ((drag (drag-slot)))
+                                   (and (drag-p drag) (drag-proposal drag))))
+                                (is-eventually (not (null (drop-outline-items :hint)))
+                                               "no :hint drop outline is drawn")))
                 (check-release-delta 1 (- (car over-c) (car start)))
                 (is-eventually (null (drag-slot)) "the seat's drag slot is still ~S" (drag-slot))
-                (is-eventually (equalp rect-c (current-tile-rect a))
-                               "a is at ~S, not in c's place" (current-tile-rect a))
-                (is (equalp rect-a (current-tile-rect c)) "c is at ~S" (current-tile-rect c))
-                (is (equalp rect-b (current-tile-rect b)) "b moved to ~S" (current-tile-rect b))
-                (is-eventually (null (in-wm (swap-outline-roles *wm*)))
-                               "swap outlines remain: ~S" (in-wm (swap-outline-roles *wm*)))))))))))
+                (is-eventually (equalp rect-b (current-tile-rect a))
+                               "a is at ~S, not in b's place" (current-tile-rect a))
+                (is (equalp rect-a (current-tile-rect b)) "b is at ~S" (current-tile-rect b))
+                (is (equalp rect-c (current-tile-rect c)) "c moved to ~S" (current-tile-rect c))
+                (is-eventually (and (null (drop-outline-items :hint))
+                                    (null (drop-outline-items :grabbed)))
+                               "drop outlines remain: ~S" (drop-outline-items :hint))))))))))
+
+(test move-gesture-inserts-beside-the-window-under-the-pointer
+  "A Super+MouseLeft drag of the left tile of a b c, carried over b's right
+half near its right edge, stores a :beside proposal to b's right; the release
+inserts a there, so the order is b a c: b takes a's old rect, a takes b's, c
+stays, and no hint outlives the drag."
+  (with-saved-values (*rules* *root-keymap*)
+    (setf *rules* '(share-h)
+          *root-keymap* (empty-keymap))
+    (with-session (display)
+      (spawn-windows 3)
+      (await-plan-sizes)
+      (with-observer
+        (with-held-modifiers (display "Super")
+          (bind-and-wait "Super+MouseLeft" 'drag-under-pointer)
+          (with-virtual-pointer (display)
+            (destructuring-bind (a b c) (windows-left-to-right)
+              (let* ((start (window-centre a))
+                     (rect-a (current-tile-rect a))
+                     (rect-b (current-tile-rect b))
+                     (rect-c (current-tile-rect c))
+                     (b-rect (current-tile-rect b))
+                     (y (+ (rect-y b-rect) (floor (rect-height b-rect) 2)))
+                     (right (+ (rect-x b-rect) (rect-width b-rect)))
+                     (waypoint (cons (- right 40) y))
+                     (end (cons (- right 10) y)))
+                (drag-gesture "MouseLeft" start waypoint end
+                              :at-waypoint
+                              (lambda ()
+                                (is-eventually
+                                 (let ((drag (drag-slot)))
+                                   (and (drag-p drag)
+                                        (let ((proposal (drag-proposal drag)))
+                                          (and proposal
+                                               (eq :beside (proposal-operation proposal))
+                                               (eq b (proposal-target proposal))
+                                               (eq :right (proposal-where proposal))))))
+                                 "the stored proposal is not :beside b on the :right: ~S"
+                                 (let ((drag (drag-slot)))
+                                   (and (drag-p drag) (drag-proposal drag))))))
+                (check-release-delta 1 (- (car end) (car start)))
+                (is-eventually (null (drag-slot))
+                               "the seat's drag slot is still ~S" (drag-slot))
+                (is (equal (list b a c) (windows-left-to-right))
+                    "the order is ~S, not b a c" (windows-left-to-right))
+                (is-eventually (equalp rect-a (current-tile-rect b))
+                               "b is at ~S, not in a's place" (current-tile-rect b))
+                (is (equalp rect-b (current-tile-rect a)) "a is at ~S" (current-tile-rect a))
+                (is (equalp rect-c (current-tile-rect c)) "c moved to ~S" (current-tile-rect c))
+                (is-eventually (null (drop-outline-items :hint))
+                               "drop outlines remain: ~S" (drop-outline-items :hint))))))))))
+
+(test mouse-right-inside-a-move-flips-the-destination
+  "During a Super+MouseLeft :move of a tile, Super+MouseRight (drag-resize in
+the test's keymap) flips the seat's drag to float instead of starting a resize:
+the drag is still the same :move of the tile, its drag-floating-p is now true,
+the stored proposal is :float, and the release floats the tile."
+  (with-saved-values (*rules* *root-keymap*)
+    (setf *rules* '(share-h)
+          *root-keymap* (empty-keymap))
+    (with-session (display)
+      (spawn-windows 2)
+      (await-plan-sizes)
+      (with-observer
+        (with-held-modifiers (display "Super")
+          (bind-and-wait "Super+MouseLeft" 'drag-under-pointer)
+          (bind-and-wait "Super+MouseRight" 'drag-resize)
+          (with-virtual-pointer (display)
+            (destructuring-bind (a b) (windows-left-to-right)
+              (declare (ignore b))
+              (let* ((start (window-centre a))
+                     (waypoint (cons (+ (car start) 60) (+ (cdr start) 40)))
+                     (end (cons (+ (car waypoint) 30) (cdr waypoint))))
+                (pointer-move-to (car start) (cdr start))
+                (pointer-press "MouseLeft")
+                (is-eventually (let ((drag (drag-slot)))
+                                 (and (drag-p drag)
+                                      (eq :move (drag-kind drag))
+                                      (equal start (drag-start drag))))
+                               "the seat never held a :move drag from ~S: ~S"
+                               start (drag-slot))
+                (let ((before (drag-slot)))
+                  (is (not (drag-floating-p before))
+                      "a tile :move starts with floating-p true"))
+                (pointer-move-to (car waypoint) (cdr waypoint))
+                (is-eventually (some (lambda (sequence)
+                                       (sequence-holds-p
+                                        sequence
+                                        (delta-event (- (car waypoint) (car start))
+                                                     (- (cdr waypoint) (cdr start)))))
+                                     (observed-sequences))
+                               "river never reported the delta to ~S" waypoint)
+                (pointer-press "MouseRight")
+                (is-eventually
+                 (let* ((drag (drag-slot))
+                        (proposal (and (drag-p drag) (drag-proposal drag))))
+                   (and (drag-p drag)
+                        (eq :move (drag-kind drag))
+                        (eq a (drag-item drag))
+                        (equal start (drag-start drag))
+                        (drag-floating-p drag)
+                        proposal
+                        (eq :float (proposal-operation proposal))))
+                 "Super+MouseRight did not flip the tile :move to a :float: ~S"
+                 (let ((drag (drag-slot)))
+                   (and (drag-p drag)
+                        (list (drag-kind drag) (drag-item drag)
+                              (drag-floating-p drag) (drag-proposal drag)))))
+                ;; Both buttons are down now; release both with the motion to
+                ;; END, so river ends the op in the release batch.
+                (pointer-queue
+                 (lambda () (pointer-motion-to (car end) (cdr end)))
+                 (lambda () (pointer-button-request (button-code-of "MouseLeft") :released))
+                 (lambda () (pointer-button-request (button-code-of "MouseRight") :released))
+                 #'pointer-frame)
+                (is-eventually (null (drag-slot))
+                               "the seat's drag slot is still ~S" (drag-slot))
+                (is-eventually (eq a (floated-window))
+                               "a did not float; the floats are ~S"
+                               (in-wm (floating-form (presented-cell))))))))))))
 
 ;;; Moving and growing a float with the pointer (IMP-109, IMP-111): the gestures
 ;;; a real river runs over a float move its box, and resize the sides of it, and

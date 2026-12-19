@@ -49,12 +49,24 @@ the step, and holding the tree its resize gave."
                           (resize-tree current dx dy))))
           steps :initial-value drag))
 
+(defun move-drag (item plan &key (window (if (container-p item)
+                                            (first (item-windows item))
+                                            item))
+                              (start '(100 . 100)) (point start) floating-p
+                              (past-threshold-p t) shade-changed-p)
+  "A :move drag carrying ITEM in PLAN, grabbed on WINDOW at START and at POINT,
+\(x . y), whose destination is FLOATING-P, with threshold state
+PAST-THRESHOLD-P and SHADE-CHANGED-P."
+  (make-drag :kind :move :cell :cell :window window :start start :point point
+             :plan plan :item item :floating-p floating-p
+             :past-threshold-p past-threshold-p
+             :shade-changed-p shade-changed-p))
+
 (defun drag-live-under (drag &rest premises)
   "DRAG-LIVE-P of DRAG under the premises it was made in (its cell, that owns its
-plan's windows, its last tree, and its plan's floating list, area, history,
-style and camera, WM unlocked, window open) except PREMISES, keywords of
-DRAG-LIVE-P that replace them. The camera is the one DRAG's plan records, NIL
-for the plans the drag fixtures evaluate."
+plan's windows, its last tree, and its plan's floating list, area, history and
+style, drawn layers :tiled and :floating, WM unlocked, window open) except
+PREMISES, keywords of DRAG-LIVE-P that replace them."
   (let ((plan (drag-plan drag)))
     (apply #'drag-live-p drag
            (append premises
@@ -63,7 +75,8 @@ for the plans the drag fixtures evaluate."
                          :tree (drag-last-tree drag)
                          :floating (plan-floating plan)
                          :area (plan-area plan) :history (plan-history plan)
-                         :style (plan-style plan) :camera (plan-camera plan)
+                         :style (plan-style plan)
+                         :drawn-layers '(:tiled :floating)
                          :locked-p nil :window-closed-p nil)))))
 
 ;;; A WM over the drag session: windows a and b side by side, a grab in a's
@@ -75,6 +88,16 @@ a grab here picks the :right edge, the divider between a and b.")
 
 (defparameter *grab-button* (parse-key "MouseRight")
   "The button the tests press to start a drag.")
+
+(defun holding-alt (seat &optional (down t))
+  "Make Alt known and down on SEAT when DOWN, else known and up, leaving any
+other modifier bits as they were."
+  (let ((alt (modifier-bits "Alt")))
+    (setf (seat-known seat) (logior (seat-known seat) alt)
+          (seat-modifiers seat) (if down
+                                    (logior (seat-modifiers seat) alt)
+                                    (logand (seat-modifiers seat) (lognot alt))))
+    seat))
 
 (defparameter *middle-float* '((f (1/4 1/4 1/2 1/2)))
   "GRAB-READY-WM's :FLOATING for the float f over the middle of the cell, x 250
@@ -160,19 +183,6 @@ in that one sequence."
                  (list (drag-step-to seat point)
                        (lambda () (drag-finish seat))))))
 
-(defun swap-roles (items)
-  "The role, :grabbed or :target, of each swap outline among ITEMS, chrome items,
-in order."
-  (loop for item in items
-        for key = (chrome-item-key item)
-        when (eq :swap (chrome-key-kind key))
-          collect (second key)))
-
-(defun swap-outline-roles (wm)
-  "The role, :grabbed or :target, of each swap outline WM's desired chrome
-holds, in order."
-  (swap-roles (desired-chrome-of wm)))
-
 (defun posted-by-river (wm thunk)
   "The messages a river event handler posts: call THUNK, which calls it, with *WM*
 bound as on the WM thread, and take what it posted off WM's mailbox, oldest first."
@@ -201,7 +211,7 @@ proxy it is handed, not on WM's own."
   (posted-by-river wm (lambda () (funcall handler (a-river-manager)))))
 
 ;;; The pointer across tiers (SL-029 PHASE-06): a hand-built display, the
-;;; geometry HIT-TILE hits an item in, and a drag pointed where it is.
+;;; geometry HIT-TILE hits an item in.
 
 (defun item-frame (plan window)
   "The rect PLAN frames WINDOW in: the frame HIT-TILE grows by the style's rings
@@ -214,12 +224,6 @@ in: the ring band alone."
   (let ((frame (item-frame plan window)))
     (cons (1- (rect-x frame))
           (+ (rect-y frame) (floor (rect-height frame) 2)))))
-
-(defun a-swap-drag-to (plan point &key (window 'a) (start '(10 . 10)))
-  "A :swap drag of WINDOW in PLAN whose pointer has moved from START to POINT,
-\(x . y)."
-  (drag-moved-to (make-drag :kind :swap :window window :start start :plan plan)
-                 point))
 
 ;;; A WM of a base cell and a pinned cell drawn together, as MAKE-PINNED-WM
 ;;; builds it: the display the drag session's pointer crosses.

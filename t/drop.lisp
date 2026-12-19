@@ -1039,3 +1039,23 @@
         (is (equal '(8 8 20 584) (rect-form hint))
             "the folded container's strip box")))))
 
+
+;;; The release's dependency windows (SL-040 PHASE-05)
+
+(test proposal-windows-lists-the-proposal-s-window-target-and-join-anchor
+  ;; A proposal depends on the window under the pointer, the windows its target
+  ;; stands for (a container's tree, or a window itself), and a :join tab's
+  ;; anchor in WHERE; :box and :float depend on none.
+  (let* ((tree (tree-of '(share-h () a (share-v () b c))))
+         (group (tree-container-of tree 'b)))
+    (is (equal '(w) (proposal-windows (proposal :box :window 'w))))
+    (is-false (proposal-windows (proposal :float)))
+    (is (equal '(w b) (proposal-windows (proposal :beside :window 'w
+                                                  :target 'b))))
+    (is (equal '(w b c) (proposal-windows (proposal :band :window 'w
+                                                    :target group))))
+    (is (equal '(w b) (proposal-windows (proposal :join :window 'w
+                                                  :target 'b))))
+    (is (equal '(w b c) (proposal-windows (proposal :join :window 'w
+                                                    :target 'b
+                                                    :where '(:before c)))))))

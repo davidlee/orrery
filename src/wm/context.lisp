@@ -716,7 +716,9 @@ is no click (DRAG-SHADE-CHANGED-P)."
       (edit-marks cell item (lambda (marks) (with-mark marks :minimised mark)))
       (dolist (seat (wm-seats wm))
         (let ((drag (seat-drag seat)))
-          (when (and (drag-p drag) (eq cell (drag-cell drag)) (eq item (drag-window drag)))
+          (when (and (drag-p drag) (eq cell (drag-cell drag))
+                     (or (same-item-p item (drag-item drag))
+                         (eq item (drag-window drag))))
             (setf (seat-drag seat) (drag-updated drag :shade-changed-p t))))))))
 
 (defun minimise-item (wm cell item)

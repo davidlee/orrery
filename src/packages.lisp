@@ -144,7 +144,7 @@ caller-owned memory, shared memory, and statx."))
    #:resized-tile #:resized-box #:stretched-box #:nudged-box #:side-extent
    #:side-offset #:float-room #:float-min-tile #:+float-min-side+
    #:show-floating #:floating-order #:show-camera #:unsendable-float #:unsendable-float-window
-   #:same-tiles-p #:hit-tile #:plan-hit-rects #:plan-zooms #:plan-zoom-of
+   #:hit-tile #:plan-hit-rects #:plan-zooms #:plan-zoom-of
    #:plan-fullscreen-p #:plan-places-visible-window-p
    #:show-zoom #:shown-plan #:zoom-operations
    #:active-occurrence
@@ -161,22 +161,22 @@ caller-owned memory, shared memory, and statx."))
    #:container-entry-visible-p
    #:container-entry-active #:hidden-entry
    ;; presses on bars
-   #:+drag-threshold+
+   #:*drag-threshold*
    #:press #:make-press #:press-subject #:press-cell #:press-shaded-p
    #:clicks #:make-clicks #:clicks-press #:clicks-pressed #:clicks-released
    #:clicks-dragged #:passes-threshold-p
    ;; the drag
    #:drag #:drag-p #:make-drag #:tile-drag-p #:drag-kind #:drag-cell #:drag-window #:drag-start
-   #:drag-plan #:drag-edges #:drag-last-tree #:drag-point #:drag-target #:drag-past-threshold-p
+   #:drag-plan #:drag-edges #:drag-last-tree #:drag-point #:drag-past-threshold-p
    #:drag-item #:drag-floating-p #:drag-proposal #:drag-hint
-   #:drag-flipped #:drag-proposed #:placing-p #:drag-watched-modifiers
+   #:drag-flipped #:drag-proposed #:placing-p #:carries-whole-float-p #:carry-layer #:drag-watched-modifiers
    #:drag-edge #:make-drag-edge #:drag-edge-p #:drag-edge-edge #:drag-edge-extent
    #:drag-live-p #:drag-updated #:drag-moved #:drag-wrote #:resize-edges #:resize-tree
    #:grow-edges #:drag-box-sides
    #:grid-edges #:nearest-edge
    ;; the drop proposal and its pure applier
    #:proposal #:proposal-operation #:proposal-target #:proposal-where
-   #:proposal-box #:proposal-window
+   #:proposal-box #:proposal-window #:proposal-windows
    #:carried-item #:bar-carried-item #:dropped
    #:drop-proposal #:drop-site #:layer-shows-p #:*drop-band-width* #:hint-box
    ;; desired chrome
@@ -184,13 +184,12 @@ caller-owned memory, shared memory, and statx."))
    #:chrome-item-height #:chrome-item-orientation #:chrome-item-picture
    #:chrome-item-press-regions
    #:chrome-key-kind #:chrome-key-window #:shadow-key #:shadow-strip-rects
-   #:shadow-strips #:swap-key #:pad-dim-key #:pad-dim-item #:chrome-parts #:joined-chrome #:desired-chrome
+   #:shadow-strips #:pad-dim-key #:pad-dim-item #:chrome-parts #:joined-chrome #:desired-chrome
    #:press-region #:make-press-region #:press-region-box
    #:press-region-window #:press-region-subject #:press-region-cell #:press-region-title-p
    #:press-boxes #:pressed-region
-   #:chrome-operations #:rect-outline #:swap-outlines #:raise-operations
+   #:chrome-operations #:rect-outline #:raise-operations
    #:stack-operations #:outline-operations
-   #:+swap-outline-width+ #:+swap-grabbed-colour+ #:+swap-target-colour+
    #:drop-outlines #:drop-key
    #:*drop-hint-colours* #:*drop-grabbed-colour* #:*drop-outline-width*
    ;; mailbox

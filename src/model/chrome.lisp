@@ -109,11 +109,6 @@ at INDEX of those it outlines, EDGE one of :top :bottom :left :right."
   "The key of the strip at EDGE of the frame of what FRAMED names."
   (list :frame framed edge))
 
-(defun swap-key (role edge)
-  "The key of a swap outline's strip on EDGE, one of :top :bottom :left
-:right; ROLE is :grabbed or :target."
-  (list :swap role edge))
-
 (defun drop-key (role edge)
   "The key of a drop outline's strip on EDGE, one of :top :bottom :left :right;
 ROLE is :grabbed, the carried item, or :hint, where it lands."
@@ -124,7 +119,7 @@ ROLE is :grabbed, the carried item, or :hint, where it lands."
   (list :pad-dim))
 
 (defun chrome-key-kind (key)
-  "KEY's kind: :ring, :shadow, :frame, :container, :bar, :selection, :swap or
+  "KEY's kind: :ring, :shadow, :frame, :container, :bar, :selection, :drop or
 :pad-dim."
   (first key))
 
@@ -587,7 +582,7 @@ strip, or the shared tab bar of its full pane. A window shows through its own
 bar even when its client is hidden, as a folded strip does; a window with a
 hidden client and no bar of its own shows nothing, so a hidden tab or the
 target of a folded container is never an item. CLIENT-VISIBLE-P is the
-placement's and determines whether the frame is a swap-drag target."
+placement's and determines whether the frame is a drop target."
   (loop for (window . placement) in (plan-windows plan)
         for visible-p = (placement-visible-p placement)
         for bar = (if visible-p
@@ -978,20 +973,9 @@ bottom one on screen, and its bottom edge the right one."
                         border)
        :press-regions press-regions))))
 
-;;; The selection outline and the swap outlines. One outline is a frame of
+;;; The selection outline and the drop outlines. One outline is a frame of
 ;;; strips cut from a tile rect, each strip of the frame's width, so on the rect
 ;;; inset by the stroke the strips lie inside the tile.
-
-(defconstant +swap-outline-width+ 3
-  "The width, in pixels, of the strips of a drag swap's outline: a hardcoded
-placeholder until chrome is styled (DEC-122). It is not the selection's width,
-because a style with no selection outline must still show a drag.")
-
-(defconstant +swap-grabbed-colour+ #xfabd2fff
-  "The colour of the outline of the window a swap drag grabbed.")
-
-(defconstant +swap-target-colour+ #x8ec07cff
-  "The colour of the outline of the window a swap drag is over.")
 
 (defparameter *drop-hint-colours*
   '(:beside #x8ec07cff :band #x8ec07cff :join #x8ec07cff
@@ -1080,30 +1064,6 @@ each wins the line it shares with a neighbour."
             for entry in (append (remove-if #'focused-p bordered)
                                  (remove-if-not #'focused-p bordered))
             append (border entry)))))
-
-(defun swap-tile-outline (plan window role)
-  "The frame of WINDOW's tile in PLAN, keyed (:swap ROLE edge) in ROLE's colour:
-the tile itself, where render clips the window. NIL when PLAN has no placement
-for WINDOW."
-  (let ((placed (plan-placement plan window)))
-    (when placed
-      (rect-outline (placement-rect placed)
-                    +swap-outline-width+
-                    (ecase role
-                      (:grabbed +swap-grabbed-colour+)
-                      (:target +swap-target-colour+))
-                    (lambda (edge) (swap-key role edge))))))
-
-(defun swap-outlines (drag plan &optional above)
-  "Chrome items outlining DRAG's window and the window DRAG-TARGET finds in PLAN,
-the plan being drawn, in two colours; NIL for no drag or a :resize drag. ABOVE,
-the tiers over the drag's tiles tier, is passed to DRAG-TARGET, which the drop
-reads too: the target outline is absent on a gap, on no window, on the grabbed
-window itself, and on anything a higher tier draws or holds."
-  (when (and drag (eq :swap (drag-kind drag)))
-    (let ((target (drag-target drag plan above)))
-      (append (swap-tile-outline plan (drag-window drag) :grabbed)
-              (and target (swap-tile-outline plan target :target))))))
 
 (defun drop-outlines (drag plan bars)
   "Chrome items for DRAG, a running drag or NIL, in PLAN, the tier plan that
@@ -1221,34 +1181,32 @@ DESIRED-CHROME."
                 (shadow-strips picture size-of bars zooms))
             (bar-items picture label-of focused bars cell))))
 
-(defun chrome-parts (plan size-of label-of focused outlined &key drag cell above)
+(defun chrome-parts (plan size-of label-of focused outlined &key drag cell)
   "The chrome PLAN asks for, parted bottom to top: one list per picture of
 PLAN-PICTURES in its order (PICTURE-CHROME), then one last list holding the
 interaction outlines: the selection outline of OUTLINED, items of PLAN's tree or
-of one float, then the swap outlines in PLAN of DRAG, a running swap drag or nil,
-read with ABOVE, the tiers over the drag's tiles tier. SIZE-OF maps a window to
-the (values width height) its client reports, LABEL-OF to its label; FOCUSED is
-the focused window or nil. CELL, the cell PLAN is of, opaque here, lets its bars
-take a press; without it none does. The tiles picture casts shadows by its own
-zooms, a float's by PLAN's."
+of one float, then the drop outlines in PLAN of DRAG, a running carry or nil.
+SIZE-OF maps a window to the (values width height) its client reports, LABEL-OF
+to its label; FOCUSED is the focused window or nil. CELL, the cell PLAN is of,
+opaque here, lets its bars take a press; without it none does. The tiles picture
+casts shadows by its own zooms, a float's by PLAN's."
   (let ((zooms (plan-zooms plan)))
     (append (loop for (float . picture) in (plan-pictures plan)
                   collect (picture-chrome picture float size-of label-of focused
                                          cell (if float zooms (plan-zooms picture))))
             (list (append
                    (and outlined (selection-outline plan (placed-bars plan) outlined))
-                   (swap-outlines drag plan above))))))
+                   (drop-outlines drag plan (placed-bars plan)))))))
 
-(defun desired-chrome (plan size-of label-of focused outlined &key drag cell above)
+(defun desired-chrome (plan size-of label-of focused outlined &key drag cell)
   "The chrome PLAN asks for, flat: CHROME-PARTS joined in order, that of each of
 its pictures, bottom to top, then the selection outline of OUTLINED, items of
-PLAN's tree or of one float, then the swap outlines in PLAN of DRAG, a running
-swap drag or nil, read with ABOVE, the tiers over the drag's tiles tier. SIZE-OF
-maps a window to the (values width height) its client reports, LABEL-OF to its
-label; FOCUSED is the focused window or nil. CELL, the cell PLAN is of, opaque
-here, lets its bars take a press; without it none does."
+PLAN's tree or of one float, then the drop outlines in PLAN of DRAG, a running
+carry or nil. SIZE-OF maps a window to the (values width height) its client
+reports, LABEL-OF to its label; FOCUSED is the focused window or nil. CELL, the
+cell PLAN is of, opaque here, lets its bars take a press; without it none does."
   (joined-chrome (chrome-parts plan size-of label-of focused outlined
-                               :drag drag :cell cell :above above)))
+                               :drag drag :cell cell)))
 
 (defun joined-chrome (parts)
   "The chrome items of PARTS, parted as CHROME-PARTS parts them, joined in order."
@@ -1336,10 +1294,10 @@ under unfocused rings while the focus ring can overlay neighbouring bars."
 
 (defun outline-operations (desired)
   "The raises of the interaction outlines of DESIRED, in desired order: the
-selection outline's strips, the swap drag's and the drop outlines. They are
-raised once for the whole display, above every tier, so no tier's bar, ring or
-container line cuts them."
-  (raises-of-kinds desired '(:selection :swap :drop)))
+selection outline's strips and the drop outlines. They are raised once for the
+whole display, above every tier, so no tier's bar, ring or container line cuts
+them."
+  (raises-of-kinds desired '(:selection :drop)))
 
 (defun raise-operations (tiers parts focused-window focused-cell)
   "Raise a display: the stack of each of TIERS, bottom to top, then the

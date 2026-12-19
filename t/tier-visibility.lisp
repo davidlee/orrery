@@ -499,6 +499,8 @@ ONE and TWO, names, most recent last; and the name of the second seat's keyboard
                  "pin drag under ~A" tier))))
 
 (test hiding-the-floats-leaves-a-swap-running
+  ;; Alt form (EX-12): the tile carry runs on when the floats are hidden; with
+  ;; Alt held across the frame that stores the :swap proposal, the drop swaps.
   (with-drag-session
     (let* ((wm (grab-ready-wm :floating *middle-float* :focus '(f a)))
            (seat (first (wm-seats wm))))
@@ -508,16 +510,21 @@ ONE and TWO, names, most recent last; and the name of the second seat's keyboard
                                       wm (lambda () (setf (tier-shown-p :floats wm) nil)))))
           "hiding floats ended swap")
       (rendered wm)
+      (holding-alt seat t)
+      (moved-sent wm seat *over-b-beneath-the-float*)
+      (is (drag-p (seat-drag seat)) "fixture: the carry ended before the drop")
       (let ((sent (drop-sent wm seat *over-b-beneath-the-float*)))
         (is (equal '(share-h () b a) (proxy-form wm)) "drop did not swap")
         (is (equal '((:op-end :seat)) (calls-named :op-end sent)) "drop op-end")))
     (let* ((wm (grab-ready-wm :floating *middle-float* :focus '(f a)))
-           (seat (first (wm-seats wm)))
-           (before (proxy-form wm)))
+           (seat (first (wm-seats wm))))
       (setf (seat-pointer-position seat) *left-of-the-float*)
       (grabbed wm seat #'drag-under-pointer)
+      (holding-alt seat t)
+      (moved-sent wm seat *over-b-beneath-the-float*)
       (drop-sent wm seat *over-b-beneath-the-float*)
-      (is (equal before (proxy-form wm)) "drop swapped without hiding"))
+      (is (equal '(share-h () f b) (proxy-form wm))
+          "drop swapped with the float over b"))
     (let* ((wm (grab-ready-wm :floating *middle-float* :focus '(f a)))
            (seat (first (wm-seats wm)))
            (a (window-in wm 'a))
@@ -534,26 +541,39 @@ ONE and TWO, names, most recent last; and the name of the second seat's keyboard
         (is (< before (funcall width)) "no resize step after hide")))))
 
 (test a-drop-in-the-batch-of-the-hide-drops-nothing
+  ;; Alt form (EX-12): each row holds Alt across the frame that stores a
+  ;; proposal; a release in the same batch as the hide is refused by the
+  ;; DISPLAY-AS-RENDERED-P release guard, while a render between them lets the
+  ;; next frame store the :swap over b and its release apply it.
   (with-drag-session
     (loop for render-between in '(nil t)
           for wm = (grab-ready-wm :floating *middle-float* :focus '(f a))
           for seat = (first (wm-seats wm))
           do (setf (seat-pointer-position seat) *left-of-the-float*)
              (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no swap drag")
+             (holding-alt seat t)
              (if render-between
                  (progn
                    (manage-after-posting wm (lambda () (setf (tier-shown-p :floats wm) nil)))
                    (rendered wm)
+                   (moved-sent wm seat *over-b-beneath-the-float*)
                    (drop-sent wm seat *over-b-beneath-the-float*))
-                 (drop-sent wm seat *over-b-beneath-the-float*
-                            (lambda () (setf (tier-shown-p :floats wm) nil))))
+                 (progn
+                   (moved-sent wm seat *over-b-beneath-the-float*)
+                   (drop-sent wm seat *over-b-beneath-the-float*
+                              (lambda () (setf (tier-shown-p :floats wm) nil)))))
              (is (eq render-between (equal '(share-h () b a) (proxy-form wm)))
                  "render between ~A" render-between))))
 
-(test showing-pins-with-a-maximised-float-ends-a-tile-drag
+(test showing-pins-with-a-maximised-float-ends-a-resize-and-leaves-a-move-running
+  ;; Reversed (EX-9, DEC-389): under a maximised float a :resize still ends,
+  ;; while a placing :move runs on with no proposal.
   (with-drag-session
     (loop for command in '(drag-resize drag-under-pointer)
-          do (loop for (mark answer) in '((nil :running) ((:maximized :on) :ended))
+          for answers = (if (eq command 'drag-resize)
+                            '((nil :running) ((:maximized :on) :ended))
+                            '((nil :running) ((:maximized :on) :running)))
+          do (loop for (mark answer) in answers
                    for wm = (pinned-grab-wm :pinned (list (list 'p *float-box* mark))
                                             :pinned-focus '(p))
                    for seat = (first (wm-seats wm))
@@ -588,11 +608,15 @@ ONE and TWO, names, most recent last; and the name of the second seat's keyboard
                           (is (member b (cell-windows (presented-cell wm)) :test #'eq)
                               "base lost b")))))))
 
-(test showing-or-hiding-pins-ends-a-tile-drag-when-a-pinned-tile-is-in-the-history
+(test showing-or-hiding-pins-ends-a-resize-and-leaves-a-move-running
+  ;; Reversed (EX-7, DEC-375): toggling the pins is an edit by others and leaves
+  ;; a tile carry live even when a pinned tile is in the history; a :resize
+  ;; still ends in those rows.
   (with-drag-session
     (loop for command in '(drag-resize drag-under-pointer)
-          do (loop for (focus answer) in '(((c a b) :ended) ((c b a) :ended)
-                                           ((b c a) :ended) ((c a) :running))
+          do (loop for (focus resize-answer) in '(((c a b) :ended) ((c b a) :ended)
+                                                  ((b c a) :ended) ((c a) :running))
+                   for answer = (if (eq command 'drag-resize) resize-answer :running)
                    do (loop for (shown-p value) in '((nil t) (t nil))
                             do (let* ((wm (pinned-grab-wm :form '(share-h () a b c)
                                            :pinned (floats-in-box 'b)

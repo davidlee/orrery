@@ -373,7 +373,7 @@ does a bar folded away with the container it is in."
 
 ;; A press on a float's title takes hold of the float; the drag session is in
 ;; drag.lisp. What opens and minimises an item is in context.lisp.
-(declaim (ftype (function (t t &optional t) t) grab-site)
+(declaim (ftype (function (t t &optional t t) t) grab-site)
          (ftype (function (t t t) t) minimise-item)
          (ftype (function (t t &optional t) t) restore-item))
 
@@ -422,7 +422,7 @@ one that can take no hold, ends it here."
       (setf (seat-clicks seat) clicks)
       (unless (or (eq :ignored outcome)
                   (and (floating-entry (cell-floating cell) subject)
-                       (grab-site seat :swap subject)))
+                       (grab-site seat :move subject)))
         (when (eq :focus outcome)
           (click-focus seat
                        (or (bar-focus wm seat press)

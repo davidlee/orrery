@@ -368,19 +368,34 @@
         (funcall unlock)
         (is (not (wm-locked-p wm)))))))
 
-;;; Swap drags (SL-012 PHASE-07). In grab-ready-wm's 1000 by 600 share-h, a is the
-;;; left half and b the right; grabbed at *GRAB-POINT*, in a.
+;;; Placements and swaps by the carry (SL-012 PHASE-07, SL-040 PHASE-05). In
+;;; grab-ready-wm's 1000 by 600 share-h, a is the left half and b the right;
+;;; grabbed at *GRAB-POINT*, in a. Swaps are made with Alt held across a frame
+;;; that stores the :swap proposal.
 
-(defun dropped-form (point &key (form '(share-h () a b)))
-  "The tree literal after a swap drag of a, grabbed at *GRAB-POINT* in the WM of
-FORM, steps to POINT and is released; and, second, the tree before."
+(defun dropped-form (point &key (form '(share-h () a b)) alt-p)
+  "The tree literal after a carry of a, grabbed at *GRAB-POINT* in the WM of
+FORM, is moved to POINT and released; and, second, the tree before. With ALT-P,
+Alt is held across the frame that stores the proposal, so the drop swaps by the
+stored :swap."
   (with-drag-session
     (let* ((wm (grab-ready-wm :form form))
            (seat (first (wm-seats wm)))
            (before (proxy-form wm)))
       (grabbed wm seat #'drag-under-pointer)
+      (when alt-p
+        (holding-alt seat t)
+        (moved-sent wm seat point))
       (drop-sent wm seat point)
       (values (proxy-form wm) before))))
+
+(defun drop-roles (items)
+  "The role, :grabbed or :hint, of each drop outline among ITEMS, chrome items,
+in order."
+  (loop for item in items
+        for key = (chrome-item-key item)
+        when (eq :drop (chrome-key-kind key))
+          collect (second key)))
 
 (test a-grab-takes-focus
   ;; A press that starts a drag is a press on that window, as a click is: the
@@ -395,20 +410,30 @@ FORM, steps to POINT and is released; and, second, the tree before."
         (is (eq (window-in wm 'a) (primary-focus wm))
             "~S did not take the focus of the window it grabbed" command)))))
 
-(test a-focus-change-after-the-grab-ends-the-swap-drag
-  ;; The grab's own focus write must not end the drag (A-GRAB-TAKES-FOCUS). A
-  ;; focus change the grab did not make must: the focus is a premise of the
-  ;; plan, and a swap drag acts on that plan.
+(test a-focus-change-after-the-grab-keeps-the-carry-live
+  ;; Reversed (EX-7, DEC-375): a focus change by others does not end a tile
+  ;; carry; the next frame recomputes its proposal. A release in the same batch
+  ;; as the focus change is refused by the release guard (CELL-PLAN-CURRENT-P:
+  ;; the focus history moved) and ends the drag.
   (with-drag-session
     (let* ((wm (grab-ready-wm))
            (seat (first (wm-seats wm)))
            (cell (presented-cell wm))
+           (b (window-in wm 'b))
            (before (cell-tree cell)))
-      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "no swap drag")
-      (let ((sent (drop-sent wm seat *over-b*
-                             (lambda () (click-focus seat (window-in wm 'b))))))
-        (is (eq before (cell-tree cell)) "the drop swapped after the focus moved")
-        (is (equal '((:op-end :seat)) (calls-named :op-end sent)))))))
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "no carry")
+      (holding-alt seat t)
+      (moved-sent wm seat *over-b*)
+      (is-proposal (drag-proposal (seat-drag seat)) :swap b nil b)
+      (is (null (calls-named :op-end (manage-after-posting wm (focuses wm 'b)))))
+      (let ((drag (seat-drag seat)))
+        (is (drag-p drag) "the focus change ended the carry")
+        (when (drag-p drag)
+          (is-proposal (drag-proposal drag) :swap b nil b)))
+      (let ((sent (drop-sent wm seat *over-b* (focuses wm 'a))))
+        (is (eq (cell-tree cell) before) "the drop applied after the focus moved")
+        (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
+        (is (eq :ending (seat-drag seat)))))))
 
 (test a-grab-of-a-float-takes-focus-and-raises-it
   ;; f lies under g where they overlap. The grab at f's own corner takes the
@@ -442,7 +467,7 @@ FORM, steps to POINT and is released; and, second, the tree before."
         (is (eq (window-in wm 'f) (primary-focus wm))
             "a press over a float left the focus where it was")))))
 
-(test a-press-of-drag-under-pointer-starts-a-swap-drag-on-the-window-under-the-pointer
+(test a-press-of-drag-under-pointer-starts-a-move-carry-on-the-window-under-the-pointer
   (with-drag-session
     (let* ((wm (grab-ready-wm))
            (seat (first (wm-seats wm)))
@@ -451,15 +476,15 @@ FORM, steps to POINT and is released; and, second, the tree before."
       (is (equal '((:op-start-pointer :seat)) (calls-named :op-start-pointer sent)))
       (is (drag-p drag))
       (when (drag-p drag)
-        (is (eq :swap (drag-kind drag)))
+        (is (eq :move (drag-kind drag)))
         (is (eq (window-in wm 'a) (drag-window drag)))))))
 
-(test a-swap-drag-starts-on-a-lone-window-where-a-resize-has-no-edge-to-move
+(test a-move-carry-starts-on-a-lone-window-where-a-resize-has-no-edge-to-move
   (with-drag-session
     (let* ((wm (grab-ready-wm :form '(share-h () a)))
            (seat (first (wm-seats wm))))
       (is (null (calls-named :op-start-pointer (grab-sent wm seat))) "a resize started")
-      (is (eq :swap (drag-kind (grabbed wm seat #'drag-under-pointer)))))))
+      (is (eq :move (drag-kind (grabbed wm seat #'drag-under-pointer)))))))
 
 (test a-resize-drag-starts-on-a-strip-column-and-self-resizes-it
   (with-drag-session
@@ -494,7 +519,8 @@ FORM, steps to POINT and is released; and, second, the tree before."
           (is (= 650 (tile-width wm 'b)) "the step after the scroll did nothing"))))))
 
 (test a-drop-on-another-window-swaps-places-and-keeps-each-places-weight
-  (is (equal '(share-h () (b 3) a) (dropped-form *over-b* :form '(share-h () (a 3) b)))))
+  (is (equal '(share-h () (b 3) a)
+             (dropped-form *over-b* :form '(share-h () (a 3) b) :alt-p t))))
 
 (test a-drop-leaves-the-focus-and-ends-the-drag
   (with-drag-session
@@ -507,7 +533,7 @@ FORM, steps to POINT and is released; and, second, the tree before."
         (is (eq (window-in wm 'a) (primary-focus wm)))
         (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
         (is (eq :ending (seat-drag seat)))
-        (is (null (swap-roles (desired-chrome-of wm)))
+        (is (null (drop-roles (desired-chrome-of wm)))
             "an outline outlived the drag")))))
 
 (test a-drop-on-the-grabbed-window-or-outside-the-cell-changes-nothing
@@ -568,8 +594,10 @@ FORM, steps to POINT and is released; and, second, the tree before."
              (is (eq (window-in wm 'a) (primary-focus wm))
                  "~A took the press" (window-proxy float)))))
 
-(test a-tile-drag-pressed-through-a-closed-float-ends-in-that-sequence
-  ;; as a tile drag does whenever a float leaves the layout
+(test a-tile-drag-pressed-through-a-closed-float-runs-on-in-that-sequence
+  ;; Reversed (EX-7, DEC-375): a float closing is an edit by others and does
+  ;; not end a tile carry. The press through the closed float starts a :move of
+  ;; a, and the sequence ends with it still running and no op_end sent.
   (with-drag-session
     (let* ((wm (grab-ready-wm :floating *middle-float* :focus '(b)))
            (seat (first (wm-seats wm)))
@@ -579,40 +607,64 @@ FORM, steps to POINT and is released; and, second, the tree before."
                   (press-work seat *grab-button* #'drag-under-pointer)
                   (lambda () (setf dragged (drag-window (seat-drag seat)))))))
       (is (eq (window-in wm 'a) dragged) "the press did not drag a")
-      (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
-      (is (eq :ending (seat-drag seat))))))
+      (is (null (calls-named :op-end sent)) "closing a float ended the tile carry")
+      (is (drag-p (seat-drag seat)) "the tile carry did not run on")
+      (is (eq :move (drag-kind (seat-drag seat))))
+      (is (null (calls-named :op-end (manage-after-posting wm)))
+          "the next sequence ended the tile carry"))))
 
-(test a-drop-on-a-closed-float-lands-on-the-tile-beneath
-  ;; a, pressed left of the float, is dropped where the float covers b: a pin, and
-  ;; a float of the drag's own cell, which ends the drag, but after the drop
+(test a-drop-on-a-closed-float-is-refused-by-the-release-guard
+  ;; Reversed (EX-7): a carry of a over a float stores :swap as its proposal;
+  ;; a release in the batch that closes that float is refused by the release
+  ;; guard for closed windows and ends the drag, leaving the tree share-h a b.
+  ;; A pin is held above the base cell, so the drop over it already has no
+  ;; proposal.
   (with-drag-session
-    (flet ((form-after (wm window closed-p)
+    (flet ((form-after-closing (wm window)
              (let ((seat (first (wm-seats wm))))
                (setf (seat-pointer-position seat) '(100 . 300))
                (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no drag")
-               (apply #'drop-sent wm seat *over-b-beneath-the-float*
-                      (when closed-p (list (closing-item window))))
+               (holding-alt seat t)
+               (moved-sent wm seat *over-b-beneath-the-float*)
+               (let ((sent (drop-sent wm seat *over-b-beneath-the-float*
+                                      (closing-item window))))
+                 (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
+                 (is (eq :ending (seat-drag seat))))
                (proxy-form wm))))
-      (loop for (closed-p form) in '((nil (share-h () a b)) (t (share-h () b a)))
-            do (let ((pinned (pinned-grab-wm))
-                     (own (grab-ready-wm :floating *middle-float*)))
-                 (is (equal form (form-after pinned (pinned-window-in pinned 'p) closed-p))
-                     "a pin, closed: ~A" closed-p)
-                 (is (equal form (form-after own (window-in own 'f) closed-p))
-                     "a float, closed: ~A" closed-p))))))
+      (let ((pinned (pinned-grab-wm))
+            (own (grab-ready-wm :floating *middle-float*)))
+        (is (equal '(share-h () a b)
+                   (form-after-closing pinned (pinned-window-in pinned 'p)))
+            "a pin: the drop after closing the pin")
+        (is (equal '(share-h () a b)
+                   (form-after-closing own (window-in own 'f)))
+            "a float: the drop after closing the float")))))
 
 (test a-drop-where-a-closed-tile-overlaps-a-live-one
-  ;; a 12 px ring over each edge: at x 655, on the line between b and c, both are
-  ;; hit, and b, the earlier, wins while it is open
+  ;; A 12 px ring over each edge: at x 655, on the line between b and c, both are
+  ;; hit, and b, the earlier, wins while it is open. Reversed (EX-7) for the
+  ;; closed row: closing b leaves the tile carry of a live, the next frame
+  ;; recomputes its proposal over the only live tile c, and the Alt drop swaps
+  ;; a with it.
   (with-drag-session
     (let ((*style* (test-style :rings '((12 #xffffffff #xaaaaaaaa nil)))))
-      (loop for (closed-p form) in '((nil (share-h () b a c)) (t (share-h () c a)))
+      (loop for (closed-p form target-name)
+              in '((nil (share-h () b a c) b) (t (share-h () c a) c))
             do (let* ((wm (grab-ready-wm :form '(share-h () a b c)))
-                      (seat (first (wm-seats wm))))
+                      (seat (first (wm-seats wm)))
+                      (target (window-in wm target-name)))
                  (setf (seat-pointer-position seat) '(180 . 300))
                  (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no drag")
-                 (apply #'drop-sent wm seat '(655 . 300)
-                        (when closed-p (list (closing-item (window-in wm 'b)))))
+                 (holding-alt seat t)
+                 (when closed-p
+                   (is (null (calls-named :op-end
+                                          (manage-after-posting
+                                           wm (closing-item (window-in wm 'b))))))
+                   (is (drag-p (seat-drag seat))
+                       "closing b ended the tile carry"))
+                 (moved-sent wm seat '(655 . 300))
+                 (is-proposal (drag-proposal (seat-drag seat)) :swap target nil target)
+                 (drop-sent wm seat '(655 . 300))
                  (is (equal form (proxy-form wm)) "with b closed: ~A" closed-p))))))
 
 (defmacro with-live-rule ((rule) &body body)
@@ -627,17 +679,28 @@ redefines it."
 other tiles."
   (setf (fdefinition rule) (fdefinition 'share-v)))
 
-(test a-rule-redefined-mid-drag-ends-the-swap-drag-in-the-sequence-that-replans
+(test a-rule-redefined-mid-drag-keeps-the-carry-live-and-recomputes-its-proposal
+  ;; Reversed (EX-7, DEC-375): redefining the root rule does not end a tile
+  ;; carry; the next frame recomputes its proposal against the new layout. Under
+  ;; share-h the pointer is over the carried a (no proposal); redefined to
+  ;; share-v, a is above and b below, so with Alt held the pointer in b is :swap b.
   (with-drag-session
     (with-live-rule (live)
       (let* ((wm (grab-ready-wm :form (list live nil 'a 'b)))
-             (seat (first (wm-seats wm))))
-        (grabbed wm seat #'drag-under-pointer)
-        (is (null (calls-named :op-end (manage-after-posting wm))) "the drag was not live")
+             (seat (first (wm-seats wm)))
+             (b (window-in wm 'b)))
+        (setf (seat-pointer-position seat) '(100 . 300))
+        (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no carry")
+        (holding-alt seat t)
+        (moved-sent wm seat '(250 . 400))
+        (is-false (drag-proposal (seat-drag seat)) "fixture: a proposal over a")
         (redefine-as-share-v live)
         (let ((sent (manage-after-posting wm)))
-          (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
-          (is (eq :ending (seat-drag seat))))))))
+          (is (null (calls-named :op-end sent)) "the rule change ended the carry")
+          (let ((drag (seat-drag seat)))
+            (is (drag-p drag) "the carry did not run on")
+            (when (drag-p drag)
+              (is-proposal (drag-proposal drag) :swap b nil b))))))))
 
 (test a-rule-redefined-ahead-of-the-release-in-its-sequence-refuses-the-drop
   (with-drag-session
@@ -682,7 +745,7 @@ other tiles."
                (seat (first (wm-seats wm)))
                (cell (presented-cell wm))
                (before (cell-tree cell)))
-          (is (drag-p (grabbed wm seat #'drag-under-pointer)) "~A: no swap drag" name)
+          (is (drag-p (grabbed wm seat #'drag-under-pointer)) "~A: no carry" name)
           (manage-after-posting
            wm (lambda ()
                 (multiple-value-call #'drag-step seat
@@ -695,7 +758,9 @@ other tiles."
             (is (equal '((:op-end :seat)) (calls-named :op-end sent))
                 "~A: the drop sent no op_end" name)))))))
 
-(test a-secondary-seats-swap-drag-draws-its-outlines-with-the-primary-idle
+(test a-secondary-seats-carry-draws-its-drop-outlines-with-the-primary-idle
+  ;; Hint form (EX-17): the secondary seat's tile carry draws its grabbed item's
+  ;; outline and its stored hint's outline, four edges each; the primary is idle.
   (with-drag-session
     (let* ((primary (make-seat :seat-a))
            (secondary (make-seat :seat-b))
@@ -706,24 +771,24 @@ other tiles."
        wm (lambda ()
             (multiple-value-call #'drag-step secondary
               (total-motion-to (seat-drag secondary) *over-b*))))
-      (is (equal '(:grabbed :grabbed :grabbed :grabbed :target :target :target :target)
-                 (swap-roles (desired-chrome-of wm)))))))
+      (is (equal '(:grabbed :grabbed :grabbed :grabbed
+                   :hint :hint :hint :hint)
+                 (drop-roles (desired-chrome-of wm)))))))
 
-;;; Floats and the liveness of a swap drag (SL-016 PHASE-03). The float sits in
-;;; the top left corner of GRAB-READY-WM's 1000 by 600 output, (0 0 100 60), so
-;;; neither *GRAB-POINT* nor *OVER-B* lies over it: until floats are refused as
-;;; targets a point over one would hit it like a tile.
+;;; Floats and the liveness of a carry (SL-016 PHASE-03, SL-040 PHASE-05). The
+;;; float sits in the top left corner of GRAB-READY-WM's 1000 by 600 output,
+;;; (0 0 100 60), so neither *GRAB-POINT* nor *OVER-B* lies over it.
 
 (defparameter *corner-float* '((f (0 0 1/10 1/10) (:fullscreen :on)))
   "A float of grab-ready-wm's: f in the top left corner, marked fullscreen.")
 
-(defmacro with-grabbed-swap ((wm seat) &body body)
+(defmacro with-grabbed-carry ((wm seat) &body body)
   "Run BODY with WM a GRAB-READY-WM holding *CORNER-FLOAT*, SEAT its first seat
-holding a swap drag of a that the next sequence leaves running."
+holding a carry of a that the next sequence leaves running."
   `(with-drag-session
      (let* ((,wm (grab-ready-wm :floating *corner-float*))
             (,seat (first (wm-seats ,wm))))
-       (is (drag-p (grabbed ,wm ,seat #'drag-under-pointer)) "fixture: no swap drag")
+       (is (drag-p (grabbed ,wm ,seat #'drag-under-pointer)) "fixture: no carry")
        (is (null (calls-named :op-end (manage-after-posting ,wm)))
            "fixture: the drag was not live")
        ,@body)))
@@ -738,29 +803,53 @@ clearing the user's :fullscreen mark."
 it has no mark to clear: it sets the request flag only."
   (lambda () (orrery.wm::client-requests wm (window-in wm 'f) :maximized t)))
 
-(test a-floats-box-change-ends-the-swap-drag-in-the-sequence-that-replans
-  (with-grabbed-swap (wm seat)
+(test a-floats-box-change-keeps-the-carry-live-and-recomputes-its-proposal
+  ;; Reversed (EX-7, DEC-375): changing the float's box does not end a tile
+  ;; carry; the next frame recomputes the proposal. Outside f's old box f is not
+  ;; under the pointer; after f's box grows to (0 0 1/5 1/5), Alt over it makes
+  ;; the proposal :swap f.
+  (with-grabbed-carry (wm seat)
+    (holding-alt seat t)
+    (moved-sent wm seat '(150 . 40))
+    (is-false (drag-proposal (seat-drag seat)) "fixture: f already covered the point")
     (setf (floating-box (presented-cell wm) (window-in wm 'f)) (rect 0 0 1/5 1/5))
-    (let ((sent (manage-after-posting wm)))
-      (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
-      (is (eq :ending (seat-drag seat))))))
+    (let ((sent (manage-after-posting wm))
+          (drag (seat-drag seat)))
+      (is (null (calls-named :op-end sent)) "the float box change ended the carry")
+      (is (drag-p drag) "the carry did not run on")
+      (when (drag-p drag)
+        (is-proposal (drag-proposal drag) :swap (window-in wm 'f) nil
+                     (window-in wm 'f))))))
 
-(test a-floats-cleared-mark-ends-the-swap-drag-in-the-sequence-that-replans
-  (with-grabbed-swap (wm seat)
-    (let ((sent (manage-after-posting wm (clears-the-floats-mark wm))))
-      (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
-      (is (eq :ending (seat-drag seat))))))
+(test a-floats-cleared-mark-keeps-the-carry-live-and-recomputes-its-proposal
+  ;; Reversed (EX-7, DEC-375): clearing f's user mark does not end a tile carry;
+  ;; the next frame recomputes the same :swap f over the float.
+  (with-grabbed-carry (wm seat)
+    (holding-alt seat t)
+    (moved-sent wm seat '(50 . 30))
+    (is-proposal (drag-proposal (seat-drag seat)) :swap (window-in wm 'f) nil
+                 (window-in wm 'f))
+    (let ((sent (manage-after-posting wm (clears-the-floats-mark wm)))
+          (drag (seat-drag seat)))
+      (is (null (calls-named :op-end sent)) "clearing the mark ended the carry")
+      (is (drag-p drag) "the carry did not run on")
+      (when (drag-p drag)
+        (is-proposal (drag-proposal drag) :swap (window-in wm 'f) nil
+                     (window-in wm 'f))))))
 
 (test a-floats-mark-cleared-ahead-of-the-release-in-its-sequence-refuses-the-drop
-  (with-grabbed-swap (wm seat)
+  (with-grabbed-carry (wm seat)
     (let* ((before (cell-tree (presented-cell wm)))
            (sent (drop-sent wm seat *over-b* (clears-the-floats-mark wm))))
       (is (eq before (cell-tree (presented-cell wm))) "the drop swapped")
       (is (equal '((:op-end :seat)) (calls-named :op-end sent))))))
 
 (test a-flag-only-request-ahead-of-the-release-in-its-sequence-leaves-the-drop-live
-  ;; it clears no mark, so the drop acts on the plan the user saw
-  (with-grabbed-swap (wm seat)
+  ;; it clears no mark, so the drop acts on the plan the user saw: Alt over b
+  ;; stored :swap b, and the flag-only request does not refuse the release.
+  (with-grabbed-carry (wm seat)
+    (holding-alt seat t)
+    (moved-sent wm seat *over-b*)
     (let ((sent (drop-sent wm seat *over-b* (requests-another-zoom wm))))
       (is (equal '(share-h () b a) (proxy-form wm)) "the drop did not swap")
       (is (equal '((:op-end :seat)) (calls-named :op-end sent))))))
@@ -769,29 +858,35 @@ it has no mark to clear: it sets the request flag only."
 ;;; (SL-035, design § A drag ends with its tier).
 
 (test focusing-an-ordinary-float-leaves-a-tile-drag-running
-  ;; The same drags with the other tile focused end.
+  ;; Reversed (EX-7, DEC-375): a focus change leaves a move carry running (a
+  ;; :resize still ends on another tile's focus). The carry then drops by its
+  ;; stored Alt proposal.
   (flet ((a-wm () (grab-ready-wm :floating '((f (0 0 1/10 1/10))))))
     (with-drag-session
       (dolist (command '(drag-resize drag-under-pointer))
-        (let ((wm (a-wm)))
-          (is (eq :ended (drag-after wm command (focuses wm 'b)))
-              "~S outlived the focus of another tile" command)))
+        (let ((wm (a-wm))
+              (answer (if (eq command 'drag-resize) :ended :running)))
+          (is (eq answer (drag-after wm command (focuses wm 'b)))
+              "~S after the focus of another tile" command)))
       (let* ((wm (a-wm))
              (before (a-width wm)))
         (is (eq :running (drag-after wm 'drag-resize (focuses wm 'f))))
         (is (eq (window-in wm 'f) (primary-focus wm)) "fixture: f has no focus")
         (moved-sent wm (first (wm-seats wm)) '(550 . 300))
         (is (< before (a-width wm)) "the resize took no further step"))
-      (let ((wm (a-wm)))
+      (let* ((wm (a-wm))
+             (seat (first (wm-seats wm))))
         (is (eq :running (drag-after wm 'drag-under-pointer (focuses wm 'f))))
-        (drop-sent wm (first (wm-seats wm)) *over-b*)
+        (holding-alt seat t)
+        (moved-sent wm seat *over-b*)
+        (drop-sent wm seat *over-b*)
         (is (equal '(share-h () b a) (proxy-form wm)) "the swap did not drop")))))
 
-(defun target-outlined (wm)
-  "The proxy of the tile WM's desired chrome outlines as a swap's target, found by
-where the outline sits, or NIL."
+(defun hint-target-outlined (wm)
+  "The proxy of the tile WM's desired chrome's (:drop :hint ...) outline frames,
+found by where the hint sits, or NIL."
   (let* ((tiles (layer-plan (cell-plan (presented-cell wm)) :tiled))
-         (top (find '(:swap :target :top) (desired-chrome-of wm)
+         (top (find (drop-key :hint :top) (desired-chrome-of wm)
                     :key #'chrome-item-key :test #'equal))
          (tile (and top
                     (find-if (lambda (entry)
@@ -801,20 +896,24 @@ where the outline sits, or NIL."
                              (plan-windows tiles)))))
     (and tile (window-proxy (car tile)))))
 
-(test a-swap-targets-the-tile-last-drawn-in-front-where-two-rings-overlap
-  ;; The rings of b and c overlap at the point. The tile with the primary seat's focus
-  ;; is in front; with neither focused the hit goes to b, the earlier.
+(test a-hint-targets-the-tile-last-drawn-in-front-where-two-rings-overlap
+  ;; Hint form (EX-17): the rings of b and c overlap at the point. The tile with
+  ;; the primary seat's focus is in front; with neither focused the hit goes to
+  ;; b, the earlier. Alt held across the frame stores :swap at the visible tile,
+  ;; whose (:drop :grabbed ...) and (:drop :hint ...) outlines the chrome draws.
+  ;; Reversed (EX-7) in the release-batch rows: the focus change in the release
+  ;; batch makes the stored plan stale (CELL-PLAN-CURRENT-P), refusing the drop.
   (with-drag-session
     (let ((*style* (test-style :rings '((12 #xffffffff #xaaaaaaaa nil))))
           (point '(655 . 300)))
       ;; What the first seat does after the second seat's grab of a, when, the tile
-      ;; then outlined, and the form the drop leaves.
+      ;; the hint targets, and the form the drop leaves.
       (loop for (focus act when outlined form)
               in '(((c f) :hide  :before-a-render      c (share-h () c b a))
                    ((c f) c      :before-a-render      c (share-h () c b a))
                    ((f c) f      :before-a-render      b (share-h () b a c))
-                   ((c f) c      :in-the-release-batch b (share-h () b a c))
-                   ((f c) f      :in-the-release-batch c (share-h () c b a)))
+                   ((c f) c      :in-the-release-batch b (share-h () a b c))
+                   ((f c) f      :in-the-release-batch c (share-h () a b c)))
             for wm = (grab-ready-wm :seats (list (make-seat :one) (make-seat :two))
                                     :form '(share-h () a b c)
                                     :floating '((f (0 0 1/10 1/10))) :focus focus)
@@ -823,50 +922,84 @@ where the outline sits, or NIL."
                            (lambda () (setf (tier-shown-p :floats wm) nil))
                            (focuses wm act))
             do (setf (seat-pointer-position seat) '(180 . 300))
-               (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no swap drag")
+               (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no carry")
+               (holding-alt seat t)
                (when (eq when :before-a-render)
                  (manage-after-posting wm work))
                (moved-sent wm seat point)
                (rendered wm)
-               (is (eq outlined (target-outlined wm))
-                   "~S, ~S ~S: the outline" focus act when)
+               (is (equal '(:grabbed :grabbed :grabbed :grabbed
+                            :hint :hint :hint :hint)
+                          (drop-roles (desired-chrome-of wm)))
+                   "~S, ~S ~S: the outlines" focus act when)
+               (is (eq outlined (hint-target-outlined wm))
+                   "~S, ~S ~S: the hint targets" focus act when)
                (apply #'drop-sent wm seat point
                       (and (eq when :in-the-release-batch) (list work)))
                (is (equal form (proxy-form wm)) "~S, ~S ~S: the drop" focus act when)))))
 
-(test a-zoomed-float-drawn-over-the-tiles-ends-a-tile-drag
-  ;; A float's mark shows no zoom until the float has the cell's focus.
+(test a-zoomed-float-drawn-over-the-tiles-ends-a-resize-and-leaves-a-carry
+  ;; Reversed (EX-9, DEC-389): a placing :move under a zoomed float runs on with
+  ;; NIL/NIL, while a :resize still ends. A float's mark shows no zoom until the
+  ;; float has the cell's focus.
   (with-drag-session
     (dolist (zoom '(:fullscreen :maximized))
       (dolist (command '(drag-resize drag-under-pointer))
-        (loop for (name answer) in '((a :running) (f :ended))
+        (loop for (name answer) in (if (eq command 'drag-resize)
+                                       '((a :running) (f :ended))
+                                       '((a :running) (f :running)))
               for wm = (grab-ready-wm :floating `((f (0 0 1/10 1/10) (,zoom :on))))
               do (is (eq answer (drag-after wm command (focuses wm name)))
-                     "~S, with ~A focused and f marked ~S" command name zoom))))))
+                     "~S, with ~A focused and f marked ~S" command name zoom)
+                 (when (and (eq command 'drag-under-pointer) (eq name 'f))
+                   (let ((drag (seat-drag (first (wm-seats wm)))))
+                     (is (drag-p drag) "fixture: the carry ended")
+                     (when (drag-p drag)
+                       (is-false (drag-proposal drag)
+                                 "a placing carry under a zoom stored a proposal")
+                       (is-false (drag-hint drag)
+                                 "a placing carry under a zoom stored a hint")))))))))
 
-(test a-drop-in-the-batch-of-a-floats-zoom-acts-on-the-tiles-the-user-saw
-  ;; In a batch of its own, the focus that shows the zoom ends the swap: the test above.
+(test a-drop-in-the-batch-of-a-floats-zoom-is-refused-and-ends-the-drag
+  ;; Reversed (EX-7, DEC-375): the stored Alt :swap b is refused by the release
+  ;; guard when the batch that releases also focuses f, showing its zoom: the
+  ;; focus history makes the stored plan stale (CELL-PLAN-CURRENT-P).
   (with-drag-session
     (dolist (zoom '(:fullscreen :maximized))
       (let* ((wm (grab-ready-wm :floating `((f (0 0 1/10 1/10) (,zoom :on)))))
-             (seat (first (wm-seats wm))))
-        (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no swap drag")
+             (seat (first (wm-seats wm)))
+             (b (window-in wm 'b)))
+        (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no carry")
+        (holding-alt seat t)
+        (moved-sent wm seat *over-b*)
+        (is-proposal (drag-proposal (seat-drag seat)) :swap b nil b)
         (let ((sent (drop-sent wm seat *over-b* (focuses wm 'f))))
           (is-true (zoomed-float-drawn-p (wm-tiers wm)) "fixture: no float is zoomed")
-          (is (equal '(share-h () b a) (proxy-form wm)) "~A: the swap did not drop" zoom)
-          (is (equal '((:op-end :seat)) (calls-named :op-end sent)) "~A: op_end" zoom))))))
+          (is (equal '(share-h () a b) (proxy-form wm))
+              "~A: the drop applied after the zoom's focus" zoom)
+          (is (equal '((:op-end :seat)) (calls-named :op-end sent)) "~A: op_end" zoom)
+          (is (eq :ending (seat-drag seat))))))))
 
-(test a-zoomed-float-drawn-without-the-focus-ends-a-tile-drag
+(test a-zoomed-float-drawn-without-the-focus-ends-a-resize-and-leaves-a-carry
+  ;; Reversed under a zoom (EX-9): a :resize ends, while a :move carry runs on
+  ;; with NIL/NIL when the zoomed pin is drawn.
   (with-drag-session
     (dolist (command '(drag-resize drag-under-pointer))
       (loop for (mark answer) in '((nil :running) (:on :ended))
+            for expected = (if (and (eq command 'drag-under-pointer) (eq mark :on))
+                               :running answer)
             for wm = (pinned-grab-wm :pinned '((p (0 0 1/10 1/10))) :pinned-focus '(p))
             for pin = (pinned-window-in wm 'p)
-            do (is (eq answer
+            do (is (eq expected
                        (drag-after wm command
                                    (lambda ()
                                      (mark-in-cell (pinned-cell wm) pin :maximized mark))))
                    "~S, with the pin's mark ~S" command mark)
+               (when (and (eq command 'drag-under-pointer) (eq mark :on))
+                 (let ((drag (seat-drag (first (wm-seats wm)))))
+                   (when (drag-p drag)
+                     (is-false (drag-proposal drag))
+                     (is-false (drag-hint drag)))))
                (is (eq (window-in wm 'a) (keyboard-focus (first (wm-seats wm)) wm))
                    "fixture: the keyboard left a")))))
 
@@ -896,12 +1029,14 @@ where the outline sits, or NIL."
              (is (eq kind (drag-kind (seat-drag seat))))
              (is-true (zoomed-float-drawn-p (wm-tiers wm)) "fixture: no float is zoomed"))))
 
-(test a-tiles-own-zoom-ends-a-swap-and-leaves-a-resize
+(test a-tiles-own-zoom-leaves-a-carry-and-a-resize
+  ;; Reversed (EX-7, EX-9): a tile's own zoom changes the plan but neither a
+  ;; :resize nor a :move carry ends.
   (with-drag-session
-    (loop for (command answer) in '((drag-resize :running) (drag-under-pointer :ended))
+    (loop for command in '(drag-resize drag-under-pointer)
           for wm = (grab-ready-wm)
           for a = (window-in wm 'a)
-          do (is (eq answer
+          do (is (eq :running
                      (drag-after wm command
                                  (lambda ()
                                    (orrery.wm::client-requests wm a :fullscreen t))))
@@ -921,8 +1056,8 @@ where the outline sits, or NIL."
                  "a shown pad holds ~A" name))))
 
 ;;; Floats under the pointer (SL-016 PHASE-07, design § The pointer; IMP-109,
-;;; IMP-111): the float blocks the tile beneath it, a :swap drag over one moves it,
-;;; and a :resize over one grows it by its own sides. In GRAB-READY-WM the float f
+;;; IMP-111): the float blocks the tile beneath it, a :move carry over one moves
+;;; it (or targets it), and a :resize over one grows it by its own sides. In GRAB-READY-WM the float f
 ;;; covers the middle of the cell, its tile (250 150 500 300), so *GRAB-POINT* and
 ;;; the divider between a and b are inside it.
 
@@ -935,7 +1070,7 @@ its right side.")
 
 (defun start-drag-sent (wm seat kind)
   "The requests one MANAGE of WM sends when SEAT's press of *GRAB-BUTTON* starts
-a drag of KIND, :resize or :swap, by START-DRAG itself."
+a drag of KIND, :resize or :move, by START-DRAG itself."
   (manage-after-posting wm (lambda ()
                              (let ((*press* *grab-button*))
                                (start-drag seat kind)))))
@@ -1246,20 +1381,30 @@ third, the tile being (250 150 500 300)."
         (is (= (- (rect-width (plan-area plan)) margin) (+ (rect-x rect) (rect-width rect)))
             "the right edge is not held a margin inside the area's right edge")))))
 
-(test a-swap-drag-started-on-a-tile-and-released-over-a-float-swaps-nothing
+(test a-carry-started-on-a-tile-and-released-over-a-float-swaps-the-float
+  ;; Alt form (EX-12): over a float Alt targets the visible float f, not the
+  ;; tile b it covers; beyond the float it targets b. Both swap by the stored
+  ;; proposal.
   (with-drag-session
     (let* ((wm (grab-ready-wm :floating *middle-float*))
            (seat (first (wm-seats wm)))
-           (before (proxy-form wm)))
+           (f (window-in wm 'f)))
       (setf (seat-pointer-position seat) *left-of-the-float*)
-      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: the swap drag started")
-      (let ((sent (drop-sent wm seat *over-b-beneath-the-float*)))
-        (is (equal before (proxy-form wm)) "the drop swapped")
-        (is (equal '((:op-end :seat)) (calls-named :op-end sent)))))
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no carry")
+      (holding-alt seat t)
+      (moved-sent wm seat *over-b-beneath-the-float*)
+      (is-proposal (drag-proposal (seat-drag seat)) :swap f nil f)
+      (drop-sent wm seat *over-b-beneath-the-float*)
+      (is (equal '(share-h () f b) (proxy-form wm))
+          "the drop over the float did not swap with the float"))
     (let* ((wm (grab-ready-wm :floating *middle-float*))
-           (seat (first (wm-seats wm))))
+           (seat (first (wm-seats wm)))
+           (b (window-in wm 'b)))
       (setf (seat-pointer-position seat) *left-of-the-float*)
       (grabbed wm seat #'drag-under-pointer)
+      (holding-alt seat t)
+      (moved-sent wm seat *over-b*)
+      (is-proposal (drag-proposal (seat-drag seat)) :swap b nil b)
       (drop-sent wm seat *over-b*)
       (is (equal '(share-h () b a) (proxy-form wm))
           "fixture: beyond the float the same drop swaps"))))
@@ -1345,7 +1490,7 @@ third, the tile being (250 150 500 300)."
           (is (eq base (drag-cell drag)) "the drag's cell is not the base's")
           (is (eq (window-in wm 'a) (drag-window drag))
               "the drag is not on the base tile beneath")
-          (is (eq :swap (drag-kind drag))))))))
+          (is (eq :move (drag-kind drag))))))))
 
 (test a-drag-starts-ordinarily-when-the-pinned-cell-is-empty
   ;; RV-131 F-9/F-19: an empty pinned cell is replanned by ARRANGE, so its stored
@@ -1402,14 +1547,14 @@ third, the tile being (250 150 500 300)."
         (is (null (seat-drag seat)))
         (is (drag-p (grabbed wm seat)) "the next sequence does not start")))))
 
-;;; A swap drag over a display (SL-029 PHASE-06): a covered tile's place is no
-;;; target, whether a pin or a float covers it, and the outline and the drop read
-;;; the one answer. In PINNED-GRAB-WM's 1000 by 600 base, three tiles are 333
-;;; wide and the pin is drawn at (250 150 500 300).
+;;; A carry over a display (SL-029 PHASE-06, SL-040 PHASE-05): a covered tile's
+;;; place is no target, whether a pin or a float covers it, and the outline and
+;;; the drop read the one answer. In PINNED-GRAB-WM's 1000 by 600 base, three
+;;; tiles are 333 wide and the pin is drawn at (250 150 500 300).
 
 (test a-swap-between-base-tiles-survives-an-arrange-that-draws-a-tile-a-pin-holds
-  ;; EX-4, RV-134 F-5: a swap drag of two ordinary tiles is live while a third,
-  ;; covered tile changes what its plan's tiles are, and it lands.
+  ;; EX-4, RV-134 F-5: an Alt carry of a over b is live while a third, covered
+  ;; tile changes what its plan's tiles are, and its stored :swap b lands.
   (with-drag-session
     (let* ((wm (pinned-grab-wm :form '(share-h () a b c)
                                :pinned (floats-in-box 'c)))
@@ -1418,10 +1563,11 @@ third, the tile being (250 150 500 300)."
       (is (eq (pinned-cell wm) (showing-cell (pinned-window-in wm 'c) wm))
           "fixture: c is drawn in the pinned cell")
       (setf (seat-pointer-position seat) '(100 . 300))
-      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no swap drag")
-      (is (null (calls-named :op-end (manage-after-posting wm)))
-          "ARRANGE over the covered tile ended the drag")
-      (is (drag-p (seat-drag seat)) "the drag is no longer running")
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no carry")
+      (holding-alt seat t)
+      (is (null (calls-named :op-end (moved-sent wm seat '(450 . 50))))
+          "ARRANGE over the covered tile ended the carry")
+      (is (drag-p (seat-drag seat)) "the carry is no longer running")
       (let ((sent (drop-sent wm seat '(450 . 50))))  ; over b, above the pin
         (is (equal '(share-h () b a c) (proxy-form wm))
             "the drop did not swap the two ordinary tiles")
@@ -1429,54 +1575,66 @@ third, the tile being (250 150 500 300)."
         (is (eq :ending (seat-drag seat))))
       (is (eq base (presented-cell wm))))))
 
-(test a-swap-over-a-pin-a-float-or-a-covered-tiles-place-outlines-no-target
-  ;; EX-3, EX-6, T10: the outline and the drop share DRAG-TARGET, and neither
-  ;; names a window the user cannot see.
+(test a-carry-over-a-pin-a-float-or-a-covered-tiles-place-outlines-its-target
+  ;; EX-3, EX-6, EX-17, T10: the drop outlines draw the visible target only: a
+  ;; pin above and a covered tile's place have no proposal and no hint outline,
+  ;; while a float of the drag's cell is a visible target. The grabbed item's
+  ;; outline stays in every row, and nothing outlives the drag.
   (with-drag-session
     (dolist (row (list (list :note "a pin"
                              :form '(share-h () a b)
                              :pinned (floats-in-box 'p)
-                             :start '(100 . 300) :drop '(600 . 300))
+                             :start '(100 . 300) :drop '(600 . 300)
+                             :target nil :form-after '(share-h () a b))
                        (list :note "a base float"
                              :form '(share-h () a b)
                              :pinned nil
                              :floating (floats-in-box 'f)
-                             :start '(100 . 300) :drop '(600 . 300))
+                             :start '(100 . 300) :drop '(600 . 300)
+                             :target 'f :form-after '(share-h () f b))
                        (list :note "a covered tile's place"
                              :form '(share-h () a b c)
                              :pinned (floats-in-box 'c)
-                             :start '(100 . 300) :drop '(900 . 300))))
-      (destructuring-bind (&key note form pinned floating start drop) row
+                             :start '(100 . 300) :drop '(900 . 300)
+                             :target nil :form-after '(share-h () a b c))))
+      (destructuring-bind (&key note form pinned floating start drop
+                                target form-after) row
         (let* ((wm (pinned-grab-wm :form form :pinned pinned :floating floating))
                (seat (first (wm-seats wm)))
-               (before (proxy-form wm)))
+               (target-window (and target (window-in wm target))))
           (setf (seat-pointer-position seat) start)
-          (is (drag-p (grabbed wm seat #'drag-under-pointer)) "~A: no swap drag" note)
-          (manage-after-posting
-           wm (lambda ()
-                (multiple-value-call #'drag-step seat
-                  (total-motion-to (seat-drag seat) drop))))
+          (is (drag-p (grabbed wm seat #'drag-under-pointer)) "~A: no carry" note)
+          (holding-alt seat t)
+          (moved-sent wm seat drop)
           (is (drag-p (seat-drag seat)) "~A: the drag ended on its step" note)
-          (is (not (member :target (swap-outline-roles wm)))
-              "~A: the outline named a target" note)
-          (is (= 4 (count :grabbed (swap-outline-roles wm)))
-              "~A: the grabbed window lost its outline" note)
+          (if target-window
+              (is-proposal (drag-proposal (seat-drag seat)) :swap target-window
+                           nil target-window)
+              (is-false (drag-proposal (seat-drag seat))
+                        "~A: the drop named an unseen target" note))
+          (let ((roles (drop-roles (desired-chrome-of wm))))
+            (is (= 4 (count :grabbed roles))
+                "~A: the grabbed window lost its outline" note)
+            (is (= (if target-window 4 0) (count :hint roles))
+                "~A: the hint outline did not match the visible target" note))
           (let ((sent (manage-after-posting wm (lambda () (drag-finish seat)))))
-            (is (equal before (proxy-form wm)) "~A: the drop swapped" note)
+            (is (equal form-after (proxy-form wm)) "~A: the drop" note)
             (is (equal '((:op-end :seat)) (calls-named :op-end sent))
                 "~A: the drop sent no op_end" note)
-            (is (null (swap-outline-roles wm))
+            (is (null (drop-roles (desired-chrome-of wm)))
                 "~A: an outline outlived the drag" note)))))))
 
-(test a-swap-drag-released-after-a-summon-pad-in-the-same-drain-is-abandoned
+(test a-carry-released-after-a-summon-pad-in-the-same-drain-is-abandoned
   ;; VT-4, EX-6: DRAG-FINISH drops only when the cell stack is the one the last
   ;; render drew, so a summon that lands first in the same drain abandons the
-  ;; drop, and the drag ends all the same, whatever pad that render knew.
+  ;; stored Alt :swap drop, and the drag ends all the same, whatever pad that
+  ;; render knew.
   (with-drag-session
     (dolist (rendered '(:no-pad :the-pad-hidden :another-pad))
       (let* ((wm (pinned-grab-wm))
              (seat (first (wm-seats wm)))
              (pad (ensure-pad "pad" wm))
+             (b (window-in wm 'b))
              (before (proxy-form wm)))
         (ecase rendered
           (:no-pad)
@@ -1486,11 +1644,13 @@ third, the tile being (250 150 500 300)."
         (let ((*wm* wm)) (manage-sent wm) (rendered wm))
         (setf (seat-pointer-position seat) '(100 . 300))  ; over a
         (is (drag-p (grabbed wm seat #'drag-under-pointer))
-            "~A: fixture: no swap drag" rendered)
+            "~A: fixture: no carry" rendered)
+        (holding-alt seat t)
         (moved-sent wm seat *over-b*)
         (is (drag-p (seat-drag seat)) "~A: fixture: the drag ended on its step" rendered)
-        (is (member :target (swap-outline-roles wm))
-            "~A: fixture: the drag names no target to swap with" rendered)
+        (is-proposal (drag-proposal (seat-drag seat)) :swap b nil b)
+        (is (member :hint (drop-roles (desired-chrome-of wm)))
+            "~A: fixture: the drag drew no hint" rendered)
         (let ((sent (manage-after-posting wm
                                           (lambda () (summon-pad pad seat wm))
                                           (lambda () (drag-finish seat)))))
@@ -1707,19 +1867,20 @@ render after each."
         do (is (equal expected (apply #'gesture-state floating sequences)) "~A" case)))
 
 (test a-press-takes-hold-of-a-floats-bar-below-the-threshold
-  (loop for (floating focused) in `((,*middle-float* f) (,*shaded-float* a))
-        do (with-titled-drag-session
-             (let* ((wm (grab-ready-wm :floating floating))
-                    (seat (first (wm-seats wm)))
-                    (sent (press-bar wm (called wm 'f) 1000)))
-               (is (equal '((:op-start-pointer :seat)) (calls-named :op-start-pointer sent)))
-               (is (eq focused (focused-name wm)))
-               (is (eq :move (drag-kind (seat-drag seat))))
-               (is-false (drag-past-threshold-p (seat-drag seat)))
-               (after-events wm '((:move 9 0)))
-               (is-true (drag-past-threshold-p (seat-drag seat)))
-               (after-events wm '((:move 0 0)))
-               (is-true (drag-past-threshold-p (seat-drag seat)) "it did not stay true")))))
+  (let ((*drag-threshold* 8))
+    (loop for (floating focused) in `((,*middle-float* f) (,*shaded-float* a))
+          do (with-titled-drag-session
+               (let* ((wm (grab-ready-wm :floating floating))
+                      (seat (first (wm-seats wm)))
+                      (sent (press-bar wm (called wm 'f) 1000)))
+                 (is (equal '((:op-start-pointer :seat)) (calls-named :op-start-pointer sent)))
+                 (is (eq focused (focused-name wm)))
+                 (is (eq :move (drag-kind (seat-drag seat))))
+                 (is-false (drag-past-threshold-p (seat-drag seat)))
+                 (after-events wm '((:move 9 0)))
+                 (is-true (drag-past-threshold-p (seat-drag seat)))
+                 (after-events wm '((:move 0 0)))
+                 (is-true (drag-past-threshold-p (seat-drag seat)) "it did not stay true"))))))
 
 (test reconcile-xkb-seats-runs-after-act-on-presses
   ;; A bar hold starts its :move drag in act-on-presses, so the same manage's
@@ -1742,13 +1903,14 @@ render after each."
               "the watch mask did not include Alt: ~S" watch))))))
 
 (test a-float-held-by-its-bar-moves-once-the-motion-passes-the-threshold
-  (loop for (expected . motions) in '(((0 0) (8 0)) ((0 0) (5 -6)) ((9 0) (9 0))
-                                      ((100 50) (100 50)) ((3 4) (9 0) (3 4))
-                                      ((0 0) (-9 0) (0 0)))
-        do (is (equal (list* 'f :open expected)
-                      (apply #'gesture-state *middle-float* '((:press f 1000))
-                             (loop for motion in motions collect `((:move ,@motion)))))
-               "~S" motions)))
+  (let ((*drag-threshold* 8))
+    (loop for (expected . motions) in '(((0 0) (8 0)) ((0 0) (5 -6)) ((9 0) (9 0))
+                                        ((100 50) (100 50)) ((3 4) (9 0) (3 4))
+                                        ((0 0) (-9 0) (0 0)))
+          do (is (equal (list* 'f :open expected)
+                        (apply #'gesture-state *middle-float* '((:press f 1000))
+                               (loop for motion in motions collect `((:move ,@motion)))))
+                 "~S" motions))))
 
 (test a-tremor-within-the-threshold-leaves-a-click-a-click
   (is (equal '(f :open 0 0)
@@ -1759,19 +1921,20 @@ render after each."
                             '((:press f 1100)) '((:move 0 -8)) '((:release 1150))))))
 
 (test a-drag-that-returns-to-its-start-is-not-a-click
-  (is (equal '(a :shaded 0 0)
-             (gesture-state *shaded-float* '((:press f 1000)) '((:move 9 0))
-                            '((:move 0 0) (:release 1050)))))
-  (is (equal '(f :open 0 0)
-             (gesture-state *middle-float* '((:press f 1000)) '((:release 1050))
-                            '((:press f 1100)) '((:move 9 0)) '((:move 0 0))
-                            '((:release 1150))))
-      "nor the second of two")
-  (is (equal '(f :open 0 0)
-             (gesture-state *middle-float* '((:press f 1000)) '((:move 9 0))
-                            '((:move 0 0)) '((:release 1050)) '((:press f 1100))
-                            '((:release 1150))))
-      "nor the first of two"))
+  (let ((*drag-threshold* 8))
+    (is (equal '(a :shaded 0 0)
+               (gesture-state *shaded-float* '((:press f 1000)) '((:move 9 0))
+                              '((:move 0 0) (:release 1050)))))
+    (is (equal '(f :open 0 0)
+               (gesture-state *middle-float* '((:press f 1000)) '((:release 1050))
+                              '((:press f 1100)) '((:move 9 0)) '((:move 0 0))
+                              '((:release 1150))))
+        "nor the second of two")
+    (is (equal '(f :open 0 0)
+               (gesture-state *middle-float* '((:press f 1000)) '((:move 9 0))
+                              '((:move 0 0)) '((:release 1050)) '((:press f 1100))
+                              '((:release 1150))))
+        "nor the first of two")))
 
 (test a-shaded-float-is-dragged-shaded
   (is (equal '(a :shaded 100 50)
@@ -2032,3 +2195,856 @@ gives a the keyboard."
           (is (equal '(f :open 0 0) (after-events wm (list release))))
           (is (equal '(f :open 0 0) (after-events wm '((:press a 2220)))))
           (is (equal '(a :open 0 0) (after-events wm '((:press a 2221))))))))))
+
+;;; The carry (SL-040 PHASE-05): one :move from grab to drop
+
+(test propose-drops-drag-proposed-alt-toggles-the-proposal-mid-carry
+  ;; GRAB-READY-WM is 1000x600 share-h: a (0 0 500 600), b (500 0 500 600).
+  ;; Carry a, grabbed at *GRAB-POINT* (450 . 300) in a, to (550 . 300) in b's
+  ;; left third: :beside b on the :left, hint a's left tile (0 0 500 600).
+  ;; With Alt held the same point is :swap b, hint b's tile (500 0 500 600).
+  (with-drag-session
+    (let* ((wm (grab-ready-wm))
+           (seat (first (wm-seats wm)))
+           (b (window-in wm 'b))
+           (over-b-left '(550 . 300)))
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no carry")
+      (moved-sent wm seat over-b-left)
+      (let ((drag (seat-drag seat)))
+        (is (drag-p drag) "fixture: the carry ended")
+        (when (drag-p drag)
+          (is (eq :move (drag-kind drag)) "the carry is not a :move")
+          (is-proposal (drag-proposal drag) :beside b :left b)
+          (is (equal '(0 0 500 600)
+                     (let ((hint (drag-hint drag)))
+                       (and hint (rect-form hint))))
+              "the beside hint is not where a lands")))
+      (holding-alt seat t)
+      (manage-after-posting wm)
+      (let ((drag (seat-drag seat)))
+        (is (drag-p drag) "fixture: the carry ended")
+        (when (drag-p drag)
+          (is-proposal (drag-proposal drag) :swap b nil b)
+          (is (equal '(500 0 500 600)
+                     (let ((hint (drag-hint drag)))
+                       (and hint (rect-form hint))))
+              "the swap hint is not b's tile")))
+      (holding-alt seat nil)
+      (manage-after-posting wm)
+      (let ((drag (seat-drag seat)))
+        (is (drag-p drag) "fixture: the carry ended")
+        (when (drag-p drag)
+          (is-proposal (drag-proposal drag) :beside b :left b)
+          (is (equal '(0 0 500 600)
+                     (let ((hint (drag-hint drag)))
+                       (and hint (rect-form hint))))
+              "Alt up did not restore the beside proposal and hint"))))))
+
+(test propose-drops-stored-swap-drops-when-alt-changes-in-the-release-batch
+  ;; Carry a from *GRAB-POINT* (in a) to *OVER-B* (900 . 300, b's right third)
+  ;; with Alt held: the stored proposal is :swap b. In the release batch Alt
+  ;; goes up and the pointer returns to *GRAB-POINT* over a before the release;
+  ;; the drop still applies the stored :swap, leaving share-h b a.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm))
+           (seat (first (wm-seats wm)))
+           (b (window-in wm 'b)))
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no carry")
+      (holding-alt seat t)
+      (moved-sent wm seat *over-b*)
+      (is-proposal (drag-proposal (seat-drag seat)) :swap b nil b)
+      (let ((sent (drop-sent wm seat *grab-point*
+                             (lambda () (holding-alt seat nil)))))
+        (is (equal '(share-h () b a) (proxy-form wm))
+            "the drop did not apply the stored :swap")
+        (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
+        (is (eq :ending (seat-drag seat)))))))
+
+(test propose-drops-release-guards-refuse-the-drop-and-end-the-drag
+  ;; Each case has a stored placing proposal and breaks one release guard in
+  ;; the release batch: the drop is abandoned and the drag still ends.
+  ;; 1. A closed target. share-h a b c is 333 wide a tile each, c x 667..1000;
+  ;; carry a from (100 . 300) to (900 . 300) in c's right third -> :beside c
+  ;; :right. Closing c and releasing leaves share-h a b, not b a.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :form '(share-h () a b c)))
+           (seat (first (wm-seats wm)))
+           (c (window-in wm 'c))
+           (over-c '(900 . 300)))
+      (setf (seat-pointer-position seat) '(100 . 300))
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no carry")
+      (moved-sent wm seat over-c)
+      (is-proposal (drag-proposal (seat-drag seat)) :beside c :right c)
+      (let ((sent (drop-sent wm seat over-c (closing-item c))))
+        (is (equal '(share-h () a b) (proxy-form wm))
+            "a drop landed on a closed target")
+        (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
+        (is (eq :ending (seat-drag seat))))))
+  ;; 2. A stale plan: the root rule becomes share-v in the release batch, ahead
+  ;; of the release, so the stored plan (share-h a|b) no longer describes the
+  ;; cell. Refused, the tree is share-v a b, not share-v b a.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm))
+           (seat (first (wm-seats wm)))
+           (cell (presented-cell wm))
+           (b (window-in wm 'b)))
+      (setf (seat-pointer-position seat) '(100 . 300))
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no carry")
+      (moved-sent wm seat *over-b*)
+      (is-proposal (drag-proposal (seat-drag seat)) :beside b :right b)
+      (let ((sent (drop-sent wm seat *over-b*
+                             (lambda ()
+                               (edit-tree cell
+                                          (lambda (tree)
+                                            (tree-set-rule tree :root 'share-v)))))))
+        (is (equal '(share-v () a b) (proxy-form wm))
+            "a drop applied against a stale plan")
+        (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
+        (is (eq :ending (seat-drag seat))))))
+  ;; 3. An unrendered display: an empty pad is summoned in the release batch,
+  ;; after the last render, so display-as-rendered-p is false. Refused, the
+  ;; tree stays share-h a b.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm))
+           (seat (first (wm-seats wm)))
+           (b (window-in wm 'b))
+           (pad (ensure-pad "pad" wm)))
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no carry")
+      (moved-sent wm seat *over-b*)
+      (is-proposal (drag-proposal (seat-drag seat)) :beside b :right b)
+      (let ((sent (drop-sent wm seat *over-b*
+                             (lambda () (summon-pad pad seat wm)))))
+        (is (equal '(share-h () a b) (proxy-form wm))
+            "a drop landed on a display that was not rendered")
+        (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
+        (is (eq :ending (seat-drag seat)))))))
+
+(test write-carried-boxes-live-box-takes-its-final-motion-at-release
+  ;; *MIDDLE-FLOAT* is (1/4 1/4 1/2 1/2) = (250 150 500 300); *GRAB-POINT*
+  ;; (450 . 300) is inside f, so drag-under-pointer carries the whole float.
+  ;; With Alt up its stored proposal is :box and a hint is NIL. In the release
+  ;; batch the pointer takes its final motion to (550 . 350), total (100 . 50):
+  ;; the step alone writes no box, and the release writes (350 200 500 300).
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm)))
+           (cell (presented-cell wm))
+           (f (window-in wm 'f))
+           (start-box (floating-box cell f))
+           (box-before-release nil))
+      (let ((drag (grabbed wm seat #'drag-under-pointer)))
+        (is (drag-p drag) "fixture: the float grab left no running carry")
+        (when (drag-p drag)
+          (is (eq :move (drag-kind drag)) "the float grab is not a :move")
+          (is-proposal (drag-proposal drag) :box nil nil nil)
+          (is-false (drag-hint drag) "a live box stored a hint")
+          (let ((sent (manage-after-posting
+                       wm
+                       (drag-step-to seat '(550 . 350))
+                       (lambda () (setf box-before-release (floating-box cell f)))
+                       (lambda () (drag-finish seat)))))
+            (is (equalp start-box box-before-release)
+                "the step wrote the float's box")
+            (is (equal '(350 200 500 300)
+                       (placement-form (float-placement wm 'f)))
+                "the release did not write the box from the total motion")
+            (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
+            (is (eq :ending (seat-drag seat)))))))))
+
+(test drag-proposed-a-float-title-press-stores-box-before-the-crossing-drain
+  ;; RV-264 F-11. A title press on f at (400 . 140) starts its own manage; the
+  ;; drag is below the threshold, so propose-drops stores (proposal :box) with
+  ;; NIL hint. The crossing delta to (500 . 190) and the release then share the
+  ;; next drain with no frame between: the float lands at the pointer, f's box
+  ;; (250 150 500 300) moved by (100 50) to (350 200 500 300).
+  (with-titled-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm))))
+      (title-press-sent wm 'f *on-the-floats-title*)
+      (let ((drag (seat-drag seat)))
+        (is (drag-p drag) "fixture: the title press left no running carry")
+        (when (drag-p drag)
+          (is (eq :move (drag-kind drag)) "the title press is not a :move")
+          (is-false (drag-past-threshold-p drag)
+                    "fixture: the press passed the threshold")
+          (is-proposal (drag-proposal drag) :box nil nil nil)
+          (is-false (drag-hint drag) "a hold stored a hint")
+          (let ((sent (drop-sent wm seat '(500 . 190))))
+            (is (equal '(350 200 500 300)
+                       (placement-form (float-placement wm 'f)))
+                "the float did not land at the pointer")
+            (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
+            (is (eq :ending (seat-drag seat)))))))))
+
+(test propose-drops-sets-wm-tile-drag-since-render-p-past-the-threshold-not-below
+  ;; A whole-float carry of *MIDDLE-FLOAT* grabbed at *GRAB-POINT* is past its
+  ;; threshold. Clearing the flag and managing with Alt held makes it a tile
+  ;; drag, so propose-drops sets the strip-rest flag even with no proposal.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm))))
+      (let ((drag (a-move-drag wm seat)))
+        (is (drag-p drag) "fixture: no carry")
+        (when (drag-p drag)
+          (is-true (drag-past-threshold-p drag) "fixture: below the threshold")
+          (setf (wm-tile-drag-since-render-p wm) nil)
+          (holding-alt seat t)
+          (manage-after-posting wm)
+          (is-true (wm-tile-drag-since-render-p wm)
+                   "Alt on a past-threshold carry did not set the flag")))))
+  ;; Below the threshold a float title press is still a hold: Alt held leaves
+  ;; the flag clear.
+  (with-titled-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm))))
+      (title-press-sent wm 'f *on-the-floats-title*)
+      (let ((drag (seat-drag seat)))
+        (is (drag-p drag) "fixture: no hold")
+        (when (drag-p drag)
+          (is-false (drag-past-threshold-p drag) "fixture: past the threshold")
+          (setf (wm-tile-drag-since-render-p wm) nil)
+          (holding-alt seat t)
+          (manage-after-posting wm)
+          (is-false (wm-tile-drag-since-render-p wm)
+                    "a hold below the threshold set the flag"))))))
+
+(test write-carried-boxes-propose-drops-manage-order-arrange-then-settle
+  ;; 1. The proposal is computed against the plan ARRANGE stores in this
+  ;; sequence. Carry a in share-h a|b; in the drain edit the root rule to
+  ;; share-v (a top, b bottom: a (0 0 1000 300), b (0 300 1000 300)) and move
+  ;; the pointer to (250 . 400) in b's top band. The old plan had that point in
+  ;; a (no proposal); the new stored plan gives :beside b :top.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm))
+           (seat (first (wm-seats wm)))
+           (cell (presented-cell wm))
+           (b (window-in wm 'b))
+           (point '(250 . 400)))
+      (let ((drag (grabbed wm seat #'drag-under-pointer)))
+        (is (drag-p drag) "fixture: no carry")
+        (when (drag-p drag)
+          (manage-after-posting
+           wm
+           (lambda ()
+             (edit-tree cell (lambda (tree) (tree-set-rule tree :root 'share-v))))
+           (drag-step-to seat point))
+          (is (equal '(share-v () a b) (proxy-form wm))
+              "fixture: ARRANGE did not store the edited rule")
+          (let ((after (seat-drag seat)))
+            (is (drag-p after) "fixture: the carry ended on the edit")
+            (when (drag-p after)
+              (is-proposal (drag-proposal after) :beside b :top b)))))))
+  ;; 2. A whole float's box is written before ARRANGE: f starts (250 150 500
+  ;; 300), steps to (550 . 350), motion (100 . 50), and this manage's stored
+  ;; cell plan already shows (350 200 500 300); propose-drops then stores :box.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm)))
+           (cell (presented-cell wm))
+           (f (window-in wm 'f)))
+      (let ((drag (grabbed wm seat #'drag-under-pointer)))
+        (is (drag-p drag) "fixture: no carry")
+        (when (drag-p drag)
+          (manage-after-posting wm (drag-step-to seat '(550 . 350)))
+          (is (equal '(350 200 500 300)
+                     (window-form (cell-plan cell) f))
+              "write-carried-boxes did not run before ARRANGE")
+          (let ((after (seat-drag seat)))
+            (is (drag-p after) "fixture: the carry ended on the step")
+            (when (drag-p after)
+              (is-proposal (drag-proposal after) :box nil nil nil)))))))
+  ;; 3. propose-drops runs after settle-drags: hide the float tier in the drain
+  ;; so the drag is not live, clear the flag, and hold Alt (a tile drag past its
+  ;; threshold). settle-drags ends the drag before propose-drops sees it, so
+  ;; the flag stays clear; proposing first would have set it.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm))))
+      (let ((drag (grabbed wm seat #'drag-under-pointer)))
+        (is (drag-p drag) "fixture: no carry")
+        (when (drag-p drag)
+          (setf (wm-tile-drag-since-render-p wm) nil)
+          (let ((sent (manage-after-posting
+                       wm
+                       (lambda () (holding-alt seat t))
+                       (lambda () (setf (tier-shown-p :floats wm) nil)))))
+            (is (equal '((:op-end :seat)) (calls-named :op-end sent))
+                "settle-drags did not end the hide's drag")
+            (is (eq :ending (seat-drag seat)))
+            (is-false (wm-tile-drag-since-render-p wm)
+                      "propose-drops saw a drag settle-drags had ended")))))))
+
+(test wm-tile-drag-since-render-p-alt-grab-and-nothing-before-arrange
+  ;; 1. EX-5: a Super+Alt+MouseLeft grab of the whole float f (its box
+  ;; (250 150 500 300), *GRAB-POINT* inside it) started and released in one
+  ;; drain latches wm-tile-drag-since-render-p at the grab from the press's
+  ;; own Alt bits, before any proposal exists.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm)))
+           (f (window-in wm 'f))
+           (press (designator-with-modifiers (parse-key "Super+MouseLeft")
+                                             (modifier-bits "Alt")))
+           (at-grab nil)
+           (captured nil))
+      (is-true (logtest (modifier-bits "Alt") (button-modifiers press))
+               "fixture: the press has no Alt")
+      (let ((sent (manage-after-posting
+                   wm
+                   (press-work seat press #'drag-under-pointer)
+                   (lambda () (setf at-grab (wm-tile-drag-since-render-p wm)
+                                    captured (seat-drag seat)))
+                   (lambda () (drag-finish seat)))))
+        (is (drag-p captured) "fixture: the grab started no drag")
+        (when (drag-p captured)
+          (is (eq :move (drag-kind captured)) "the float grab is not a :move")
+          (is-true (drag-floating-p captured) "the float grab is not a whole float")
+          (is (same-item-p f (drag-item captured)) "the carry is not the whole float"))
+        (is-true at-grab "the grab-time Alt did not latch the strip-rest flag")
+        (is-true (wm-tile-drag-since-render-p wm) "the flag did not outlive the release")
+        (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
+        (is (eq :ending (seat-drag seat))))))
+  ;; 2. EX-15: a tile carry of a starts at (100 . 300), steps to *OVER-B*
+  ;; (900 . 300) and releases all in one drain, before any ARRANGE has stored a
+  ;; plan for it: no proposal or hint is stored and the tree stays share-h a b.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm))
+           (seat (first (wm-seats wm)))
+           (before (proxy-form wm))
+           (at-release nil))
+      (setf (seat-pointer-position seat) '(100 . 300))
+      (let ((sent (manage-after-posting
+                   wm
+                   (press-work seat *grab-button* #'drag-under-pointer)
+                   (drag-step-to seat *over-b*)
+                   (lambda () (setf at-release (seat-drag seat)))
+                   (lambda () (drag-finish seat)))))
+        (is (drag-p at-release) "fixture: the press started no drag")
+        (is-false (drag-proposal at-release)
+                  "a proposal was stored before any ARRANGE")
+        (is-false (drag-hint at-release)
+                  "a hint was stored before any ARRANGE")
+        (is (equal before (proxy-form wm))
+            "a drop before any ARRANGE changed the tree")
+        (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
+        (is (eq :ending (seat-drag seat)))))))
+
+;;; SL-040 PHASE-05 Part B: the WM carry, VT-2 rows B9-B16.
+
+(defun drop-chrome-items (items role)
+  "The (:drop ROLE edge) items of ITEMS."
+  (remove-if-not (lambda (item)
+                   (let ((key (chrome-item-key item)))
+                     (and (eq :drop (chrome-key-kind key))
+                          (eq role (second key)))))
+                 items))
+
+(defun tier-chrome-for (wm cell layer)
+  "The flat chrome of WM's drawn tier of CELL and LAYER, or NIL when there is none."
+  (loop for tier in (wm-tiers wm)
+        for chrome in (tier-chromes-of wm)
+        when (and (eq cell (tier-cell tier))
+                  (eq layer (tier-layer tier)))
+          return chrome))
+
+(test propose-drops-a-pad-window-over-a-tile-with-floats-hidden-refuses-the-drop
+  ;; Base share-h a|b is 500 wide each in a 1000x600 area; a is (0 0 500 600),
+  ;; b (500 0 500 600). The pad floats w in *FLOAT-BOX*, (250 150 500 300),
+  ;; covering x 250..750. Hiding the base's :floats layer leaves :tiled as
+  ;; the cell's topmost drawn layer, so the pad tier above is in ABOVE.
+  ;; Carry a from (100 . 300) (a's left, outside w) to (600 . 300), inside
+  ;; both b's tile and the pad window w. The base plan alone would put a
+  ;; :beside b :left; the pad tier above shows the point, so the drop is
+  ;; refused: both proposal and hint are NIL.
+  (with-drag-session
+    (destructuring-bind (a b w) (adopted-windows :a :b :w)
+      (let* ((wm (make-pad-wm :tree (list 'share-h nil a b)
+                              :focus (list a)
+                              :pinned '()
+                              :pads (floats-in-box w)
+                              :area '(0 0 1000 600)))
+             (seat (wm-seat wm))
+             (pad (find-context wm "pad"))
+             (point '(600 . 300)))
+        (summon-pad pad seat wm)
+        (setf (tier-shown-p :floats wm) nil)
+        (let ((*wm* wm))
+          (manage-sent wm)
+          (rendered wm))
+        (setf (seat-pointer-position seat) '(100 . 300))
+        (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no carry")
+        (moved-sent wm seat point)
+        (let ((drag (seat-drag seat)))
+          (is (drag-p drag) "fixture: the carry ended on its step")
+          (when (drag-p drag)
+            (is (eq :move (drag-kind drag)) "the carry is not a :move")
+            (is-false (drag-proposal drag)
+                      "the pad tier above did not refuse the drop (ABOVE)")
+            (is-false (drag-hint drag)
+                      "the refused drop stored a hint")))))))
+
+(test a-placing-drop-leaves-focus-history-and-selection-alone
+  ;; EX-14. share-h a (share-v b c) in 1000x600: a is (0 0 500 600), b is
+  ;; (500 0 500 300), c is (500 300 500 300). Focus c and select its parent
+  ;; share-v, then grab a at (100 . 100) (a's tile), giving a the focus and
+  ;; raising it in the history. Carry a to (900 . 150), in b's right third:
+  ;; :beside b :right. Compare focus, history and selection before and after
+  ;; the placing release; only the tree changes.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :form '(share-h () a (share-v () b c))
+                              :focus '(c)))
+           (seat (wm-seat wm))
+           (cell (presented-cell wm))
+           (a (window-in wm 'a)))
+      (run-command-as wm seat #'select-parent)
+      (is-true (seat-selection seat) "fixture: nothing selected")
+      (setf (seat-pointer-position seat) '(100 . 100))
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no carry")
+      (moved-sent wm seat '(900 . 150))
+      (let ((drag (seat-drag seat)))
+        (is (drag-p drag) "fixture: the carry ended on its step")
+        (when (drag-p drag)
+          (is-proposal (drag-proposal drag) :beside (window-in wm 'b) :right
+                       (window-in wm 'b))))
+      (let ((focus-before (primary-focus wm))
+            (history-before (seat-history-names seat cell))
+            (selection-before (seat-selection seat))
+            (form-before (proxy-form wm)))
+        (is (eq a focus-before) "fixture: the grab did not focus the carried a")
+        (let ((sent (manage-after-posting wm (lambda () (drag-finish seat)))))
+          (is (not (equal form-before (proxy-form wm)))
+              "fixture: the placing drop did not apply")
+          (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
+          (is (eq focus-before (primary-focus wm))
+              "the drop moved the focus off the carried window")
+          (is (equal history-before (seat-history-names seat cell))
+              "the drop changed the focus history")
+          (is (eq selection-before (seat-selection seat))
+              "the drop forced the selection instead of leaving its resolver"))))))
+
+(test store-collections-mints-ids-for-a-stored-drops-new-containers
+  ;; EX-18. share-h a b (500 wide each); plain float p in *FLOAT-BOX*,
+  ;; (250 150 500 300). Carry a from (100 . 300) to (400 . 300), inside p:
+  ;; its nearest edge is :left, so a drops :beside p :left, lifting the
+  ;; plain float into a new share-h container (a p) in FLOATING. That
+  ;; container exists only in the hint preview with no id; `dropped` finds
+  ;; it by eq. Once stored, edit-floating mints its id.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :form '(share-h () a b)
+                              :floating '((p (1/4 1/4 1/2 1/2)))
+                              :focus '(a)))
+           (seat (wm-seat wm))
+           (cell (presented-cell wm))
+           (p (window-in wm 'p))
+           (point '(400 . 300)))
+      (setf (seat-pointer-position seat) '(100 . 300))
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no carry")
+      (moved-sent wm seat point)
+      (let* ((drag (seat-drag seat))
+             (proposal (and (drag-p drag) (drag-proposal drag))))
+        (is (drag-p drag) "fixture: the carry ended on its step")
+        (is-proposal proposal :beside p :left p)
+        (when proposal
+          (multiple-value-bind (preview-tree preview-floating applied-p)
+              (dropped (cell-tree cell) (cell-floating cell) (drag-item drag)
+                       proposal)
+            (is-true applied-p "fixture: the preview drop was refused")
+            (let ((new (child-item (first preview-floating))))
+              (is (container-p new) "fixture: the drop created no container")
+              (is-false (container-id new)
+                        "dropped minted an id in the hint's preview")
+              (is (eq new (resolved-item preview-tree preview-floating new))
+                  "the preview-only container was not found by eq")))))
+      (let ((sent (drop-sent wm seat point)))
+        (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
+        (is (eq :ending (seat-drag seat)))
+        (let* ((entry (first (cell-floating cell)))
+               (stored (and entry (child-item entry))))
+          (is-true stored "the stored drop left no floating container")
+          (when stored
+            (is-true (container-id stored)
+                     "the stored drop's new container has no id")
+            (is (equal '(share-h () a p)
+                       (named-by-proxy (cell-windows cell) (item-form stored)))
+                "the stored container is not a beside a p")))))))
+
+(test propose-drops-renders-the-stored-hint-in-the-drawn-chrome
+  ;; Tile carry of a in share-h a|b (500 each, 1000x600) from *GRAB-POINT* to
+  ;; *OVER-B* (900 . 300), b's right third: :beside b :right, so the hint is
+  ;; the right half (500 0 500 600). One render with strips at rest draws the
+  ;; desired chrome's (:drop :hint ...) strips as a frame whose envelope is
+  ;; the stored drag-hint box.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm))
+           (seat (wm-seat wm))
+           (cell (presented-cell wm)))
+      (setf (seat-pointer-position seat) '(100 . 300))
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no carry")
+      (moved-sent wm seat *over-b*)
+      (let ((drag (seat-drag seat)))
+        (is (drag-p drag) "fixture: the carry ended on its step")
+        (when (drag-p drag)
+          (is (equal '(500 0 500 600)
+                     (let ((hint (drag-hint drag)))
+                       (and hint (rect-form hint))))
+              "fixture: the stored hint is not a's right half")))
+      (let ((*wm* wm))
+        (rendered wm))
+      (is (zerop (orrery.wm::cell-offset wm cell))
+          "fixture: the strip is not at rest")
+      (let* ((drag (seat-drag seat))
+             (hint (and (drag-p drag) (drag-hint drag)))
+             (hint-items (drop-chrome-items (desired-chrome-of wm) :hint)))
+        (is-true hint "fixture: no stored hint")
+        (is-true hint-items "the desired chrome has no (:drop :hint ...) items")
+        (when (and hint hint-items)
+          (destructuring-bind (x y width height) (rect-form hint)
+            (flet ((item-left (item) (second (chrome-item-origin item)))
+                   (item-top (item) (third (chrome-item-origin item)))
+                   (item-right (item)
+                     (+ (second (chrome-item-origin item))
+                        (chrome-item-width item)))
+                   (item-bottom (item)
+                     (+ (third (chrome-item-origin item))
+                        (chrome-item-height item))))
+              (is (equal (list x y (+ x width) (+ y height))
+                         (list (reduce #'min hint-items :key #'item-left)
+                               (reduce #'min hint-items :key #'item-top)
+                               (reduce #'max hint-items :key #'item-right)
+                               (reduce #'max hint-items :key #'item-bottom)))
+                  "the (:drop :hint ...) items do not frame drag-hint"))))))))
+
+(test a-carry-under-a-zoomed-float-runs-on-and-a-whole-float-returns-to-the-live-box
+  ;; DEC-389. 1. Tile carry under a zoomed float: base share-h a|b, float f
+  ;; in *FLOAT-BOX* (250 150 500 300). Grab a at (100 . 300), then in one
+  ;; manage maximize f and step to (550 . 300). The zoomed float is drawn
+  ;; over the tiles; the placing :move stores NIL/NIL and runs on.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (wm-seat wm))
+           (cell (presented-cell wm)))
+      (setf (seat-pointer-position seat) '(100 . 300))
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no carry")
+      (manage-after-posting
+       wm
+       (lambda ()
+         (mark-in-cell cell (window-in wm 'f) :maximized :on)
+         (take-focus seat (window-in wm 'f) wm))
+       (drag-step-to seat '(550 . 300)))
+      (is-true (zoomed-float-drawn-p (wm-tiers wm))
+               "fixture: no zoomed float is drawn")
+      (let ((drag (seat-drag seat)))
+        (is (drag-p drag) "settle-drags ended a placing :move under the zoom")
+        (when (drag-p drag)
+          (is-false (drag-proposal drag)
+                    "a placing :move under the zoom stored a proposal")
+          (is-false (drag-hint drag)
+                    "a placing :move under the zoom stored a hint")))))
+  ;; 2. Whole float carry returns by Alt up. Floats f (*FLOAT-BOX*) and g
+  ;; (100 60 200 120); focus f, so *GRAB-POINT* (450 . 300) grabs f. With
+  ;; Alt held and g maximized the carry is placing at the start box. Alt up
+  ;; makes it the live box: total motion (100 . 50) writes f to
+  ;; (350 200 500 300).
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating '((f (1/4 1/4 1/2 1/2))
+                                          (g (1/10 1/10 1/5 1/5)))
+                              :focus '(f a)))
+           (seat (wm-seat wm))
+           (cell (presented-cell wm)))
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no float carry")
+      (holding-alt seat t)
+      (manage-after-posting
+       wm
+       (lambda ()
+         (mark-in-cell cell (window-in wm 'g) :maximized :on)
+         (take-focus seat (window-in wm 'g) wm))
+       (drag-step-to seat '(550 . 350)))
+      (is-true (zoomed-float-drawn-p (wm-tiers wm))
+               "fixture: no zoomed float is drawn")
+      (let ((drag (seat-drag seat)))
+        (is (drag-p drag) "the whole-float carry ended under the zoom")
+        (when (drag-p drag)
+          (is-false (drag-proposal drag) "placing under the zoom stored a proposal")
+          (is-false (drag-hint drag) "placing under the zoom stored a hint")))
+      (is (equal '(250 150 500 300)
+                 (rect-form (placement-rect (float-placement wm 'f))))
+          "placing under the zoom moved the carried float")
+      (manage-after-posting wm (lambda () (holding-alt seat nil)))
+      (let ((drag (seat-drag seat)))
+        (is (drag-p drag) "Alt up ended the whole-float carry")
+        (when (drag-p drag)
+          (is-proposal (drag-proposal drag) :box nil nil nil)
+          (is-false (drag-hint drag) "the live box stored a hint")))
+      (is (equal '(350 200 500 300)
+                 (rect-form (placement-rect (float-placement wm 'f))))
+          "Alt up did not move the float by its total motion")
+      (is (equalp (rect 7/20 1/3 1/2 1/2)
+                  (floating-box cell (window-in wm 'f)))
+          "Alt up did not write the moved box through edit-floating")))
+  ;; 3. Whole float carry returns by a flip. Flip f to the tree destination
+  ;; before the zoom (drag-resize press while :move runs), then maximize g
+  ;; and step to (550 . 350): placing under the zoom keeps the start box.
+  ;; A second drag-resize press flips f back to floating with Alt up, the
+  ;; live box, and writes (350 200 500 300) from the total motion.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating '((f (1/4 1/4 1/2 1/2))
+                                          (g (1/10 1/10 1/5 1/5)))
+                              :focus '(f a)))
+           (seat (wm-seat wm))
+           (cell (presented-cell wm)))
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no float carry")
+      (manage-after-posting wm (press-work seat *grab-button* #'drag-resize))
+      (is-false (drag-floating-p (seat-drag seat))
+                "fixture: the first flip did not choose the tree destination")
+      (manage-after-posting
+       wm
+       (lambda ()
+         (mark-in-cell cell (window-in wm 'g) :maximized :on)
+         (take-focus seat (window-in wm 'g) wm))
+       (drag-step-to seat '(550 . 350)))
+      (let ((drag (seat-drag seat)))
+        (is (drag-p drag) "placing under the zoom ended the flipped carry")
+        (when (drag-p drag)
+          (is-false (drag-proposal drag) "placing under the zoom stored a proposal")
+          (is-false (drag-hint drag) "placing under the zoom stored a hint")))
+      (is (equal '(250 150 500 300)
+                 (rect-form (placement-rect (float-placement wm 'f))))
+          "placing under the zoom moved the flipped float")
+      (manage-after-posting wm (press-work seat *grab-button* #'drag-resize))
+      (let ((drag (seat-drag seat)))
+        (is (drag-p drag) "the flip back ended the carry")
+        (when (drag-p drag)
+          (is-true (drag-floating-p drag) "the flip did not restore floating-p")
+          (is-proposal (drag-proposal drag) :box nil nil nil)
+          (is-false (drag-hint drag) "the live box stored a hint")))
+      (is (equal '(350 200 500 300)
+                 (rect-form (placement-rect (float-placement wm 'f))))
+          "the flip back to the live box did not write the moved box")))
+  ;; 4. A :resize still ends under a zoomed float: grab a's right edge at
+  ;; (450 . 50) (above f's box), then maximize f; settle-drags ends it.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (wm-seat wm))
+           (cell (presented-cell wm)))
+      (setf (seat-pointer-position seat) '(450 . 50))
+      (is (drag-p (grabbed wm seat #'drag-resize)) "fixture: no resize drag")
+      (is (eq :resize (drag-kind (seat-drag seat))) "fixture: not a resize")
+      (let ((sent (manage-after-posting
+                   wm
+                   (lambda ()
+                     (mark-in-cell cell (window-in wm 'f) :maximized :on)
+                     (take-focus seat (window-in wm 'f) wm)))))
+        (is-true (zoomed-float-drawn-p (wm-tiers wm))
+                 "fixture: no zoomed float is drawn")
+        (is (equal '((:op-end :seat)) (calls-named :op-end sent))
+            "a :resize did not end under the zoomed float")
+        (is (eq :ending (seat-drag seat)))))))
+
+(test drag-flipped-inverts-the-destination-without-a-second-op-start-pointer
+  ;; EX-10. Carry whole float f of *MIDDLE-FLOAT* from *GRAB-POINT*: :move,
+  ;; FLOATING-P true. A drag-resize press with Alt in its own press modifiers
+  ;; finds the running :move, replaces it with (drag-flipped drag): FLOATING-P
+  ;; inverts, the op is the same (no second op-start-pointer), and the press's
+  ;; modifiers are not stored in seat-pressed-modifiers.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float* :focus '(f a)))
+           (seat (wm-seat wm))
+           (press (designator-with-modifiers (parse-key "Super+MouseRight")
+                                             (modifier-bits "Alt"))))
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no float carry")
+      (let ((before (seat-drag seat)))
+        (is (eq :move (drag-kind before)) "fixture: the carry is not a :move")
+        (is-true (drag-floating-p before) "fixture: the float is not carried floating")
+        (is-true (logtest (modifier-bits "Alt") (button-modifiers press))
+                 "fixture: the press has no Alt")
+        (setf (seat-pressed-modifiers seat) nil)
+        (let ((at-flip :unset))
+          (let ((sent (manage-after-posting
+                       wm
+                       (press-work seat press #'drag-resize)
+                       (lambda () (setf at-flip (seat-pressed-modifiers seat))))))
+            (let ((after (seat-drag seat)))
+              (is (drag-p after) "the flip ended the running carry")
+              (when (drag-p after)
+                (is (eq :move (drag-kind after)) "the flip changed the drag kind")
+                (is (not (eq (drag-floating-p before) (drag-floating-p after)))
+                    "the flip did not invert floating-p")
+                (is-false (drag-floating-p after)
+                          "the float carry did not flip to the tree destination")
+                (is (eq (drag-item before) (drag-item after))
+                    "the flip changed the carried item")
+                (is (eq (drag-window before) (drag-window after))
+                    "the flip changed the grabbed window")
+                (is (eq (drag-plan before) (drag-plan after))
+                    "the flip changed the plan")
+                (is (equal (drag-start before) (drag-start after))
+                    "the flip changed the grab point")))
+            (is (null (calls-named :op-start-pointer sent))
+                "the flip sent a second op-start-pointer")
+            (is (null (calls-named :op-end sent))
+                "the flip sent op-end")
+            (is (null at-flip)
+                "the flip stored the press's modifiers in seat-pressed-modifiers")))))))
+
+(test running-carry-draws-the-hint-in-the-tier-holding-item-and-nothing-for-a-hold-or-live-box
+  ;; EX-16.
+  ;; 1. Tile carry of a in share-h a|b to *OVER-B* (900 . 300): :beside b
+  ;; :right, hint a's right half (500 0 500 600), drawn by the base cell's
+  ;; tiles tier, not its floating tier.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm))
+           (seat (wm-seat wm))
+           (cell (presented-cell wm)))
+      (setf (seat-pointer-position seat) '(100 . 300))
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no tile carry")
+      (moved-sent wm seat *over-b*)
+      (let ((drag (seat-drag seat)))
+        (is (drag-p drag) "fixture: the tile carry ended")
+        (when (drag-p drag)
+          (is (eq :move (drag-kind drag)) "fixture: the carry is not a :move")
+          (is-true (drag-hint drag) "fixture: no stored hint")))
+      (let ((tiles (tier-chrome-for wm cell :tiled))
+            (floats (tier-chrome-for wm cell :floating)))
+        (is-true (drop-chrome-items tiles :hint)
+                 "the tiles tier did not draw the tile carry's hint")
+        (is-true (drop-chrome-items tiles :grabbed)
+                 "the tiles tier did not draw the tile carry's grabbed outline")
+        (is-false (drop-chrome-items floats :hint)
+                  "the floating tier drew the tile carry's hint")
+        (is-false (drop-chrome-items floats :grabbed)
+                  "the floating tier drew the tile carry's grabbed outline"))))
+  ;; 2. Whole float carry of f in *MIDDLE-FLOAT* with Alt held, pointer moved
+  ;; from *GRAB-POINT* to *OVER-B* (900 . 300), outside f's start box
+  ;; (250 150 500 300): :swap b, hint b's tile (500 0 500 600), drawn by the
+  ;; base cell's floating tier, not its tiles tier.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float* :focus '(f a)))
+           (seat (wm-seat wm))
+           (cell (presented-cell wm)))
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no float carry")
+      (holding-alt seat t)
+      (moved-sent wm seat *over-b*)
+      (let ((drag (seat-drag seat)))
+        (is (drag-p drag) "fixture: the whole-float carry ended")
+        (when (drag-p drag)
+          (is-true (drag-hint drag) "fixture: no stored hint")))
+      (let ((tiles (tier-chrome-for wm cell :tiled))
+            (floats (tier-chrome-for wm cell :floating)))
+        (is-true (drop-chrome-items floats :hint)
+                 "the floating tier did not draw the whole-float carry's hint")
+        (is-true (drop-chrome-items floats :grabbed)
+                 "the floating tier did not draw the whole-float grabbed outline")
+        (is-false (drop-chrome-items tiles :hint)
+                  "the tiles tier drew the whole-float carry's hint")
+        (is-false (drop-chrome-items tiles :grabbed)
+                  "the tiles tier drew the whole-float grabbed outline"))))
+  ;; 3. A pad cell shows :floating alone. make-pad-wm with pad floats w
+  ;; (0 0 250 300) and x (500 150 500 300); grab w at (100 . 100), hold Alt
+  ;; and step to (700 . 300) over x: :swap x, hint x's box (500 150 500 300),
+  ;; drawn by the pad cell's floating tier.
+  (with-drag-session
+    (destructuring-bind (a w x) (adopted-windows :a :w :x)
+      (let* ((wm (make-pad-wm :tree (list 'share-h nil a)
+                              :focus (list a)
+                              :pinned '()
+                              :pads (list (list w '(0 0 1/4 1/2) nil)
+                                          (list x '(1/2 1/4 1/2 1/2) nil))
+                              :area '(0 0 1000 600)))
+             (seat (wm-seat wm))
+             (pad (find-context wm "pad"))
+             (pad-cell (context-cell pad)))
+        (summon-pad pad seat wm)
+        (let ((*wm* wm))
+          (manage-sent wm)
+          (rendered wm))
+        (is-false (find-if (lambda (tier)
+                             (and (eq pad-cell (tier-cell tier))
+                                  (eq :tiled (tier-layer tier))))
+                           (wm-tiers wm))
+                  "fixture: the pad cell has a tiles tier")
+        (setf (seat-pointer-position seat) '(100 . 100))
+        (is (drag-p (grabbed wm seat #'drag-under-pointer))
+            "fixture: no pad float carry")
+        (holding-alt seat t)
+        (moved-sent wm seat '(700 . 300))
+        (let ((drag (seat-drag seat)))
+          (is (drag-p drag) "fixture: the pad float carry ended")
+          (when (drag-p drag)
+            (is (equal '(500 150 500 300)
+                       (let ((hint (drag-hint drag)))
+                         (and hint (rect-form hint))))
+                "fixture: the pad float hint is not x's box")))
+        (let ((pad-floats (tier-chrome-for wm pad-cell :floating)))
+          (is-true (drop-chrome-items pad-floats :hint)
+                   "the pad cell's floating tier did not draw the hint")
+          (is-true (drop-chrome-items pad-floats :grabbed)
+                   "the pad cell's floating tier did not draw the grabbed outline")))))
+  ;; 4. Nothing for a hold below the threshold: a title press on f's bar at
+  ;; *ON-THE-FLOATS-TITLE* starts a :move below the threshold, storing :box
+  ;; and NIL hint. No tier draws any (:drop ...) items.
+  (with-titled-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float* :focus '(f a)))
+           (seat (wm-seat wm)))
+      (title-press-sent wm 'f *on-the-floats-title*)
+      (let ((drag (seat-drag seat)))
+        (is (drag-p drag) "fixture: the title press left no hold")
+        (when (drag-p drag)
+          (is-false (drag-past-threshold-p drag) "fixture: past the threshold")))
+      (let ((items (apply #'append (tier-chromes-of wm))))
+        (is-false (drop-chrome-items items :hint) "a hold drew a hint")
+        (is-false (drop-chrome-items items :grabbed) "a hold drew a grabbed outline"))))
+  ;; 5. Nothing for a live box: whole float f carried with Alt up from
+  ;; *GRAB-POINT* stores (proposal :box) and NIL hint; no tier draws drop items.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float* :focus '(f a)))
+           (seat (wm-seat wm)))
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no float carry")
+      (let ((drag (seat-drag seat)))
+        (is (drag-p drag) "fixture: the float carry ended")
+        (when (drag-p drag)
+          (is-proposal (drag-proposal drag) :box nil nil nil)
+          (is-false (drag-hint drag) "the live box stored a hint")))
+      (let ((items (apply #'append (tier-chromes-of wm))))
+        (is-false (drop-chrome-items items :hint) "a live box drew a hint")
+        (is-false (drop-chrome-items items :grabbed) "a live box drew a grabbed outline")))))
+
+(test running-carry-answers-only-a-move-past-its-threshold
+  ;; EX-16: (running-carry wm) is the running :move past its threshold, or NIL.
+  ;; 1. No drag.
+  (with-drag-session
+    (is-false (orrery.wm::running-carry (grab-ready-wm))
+              "a WM with no drag has a running carry"))
+  ;; 2. A :resize drag.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm))
+           (seat (wm-seat wm)))
+      (is (drag-p (grabbed wm seat #'drag-resize)) "fixture: no resize drag")
+      (is (eq :resize (drag-kind (seat-drag seat))) "fixture: not a resize")
+      (is-false (orrery.wm::running-carry wm) "a :resize drag is a running carry")))
+  ;; 3. A bar hold below the threshold, then the same :move past it.
+  (with-titled-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float* :focus '(f a)))
+           (seat (wm-seat wm)))
+      (title-press-sent wm 'f *on-the-floats-title*)
+      (let ((drag (seat-drag seat)))
+        (is (drag-p drag) "fixture: the title press left no hold")
+        (when (drag-p drag)
+          (is-false (drag-past-threshold-p drag) "fixture: past the threshold")))
+      (is-false (orrery.wm::running-carry wm)
+                "a hold below the threshold is a running carry")
+      (manage-after-posting wm (drag-step-to seat '(500 . 190)))
+      (let ((drag (seat-drag seat)))
+        (is (drag-p drag) "fixture: the hold ended past the threshold")
+        (when (drag-p drag)
+          (is-true (drag-past-threshold-p drag) "fixture: still below the threshold"))
+        (is (eq drag (orrery.wm::running-carry wm))
+            "a :move past its threshold is not the running carry"))))
+  ;; 4. A binding-started :move of a tile, past its threshold at the grab.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm))
+           (seat (wm-seat wm)))
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no tile carry")
+      (let ((drag (seat-drag seat)))
+        (is (eq :move (drag-kind drag)) "fixture: the carry is not a :move")
+        (is (eq drag (orrery.wm::running-carry wm))
+            "a running :move is not the running carry")))))

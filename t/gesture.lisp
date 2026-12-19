@@ -153,19 +153,28 @@ title at the release, unless a motion made it a drag, which is :move."
     (:minimised-window-double :bar w c
      ((:press 0 t) (:press 100 nil)) (:restore))))
 
-(test the-threshold-is-8-pixels
-  (is (= 8 +drag-threshold+))
-  ;; 8 px is at the threshold, not past it; sqrt(6^2+6^2) = 8.49 is past,
-  ;; sqrt(5^2+6^2) = 7.81 is not; either sign counts.
-  (loop for (dx dy expected) in '((8 0 nil) (9 0 t) (-9 0 t)
-                                  (0 8 nil) (0 -9 t)
-                                  (8 1 t) (6 6 t) (-6 -6 t)
-                                  (5 6 nil) (-5 6 nil) (5 -6 nil))
-        do (is (eq expected (passes-threshold-p dx dy))
-               "~D,~D should give ~S" dx dy expected)))
+(test passes-threshold-p-reads-drag-threshold
+  (flet ((check (threshold cases)
+           (let ((orrery.model:*drag-threshold* threshold))
+             (loop for (dx dy expected) in cases
+                   do (is (eq expected (passes-threshold-p dx dy))
+                          "threshold ~D: ~D,~D should give ~S"
+                          orrery.model:*drag-threshold* dx dy expected)))))
+    ;; 8 px is at the threshold, not past it; sqrt(6^2+6^2) = 8.49 is past,
+    ;; sqrt(5^2+6^2) = 7.81 is not; either sign counts.
+    (check 8 '((8 0 nil) (9 0 t) (-9 0 t)
+               (0 8 nil) (0 -9 t)
+               (8 1 t) (6 6 t) (-6 -6 t)
+               (5 6 nil) (-5 6 nil) (5 -6 nil)))
+    ;; With a threshold of 5, 6 px is past it and a 4,3 move (5 px) is not.
+    (check 5 '((5 0 nil) (6 0 t) (-6 0 t)
+               (0 5 nil) (0 -6 t)
+               (4 3 nil) (4 4 t) (-4 -4 t)
+               (1 5 t) (-1 5 t) (3 4 nil)))))
 
 (test a-table-of-presses-and-releases-gives-the-designs-outcomes
-  (check-gestures *gesture-cases*))
+  (let ((*drag-threshold* 8))
+    (check-gestures *gesture-cases*)))
 
 (defparameter *gesture-ignore-cases*
   `((:tile-restore-press-starts-the-interval :bar w c

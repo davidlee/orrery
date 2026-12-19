@@ -4,8 +4,9 @@
 
 (in-package #:orrery.model)
 
-(defconstant +drag-threshold+ 8
-  "Pixels: the furthest a press on a float's bar moves and is still a click.")
+(declaim (type (integer 0) *drag-threshold*))
+(defparameter *drag-threshold* 8
+  "Pixels: the furthest a press on a bar moves and is still a click.")
 
 (defstruct (press (:copier nil))
   "One press on a bar. SUBJECT is the window or container whose bar it is, CELL the
@@ -73,4 +74,4 @@ the first of two."
 
 (defun passes-threshold-p (dx dy)
   "Whether the total motion DX DY, in pixels, makes a press on a float's bar a drag."
-  (> (+ (* dx dx) (* dy dy)) (expt +drag-threshold+ 2)))
+  (> (+ (* dx dx) (* dy dy)) (expt *drag-threshold* 2)))

@@ -2566,9 +2566,6 @@ height), draws nothing: the tile is too small to hold a hollow frame."
              (chrome-literal (test-outline '(10 20 30 20) 0))))
   (is (null (test-outline '(10 20 30 20) 0 :hollow-only t))))
 
-;;; Swap outlines over a drag of a (0 0 500 600) and b (500 0 500 600): a swap
-;;; drag outlines the tile it grabbed and, when it is over another window, that
-;;; window's tile, each in a frame of +SWAP-OUTLINE-WIDTH+.
 
 (defparameter *swap-grab* '(100 . 300) "A point in a's tile.")
 
@@ -2578,74 +2575,7 @@ to POINT, evaluated under STYLE."
   (drag-moved-to (grabbed-drag kind '(share-h () a b) 'a *swap-grab* :style style)
                  point))
 
-(defun swap-outlines-of (drag)
-  "SWAP-OUTLINES of DRAG in the plan it was grabbed in."
-  (orrery.model::swap-outlines drag (drag-plan drag)))
 
-(defun swap-frame (role x y width height)
-  "The four outline items of a ROLE (:grabbed or :target) frame of the tile at
-X Y WIDTH HEIGHT as chrome item forms, at stroke +SWAP-OUTLINE-WIDTH+."
-  (let ((stroke orrery.model::+swap-outline-width+)
-        (colour (ecase role
-                  (:grabbed orrery.model::+swap-grabbed-colour+)
-                  (:target orrery.model::+swap-target-colour+))))
-    (flet ((strip (edge sx sy sw sh)
-             `((:swap ,role ,edge) (:screen ,sx ,sy) ,sw ,sh ((:fill 0 0 ,sw ,sh ,colour)))))
-      (list (strip :top x y width stroke)
-            (strip :bottom x (+ y (- height stroke)) width stroke)
-            (strip :left x (+ y stroke) stroke (- height (* 2 stroke)))
-            (strip :right (+ x (- width stroke)) (+ y stroke) stroke
-                   (- height (* 2 stroke)))))))
-
-(test a-swap-drag-over-another-window-outlines-the-grabbed-tile-then-the-target
-  (let ((items (swap-outlines-of (swap-drag-at '(700 . 300)))))
-    (is-chrome (append (swap-frame :grabbed 0 0 500 600)
-                       (swap-frame :target 500 0 500 600))
-               items)))
-
-(test the-target-outline-is-absent-over-the-grabbed-window-a-gap-and-outside
-  (let* ((style (test-style :inner-gap 40))
-         (plan (drag-plan (swap-drag-at *swap-grab* :style style)))
-         (gap (gap-point plan 'a)))
-    (is (null (hit-tile plan gap)) "no gap between a and b to test")
-    (loop for (name point) in `(("the grabbed window" (120 . 310))
-                                ("a gap" ,gap)
-                                ("outside the plan" (2000 . 300)))
-          do (is (equal '(:grabbed :grabbed :grabbed :grabbed)
-                        (swap-roles (swap-outlines-of
-                                     (swap-drag-at point :style style))))
-                 "over ~A" name))))
-
-(test a-resize-drag-and-no-drag-yield-no-swap-outlines
-  (is (null (swap-outlines-of (swap-drag-at '(700 . 300) :kind :resize))))
-  (is (null (orrery.model::swap-outlines nil (make-plan)))))
-
-(test desired-chrome-appends-the-swap-outlines-after-the-selection-outline
-  (let* ((drag (swap-drag-at '(700 . 300) :style (outline-style)))
-         (plan (drag-plan drag))
-         (root (container-entry-container (first (plan-containers plan))))
-         (items (desired-chrome plan (reported-sizes plan) #'title-of nil (list root)
-                               :drag drag)))
-    (is (equal '(:selection :selection :selection :selection
-                 :grabbed :grabbed :grabbed :grabbed :target :target :target :target)
-               (mapcar (lambda (item)
-                         (let ((key (chrome-item-key item)))
-                           (if (eq :swap (chrome-key-kind key)) (second key) :selection)))
-                       items)))
-    (is (equal (chrome-literal (desired-chrome plan (reported-sizes plan) #'title-of
-                                               nil (list root)))
-               (chrome-literal (subseq items 0 4)))
-        "the swap outlines follow the rest unchanged")))
-
-(test a-swap-drag-still-draws-both-outlines-under-selection-width-zero
-  (let* ((drag (swap-drag-at '(700 . 300) :style (outline-style 0)))
-         (plan (drag-plan drag))
-         (root (container-entry-container (first (plan-containers plan))))
-         (items (desired-chrome plan (reported-sizes plan) #'title-of nil (list root)
-                               :drag drag)))
-    (is-chrome (append (swap-frame :grabbed 0 0 500 600)
-                       (swap-frame :target 500 0 500 600))
-               items)))
 
 ;;; Drop outlines (SL-040 PHASE-06): the pure chrome for a carried item's
 ;;; grabbed outline and its landing hint. Every test that draws binds all three
@@ -2903,17 +2833,17 @@ chrome puts it, and any other on the screen."
                   focused))
 
 (defparameter *all-chrome-keys*
-  '((:ring a :top) (:shadow c 0 :right) (:bar 7) (:selection 0 :top) (:selection 0 :left)
-    (:swap :grabbed :top) (:swap :target :top))
+  `((:ring a :top) (:shadow c 0 :right) (:bar 7) (:selection 0 :top) (:selection 0 :left)
+    ,(drop-key :grabbed :top) ,(drop-key :hint :top))
   "Chrome of every kind, in DESIRED-CHROME's order: rings, shadows, bars, the
-selection outline, the swap outlines.")
+selection outline, the drop outlines.")
 
 (test with-a-tile-focused-it-is-raised-then-the-bars-the-rings-the-floats-and-the-outlines
-  (is (equal '((:top a) (:raise-chrome (:bar 7)) (:raise-chrome (:ring a :top))
+  (is (equal `((:top a) (:raise-chrome (:bar 7)) (:raise-chrome (:ring a :top))
                (:top c) (:top d)
                (:raise-chrome (:selection 0 :top)) (:raise-chrome (:selection 0 :left))
-               (:raise-chrome (:swap :grabbed :top))
-               (:raise-chrome (:swap :target :top)))
+               (:raise-chrome ,(drop-key :grabbed :top))
+               (:raise-chrome ,(drop-key :hint :top)))
              (raised (floats-over-tiles) *all-chrome-keys* 'a))))
 
 (test with-a-float-focused-no-tile-is-raised-and-the-float-is-raised-last-of-the-windows
@@ -2942,16 +2872,10 @@ selection outline, the swap outlines.")
 (test a-focused-window-the-plan-lacks-is-not-raised
   (is (equal '((:top c) (:top d)) (raised (floats-over-tiles) '() 'z))))
 
-(test swap-outlines-are-raised-after-the-floats
-  (is (equal '((:top a) (:top c) (:top d)
-               (:raise-chrome (:swap :grabbed :top))
-               (:raise-chrome (:swap :target :top)))
-             (raised (floats-over-tiles)
-                     '((:swap :grabbed :top) (:swap :target :top)) 'a))))
-
-(test outline-operations-raise-drop-keys-with-selection-and-swap-in-desired-order
-  (let* ((keys '((:drop :hint :left) (:selection 0 :top) (:swap :target :top)
-                 (:drop :grabbed :top) (:selection 0 :left) (:swap :grabbed :top)))
+(test outline-operations-raise-drop-keys-and-selection-in-desired-order
+  (let* ((keys (list (drop-key :hint :left) '(:selection 0 :top)
+                     (drop-key :hint :top) (drop-key :grabbed :top)
+                     '(:selection 0 :left) (drop-key :grabbed :bottom)))
          (desired (mapcar #'sample-item keys))
          (operations (outline-operations desired)))
     (is (equal (mapcar (lambda (key) (list :raise-chrome key)) keys)
@@ -3030,15 +2954,15 @@ selection outline, the swap outlines.")
 
 (test with-no-floats-and-a-tile-focused-the-list-is-the-order-before-floats
   ;; the tile, every bar in desired order, the rings, the selection strips, the
-  ;; swap strips: what render-operations' last :top and the screen-chrome loop
+  ;; drop strips: what render-operations' last :top and the screen-chrome loop
   ;; made
-  (is (equal '((:top b) (:raise-chrome (:bar 9)) (:raise-chrome (:bar 7))
+  (is (equal `((:top b) (:raise-chrome (:bar 9)) (:raise-chrome (:bar 7))
                (:raise-chrome (:ring b :top))
                (:raise-chrome (:selection 0 :top)) (:raise-chrome (:selection 0 :left))
-               (:raise-chrome (:swap :grabbed :top)))
+               (:raise-chrome ,(drop-key :grabbed :top)))
              (raised (floats-over-tiles :floating '())
-                     '((:ring b :top) (:bar 9) (:bar 7) (:selection 0 :top)
-                       (:selection 0 :left) (:swap :grabbed :top))
+                     `((:ring b :top) (:bar 9) (:bar 7) (:selection 0 :top)
+                       (:selection 0 :left) ,(drop-key :grabbed :top))
                      'b))
       "the bars keep desired order, not their keys' order"))
 
@@ -3781,9 +3705,9 @@ does."
   (second operation))
 
 (defun outline-operation-p (operation)
-  "True when OPERATION raises a selection or swap outline."
+  "True when OPERATION raises a selection or drop outline."
   (and (eq :raise-chrome (first operation))
-       (member (chrome-key-kind (second operation)) '(:selection :swap))))
+       (member (chrome-key-kind (second operation)) '(:selection :drop))))
 
 (test a-one-cell-display-raises-what-one-plan-raised
   ;; A plan of a focused tile a, its tab group and neighbour, and two floats
@@ -4148,92 +4072,93 @@ does."
 (test a-pad-dim-raises-after-the-pin-and-before-pad-rings-and-outline
   ;; EX-4: over a display of base tiles, base floats, pin and pad, the pad dim
   ;; raises after every base and pin operation, before the pad's first float
-  ;; ring and top, and before every selection and swap outline raise.
-  (let* ((colour #x11223344)
-         (style (test-style :pad-dim colour :inner-gap 10
-                            :rings '((1 #xff0000ff #x00ff00ff))
-                            :selection-width 3
-                            :selection-colour *outline-colour*))
-         (base (evaluated-plan '(share-h () a (tabbed () b c))
-                               :history '(a b) :style style
-                               :floating (floats-in-box 'e)))
-         (pin (evaluated-plan '(share-h () q) :history '(q) :style style
-                              :floating (floats-in-box 'd)))
-         (pad (evaluated-plan '(share-h ()) :history '(p) :style style
-                              :floating (floats-in-box 'p)))
-         (tiers (compose-display
-                 (list (a-tier (layer-plan base :tiled) :cell base)
-                       (a-tier (layer-plan base :floating) :cell base
-                               :layer :floating)
-                       (a-tier (layer-plan pin :floating) :cell pin
-                               :layer :floating)
-                       (a-tier (layer-plan pad :floating) :cell pad
-                               :layer :floating))))
-         (base-tiles (first tiers))
-         (base-floats (second tiers))
-         (pin-tier (third tiers))
-         (pad-tier (fourth tiers))
-         (base-tiles-items
-          (chrome-parts (tier-plan base-tiles)
-                        (reported-sizes (tier-plan base-tiles))
-                        #'title-of 'a
-                        (list (the-container (tier-plan base-tiles)))
-                        :above (rest tiers)
-                        :drag (swap-drag-at '(700 . 300) :style style)))
-         (base-floats-items
-          (chrome-parts (tier-plan base-floats)
-                        (reported-sizes (tier-plan base-floats))
-                        #'title-of nil nil))
-         (pin-items
-          (chrome-parts (tier-plan pin-tier)
-                        (reported-sizes (tier-plan pin-tier))
-                        #'title-of 'd nil))
-         (pad-items
-          (list (cons (pad-dim-item (rect 0 0 1000 600) colour)
-                      (desired-chrome (tier-plan pad-tier)
-                                      (reported-sizes (tier-plan pad-tier))
-                                      #'title-of 'p nil))
-                '()))
-         (operations (raise-operations
-                      tiers
-                      (list base-tiles-items base-floats-items
-                            pin-items pad-items)
-                      'a base))
-         (dim (position '(:raise-chrome (:pad-dim)) operations :test #'equal))
-         (base-float-top (position '(:top e) operations :test #'equal))
-         (pin-top (position '(:top d) operations :test #'equal))
-         (pad-ring-top (position '(:raise-chrome (:ring p :top))
-                                 operations :test #'equal))
-         (pad-top (position '(:top p) operations :test #'equal))
-         (outlines (loop for operation in operations
-                         for index from 0
-                         when (outline-operation-p operation) collect index)))
-    (is (integerp dim) "no pad dim raise in ~S" operations)
-    (is (integerp base-float-top) "fixture: the base float is not raised")
-    (is (integerp pin-top) "fixture: the pin float is not raised")
-    (is (integerp pad-ring-top) "fixture: the pad float's ring is not raised")
-    (is (integerp pad-top) "fixture: the pad float is not raised")
-    (when (every #'integerp (list dim base-float-top pin-top pad-ring-top pad-top))
-      (is (< base-float-top dim) "the pad dim is raised before the base's stack")
-      (is (< pin-top dim) "the pad dim is raised before the pin's stack")
-      (is (= (1+ pin-top) dim)
-          "the pad dim is not raised first, right after the pin's stack")
-      (is (< dim pad-ring-top) "the pad dim is raised after a pad float ring")
-      (is (< dim pad-top) "the pad dim is raised after the pad float"))
-    (is (not (null outlines)) "fixture: no selection or swap outline is raised")
-    (is (some (lambda (operation)
-                (and (eq :raise-chrome (first operation))
-                     (eq :selection (chrome-key-kind (second operation)))))
-              operations)
-        "fixture: no selection outline is raised")
-    (is (some (lambda (operation)
-                (and (eq :raise-chrome (first operation))
-                     (eq :swap (chrome-key-kind (second operation)))))
-              operations)
-        "fixture: no swap outline is raised")
-    (when (integerp dim)
-      (is (every (lambda (index) (< dim index)) outlines)
-          "an outline is raised below the pad dim: ~S" outlines))))
+  ;; ring and top, and before every selection and drop outline raise.
+  (with-drop-outline-style ()
+    (let* ((colour #x11223344)
+           (style (test-style :pad-dim colour :inner-gap 10
+                              :rings '((1 #xff0000ff #x00ff00ff))
+                              :selection-width 3
+                              :selection-colour *outline-colour*))
+           (base (evaluated-plan '(share-h () a (tabbed () b c))
+                                 :history '(a b) :style style
+                                 :floating (floats-in-box 'e)))
+           (pin (evaluated-plan '(share-h () q) :history '(q) :style style
+                                :floating (floats-in-box 'd)))
+           (pad (evaluated-plan '(share-h ()) :history '(p) :style style
+                                :floating (floats-in-box 'p)))
+           (tiers (compose-display
+                   (list (a-tier (layer-plan base :tiled) :cell base)
+                         (a-tier (layer-plan base :floating) :cell base
+                                 :layer :floating)
+                         (a-tier (layer-plan pin :floating) :cell pin
+                                 :layer :floating)
+                         (a-tier (layer-plan pad :floating) :cell pad
+                                 :layer :floating))))
+           (base-tiles (first tiers))
+           (base-floats (second tiers))
+           (pin-tier (third tiers))
+           (pad-tier (fourth tiers))
+           (base-tiles-items
+            (chrome-parts (tier-plan base-tiles)
+                          (reported-sizes (tier-plan base-tiles))
+                          #'title-of 'a
+                          (list (the-container (tier-plan base-tiles)))
+                          :drag (drop-drag-state 'a (tier-plan base-tiles)
+                                                      :proposal nil)))
+           (base-floats-items
+            (chrome-parts (tier-plan base-floats)
+                          (reported-sizes (tier-plan base-floats))
+                          #'title-of nil nil))
+           (pin-items
+            (chrome-parts (tier-plan pin-tier)
+                          (reported-sizes (tier-plan pin-tier))
+                          #'title-of 'd nil))
+           (pad-items
+            (list (cons (pad-dim-item (rect 0 0 1000 600) colour)
+                        (desired-chrome (tier-plan pad-tier)
+                                        (reported-sizes (tier-plan pad-tier))
+                                        #'title-of 'p nil))
+                  '()))
+           (operations (raise-operations
+                        tiers
+                        (list base-tiles-items base-floats-items
+                              pin-items pad-items)
+                        'a base))
+           (dim (position '(:raise-chrome (:pad-dim)) operations :test #'equal))
+           (base-float-top (position '(:top e) operations :test #'equal))
+           (pin-top (position '(:top d) operations :test #'equal))
+           (pad-ring-top (position '(:raise-chrome (:ring p :top))
+                                   operations :test #'equal))
+           (pad-top (position '(:top p) operations :test #'equal))
+           (outlines (loop for operation in operations
+                           for index from 0
+                           when (outline-operation-p operation) collect index)))
+      (is (integerp dim) "no pad dim raise in ~S" operations)
+      (is (integerp base-float-top) "fixture: the base float is not raised")
+      (is (integerp pin-top) "fixture: the pin float is not raised")
+      (is (integerp pad-ring-top) "fixture: the pad float's ring is not raised")
+      (is (integerp pad-top) "fixture: the pad float is not raised")
+      (when (every #'integerp (list dim base-float-top pin-top pad-ring-top pad-top))
+        (is (< base-float-top dim) "the pad dim is raised before the base's stack")
+        (is (< pin-top dim) "the pad dim is raised before the pin's stack")
+        (is (= (1+ pin-top) dim)
+            "the pad dim is not raised first, right after the pin's stack")
+        (is (< dim pad-ring-top) "the pad dim is raised after a pad float ring")
+        (is (< dim pad-top) "the pad dim is raised after the pad float"))
+      (is (not (null outlines)) "fixture: no selection or drop outline is raised")
+      (is (some (lambda (operation)
+                  (and (eq :raise-chrome (first operation))
+                       (eq :selection (chrome-key-kind (second operation)))))
+                operations)
+          "fixture: no selection outline is raised")
+      (is (some (lambda (operation)
+                  (and (eq :raise-chrome (first operation))
+                       (eq :drop (chrome-key-kind (second operation)))))
+                operations)
+          "fixture: no drop outline is raised")
+      (when (integerp dim)
+        (is (every (lambda (index) (< dim index)) outlines)
+            "an outline is raised below the pad dim: ~S" outlines)))))
 
 (test stack-operations-raises-a-pad-dim-item-first-in-its-tier
   (let* ((colour #x11223344)
