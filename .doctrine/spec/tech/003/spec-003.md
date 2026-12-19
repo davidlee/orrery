@@ -416,7 +416,10 @@ subject. This section states the rules that depend on the display.
   changes nothing and never restores (DEC-328).
 - **Container activation.** A press on a container's bar or tab focuses its
   most recently used open window, or nothing when it has none (DEC-331).
-  A press that restores the container does the same.
+  A press that restores the container does the same. A `tabbed` or `overlay`
+  container with no open window is folded (SPEC-002) and shows nothing until one
+  is open, so a press on its bar, or a committed reach step onto it, also opens
+  the most recently used window in it. The others stay minimised.
 - **Commands.** `minimise` marks the selected items in the focused cell.
   `restore-last` restores and focuses the current context's most recently
   used suppressed window, with `restore-item` on that context's occurrence

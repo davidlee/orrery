@@ -7,7 +7,7 @@ title = "Container bar activation restores the group without undoing descendant 
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-16"
-updated = "2026-12-16"
+updated = "2026-12-19"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

@@ -145,6 +145,14 @@ the child, so a user rule works unchanged but frees no space.
 | `overlay` | Hidden, with no bar. |
 | `master-stack` | A row in a side column. |
 
+A container whose rule shows one child at a time (the `stacked-p` trait: `tabbed` and
+`overlay`) has only an empty pane to show once no window in it is open. Its parent then
+treats it as a minimised child, so it folds to a bar, and a floating one shades to its
+bar. The fold is derived, never stored: `minimised-p` is true of a child with the mark
+(`marked-minimised-p`) or with such a container, so the container unfolds as soon as a
+window in it is open. A container at the root has no parent to fold it and keeps its
+tab bar over an empty pane.
+
 `recent-child` falls back to the first open child that holds an open window, then to
 the first open child, then to nil, so a tabbed container never hides an open window
 behind a group of minimised ones.
