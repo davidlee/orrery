@@ -197,6 +197,12 @@ before `/audit`.
 - PHASE-02 · `placing-p`'s "whole float" is ITEM being an entry item of the grab plan's floating list (`entry-of` over `plan-floating` of `drag-plan`); a tile flipped to FLOATING-P stays placing (it places a `:float`) · the drag alone cannot tell a plain float from a tile (both carry the window) · decided
 - PHASE-02 · `dropped`'s `:swap` passes ITEM and target straight to `exchanged` (which resolves both) and one local `settled` closes every branch; `plain-float-p` answers the entry · worker's pass resolved twice and repeated the settle-or-refuse tail · decided
 - PHASE-02 · test fixes: a `:band` test's tree lacked the `r` its expectations named; two `is-false` messages sat outside the form; the top/bottom lift test merged into the left/right one · decided
+- PHASE-03 · PLAN-INPUTS of `hint-box` is the argument list `shown-plan` takes after the collections (`area history style camera stacking &key requested-p output-rect owns-p`), applied as is · the design names the inputs, not their shape · decided
+- PHASE-03 · the band target is the window's parent, one climb, refused to `:beside` when the parent is its holding tree's root; edge coincidence tested as equal `side-distance` of tile and rounded content · design's "first ancestor laid out across that edge, one climb" · decided
+- PHASE-03 · `drop-proposal` resolves ITEM in PLAN first (`resolved-item`) so the eq-based `inside-p` sees the plan's containers; the worker's separate "carried float" check removed (a whole float is ITEM, so inside-p covers it; it wrongly refused a window swapping with its float sibling) · decided
+- PHASE-03 · a whole float's `:float` size is its own floating-list box, not `floated-box` of the tiles · `floated-box` reads tile siblings only · decided
+- PHASE-03 · `drop-site` within the floating layer reads the last bar holding the point before the topmost body: a lower float's bar under an upper float's body would win · accepted for now; overlapping floats with bars under bodies are rare, IMP-185/feel work may revisit · decided
+- PHASE-03 · `hint-box`'s positive-area guard has no negative control (no fixture yields a zero-area landing rect) · accepted with reason · decided
 
 ## Implementation passes (sub-orchestrator, PHASE-01..02)
 
@@ -207,3 +213,8 @@ before `/audit`.
 - PHASE-02 T, pi `implement`, $0.20: VT-1/VT-2 tests, red for the right reason this time (brief named the FiveAM `is` trap), but added `declaim ftype` and `symbol-function` scaffolding and one self-contradicting fixture.
 - PHASE-02 I, pi `implement`, $0.10: drag.lisp + drop.lisp green; removed the scaffolding; reported the bad fixture instead of editing it. Cold build: `drag-watched-modifiers` warning-free in drag.lisp (EX-10); the first cold `just lint` showed the known 2 context.lisp style warnings, the repeat 0.
 - PHASE-02 gate (host): 24165 checks, 0 failed; lint 0 warnings. Commit `5981d0cd`.
+- PHASE-03 T1, pi `implement`, $0.18: VT-1/VT-2 tests (30), red verified by me (only undefined drop-proposal/drop-site/layer-shows-p). No scaffolding this time; geometry comments per test.
+- PHASE-03 I1, pi `implement`, $0.07: green first pass. Added a "carried float" Alt check that refused a window's swap with its float sibling, and used eq `inside-p` on an unresolved ITEM; both reworked by me (log above).
+- PHASE-03 T2, pi `implement`, $0.09: VT-3 tests (7), red on undefined hint-box only; the :float box row passes on I1's code (contract for existing code).
+- PHASE-03 hint-box written by me (smaller than a brief); negative control on the :join fallback fails one test as expected. Refactor: `layer-shows-p` over `placed-bar-at`, band edge test via `side-distance`.
+- PHASE-03 gate (host): 24394 checks, 0 failed; lint 0 warnings; `just perturb drop-band-width` pass. Commit `3ebaecd5`. Another writer's uncommitted `src/commands/commands.lisp` (Super+v → Super+l) was present during the gate and left uncommitted.
