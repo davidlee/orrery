@@ -1,0 +1,348 @@
+id    = 263
+slug  = "plan-review-of-sl-040-commitments"
+title = "plan review of SL-040: commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-040"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "MISSED: `drag-live-p`'s retained common checks are in no exit."
+detail = """
+C-210 quotes "The common checks stay: unlocked, grabbed window open and owned, same cell."; PHASE-05/EX-7 only says ITEM "holds the kind of place the grab found in a drawn tier", and PHASE-05/EX-1 only says the `:swap` branch and `same-tiles-p` are gone. Neither claims the common checks. Likewise C-211's "still requires the cell to be shown" is absent from EX-1.
+
+(pi deepseek-flash, commitments pass, plan rev 815e1614)"""
+disposition = "fix-now"
+response = "Accepted. PHASE-05/EX-1 now states drag-live-p's common checks and drag-live-in-p's shown-cell requirement."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-05/EX-1 now states drag-live-p's common checks and drag-live-in-p's shown-cell requirement."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "MISSED: double-click minimise on a bar click."
+detail = """
+C-253 quotes "focus at the press, then a minimise on a double-click at the release". PHASE-05/EX-6 says only "below the threshold, a click as today" and PHASE-08/EX-2 only "applies `click-focus` and sends `op_start_pointer`"; no exit or VT expects mentions double-click/minimise.
+
+(pi deepseek-flash, commitments pass, plan rev 815e1614)"""
+disposition = "fix-now"
+response = "Accepted. PHASE-08/EX-2 states the click (focus at press, minimise on double-click at release) for every bar; VT-1 tests it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-08/EX-2 states the click (focus at press, minimise on double-click at release) for every bar; VT-1 tests it."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "MISSED/cited-wrong: id minting and preview identity."
+detail = """
+C-205 quotes "`edit-tree` and `edit-floating` mint ids when they store (DEC-087)" and cites PHASE-05/EX-13, whose text is only "`just gate` is green...". Its neighbouring design requirements, "New containers have no id in `dropped`" and "A container that exists only in the preview is found by `eq`", have no ledger row or exit.
+
+(pi deepseek-flash, commitments pass, plan rev 815e1614)"""
+disposition = "fix-now"
+response = "Accepted. New PHASE-05/EX-18 (no id in dropped; minted at store; preview-only container found by eq); ledger rows added; VT-2 covers minting."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. New PHASE-05/EX-18 (no id in dropped; minted at store; preview-only container found by eq); ledger rows added; VT-2 covers minting."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "MISSED: binding presses need no chrome record."
+detail = """
+C-282 quotes "start their drag in the press's own sequence (`start-drag`)... They need no chrome record."; its exit PHASE-05/EX-1 claims only `:move` request, `site-drag`, `drag-live-p` cleanup and threshold rename. PHASE-08/EX-3 covers only `press-bar-region`'s matching.
+
+(pi deepseek-flash, commitments pass, plan rev 815e1614)"""
+disposition = "fix-now"
+response = "Accepted. PHASE-05/EX-10 states binding drags start in the press's own sequence and read no chrome record."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-05/EX-10 states binding drags start in the press's own sequence and read no chrome record."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "major"
+title = "CITED-BUT-WRONG: `entry-of` comparison `eq` vs `same-item-p`."
+detail = """
+C-213 quotes "(`entry-of`, a new reader beside `floating-entry`, which compares with `eq`)"; PHASE-05/EX-7 says only "a whole float is an entry's item (`entry-of`)", while PHASE-01/EX-1 says "matches by `same-item-p`". (Inference: design sec-2 and sec-5 disagree; the plan follows sec-2 without flagging sec-5.)
+
+(pi deepseek-flash, commitments pass, plan rev 815e1614)"""
+disposition = "aligned"
+response = "Not a defect. In sec-5's '(entry-of, a new reader beside floating-entry, which compares with eq)', the relative clause modifies floating-entry; sec-2 states entry-of matches by same-item-p. PHASE-01/EX-1 follows the design."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "Not a defect. In sec-5's '(entry-of, a new reader beside floating-entry, which compares with eq)', the relative clause modifies floating-entry; sec-2 states entry-of matches by same-item-p. PHASE-01/EX-1 follows the design."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "major"
+title = "CITED-BUT-WRONG: release guard dependency condition omitted."
+detail = """
+C-245 quotes "by their windows (`item-windows`) when either is a container"; PHASE-05/EX-6 says "the target's and the `:join` anchor's windows (`item-windows`)" with the condition dropped. C-244's "which covers a `:band` ancestor's edge window" is also absent from EX-6's "the proposal's `WINDOW`".
+
+(pi deepseek-flash, commitments pass, plan rev 815e1614)"""
+disposition = "fix-now"
+response = "Accepted. PHASE-05/EX-6 restores 'when either is a container' and the :band edge-window coverage."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-05/EX-6 restores 'when either is a container' and the :band edge-window coverage."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "major"
+title = "WEAK VERDICT: colour constants preserved by no proof."
+detail = """
+C-329 quotes "The move and grabbed colours keep today's target and grabbed constants", cites PHASE-06/EX-7 ("`just gate` is green"), and proof PHASE-06/VA-1 exercises only perturb rows/gate/grep. Since EX-6 removes the old constants, nothing compares the new defaults. C-331 (thin fallback) and C-334 (cursor unchanged) are likewise gate-only.
+
+(pi deepseek-flash, commitments pass, plan rev 815e1614)"""
+disposition = "fix-now"
+response = "Accepted. New PHASE-06/EX-8 (defaults equal today's constants, thin fallback, cursor unchanged), proved by VT-1."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. New PHASE-06/EX-8 (defaults equal today's constants, thin fallback, cursor unchanged), proved by VT-1."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "major"
+title = "MISSED/WEAK VERDICT: `Super+Alt+MouseRight` unbound."
+detail = """
+C-305 quotes "`Super+Alt+MouseRight` stays unbound (DEC-379)" and its own note admits "no exit asserts it", yet it cites PHASE-05/EX-10 ("`Super+MouseRight` inside a `:move` op flips the destination") with verdict `proportionate`. Should be `weak` or given an exit/test.
+
+(pi deepseek-flash, commitments pass, plan rev 815e1614)"""
+disposition = "fix-now"
+response = "Accepted. PHASE-05/EX-10 states Super+Alt+MouseRight stays unbound (DEC-379)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-05/EX-10 states Super+Alt+MouseRight stays unbound (DEC-379)."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "minor"
+title = "PROOF GAP: PHASE-06/VA-1 checks only four of eight removals."
+detail = '''
+Proof `PHASE-06/VA-1` proves PHASE-06/EX-6, whose text removes `swap-outlines`, `swap-tile-outline`, `swap-key`, `+swap-outline-width+`, `+swap-grabbed-colour+`, `+swap-target-colour+`, `drag-target`, `running-swap-drag`; VA-1 expects grep only `'swap-outlines\|drag-target\|running-swap-drag\|swap-key'`.
+
+(pi deepseek-flash, commitments pass, plan rev 815e1614)'''
+disposition = "fix-now"
+response = "Accepted. Removals moved to PHASE-05/EX-17; VA-1's check names all eight."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Removals moved to PHASE-05/EX-17; VA-1's check names all eight."
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "minor"
+title = "PROOF GAP: PHASE-05/VT-2 under-exercises EX-11/EX-9/EX-14."
+detail = """
+VT-2 proves EX-11 but expects only "computed against the plan ARRANGE stored in the same sequence (manage order)", not `write-carried-boxes` before ARRANGE nor `propose-drops` after `settle-drags`. It proves EX-9 but expects "returning to the live box", not "and moves" / "(Alt up, or a flip)"; EX-14 "leaves selection to its resolver" is absent from its "focus and focus history unchanged".
+
+(pi deepseek-flash, commitments pass, plan rev 815e1614)"""
+disposition = "fix-now"
+response = "Accepted. PHASE-05/VT-2 now names the manage order parts, the live-box return by Alt up and by flip and moving, and selection unforced."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-05/VT-2 now names the manage order parts, the live-box return by Alt up and by flip and moving, and selection unforced."
+
+[[finding]]
+id = "F-11"
+status = "answered"
+severity = "minor"
+title = "PROOF GAP/MISSED: flip seed untested."
+detail = """
+C-372 quotes "no seed from a refused grab or a flip", but PHASE-04/VT-1 expects only "no seed from a refused grab" (no flip), and proof PHASE-04/VT-1 proves PHASE-04/EX-4. PHASE-05/VT-3 expects "`Super+MouseRight` inside the op" without asserting PHASE-05/EX-10's "stores no `pressed-modifiers`".
+
+(pi deepseek-flash, commitments pass, plan rev 815e1614)"""
+disposition = "fix-now"
+response = "Accepted. PHASE-04/VT-1 adds no seed from a flip; PHASE-05/VT-2 adds the flip storing no pressed-modifiers."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-04/VT-1 adds no seed from a flip; PHASE-05/VT-2 adds the flip storing no pressed-modifiers."
+
+[[finding]]
+id = "F-12"
+status = "answered"
+severity = "minor"
+title = "PROOF GAP: band title-height condition dropped."
+detail = """
+PHASE-03/EX-4 requires "at the top edge of a titled tile (title height non-zero)", but proof PHASE-03/VT-2 expects only "at a titled tile's top edge, gaps and borders non-zero". VT-3 also omits EX-6's `moved-box` total-motion/area clamp and EX-7's "not its rule rect"/"and drops".
+
+(pi deepseek-flash, commitments pass, plan rev 815e1614)"""
+disposition = "fix-now"
+response = "Accepted. PHASE-03/VT-2 states title height non-zero; VT-3 adds the moved-box clamp, 'not its rule rect' and 'dropped gives that landing'."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-03/VT-2 states title height non-zero; VT-3 adds the moved-box clamp, 'not its rule rect' and 'dropped gives that landing'."
+
+[[finding]]
+id = "F-13"
+status = "answered"
+severity = "minor"
+title = "CITED-BUT-WRONG: fixtures claim omits `hint-*`/helpers."
+detail = """
+C-355 quotes "`drop-*` plans and trees, `hint-*` expectations, and shared helpers for an Alt-held seat and a proposal at a point"; PHASE-02/EX-9 claims only "the drop fixtures (`drop-*` trees and plans) live in `t/fixtures/`".
+
+(pi deepseek-flash, commitments pass, plan rev 815e1614)"""
+disposition = "fix-now"
+response = "Accepted. PHASE-02/EX-9 names the hint-* expectations and shared helpers, added by the phases that first use them."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-02/EX-9 names the hint-* expectations and shared helpers, added by the phases that first use them."
+
+[[finding]]
+id = "F-14"
+status = "answered"
+severity = "minor"
+title = "MISSED: `:box` result and test."
+detail = """
+Design sec-4 flowchart has "`:box` ... → `tree*, floating*, T`"; C-165 quotes only "`:box` changes nothing", PHASE-02/EX-5 says only "`:box` changes nothing", and PHASE-02/VT-2's expects/keywords (`[":float", ":swap", ":join", ":band"]`) omit `:box` entirely.
+
+(pi deepseek-flash, commitments pass, plan rev 815e1614)"""
+disposition = "fix-now"
+response = "Accepted. PHASE-02/EX-5 states :box returns both collections and T; VT-2 tests it and keywords include :box."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-02/EX-5 states :box returns both collections and T; VT-2 tests it and keywords include :box."
+
+[[finding]]
+id = "F-15"
+status = "answered"
+severity = "minor"
+title = "CITED-BUT-WRONG: `alt-held-p` wiring and `same-item-p` identity."
+detail = """
+C-293 quotes "`alt-held-p` is the ALT-P that `placing-p`, `tile-drag-p` and `drop-proposal` take"; PHASE-04/EX-3 only defines it, while PHASE-05/EX-5 says "tile-drag-running-p reads each drag with its seat's Alt" (not `alt-held-p`) and `placing-p`/`drop-proposal` wiring is unclaimed. C-136's "with identity by `same-item-p`" is likewise absent from PHASE-03/EX-3.
+
+(pi deepseek-flash, commitments pass, plan rev 815e1614)"""
+disposition = "fix-now"
+response = "Accepted. PHASE-05/EX-4 wires ALT-P from alt-held-p, EX-5 tile-drag-running-p through alt-held-p; PHASE-03/EX-3 states same-item-p matching."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-05/EX-4 wires ALT-P from alt-held-p, EX-5 tile-drag-running-p through alt-held-p; PHASE-03/EX-3 states same-item-p matching."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

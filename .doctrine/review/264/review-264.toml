@@ -1,0 +1,268 @@
+id    = 264
+slug  = "plan-review-of-sl-040-sequencing"
+title = "plan review of SL-040: sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Reviewed the eight phase boundaries in plan.toml and plan.md against locked design.md, the commitment ledger, model and WM callers, ASDF load order, fixtures and the current local river source. Checked all 29 declared needs edges for cycles and cited criterion IDs for resolution, and compared every VT row with its designated file and suite. No complete keyword row is already present today. The legacy float move is a viable source-level pre-cutover probe. Its paired Alt and op_delta runtime evidence still needs PHASE-04. Ran a read-only SBCL forward-accessor probe and doctrine slice verify-vt, which presently reports the missing future t/drop.lisp and unattributable existing files. No implementation or test suites ran. F-5 was withdrawn after checking actual river and WM event ordering and replaced by the narrower F-11."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-040"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "blocker"
+title = "PHASE-05 retires the drag kind still required by live chrome tests"
+detail = "PHASE-05/EX-1 and VA-1 retire :swap as a drag kind (plan.toml:145,165), but PHASE-06/EX-3 and EX-6 retain running-swap-drag and swap-outlines until the next phase (plan.toml:182,185). The rationale explicitly relies on this path going inert (plan.md:50–52). It still has drag-kind readers in src/wm/drag.lisp:44–46 and src/model/chrome.lisp:1076–1083, plus a direct live WM caller at src/wm/wm.lisp:826. More importantly, t/drag-session.lisp:790–812 observes the live (:swap :target :top) outline when a binding-started drag crosses overlapping rings. Inference: simply converting that test to Alt as EX-12 directs leaves it red, because a :move never supplies the swap outline; deleting the producers also strands direct model tests at t/chrome.lisp:2575–2623. Make PHASE-05 own retirement/disconnection of the old chrome path and migration of its affected live assertions, or splice the minimal replacement into the cutover. PHASE-06 can add the new visuals to a green intermediate state."
+disposition = "fix-now"
+response = "Accepted on evidence (t/drag-session.lisp:790-812 asserts the live swap outline). PHASE-06 is now pure drop-outlines, run before PHASE-05; the cutover owns the chrome wiring (PHASE-05/EX-16) and the removals with live-test migration (PHASE-05/EX-17)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted on evidence (t/drag-session.lisp:790-812 asserts the live swap outline). PHASE-06 is now pure drop-outlines, run before PHASE-05; the cutover owns the chrome wiring (PHASE-05/EX-16) and the removals with live-test migration (PHASE-05/EX-17)."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "blocker"
+title = "The existing float-title start sends a retired request until PHASE-08"
+detail = "PHASE-05/EX-1 and VA-1 (plan.toml:145,165) retire the legacy :swap start, but PHASE-08/EX-2 (plan.toml:230) owns replacing the literal (grab-site seat :swap subject) in press-bar-region (src/wm/seat.lisp:407–430). That call is how a whole float's title starts today's :move. src/wm/drag.lisp:115–120 dispatches floating requests via ECASE. Inference: replacing its :swap arm with :move in PHASE-05 leaves a real float-title press signaling an ECASE error; refusing the old request instead loses the hold, including PHASE-05/VT-2's own same-batch title press/delta/release test (plan.toml:163). Migrate the existing float-title request and preserve its pending-click semantics at the cutover. The broader chrome pointer admission and new bar types can still wait for PHASE-08."
+disposition = "fix-now"
+response = "Accepted on evidence (src/wm/seat.lisp press-bar-region; ECASE in src/wm/drag.lisp:115-120). PHASE-05/EX-1 now migrates the existing float-bar start to :move with bar-carried-item, pending-click semantics kept; PHASE-08/EX-2 replaces that request with grab-bar."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted on evidence (src/wm/seat.lisp press-bar-region; ECASE in src/wm/drag.lisp:115-120). PHASE-05/EX-1 now migrates the existing float-bar start to :move with bar-carried-item, pending-click semantics kept; PHASE-08/EX-2 replaces that request with grab-bar."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "PHASE-05 leaves the grab-time Alt and caller migration unspecified"
+detail = "PHASE-05/EX-5 (plan.toml:149) names tile-drag-running-p and propose-drops, but tile-drag-p is also called during grab (src/wm/drag.lisp:172), during settle (line 286), and with one argument in t/drag.lisp:672–674. The settle caller can go away under EX-9; the grab caller must stay effective because design.md:98 preserves the immediate strip-rest latch and src/wm/wm.lisp:919,930 consumes and resets it at render. At grab time PHASE-04's seed has not yet been consumed (plan.toml:118–120; src/wm/wm.lisp:395–422). Inference: a mechanical change to pass (alt-held-p seat) can miss an Alt-bound grab of a whole float, particularly start+release in one drain where propose-drops sees no running drag to latch. Make EX-5 specify the grab-time read from the binding's proven modifier state and require old-arity elimination plus a same-batch regression. Include t/gesture.lisp:157 and src/packages.lisp:164 in the same migration: PHASE-05/EX-1 renames +drag-threshold+ and requires a perturb row, but the existing test asserts its old name and exact default."
+disposition = "fix-now"
+response = "Accepted on evidence (src/wm/drag.lisp:172, :286; t/drag.lisp:672; t/gesture.lisp:157). PHASE-05/EX-5 reads ALT-P at grab from button-modifiers *press*, requires no one-argument caller and a same-drain regression (VT-2); EX-1 moves the export and gesture test to *drag-threshold* without asserting its default."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted on evidence (src/wm/drag.lisp:172, :286; t/drag.lisp:672; t/gesture.lisp:157). PHASE-05/EX-5 reads ALT-P at grab from button-modifiers *press*, requires no one-argument caller and a same-drain regression (VT-2); EX-1 moves the export and gesture test to *drag-threshold* without asserting its default."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "PHASE-04's current observer cannot establish a same-sequence Alt update and delta"
+detail = "PHASE-04/EX-6 and VT-3 (plan.toml:122,128; commitment-ledger.toml:3303–3308) require the Alt update and op_delta in the same sequence, with no pointer motion triggering it (design.md:476). The current modifier observer stores only bits in observer-modifiers (t/headless.lisp:373–378); observed-sequences groups a separate stream containing op deltas/releases and manage-start (lines 396–407,455–470). Inference: a test waiting for Alt state and independently finding a delta can pass with a previous motion's delta or a probe key's sequence. The legacy float :move is a valid pre-cutover op (src/wm/drag.lisp:115–120; t/drag-headless.lisp:197ff). Make the observer extension part of PHASE-04: record both raw events in one ordered stream, wait for the initial watch/op to take effect, mark the baseline after the last motion, and change Alt with no injected motion or probe key supplying a sequence. Then assert the raw paired sequence and that the mailbox update reached WM state."
+disposition = "fix-now"
+response = "Accepted. PHASE-04/EX-6 and VT-3 now require the observer extension (one ordered stream of modifier updates and op events), a baseline after the last motion, Alt changed alone, and the paired sequence plus WM seat state asserted."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-04/EX-6 and VT-3 now require the observer extension (one ordered stream of modifier updates and op events), a baseline after the last motion, Alt changed alone, and the paired sequence plus WM seat state asserted."
+
+[[finding]]
+id = "F-5"
+status = "withdrawn"
+severity = "blocker"
+title = "PHASE-05 has no stored :box for its same-batch float-title flick"
+detail = "PHASE-05/EX-4 (plan.toml:148) only specifies preparing :box in propose-drops after ARRANGE. EX-6 ends a past-threshold drag with NIL proposal (line 150), EX-15 says a start and release before any ARRANGE stores nothing and drops nothing (line 159), but VT-2 explicitly requires a float title press plus threshold-crossing delta plus release in one batch to land at the pointer (line 163; locked design.md:366). Existing title grab creates the drag below threshold in grab-site (src/wm/drag.lisp:156–175), and manage drains before ARRANGE (src/wm/wm.lisp:395–423). Inference: even after fixing the retired request, that sequence reaches drag-finish with no proposal and ends without moving. Specify an initial live-box state or an explicit same-batch live-box final-motion rule, and resolve EX-15's scope against design.md:398 so the no-unrendered-placing-drop rule still holds. Exercise the entire ordered batch, distinct from a title hold that got an intervening ARRANGE."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "withdraw"
+role = "raiser"
+note = "The ordinary chrome path starts the hold after the drain, and river installs the op at transaction finish, so a real title press does have an intervening ARRANGE before the first delta/release batch. Replacing this with the narrower VT scheduling finding."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "blocker"
+title = "PHASE-05 enables drops before the frame can show what will land"
+detail = "The locked release contract is that a placing drop applies exactly what the last hint showed (design.md:50,503–517). PHASE-05/EX-4 stores a proposal/hint and EX-6 commits it, while PHASE-06/EX-1 and EX-3 first connect those values to chrome (plan.toml:148–150,180–182). The plan explicitly leaves the current outlines inert at the PHASE-05 boundary (plan.md:50–52). Inference: after PHASE-05, Alt over B then release can swap B with no landing hint ever rendered; PHASE-05/EX-12 itself requires the 'hint over B' precondition (plan.toml:156). As a safe split, land inert frame storage/calculation and the model outline function with tests first, keeping legacy starts, liveness, release and chrome in service. Activate the new placing path, release and at least the actual hint wiring atomically. Move any cosmetic or independent extraction work out of that switch rather than postponing the observable hint."
+disposition = "fix-now"
+response = "Accepted; same repair as F-1: pure outlines first (PHASE-06), activated atomically with the placing path and release in PHASE-05 (EX-16, EX-17)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted; same repair as F-1: pure outlines first (PHASE-06), activated atomically with the placing path and release in PHASE-05 (EX-16, EX-17)."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "major"
+title = "PHASE-07 is behaviorally independent but its parallel landing shares WM ownership and lifecycle code"
+detail = "PHASE-07/EN-1 requires only the locked design and plan.md:53–55 claims the work touches only session, handlers and seat slots and can land in parallel with PHASE-02–06. Today registry lookup and lifetime are in src/session/session.lisp:27–46,65–117, but the seat event arrives in the earlier river layer (orrery.asd:77–83), the seat state is owned by WM, and destruction lives in src/wm/seat.lisp:515–556. PHASE-04 also changes seat state and moves its xkb reconciliation across reap-removed-seats in src/wm/wm.lisp:415–421; PHASE-05 changes the neighboring manage and bar paths. Inference: the pointer work has no need for carry behavior, but requires a downward registry-bind seam plus seat-lifetime wiring that must compose with those shared files. Treat PHASE-07 as a logical parallel candidate only with explicit ownership of the shared seams and a merged gate before PHASE-08, or keep its planned serial landing. Do not wire the river handler upward to an internal session helper."
+disposition = "fix-now"
+response = "Accepted. PHASE-07 lands serially (objective, plan.md); EX-1 requires the registry bind through a seam passed down to the river layer, no upward call (ADR-003)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-07 lands serially (objective, plan.md); EX-1 requires the registry bind through a seam passed down to the river layer, no upward call (ADR-003)."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "major"
+title = "The commitment ledger points to entry criteria that do not gate their prerequisites"
+detail = "C-149 needs C-052 (resolved-item, PHASE-01/EX-1) but cites PHASE-03/EN-2, which only checks shown-plan and floated-box (commitment-ledger.toml:605–610,1690–1697; plan.toml:84–85). C-160/PHASE-03 needs C-013 as a whole even though the latter closes its frame, release and chrome clauses only in PHASE-05 and PHASE-06 (commitment-ledger.toml:172–178,1812–1819). Inference: the correct dependency is the reverse for the later clauses, which consume the PHASE-03 refusal. Scope the edge to the pure refusal and gate the later consumers on it. Also give PHASE-08/EX-5 an explicit gate on PHASE-04/EX-1..4 and the mid-op proof: PHASE-08/EN-1, EN-2 and EN-4 (plan.toml:223–225) refer to carry, chrome, the press record and bar-carried-item, but omit the reconciliation ordering that makes the first-frame Alt cases possible (design.md:465–481; plan.toml:233)."
+disposition = "fix-now"
+response = "Accepted. PHASE-03/EN-2 now includes PHASE-01/EX-1; PHASE-08/EN-5 gates on PHASE-04/EX-1..4 and EX-6; the ledger's C-160→C-013 edge is scoped to the pure refusal and the consuming clauses gated at PHASE-05."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-03/EN-2 now includes PHASE-01/EX-1; PHASE-08/EN-5 gates on PHASE-04/EX-1..4 and EX-6; the ledger's C-160→C-013 edge is scoped to the pure refusal and the consuming clauses gated at PHASE-05."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "blocker"
+title = "PHASE-03 cannot distinguish an empty drawn floating layer from a hidden one"
+detail = "PHASE-03/EX-3 and VT-1 require drop-proposal to accept a valid :float in a drawn layer and refuse it when the layer is undrawn, but the specified inputs are only drag, plan, above, Alt, band-width and remembered (plan.toml:91,100; design.md:163–173,220). Visibility lives in context-shown-layers/cell-layers (src/wm/context.lisp:235–246). Current layer-plan and plan-without remove geometry but preserve the other plan state and carry no layer-presence flag (src/model/display.lisp:36–49,69–82). Counterexample by inference: take the same tiled cell with no float entries and no tier above, and toggle its float layer. The two restricted plans can be equal, but a float-ward tile carry at the same point must yield :float only when the layer is shown. Give the pure function explicit drawn-layer information in PHASE-03 (or a representation carrying it), with PHASE-05 wiring cell-layers into the same input. Add the empty-layer pair to the VT so counting float entries cannot satisfy it."
+disposition = "fix-now"
+response = "Accepted on evidence (src/model/display.lisp layer-plan/plan-without keep no layer flag). drop-proposal gains &key floating-drawn-p (realisation variance on sec-3's signature, recorded in the ledger); PHASE-03/VT-1 adds the empty-layer pair; PHASE-05/EX-4 wires it from cell-layers."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted on evidence (src/model/display.lisp layer-plan/plan-without keep no layer flag). drop-proposal gains &key floating-drawn-p (realisation variance on sec-3's signature, recorded in the ledger); PHASE-03/VT-1 adds the empty-layer pair; PHASE-05/EX-4 wires it from cell-layers."
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "blocker"
+title = "PHASE-01's floated-box loses first-time floating and breaks an unedited unit test"
+detail = "PHASE-01/EX-8 says floated-box returns REMEMBERED for a sole window, otherwise lifted-run-box (plan.toml:39). Today's lift-box only uses the sole window's remembered box when it is non-NIL, otherwise lifts a run from the current plan (src/wm/context.lisp:839–845). New windows have a NIL remembered-box (src/wm/wm.lisp:29), and toggle-floating-in-context does nothing if lift-box returns NIL (src/wm/context.lisp:878–884). Inference: the literal EX-8 implementation leaves the tile in place in t/commands.lisp:1858–1884, contradicting PHASE-01/EX-9's green, unedited suite. Specify the NIL fallback and include a sole window with no remembered box in PHASE-01/VT-4. Preserve the existing lazy fallback so a remembered box does not require extra layout evaluation."
+disposition = "fix-now"
+response = "Accepted on evidence (src/wm/context.lisp:839-845). PHASE-01/EX-8 keeps the NIL fallback and the lazy fresh-plan; VT-4 adds a sole window with no remembered box."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted on evidence (src/wm/context.lisp:839-845). PHASE-01/EX-8 keeps the NIL fallback and the lazy fresh-plan; VT-4 adds a sole window with no remembered box."
+
+[[finding]]
+id = "F-11"
+status = "answered"
+severity = "major"
+title = "PHASE-05/VT-2 conflates the title-start sequence with the first motion and release"
+detail = "PHASE-05/VT-2 asks for a float-title press, crossing delta and release in one batch (plan.toml:163). The real start is after the mailbox drain in act-on-presses, immediately before ARRANGE (src/wm/wm.lisp:395–423; src/wm/seat.lisp:448–457), and river installs the op at transaction finish (~/.local/src/river/river/Seat.zig:1196–1205). The title-press fixture likewise runs its own manage (t/fixtures/drags.lisp:310–319). Inference: posting all three before one ordinary manage processes delta/release before a title drag exists. Calling grab-site or press-bar-region early in the drain fabricates a different sequence and bypasses the ordering under review. Specify a title-start manage that stores :box while still below threshold, then the first delta and release sharing the next drain with no intervening frame. Keep the start-and-release-before-any-ARRANGE placing case separate (EX-15)."
+disposition = "fix-now"
+response = "Accepted. PHASE-05/VT-2 now specifies the title press in its own manage storing :box, then delta and release sharing the next drain with no frame between; EX-15's before-any-ARRANGE case stays separate."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-05/VT-2 now specifies the title press in its own manage storing :box, then delta and release sharing the next drain with no frame between; EX-15's before-any-ARRANGE case stays separate."
+
+[[finding]]
+id = "F-12"
+status = "answered"
+severity = "major"
+title = "The planned ASDF order creates a proposal accessor back-edge into chrome"
+detail = "PHASE-02/EX-4 and EX-9 place the proposal value in drop.lisp after model/chrome.lisp (plan.toml:64,69; serial orrery.asd:28–46). PHASE-03 needs that direction for placed-bars and shown-item-rect (src/model/chrome.lisp:326,538). PHASE-06/EX-1 and EX-5 add the opposite dependency: chrome needs the stored proposal's operation to choose a colour and recognize :box (plan.toml:180,184; design.md:503–514). A read-only SBCL probe evaluating `(with-compilation-unit () (eval '(defun review-outline-colour (value) (review-proposal-operation value))) (eval '(defstruct review-proposal operation)))` emitted `STYLE-WARNING: Previously compiled call ... could not be inlined because the structure definition ... was not yet seen`. scripts/lint.lisp:43–52 counts that warning. Inference: a direct DEFSTRUCT accessor in chrome with the planned order fails the clean gate. Settle placement of the data definition separately from the geometry-dependent code, or explicitly handle the forward accessor and prove a cold compile. In PHASE-02, drag.lisp can keep proposal opaque until later, but must also account for its `modifier-bits` function dependency on model/keys.lisp:127, currently later at orrery.asd:52."
+disposition = "fix-now"
+response = "Accepted on the SBCL probe and orrery.asd order (drag, chrome, …, keys). The proposal value is defined in drag.lisp (PHASE-02/EX-1; realisation variance in the ledger); PHASE-02/EX-10 requires a warning-free cold compile, with modifier-bits' later definition shown clean or the caller placed after keys."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted on the SBCL probe and orrery.asd order (drag, chrome, …, keys). The proposal value is defined in drag.lisp (PHASE-02/EX-1; realisation variance in the ledger); PHASE-02/EX-10 requires a warning-free cold compile, with modifier-bits' later definition shown clean or the caller placed after keys."
+
+[[finding]]
+id = "F-13"
+status = "answered"
+severity = "major"
+title = "The pure hint's input contract is open until its WM consumer lands"
+detail = "PHASE-01/EX-7 introduces shown-plan, PHASE-03/EX-7 calls it with PLAN-INPUTS, and PHASE-05/EX-4 later supplies them (plan.toml:38,95,148). The existing function `plan-inputs` returns six values, including FOREST and excluding zoom and ownership (src/wm/wm.lisp:619–636); ARRANGE passes zoom and owned windows separately (lines 706–718), and `zoom-inputs` is a WM structure (src/wm/cell.lisp:303–321). The locked pure contract requires those extra inputs and no upward WM dependency (design.md:52,230–237). Inference: a PHASE-03 test can use an ad hoc tuple and go green before a PHASE-05 caller mechanically reusing plan-inputs loses the maximised/fullscreen behavior, or the model reaches upward for zoom readers to make the types match. Specify the shared pure value or argument contract in PHASE-01, including no-zoom and ownership semantics, and gate PHASE-03 and PHASE-05 on that exact contract. Use it from both ARRANGE and the hint path."
+disposition = "fix-now"
+response = "Accepted on evidence (plan-inputs six values, src/wm/wm.lisp:619; zoom-inputs a WM struct, src/wm/cell.lisp:303; show-zoom pure, src/model/plan.lisp:1529). PHASE-01/EX-7 fixes shown-plan's arguments as show-zoom's and one WM gatherer for replan and propose-drops; PHASE-03/EN-2 and PHASE-05/EN-4 gate on it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted on evidence (plan-inputs six values, src/wm/wm.lisp:619; zoom-inputs a WM struct, src/wm/cell.lisp:303; show-zoom pure, src/model/plan.lisp:1529). PHASE-01/EX-7 fixes shown-plan's arguments as show-zoom's and one WM gatherer for replan and propose-drops; PHASE-03/EN-2 and PHASE-05/EN-4 gate on it."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

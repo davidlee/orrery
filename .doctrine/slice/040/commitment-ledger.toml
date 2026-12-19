@@ -175,9 +175,10 @@ source = { section = "sec-1", heading = "What changes, and where the boundary si
 quote = '''Where a drop would be refused there is no hint, and the release does nothing.'''
 satisfied_by = ["PHASE-03/EX-7", "PHASE-05/EX-4", "PHASE-05/EX-6", "PHASE-06/EX-1"]
 how = "refused frame stores NIL/NIL, draws no hint, release ends the drag without a drop"
-needs = []
+needs = ["C-160"]
+gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
-note = ""
+note = "pure refusal is C-160 (P03/EX-7); the frame (P05/EX-4), release (P05/EX-6) and chrome (P06/EX-1) clauses consume it and are gated on P05/EN-1"
 
 [[commitment]]
 id = "C-014"
@@ -584,11 +585,11 @@ id = "C-050"
 kind = "explicit"
 source = { section = "sec-2", heading = "The `:move` drag" }
 quote = '''ITEM is matched with `same-item-p`, never `eq`.'''
-satisfied_by = ["PHASE-01/EX-1", "PHASE-05/EX-8"]
-how = "same-item-p in resolved-item and shade-item"
+satisfied_by = ["PHASE-05/EX-7", "PHASE-01/EX-1", "PHASE-05/EX-8"]
+how = "EX-7 states same-item-p never eq wherever the WM reads ITEM"
 needs = []
-verdict = "weak"
-note = "§ What is carried; no exit states 'never eq' generally; only these two sites name same-item-p"
+verdict = "proportionate"
+note = "§ What is carried"
 
 [[commitment]]
 id = "C-051"
@@ -694,11 +695,11 @@ id = "C-060"
 kind = "implicit"
 source = { section = "sec-2", heading = "The `:move` drag" }
 quote = '''The binding's press is past its threshold at once, so `start-drag`'s grab-time flag is unchanged.'''
-satisfied_by = ["PHASE-05/EX-13"]
-how = "gate: start-drag's grab-time flag unchanged"
+satisfied_by = ["PHASE-05/EX-5", "PHASE-05/EX-13"]
+how = "EX-5 reads ALT-P at grab; the gate keeps the rest of start-drag"
 needs = []
 verdict = "proportionate"
-note = "implicit"
+note = "implicit; quote says the grab-time flag is unchanged; PHASE-05/EX-5 changes it for a Super+Alt grab (RV-264 F-3); needs a variance or a design reconcile"
 
 [[commitment]]
 id = "C-061"
@@ -988,8 +989,8 @@ id = "C-086"
 kind = "explicit"
 source = { section = "sec-3", heading = "The drop proposal" }
 quote = '''A new pure file, `src/model/drop.lisp`, compiled after `chrome.lisp`, because it reads `placed-bars`, `plan-item-frames` and `bar-press-spans`. It also reads `plan-hit-rects` from `plan.lisp` (`layer-shows-p`). It holds the proposal value, `drop-proposal`, `dropped` (§4) and the hint box. No WM symbol appears in it.'''
-satisfied_by = ["PHASE-02/EX-4"]
-how = "drop.lisp compiled after chrome.lisp, pure; its contents land across P02/P03 exits"
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-1", "PHASE-02/EX-10"]
+how = "drop.lisp compiled after chrome (EX-4, EX-10); the proposal value moved to drag.lisp (EX-1, variance)"
 needs = []
 verdict = "proportionate"
 note = "§ Where it lives"
@@ -999,11 +1000,11 @@ id = "C-087"
 kind = "explicit"
 source = { section = "sec-3", heading = "The drop proposal" }
 quote = '''operation ; :beside :band :join :swap :float :box'''
-satisfied_by = ["PHASE-02/EX-4"]
-how = "proposal struct fields"
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 defines the proposal struct in drag.lisp"
 needs = []
 verdict = "proportionate"
-note = "§ proposal struct: operation; semantics of target/where/box/window are in PHASE-03/EX-3,5,6 and PHASE-05/EX-6"
+note = "§ proposal struct: operation; semantics of target/where/box/window are in PHASE-03/EX-3,5,6 and PHASE-05/EX-6; variance on C-086"
 
 [[commitment]]
 id = "C-088"
@@ -1011,33 +1012,33 @@ kind = "explicit"
 source = { section = "sec-3", heading = "The drop proposal" }
 quote = '''target    ; :beside the window under the pointer; :swap the item under the pointer; :join the bar's item
             ; (a title's subject, or a tabbed group); :band the ancestor; :float/:box NIL'''
-satisfied_by = ["PHASE-02/EX-4"]
-how = "proposal struct fields"
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 defines the proposal struct in drag.lisp"
 needs = []
 verdict = "proportionate"
-note = "§ proposal struct: target; semantics of target/where/box/window are in PHASE-03/EX-3,5,6 and PHASE-05/EX-6"
+note = "§ proposal struct: target; semantics of target/where/box/window are in PHASE-03/EX-3,5,6 and PHASE-05/EX-6; variance on C-086"
 
 [[commitment]]
 id = "C-089"
 kind = "explicit"
 source = { section = "sec-3", heading = "The drop proposal" }
 quote = '''where     ; :beside/:band a SIDE; :join (:before tab) / (:after tab) / NIL (group under tabbed)'''
-satisfied_by = ["PHASE-02/EX-4"]
-how = "proposal struct fields"
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 defines the proposal struct in drag.lisp"
 needs = []
 verdict = "proportionate"
-note = "§ proposal struct: where; semantics of target/where/box/window are in PHASE-03/EX-3,5,6 and PHASE-05/EX-6"
+note = "§ proposal struct: where; semantics of target/where/box/window are in PHASE-03/EX-3,5,6 and PHASE-05/EX-6; variance on C-086"
 
 [[commitment]]
 id = "C-090"
 kind = "explicit"
 source = { section = "sec-3", heading = "The drop proposal" }
 quote = '''box       ; :float the box the item floats in; else NIL'''
-satisfied_by = ["PHASE-02/EX-4"]
-how = "proposal struct fields"
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 defines the proposal struct in drag.lisp"
 needs = []
 verdict = "proportionate"
-note = "§ proposal struct: box; semantics of target/where/box/window are in PHASE-03/EX-3,5,6 and PHASE-05/EX-6"
+note = "§ proposal struct: box; semantics of target/where/box/window are in PHASE-03/EX-3,5,6 and PHASE-05/EX-6; variance on C-086"
 
 [[commitment]]
 id = "C-091"
@@ -1045,11 +1046,11 @@ kind = "explicit"
 source = { section = "sec-3", heading = "The drop proposal" }
 quote = '''window)   ; the window under the pointer that justified the proposal (the hit window,
             ; or a bar's caption window); a release dependency (§5); NIL for :float/:box'''
-satisfied_by = ["PHASE-02/EX-4"]
-how = "proposal struct fields"
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 defines the proposal struct in drag.lisp"
 needs = []
 verdict = "proportionate"
-note = "§ proposal struct: window; semantics of target/where/box/window are in PHASE-03/EX-3,5,6 and PHASE-05/EX-6"
+note = "§ proposal struct: window; semantics of target/where/box/window are in PHASE-03/EX-3,5,6 and PHASE-05/EX-6; variance on C-086"
 
 [[commitment]]
 id = "C-092"
@@ -1548,7 +1549,7 @@ kind = "explicit"
 source = { section = "sec-3", heading = "The drop proposal" }
 quote = '''A target equal to ITEM, or inside it, is refused, with identity by `same-item-p`.'''
 satisfied_by = ["PHASE-03/EX-3"]
-how = "self and holding targets refused"
+how = "EX-3: targets, ITEM and self-refusals matched with same-item-p"
 needs = []
 verdict = "proportionate"
 note = "§ Target vs ITEM"
@@ -1580,8 +1581,8 @@ id = "C-139"
 kind = "explicit"
 source = { section = "sec-3", heading = "The drop proposal" }
 quote = '''When the cell's floating layer is not drawn (`cell-layers`), a `:float` is refused: no hint, and the carry keeps running so the user can flip back.'''
-satisfied_by = ["PHASE-03/EX-3"]
-how = ":float refused when the floating layer is not drawn"
+satisfied_by = ["PHASE-03/EX-3", "PHASE-05/EX-4"]
+how = ":float refused when FLOATING-DRAWN-P is false (P03/EX-3), taken from cell-layers by propose-drops"
 needs = []
 verdict = "proportionate"
 note = "§ A :float needs a drawn floating layer"
@@ -1668,8 +1669,8 @@ id = "C-147"
 kind = "explicit"
 source = { section = "sec-3", heading = "The drop proposal" }
 quote = '''PLAN-INPUTS are what ARRANGE gathers for `replan`: area, history, style, camera, stacking, the zoom inputs and the windows the cell's tiers own. `propose-drops` gathers them the same way.'''
-satisfied_by = ["PHASE-03/EX-7", "PHASE-05/EX-4"]
-how = "plan-inputs gathered for hint-box"
+satisfied_by = ["PHASE-01/EX-7", "PHASE-03/EX-7", "PHASE-05/EX-4"]
+how = "EX-7's one gatherer is reused by propose-drops (P05/EX-4)"
 needs = []
 verdict = "proportionate"
 note = "§ The hint box"
@@ -1815,9 +1816,9 @@ source = { section = "sec-3", heading = "The drop proposal" }
 quote = '''When the group has no visible rect, when any other operation leaves ITEM with no visible landing rect, or when evaluation signals an error, the frame stores a NIL proposal. No hint is drawn and nothing drops.'''
 satisfied_by = ["PHASE-03/EX-7"]
 how = "hidden-tab join uses the group's rect; otherwise refused"
-needs = ["C-013"]
+needs = []
 verdict = "proportionate"
-note = "§ The hint box: otherwise refused"
+note = "§ The hint box: otherwise refused; needs on C-013 removed (RV-264 F-8): this row's own hint-box NIL is the pure refusal; C-013 now needs this row"
 
 [[commitment]]
 id = "C-161"
@@ -2313,8 +2314,8 @@ id = "C-205"
 kind = "implicit"
 source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
 quote = '''`edit-tree` and `edit-floating` mint ids when they store (DEC-087).'''
-satisfied_by = ["PHASE-05/EX-13"]
-how = "gate: edit-tree/edit-floating id minting unchanged"
+satisfied_by = ["PHASE-05/EX-18"]
+how = "EX-18: edit-tree and edit-floating mint ids at store"
 needs = []
 verdict = "proportionate"
 note = "§ Storing: new containers have no id inside dropped; implicit"
@@ -2369,8 +2370,8 @@ id = "C-210"
 kind = "explicit"
 source = { section = "sec-5", heading = "Liveness and the drop" }
 quote = '''The `:move` branch of `drag-live-p` is rewritten. The common checks stay: unlocked, grabbed window open and owned, same cell.'''
-satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-7"]
-how = "drag-live-p :move branch rewritten"
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1 keeps the common checks and drops the :swap branch"
 needs = []
 verdict = "proportionate"
 note = "§ Running premises (DEC-375)"
@@ -2381,7 +2382,7 @@ kind = "explicit"
 source = { section = "sec-5", heading = "Liveness and the drop" }
 quote = '''`drag-live-in-p` still requires the cell to be shown. It drops its `same-tiles-p` clause, which served `:swap` only.'''
 satisfied_by = ["PHASE-05/EX-1"]
-how = "same-tiles-p dropped from drag-live-in-p"
+how = "EX-1: drag-live-in-p still requires the cell shown, same-tiles-p gone"
 needs = []
 verdict = "proportionate"
 note = "§ Running premises"
@@ -2850,8 +2851,8 @@ id = "C-253"
 kind = "explicit"
 source = { section = "sec-6", heading = "Bar presses and holds" }
 quote = '''Released below it, it is a click: focus at the press, then a minimise on a double-click at the release, as float bars behave today.'''
-satisfied_by = ["PHASE-05/EX-6", "PHASE-08/EX-2"]
-how = "below the threshold the hold is a click"
+satisfied_by = ["PHASE-08/EX-2"]
+how = "a hold released below the threshold is a click: focus then double-click minimise, for every bar"
 needs = []
 verdict = "proportionate"
 note = "§ After (DEC-376)"
@@ -3170,8 +3171,8 @@ id = "C-282"
 kind = "explicit"
 source = { section = "sec-6", heading = "Bar presses and holds" }
 quote = '''`Super+MouseLeft` and `Super+Alt+MouseLeft` start their drag in the press's own sequence (`start-drag`), and river queues the release behind it. They need no chrome record.'''
-satisfied_by = ["PHASE-05/EX-1"]
-how = "binding drags start in the press's own sequence via start-drag"
+satisfied_by = ["PHASE-05/EX-10"]
+how = "binding-started drags start in the press's own sequence and read no chrome record"
 needs = []
 verdict = "proportionate"
 note = "§ The binding's press"
@@ -3205,8 +3206,8 @@ kind = "explicit"
 source = { section = "sec-7", heading = "Alt and the modifier mask" }
 quote = '''(drag-watched-modifiers drag) ; pure, drag.lisp: Alt's bits (modifier-bits "Alt")
                               ; for a running :move, held or carried, else 0'''
-satisfied_by = ["PHASE-02/EX-3"]
-how = "drag-watched-modifiers"
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-10"]
+how = "drag-watched-modifiers pure in drag.lisp; EX-10 requires its modifier-bits call warning-free on a cold build"
 needs = []
 verdict = "proportionate"
 note = "§ The mask (DEC-377)"
@@ -3293,8 +3294,8 @@ id = "C-293"
 kind = "explicit"
 source = { section = "sec-7", heading = "Alt and the modifier mask" }
 quote = '''`alt-held-p` is the ALT-P that `placing-p`, `tile-drag-p` and `drop-proposal` take (§2, §3).'''
-satisfied_by = ["PHASE-04/EX-3", "PHASE-05/EX-5"]
-how = "alt-held-p is the ALT-P"
+satisfied_by = ["PHASE-05/EX-4", "PHASE-05/EX-5"]
+how = "propose-drops reads alt-held-p (EX-4); tile-drag-running-p reads it (EX-5)"
 needs = []
 verdict = "proportionate"
 note = "§ Reading Alt"
@@ -3426,7 +3427,7 @@ kind = "implicit"
 source = { section = "sec-7", heading = "Alt and the modifier mask" }
 quote = '''**Super+MouseRight** needs no modifier work. Its binding fires during the op (§2), and `Super+Alt+MouseRight` stays unbound (DEC-379).'''
 satisfied_by = ["PHASE-05/EX-10"]
-how = "Super+MouseRight handled during the op"
+how = "Super+MouseRight flips in-op against river (VT-3); Super+Alt+MouseRight stays unbound"
 needs = []
 verdict = "proportionate"
 note = "§ Super+MouseRight; implicit; Super+Alt+MouseRight stays unbound (no exit asserts it)"
@@ -3548,11 +3549,11 @@ id = "C-316"
 kind = "explicit"
 source = { section = "sec-8", heading = "The hint" }
 quote = '''That box is in the plan's coordinates, which are the coordinates the render draws, with strips at rest (§1).'''
-satisfied_by = ["PHASE-06/EX-1"]
-how = "hint box coordinates"
+satisfied_by = ["PHASE-06/EX-2", "PHASE-05/EX-5"]
+how = "EX-2 states the plan coordinates with strips at rest; EX-5 holds strips at rest"
 needs = []
-verdict = "weak"
-note = "§ The hint; EX-1 does not state the plan coordinates / strips-at-rest; that rests on PHASE-05/EX-5"
+verdict = "proportionate"
+note = "§ The hint"
 
 [[commitment]]
 id = "C-317"
@@ -3562,8 +3563,8 @@ quote = '''The drawn tier of the drag's cell that holds ITEM:
 
 - the tiles tier, for an item of the tiled tree;
 - the floating tier, for a whole float or a window of a floating container.'''
-satisfied_by = ["PHASE-06/EX-3"]
-how = "running-carry and owning tier"
+satisfied_by = ["PHASE-05/EX-16"]
+how = "EX-16: running-carry, tier-chrome wiring, chrome-parts :above"
 needs = []
 verdict = "proportionate"
 note = "§ Who asks for it"
@@ -3573,8 +3574,8 @@ id = "C-318"
 kind = "explicit"
 source = { section = "sec-8", heading = "The hint" }
 quote = '''A tier's plan holds only its own layer, so only the tier holding ITEM can find its rect. A pad cell may show `:floating` alone (`cell-layers`), and a carry inside it is still drawn.'''
-satisfied_by = ["PHASE-06/EX-3"]
-how = "running-carry and owning tier"
+satisfied_by = ["PHASE-05/EX-16"]
+how = "EX-16: running-carry, tier-chrome wiring, chrome-parts :above"
 needs = []
 verdict = "proportionate"
 note = "§ Who asks for it"
@@ -3584,8 +3585,8 @@ id = "C-319"
 kind = "explicit"
 source = { section = "sec-8", heading = "The hint" }
 quote = '''`running-swap-drag` becomes `(running-carry wm)`: the running `:move` past its threshold, if any seat holds one.'''
-satisfied_by = ["PHASE-06/EX-3"]
-how = "running-carry and owning tier"
+satisfied_by = ["PHASE-05/EX-16"]
+how = "EX-16: running-carry, tier-chrome wiring, chrome-parts :above"
 needs = []
 verdict = "proportionate"
 note = "§ Who asks for it"
@@ -3595,8 +3596,8 @@ id = "C-320"
 kind = "explicit"
 source = { section = "sec-8", heading = "The hint" }
 quote = '''`tier-chrome` passes it through `:drag` to that one tier.'''
-satisfied_by = ["PHASE-06/EX-3"]
-how = "running-carry and owning tier"
+satisfied_by = ["PHASE-05/EX-16"]
+how = "EX-16: running-carry, tier-chrome wiring, chrome-parts :above"
 needs = []
 verdict = "proportionate"
 note = "§ Who asks for it"
@@ -3617,8 +3618,8 @@ id = "C-322"
 kind = "explicit"
 source = { section = "sec-8", heading = "The hint" }
 quote = '''The `:above` argument goes from `chrome-parts`, if the drag outlines were its only reader.'''
-satisfied_by = ["PHASE-06/EX-3"]
-how = "running-carry and owning tier"
+satisfied_by = ["PHASE-05/EX-16"]
+how = "EX-16: running-carry, tier-chrome wiring, chrome-parts :above"
 needs = []
 verdict = "proportionate"
 note = "§ Who asks for it"
@@ -3698,8 +3699,8 @@ id = "C-329"
 kind = "implicit"
 source = { section = "sec-8", heading = "The hint" }
 quote = '''The move and grabbed colours keep today's target and grabbed constants.'''
-satisfied_by = ["PHASE-06/EX-7"]
-how = "gate: unchanged colours, thin fallback, cursor"
+satisfied_by = ["PHASE-06/EX-8"]
+how = "EX-8: colour defaults equal today's constants, thin fallback, cursor unchanged"
 needs = []
 verdict = "proportionate"
 note = "§ Parameters; implicit"
@@ -3720,8 +3721,8 @@ id = "C-331"
 kind = "implicit"
 source = { section = "sec-8", heading = "The hint" }
 quote = '''A rect too small for the stroke still gets `rect-outline`'s thin fallback, so the hint stays visible.'''
-satisfied_by = ["PHASE-06/EX-7"]
-how = "gate: unchanged colours, thin fallback, cursor"
+satisfied_by = ["PHASE-06/EX-8"]
+how = "EX-8: colour defaults equal today's constants, thin fallback, cursor unchanged"
 needs = []
 verdict = "proportionate"
 note = "§ Parameters; implicit"
@@ -3731,8 +3732,8 @@ id = "C-332"
 kind = "explicit"
 source = { section = "sec-8", heading = "The hint" }
 quote = '''`swap-outlines`, `swap-tile-outline`, `swap-key`, `+swap-outline-width+`, `+swap-grabbed-colour+`, `+swap-target-colour+`, `drag-target` and `running-swap-drag`.'''
-satisfied_by = ["PHASE-06/EX-6"]
-how = "swap outline removals and test moves"
+satisfied_by = ["PHASE-05/EX-17"]
+how = "EX-17: swap outline names removed, their tests moved to the hint form"
 needs = []
 verdict = "proportionate"
 note = "§ Removed"
@@ -3742,8 +3743,8 @@ id = "C-333"
 kind = "explicit"
 source = { section = "sec-8", heading = "The hint" }
 quote = '''Their tests move to the hint form (§9).'''
-satisfied_by = ["PHASE-06/EX-6"]
-how = "swap outline removals and test moves"
+satisfied_by = ["PHASE-05/EX-17"]
+how = "EX-17: swap outline names removed, their tests moved to the hint form"
 needs = []
 verdict = "proportionate"
 note = "§ Removed"
@@ -3753,8 +3754,8 @@ id = "C-334"
 kind = "implicit"
 source = { section = "sec-8", heading = "The hint" }
 quote = '''Unchanged (DEC-368). A refused drop shows as no hint.'''
-satisfied_by = ["PHASE-06/EX-7"]
-how = "gate: unchanged colours, thin fallback, cursor"
+satisfied_by = ["PHASE-06/EX-8"]
+how = "EX-8: colour defaults equal today's constants, thin fallback, cursor unchanged"
 needs = []
 verdict = "proportionate"
 note = "§ Cursor; implicit"
@@ -3764,7 +3765,7 @@ id = "C-335"
 kind = "explicit"
 source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
 quote = '''| `src/model/drop.lisp` (new, after `chrome`) | `proposal`; `drop-site`; `drop-proposal`; `dropped`; `hint-box`; `carried-item`; `bar-carried-item`; `*drop-band-width*` (default 24) |'''
-satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-7"]
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-1", "PHASE-02/EX-5", "PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-7"]
 how = "the drop.lisp contents"
 needs = []
 verdict = "proportionate"
@@ -3775,7 +3776,7 @@ id = "C-336"
 kind = "explicit"
 source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
 quote = '''| `src/model/drag.lisp` | drag gains `item`, `floating-p`, `proposal`, `hint`; `drag-updated` keys; `drag-flipped`, `drag-proposed`; `placing-p`; `tile-drag-p` takes ALT-P; `drag-live-p`'s `:move` branch rewritten, `:swap` gone; `shade-kept-p` over ITEM; `drag-watched-modifiers`; `drag-target` removed |'''
-satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-05/EX-1", "PHASE-05/EX-5", "PHASE-05/EX-7", "PHASE-05/EX-8", "PHASE-06/EX-6"]
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-05/EX-1", "PHASE-05/EX-5", "PHASE-05/EX-7", "PHASE-05/EX-8", "PHASE-05/EX-17"]
 how = "drag.lisp changes"
 needs = []
 verdict = "proportionate"
@@ -3819,7 +3820,7 @@ id = "C-340"
 kind = "explicit"
 source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
 quote = '''| `src/model/chrome.lisp` | `drop-outlines`, `drop-key`, `*drop-hint-colours*`, `*drop-grabbed-colour*`, `*drop-outline-width*`; `outline-operations` raises `:drop`; the `swap-*` outlines and constants removed |'''
-satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-4", "PHASE-06/EX-5", "PHASE-06/EX-6"]
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-4", "PHASE-06/EX-5", "PHASE-05/EX-17"]
 how = "chrome.lisp changes"
 needs = []
 verdict = "proportionate"
@@ -3830,7 +3831,7 @@ id = "C-341"
 kind = "explicit"
 source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
 quote = '''| `src/wm/drag.lisp` | `site-drag` for `:move`; `start-drag` flip branch and seed; guards out of `drag-start-site`; `grab-bar`; `drag-step` (motion and clicks only); `write-carried-boxes`; `propose-drops`; `drag-finish` on the stored proposal, with the release guards; `settle-drags` zoom check for `:resize` only; `running-carry`; `tile-drag-running-p` with Alt; `drag-live-in-p` without `same-tiles-p` |'''
-satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-6", "PHASE-05/EX-9", "PHASE-05/EX-10", "PHASE-06/EX-3", "PHASE-08/EX-1"]
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-6", "PHASE-05/EX-9", "PHASE-05/EX-10", "PHASE-05/EX-16", "PHASE-08/EX-1"]
 how = "wm/drag.lisp changes"
 needs = []
 verdict = "proportionate"
@@ -3841,7 +3842,7 @@ id = "C-342"
 kind = "explicit"
 source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
 quote = '''| `src/wm/wm.lisp` | `manage` order: `write-carried-boxes` before ARRANGE, `reconcile-xkb-seats` after `act-on-presses`, `propose-drops` after `settle-drags`; `tier-chrome` hands the carry to the tier holding ITEM |'''
-satisfied_by = ["PHASE-05/EX-11", "PHASE-04/EX-2", "PHASE-06/EX-3"]
+satisfied_by = ["PHASE-05/EX-11", "PHASE-04/EX-2", "PHASE-05/EX-16"]
 how = "manage order and tier-chrome"
 needs = []
 verdict = "proportionate"
@@ -3973,7 +3974,7 @@ id = "C-354"
 kind = "explicit"
 source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
 quote = '''| `t/drag.lisp`, `t/drag-session.lisp`, `t/drag-headless.lisp`, `t/chrome.lisp`, `t/plan.lisp`, `t/gesture.lisp` | tests calling the retired helpers and constant (`drag-target`, `swap-outlines`, `swap-key`, `running-swap-drag`, `tile-drag-p`'s old arity, `+drag-threshold+`) move to their replacements |'''
-satisfied_by = ["PHASE-05/EX-12", "PHASE-06/EX-6", "PHASE-05/EX-1"]
+satisfied_by = ["PHASE-05/EX-12", "PHASE-05/EX-17", "PHASE-05/EX-1"]
 how = "tests move to replacements"
 needs = []
 verdict = "proportionate"
@@ -4270,7 +4271,7 @@ id = "C-381"
 kind = "explicit"
 source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
 quote = '''the outlines in each drag state; the owning tier (tiles, floating, a pad showing floats only); the keys and the raise.'''
-satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-3", "PHASE-06/EX-4"]
+satisfied_by = ["PHASE-06/EX-1", "PHASE-05/EX-16", "PHASE-06/EX-4"]
 how = "chrome tests"
 needs = []
 verdict = "proportionate"
@@ -4399,6 +4400,28 @@ needs = []
 verdict = "proportionate"
 note = "band test criterion and placement constraint (demonstrate route)"
 
+[[commitment]]
+id = "C-392"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''New containers have no id in `dropped`.'''
+satisfied_by = ["PHASE-05/EX-18"]
+how = "EX-18: new containers have no id in dropped"
+needs = []
+verdict = "proportionate"
+note = "§ Storing"
+
+[[commitment]]
+id = "C-393"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''A container that exists only in the preview is found by `eq`.'''
+satisfied_by = ["PHASE-05/EX-18"]
+how = "EX-18: a preview-only container is found by eq"
+needs = []
+verdict = "proportionate"
+note = "§ Storing"
+
 [[proof]]
 criterion = "PHASE-01/VT-1"
 proves = ["PHASE-01/EX-1"]
@@ -4429,7 +4452,7 @@ proves = ["PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-02/EX-6", "PHASE-02/EX-7"]
 
 [[proof]]
 criterion = "PHASE-02/VA-1"
-proves = ["PHASE-02/EX-8", "PHASE-02/EX-4", "PHASE-02/EX-9"]
+proves = ["PHASE-02/EX-8", "PHASE-02/EX-4", "PHASE-02/EX-9", "PHASE-02/EX-10"]
 
 [[proof]]
 criterion = "PHASE-03/VT-1"
@@ -4469,7 +4492,7 @@ proves = ["PHASE-05/EX-5", "PHASE-05/EX-7", "PHASE-05/EX-8"]
 
 [[proof]]
 criterion = "PHASE-05/VT-2"
-proves = ["PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-5", "PHASE-05/EX-6", "PHASE-05/EX-9", "PHASE-05/EX-10", "PHASE-05/EX-11", "PHASE-05/EX-14", "PHASE-05/EX-15"]
+proves = ["PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-5", "PHASE-05/EX-6", "PHASE-05/EX-9", "PHASE-05/EX-10", "PHASE-05/EX-11", "PHASE-05/EX-14", "PHASE-05/EX-15", "PHASE-05/EX-16", "PHASE-05/EX-18"]
 
 [[proof]]
 criterion = "PHASE-05/VT-3"
@@ -4477,15 +4500,15 @@ proves = ["PHASE-05/EX-10", "PHASE-05/EX-12"]
 
 [[proof]]
 criterion = "PHASE-05/VA-1"
-proves = ["PHASE-05/EX-13", "PHASE-05/EX-1"]
+proves = ["PHASE-05/EX-13", "PHASE-05/EX-1", "PHASE-05/EX-17"]
 
 [[proof]]
 criterion = "PHASE-06/VT-1"
-proves = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-3", "PHASE-06/EX-4"]
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-4", "PHASE-06/EX-8"]
 
 [[proof]]
 criterion = "PHASE-06/VA-1"
-proves = ["PHASE-06/EX-7", "PHASE-06/EX-5", "PHASE-06/EX-6"]
+proves = ["PHASE-06/EX-7", "PHASE-06/EX-5"]
 
 [[proof]]
 criterion = "PHASE-07/VT-1"
@@ -4514,3 +4537,30 @@ proves = ["PHASE-08/EX-6", "PHASE-08/EX-1"]
 [[proof]]
 criterion = "PHASE-08/VH-1"
 proves = ["PHASE-08/EX-2", "PHASE-08/EX-3"]
+
+[[variance]]
+commitment = "C-086"
+class = "realisation"
+change = "proposal defined in drag.lisp, before chrome.lisp, to avoid a forward structure reference"
+basis = "RV-264 F-12"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-092"
+class = "realisation"
+change = "adds &key floating-drawn-p; the plan cannot tell an undrawn floating layer from a drawn empty one"
+basis = "RV-264 F-9"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-060"
+class = "realisation"
+change = "the grab-time flag keeps its mechanism (start-drag latches when tile-drag-p holds); tile-drag-p now takes ALT-P, which at grab is read from the pressed binding's modifiers (button-modifiers *press*) because the seed is consumed only later in the sequence"
+basis = "RV-264 F-3"
+phase = "plan"
+retires = false
+successor = ""
