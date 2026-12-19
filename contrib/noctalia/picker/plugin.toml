@@ -1,0 +1,33 @@
+# orrery's picker, shipped in contrib/noctalia. Added to noctalia as a path
+# source pointing at the contrib/noctalia directory:
+#   noctalia msg plugins source add orrery path <checkout>/contrib/noctalia
+id          = "orrery/picker"
+name        = "orrery picker"
+version     = "0.1.0"
+plugin_api  = 57
+author      = "orrery"
+description = "A keyboard picker over orrery's JSON queries."
+
+[[panel]]
+id             = "pick"
+entry          = "pick.luau"
+width          = 760
+height         = "content"
+max_height     = 1400
+placement      = "floating"
+position       = "center"
+keyboard_focus = "exclusive"
+capture_keys   = ["up", "down", "left", "right", "shift+left", "shift+right", "ctrl+p", "ctrl+n", "enter", "tab", "shift+tab", "delete"]
+
+# The picker again, wide enough for a preview of the selected window beside
+# the list (orrery IMP-147). Same script; noctalia fixes a panel's width.
+[[panel]]
+id             = "pick-preview"
+entry          = "pick.luau"
+width          = 1600
+height         = "content"
+max_height     = 1400
+placement      = "floating"
+position       = "center"
+keyboard_focus = "exclusive"
+capture_keys   = ["up", "down", "left", "right", "shift+left", "shift+right", "ctrl+p", "ctrl+n", "enter", "tab", "shift+tab", "delete"]
