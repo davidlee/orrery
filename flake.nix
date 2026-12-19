@@ -96,6 +96,7 @@
         socat # orrery CLI: talks to the control socket (SL-011)
         jq # orrery CLI: formats replies (SL-011)
         shellcheck # just lint: checks bin/orrery (CHR-021)
+        luau # luau, luau-compile: the noctalia picker's tests and lint (SL-042)
         jujutsu
 
         # agents want python
