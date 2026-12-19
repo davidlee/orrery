@@ -215,6 +215,11 @@ before `/audit`.
 - PHASE-05 · `write-float-box` takes ITEM (entry by `entry-of`, else `holding-entry`) and writes through `edit-floating` only when the box differs; `write-carried-box` reuses it for frames and the `:box` release · no second box writer · decided
 - PHASE-05 · `same-tiles-p` removed with its tests (no reader left after the swap); the `(setf floating-box)` writer stays (tests use it) · VA-1 allows "gone or has another reader" · decided
 - PHASE-05 · legacy swap tests migrated by one disposition each (Alt form, Hint form, Reversed per EX-7/EX-9, Moved); none deleted without a cover; four tests that read the default threshold now bind `*drag-threshold*` (perturb row failed first) · STD-001 · decided
+- PHASE-07 · seat slot `wl-seat` added beside the design's `wl-pointer`, `chrome-buttons`, `chrome-press` · the capabilities handler finds its seat by it, reap releases it · decided
+- PHASE-07 · the pointer's entered surface and surface-local position live on the `chrome-pointer` proxy (a `wl-pointer` subclass), written directly by enter/motion/leave; `chrome-press` copies them at the button · `wl_pointer.button` names no surface; proxy bookkeeping, not seat state · decided
+- PHASE-07 · direct vs posted: the wl_seat bind and take/release of the wl_pointer act in the handler (the capabilities event follows the bind at once); every write of `chrome-buttons`/`chrome-press` is posted, so they change in river's order inside manage (ADR-002) · decided
+- PHASE-07 · seam: WM slot `seat-binder`, a function of the global name, set by `connect` over the kept registry (`bind-named`); `bind-global` and `bind-named` share `bind-advertised-global` · ADR-003, no upward call · decided
+- PHASE-07 · `release-proxy` (version-guarded release, else client-side destroy) moved from session's `release-global` to wm.lisp; used for wl_compositor, wl_shm, wl_pointer (3), wl_seat (5) · no second copy · decided
 
 ## Implementation passes (sub-orchestrator, PHASE-01..02)
 
@@ -246,3 +251,7 @@ before `/audit`.
 - PHASE-05 T4, pi `implement`, $0.10: VT-3 river tests (Alt swap, move-and-insert, Super+MouseRight flip), red-first by broken expectations.
 - PHASE-05 threshold fix, pi `implement`, $0.02: four tests bound `*drag-threshold*`.
 - PHASE-05 gate (host): 24793 checks, 0 failed; lint 0 warnings. Integration: 194 tests, 1299 checks, 0 failed. `just perturb drag-threshold` pass; full `just perturb` pass. VA-1 greps: no `:swap` drag kind in src (remaining `:swap` are the proposal operation, tree and direction meanings); the eight EX-17 names and `same-tiles-p` absent from src and t; no one-argument `tile-drag-p`. Commit `74bba7b0`.
+- PHASE-07 T1, pi `implement`, $0.10: VT-1 (10 tests, t/seat.lisp), VT-2 (2, t/session.lisp), `*chrome-pointer-requests*`; red only on undefined names. No misreport. Missed the wl_seat handler and enter/motion; added by I1 on brief.
+- PHASE-07 I1, pi `implement`, $0.09: green first pass, plus the two handler tests and `make-test-wm :seat-binder`. Red for those two not isolated (fixture keyword failed the suite first). I tidied `bind-global` (`or`) and `chrome-button` (`cond`).
+- PHASE-07 negative control: dropping the "no other button held" guard fails exactly one check (Right held, Left pressed).
+- PHASE-07 gate (host): 24865 checks, 0 failed; lint 0 warnings. Integration: 194 tests, 1299 checks, 0 failed (8 skipped events, all the deliberate NOT-A-KEYMAP injection). VA-1 read: every handler runs on the WM thread; seat chrome slots written only by posted work. Commit `a37e0799`.
