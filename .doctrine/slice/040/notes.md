@@ -208,6 +208,13 @@ before `/audit`.
 - PHASE-04 · EX-2 realised by moving `act-on-presses` up (after `reconcile-workspaces`) and `reconcile-xkb-seats` with `reap-removed-seats` just after it, before ARRANGE: keeps the existing reconcile-then-reap order (`manage-runs-xkb-seats-between-bindings-and-reap`); safe because `act-on-presses` acts only for the live primary seat · design names only the reconcile's move · decided
 - PHASE-04 · `modifier-bits` exported from `orrery.model` (alt-held-p in orrery.wm and the tests read it); `drag-watched-modifiers` checks `drag-p`, so a slot holding `:ending` gives 0 · adjacent, in the phase's files · decided
 - PHASE-04 · EX-6 holds: Alt pressed alone by a second wtype keyboard mid float move reached the WM as `modifiers_update` in a sequence carrying an `op_delta`, and `alt-held-p` read true (`alt-pressed-mid-move-reaches-the-wm-with-a-delta`; red before the mask: "the seat never watched Alt") · no stop · decided
+- PHASE-05 · `carry-layer` (pure, drag.lisp) answers the layer holding ITEM when its place kind holds, else NIL; `drag-live-p`'s `:move` branch and `tier-chrome`'s choice of tier both read it · one reading for liveness and for who draws the hint · decided
+- PHASE-05 · `whole-float-p` named `carries-whole-float-p`: `orrery.commands` already has a `whole-float-p (cell item)` · avoid a package clash · decided
+- PHASE-05 · `drag-live-p` loses `:camera` (no reader after the swap) and gains `:drawn-layers`; `drawn-layers wm cell` is the tier layers of the cell among `drawn-tiers` (wm-tiers already derives from `cell-layers`) · design names the two sources, one helper reads both · decided
+- PHASE-05 · `propose-drops` split into `frame-proposal` (the state table), `placing-proposal` and `drop-plan`, refactored by me from the worker's single function · small single-purpose functions · decided
+- PHASE-05 · `write-float-box` takes ITEM (entry by `entry-of`, else `holding-entry`) and writes through `edit-floating` only when the box differs; `write-carried-box` reuses it for frames and the `:box` release · no second box writer · decided
+- PHASE-05 · `same-tiles-p` removed with its tests (no reader left after the swap); the `(setf floating-box)` writer stays (tests use it) · VA-1 allows "gone or has another reader" · decided
+- PHASE-05 · legacy swap tests migrated by one disposition each (Alt form, Hint form, Reversed per EX-7/EX-9, Moved); none deleted without a cover; four tests that read the default threshold now bind `*drag-threshold*` (perturb row failed first) · STD-001 · decided
 
 ## Implementation passes (sub-orchestrator, PHASE-01..02)
 
@@ -230,3 +237,12 @@ before `/audit`.
 - PHASE-04 T2, pi `implement`, ~$0.07: VT-1 (4 tests, t/seat.lisp), VT-2 (t/drag-session.lisp); red for the right reasons, except one test built its expected list before the reconcile it checked (argument order: `seat-xkb-seat` read NIL). Caught by I1, fixed by me.
 - PHASE-04 I1, pi `implement`, $0.07: EX-1..EX-5 green first pass; reported the test bug with evidence instead of editing it. I simplified `alt-held-p`, exported `modifier-bits`, extracted `alt-down-with-delta-p` in the river test.
 - PHASE-04 gate (host): 24440 checks, 0 failed; lint 0 warnings. Integration: 192 tests, 1272 checks, 0 failed. `just perturb binding-super-alt-mouse-left` pass. Commit `895a4187`.
+- PHASE-05 T1, pi `implement`, $0.13: VT-1 tests (10) + fixture `move-drag`; red for the right reasons. Used `::` plus a `declare special` for the unexported threshold; I1 replaced it.
+- PHASE-05 I1, pi `implement`, $0.11: Part A green; reported the name clash. I folded the `:move` branch into `carry-layer`.
+- PHASE-05 T2a/T2b, pi `implement`, $0.16 + $0.17: VT-2 session tests (16). T2b hit the 280k context ceiling after writing its tests, before reporting; two of its tests had assertion bugs (a `:hidden` window-form, symbols vs windows), found by I2b and fixed in T3a with break checks.
+- PHASE-05 I2a/I2b, pi `implement`, $0.18 + $0.15: Part B green on the new tests. `propose-drops` came as one 60-line function; refactored by me (a first refactor bound one value of a `values` form: caught by the suite).
+- PHASE-05 T3a, pi `implement`, $0.20: 22 drag-session legacy tests migrated, dispositions tabled; I renamed two zoom tests whose names kept the old meaning.
+- PHASE-05 T3b, pi `implement`, $0.16: ran out of context (290k) reading whole files; re-briefed narrowly as T3c ($0.09: drag-value, chrome, plan) and T3d ($0.08: motion, tier-visibility), both green.
+- PHASE-05 T4, pi `implement`, $0.10: VT-3 river tests (Alt swap, move-and-insert, Super+MouseRight flip), red-first by broken expectations.
+- PHASE-05 threshold fix, pi `implement`, $0.02: four tests bound `*drag-threshold*`.
+- PHASE-05 gate (host): 24793 checks, 0 failed; lint 0 warnings. Integration: 194 tests, 1299 checks, 0 failed. `just perturb drag-threshold` pass; full `just perturb` pass. VA-1 greps: no `:swap` drag kind in src (remaining `:swap` are the proposal operation, tree and direction meanings); the eight EX-17 names and `same-tiles-p` absent from src and t; no one-argument `tile-drag-p`. Commit `74bba7b0`.
