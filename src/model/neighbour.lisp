@@ -83,9 +83,13 @@ DEC-188): a tile's step never offers a float, nor a float's a tile."
 
 (defun subject-window (subject owned history)
   "SUBJECT itself when it is a window; else the first of SUBJECT's OPEN-WINDOWS
-that OWNED holds, most recent in HISTORY first; NIL when there is none."
+that OWNED holds, most recent in HISTORY first, or of all its windows when SUBJECT
+opens at one of them (CLOSED-STACK-P); NIL when there is none."
   (if (container-p subject)
-      (first (recent-first (owned-only (open-windows subject) owned) history))
+      (let ((windows (if (closed-stack-p subject)
+                         (item-windows subject)
+                         (open-windows subject))))
+        (first (recent-first (owned-only windows owned) history)))
       subject))
 
 (defun strip-stops (plan bars)

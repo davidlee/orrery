@@ -60,7 +60,7 @@ bare at weight 1 without a width, (ITEM-FORM WEIGHT) without a width, else
 
 (defun child-form (child)
   (child-literal (let ((form (item-form (child-item child))))
-                   (if (minimised-p child) (list :minimised form) form))
+                   (if (marked-minimised-p child) (list :minimised form) form))
                  (child-weight child)
                  (child-width child)))
 

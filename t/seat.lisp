@@ -3207,6 +3207,22 @@ a mode with a pending switch over that history: it previews b, and that is sent.
                                      :minimised)))
             "the preview cleared the container's stored mark")))))
 
+(test a-step-on-a-folded-tab-group-previews-and-commits-its-last-used-tab
+  (with-zero-style
+    (let* ((wm (seated-wm '(((:base :b :c :a)))
+                          :tree '(share-h () :a (tabbed () :b :c))))
+           (seat (wm-seat wm))
+           (base (presented-cell wm))
+           (c (called wm :c)))
+      (minimise-in wm :base :b :c)
+      (start-stepping seat base (group-of wm :b))
+      (arranged wm)
+      (is (placement-visible-p (plan-placement (cell-plan base) c))
+          "the preview does not show the tab")
+      (is (equal '(:on) (marks-in-cells wm c :minimised)) "the preview wrote the mark")
+      (orrery.wm::commit-pending seat wm)
+      (is (equal '(share-h () :a (tabbed () (:minimised :b) :c)) (proxy-form wm))))))
+
 (test a-step-resolves-in-its-own-cell
   (let* ((wm (seated-wm '(((:pins :p) (:base :a))) :pins '(:p :q)))
          (seat (wm-seat wm))
@@ -3325,6 +3341,47 @@ the windows minimised first, and then GROUP itself with MARK."
   (is (equal '(:a :b :c :d) (group-press *a-group* t :minimised '(:b :c :d)
                                                      :presses '(((:b) 1000) (:e 1220))))
       "what opened nothing ignores the next press as well"))
+
+(defun opened-by-press (tree minimised &key mark-p pads)
+  "(values form keyboards): the tree literal of a WM of TREE, and where its keyboards
+are, after b and c, used in the order b, c, a, are minimised as MINIMISED says, their
+group too when MARK-P, and b's group's bar is pressed. PADS are in the shown pad."
+  (with-bars (wm '(((:base :b :c :a))) :tree tree :pads pads)
+    (apply #'minimise-in wm :base minimised)
+    (when mark-p
+      (minimise-item wm (presented-cell wm) (group-of wm :b)))
+    (manage-after-posting wm)
+    (let ((keyboards (pressed-at wm '(((:b) 1000)))))
+      (values (proxy-form wm) keyboards))))
+
+(test a-press-on-a-folded-tab-group-opens-the-tab-used-last
+  (dolist (rule '(tabbed overlay))
+    (dolist (mark-p '(nil t))
+      (multiple-value-bind (form keyboards)
+          (opened-by-press `(share-h () :a (,rule () :b :c)) '(:b :c) :mark-p mark-p)
+        (is (equal `(share-h () :a (,rule () (:minimised :b) :c)) form)
+            "~S, marked ~S" rule mark-p)
+        (is (eq :c (first keyboards)) "~S, marked ~S" rule mark-p)))))
+
+(test a-press-on-a-folded-tab-group-opens-a-tab-though-a-pad-has-them-all
+  (is (equal '(share-h () :a (tabbed () :b (:minimised :c)))
+             (opened-by-press '(share-h () :a (tabbed () :b :c)) '(:b :c)
+                              :pads '(:b :c)))))
+
+(test a-tab-group-folds-when-its-last-open-tab-leaves-and-unfolds-for-a-restored-one
+  (with-bars (wm '(((:base :b :c :a))) :tree '(share-h () :a (tabbed () :b :c)))
+    (flet ((folded-p ()
+             (minimised-p (tree-child (cell-tree (presented-cell wm)) (group-of wm :b)))))
+      (minimise-in wm :base :b)
+      (is-false (folded-p) "c is open")
+      (minimise-in wm :base :c)
+      (is-true (folded-p))
+      (restore-item (presented-cell wm) (called wm :b) wm)
+      (is-false (folded-p))
+      (detach-from-context wm (list (called wm :b)) (current-context wm))
+      (is-true (minimised-p (first (last (container-children
+                                         (cell-tree (presented-cell wm))))))
+               "the open tab left"))))
 
 (test a-press-opens-a-container-and-nothing-inside-it
   (with-bars (wm '(((:base :b :c :a))) :tree '(share-h () :a (share-v () :b :c)))

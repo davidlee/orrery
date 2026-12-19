@@ -3848,7 +3848,7 @@ its RUN-EXTENT does."
     (and open (if (chance-p 3) nil (alexandria:random-elt open)))))
 
 (test placements-are-in-child-order-and-cover-the-rect
-  ;; the bars want 0 to 60 of 400 or 300: with up to 8 children the cap binds in
+  ;; the bars want 0 to 80 of 400 or 300: with up to 8 children the cap binds in
   ;; some trials, and one of them has an open child to squeeze
   (with-fixed-random-state
     (dolist (rule '(share-h share-v run-h accordion))
@@ -3857,7 +3857,7 @@ its RUN-EXTENT does."
         (for-all ((form (gen-tree-literal :root-rule rule :max-depth 1
                                           :max-children 8 :allow-empty nil))
                   (bar-height (lambda () (random-between 0 40)))
-                  (bar-room (lambda () (random-between 0 20))))
+                  (bar-room (lambda () (random-between 0 40))))
           (let* ((tree (tree-of (mark-some-children-minimised form)))
                  (children (container-children tree))
                  (params (append (rule-params tree)

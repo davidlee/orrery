@@ -4105,6 +4105,39 @@ rule without the collapses trait gives its children."
     (is (null (active (list (list 'f *float-box* '(:minimised :on))
                             (list 'g *float-box* '(:minimised :on))))))))
 
+;;; A tabbed or overlay container with nothing open folds (IMP-187)
+
+(test a-stacked-group-with-nothing-open-is-laid-out-as-a-minimised-one
+  ;; the same plan but for the mark, and the sibling has the space
+  (dolist (rule '(tabbed overlay))
+    (loop for (parent orientation) in '((share-h :vertical) (share-v :horizontal)
+                                        (master-stack :horizontal)
+                                        (accordion :horizontal) (run-h :vertical))
+          do (flet ((plan (marked-p)
+                      (let ((group `(,rule () (:minimised a) (:minimised b))))
+                        (evaluated-plan `(,parent () ,(if marked-p
+                                                          `(:minimised ,group)
+                                                          group)
+                                                  c)
+                                        :history '(c) :style (flat-barred-style)
+                                        :area *wide-area*))))
+               (let* ((folded (plan nil))
+                      (marked (plan t))
+                      (bar (find-if #'bar-minimised-p (plan-bars folded))))
+                 (is (equal (window-form marked 'c) (window-form folded 'c))
+                     "~S in ~S keeps its space" rule parent)
+                 (is (eq :strip (and bar (bar-kind bar))) "~S in ~S" rule parent)
+                 (is (eq orientation (and bar (bar-orientation bar)))
+                     "~S in ~S" rule parent)
+                 (is (notany (lambda (bar) (eq :tab (bar-kind bar))) (plan-bars folded))
+                     "~S in ~S still shows tabs" rule parent))))))
+
+(test a-tabbed-root-with-nothing-open-keeps-its-tab-bar
+  (is (equal '(:tab)
+             (mapcar #'bar-kind
+                     (plan-bars (evaluated-plan '(tabbed () (:minimised a) (:minimised b))
+                                                :style (flat-barred-style)))))))
+
 ;; The leaf insets are negative where boxes share a border: 3 pixels come back in
 ;; the inset box of a tile that has none.
 (test a-bar-of-height-0-is-not-drawn-from-a-shared-border

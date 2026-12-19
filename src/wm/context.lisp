@@ -712,7 +712,7 @@ refused; CONTEXT's own name changes nothing."
 changes it, the press that a seat of WM holds on ITEM's bar there is lost: its release
 is no click (DRAG-SHADE-CHANGED-P)."
   (let ((child (occurrence-child (cell-tree cell) (cell-floating cell) item)))
-    (when (and child (not (eq (minimised-p child) (eq :on mark))))
+    (when (and child (not (eq (marked-minimised-p child) (eq :on mark))))
       (edit-marks cell item (lambda (marks) (with-mark marks :minimised mark)))
       (dolist (seat (wm-seats wm))
         (let ((drag (seat-drag seat)))

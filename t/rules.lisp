@@ -2301,7 +2301,7 @@ params :bar-height 10 :bar-room 2 in *tile*.")
     (is (eq tree (rule-mirrored tree)))))
 
 (test bars-of-a-master-stack-with-nothing-open-can-be-grouped
-  ;; the group is open, so it is the master
+  ;; with nothing open there are no columns to keep, and :left-max stays
   (is-tree '(master-stack (:left-max 1)
              ((tabbed () (:minimised a) (:minimised b)) 2) (:minimised c))
            (tree-group (tree-of '(master-stack (:left-max 1) (:minimised a)

@@ -156,18 +156,20 @@ that comes sooner, so that MASTER is still the first open child."
 children gathered into one or spread out of one, keeping the windows in the
 columns FROM deals them to. A child gathered from both columns goes left; what is
 spread out of FROM's master goes left when FROM has a left column, so that it
-stays beside the new master."
+stays beside the new master. CONTAINER itself when nothing in it is open: it shows no
+columns."
   (multiple-value-bind (left master)
       (master-columns (container-children from) (rule-params from))
     (let ((lefts (mapcan (lambda (child) (item-windows (child-item child)))
                          (if (and left master) (cons master left) left))))
       (multiple-value-bind (left master right)
           (master-columns (container-children container) (rule-params container))
-        (declare (ignore master))
-        (with-left-count container
-          (count-if (lambda (child)
-                      (intersection (item-windows (child-item child)) lefts))
-                    (append left right)))))))
+        (if master
+            (with-left-count container
+              (count-if (lambda (child)
+                          (intersection (item-windows (child-item child)) lefts))
+                        (append left right)))
+            container)))))
 
 (defun outer-item (container items edge)
   "Whose EDGE is that of ITEMS, items of CONTAINER side by side in screen order:

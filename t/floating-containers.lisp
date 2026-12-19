@@ -442,6 +442,13 @@ first."
     (is (notany (lambda (window) (placement-visible-p (plan-placement plan window))) '(a b)))
     (is (null (chrome-but plan '(:bar :frame) nil)))))
 
+(test a-floating-tab-group-with-nothing-open-is-one-bar
+  (let* ((tree (stamped '(tabbed () (:minimised a) (:minimised b))))
+         (plan (float-plan (list (list tree)) :style (barred-style))))
+    (is (equal (list (list :strip tree))
+               (mapcar (lambda (bar) (list (bar-kind bar) (bar-subject bar)))
+                       (plan-bars plan))))))
+
 (test a-floating-container-looks-as-it-does-tiled
   ;; without gaps, but for its shadow, and whatever else floats
   (loop for (form . history) in '(((share-h () a b) b a)

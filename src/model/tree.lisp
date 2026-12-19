@@ -129,8 +129,9 @@ The one place, with CHILD, that names the child's slots."
       child
       (child item weight marks width box)))
 
-(defun minimised-p (child)
-  "True when CHILD's occurrence of its item is minimised."
+(defun marked-minimised-p (child)
+  "True when CHILD's occurrence of its item is marked minimised. For what writes or
+copies marks: what asks how CHILD shows asks MINIMISED-P."
   (eq :on (getf (child-marks child) :minimised)))
 
 (defun with-mark (marks key mark)
@@ -171,7 +172,7 @@ is a container; CHILD itself when ITEM is unchanged."
       (child-with child
                   :item item
                   :marks (cond ((not (container-p item)) (child-marks child))
-                               ((minimised-p child) '(:minimised :on))))))
+                               ((marked-minimised-p child) '(:minimised :on))))))
 
 (defun opened-child (child)
   "CHILD with nothing minimised: neither its own occurrence nor, when it holds a
@@ -319,7 +320,7 @@ is a container."
 minimised container within it. ITEM's own mark is on the child that holds it,
 so it does not count."
   (if (container-p item)
-      (tree-windows item :unless #'minimised-p)
+      (tree-windows item :unless #'marked-minimised-p)
       (list item)))
 
 (defun opening-lineage (tree floating item)
@@ -342,6 +343,28 @@ themselves when none is set."
 (defun all-minimised-p (item)
   "True when ITEM holds windows and none of them is open in it (OPEN-WINDOWS)."
   (and (item-windows item) (null (open-windows item))))
+
+(defun closed-stack-p (item)
+  "True when ITEM is a container that shows one child at a time (RULE-STACKED-P) and
+has none to show (ALL-MINIMISED-P)."
+  (and (container-p item)
+       (rule-stacked-p (container-rule item))
+       (all-minimised-p item)))
+
+(defun minimised-p (child)
+  "True when CHILD's occurrence of its item shows as minimised: it is marked so, or
+its item is a container with an empty pane for content (CLOSED-STACK-P), which has no
+mark to clear and opens with any window in it."
+  (or (marked-minimised-p child)
+      (closed-stack-p (child-item child))))
+
+(defun item-to-open (subject window)
+  "The item to open so that SUBJECT, a window or a container, shows, given WINDOW, the
+one of its windows to focus, or NIL: SUBJECT, whose own minimised windows stay so; but
+for a CLOSED-STACK-P, which shows nothing until one is open, WINDOW, else its first."
+  (if (closed-stack-p subject)
+      (or window (first (item-windows subject)))
+      subject))
 
 (defun suppressed-windows (tree floating)
   "The windows of TREE and FLOATING that are minimised or lie under a
@@ -1344,7 +1367,7 @@ weight, width and box and its own marks, minimised when CHILD is too."
                 :weight (child-weight child)
                 :width (child-width child)
                 :box (child-box child)
-                :marks (if (minimised-p child)
+                :marks (if (marked-minimised-p child)
                            (with-mark (child-marks only) :minimised :on)
                            (child-marks only)))))
 

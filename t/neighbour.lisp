@@ -545,7 +545,7 @@ makes the container holding WINDOW the folded one."
           "a window minimised in its own right is skipped even if most recent"))))
 
 (test a-container-with-every-window-minimised-has-no-window
-  (let* ((tree (stamped '(share-h () a (tabbed () b c))))
+  (let* ((tree (stamped '(share-h () a (share-v () b c))))
          (container (second (lineage tree 'b)))
          (closed (tree-set-marks
                   (tree-set-marks tree 'b (constantly '(:minimised :on)))
@@ -560,6 +560,15 @@ makes the container holding WINDOW the folded one."
         "OWNED holds none of its windows")
     (is (eq 'c (subject-window minimised-container '(b c) '(c b)))
         "the container's own minimised mark leaves its open windows")))
+
+;; One that folds for want of an open window opens at a window, so it stands for one
+;; (IMP-187).
+
+(test a-stacked-container-with-nothing-open-stands-for-its-most-recent-window
+  (let ((group (tree-of '(tabbed () (:minimised b) (:minimised c)))))
+    (is (eq 'c (subject-window group '(b c) '(c b))))
+    (is (eq 'b (subject-window group '(b) '(c b))) "OWNED lacks c")
+    (is (null (subject-window group '(a) '(c b))) "OWNED holds none of its windows")))
 
 ;;; Reach (SL-041 PHASE-02)
 
@@ -626,6 +635,12 @@ SIDE in PLAN, as two values, or NIL when it answers none."
          (owned (mapcar #'car (plan-windows plan))))
     (is (equal '((a a nil) (d d nil))
                (reach-pool-form plan owned '(c b))))))
+
+(test a-tab-group-with-nothing-open-is-one-stop
+  (let ((plan (barred-plan '(share-h () a (tabbed () (:minimised b) (:minimised c)) d)
+                           :history '(a))))
+    (is (equal '(((:container b) c nil) (a a nil) (d d nil))
+               (reach-pool-form plan '(a b c d) '(a c b))))))
 
 (test a-minimised-window-in-an-inactive-tab-is-one-stop
   (let* ((plan (barred-plan '(share-h () (tabbed () a (:minimised b)) c)

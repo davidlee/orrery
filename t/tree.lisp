@@ -3093,6 +3093,24 @@ with the window or container.")
                                           (child 'v)))
                (list (child 'w 1 '(:minimised :off))))))))
 
+;; A container that shows one child at a time shows nothing when none is open, so it
+;; is minimised in its parent without a mark of its own (IMP-187).
+
+(test a-stacked-container-with-nothing-open-is-minimised-without-a-mark
+  (loop for (form . expected)
+          in '(((tabbed () (:minimised a) (:minimised b)) . t)
+               ((overlay () (:minimised a)) . t)
+               ((tabbed () (share-h () (:minimised a) (:minimised b))) . t)
+               ((tabbed () (:minimised (share-h () a b))) . t)
+               ((tabbed () (:minimised a) b))
+               ((tabbed () (:minimised a) (share-h () (:minimised b) c)))
+               ((tabbed ()))
+               ((share-h () (:minimised a) (:minimised b)))
+               ((accordion () (:minimised a) (:minimised b))))
+        for child = (first (container-children (tree-of `(share-h () ,form c))))
+        do (is (eq expected (and (minimised-p child) t)) "~S" form)
+           (is (null (child-marks child)) "~S was marked" form)))
+
 (test open-windows-leaves-out-what-is-minimised-within-the-item
   (let ((tree (tree-of
                '(share-h () a (:minimised b)

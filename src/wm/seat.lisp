@@ -150,14 +150,15 @@ KEYBOARD-FOCUS comes first, since after a fallback it may not be the most recent
 
 (defun pending-subject (seat &optional (wm *wm*))
   "What committing SEAT's pending gesture restores, and what its preview shows
-open: a switch's candidate window, or a step's subject as it resolves in its
-cell (STEP-RESOLUTION), a window or a container. NIL when nothing is pending or
-the step does not resolve."
+open: a switch's candidate window, or what opens a step's subject as it resolves in
+its cell (STEP-RESOLUTION, ITEM-TO-OPEN), a window or a container. NIL when nothing is
+pending or the step does not resolve."
   (let ((gesture (seat-pending seat)))
     (etypecase gesture
       (null nil)
       (pending-switch (occurrence-window (switch-candidate gesture)))
-      (pending-step (and wm (values (step-resolution gesture seat wm)))))))
+      (pending-step (and wm (multiple-value-call #'item-to-open
+                             (step-resolution gesture seat wm)))))))
 
 (defun occurrence-suppressed-p (occurrence)
   "True when OCCURRENCE's window is suppressed in its cell (SUPPRESSED-IN-P)."
@@ -390,7 +391,8 @@ hold has taken it."
 (defun bar-focus (wm seat press)
   "The window that PRESS, SEAT's on the bar of an open subject or of one just opened,
 focuses: the subject, a window; or the window SEAT focused last of those open in the
-subject, a container, that its cell owns (OWNED-WINDOWS), else the first. NIL when
+subject, a container, that its cell owns (OWNED-WINDOWS), else the first; or, where none
+need be open, of all in it (SUBJECT-WINDOW). NIL when
 there is none: no other window will do, since a pad may show it."
   (let ((subject (press-subject press))
         (cell (press-cell press)))
@@ -403,16 +405,19 @@ title, and how long after a click opens something presses on bars are ignored.")
 
 (defun finish-click (wm seat instant)
   "End SEAT's last press on a bar as a click, at INSTANT, when a hold is released
-or any other bar is pressed: do what CLICKS-RELEASED says. What it restores is
-focused, by BAR-FOCUS."
+or any other bar is pressed: do what CLICKS-RELEASED says. What it restores
+\(ITEM-TO-OPEN) is focused, by BAR-FOCUS."
   (let ((press (clicks-press (seat-clicks seat))))
     (multiple-value-bind (clicks outcome) (clicks-released (seat-clicks seat) instant
                                                          *double-click-interval*)
       (setf (seat-clicks seat) clicks)
       (ecase outcome
         (:minimise (minimise-item wm (press-cell press) (press-subject press)))
-        (:restore (restore-item (press-cell press) (press-subject press) wm)
-         (click-focus seat (bar-focus wm seat press) wm))
+        (:restore
+         (let ((window (bar-focus wm seat press)))
+           (restore-item (press-cell press)
+                         (item-to-open (press-subject press) window) wm)
+           (click-focus seat window wm)))
         ((nil))))))
 
 (defun press-bar-region (wm seat region instant &optional surface)
