@@ -4181,3 +4181,107 @@ rule without the collapses trait gives its children."
                                         :bar-height 2 :inner-border '(:width 3))))
         "a bar thinner than the border it shares")
     (is-false (some #'placement-visible-p (mapcar #'cdr (plan-windows flat))))))
+
+;;; SL-040: evaluate-shown, shown-plan, floated-box
+
+(test evaluate-shown-is-show-floating-of-show-camera-of-evaluate
+  (let* ((tree (stamped '(share-h () a b)))
+         (floating (boxed-floating-list '((f (1/4 1/4 1/2 1/2)))))
+         (area (rect 0 0 200 100))
+         (history '(a))
+         (style (barred-style))
+         (camera (origin-camera))
+         (stacking '(a b f))
+         (expected (show-floating
+                    (show-camera (evaluate tree area history style) camera)
+                    floating stacking))
+         (shown (evaluate-shown tree floating area history style camera stacking)))
+    (is (equal (plan-literal expected) (plan-literal shown)))
+    (is (eq style (plan-style shown)))
+    (is (equalp area (plan-area shown)))
+    (is (equal history (plan-history shown)))
+    (is (equal stacking (plan-stacking shown)))))
+
+(test shown-plan-with-no-zoom-arguments-equals-evaluate-shown
+  (let* ((tree (stamped '(share-h () a b)))
+         (floating '())
+         (area (rect 0 0 100 50))
+         (history '(a))
+         (style (test-style))
+         (camera (origin-camera))
+         (stacking '(a b))
+         (evaluated (plan-literal
+                     (evaluate-shown tree floating area history style camera stacking))))
+    (is (equal evaluated
+               (plan-literal
+                (shown-plan tree floating area history style
+                                          camera stacking))))
+    (is (equal evaluated
+               (plan-literal
+                (shown-plan tree floating area history style
+                                          camera stacking
+                                          :requested-p nil))))))
+
+(test shown-plan-with-a-requested-zoom-shows-it
+  (let* ((tree (stamped '(share-h () a b)))
+         (area *wide-area*)
+         (history '(a))
+         (style (padded-style))
+         (requested (requesting '(a . :maximized)))
+         (shown (shown-plan tree '() area history style
+                                          (origin-camera) '(a)
+                                          :requested-p requested
+                                          :output-rect *output-rect*)))
+    (is (eq :maximized (plan-zoom-of shown 'a)))
+    (is-true (placement-visible-p (plan-placement shown 'a)))
+    (is-false (placement-visible-p (plan-placement shown 'b)))
+    (let ((unowned (shown-plan
+                    tree '() area history style (origin-camera) '(a)
+                    :requested-p requested
+                    :output-rect *output-rect*
+                    :owns-p (lambda (window) (not (eq window 'a))))))
+      (is (null (plan-zooms unowned)) "a window not owned showed a zoom"))))
+
+(test shown-plan-of-a-cells-collections-equals-the-plan-replan-stores
+  (let* ((cell (cell-with-floats '(share-h () a b)
+                                 '((f (1/4 1/4 1/2 1/2)))))
+         (forest (cell-forest cell))
+         (tree (car forest))
+         (floating (cdr forest))
+         (area (rect 0 0 200 100))
+         (history '(a))
+         (style (test-style))
+         (camera (origin-camera))
+         (stacking '(a b f))
+         (expected (shown-plan tree floating area history style
+                                             camera stacking))
+         (stored (replan cell area history style camera stacking forest)))
+    (is (eq stored (cell-plan cell)) "replan did not store what it answered")
+    (is (equal (plan-literal expected) (plan-literal stored)))
+    (is (equalp (plan-camera expected) (plan-camera stored)))
+    (is-true (plan-current-p stored tree floating area history style camera stacking)
+             "the stored plan is not of the cell's collections")
+    (is (equalp (plan-camera stored) (cell-camera cell)))))
+
+(test floated-box-prefers-a-sole-windows-remembered-box
+  (let* ((plan (evaluated-plan '(share-h () a b)
+                               :area (rect 0 0 100 50)
+                               :style (bare-float-style)))
+         (remembered (rect 1/8 1/8 1/3 1/3)))
+    (is (eq remembered (floated-box plan '(a) remembered)))
+    (is (eq remembered (floated-box nil '(a) remembered))
+        "the plan was read though the remembered box answered")))
+
+(test floated-box-lifts-a-sole-window-without-a-remembered-box-and-a-run
+  (let* ((plan (evaluated-plan '(share-h () a b)
+                               :area (rect 0 0 100 50)
+                               :style (bare-float-style)))
+         (remembered (rect 1/8 1/8 1/3 1/3))
+         (sole (lifted-run-box plan '(a)))
+         (run (lifted-run-box plan '(a b))))
+    (is-true sole "fixture: a has no lifted box")
+    (is-true run "fixture: a and b have no lifted box")
+    (is (equalp sole (floated-box plan '(a) nil)))
+    (is (equalp run (floated-box plan '(a b) remembered))
+        "a run took the remembered box")
+    (is (equalp run (floated-box plan '(a b) nil)))))

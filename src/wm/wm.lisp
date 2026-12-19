@@ -698,10 +698,25 @@ context's cell, and the primary seat's gesture previewed unless PREVIEW is nil
 before PLAN-INPUTS reads any WM state; a caller passing CELL is already on it."
   (multiple-value-call #'evaluate-cell cell (plan-inputs wm cell preview)))
 
+(defun shown-plan-inputs (wm &optional (cell (presented-cell wm)) (preview t))
+  "What a shown plan of CELL, WM's current cell by default, is evaluated from:
+\(values area history style camera stacking forest zoom owned), from
+PLAN-INPUTS, WM-ZOOM-INPUTS and OWNED-WINDOWS (the windows CELL's tiers own).
+ZOOM is NIL while no output is laid out. The one gatherer of a cell's
+shown-plan inputs: REPLAN and DISPLAY-PLAN use it, and a drop hint will."
+  (multiple-value-bind (area history style camera stacking forest)
+      (plan-inputs wm cell preview)
+    (values area history style camera stacking forest
+            (wm-zoom-inputs wm)
+            (owned-windows wm cell))))
+
 (defun display-plan (&optional (wm *wm*) (cell (presented-cell wm)))
-  "The plan ARRANGE would show for CELL now, unstored: FRESH-PLAN through
-ZOOMED-PLAN with WM-ZOOM-INPUTS and OWNED-WINDOWS. On the WM thread only."
-  (zoomed-plan (fresh-plan wm cell) (wm-zoom-inputs wm) (owned-windows wm cell)))
+  "The plan ARRANGE would show for CELL now, unstored: EVALUATE-CELL of the inputs
+SHOWN-PLAN-INPUTS gathers for it. On the WM thread only."
+  (multiple-value-bind (area history style camera stacking forest zoom owned)
+      (shown-plan-inputs wm cell)
+    (apply #'evaluate-cell cell area history style camera stacking forest
+           (zoom-arguments zoom owned))))
 
 (defun arrange (wm)
   "Replan each shown cell in WM's area, showing the zoom its active window's
@@ -713,9 +728,10 @@ hidden since it arrived: river neither starts nor closes a window before.
 Every shown cell is replanned, an empty one too, so no stale plan is drawn."
   (let ((output (laid-out-output wm)))
     (dolist (cell (shown-cells wm))
-      (multiple-value-call #'replan cell (plan-inputs wm cell)
-        :zoom (wm-zoom-inputs wm)
-        :owned (owned-windows wm cell)))
+      (multiple-value-bind (area history style camera stacking forest zoom owned)
+          (shown-plan-inputs wm cell)
+        (replan cell area history style camera stacking forest
+                :zoom zoom :owned owned)))
     (dolist (tier (wm-tiers wm))
       (let ((plan (tier-plan tier)))
         (send-operations wm (arrange-operations plan))

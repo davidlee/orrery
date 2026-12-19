@@ -1020,6 +1020,15 @@ NIL when one has none."
                     (fitted (rect-y box) (rect-height box)))
             (rect x y width height)))))))
 
+(defun floated-box (plan items remembered)
+  "The box ITEMS, siblings in PLAN's tiles, take when they float there as one:
+REMEMBERED when ITEMS is a sole window and REMEMBERED is non-NIL, else
+LIFTED-RUN-BOX of PLAN for ITEMS. NIL when none can be made; PLAN is not read
+when REMEMBERED answers."
+  (if (and remembered (null (rest items)) (not (container-p (first items))))
+      remembered
+      (lifted-run-box plan items)))
+
 (defun lift-placement (plan window)
   "The placement WINDOW, an item, lifts from when it floats out of PLAN's tiles, shown
 there or not: its own when that has area, else, as for a folded window, that of
@@ -1256,6 +1265,13 @@ entry."
                  :bars (after (plan-bars plan) bars)
                  :floating floating
                  :stacking stacking))))
+
+(defun evaluate-shown (tree floating area history style camera stacking)
+  "The plan of TREE and FLOATING in AREA with STYLE and HISTORY, shown from
+CAMERA with the floats stacked by STACKING: SHOW-FLOATING of SHOW-CAMERA of
+EVALUATE. The pure body EVALUATE-CELL calls behind its failure handler."
+  (show-floating (show-camera (evaluate tree area history style) camera)
+                 floating stacking))
 
 (defun plan-placement (plan window)
   "The placement of WINDOW in PLAN, or nil."
@@ -1539,6 +1555,18 @@ tile's zoom left them."
           (remove-if-not (lambda (subject) (funcall owns-p (car subject)))
                          (zoom-subjects plan requested-p))
           :initial-value plan))
+
+(defun shown-plan (tree floating area history style camera stacking
+                   &key requested-p output-rect owns-p)
+  "EVALUATE-SHOWN of TREE and FLOATING in AREA with HISTORY, STYLE, CAMERA and
+STACKING, shown with SHOW-ZOOM when REQUESTED-P is true: REQUESTED-P answers
+whether a window's client requests a zoom, OUTPUT-RECT is the whole output, and
+OWNS-P admits the subjects shown (every window by default). The rule plan when
+REQUESTED-P is NIL."
+  (let ((plan (evaluate-shown tree floating area history style camera stacking)))
+    (if requested-p
+        (show-zoom plan requested-p output-rect (or owns-p (constantly t)))
+        plan)))
 
 ;;; Operations
 

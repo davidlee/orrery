@@ -59,7 +59,7 @@ how far into the client the clip starts."
 OFFSET px right of its place in the stored plan, and that the motion handoff is full
 just when OFFSET is not 0."
   (let ((offsets (loop for (window . placed) in (plan-windows
-                                                 (layer-plan (shown-plan wm) :tiled))
+                                                 (layer-plan (on-screen-plan wm) :tiled))
                        when (placement-visible-p placed)
                          collect (- (sent-x requests window)
                                     (rect-x (placement-rect placed))))))
@@ -96,7 +96,7 @@ the 960 px is left at half time, and a 64th at three quarters."
 (defun layout-readings (wm)
   "What a reader learns of WM's layout: the stored plan's windows, the camera and the
 TREE query."
-  (list (windows-literal (shown-plan wm))
+  (list (windows-literal (on-screen-plan wm))
         (cell-camera (presented-cell wm))
         (run-command wm #'orrery.commands::tree)))
 
@@ -252,7 +252,7 @@ scroll. The strip slides again after that."
   (dolist (zoom '(toggle-maximized toggle-fullscreen))
     (flet ((zooming (wm) (lambda () (run-command wm zoom)))
            (is-zoomed (wm)
-             (is-true (plan-zooms (shown-plan wm)) "fixture: ~A did not zoom" zoom)
+             (is-true (plan-zooms (on-screen-plan wm)) "fixture: ~A did not zoom" zoom)
              (is-resting wm)))
       (with-strip (wm now)
         (frame-after wm (focusing wm 'd) (zooming wm))

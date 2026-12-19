@@ -409,6 +409,18 @@ container with that id; nil otherwise."
         ((and (container-p item) (container-id item))
          (find-container tree (container-id item)))))
 
+(defun resolved-item (tree floating item)
+  "The item of TREE or FLOATING that is ITEM, an item of either or another
+version of it: the entry item of FLOATING when ITEM is a whole float, else
+TREE's item (ITEM-IN-TREE), else the entry tree of each entry of FLOATING that
+has it; NIL when neither collection has it."
+  (let ((entry (entry-of floating item)))
+    (if entry
+        (child-item entry)
+        (or (item-in-tree tree item)
+            (some (lambda (entry) (item-in-tree (child-item entry) item))
+                  floating)))))
+
 (defun tree-rename (tree id new-id)
   "TREE with the container whose id is ID given NEW-ID: (values tree container),
 CONTAINER as it stands in the returned tree; TREE and nil when no container
@@ -590,6 +602,19 @@ on any other window lapses."
 TREE holds none of them. A float is not in the tree, so it is skipped."
   (find-if (lambda (window) (tree-child tree window)) history))
 
+(defun lifted-entry (tree floating window)
+  "The entry of FLOATING that is WINDOW, a plain float, lifted to a one-child
+share-h container of WINDOW in the same entry: WINDOW's occurrence marks go on
+the inner child and the box stays on the outer entry, at weight 1 with no
+width."
+  (let* ((entry (floating-entry floating window))
+         (inner (child-with (fresh-child entry)
+                            :box nil
+                            :marks (occurrence-marks tree floating window))))
+    (child-with (fresh-child entry)
+                :item (container 'share-h :children (list inner))
+                :marks '())))
+
 (defun entry-site (tree floating focus history policy hint)
   "Where a new window enters, as (values position site holder). TREE is the tiles
 and FLOATING the cell's floats. FOCUS is the window the new one follows, or NIL
@@ -602,10 +627,7 @@ item EDIT-HOLDING-TREE finds a float's site by: FOCUS, or NIL for the tiles."
   (let* ((held (and focus (holding-tree tree floating focus)))
          (site (cond ((container-p held) held)
                      ((and hint (eq focus (hint-target hint)))
-                      (container 'share-h
-                                 :children (list (child focus 1
-                                                        (occurrence-marks
-                                                         tree floating focus)))))
+                      (child-item (lifted-entry tree floating focus)))
                      (t tree))))
     (values (policy-position policy (recent-tile history site) hint)
             site
@@ -786,6 +808,23 @@ when TREE is returned unchanged or normalisation dissolved the new container."
                                               members)
                                       rule :id token))))))))
           (tree-rename normalised token id)))))
+
+(defun tree-joined (tree target child rule)
+  "TREE with TARGET's slot replaced by a container of RULE holding TARGET and
+CHILD, a child from outside the siblings: the group takes the target slot's
+weight and width, and CHILD's item enters at weight 1 with no width, keeping its
+marks (see GROUP-CHILDREN). TREE itself when TARGET is absent or TREE's root."
+  (let ((lineage (lineage tree target)))
+    (if (rest lineage)
+        (replant-with
+         (rest lineage)
+         (lambda (parent)
+           (let* ((children (container-children parent))
+                  (incumbent (find-child children target)))
+             (replace-children parent
+                               (group-children children incumbent
+                                               (list incumbent child) rule)))))
+        tree)))
 
 (defun container-unwrapped (container child-container &optional
                             (children (container-children child-container)))
@@ -1052,6 +1091,12 @@ in tree order."
 floating container. NIL for an item inside one (see HOLDING-ENTRY)."
   (find-child floating item))
 
+(defun entry-of (floating item)
+  "The entry of FLOATING, a child, whose item is ITEM by SAME-ITEM-P: a whole
+float seen across versions, including a container rebuilt under its id. NIL for
+an item inside one."
+  (find item floating :key #'child-item :test #'same-item-p))
+
 (defun holding-entry (floating item)
   "The entry of FLOATING, a child, that holds ITEM, a window or a container: the one
 that is ITEM, or whose container has ITEM at any depth. NIL when ITEM does not float."
@@ -1141,6 +1186,32 @@ unchanged when ITEM does not float. The float it leaves is for SETTLED-ENTRY to 
                         (reitem entry (remove-item (child-item entry) item))))))
         (values tree floating))))
 
+(defun taken-out (tree floating item)
+  "TREE and FLOATING without ITEM, an item already resolved in them, and the
+child that held it: (values tree* floating* child). A whole float's entry leaves
+FLOATING; an item in a tree leaves it (WITH-HOLDING-TREE). CHILD keeps ITEM's
+marks, and a whole float's box. Nothing is normalised; the collection not
+holding ITEM comes back EQ."
+  (let ((entry (floating-entry floating item))
+        (child (occurrence-child tree floating item)))
+    (if entry
+        (values tree (remove entry floating :test #'eq) entry)
+        (multiple-value-call #'values
+          (with-holding-tree tree floating item
+            (lambda (held) (remove-item held item)))
+          child))))
+
+(defun with-holding-tree (tree floating target function)
+  "TREE and FLOATING with FUNCTION, of a tree to a tree, applied to the tree that
+holds TARGET: the tree of TARGET's floating entry when one of FLOATING holds it,
+else TREE. The collection not holding TARGET comes back EQ."
+  (if (holding-entry floating target)
+      (values tree
+              (with-entry floating target
+                (lambda (entry)
+                  (reitem entry (funcall function (child-item entry))))))
+      (values (funcall function tree) floating)))
+
 (defun occurrence-child (tree floating item)
   "The child that is ITEM's occurrence, a window's or a container's, in TREE or
 FLOATING, whichever holds it, or NIL when neither does."
@@ -1161,6 +1232,59 @@ when nothing changes or ITEM does not float."
     (if (eq new entry)
         floating
         (substitute new entry floating :test #'eq))))
+
+(defun replaced (tree floating old new-child)
+  "TREE and FLOATING with NEW-CHILD, a child holding the incoming item, in the
+place of OLD, an item of either: (values tree* floating*). A floating entry
+gives its position and box at weight 1 with no width; a tree slot its weight and
+width with no box. The incoming item keeps its own marks."
+  (let ((entry (floating-entry floating old)))
+    (if entry
+        (values tree
+                (substitute (child-with entry
+                                        :item (child-item new-child)
+                                        :marks (child-marks new-child)
+                                        :weight 1
+                                        :width nil)
+                            entry floating :test #'eq))
+        (with-holding-tree tree floating old
+          (lambda (held)
+            (replant-child (lineage held old)
+                           (lambda (place)
+                             (child-with new-child
+                                         :weight (child-weight place)
+                                         :width (child-width place)
+                                         :box nil))))))))
+
+(defun exchanged (tree floating a b)
+  "TREE and FLOATING with A and B, items of either, given each other's place
+\(REPLACED for the fields): (values tree* floating* applied-p). In one holding
+tree it is TREE-SWAP-ITEMS; across trees REPLACED runs three times through a
+placeholder. Both collections come back EQ, with NIL, when an operand is absent,
+one holds the other, or TREE-SWAP-ITEMS declines."
+  (let ((a (resolved-item tree floating a))
+        (b (resolved-item tree floating b)))
+    (cond ((or (null a) (null b) (lineage a b) (lineage b a))
+           (values tree floating nil))
+          ((eq (holding-tree tree floating a) (holding-tree tree floating b))
+           (let* ((held (holding-tree tree floating a))
+                  (swapped (tree-swap-items held a b)))
+             (if (eq swapped held)
+                 (values tree floating nil)
+                 (multiple-value-call #'values
+                   (with-holding-tree tree floating a (constantly swapped))
+                   t))))
+          (t
+           (let ((a-child (occurrence-child tree floating a))
+                 (b-child (occurrence-child tree floating b))
+                 (placeholder (child (list :swap-placeholder))))
+             (multiple-value-bind (tree floating)
+                 (replaced tree floating a placeholder)
+               (multiple-value-bind (tree floating)
+                   (replaced tree floating b a-child)
+                 (multiple-value-call #'values
+                   (replaced tree floating (child-item placeholder) b-child)
+                   t))))))))
 
 (defun with-occurrence-marks (tree floating window function)
   "WINDOW's marks, in whichever of TREE and FLOATING holds it, replaced by

@@ -837,12 +837,15 @@ when it placed any."
   (lineage (cell-tree cell) item))
 
 (defun lift-box (wm cell items)
-  "The box ITEMS, siblings CELL tiles, take when they float there as one: the one a sole
-window remembers from its last float, else one lifted from a fresh plan of CELL
-\(LIFTED-RUN-BOX). NIL when none can be made. Nothing is written."
+  "The box ITEMS, siblings CELL tiles, take when they float there as one
+\(FLOATED-BOX): the one a sole window remembers from its last float, else one
+lifted from a fresh plan of CELL, built only when no box is remembered. NIL
+when none can be made. Nothing is written."
   (destructuring-bind (item &rest others) items
-    (or (and (null others) (not (container-p item)) (window-remembered-box item))
-        (lifted-run-box (fresh-plan wm cell) items))))
+    (let ((remembered (and (null others)
+                           (not (container-p item))
+                           (window-remembered-box item))))
+      (floated-box (unless remembered (fresh-plan wm cell)) items remembered))))
 
 (defun toggle-floating-in-context (wm seat items context)
   "Float the tiled ones of ITEMS, siblings, windows and containers, in CONTEXT's cell as

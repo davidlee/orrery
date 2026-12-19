@@ -516,7 +516,7 @@ PROXY; return WM."
   "A WM that MINTER serves, with the default context and cell: none is passed."
   (make-instance 'wm :minter minter))
 
-(defun shown-plan (wm)
+(defun on-screen-plan (wm)
   "The plan WM's current cell stores: what is on screen."
   (cell-plan (presented-cell wm)))
 

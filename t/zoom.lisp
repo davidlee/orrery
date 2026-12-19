@@ -48,16 +48,16 @@
            (wm (zoom-wm (list a b))))
       (setf (window-fullscreen-requested-p a) t)
       (arranged wm)
-      (is (eq :fullscreen (plan-zoom-of (shown-plan wm) a)))
-      (is-true (placement-visible-p (plan-placement (shown-plan wm) a)))
-      (is-false (placement-visible-p (plan-placement (shown-plan wm) b))))))
+      (is (eq :fullscreen (plan-zoom-of (on-screen-plan wm) a)))
+      (is-true (placement-visible-p (plan-placement (on-screen-plan wm) a)))
+      (is-false (placement-visible-p (plan-placement (on-screen-plan wm) b))))))
 
 (test arrange-without-a-zoom-stores-the-rule-plan-and-sends-no-zoom-operation
   (with-zero-style
     (let* ((a (adopted-window :a :a-node))
            (wm (zoom-wm (list a (adopted-window :b :b-node)))))
       (is (null (zoom-calls (arranged wm))))
-      (is (null (plan-zooms (shown-plan wm)))))))
+      (is (null (plan-zooms (on-screen-plan wm)))))))
 
 (test a-request-for-a-window-that-is-not-active-is-not-shown-until-it-is
   (with-zero-style
@@ -128,7 +128,7 @@
         ;; exit_fullscreen wants the tiled size in the same manage sequence.
         (is (member '(:propose-dimensions :a 50 50) requests :test #'equal)))
       (is (null (window-informed-zoom a)))
-      (is (null (plan-zooms (shown-plan wm)))))))
+      (is (null (plan-zooms (on-screen-plan wm)))))))
 
 (test arrange-ends-a-maximised-zoom-the-client-no-longer-asks-for
   (with-zero-style
@@ -175,7 +175,7 @@
       (arranged wm)
       (switch-to-context wm (find-context wm 1))
       (is (null (zoom-calls (arranged wm))))
-      (is (eq :fullscreen (plan-zoom-of (shown-plan wm) a))))))
+      (is (eq :fullscreen (plan-zoom-of (on-screen-plan wm) a))))))
 
 (test a-zoom-that-ended-while-its-window-was-hidden-ends-when-a-plan-holds-it-again
   (with-zero-style
@@ -202,7 +202,7 @@
       (setf (window-fullscreen-requested-p a) t)
       (arranged wm)
       (is (equalp (rect 0 0 100 50)
-                  (placement-rect (plan-placement (shown-plan wm) a)))))))
+                  (placement-rect (plan-placement (on-screen-plan wm) a)))))))
 
 ;;; Client requests (SL-013 PHASE-04). A test that involves maximise binds
 ;;; *client-maximize* itself, with LET: river's handlers run on the test's
@@ -317,7 +317,7 @@
       (ask-fullscreen wm window)
       (requests-sent *adoption-requests* (lambda () (orrery.wm::adopt-new-windows wm)))
       (is (equal (fullscreen-start window :out) (zoom-calls (arranged wm))))
-      (is (eq :fullscreen (plan-zoom-of (shown-plan wm) window))))))
+      (is (eq :fullscreen (plan-zoom-of (on-screen-plan wm) window))))))
 
 (test a-browser-the-user-maximised-shows-maximised-fullscreen-then-maximised
   (with-zero-style
@@ -326,15 +326,15 @@
            (proxy (window-proxy a)))
       (mark-in-every-cell wm a :maximized :on)
       (is (equal `((:inform-maximized ,proxy)) (zoom-calls (arranged wm))))
-      (is (eq :maximized (plan-zoom-of (shown-plan wm) a)))
+      (is (eq :maximized (plan-zoom-of (on-screen-plan wm) a)))
       (ask-fullscreen wm a)
       (is (equal `((:inform-unmaximized ,proxy) ,@(fullscreen-start a :out))
                  (zoom-calls (arranged wm))))
-      (is (eq :fullscreen (plan-zoom-of (shown-plan wm) a)))
+      (is (eq :fullscreen (plan-zoom-of (on-screen-plan wm) a)))
       (ask-exit-fullscreen wm a)
       (is (equal `(,@(fullscreen-end a) (:inform-maximized ,proxy))
                  (zoom-calls (arranged wm))))
-      (is (eq :maximized (plan-zoom-of (shown-plan wm) a))))))
+      (is (eq :maximized (plan-zoom-of (on-screen-plan wm) a))))))
 
 ;;; Output removal (DEC-157)
 
@@ -424,7 +424,7 @@ a b)."
 (defun shown-zoom (wm window)
   "The zoom WM's next arrange shows WINDOW in: nil, :maximized or :fullscreen."
   (arranged wm)
-  (plan-zoom-of (shown-plan wm) window))
+  (plan-zoom-of (on-screen-plan wm) window))
 
 (defun set-current-marks (wm window fullscreen maximized)
   "Give WINDOW's occurrence in WM's current cell the marks FULLSCREEN and
@@ -466,7 +466,7 @@ returns to a maximise still marked.")
       (run-command wm #'toggle-fullscreen)
       (is (equal '(:off nil) (current-marks wm a)))
       (is (equal (fullscreen-end a) (zoom-calls (arranged wm))))
-      (is (null (plan-zooms (shown-plan wm))))
+      (is (null (plan-zooms (on-screen-plan wm))))
       (is-true (window-fullscreen-requested-p a) "the client's request stays"))))
 
 (test a-toggle-changes-only-the-focused-occurrences-marks
@@ -527,10 +527,10 @@ returns to a maximise still marked.")
           (is (null (shown-zoom wm b)) "B is not active")
           (run-command-as wm seat #'switch-window)
           (is (equal (fullscreen-start b :out) (zoom-calls (arranged wm))))
-          (is (eq :fullscreen (plan-zoom-of (shown-plan wm) b)))
+          (is (eq :fullscreen (plan-zoom-of (on-screen-plan wm) b)))
           (step-switch seat :next)
           (is (equal (fullscreen-end b) (zoom-calls (arranged wm))))
-          (is (null (plan-zooms (shown-plan wm))))
+          (is (null (plan-zooms (on-screen-plan wm))))
           (is (eq a (seat-focus seat (presented-cell wm)))))))))
 
 (test cancelling-a-switch-restores-the-zoom-the-preview-ended
@@ -544,7 +544,7 @@ returns to a maximise still marked.")
           (is (equal (fullscreen-end a) (zoom-calls (arranged wm))))
           (run-command-as wm seat #'leave-keymap)
           (is (equal (fullscreen-start a :out) (zoom-calls (arranged wm))))
-          (is (eq :fullscreen (plan-zoom-of (shown-plan wm) a))))))))
+          (is (eq :fullscreen (plan-zoom-of (on-screen-plan wm) a))))))))
 
 ;;; REQ-015, tiled case
 
@@ -552,15 +552,15 @@ returns to a maximise still marked.")
   (with-zero-style
     (multiple-value-bind (wm a b) (focused-pair-wm)
       (arranged wm)
-      (let ((tiled (plan-placement (shown-plan wm) a))
-            (neighbour (plan-placement (shown-plan wm) b)))
+      (let ((tiled (plan-placement (on-screen-plan wm) a))
+            (neighbour (plan-placement (on-screen-plan wm) b)))
         (run-command wm #'toggle-fullscreen)
         (arranged wm)
-        (is (not (equalp tiled (plan-placement (shown-plan wm) a))) "fullscreen moved A")
+        (is (not (equalp tiled (plan-placement (on-screen-plan wm) a))) "fullscreen moved A")
         (run-command wm #'toggle-fullscreen)
         (arranged wm)
-        (is (equalp tiled (plan-placement (shown-plan wm) a)))
-        (is (equalp neighbour (plan-placement (shown-plan wm) b)))))))
+        (is (equalp tiled (plan-placement (on-screen-plan wm) a)))
+        (is (equalp neighbour (plan-placement (on-screen-plan wm) b)))))))
 
 ;;; A new window ends the shown zoom
 
@@ -573,7 +573,7 @@ returns to a maximise still marked.")
         (requests-sent *adoption-requests* (lambda () (orrery.wm::adopt-new-windows wm)))
         (is (eq new (primary-focus wm)) "the new window took the focus")
         (is (equal (fullscreen-end a) (zoom-calls (arranged wm))))
-        (is (null (plan-zooms (shown-plan wm)))))
+        (is (null (plan-zooms (on-screen-plan wm)))))
       (setf (seat-focus (first (wm-seats wm)) (presented-cell wm)) a)
       (is (equal (fullscreen-start a :out) (zoom-calls (arranged wm)))))))
 
@@ -798,8 +798,8 @@ adopted :A, :B and :F; B is NIL unless EXTRA-TILES tiles :b."
       (let ((hidden (mapcar #'second (calls-named :hide (rendered wm)))))
         (is (member (window-proxy b) hidden) "b, the other tile, is hidden")
         (is (not (member (window-proxy f) hidden)) "f, the float, is not"))
-      (is (eq :maximized (plan-zoom-of (shown-plan wm) a)))
-      (is (null (plan-zoom-of (shown-plan wm) f))))))
+      (is (eq :maximized (plan-zoom-of (on-screen-plan wm) a)))
+      (is (null (plan-zoom-of (on-screen-plan wm) f))))))
 
 (test a-maximised-tile-stays-maximised-when-a-float-takes-the-focus
   ;; SL-029: the float's focus neither ends the tile's maximised zoom nor tells
@@ -808,13 +808,13 @@ adopted :A, :B and :F; B is NIL unless EXTRA-TILES tiles :b."
     (multiple-value-bind (wm a f) (floating-zoom-wm :focus '(:f :a))
       (run-command wm #'toggle-maximized)
       (arranged wm)
-      (is (eq :maximized (plan-zoom-of (shown-plan wm) a))
+      (is (eq :maximized (plan-zoom-of (on-screen-plan wm) a))
           "fixture: the tile is maximised and focused")
       (is (null (command-warnings wm #'focus-window f)))
       (is (eq f (primary-focus wm)) "fixture: the float has the focus")
       (is (equal '() (zoom-calls (arranged wm)))
           "nothing is sent to the tile's client")
-      (is (eq :maximized (plan-zoom-of (shown-plan wm) a))))))
+      (is (eq :maximized (plan-zoom-of (on-screen-plan wm) a))))))
 
 (test a-maximised-floats-zoom-ends-when-a-tile-takes-the-focus
   ;; the float's zoom shows only while it is the active occurrence
@@ -827,7 +827,7 @@ adopted :A, :B and :F; B is NIL unless EXTRA-TILES tiles :b."
       (is (null (command-warnings wm #'focus-window a)))
       (is (equal `((:inform-unmaximized ,(window-proxy f)))
                  (zoom-calls (arranged wm))))
-      (is (null (plan-zoom-of (shown-plan wm) f))))))
+      (is (null (plan-zoom-of (on-screen-plan wm) f))))))
 
 (test a-clients-fullscreen-request-clears-the-mark-on-a-tiled-occurrence-and-on-a-floating-one
   ;; A floats in the current context and is tiled in the second
@@ -852,7 +852,7 @@ adopted :A, :B and :F; B is NIL unless EXTRA-TILES tiles :b."
   "WINDOW's placement in the plan WM arranges for its current cell, as (x y
 width height)."
   (arranged wm)
-  (window-form (shown-plan wm) window))
+  (window-form (on-screen-plan wm) window))
 
 (test a-lone-window-floated-zoomed-and-tiled-again-is-shown-right-at-every-step
   (let ((*style* (bare-float-style)))
@@ -865,10 +865,10 @@ width height)."
         (is (null (tree-windows (cell-tree cell))) "2: the tree is empty")
         (is (equal (list (list w)) (floating-form cell)))
         (is (equal '(16 16 800 600) (shown-window-form wm w)) "2: at its lifted box")
-        (is (null (plan-containers (shown-plan wm))) "2: no container entry")
+        (is (null (plan-containers (on-screen-plan wm))) "2: no container entry")
         (run-command wm #'toggle-maximized)
         (is (equal whole (shown-window-form wm w)) "3: maximised, as at step 1")
-        (is (null (plan-containers (shown-plan wm))) "3: no container entry")
+        (is (null (plan-containers (on-screen-plan wm))) "3: no container entry")
         (run-command wm #'toggle-maximized)
         (is (equal '(16 16 800 600) (shown-window-form wm w)) "4: back at its box")
         (run-command wm #'toggle-floating)
@@ -908,7 +908,7 @@ width height)."
               (requested-p (window-fullscreen-requested-p a)))
           (minimise-item wm cell a)
           (is (null (shown-zoom wm a)))
-          (is (null (plan-zooms (shown-plan wm))))
+          (is (null (plan-zooms (on-screen-plan wm))))
           (is (equal marks (current-marks wm a)) "the zoom marks are kept")
           (is (eq requested-p (window-fullscreen-requested-p a))))
         (minimise-item wm cell b)

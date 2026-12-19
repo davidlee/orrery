@@ -1916,11 +1916,11 @@ policy POLICY."
         (run-command wm #'toggle-floating)
         (is (equal (list (list* a '(:maximized :on))) (floating-form cell)))
         (arranged wm)
-        (is (eq :maximized (plan-zoom-of (shown-plan wm) a)))
+        (is (eq :maximized (plan-zoom-of (on-screen-plan wm) a)))
         (run-command wm #'toggle-maximized)
         (arranged wm)
-        (is (null (plan-zoom-of (shown-plan wm) a)))
-        (is (equal '(16 16 400 600) (window-form (shown-plan wm) a)))))))
+        (is (null (plan-zoom-of (on-screen-plan wm) a)))
+        (is (equal '(16 16 400 600) (window-form (on-screen-plan wm) a)))))))
 
 (test unfloating-lands-after-the-tile-focused-earlier-under-after-focused
   (let ((*style* (bare-float-style)))

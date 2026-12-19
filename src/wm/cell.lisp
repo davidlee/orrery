@@ -281,20 +281,19 @@ tile, and WINDOWS have left the tiles."
     (when (and hint (member (hint-target hint) windows))
       (setf (cell-%hint cell) nil))))
 
-(defun evaluate-cell (cell area history style camera stacking forest)
-  "The rule plan of FOREST, a tree and floating list of CELL (CELL-FOREST), in AREA
+(defun evaluate-cell (cell area history style camera stacking forest &rest zoom)
+  "The plan of FOREST, a tree and floating list of CELL (CELL-FOREST), in AREA
 with STYLE, where HISTORY is the focus history, most recent first, CAMERA the
 camera it is shown from and STACKING the windows the floats are stacked by: the
-tiles, then the floats (see SHOW-CAMERA and SHOW-FLOATING).
+tiles, then the floats (see SHOW-CAMERA and SHOW-FLOATING). ZOOM is SHOWN-PLAN's
+zoom keywords (ZOOM-ARGUMENTS); without them the rule plan (EVALUATE-SHOWN).
 The empty plan without an AREA, or after warning when evaluation fails. Stores
 nothing. CELL names whose forest it is; the plan reads FOREST alone."
   (declare (ignore cell))
   (if area
       (handler-case
-          (show-floating (show-camera (evaluate (car forest) area history style)
-                                      camera)
-                         (cdr forest)
-                         stacking)
+          (apply #'shown-plan (car forest) (cdr forest)
+                 area history style camera stacking zoom)
         (error (condition)
           (warn "orrery: evaluating the layout failed: ~A" condition)
           (make-plan)))
@@ -308,36 +307,34 @@ fullscreen window covers. The constructor takes both and neither changes."
   (requested-p nil :read-only t)
   (output-rect nil :read-only t))
 
-(defun zoomed-plan (plan zoom owned)
-  "PLAN shown with SHOW-ZOOM when ZOOM, a ZOOM-INPUTS, is given, a subject outside
-OWNED (a list of windows, or T for any) showing no zoom; PLAN itself otherwise."
-  (if zoom
-      (show-zoom plan
-                 (zoom-inputs-requested-p zoom)
-                 (zoom-inputs-output-rect zoom)
-                 (if (eq owned t)
-                     (constantly t)
-                     (lambda (window) (member window owned :test #'eq))))
-      plan))
+(defun zoom-arguments (zoom owned)
+  "SHOWN-PLAN's zoom keywords for ZOOM, a ZOOM-INPUTS, a subject outside OWNED (a
+list of windows, or T for any) showing no zoom; none without ZOOM."
+  (when zoom
+    (list :requested-p (zoom-inputs-requested-p zoom)
+          :output-rect (zoom-inputs-output-rect zoom)
+          :owns-p (if (eq owned t)
+                      (constantly t)
+                      (lambda (window) (member window owned :test #'eq))))))
 
 (defun replan (cell area history style camera stacking forest
                &key zoom (owned nil owned-p))
-  "Store and return the rule plan of FOREST, CELL's tree and floating list, in AREA, as
-EVALUATE-CELL computes it from the focus history HISTORY, the camera CAMERA and
-the floats' STACKING, shown with SHOW-ZOOM when :zoom, a ZOOM-INPUTS, is given (the zoom its active
-window's marks and client requests resolve to); the rule plan otherwise. When
-:owned is given, a list of the windows CELL's tiers own, SHOW-ZOOM shows no
-zoom for a subject outside it. The stored plan is emptied first, so a condition
-that escapes evaluation leaves it empty. Then, when the plan has a camera, it
-is stored in the cell: a failed evaluation answers the empty plan, whose camera
-is nil, so the cell keeps the camera it had."
+  "Store and return the shown plan of FOREST, CELL's tree and floating list, in
+AREA, as SHOWN-PLAN computes it from the focus history HISTORY, the camera
+CAMERA, the floats' STACKING and ZOOM, a ZOOM-INPUTS or NIL: its active
+window's marks and client requests resolve the zoom. When :OWNED is given, a
+list of the windows CELL's tiers own, no subject outside it shows a zoom. The
+stored plan is emptied first, so a condition that escapes evaluation leaves it
+empty. Then, when the plan has a camera, it is stored in the cell: a failed
+evaluation answers the empty plan, whose camera is nil, so the cell keeps the
+camera it had."
   (setf (cell-%plan cell) (make-plan))
-  (let* ((plan (evaluate-cell cell area history style camera stacking forest))
+  (let* ((plan (apply #'evaluate-cell cell area history style camera stacking forest
+                     (zoom-arguments zoom (if owned-p owned t))))
          (shown-camera (plan-camera plan)))
     (when shown-camera
       (setf (cell-%camera cell) shown-camera))
-    (setf (cell-%plan cell)
-          (zoomed-plan plan zoom (if owned-p owned t)))))
+    (setf (cell-%plan cell) plan)))
 
 (defun expect-departure (cell windows)
   "Drop CELL's stale plan and clear its hint when the hint's target is among

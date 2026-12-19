@@ -1144,7 +1144,7 @@ a WM whose chrome is none. Run under a style of the test's own."
                   (requests-sent
                    *render-requests*
                    (lambda ()
-                     (dolist (operation (one-cell-raise (shown-plan wm) desired
+                     (dolist (operation (one-cell-raise (on-screen-plan wm) desired
                                                           (primary-focus wm)))
                        (orrery.wm::send-raise-operation wm operation))))))
           "the tile, the bar, then the floats"))))

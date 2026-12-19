@@ -80,19 +80,19 @@ caller-owned memory, shared memory, and statx."))
    #:zoom #:zoom-mark #:mark-key #:marks #:with-mark #:tree-set-marks
    #:toggled-marks #:minimised-p #:open-windows #:suppressed-windows #:unsuppressing #:opening-lineage #:folded-away-p
    #:tree-windows #:strip-focus-window #:inside-p #:tree-container-of
-   #:find-container #:forest-container #:same-item-p #:item-in-tree #:stamp-ids
-   #:policy-position #:entry-site #:new-window-policy #:recent-tile
+   #:find-container #:forest-container #:same-item-p #:item-in-tree #:resolved-item #:stamp-ids
+   #:policy-position #:entry-site #:lifted-entry #:new-window-policy #:recent-tile
    #:hint #:hint-target #:hint-side
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-swap-items
    #:tree-unwrap #:tree-unwrap-spread #:tree-insert-run
    #:tree-to-end #:tree-sibling
    #:floated #:unfloated #:floating-windows #:floating-entry
    #:holding-entry #:holding-tree #:+no-least+ #:floating-style #:settled-entry #:stamp-child
-   #:floating-window-box #:with-entry
+   #:floating-window-box #:with-entry #:entry-of #:taken-out #:with-holding-tree #:replaced #:exchanged
    #:window-layer #:layer-windows
    #:occurrence-child #:occurrence-marks #:with-occurrence-marks #:without-windows
    #:container-rotated #:container-mirrored #:rule-mirrored #:container-equalised
-   #:tree-group
+   #:tree-group #:tree-joined
    #:tree-set-rule #:tree-set-param #:container-with-rule #:edit-container
    #:tree-cycle-column-width
    #:rule-params-key #:rule-params #:container-with-rule-params
@@ -125,7 +125,7 @@ caller-owned memory, shared memory, and statx."))
    ;; zoom decisions
    #:requested-zoom #:marked-p #:occurrence-zoom
    ;; evaluator and plan
-   #:evaluate #:plan-placement #:placement-tile-box #:arrange-operations #:render-operations
+   #:evaluate #:evaluate-shown #:plan-placement #:placement-tile-box #:arrange-operations #:render-operations
    #:border-box #:plan-layer #:plan-box #:plan-holding-tree
    ;; the plan
    #:plan #:make-plan #:plan-windows #:plan-containers #:plan-style
@@ -140,13 +140,13 @@ caller-owned memory, shared memory, and statx."))
    #:make-motion #:motion-offset #:easing-strip-p #:next-tick
    #:strip-after #:drawn-strip-plan #:drawn-strip-motion #:drawn-strip-offset
    #:plan-tiles #:padded-area #:item-entries #:leaf-insets #:leaf-outset
-   #:lifted-box #:lifted-run-box #:lift-placement #:floating-tile #:moved-box
+   #:lifted-box #:lifted-run-box #:floated-box #:lift-placement #:floating-tile #:moved-box
    #:resized-tile #:resized-box #:stretched-box #:nudged-box #:side-extent
    #:side-offset #:float-room #:float-min-tile #:+float-min-side+
    #:show-floating #:floating-order #:show-camera #:unsendable-float #:unsendable-float-window
    #:same-tiles-p #:hit-tile #:plan-hit-rects #:plan-zooms #:plan-zoom-of
    #:plan-fullscreen-p #:plan-places-visible-window-p
-   #:show-zoom #:zoom-operations
+   #:show-zoom #:shown-plan #:zoom-operations
    #:active-occurrence
    ;; the display: tiers composed from the cells' plans
    #:tier #:make-tier #:tier-with-plan #:tier-cell #:tier-layer #:tier-plan #:tier-windows
