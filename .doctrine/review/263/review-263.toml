@@ -16,7 +16,7 @@ ref   = "SL-040"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "MISSED: `drag-live-p`'s retained common checks are in no exit."
 detail = """
@@ -36,9 +36,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. PHASE-05/EX-1 now states drag-live-p's common checks and drag-live-in-p's shown-cell requirement."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (deepseek-flash, plan 8a1cef15): repair present as the response states."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "MISSED: double-click minimise on a bar click."
 detail = """
@@ -58,9 +63,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. PHASE-08/EX-2 states the click (focus at press, minimise on double-click at release) for every bar; VT-1 tests it."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (deepseek-flash, plan 8a1cef15): repair present as the response states."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "MISSED/cited-wrong: id minting and preview identity."
 detail = """
@@ -80,9 +90,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. New PHASE-05/EX-18 (no id in dropped; minted at store; preview-only container found by eq); ledger rows added; VT-2 covers minting."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (deepseek-flash, plan 8a1cef15): repair present as the response states."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "MISSED: binding presses need no chrome record."
 detail = """
@@ -102,9 +117,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. PHASE-05/EX-10 states binding drags start in the press's own sequence and read no chrome record."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (deepseek-flash, plan 8a1cef15): repair present as the response states."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "CITED-BUT-WRONG: `entry-of` comparison `eq` vs `same-item-p`."
 detail = """
@@ -124,9 +144,14 @@ role = "responder"
 disposition = "aligned"
 response = "Not a defect. In sec-5's '(entry-of, a new reader beside floating-entry, which compares with eq)', the relative clause modifies floating-entry; sec-2 states entry-of matches by same-item-p. PHASE-01/EX-1 follows the design."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (deepseek-flash, plan 8a1cef15): repair present as the response states."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "CITED-BUT-WRONG: release guard dependency condition omitted."
 detail = """
@@ -146,6 +171,11 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. PHASE-05/EX-6 restores 'when either is a container' and the :band edge-window coverage."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (deepseek-flash, plan 8a1cef15): repair present as the response states."
+
 [[finding]]
 id = "F-7"
 status = "answered"
@@ -156,7 +186,7 @@ C-329 quotes "The move and grabbed colours keep today's target and grabbed const
 
 (pi deepseek-flash, commitments pass, plan rev 815e1614)"""
 disposition = "fix-now"
-response = "Accepted. New PHASE-06/EX-8 (defaults equal today's constants, thin fallback, cursor unchanged), proved by VT-1."
+response = "Contest accepted. The cursor claim is a source read in PHASE-06/VA-1 ('no cursor request is added', EX-8); C-334 now cites PHASE-06/EX-1 for 'A refused drop shows as no hint' and EX-8 for the cursor."
 
 [[finding.turn]]
 act = "raise"
@@ -168,9 +198,20 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. New PHASE-06/EX-8 (defaults equal today's constants, thin fallback, cursor unchanged), proved by VT-1."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "pi verify pass: PHASE-06/EX-8 claims 'the cursor is unchanged (DEC-368)' but PHASE-06/VT-1 asserts no cursor property; C-334's 'A refused drop shows as no hint' is claimed by EX-1, not EX-8."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Contest accepted. The cursor claim is a source read in PHASE-06/VA-1 ('no cursor request is added', EX-8); C-334 now cites PHASE-06/EX-1 for 'A refused drop shows as no hint' and EX-8 for the cursor."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "MISSED/WEAK VERDICT: `Super+Alt+MouseRight` unbound."
 detail = """
@@ -190,9 +231,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. PHASE-05/EX-10 states Super+Alt+MouseRight stays unbound (DEC-379)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (deepseek-flash, plan 8a1cef15): repair present as the response states."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PROOF GAP: PHASE-06/VA-1 checks only four of eight removals."
 detail = '''
@@ -212,9 +258,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. Removals moved to PHASE-05/EX-17; VA-1's check names all eight."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (deepseek-flash, plan 8a1cef15): repair present as the response states."
+
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PROOF GAP: PHASE-05/VT-2 under-exercises EX-11/EX-9/EX-14."
 detail = """
@@ -234,9 +285,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. PHASE-05/VT-2 now names the manage order parts, the live-box return by Alt up and by flip and moving, and selection unforced."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (deepseek-flash, plan 8a1cef15): repair present as the response states."
+
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PROOF GAP/MISSED: flip seed untested."
 detail = """
@@ -256,9 +312,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. PHASE-04/VT-1 adds no seed from a flip; PHASE-05/VT-2 adds the flip storing no pressed-modifiers."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (deepseek-flash, plan 8a1cef15): repair present as the response states."
+
 [[finding]]
 id = "F-12"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PROOF GAP: band title-height condition dropped."
 detail = """
@@ -278,9 +339,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. PHASE-03/VT-2 states title height non-zero; VT-3 adds the moved-box clamp, 'not its rule rect' and 'dropped gives that landing'."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (deepseek-flash, plan 8a1cef15): repair present as the response states."
+
 [[finding]]
 id = "F-13"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "CITED-BUT-WRONG: fixtures claim omits `hint-*`/helpers."
 detail = """
@@ -300,9 +366,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. PHASE-02/EX-9 names the hint-* expectations and shared helpers, added by the phases that first use them."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (deepseek-flash, plan 8a1cef15): repair present as the response states."
+
 [[finding]]
 id = "F-14"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "MISSED: `:box` result and test."
 detail = """
@@ -322,9 +393,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. PHASE-02/EX-5 states :box returns both collections and T; VT-2 tests it and keywords include :box."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (deepseek-flash, plan 8a1cef15): repair present as the response states."
+
 [[finding]]
 id = "F-15"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "CITED-BUT-WRONG: `alt-held-p` wiring and `same-item-p` identity."
 detail = """
@@ -343,6 +419,87 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Accepted. PHASE-05/EX-4 wires ALT-P from alt-held-p, EX-5 tile-drag-running-p through alt-held-p; PHASE-03/EX-3 states same-item-p matching."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify pass (deepseek-flash, plan 8a1cef15): repair present as the response states."
+
+[[finding]]
+id = "F-16"
+status = "answered"
+severity = "major"
+title = "PHASE-06/EX-1 says drop-outlines replaces swap-outlines, though PHASE-06 now runs beside them"
+detail = "PHASE-06/EX-1: '(drop-outlines drag plan bars) replaces swap-outlines'; PHASE-06's objective says 'beside today's swap outlines' and PHASE-05/EX-17 removes them. (pi verify pass)"
+disposition = "fix-now"
+response = "Accepted; same repair as RV-264 F-14: PHASE-06/EX-1 says 'added beside swap-outlines (which PHASE-05 removes)'."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted; same repair as RV-264 F-14: PHASE-06/EX-1 says 'added beside swap-outlines (which PHASE-05 removes)'."
+
+[[finding]]
+id = "F-17"
+status = "answered"
+severity = "minor"
+title = "PHASE-05/VT-2 omits EX-18's preview-only container found by eq"
+detail = "VT-2 expects 'a stored drop minting ids for its new containers' only. (pi verify pass)"
+disposition = "fix-now"
+response = "Accepted. PHASE-05/VT-2 adds a preview-only container found by eq."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-05/VT-2 adds a preview-only container found by eq."
+
+[[finding]]
+id = "F-18"
+status = "answered"
+severity = "minor"
+title = "C-316 proportionate with no test of the hint box's coordinates"
+detail = "Neither PHASE-06/VT-1 nor PHASE-05/VT-2 asserts the hint box in the render's coordinates with strips at rest. (pi verify pass)"
+disposition = "fix-now"
+response = "Accepted. PHASE-05/VT-2 adds the drawn hint equalling the stored box in the render's coordinates with strips at rest during a tile carry; C-316 also cites PHASE-05/EX-16."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-05/VT-2 adds the drawn hint equalling the stored box in the render's coordinates with strips at rest during a tile carry; C-316 also cites PHASE-05/EX-16."
+
+[[finding]]
+id = "F-19"
+status = "answered"
+severity = "nit"
+title = "C-305 note stale; C-334 cites EX-8 for 'A refused drop shows as no hint'"
+detail = "C-305 note says 'no exit asserts it' though PHASE-05/EX-10 does; C-334's second sentence is EX-1's. (pi verify pass)"
+disposition = "fix-now"
+response = "Accepted. C-305's stale note cleared; C-334 cites PHASE-06/EX-1 and EX-8."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. C-305's stale note cleared; C-334 cites PHASE-06/EX-1 and EX-8."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

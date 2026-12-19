@@ -176,9 +176,9 @@ quote = '''Where a drop would be refused there is no hint, and the release does 
 satisfied_by = ["PHASE-03/EX-7", "PHASE-05/EX-4", "PHASE-05/EX-6", "PHASE-06/EX-1"]
 how = "refused frame stores NIL/NIL, draws no hint, release ends the drag without a drop"
 needs = ["C-160"]
-gated_by = ["PHASE-05/EN-1"]
+gated_by = ["PHASE-05/EN-1", "PHASE-06/EN-1"]
 verdict = "proportionate"
-note = "pure refusal is C-160 (P03/EX-7); the frame (P05/EX-4), release (P05/EX-6) and chrome (P06/EX-1) clauses consume it and are gated on P05/EN-1"
+note = "C-013 needs C-160 (the pure refusal, PHASE-03). Its consumers: chrome at PHASE-06/EX-1, gated by PHASE-06/EN-1 (PHASE-06 runs before PHASE-05); frame and release at PHASE-05, gated by PHASE-05/EN-1 (RV-264 F-8 contest)."
 
 [[commitment]]
 id = "C-014"
@@ -3430,7 +3430,7 @@ satisfied_by = ["PHASE-05/EX-10"]
 how = "Super+MouseRight flips in-op against river (VT-3); Super+Alt+MouseRight stays unbound"
 needs = []
 verdict = "proportionate"
-note = "§ Super+MouseRight; implicit; Super+Alt+MouseRight stays unbound (no exit asserts it)"
+note = ""
 
 [[commitment]]
 id = "C-306"
@@ -3549,7 +3549,7 @@ id = "C-316"
 kind = "explicit"
 source = { section = "sec-8", heading = "The hint" }
 quote = '''That box is in the plan's coordinates, which are the coordinates the render draws, with strips at rest (§1).'''
-satisfied_by = ["PHASE-06/EX-2", "PHASE-05/EX-5"]
+satisfied_by = ["PHASE-06/EX-2", "PHASE-05/EX-5", "PHASE-05/EX-16"]
 how = "EX-2 states the plan coordinates with strips at rest; EX-5 holds strips at rest"
 needs = []
 verdict = "proportionate"
@@ -3754,7 +3754,7 @@ id = "C-334"
 kind = "implicit"
 source = { section = "sec-8", heading = "The hint" }
 quote = '''Unchanged (DEC-368). A refused drop shows as no hint.'''
-satisfied_by = ["PHASE-06/EX-8"]
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-8"]
 how = "EX-8: colour defaults equal today's constants, thin fallback, cursor unchanged"
 needs = []
 verdict = "proportionate"
@@ -4508,7 +4508,7 @@ proves = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-4", "PHASE-06/EX-8"]
 
 [[proof]]
 criterion = "PHASE-06/VA-1"
-proves = ["PHASE-06/EX-7", "PHASE-06/EX-5"]
+proves = ["PHASE-06/EX-7", "PHASE-06/EX-5", "PHASE-06/EX-8"]
 
 [[proof]]
 criterion = "PHASE-07/VT-1"
