@@ -20,6 +20,207 @@ SUBJECT is an entry's item, else SUBJECT and NIL."
         (values (child-item entry) t)
         (values subject nil))))
 
+;;; The drop proposal
+
+(declaim (type (integer 0) *drop-band-width*))
+
+(defparameter *drop-band-width* 24
+  "The width, in pixels, of the band inside a tile's edge that bands a drop to
+its parent container (EX-4).")
+
+(defun placed-bar-at (plan point)
+  "The last placed bar of PLAN whose box holds POINT, or NIL."
+  (let ((found nil))
+    (dolist (placed (placed-bars plan) found)
+      (when (rect-holds-point-p (box-rect (placed-bar-box placed)) point)
+        (setf found placed)))))
+
+(defun layer-shows-p (plan point)
+  "True when POINT, (x . y), lies on a hit rect of PLAN or a placed bar's box."
+  (or (some (lambda (entry)
+              (rect-holds-point-p (second entry) point))
+            (plan-hit-rects plan))
+      (placed-bar-at plan point)))
+
+(defun bar-span-at (placed point)
+  "The press span (item start . end) of PLACED, a placed bar, that holds POINT,
+or NIL."
+  (destructuring-bind (x y width height) (placed-bar-box placed)
+    (declare (ignore y height))
+    (find-if (lambda (span)
+               (destructuring-bind (item start . end) span
+                 (declare (ignore item))
+                 (and (<= (+ x start) (car point))
+                      (< (car point) (+ x end)))))
+             (bar-press-spans (placed-bar-bar placed) width))))
+
+(defun drop-site (plan point)
+  "What PLAN shows under POINT, (x . y): (values window bar item). WINDOW is
+the window a drop would act on, BAR the placed bar under the pointer or NIL for
+a body hit, and ITEM the item the pointer names: a bar's subject or tab child,
+else WINDOW. The floating layer wins when it shows POINT, else the tiled layer;
+in the chosen layer a bar is read before the body, the last bar holding POINT."
+  (let* ((floating (layer-plan plan :floating))
+         (layer (if (layer-shows-p floating point)
+                    floating
+                    (layer-plan plan :tiled)))
+         (placed (placed-bar-at layer point)))
+    (if placed
+        (let ((span (bar-span-at placed point)))
+          (if span
+              (let ((item (first span)))
+                (values (bar-caption-window item layer) placed item))
+              (values nil placed nil)))
+        (let ((window (hit-tile layer point)))
+          (if window
+              (values window nil window)
+              (values nil nil nil))))))
+
+(defun folded-or-minimised-p (placed item)
+  "True when PLACED, a placed bar, is a folded strip or a minimised bar. A :tab
+bar is minimised when the child of its subject that is ITEM is minimised."
+  (when placed
+    (let ((bar (placed-bar-bar placed)))
+      (or (eq :strip (bar-kind bar))
+          (bar-minimised-p bar)
+          (and (eq :tab (bar-kind bar))
+               (let ((child (find-if (lambda (child)
+                                       (same-item-p (child-item child) item))
+                                     (container-children (bar-subject bar)))))
+                 (and child (minimised-p child))))))))
+
+(defun side-distance (side rect point)
+  "The distance from POINT, inside RECT, to SIDE of RECT: equal for two rects
+exactly when that side of both lies on one line."
+  (ecase side
+    (:left (- (car point) (rect-x rect)))
+    (:right (- (+ (rect-x rect) (rect-width rect)) (car point)))
+    (:top (- (cdr point) (rect-y rect)))
+    (:bottom (- (+ (rect-y rect) (rect-height rect)) (cdr point)))))
+
+(defun band-parent (plan window tile side point band-width)
+  "The parent container WINDOW bands to at POINT, within BAND-WIDTH inside SIDE
+of TILE, when that edge lies on the parent's rounded content in PLAN and the
+parent is not the root of WINDOW's holding tree; else NIL."
+  (let* ((tree (holding-tree (plan-tree plan) (plan-floating plan) window))
+         (parent (second (lineage tree window))))
+    (when (and parent (not (eq parent tree)))
+      (let ((entry (plan-container-entry plan parent)))
+        (when entry
+          (let ((content (round-rect (container-entry-content entry)))
+                (distance (side-distance side tile point)))
+            (and (<= 0 distance band-width)
+                 (= distance (side-distance side content point))
+                 parent)))))))
+
+(defun join-proposal (placed point item-under window)
+  "The :join proposal for a drop on PLACED, a placed bar, naming ITEM-UNDER at
+POINT with WINDOW its caption window."
+  (let ((bar (placed-bar-bar placed)))
+    (ecase (bar-kind bar)
+      (:title (proposal :join :target (bar-subject bar) :window window))
+      (:tab (let ((span (bar-span-at placed point)))
+              (when span
+                (destructuring-bind (x y width height)
+                    (placed-bar-box placed)
+                  (declare (ignore y width height))
+                  (destructuring-bind (item start . end) span
+                    (declare (ignore item))
+                    (proposal :join :target (bar-subject bar)
+                              :where (if (< (- (car point) x)
+                                            (+ start (/ (- end start) 2)))
+                                         (list :before item-under)
+                                         (list :after item-under))
+                              :window window)))))))))
+
+(defun body-proposal (plan window point band-width)
+  "The :band or :beside proposal for a drop at POINT on WINDOW's body tile in
+PLAN."
+  (let* ((layer (layer-plan plan (plan-layer plan window)))
+         (bars (placed-bars layer))
+         (placement (plan-placement layer window))
+         (tile (window-tile-rect layer window placement bars))
+         (side (nearest-edge point tile)))
+    (let ((parent (band-parent layer window tile side point band-width)))
+      (if parent
+          (proposal :band :target parent :where side :window window)
+          (proposal :beside :target window :where side :window window)))))
+
+(defun float-box (drag plan remembered)
+  "The fraction box DRAG's item floats in when dropped on PLAN (EX-6), or NIL
+when no box can be made."
+  (let* ((item (drag-item drag))
+         (entry (entry-of (plan-floating plan) item))
+         (base (if entry
+                   (child-box entry)
+                   (floated-box (layer-plan plan :tiled)
+                                (list item) remembered))))
+    (when base
+      (let* ((area (plan-area plan))
+             (fstyle (floating-style (plan-style plan)))
+             (tile (floating-tile base area fstyle))
+             (grab-plan (drag-plan drag))
+             (resolved (resolved-item (plan-tree grab-plan)
+                                      (plan-floating grab-plan) item))
+             (corner (and resolved
+                          (shown-item-rect grab-plan (placed-bars grab-plan)
+                                           resolved)))
+             (start (drag-start drag))
+             (point (drag-point drag)))
+        (when corner
+          (let* ((offset-x (max 0 (min (- (car start) (rect-x corner))
+                                       (rect-width tile))))
+                 (offset-y (max 0 (min (- (cdr start) (rect-y corner))
+                                       (rect-height tile))))
+                 (placed (rect (- (car start) offset-x)
+                               (- (cdr start) offset-y)
+                               (rect-width tile)
+                               (rect-height tile))))
+            (moved-box (box-of-tile placed area fstyle)
+                       area fstyle
+                       (- (car point) (car start))
+                       (- (cdr point) (cdr start)))))))))
+
+(defun drop-proposal (drag plan above alt-p
+                      &key (band-width *drop-band-width*)
+                           remembered floating-drawn-p)
+  "The proposal DRAG's release would make on PLAN, or NIL when refused. ABOVE
+are the tiers whose shown surfaces block the drop, ALT-P whether Alt is held,
+and FLOATING-DRAWN-P whether the floating layer is drawn; BAND-WIDTH is the
+width of the band along a nested tile's shared edge and REMEMBERED is the box a
+sole window remembers from its last float. ITEM is resolved in PLAN first
+\(RESOLVED-ITEM), so a container rebuilt under its id is still ITEM; a whole
+float's own entry is the carried float, so a target inside it is inside ITEM."
+  (let* ((item (or (resolved-item (plan-tree plan) (plan-floating plan)
+                                  (drag-item drag))
+                   (drag-item drag)))
+         (point (drag-point drag)))
+    (when (and (not (some (lambda (tier)
+                            (layer-shows-p (tier-plan tier) point))
+                          above))
+               (rect-holds-point-p (plan-area plan) point))
+      (multiple-value-bind (window placed item-under) (drop-site plan point)
+        (let ((folded (folded-or-minimised-p placed item-under)))
+          (cond
+            (alt-p
+             (when (and (not folded)
+                        item-under
+                        (not (same-item-p item-under item))
+                        (not (inside-p item-under item))
+                        (not (inside-p item item-under)))
+               (proposal :swap :target item-under :window window)))
+            ((drag-floating-p drag)
+             (when floating-drawn-p
+               (let ((box (float-box drag plan remembered)))
+                 (when box (proposal :float :box box)))))
+            (folded nil)
+            ((or (null item-under)
+                 (same-item-p item-under item)
+                 (inside-p item-under item))
+             nil)
+            (placed (join-proposal placed point item-under window))
+            (t (body-proposal plan window point band-width))))))))
+
 ;;; Applying a drop
 
 (defun settle-floating (floating)
@@ -118,3 +319,40 @@ ITEM by operation, and settles."
                (multiple-value-call #'settled
                  (put-dropped tree* floating* resolved child proposal)))
              (values tree floating nil)))))))
+
+;;; The hint box
+
+(defun landing-rect (plan item)
+  "The rect ITEM, resolved in PLAN's collections, shows as in PLAN with its
+placed bars, when of positive area; else NIL."
+  (let* ((resolved (resolved-item (plan-tree plan) (plan-floating plan) item))
+         (rect (and resolved
+                    (shown-item-rect plan (placed-bars plan) resolved))))
+    (and rect (has-area-p rect) rect)))
+
+(defun joined-group (plan item)
+  "The container ITEM joined in PLAN's collections: its parent in its holding
+tree, or NIL."
+  (let ((resolved (resolved-item (plan-tree plan) (plan-floating plan) item)))
+    (and resolved
+         (second (lineage (holding-tree (plan-tree plan) (plan-floating plan)
+                                        resolved)
+                          resolved)))))
+
+(defun hint-box (drag tree floating plan-inputs proposal)
+  "Where DRAG's item lands when PROPOSAL drops it into TREE and FLOATING: its
+rect in the plan SHOWN-PLAN evaluates from the dropped collections and
+PLAN-INPUTS, SHOWN-PLAN's arguments after the collections. A :join whose item
+lands as a hidden tab answers the group's visible rect. NIL when DROPPED
+refuses, the evaluation signals, or no landing rect of positive area shows."
+  (let ((item (drag-item drag)))
+    (multiple-value-bind (tree* floating* applied-p)
+        (dropped tree floating item proposal)
+      (let ((plan (and applied-p
+                       (handler-case (apply #'shown-plan tree* floating* plan-inputs)
+                         (error () nil)))))
+        (and plan
+             (or (landing-rect plan item)
+                 (and (eq :join (proposal-operation proposal))
+                      (let ((group (joined-group plan item)))
+                        (and group (landing-rect plan group))))))))))

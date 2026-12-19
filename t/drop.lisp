@@ -521,3 +521,521 @@
       (is-false applied-p)
       (is (eq tree tree*))
       (is (eq floating floating*)))))
+
+;;; SL-040 PHASE-03: the drop proposal and band geometry (VT-1, VT-2)
+
+(test layer-shows-p-is-true-in-a-hit-rect-and-false-outside
+  ;; (share-h a b): A's hit rect is (5 5 490 590), its body starts at (8 8), and the gap is x 495..505.
+  (let ((plan (barred-plan '(share-h () a b) :history '(a) :style (barred-style))))
+    (is-true (layer-shows-p plan '(5 . 300)) "ring band of A is in A's hit rect")
+    (is-false (layer-shows-p plan '(500 . 300)) "the gap between A and B")
+    (is-false (layer-shows-p plan '(-5 . 300)) "outside the plan")))
+
+(test layer-shows-p-reads-a-folded-strips-bar-box
+  ;; (accordion a b): A's hit rect (5 5 990 570) ends above B's strip box (8 572 984 20).
+  (let* ((plan (barred-plan '(accordion () a b) :history '(a) :style (barred-style)))
+         (point (bar-press-point plan 'b)))
+    (is (null (hit-tile plan point)) "fixture: the strip lies outside every hit rect")
+    (is-true (layer-shows-p plan point) "the folded strip's bar box")
+    (is-false (layer-shows-p plan (cons (car point) 600)) "below the strip")))
+
+(test drop-site-names-an-inactive-tab-by-its-span
+  ;; (tabbed a b) with history (a): A's tab is x 8..500, B's inactive tab x 500..992.
+  (let* ((plan (barred-plan '(tabbed () a b) :history '(a) :style (barred-style)))
+         (point (bar-press-point plan 'b)))
+    (is (eq 'a (hit-tile plan point)) "fixture: the body hit is the active tab")
+    (multiple-value-bind (window bar item) (drop-site plan point)
+      (is (eq 'b window) "window")
+      (is (eq 'b item) "item under the pointer")
+      (is-true bar "a placed bar")
+      (is (eq :tab (bar-kind (orrery.model::placed-bar-bar bar)))))))
+
+(test drop-site-reads-a-bar-before-its-body
+  ;; (share-h a b) with title bars: B's title box is (508 8 484 20); its body is y 28..592.
+  (let* ((plan (barred-plan '(share-h () a b) :history '(a)
+                            :style (barred-style :title-bars t)))
+         (title (bar-press-point plan 'b)))
+    (multiple-value-bind (window bar item) (drop-site plan title)
+      (is (eq 'b window))
+      (is (eq 'b item))
+      (is-true bar)
+      (is (eq :title (bar-kind (orrery.model::placed-bar-bar bar)))))
+    (multiple-value-bind (window bar item) (drop-site plan '(750 . 300))
+      (is (eq 'b window))
+      (is (eq 'b item))
+      (is-false bar))
+    (multiple-value-bind (window bar item) (drop-site plan '(500 . 300))
+      (is-false window)
+      (is-false bar)
+      (is-false item))))
+
+(test drop-proposal-beside-picks-the-nearest-edge
+  ;; (share-h a b): B's tile is (500 0 500 600); each point is 20px inside one edge.
+  (let ((plan (barred-plan '(share-h () a b) :history '(a) :style (barred-style))))
+    (loop for (point side) in '(((520 . 300) :left)
+                                ((975 . 300) :right)
+                                ((750 . 20) :top)
+                                ((750 . 580) :bottom))
+          do (is-proposal
+              (drop-proposal (drop-drag 'a point plan) plan nil nil
+                             :band-width 24 :floating-drawn-p t)
+              :beside 'b side 'b))))
+
+(test drop-proposal-root-edge-falls-back-to-beside
+  ;; (share-h a b): B's tile right edge x=1000 is the root content edge; (990 . 300) is 10px inside it.
+  (let ((plan (barred-plan '(share-h () a b) :history '(a) :style (barred-style))))
+    (is-proposal (drop-proposal (drop-drag 'a '(990 . 300) plan) plan nil nil
+                                :band-width 24 :floating-drawn-p t)
+                 :beside 'b :right 'b)))
+
+(test drop-proposal-band-targets-the-parent-across-the-shared-edge
+  ;; (share-h a (share-v b c)): B's tile is (500 0 500 300), its parent column content (500 0 500 600).
+  (let* ((plan (barred-plan '(share-h () a (share-v () b c)) :history '(b)
+                            :style (barred-style)))
+         (parent (tree-container-of (plan-tree plan) 'b)))
+    (is-proposal (drop-proposal (drop-drag 'a '(990 . 150) plan) plan nil nil
+                                :band-width 24 :floating-drawn-p t)
+                 :band parent :right 'b)))
+
+(test drop-proposal-joins-a-title
+  ;; (share-h a b) titled: B's title bar is (508 8 484 20), its span the whole width.
+  (let* ((plan (barred-plan '(share-h () a b) :history '(a)
+                            :style (barred-style :title-bars t)))
+         (point (bar-press-point plan 'b)))
+    (is-proposal (drop-proposal (drop-drag 'a point plan) plan nil nil
+                                :band-width 24 :floating-drawn-p t)
+                 :join 'b nil 'b)))
+
+(test drop-proposal-joins-each-half-of-a-tab
+  ;; (share-h a (tabbed b c)): tab bar box (508 8 484 20); B's tab x 508..750 splits at 629.
+  (let* ((plan (barred-plan '(share-h () a (tabbed () b c)) :history '(a b)
+                            :style (barred-style)))
+         (group (tree-container-of (plan-tree plan) 'b)))
+    (flet ((propose (fraction)
+             (drop-proposal (drop-drag 'a (bar-press-point plan 'b :fraction fraction) plan)
+                            plan nil nil :band-width 24 :floating-drawn-p t)))
+      (is-proposal (propose 1/4) :join group '(:before b) 'b)
+      (is-proposal (propose 3/4) :join group '(:after b) 'b))))
+
+(test drop-proposal-alt-swaps-the-item-under-the-pointer
+  ;; (share-h a b): point (750 . 300) is in B's body.
+  (let ((plan (barred-plan '(share-h () a b) :history '(a) :style (barred-style))))
+    (is-proposal (drop-proposal (drop-drag 'a '(750 . 300) plan) plan nil t
+                                :band-width 24 :floating-drawn-p t)
+                 :swap 'b nil 'b)))
+
+(test drop-proposal-alt-over-a-containers-tab-swaps-the-container
+  ;; (share-h (share-v a b) (tabbed (share-v c d) e)): the tabbed tab for the share-v is x 508..750.
+  (let* ((plan (barred-plan '(share-h () (share-v () a b)
+                                       (tabbed () (share-v () c d) e))
+                            :history '(a c) :style (barred-style)))
+         (target (tree-container-of (plan-tree plan) 'c))
+         (point (bar-press-point plan target)))
+    (is-proposal (drop-proposal (drop-drag 'a point plan) plan nil t
+                                :band-width 24 :floating-drawn-p t)
+                 :swap target nil 'c)))
+
+(test drop-proposal-alt-over-a-disjoint-containers-tab-swaps-it
+  ;; Same plan: left share-v (a b) and right share-v (c d) are disjoint; the point is on the right one's tab.
+  (let* ((plan (barred-plan '(share-h () (share-v () a b)
+                                       (tabbed () (share-v () c d) e))
+                            :history '(a c) :style (barred-style)))
+         (item (tree-container-of (plan-tree plan) 'a))
+         (target (tree-container-of (plan-tree plan) 'c))
+         (point (bar-press-point plan target)))
+    (is-proposal (drop-proposal (drop-drag item point plan) plan nil t
+                                :band-width 24 :floating-drawn-p t)
+                 :swap target nil 'c)))
+
+(test drop-proposal-alt-over-a-tab-of-a-container-holding-item-refuses
+  ;; (share-h a (tabbed (share-v b c) d)): the share-v holding b is the first tab x 508..750.
+  (let* ((plan (barred-plan '(share-h () a (tabbed () (share-v () b c) d))
+                            :history '(a b) :style (barred-style)))
+         (container (tree-container-of (plan-tree plan) 'b))
+         (point (bar-press-point plan container)))
+    (is-no-proposal
+     (drop-proposal (drop-drag 'b point plan) plan nil t
+                    :band-width 24 :floating-drawn-p t))))
+
+(test drop-proposal-refuses-a-tier-above-its-shows-point
+  ;; (share-h a b) base; the tier above draws p at (600 200 200 200), covering (700 . 300) but not (900 . 300).
+  (let* ((plan (barred-plan '(share-h () a b) :history '(a) :style (barred-style)))
+         (above (list (a-tier (tiled-plan '((p 600 200 200 200)))
+                              :cell :pin :layer :floating))))
+    (is-no-proposal
+     (drop-proposal (drop-drag 'a '(700 . 300) plan) plan above nil
+                    :band-width 24 :floating-drawn-p t))
+    (is-proposal
+     (drop-proposal (drop-drag 'a '(900 . 300) plan) plan above nil
+                    :band-width 24 :floating-drawn-p t)
+     :beside 'b :right 'b)))
+
+(test drop-proposal-a-tier-above-refuses-a-tile-and-a-float-with-floats-hidden
+  ;; A tiled cell of (share-h a b) with its float layer hidden; tier above p covers (700 . 300) over B.
+  (let* ((full (evaluated-plan '(share-h () a b) :area *wide-area* :history '(a)
+                               :style (barred-style)
+                               :floating '((f (1/4 1/4 1/2 1/2)))))
+         (plan (layer-plan full :tiled))
+         (above (list (a-tier (tiled-plan '((p 600 200 200 200)))
+                              :cell :pin :layer :floating)))
+         (point '(700 . 300)))
+    (is-true (drop-proposal (drop-drag 'a point plan) plan nil nil
+                            :band-width 24 :floating-drawn-p nil)
+             "fixture: without the tier above the tile is a target")
+    (is-no-proposal (drop-proposal (drop-drag 'a point plan) plan above nil
+                                   :band-width 24 :floating-drawn-p nil))
+    (is-no-proposal (drop-proposal (drop-drag 'a point plan :floating-p t) plan above nil
+                                   :band-width 24 :floating-drawn-p t))
+    (is-no-proposal (drop-proposal (drop-drag 'a point plan :floating-p t) plan above nil
+                                   :band-width 24 :floating-drawn-p nil))
+    (is-no-proposal (drop-proposal (drop-drag 'a point plan :floating-p t) plan nil nil
+                                   :band-width 24 :floating-drawn-p nil))))
+
+(test drop-proposal-refuses-a-folded-pad-containers-strip-over-a-tile
+  ;; Base (share-h a b): B's hit rect (505 5 490 590); a pad's folded container strip box is (253 153 494 20), covering (600 . 163).
+  (let* ((base (barred-plan '(share-h () a b) :history '(a) :style (barred-style)))
+         (pad (evaluated-plan '(share-h () a) :area *wide-area* :history '(a)
+                              :style (barred-style)
+                              :floating (list (list '(share-v () c d)
+                                                    '(1/4 1/4 1/2 1/2)
+                                                    '(:minimised :on)))))
+         (pad-float (layer-plan pad :floating))
+         (above (list (a-tier pad-float :cell :pad :layer :floating)))
+         (point '(600 . 163)))
+    (is (eq 'b (hit-tile base point)) "fixture: the point is over B's tile")
+    (is (null (hit-tile pad-float point)) "fixture: no pad hit rect covers it")
+    (is-true (layer-shows-p pad-float point) "fixture: the pad strip shows the point")
+    (is-no-proposal (drop-proposal (drop-drag 'a point base) base above nil
+                                   :band-width 24 :floating-drawn-p t))))
+
+(test drop-proposal-refuses-a-folded-floating-containers-strip-over-a-tile
+  ;; Cell (share-h a b) with folded floating share-v (c d) at box (1/4 1/4 1/2 1/2): strip box (253 153 494 20) over B at (600 . 163).
+  (let* ((plan (evaluated-plan '(share-h () a b) :area *wide-area* :history '(a)
+                               :style (barred-style)
+                               :floating (list (list '(share-v () c d)
+                                                     '(1/4 1/4 1/2 1/2)
+                                                     '(:minimised :on)))))
+         (float-layer (layer-plan plan :floating))
+         (point '(600 . 163)))
+    (is (eq 'b (hit-tile (layer-plan plan :tiled) point)) "fixture: over B's tile")
+    (is (null (hit-tile float-layer point)) "fixture: no float hit rect covers it")
+    (is-true (layer-shows-p float-layer point) "fixture: the float strip shows the point")
+    (is-no-proposal (drop-proposal (drop-drag 'a point plan) plan nil nil
+                                   :band-width 24 :floating-drawn-p t))))
+
+(test drop-proposal-alt-refuses-a-minimised-plain-floats-bar
+  ;; Open tiles (share-h a b) with f minimised at box (1/2 1/2 1/4 1/4): its strip box is (503 303 244 20).
+  (let* ((plan (evaluated-plan '(share-h () a b) :area *wide-area* :history '(a)
+                               :style (barred-style)
+                               :floating '((f (1/2 1/2 1/4 1/4) (:minimised :on)))))
+         (point (bar-press-point plan 'f)))
+    (multiple-value-bind (window bar item) (drop-site plan point)
+      (is (eq 'f window))
+      (is (eq 'f item))
+      (is-true bar))
+    (is-no-proposal (drop-proposal (drop-drag 'a point plan) plan nil t
+                                   :band-width 24 :floating-drawn-p t))))
+
+(test drop-proposal-alt-refuses-a-folded-strip
+  ;; (accordion a b): B's folded strip box is (8 572 984 20).
+  (let* ((plan (barred-plan '(accordion () a b) :history '(a) :style (barred-style)))
+         (point (bar-press-point plan 'b)))
+    (is-no-proposal (drop-proposal (drop-drag 'a point plan) plan nil t
+                                   :band-width 24 :floating-drawn-p t))))
+
+(test drop-proposal-floating-p-over-a-folded-strip-floats-while-alt-refuses
+  ;; (accordion a b): B's folded strip box is (8 572 984 20); dragging a with FLOATING-P.
+  (let* ((plan (barred-plan '(accordion () a b) :history '(a) :style (barred-style)))
+         (point (bar-press-point plan 'b))
+         (float-drag (drop-drag 'a point plan :floating-p t)))
+    (let ((proposal (drop-proposal float-drag plan nil nil
+                                   :band-width 24 :floating-drawn-p t)))
+      (is-proposal proposal :float nil nil nil)
+      (is-true (proposal-box proposal) "a :float carries a box"))
+    (is-no-proposal (drop-proposal float-drag plan nil t
+                                   :band-width 24 :floating-drawn-p t))))
+
+(test drop-proposal-refuses-a-folded-strip-for-a-tile
+  ;; (accordion a b): B's folded strip box is (8 572 984 20), drag a as a tile.
+  (let* ((plan (barred-plan '(accordion () a b) :history '(a) :style (barred-style)))
+         (point (bar-press-point plan 'b)))
+    (is-no-proposal (drop-proposal (drop-drag 'a point plan) plan nil nil
+                                   :band-width 24 :floating-drawn-p t))))
+
+(test drop-proposal-refuses-a-minimised-bar
+  ;; (tabbed a (:minimised b)): B's tab is x 500..992 and its child is minimised.
+  (let* ((plan (barred-plan '(tabbed () a (:minimised b)) :history '(a)
+                            :style (barred-style)))
+         (point (bar-press-point plan 'b)))
+    (is-no-proposal (drop-proposal (drop-drag 'a point plan) plan nil nil
+                                   :band-width 24 :floating-drawn-p t))
+    (is-no-proposal (drop-proposal (drop-drag 'a point plan) plan nil t
+                                   :band-width 24 :floating-drawn-p t))))
+
+(test drop-proposal-refuses-a-gap
+  ;; (share-h a b): A's hit rect ends x=495 and B's starts x=505, so (500 . 300) is in the gap.
+  (let ((plan (barred-plan '(share-h () a b) :history '(a) :style (barred-style))))
+    (is (null (drop-site plan '(500 . 300))) "fixture: no item in the gap")
+    (is-no-proposal (drop-proposal (drop-drag 'a '(500 . 300) plan) plan nil nil
+                                   :band-width 24 :floating-drawn-p t))))
+
+(test drop-proposal-refuses-outside-the-area
+  ;; (share-h a b) in (0 0 1000 600): (-5 . 300) is left of the plan area.
+  (let ((plan (barred-plan '(share-h () a b) :history '(a) :style (barred-style))))
+    (is-no-proposal (drop-proposal (drop-drag 'a '(-5 . 300) plan) plan nil nil
+                                   :band-width 24 :floating-drawn-p t))))
+
+(test drop-proposal-refuses-the-item-itself
+  ;; (share-h a b) titled: (250 . 300) is in A's body, its title bar at (8 8 484 20).
+  (let ((plan (barred-plan '(share-h () a b) :history '(a)
+                           :style (barred-style :title-bars t))))
+    (is-no-proposal (drop-proposal (drop-drag 'a '(250 . 300) plan) plan nil nil
+                                   :band-width 24 :floating-drawn-p t))
+    (is-no-proposal (drop-proposal (drop-drag 'a (bar-press-point plan 'a) plan)
+                                   plan nil nil :band-width 24 :floating-drawn-p t))))
+
+(test drop-proposal-floats-only-when-floating-drawn-p
+  ;; (share-h a b) has no float entries; (750 . 300) is in B's body.
+  (let* ((plan (barred-plan '(share-h () a b) :history '(a) :style (barred-style)))
+         (drag (drop-drag 'a '(750 . 300) plan :floating-p t)))
+    (let ((proposal (drop-proposal drag plan nil nil
+                                   :band-width 24 :floating-drawn-p t)))
+      (is-proposal proposal :float nil nil nil)
+      (is-true (proposal-box proposal) "a :float carries a box"))
+    (is-no-proposal (drop-proposal drag plan nil nil
+                                   :band-width 24 :floating-drawn-p nil))))
+
+(test drop-proposal-plain-float-wins-over-the-tile-beneath
+  ;; Tiles a b with open float f at box (1/4 1/4 1/2 1/2): F's tile (250 150 500 300) covers B at (600 . 300).
+  (let* ((plan (evaluated-plan '(share-h () a b) :area *wide-area* :history '(a)
+                               :style (barred-style)
+                               :floating '((f (1/4 1/4 1/2 1/2)))))
+         (point '(600 . 300)))
+    (is (eq 'f (hit-tile plan point)) "fixture: float wins hit-tile")
+    (is (eq 'b (hit-tile (layer-plan plan :tiled) point)) "fixture: B is beneath")
+    (is-proposal (drop-proposal (drop-drag 'a point plan) plan nil nil
+                                :band-width 24 :floating-drawn-p t)
+                 :beside 'f :right 'f)))
+
+(test drop-proposal-plain-float-edge-is-beside-not-band
+  ;; Same float tile (250 150 500 300): (740 . 300) is 10px inside its right edge, within BAND-WIDTH.
+  (let* ((plan (evaluated-plan '(share-h () a b) :area *wide-area* :history '(a)
+                               :style (barred-style)
+                               :floating '((f (1/4 1/4 1/2 1/2)))))
+         (point '(740 . 300)))
+    (is-proposal (drop-proposal (drop-drag 'a point plan) plan nil nil
+                                :band-width 24 :floating-drawn-p t)
+                 :beside 'f :right 'f)))
+
+(test band-on-the-right-edge-of-a-nested-column
+  ;; band-plan: B's tile is (490 0 490 300), its parent column content (490 0 490 600); right edge x=980.
+  (let* ((plan (band-plan))
+         (parent (tree-container-of (plan-tree plan) 'b))
+         (tile (drop-tile-rect plan 'b))
+         (right (+ (rect-x tile) (rect-width tile)))
+         (y (+ (rect-y tile) (floor (rect-height tile) 2))))
+    (is (equal '(490 0 490 300) (rect-form tile)) "fixture: B's tile")
+    (is-proposal
+     (drop-proposal (drop-drag 'a (cons (- right 10) y) plan) plan nil nil
+                    :band-width 24 :floating-drawn-p t)
+     :band parent :right 'b)
+    (is-proposal
+     (drop-proposal (drop-drag 'a (cons (- right 25) y) plan) plan nil nil
+                    :band-width 24 :floating-drawn-p t)
+     :beside 'b :right 'b)))
+
+(test band-on-the-top-edge-of-a-titled-tile
+  ;; band-plan: B's tile top y=0 equals the parent content top; its title bar box is (498 8 474 20), so band-width 32 clears it.
+  (let* ((plan (band-plan))
+         (parent (tree-container-of (plan-tree plan) 'b))
+         (tile (drop-tile-rect plan 'b))
+         (x (+ (rect-x tile) (floor (rect-width tile) 2)))
+         (top (rect-y tile)))
+    (is (equal '(490 0 490 300) (rect-form tile)) "fixture: B's tile")
+    (is-proposal
+     (drop-proposal (drop-drag 'a (cons x (+ top 5)) plan) plan nil nil
+                    :band-width 32 :floating-drawn-p t)
+     :band parent :top 'b)
+    (is-proposal
+     (drop-proposal (drop-drag 'a (cons x (+ top 33)) plan) plan nil nil
+                    :band-width 32 :floating-drawn-p t)
+     :beside 'b :top 'b)))
+
+;;; SL-040 PHASE-03: the hint box (VT-3)
+
+(test hint-box-equals-item-rect-in-the-evaluated-dropped-plan
+  ;; (share-h a b): B's tile is (500 0 500 600); (520 . 300) is 20px inside its left edge.
+  (let* ((plan (barred-plan '(share-h () a b) :history '(a) :style (barred-style)))
+         (drag (drop-drag 'a '(520 . 300) plan))
+         (proposal (drop-proposal drag plan nil nil
+                                  :band-width 24 :floating-drawn-p t))
+         (tree (plan-tree plan))
+         (floating (plan-floating plan))
+         (inputs (drop-plan-inputs plan)))
+    (is-proposal proposal :beside 'b :left 'b)
+    (multiple-value-bind (tree* floating* applied-p)
+        (dropped tree floating 'a proposal)
+      (is-true applied-p)
+      (let* ((shown (apply #'shown-plan tree* floating* inputs))
+             (item (resolved-item tree* floating* 'a))
+             (expected (orrery.model::shown-item-rect
+                        shown (placed-bars shown) item)))
+        (is-true expected "fixture: the dropped A shows")
+        (is (equal (rect-form expected)
+                   (rect-form (hint-box drag tree floating inputs proposal))))))))
+
+(test hint-box-answers-the-joined-groups-rect-for-a-hidden-tab
+  ;; (share-h a b c) titled with history (b a): A joins onto B's title, (500 . 18), and
+  ;; the history keeps B active, so A lands as a hidden tab of (tabbed b a).
+  (let* ((plan (barred-plan '(share-h () a b c) :history '(b a)
+                            :style (barred-style :title-bars t)))
+         (point (bar-press-point plan 'b))
+         (drag (drop-drag 'a point plan))
+         (proposal (drop-proposal drag plan nil nil
+                                  :band-width 24 :floating-drawn-p t))
+         (tree (plan-tree plan))
+         (floating (plan-floating plan))
+         (inputs (drop-plan-inputs plan)))
+    (is-proposal proposal :join 'b nil 'b)
+    (multiple-value-bind (tree* floating* applied-p)
+        (dropped tree floating 'a proposal)
+      (is-true applied-p)
+      (let ((shown (apply #'shown-plan tree* floating* inputs)))
+        (is-false (orrery.model::shown-item-rect
+                   shown (placed-bars shown)
+                   (resolved-item tree* floating* 'a))
+                  "fixture: A lands as a hidden tab")))
+    (let ((hint (hint-box drag tree floating inputs proposal)))
+      (is-true hint)
+      (when hint
+        (is (equal '(0 0 500 600) (rect-form hint))
+            "the visible rect of the tabbed group A joined")))))
+
+(test hint-box-is-nil-when-the-drop-is-refused
+  ;; A proposal whose target is missing: DROPPED applies nothing, so there is no landing rect.
+  (let* ((plan (barred-plan '(share-h () a b) :history '(a) :style (barred-style)))
+         (drag (drop-drag 'a '(520 . 300) plan))
+         (tree (plan-tree plan))
+         (floating (plan-floating plan))
+         (inputs (drop-plan-inputs plan))
+         (proposal (proposal :beside :target 'missing :where :left)))
+    (is-false (nth-value 2 (dropped tree floating 'a proposal))
+              "fixture: the missing target refuses the drop")
+    (is-false (hint-box drag tree floating inputs proposal)
+              "a refused drop has no hint box")))
+
+(test float-proposal-box-keeps-the-grab-offset-clamped-and-moves-in-the-area-clamp
+  ;; Contract for existing drop-proposal :float. (share-h a b) under BARRED-STYLE:
+  ;; A's shown rect is (8 8 484 584), so a grab at (358 . 58) is 350 px right of its
+  ;; left edge and 50 px below its top. The remembered box (1/4 1/4 6/25 1/2) is
+  ;; 240x300 in *WIDE-AREA*. The offset is clamped to the 240 px width: an unclamped
+  ;; offset of 350 would put the box at x 8, right edge 248, leaving the pointer 110 px
+  ;; outside it; clamped to 240 the box starts at 358 - 240 = 118 with its right edge
+  ;; on the pointer.
+  (let* ((style (barred-style))
+         (plan (barred-plan '(share-h () a b) :history '(a) :style style))
+         (remembered (rect 1/4 1/4 6/25 1/2)))
+    (flet ((proposal (point &key (start '(358 . 58)))
+             (drop-proposal (drop-drag 'a point plan :floating-p t :start start)
+                            plan nil nil :band-width 24 :remembered remembered
+                            :floating-drawn-p t)))
+      (let* ((start '(358 . 58))
+             (proposal (proposal start :start start))
+             (tile (drop-box-tile proposal plan)))
+        (is-proposal proposal :float nil nil nil)
+        (is-true tile "a :float proposal has a box")
+        (when tile
+          (is (equal '(118 8 240 300) (rect-form tile)) "the clamped grab offset")
+          (is (= (car start) (+ (rect-x tile) (rect-width tile)))
+              "the pointer sits at the box's right edge")
+          (is (<= (rect-y tile) (cdr start) (+ (rect-y tile) (rect-height tile)))
+              "and inside its height")))
+      (let* ((point '(418 . 98))
+             (proposal (proposal point))
+             (tile (drop-box-tile proposal plan)))
+        (is-proposal proposal :float nil nil nil)
+        (when tile
+          (is (equal '(178 48 240 300) (rect-form tile))
+              "the box moves by the total motion 60, 40")))
+      (let* ((point '(0 . 58))
+             (proposal (proposal point))
+             (tile (drop-box-tile proposal plan)))
+        (is-proposal proposal :float nil nil nil)
+        (when tile
+          (is (equal '(-205 8 240 300) (rect-form tile))
+              "the left area edge clamps the box, 32 px of its inset tile inside"))))))
+
+(test hint-box-uses-a-maximised-items-zoomed-rect-not-its-rule-rect
+  ;; PADDED-STYLE and *WIDE-AREA*: A runs from x 16 to 495 as a tile; maximised it
+  ;; takes the padded area below its title at (16 10 972 576).
+  (let* ((style (padded-style))
+         (plan (marked-plan '(share-h () a b) '((a :maximized :on))
+                            :history '(a) :area *wide-area* :style style))
+         (drag (drop-drag 'a '(520 . 300) plan))
+         (proposal (drop-proposal drag plan nil nil
+                                  :band-width 24 :floating-drawn-p t))
+         (tree (plan-tree plan))
+         (floating (plan-floating plan))
+         (inputs (drop-plan-inputs plan
+                                   :requested-p (requesting '(a . :maximized))
+                                   :output-rect *output-rect*)))
+    (is-proposal proposal :beside 'b :left 'b)
+    (let ((hint (hint-box drag tree floating inputs proposal)))
+      (is-true hint "a maximised ITEM has a hint")
+      (when hint
+        (is (equal '(16 10 972 576) (rect-form hint)) "A's zoomed rect")
+        (is (not (equal '(16 10 479 576) (rect-form hint)))
+            "not A's rule rect")))))
+
+(test hint-box-is-nil-when-a-fullscreen-tile-hides-the-landing
+  ;; (share-h a b c) under PADDED-STYLE, A marked fullscreen in history (a). C drops
+  ;; beside B at (500 . 300) in the rule plan; shown with the fullscreen request,
+  ;; A fills *OUTPUT-RECT* and C's landing is hidden.
+  (let* ((style (padded-style))
+         (plan (marked-plan '(share-h () a b c) '((a :fullscreen :on))
+                            :history '(a) :area *wide-area* :style style))
+         (drag (drop-drag 'c '(500 . 300) plan))
+         (proposal (drop-proposal drag plan nil nil
+                                  :band-width 24 :floating-drawn-p t))
+         (tree (plan-tree plan))
+         (floating (plan-floating plan))
+         (inputs (drop-plan-inputs plan
+                                   :requested-p (requesting '(a . :fullscreen))
+                                   :output-rect *output-rect*)))
+    (is-proposal proposal :beside 'b :left 'b)
+    (multiple-value-bind (tree* floating* applied-p)
+        (dropped tree floating 'c proposal)
+      (is-true applied-p)
+      (let ((shown (apply #'shown-plan tree* floating* inputs)))
+        (is-false (orrery.model::shown-item-rect
+                   shown (placed-bars shown)
+                   (resolved-item tree* floating* 'c))
+                  "fixture: the fullscreen A hides C's landing")))
+    (is-false (hint-box drag tree floating inputs proposal)
+              "a landing a fullscreen tile hides has no hint")))
+
+(test hint-box-answers-a-folded-tiled-containers-strip-box-and-dropped-lands-it-beside
+  ;; (share-h a (:minimised (share-v b c))) under BARRED-STYLE: the folded container's
+  ;; strip is x 972..992. Dragged at (100 . 300) it goes beside A on the left, where
+  ;; its strip box is (8 8 20 584).
+  (let* ((plan (barred-plan '(share-h () a (:minimised (share-v () b c)))
+                            :history '(a) :style (barred-style)))
+         (container (tree-container-of (plan-tree plan) 'b))
+         (drag (drop-drag container '(100 . 300) plan))
+         (proposal (drop-proposal drag plan nil nil
+                                  :band-width 24 :floating-drawn-p t))
+         (tree (plan-tree plan))
+         (floating (plan-floating plan))
+         (inputs (drop-plan-inputs plan)))
+    (is-proposal proposal :beside 'a :left 'a)
+    (multiple-value-bind (tree* floating* applied-p)
+        (dropped tree floating container proposal)
+      (declare (ignore floating*))
+      (is-true applied-p)
+      (is-tree '(share-h () (:minimised (share-v () b c)) a) tree*))
+    (let ((hint (hint-box drag tree floating inputs proposal)))
+      (is-true hint)
+      (when hint
+        (is (equal '(8 8 20 584) (rect-form hint))
+            "the folded container's strip box")))))
+

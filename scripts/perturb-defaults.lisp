@@ -76,6 +76,7 @@ file's defkeymaps, whose root keymap variable lives in src/wm/seat.lisp.")
     ("default-pad-box" "orrery.commands:*default-pad-box*"
      "(list 1/10 1/10 4/5 4/5)")
     ("minimum-share" "orrery.model::*minimum-share*" "1/10")
+    ("drop-band-width" "orrery.model:*drop-band-width*" "37")
     ("cancel-keys" "orrery.wm::*cancel-keys*" "(list (orrery.model:parse-key \"F11\"))")
     ("scroll-threshold" "orrery.wm:*scroll-threshold*" "77")
     ("scroll-cooldown" "orrery.wm:*scroll-cooldown*" "400")
