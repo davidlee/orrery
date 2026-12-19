@@ -175,6 +175,9 @@ before `/audit`.
 - **Host gate** (authoritative): `nix develop -c just gate`. Baseline at `a951fa79`+merge
   (`1fd3b6a4`): 23699 checks, 0 failed, lint 0 warnings. The unit count varies by a
   check or two between runs; compare failures, not the count.
+  `nix develop -c just integration` baseline: 191 tests, 1260 checks, 0 failed.
+  PHASE-01/02 charter: one charter of two pure phases used ~212k tokens; charter
+  later phases singly.
 - **pi forms**: probed 2026-12-19. The write form has sbcl, just, river, foot, luau,
   luau-compile, shellcheck, jj, doctrine, jq, socat, timeout; `just gate` passes in it,
   lint 0 warnings. No nix in the forms: `nix develop -c …` runs on the host only. The
