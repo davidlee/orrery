@@ -1035,6 +1035,27 @@ refused changes no mark."
     (restore-item cell window)
     (user-focus seat window)))
 
+(defun window-place (window)
+  "Where WINDOW would be focused: :SHOWN when a shown cell shows it, else the
+context to show first. That is the most recently used context of the sequence that
+holds it, else the pinned context when that floats it, else a pad that does. NIL
+when there is none."
+  (let ((holding (window-contexts *wm* window)))
+    (flet ((floated-in (role)
+             (find-if (lambda (context)
+                        (and (eq role (context-role context))
+                             (floating-entry (cell-floating (context-cell context))
+                                             window)))
+                      holding)))
+      (cond ((showing-cell window) :shown)
+            ((find :sequence holding :key #'context-role))
+            ((floated-in :pinned))
+            ((floated-in :pad))))))
+
+(defun hidden-pad-p (place)
+  "True when PLACE, as WINDOW-PLACE answers it, is a pad: one not shown."
+  (pad-context-p *wm* place))
+
 (defcommand focus-window ((window window))
   "Focus WINDOW where a shown cell shows it, the pinned cell as readily as the
 base, so the current context stays current: the focus a pin takes without
@@ -1047,23 +1068,20 @@ which is the user's act. So is a tile of the pinned context, which draws none, a
 window river has closed and orrery has not yet removed.
 Where it is focused, a minimised WINDOW opens, with each container it is in
 (OPEN-AND-FOCUS). Discards a pending switch, as a click does."
-  (let* ((holding (window-contexts *wm* window))
-         (context (find-if (lambda (context) (sequence-context-p *wm* context))
-                           holding)))
+  (let ((place (window-place window)))
     (cond ((window-closed-p window)
            (refuse "orrery: window ~A has closed." (window-id window)))
-          ((showing-cell window) (open-and-focus window))
-          (context (focus-in-context window context))
-          ;; No shown cell holds it, so pins that float it are hidden.
-          ((floating-entry (cell-floating (context-cell (pinned-context *wm*))) window)
-           (when (current-seat)
-             (setf (tier-shown-p :pinned) t)
-             (open-and-focus window)))
-          (holding
+          ((eq :shown place) (open-and-focus window))
+          ((null (window-contexts *wm* window))
+           (refuse "orrery: window ~A is in no context." (window-id window)))
+          ((or (null place) (hidden-pad-p place))
            (refuse "orrery: window ~A is only in a context outside the sequence; nothing changed."
                    (window-id window)))
-          (t
-           (refuse "orrery: window ~A is in no context." (window-id window))))))
+          ((sequence-context-p *wm* place) (focus-in-context window place))
+          ;; No shown cell holds it, so pins that float it are hidden.
+          ((current-seat)
+           (setf (tier-shown-p :pinned) t)
+           (open-and-focus window)))))
 
 (defun focus-in-context (window context)
   "Make CONTEXT current, then open and focus WINDOW, which it holds, there
@@ -1076,21 +1094,54 @@ does nothing."
 
 ;;; Raise or run (IMP-071)
 
-(defun app-windows (wm app-id)
-  "WM's attachable windows with APP-ID that some context holds, in WM's order."
-  (remove-if-not (lambda (window)
-                   (and (attachable-p wm window)
-                        (equal app-id (window-app-id window))
-                        (window-contexts wm window)))
-                 (wm-windows wm)))
+(define-parameter-type pad-mode :parse #'parse-pad-mode)
 
-(defcommand raise-or-run ((app-id string) (command string))
+(defun app-windows (wm app-id pads)
+  "WM's attachable windows with APP-ID that can be focused, in WM's order: those
+WINDOW-PLACE finds a place for, less the ones in a hidden pad when PADS, one of
+*PAD-MODES*, is :SKIP."
+  (let ((skip-p (ecase pads (:skip t) (:show nil))))
+    (remove-if-not (lambda (window)
+                     (and (attachable-p wm window)
+                          (equal app-id (window-app-id window))
+                          (let ((place (window-place window)))
+                            (and place (not (and skip-p (hidden-pad-p place)))))))
+                   (wm-windows wm))))
+
+(defun leave-pad-for (window)
+  "Hide the shown pad when the keyboard is in it and it does not hold WINDOW, so
+that it does not cover WINDOW."
+  (let ((pad (shown-pad)))
+    (when (and pad
+               (eq pad (showing-context (focused-window)))
+               (not (cell-holds-window-p (context-cell pad) window)))
+      (setf (pad-shown-p) nil))))
+
+(defun raise-through-pads (window)
+  "Focus WINDOW as FOCUS-WINDOW does, or in the hidden pad that alone holds it,
+which is shown. A pad the keyboard leaves is hidden (LEAVE-PAD-FOR)."
+  (when-let ((seat (current-seat)))
+    (let ((place (window-place window)))
+      (cond ((hidden-pad-p place)
+             (summon-pad place seat)
+             (open-and-focus window))
+            (t
+             (leave-pad-for window)
+             (focus-window window))))))
+
+(defcommand raise-or-run ((app-id string) (command string)
+                          &optional (pads pad-mode :skip))
   "Focus the window with APP-ID after the focused one, in a stable order and
-wrapping, by FOCUS-WINDOW; start the shell COMMAND when no context holds a
-window with APP-ID."
-  (let ((windows (app-windows *wm* app-id)))
+wrapping, as FOCUS-WINDOW does; start the shell COMMAND when there is none to
+focus. PADS says what to do with a window only a hidden pad holds: skip, the
+default, passes over it; show shows the pad and focuses the window there, and
+hides the pad again when the next window is outside it."
+  (let ((windows (app-windows *wm* app-id pads)))
     (if windows
-        (focus-window (cycle-after windows (focused-window)))
+        (let ((window (cycle-after windows (focused-window))))
+          (ecase pads
+            (:skip (focus-window window))
+            (:show (raise-through-pads window))))
         (spawn command))))
 
 (defun adjacent-context (direction &optional (sequence (context-sequence *wm*)))

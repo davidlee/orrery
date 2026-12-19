@@ -191,6 +191,13 @@
   (is (string= "" (parse-string-argument "")))
   (is (null (parse-string-argument 3))))
 
+(test parse-pad-mode-takes-the-two-modes-and-nothing-else
+  (is (parsed-as-expected-p
+       #'parse-pad-mode
+       '(("skip" :skip) ("show" :show)
+         ("hide" nil) ("SHOW" nil) (":show" nil) ("" nil) (1 nil) (nil nil)
+         (:show nil)))))
+
 (test parse-tier-name-takes-the-three-names-and-nothing-else
   (is (parsed-as-expected-p
        #'parse-tier-name

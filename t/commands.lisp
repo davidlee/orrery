@@ -3610,6 +3610,74 @@ lines of the windows in a minimised container."
              (is-true (tier-shown-p tier wm) "~A: hidden" tier)
              (is (eq x (primary-focus wm)) "~A: keyboard" tier))))
 
+;;; What RAISE-OR-RUN does with a window only a hidden pad holds (ISS-058).
+
+(defun raise-trail (wm presses &rest more)
+  "What each of PRESSES presses of RAISE-OR-RUN of \"kitty\" on WM, given MORE, did:
+the window with the keyboard after it, whether the pad is shown, and the command
+lines it spawned. Fails on a warning."
+  (loop repeat presses
+        collect (multiple-value-bind (warnings spawned)
+                    (warnings-from (lambda () (apply #'raise-or-run-spawns wm "kitty" more)))
+                  (is (null warnings) "raise-or-run warned: ~S" warnings)
+                  (list (primary-focus wm) (tier-shown-p :pad wm) spawned))))
+
+(test raise-or-run-passes-over-a-hidden-pads-window
+  (destructuring-bind (k1 padded k2) (windows-of-app "kitty" :k1 :padded :k2)
+    (dolist (more '(() (:skip)))
+      (let ((wm (base-pad-wm (list k1 k2) (list padded) :shown nil)))
+        (setf (wm-windows wm) (list k1 padded k2))
+        (is (equal (list (list k2 nil '()) (list k1 nil '()))
+                   (apply #'raise-trail wm 2 more))
+            "~S" more)))))
+
+(test raise-or-run-starts-an-app-only-a-hidden-pad-holds
+  (destructuring-bind (padded) (windows-of-app "kitty" :padded)
+    (destructuring-bind (a) (adopted-windows :a)
+      (is (equal (list (list a nil '("start-it")))
+                 (raise-trail (base-pad-wm (list a) (list padded) :shown nil) 1))))))
+
+(test raise-or-run-told-to-show-pads-cycles-through-a-hidden-one
+  ;; The pad comes up for its window, and goes again when the cycle leaves it.
+  (destructuring-bind (k1 padded k2) (windows-of-app "kitty" :k1 :padded :k2)
+    (let ((wm (base-pad-wm (list k1 k2) (list padded) :shown nil)))
+      (setf (wm-windows wm) (list k1 padded k2))
+      (is (equal (list (list padded t '()) (list k2 nil '()) (list k1 nil '()))
+                 (raise-trail wm 3 :show))))))
+
+(test raise-or-run-told-to-show-pads-raises-an-app-only-a-hidden-one-holds
+  ;; The second press has nowhere else to go: the pad stays.
+  (destructuring-bind (padded) (windows-of-app "kitty" :padded)
+    (destructuring-bind (a) (adopted-windows :a)
+      (is (equal (list (list padded t '()) (list padded t '()))
+                 (raise-trail (base-pad-wm (list a) (list padded) :shown nil) 2 :show))))))
+
+(test raise-or-run-told-to-show-pads-goes-round-the-windows-of-one
+  ;; BASE-PAD-WM floats both in one pad: the one asked for has the keyboard, not
+  ;; the pad's front float.
+  (destructuring-bind (p1 p2) (windows-of-app "kitty" :p1 :p2)
+    (destructuring-bind (a) (adopted-windows :a)
+      (let ((wm (base-pad-wm (list a) (list p1 p2) :shown nil)))
+        (setf (wm-windows wm) (list a p1 p2))
+        (is (equal (list (list p1 t '()) (list p2 t '()) (list p1 t '()))
+                   (raise-trail wm 3 :show)))))))
+
+(test raise-or-run-cycles-out-of-a-pad-the-user-shows
+  ;; Told to skip pads, the key leaves the user's pad up; its window is still in
+  ;; the cycle.
+  (destructuring-bind (k padded) (windows-of-app "kitty" :k :padded)
+    (let ((wm (base-pad-wm (list k) (list padded))))
+      (setf (wm-windows wm) (list k padded))
+      (is (eq padded (primary-focus wm)) "fixture: keyboard")
+      (is (equal (list (list k t '()) (list padded t '())) (raise-trail wm 2))))))
+
+(test raise-or-run-refuses-a-pad-mode-it-does-not-know
+  (destructuring-bind (padded) (windows-of-app "kitty" :padded)
+    (destructuring-bind (a) (adopted-windows :a)
+      (let ((wm (base-pad-wm (list a) (list padded) :shown nil)))
+        (signals error (run-command wm #'raise-or-run "kitty" "false" :sometimes))
+        (is-false (tier-shown-p :pad wm))))))
+
 (test focus-window-refuses-what-no-tier-can-show
   ;; A tile of the pinned context comes from a restart file only, and is not drawn.
   (dolist (place '(:pad :pinned-tile))

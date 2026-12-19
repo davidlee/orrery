@@ -1402,12 +1402,13 @@ would report. Return the proposals and focus requests the manage sent, in order.
 ;;; raise-or-run: cycle an application's windows in the WM's order, or start it
 ;;; (IMP-071).
 
-(defun raise-or-run-spawns (wm app-id)
-  "The command lines RAISE-OR-RUN of APP-ID on WM spawned, with SPAWN stubbed."
+(defun raise-or-run-spawns (wm app-id &rest more)
+  "The command lines RAISE-OR-RUN of APP-ID on WM spawned, with SPAWN stubbed; MORE
+are its arguments after the command."
   (let ((spawned '()))
     (call-with-definitions
      (list (cons 'spawn (lambda (command) (push command spawned))))
-     (lambda () (run-command wm #'raise-or-run app-id "start-it")))
+     (lambda () (apply #'run-command wm #'raise-or-run app-id "start-it" more)))
     spawned))
 
 (test raise-or-run-without-a-window-of-the-app-starts-it

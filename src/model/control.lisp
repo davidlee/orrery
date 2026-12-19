@@ -141,9 +141,21 @@ its last tab-separated field."
   "The names of the display's tiers that can be hidden, bottom to top. The tiles
 have none: they cannot be hidden.")
 
+(defparameter *pad-modes* '(:skip :show)
+  "What a command that raises windows does with one only a hidden pad holds: pass
+over it, or show the pad.")
+
+(defun find-by-wire-name (value names)
+  "The member of NAMES whose wire name is VALUE, or NIL."
+  (find value names :key #'wire-name :test #'equal))
+
 (defun parse-tier-name (value)
   "The member of *TIER-NAMES* whose wire name is VALUE, or NIL."
-  (find value *tier-names* :key #'wire-name :test #'equal))
+  (find-by-wire-name value *tier-names*))
+
+(defun parse-pad-mode (value)
+  "The member of *PAD-MODES* whose wire name is VALUE, or NIL."
+  (find-by-wire-name value *pad-modes*))
 
 ;;; Requests
 
