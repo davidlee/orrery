@@ -42,11 +42,16 @@ style-independence: (perturb "style")
 # no nix daemon (CHR-021).
 lint:
     shellcheck bin/orrery
+    find contrib -name '*.luau' -exec luau-compile --null {} + >/dev/null
     {{sbcl}} --load scripts/lint.lisp
 
-# The end-of-phase gate (`doctrine check gate` runs it): unit tests and a
-# zero-warning lint. `integration` needs river, so it stays outside.
-gate: test lint
+# The noctalia picker's pure Luau modules, tested by the luau CLI.
+luau-test:
+    luau contrib/noctalia/picker/test/*_test.luau
+
+# The end-of-phase gate (`doctrine check gate` runs it): unit tests, the Luau
+# tests and a zero-warning lint. `integration` needs river, so it stays outside.
+gate: test luau-test lint
 
 # Verify REV, then deploy it to main and stable. A bare promotion can only
 # advance the release. Repeating an already deployed revision skips the suites.
