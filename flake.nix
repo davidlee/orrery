@@ -149,6 +149,20 @@
         exec ${orreryRun pkgs}/bin/orrery-run ${./bin/orrery} "$@"
       '';
 
+      # The noctalia pickers, for a Home Manager / Nix user to pin as a
+      # read-only path source. The wrapper prefixes PATH and keeps the inherited
+      # one: preview also runs `noctalia msg wallpaper-get`, and the panel runs
+      # orrery from noctalia's PATH (orrery-cli is deliberately not wrapped in,
+      # DEC-383).
+      noctalia-plugins = pkgs.runCommand "orrery-noctalia-plugins" {
+        nativeBuildInputs = [pkgs.makeWrapper];
+      } ''
+        cp -r ${./contrib/noctalia} $out
+        chmod -R u+w $out
+        wrapProgram $out/picker/preview \
+          --prefix PATH : ${pkgs.lib.makeBinPath (with pkgs; [grim imagemagick jq])}
+      '';
+
       # What dev-envs builds its jails, forms and shell from.
       dev-tools = pkgs.buildEnv {
         name = "orrery-dev-tools";

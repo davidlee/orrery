@@ -7,7 +7,7 @@ just as it was, with the most recent code running.
 
 Detach windows you don't need for a while. Reattach them to multiple contexts, with
 independent properties: occurrence is not identity. Alter layouts non-destructively. Redefine
-Orrery's behaviour behaviour while it runs. Adapt the firmament to your needs.
+Orrery's behaviour while it runs. Adapt the firmament to your needs.
 
 ![orrery](./orrery.jpg)
 
@@ -16,6 +16,13 @@ Orrery's behaviour behaviour while it runs. Adapt the firmament to your needs.
 River (0.5+) handles compositing and input. SBCL builds the lisp image which
 decides policy through the `river-window-management-v1` protocol. NixOS is assumed
 but not necessary.
+
+Optional dependencies, each for one feature:
+
+- noctalia: the keyboard pickers in `contrib/noctalia`, and the shell the default keymap drives
+- grim, ImageMagick and jq: the pickers' preview images; jq is also needed by a checkout's `bin/orrery`, with socat
+
+See [the noctalia pickers](contrib/noctalia/README.md).
 
 ## Status
 
@@ -151,7 +158,7 @@ why the loop, attaching Emacs, the init file, what a restart preserves and
 what happens to errors.
 
 You can get a very long way extending Orrery without patching the source code;
-most new features begin life in my configuration before being eventually migated
+most new features begin life in my configuration before being eventually migrated
 (as makes sense) into the interior. [My config](https://github.com/davidlee/nix-config/tree/main/.config/orrery)
 
 ## Documentation
@@ -164,6 +171,7 @@ most new features begin life in my configuration before being eventually migated
 | [Style](docs/configuration.md) | gaps, borders, tab bars, colours |
 | [Session](docs/session.md) | running as the session's window manager |
 | [Control socket and CLI](docs/control-socket.md) | scripting, pickers, the event stream, and adding commands |
+| [Noctalia pickers](contrib/noctalia/README.md) | keyboard pickers over orrery's queries, and their preview images |
 | [Architecture](docs/architecture.md) | layers, threads, and a map of the source |
 
 ## AI Assistance
@@ -178,7 +186,7 @@ If you want to work with the code, Doctrine is highly recommended.
 just test         # unit tests, no compositor
 just integration  # headless river with real foot windows
 just lint         # full recompile; any warning in orrery's own code fails
-just gate         # test + lint
+just gate         # test, luau-test (the noctalia picker's modules), lint
 ```
 
 Start with [architecture](docs/architecture.md) for how the code is laid out.
