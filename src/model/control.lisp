@@ -383,11 +383,27 @@ caught."
       value
       (eq value t)))
 
-(defun encode-object (plist)
-  "PLIST as an object with snake-case keys in order."
+(defun encode-object (plist &optional (encode-value #'encode-plain-value))
+  "PLIST as an object with snake-case keys in order, each value through
+ENCODE-VALUE."
   (apply #'json-object
          (loop for (key value) on plist by #'cddr
-               append (list (snake-case key) (encode-plain-value value)))))
+               append (list (snake-case key) (funcall encode-value value)))))
+
+(defun encode-param-value (value)
+  "VALUE, a stored rule param, as JSON: an integer as an integer, any other
+rational or float as a double, a string as it is, T true, another symbol as
+its wire name, NIL the empty array, and a proper list an array of encoded
+values."
+  (cond ((integerp value) value)
+        ((or (rationalp value) (floatp value))
+         (coerce value 'double-float))
+        ((stringp value) value)
+        ((eq value t) t)
+        ((null value) #())
+        ((symbolp value) (wire-name value))
+        ((consp value) (map 'vector #'encode-param-value value))
+        (t (error "Cannot encode param value ~S." value))))
 
 (defun encode-field (type value &optional time-text)
   "VALUE encoded as field TYPE. TIME-TEXT is a function from an instant to its
@@ -401,11 +417,13 @@ text, which only a :TIME field needs. (:ITEM . FIELDS) is one item, or null, and
             (:items (map 'vector #'encode value)))))
       (ecase type
         ((:id :string :integer) (or value 'null))
+        (:number (if value (coerce value 'double-float) 'null))
         (:time (if value (funcall time-text value) 'null))
-        (:symbol (wire-name value))
+        (:symbol (if value (wire-name value) 'null))
         (:boolean (not (null value)))
         ((:ids :strings) (coerce (or value '()) 'vector))
         (:objects (coerce (mapcar #'encode-object (or value '())) 'vector))
+        (:params (if value (encode-object value #'encode-param-value) 'null))
         (:attributes (encode-attributes value)))))
 
 (defun encode-item (fields item &optional time-text)

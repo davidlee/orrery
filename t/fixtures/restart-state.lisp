@@ -199,18 +199,20 @@ windows come sorted by identifier, since the design fixes no order for them."
 
 (defun window-facts-of (window options)
   "The live-window-facts a snapshot literal gives WINDOW, a symbol: OPTIONS
-\(:id :identifier :title :app-id :box :attributes :fullscreen-requested-p
-:maximize-requested-p) over defaults made from the symbol's name. A box is
-\(x y width height)."
+\(:id :identifier :title :app-id :width :height :box :attributes
+:fullscreen-requested-p :maximize-requested-p) over defaults made from the
+symbol's name. A box is \(x y width height)."
   (destructuring-bind (&key (identifier (string-downcase window))
                          (id (format nil "w~(~A~)" window))
                          (title (format nil "~(~A~) title" window))
                          (app-id (format nil "~(~A~) app" window))
+                         (width 0) (height 0)
                          box attributes fullscreen-requested-p
                          maximize-requested-p)
       options
     (make-live-window-facts :identifier identifier :id id
                             :title title :app-id app-id
+                            :width width :height height
                             :box (and box (apply #'rect box))
                             :attributes attributes
                             :fullscreen-requested-p fullscreen-requested-p
@@ -415,11 +417,14 @@ of each kind, and focus in more than one context."
 
 (defun facts-with (facts &rest overrides)
   "New live-window-facts like FACTS with OVERRIDES (:identifier :id :title
-:app-id :box :attributes :fullscreen-requested-p :maximize-requested-p)."
+:app-id :width :height :box :attributes :fullscreen-requested-p
+:maximize-requested-p)."
   (destructuring-bind (&key (identifier (window-facts-identifier facts))
                          (id (window-facts-id facts))
                          (title (live-window-facts-title facts))
                          (app-id (live-window-facts-app-id facts))
+                         (width (orrery.model::live-window-facts-width facts))
+                         (height (orrery.model::live-window-facts-height facts))
                          (box (window-facts-box facts))
                          (attributes (window-facts-attributes facts))
                          (fullscreen-requested-p
@@ -428,7 +433,8 @@ of each kind, and focus in more than one context."
                           (window-facts-maximize-requested-p facts)))
       overrides
     (make-live-window-facts :identifier identifier :id id
-                            :title title :app-id app-id :box box
+                            :title title :app-id app-id
+                            :width width :height height :box box
                             :attributes attributes
                             :fullscreen-requested-p fullscreen-requested-p
                             :maximize-requested-p maximize-requested-p)))

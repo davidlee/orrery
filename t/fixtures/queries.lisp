@@ -50,6 +50,14 @@ read as false."
           (orrery.wm::window-closed-p window) closed-p)
     window))
 
+(defun report-window-identity (window identifier width height)
+  "Give WINDOW the IDENTIFIER and reported size river would, as the window
+queries serve them."
+  (setf (orrery.wm::window-identifier window) identifier
+        (orrery.wm::window-width window) width
+        (orrery.wm::window-height window) height)
+  window)
+
 (defparameter *tabbed-title* (format nil "one~Ctwo~Cthree" #\Tab #\Newline))
 
 (defun query-world ()

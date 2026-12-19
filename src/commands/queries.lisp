@@ -5,11 +5,13 @@
 
 (in-package #:orrery.commands)
 
-(defun context-item (context position)
+(defun context-item (context position recency)
   "CONTEXT as a plist for the CONTEXTS query, at its 1-based POSITION in the
-sequence, with the ids of the windows in its cell: the tree's then the floats."
+sequence and its 1-based RECENCY rank by recent use, 1 for the current context,
+with the ids of the windows in its cell: the tree's then the floats."
   (list :id (context-id context)
         :position position
+        :recency recency
         :name (context-name context)
         :current (eq context (current-context))
         :windows (mapcar #'window-id
@@ -17,14 +19,17 @@ sequence, with the ids of the windows in its cell: the tree's then the floats."
 
 (defquery contexts ()
   "Every context of the WM, in sequence order, with its 1-based position, its
-name (null when it has none), whether it is current, and the ids of the windows
-in its cell: the tree's, then the floats."
-  (:fields (id :id) (position :integer) (name :string) (current :boolean)
-           (windows :ids))
+recency rank by recent use (1 for the current context), its name (null when it
+has none), whether it is current, and the ids of the windows in its cell: the
+tree's, then the floats."
+  (:fields (id :id) (position :integer) (recency :integer) (name :string)
+           (current :boolean) (windows :ids))
   (:line name position id)               ; the designator last (DEC-178)
-  (loop for context in (context-sequence *wm*)
-        for position from 1
-        collect (context-item context position)))
+  (let ((recent (recent-contexts *wm*)))
+    (loop for context in (context-sequence *wm*)
+          for position from 1
+          collect (context-item context position
+                                (1+ (position context recent))))))
 
 (defquery tiers ()
   "Each tier of the display that can be hidden, bottom to top: its name, floats,
@@ -46,36 +51,43 @@ sequence, then the overlays."
           collect (context-id context)))
 
 (defun window-item (window)
-  "WINDOW as a plist for a window query: its id, app id and raw title, whether
-the current seat focuses it, the ids of the contexts holding it and of those
-where it is minimised, both in display order, and its attributes."
-  (list :id (window-id window)
-        :app-id (window-app-id window)
-        :title (window-title window)
-        :focused (eq window (focused-window))
-        :contexts (context-ids-where
-                   (lambda (cell) (cell-holds-window-p cell window)))
-        :minimised (context-ids-where
-                    (lambda (cell)
-                      (member window (cell-suppressed-windows cell) :test #'eq)))
-        :attributes (window-attributes window)))
+  "WINDOW as a plist for a window query: its id, app id and raw title, its
+identifier and reported size (width and height), whether the current seat
+focuses it, the ids of the contexts holding it and of those where it is
+minimised, both in display order, and its attributes."
+  (multiple-value-bind (width height) (window-size window)
+    (list :id (window-id window)
+          :app-id (window-app-id window)
+          :title (window-title window)
+          :identifier (window-identifier window)
+          :width width
+          :height height
+          :focused (eq window (focused-window))
+          :contexts (context-ids-where
+                     (lambda (cell) (cell-holds-window-p cell window)))
+          :minimised (context-ids-where
+                      (lambda (cell)
+                        (member window (cell-suppressed-windows cell) :test #'eq)))
+          :attributes (window-attributes window))))
 
 (defmacro define-window-query (name doc windows)
   "Define NAME as a query, documented by DOC, serving a WINDOW-ITEM for each
 window of the list the form WINDOWS returns."
   `(defquery ,name ()
      ,doc
-     (:fields (id :id) (app-id :string) (title :string) (focused :boolean)
+     (:fields (id :id) (app-id :string) (title :string) (identifier :string)
+              (width :integer) (height :integer) (focused :boolean)
               (contexts :ids) (minimised :ids) (attributes :attributes))
      (:line title app-id id)             ; the designator last (DEC-178)
      (mapcar #'window-item ,windows)))
 
 (define-window-query windows
   "Every adopted, open window, with its id, app id and raw title (null when it
-has none), whether the current seat focuses it, the ids of the contexts holding
-it (empty for an orphan), the ids of those where it is minimised, itself or by a
-container around it, and its attributes: a JSON object of key to a string or an
-array of strings, {} when the window has none."
+has none), its identifier (null when river gave none) and reported width and
+height (0 until the client reports one), whether the current seat focuses it,
+the ids of the contexts holding it (empty for an orphan), the ids of those where
+it is minimised, itself or by a container around it, and its attributes: a JSON
+object of key to a string or an array of strings, {} when the window has none."
   (remove-if-not (lambda (window) (attachable-p *wm* window))
                  (wm-windows *wm*)))
 

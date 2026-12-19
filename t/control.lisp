@@ -507,6 +507,61 @@
                   (encode-item fields item
                                (lambda (instant) (format nil "t~D" instant))))))))
 
+(test a-number-field-is-a-double-and-nil-is-null
+  ;; rejects: writing integer 2 as 2 (not 2.0), a rational as a ratio or
+  ;; single float, or nil as false
+  (flet ((encoded (value)
+           (encode-reply (encode-item '((n :number)) (list :n value)))))
+    (is (string= "{\"n\":2.0}" (encoded 2)))
+    (is (string= "{\"n\":0.3333333333333333}" (encoded 1/3)))
+    (is (string= "{\"n\":0.5}" (encoded 0.5)))
+    (is (string= "{\"n\":null}" (encoded nil)))))
+
+(test params-encode-each-value-by-its-type
+  ;; rejects: encoding every param as a double or a plain value, encoding
+  ;; symbols as Lisp syntax, or dropping t
+  (is (eql 8 (orrery.model::encode-param-value 8)))
+  (let ((fields '((p :params)))
+        (item '(:p (:margin 8 :ratio 1/2 :whole 1 :scale 1.5
+                    :label "text" :enabled t :easing :cubic-out
+                    :rule share-h :widths (1/4 1/2)))))
+    (is (string= (concatenate
+                  'string
+                  "{\"p\":{\"margin\":8,\"ratio\":0.5,\"whole\":1,"
+                  "\"scale\":1.5,\"label\":\"text\",\"enabled\":true,"
+                  "\"easing\":\"cubic-out\",\"rule\":\"share-h\","
+                  "\"widths\":[0.25,0.5]}}")
+                 (encode-reply (encode-item fields item))))))
+
+(test a-nil-param-is-an-empty-array-not-an-absent-key
+  ;; rejects: encoding nil as null or false, or adding a widths key where the
+  ;; plist has none
+  (let ((fields '((p :params))))
+    (let ((nil-widths (encode-reply (encode-item fields '(:p (:widths nil)))))
+          (no-widths (encode-reply (encode-item fields '(:p (:margin 8))))))
+      (is (string= "{\"p\":{\"widths\":[]}}" nil-widths))
+      (is (string= "{\"p\":{\"margin\":8}}" no-widths))
+      (is (not (string= nil-widths no-widths))))))
+
+(test params-keys-are-snake-case-in-plist-order
+  ;; rejects: camelCase or hyphen keys, or sorting the keys
+  (is (string= "{\"p\":{\"z_key\":1,\"a_key\":2}}"
+               (encode-reply (encode-item '((p :params))
+                                          '(:p (:z-key 1 :a-key 2)))))))
+
+(test a-nil-params-plist-is-null
+  ;; rejects: encoding no params as an empty object {}
+  (is (string= "{\"p\":null}"
+               (encode-reply (encode-item '((p :params)) '(:p nil))))))
+
+(test a-nil-symbol-field-is-null
+  ;; rejects: leaving nil to jzon, which writes false, or lower-casing
+  ;; away the name of a symbol
+  (is (string= "{\"r\":null}"
+               (encode-reply (encode-item '((r :symbol)) '(:r nil)))))
+  (is (string= "{\"r\":\"share-h\"}"
+               (encode-reply (encode-item '((r :symbol)) '(:r share-h))))))
+
 (test lines-reply-gives-the-line-fields-joined-by-tabs
   (is (string= "{\"ok\":[\"@w1\\tfoot\\t3\",\"@w2\\t\\t\"]}"
                (reply-json (table-call "ctl-listing" nil :lines-p t)
@@ -858,6 +913,58 @@
                      (tab-joined "" "4" (format nil "@~A" (fourth ids))))
                (served-items wm "contexts" :lines-p t)))))
 
+(test contexts-rank-the-current-first-and-the-previous-second
+  ;; rejects: ranking by sequence position (home 1, work 2), or not ordering
+  ;; by recent use
+  (let* ((wm (query-world))
+         (items (served-items wm "contexts"))
+         (ids (context-ids wm)))
+    (is (= 1 (field-of items (second ids) "recency")))
+    (is (= 2 (field-of items (first ids) "recency")))))
+
+(test never-visited-contexts-rank-after-visited-ones-in-creation-order
+  ;; rejects: ranking never-visited contexts before visited ones, or by id.
+  ;; QUERY-WORLD initializes only home visited and switches only to work, so
+  ;; unnamed and blank were never current and follow in creation order.
+  (let* ((wm (query-world))
+         (items (served-items wm "contexts"))
+         (ids (context-ids wm)))
+    (is (= 3 (field-of items (third ids) "recency")))
+    (is (= 4 (field-of items (fourth ids) "recency")))))
+
+(test recent-contexts-answers-a-copy
+  ;; rejects: returning wm-contexts itself, so a caller's edit reorders the
+  ;; WM, or returning it in sequence order rather than most recent first
+  (let* ((wm (query-world))
+         (answer (recent-contexts wm))
+         (order (mapcar #'context-id answer))
+         (wm-order (mapcar (lambda (context) (orrery.wm::context-id context))
+                           (orrery.wm::wm-contexts wm))))
+    (is (equal wm-order order))
+    (is (equal (list (second (context-ids wm)) (first (context-ids wm))
+                     (third (context-ids wm)) (fourth (context-ids wm)))
+               order))
+    (setf (first answer) nil)
+    (is (equal order (mapcar #'context-id (recent-contexts wm))))
+    (setf answer (nreverse answer))
+    (is (equal order (mapcar #'context-id (recent-contexts wm))))))
+
+(test recency-survives-a-swap-and-a-tidy
+  ;; rejects: reordering recency with the sequence on a swap, or rebuilding
+  ;; it from sequence order in a tidy
+  (let* ((wm (query-world))
+         (ids (context-ids wm))
+         (recencies (lambda ()
+                      (let ((items (served-items wm "contexts")))
+                        (loop for id in ids
+                              collect (cons id (field-of items id "recency"))))))
+         (before (funcall recencies)))
+    (swap-contexts wm (find-context wm 1) (find-context wm 2))
+    (is (not (equal ids (context-ids wm))) "fixture: the swap changed the sequence")
+    (is (equal before (funcall recencies)))
+    (tidy-contexts wm)
+    (is (equal before (funcall recencies)))))
+
 (test every-picker-line-designates-its-own-item
   ;; rejects: a line order and a parser that disagree about where the
   ;; designator sits (ISS-014)
@@ -907,6 +1014,21 @@
     (is (equal (list (third ids)) (array-list (field-of items "e" "contexts"))))
     (let ((orphan (field-of items "o" "contexts")))
       (is (and (vectorp orphan) (zerop (length orphan)))))))
+
+(test a-window-serves-its-identifier-and-reported-size
+  ;; rejects: leaving identifier or size off the item, reporting nil as false,
+  ;; or appending them to the picker line
+  (let* ((wm (query-world))
+         (plain-lines (served-items wm "windows" :lines-p t)))
+    (report-window-identity (window-by-id wm "a") "alpha-window" 800 600)
+    (let ((items (served-items wm "windows")))
+      (is (string= "alpha-window" (field-of items "a" "identifier")))
+      (is (= 800 (field-of items "a" "width")))
+      (is (= 600 (field-of items "a" "height")))
+      (is (eq 'null (field-of items "b" "identifier")))
+      (is (zerop (field-of items "b" "width")))
+      (is (zerop (field-of items "b" "height"))))
+    (is (equal plain-lines (served-items wm "windows" :lines-p t)))))
 
 (test a-windows-line-is-title-app-id-and-id
   ;; rejects: a missing empty title column, the label fallback in the line, or
@@ -959,6 +1081,18 @@
   (let ((lines (served-items (query-world) "windows" :lines-p t)))
     (is (= 7 (length lines)))
     (is (equal (tab-joined "one two three" "foot" "@c") (fourth lines)))))
+
+(test an-orphan-serves-its-identifier-and-size
+  ;; rejects: adding the fields only to WINDOWS and not to ORPHANS, whose
+  ;; item is the same shape
+  (let* ((wm (query-world))
+         (plain-lines (served-items wm "orphans" :lines-p t)))
+    (report-window-identity (window-by-id wm "o") "orphan-window" 320 240)
+    (let ((items (served-items wm "orphans")))
+      (is (string= "orphan-window" (field-of items "o" "identifier")))
+      (is (= 320 (field-of items "o" "width")))
+      (is (= 240 (field-of items "o" "height"))))
+    (is (equal plain-lines (served-items wm "orphans" :lines-p t)))))
 
 ;;; The record on the window, read through the shipped windows query (SL-015
 ;;; PHASE-02, EX-6). The world is QUERY-WORLD, written through the production

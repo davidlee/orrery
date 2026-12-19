@@ -352,7 +352,8 @@ mailbox and gate locks."))
    #:context #:context-id #:context-name #:context-cell #:context-policy
    #:context-new-window-policy #:context-blank-p #:context-role
    #:context-floats-shown-p
-   #:current-context #:context-sequence #:trailing-context #:context-cells
+   #:current-context #:context-sequence #:recent-contexts #:trailing-context
+   #:context-cells
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
    #:check-pad-name #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad
    #:wm-current-pad #:wm-pad-shown-p #:wm-pad-summoner

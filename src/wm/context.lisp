@@ -106,6 +106,13 @@ a minimised container."
 along."
   (sort (copy-list (wm-contexts wm)) #'< :key #'context-ordinal))
 
+(defun recent-contexts (&optional (wm *wm*))
+  "WM's contexts of the sequence, most recently used first, as a new list. A
+context never made current follows every visited one, in the order the contexts
+were made: ADD-CONTEXT appends, MRU-RAISE moves to the front, and neither
+TIDY-CONTEXTS nor SWAP-CONTEXTS reorders the list."
+  (copy-list (wm-contexts wm)))
+
 (defun trailing-context (wm)
   "The last context of WM's sequence: the blank one the sequence rules keep at
 the end."

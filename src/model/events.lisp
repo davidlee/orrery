@@ -8,7 +8,8 @@
 (defparameter *event-table*
   (let* ((context '(:item (:id :id) (:name :string) (:position :integer) (:role :symbol)))
          (window '(:item (:id :id) (:app-id :string) (:title :string)
-                         (:contexts :ids) (:minimised :ids)
+                         (:identifier :string) (:width :integer)
+                         (:height :integer) (:contexts :ids) (:minimised :ids)
                          (:attributes :attributes)))
          (container '((:id :id) (:rule :symbol)))
          (focus `((:window ,window)
@@ -111,14 +112,18 @@ context, answers a list with WINDOW in it, in display order."
           collect (live-context-id context)))
 
 (defun window-fact (snapshot window)
-  "The WINDOW plist for WINDOW in SNAPSHOT: id, app id, title, its contexts'
-ids and those of the contexts where it is minimised, both in display order, and
-attributes; NIL for a NIL window or one SNAPSHOT has no facts for."
+  "The WINDOW plist for WINDOW in SNAPSHOT: id, app id, title, identifier and
+reported size, its contexts' ids and those of the contexts where it is
+minimised, both in display order, and attributes; NIL for a NIL window or one
+SNAPSHOT has no facts for."
   (let ((facts (and window (snapshot-window-facts snapshot window))))
     (when facts
       (list :id (window-facts-id facts)
             :app-id (live-window-facts-app-id facts)
             :title (live-window-facts-title facts)
+            :identifier (window-facts-identifier facts)
+            :width (live-window-facts-width facts)
+            :height (live-window-facts-height facts)
             :contexts (context-ids-with snapshot window #'context-windows)
             :minimised (context-ids-with snapshot window
                                          #'context-suppressed-windows)

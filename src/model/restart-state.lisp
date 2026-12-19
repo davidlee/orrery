@@ -78,10 +78,13 @@ KEYBOARD, NIL or the primary seat's keyboard plist (:window WINDOW-or-NIL
   (floating nil :read-only t))
 
 (defstruct (live-window-facts (:include window-facts) (:copier nil))
-  "A window in a snapshot: its saved facts, and the TITLE and APP-ID river
-last sent, strings or NIL when river sent none."
+  "A window in a snapshot: its saved facts, the TITLE and APP-ID river last
+sent, strings or NIL when river sent none, and the size the client last
+reported, 0 until it reports one."
   (title nil :read-only t)
-  (app-id nil :read-only t))
+  (app-id nil :read-only t)
+  (width 0 :read-only t)
+  (height 0 :read-only t))
 
 (defun keyboard-fact (window context-id windows &key locked-p layer-focus)
   "The keyboard fact for WINDOW, focused in CONTEXT-ID, among WINDOWS, the

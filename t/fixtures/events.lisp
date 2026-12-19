@@ -62,6 +62,9 @@ run."
      (list :id (format nil "w~(~A~)" window)
            :app-id (format nil "~(~A~) app" window)
            :title (format nil "~(~A~) title" window)
+           :identifier (string-downcase window)
+           :width 0
+           :height 0
            :contexts contexts
            :minimised (when (eq window 'p) contexts)
            :attributes (when (eq window 'a) '(("role" . "scratch"))))

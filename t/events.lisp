@@ -728,11 +728,12 @@ context that holds it open is in neither."
   (format nil "{\"id\":\"~A\",\"name\":~A,\"position\":~A,\"role\":\"~A\"}"
           id name position role))
 
-(defun window-json (id app-id title contexts attributes &optional (minimised "[]"))
-  "The JSON text of a window whose literal parts are APP-ID, TITLE, CONTEXTS,
-ATTRIBUTES and MINIMISED."
-  (format nil "{\"id\":\"~A\",\"app_id\":~A,\"title\":~A,\"contexts\":~A,\"minimised\":~A,\"attributes\":~A}"
-          id app-id title contexts minimised attributes))
+(defun window-json (id app-id title identifier width height contexts attributes
+                    &optional (minimised "[]"))
+  "The JSON text of a window whose literal parts are APP-ID, TITLE, IDENTIFIER,
+WIDTH, HEIGHT, CONTEXTS, ATTRIBUTES and MINIMISED."
+  (format nil "{\"id\":\"~A\",\"app_id\":~A,\"title\":~A,\"identifier\":~A,\"width\":~A,\"height\":~A,\"contexts\":~A,\"minimised\":~A,\"attributes\":~A}"
+          id app-id title identifier width height contexts minimised attributes))
 
 (defun snapshot-line (snapshot &key (instant 1796629000000)
                                  (offset-at (constantly 0)))
@@ -749,8 +750,8 @@ ATTRIBUTES and MINIMISED."
                                  (first (change-events base (second change)))))
                          changes)
                  (list (list "stopping" '(:stopping)))))
-         (a-json (window-json "wa" "\"a app\"" "\"a title\"" "[\"ctxa\"]"
-                              "{\"role\":\"scratch\"}"))
+         (a-json (window-json "wa" "\"a app\"" "\"a title\"" "\"a\"" "0" "0"
+                              "[\"ctxa\"]" "{\"role\":\"scratch\"}"))
          (ctxa-json (context-json "ctxa" "\"mail\"" "2" "sequence"))
          (ctxb-json (context-json "ctxb" "null" "1" "sequence"))
          (expected
@@ -786,31 +787,37 @@ ATTRIBUTES and MINIMISED."
                   (event-json "window_opened"
                               (field-json "window"
                                           (window-json "wq" "\"q app\"" "\"q title\""
+                                                       "\"q\"" "0" "0"
                                                        "[]" "{}"))))
             (cons "window-closed"
                   (event-json "window_closed"
                               (field-json "window"
                                           (window-json "wo" "\"o app\"" "\"o title\""
+                                                       "\"o\"" "0" "0"
                                                        "[]" "{}"))))
             (cons "window-title"
                   (event-json "window_title"
                               (field-json "window"
                                           (window-json "wa" "\"a app\"" "\"a new title\""
+                                                       "\"a\"" "0" "0"
                                                        "[\"ctxa\"]" "{\"role\":\"scratch\"}"))))
             (cons "window-changed: app id"
                   (event-json "window_changed"
                               (field-json "window"
                                           (window-json "wa" "\"a new app\"" "\"a title\""
+                                                       "\"a\"" "0" "0"
                                                        "[\"ctxa\"]" "{\"role\":\"scratch\"}"))))
             (cons "window-changed: attributes"
                   (event-json "window_changed"
                               (field-json "window"
                                           (window-json "wa" "\"a app\"" "\"a title\""
+                                                       "\"a\"" "0" "0"
                                                        "[\"ctxa\"]" "{\"role\":\"notes\"}"))))
             (cons "window-attached"
                   (event-json "window_attached"
                               (field-json "window"
                                           (window-json "wg" "\"g app\"" "\"g title\""
+                                                       "\"g\"" "0" "0"
                                                        "[\"ctxa\",\"ctxc\"]" "{}"))
                               (field-json "context"
                                           (context-json "ctxc" "\"web\"" "3" "sequence"))))
@@ -818,18 +825,21 @@ ATTRIBUTES and MINIMISED."
                   (event-json "window_detached"
                               (field-json "window"
                                           (window-json "wf" "\"f app\"" "\"f title\""
+                                                       "\"f\"" "0" "0"
                                                        "[\"ctxa\",\"ctxd\"]" "{}"))
                               (field-json "context" ctxb-json)))
             (cons "window-minimised"
                   (event-json "window_minimised"
                               (field-json "window"
-                                          (window-json "wa" "\"a app\"" "\"a title\"" "[\"ctxa\"]"
+                                          (window-json "wa" "\"a app\"" "\"a title\""
+                                                       "\"a\"" "0" "0" "[\"ctxa\"]"
                                                        "{\"role\":\"scratch\"}" "[\"ctxa\"]"))
                               (field-json "context" ctxa-json)))
             (cons "window-restored"
                   (event-json "window_restored"
                               (field-json "window"
                                           (window-json "wp" "\"p app\"" "\"p title\""
+                                                       "\"p\"" "0" "0"
                                                        "[\"k3m9q2x\"]" "{}"))
                               (field-json "context"
                                           (context-json "k3m9q2x" "\"term\"" "null" "pad"))))
@@ -844,6 +854,7 @@ ATTRIBUTES and MINIMISED."
                   (event-json "focus"
                               (field-json "window"
                                           (window-json "wb" "\"b app\"" "\"b title\""
+                                                       "\"b\"" "0" "0"
                                                        "[\"ctxa\"]" "{}"))
                               (field-json "context" ctxa-json)
                               (field-json "layer" "false")
@@ -913,7 +924,8 @@ a window with no title or app id; a snapshot of nothing is exact too."
                             :attributes '(("role" . "scratch") ("tags" "x" "y"))))
                   (cons 'b (facts-with (cdr (assoc 'b windows))
                                        :title nil :app-id nil)))))
-         (a-json (window-json "wa" "\"a app\"" "\"a title\"" "[\"ctxa\"]"
+         (a-json (window-json "wa" "\"a app\"" "\"a title\"" "\"a\"" "0" "0"
+                              "[\"ctxa\"]"
                               "{\"role\":\"scratch\",\"tags\":[\"x\",\"y\"]}"))
          (ctxa-json (context-json "ctxa" "\"mail\"" "2" "sequence"))
          (line (snapshot-line snapshot))
@@ -931,7 +943,8 @@ a window with no title or app id; a snapshot of nothing is exact too."
             (field-json "windows"
                         (json-array-of
                          a-json
-                         (window-json "wb" "null" "null" "[\"ctxa\"]" "{}")))
+                         (window-json "wb" "null" "null" "\"b\"" "0" "0"
+                                      "[\"ctxa\"]" "{}")))
             (field-json "current" ctxa-json)
             (field-json "focus"
                         (json-object-of
@@ -1001,7 +1014,9 @@ a window with no title or app id; a snapshot of nothing is exact too."
       (let ((window (find "a" (wm-windows wm)
                           :key #'window-id :test #'string=)))
         (setf (orrery.wm::window-title window) nil
-              (orrery.wm::window-attributes window) '(("role" . "notes"))))
+              (orrery.wm::window-attributes window) '(("role" . "notes"))
+              (orrery.wm::window-width window) 800
+              (orrery.wm::window-height window) 600))
       (let* ((line (snapshot-line (state-snapshot wm)))
              (decoded (decoded-line line)))
         (let ((snapshot-windows (array-list (gethash "windows" decoded)))

@@ -79,6 +79,25 @@ export ORRERY_SOCKET="$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.sock"
 systemctl --user import-environment ORRERY_SOCKET
 ```
 
+### Window fields
+
+Each item of `orrery windows` and `orrery orphans` has these fields:
+
+| field | value |
+|---|---|
+| `id` | the window's id |
+| `app_id` | the program's app id, null when it gave none |
+| `title` | the window's title, null when it gave none |
+| `identifier` | its foreign-toplevel identifier, null when river gave none; provisional, may change without notice |
+| `width`, `height` | the size the client last reported, 0 until it reports one; provisional, may change without notice |
+| `focused` | true when the current seat focuses it |
+| `contexts` | the ids of the contexts holding it: the sequence in order, then the pinned context and the pads |
+| `minimised` | the ids of the contexts where it is minimised |
+| `attributes` | an object of the window's attributes, each a string or an array of strings; `{}` when it has none |
+
+Each item of `orrery contexts` has `recency`, its 1-based rank by recent use, 1
+for the current context; provisional, may change without notice.
+
 ### Minimised windows
 
 `orrery minimise`, `orrery restore-last` and `orrery detach-minimised` do what the
@@ -275,6 +294,8 @@ A **window**:
 |---|---|
 | `id` | a string; kept in the same way |
 | `app_id`, `title` | null if the program gave none |
+| `identifier` | its foreign-toplevel identifier; provisional, may change without notice |
+| `width`, `height` | the size the client last reported, 0 until it reports one; provisional, may change without notice. A resize alone sends no event |
 | `contexts` | the ids of the contexts that hold it, in the order of the snapshot's `contexts`; an empty array if none does |
 | `minimised` | the ids of those of them where it is minimised, itself or with a container it is in; an empty array if there is none |
 | `attributes` | an object with the window's attributes, each a string or an array of strings |
@@ -403,14 +424,17 @@ the focused window, moved within the current context."
 
 (defquery contexts ()
   "Every context of the WM, in sequence order, with its 1-based position, its
-name (null when it has none), whether it is current, and the ids of the windows
-in its cell."
-  (:fields (id :id) (position :integer) (name :string) (current :boolean)
-           (windows :ids))
+recency rank by recent use (1 for the current context), its name (null when it
+has none), whether it is current, and the ids of the windows in its cell: the
+tree's, then the floats."
+  (:fields (id :id) (position :integer) (recency :integer) (name :string)
+           (current :boolean) (windows :ids))
   (:line name position id)              ; a picker line, designator last
-  (loop for context in (context-sequence *wm*)
-        for position from 1
-        collect (context-item context position)))
+  (let ((recent (recent-contexts *wm*)))
+    (loop for context in (context-sequence *wm*)
+          for position from 1
+          collect (context-item context position
+                                (1+ (position context recent))))))
 ```
 
 Parameters are typed, because arguments arrive as text and something has to
