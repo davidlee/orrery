@@ -1,9 +1,9 @@
 id = 41
 slug = "directional-focus-all"
 title = "Directional focus over inactive tabs and minimised windows, restoring on release"
-status = "started"
+status = "done"
 created = "2026-12-18"
-updated = "2026-12-18"
+updated = "2026-12-19"
 tags = []
 
 [relationships]
@@ -56,7 +56,8 @@ intent = "design-target"
 
 [[selector]]
 selector = "t/**"
-intent = "scope-relevant"
+intent = "design-target"
+note = "RV-262 F-4: edited in scope, reconciled"
 
 [[selector]]
 selector = "src/model/tree.lisp"
@@ -73,6 +74,16 @@ intent = "design-target"
 [[selector]]
 selector = "scripts/perturb-defaults.lisp"
 intent = "design-target"
+
+[[selector]]
+selector = "src/model/display.lisp"
+intent = "design-target"
+note = "RV-262 F-4: edited in scope, reconciled"
+
+[[selector]]
+selector = "src/wm/drag.lisp"
+intent = "design-target"
+note = "RV-262 F-4: edited in scope, reconciled"
 
 [[relation]]
 label = "governed_by"

@@ -470,6 +470,24 @@ eligible candidates if that set is empty, choose the closest centre by
 squared distance. Ties go to the earlier plan entry. An empty candidate
 set gives `nil` (PRD-001 REQ-014, REV-007, DEC-018, DEC-027).
 
+Both directional queries choose over **focus stops** (`focus-stop`): a place a
+step can land, recording its subject (a window or a container), the window
+choosing it focuses, its rect, and the container whose shared tab bar it is a
+tab of, if any. One chooser, `step-towards`, applies the rule above to any
+list of stops. `plan-neighbour`'s pool is the visible items, plus the folded
+containers' strips under `:into-folds` (DEC-250).
+
+`reach-pool` is the pool of reach (SPEC-006 § Reach), which can land on what
+Super+arrow cannot see (DEC-359, DEC-367): each tab of a shown tab bar by its
+tab rect, the active tab's replacing its frame; each folded or minimised
+container's strip, standing for one stop; then each window frame no shared
+tab bar frames, a minimised window's frame being its bar (`plan-item-frames`). A container's stop focuses its
+most recent open window the cell owns (`subject-window`); a stop with no such
+window is left out. `reach-step` measures from its subject's stop in the pool,
+or the window's own placement when it has none (DEC-360, DEC-370). It offers
+only stops in the window's layer, never the subject's own, and from a tab,
+along its bar's axis, it chooses among that bar's tabs first (DEC-391).
+
 `arrange-operations` proposes the size of every window entry with area,
 including hidden windows, except suppressed ones: a placement's `suppressed-p` says
 that the client is minimised, or inside a minimised container, so it keeps the size

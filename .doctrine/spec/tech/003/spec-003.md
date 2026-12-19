@@ -366,7 +366,8 @@ subject. This section states the rules that depend on the display.
   layout opens.
 - **The active cell.** A seat carries a pointer to the shown cell its
   keyboard is in (DEC-261, DEC-270). `active-cell` answers, in order:
-  1. the cell a pending switch's candidate is shown in (DEC-264);
+  1. the cell a pending gesture's candidate is shown in, unless the
+     candidate is minimised there (DEC-264, as amended by SL-041);
   2. the cell the seat last took the focus in;
   3. the presented cell, when that recorded cell is no longer shown.
 - **Keyboard focus.** `keyboard-focus` answers `(values window cell)`: the
@@ -392,8 +393,10 @@ subject. This section states the rules that depend on the display.
   (`suppressed-windows`, `src/model/tree.lisp`). `seat-focus-history` drops
   suppressed windows as well as unowned ones, and the stored history stays
   whole. The readers that do not go through it skip them on their own:
-  `pending-candidate` (the preview ends), `switch-occurrences`,
   `summon-target` and `front-float`, `next-tier-window` and `cell-window`.
+  `pending-candidate` and `switch-occurrences` keep a suppressed window: they
+  resolve through `showing-cell`, so a minimised candidate is previewed
+  restored and restored on commit (DEC-357, DEC-358; SPEC-006).
   `departed-cell-p` counts a suppressed window as not live. Minimising the
   last open window of a pad or the pins therefore clears the seat's active
   cell (`forget-active-cell`), and the keyboard returns to the current
@@ -444,9 +447,12 @@ subject. This section states the rules that depend on the display.
     pointer when its cell left the shown cells, or when it is an overlay
     that owns no live window in the seat's committed history, as the pinned
     cell does while the pins are hidden. This reads membership, not plans.
-  - **Preview rule.** Discard a pending switch when it ended, or when its
-    candidate occurrence or that candidate's resolved cell changed or went.
-    A surviving preview is kept.
+  - **Preview rule.** Discard a pending gesture, a switch or a reach step,
+    when it ended, or when its candidate occurrence or that candidate's
+    resolved cell changed or went. A surviving preview is kept. A switch is
+    captured even when its candidate does not resolve, so a write ends it; a
+    step that does not resolve is not captured and stays pending (DEC-284,
+    DEC-363).
 
   History is kept in both cases. So the current context's floats, shown
   again, have the keyboard back when one of them is still first in the

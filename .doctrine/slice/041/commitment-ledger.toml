@@ -2685,3 +2685,66 @@ basis = "RV-252 F-1"
 phase = "plan"
 retires = false
 successor = ""
+
+[[variance]]
+commitment = "C-083"
+class = "realisation"
+change = "a subject resolves only while the step's cell is shown as well as owning its window (step-resolution reads shown-cells); hiding the cell ends a previewing step by DEC-284's preview rule"
+basis = "RV-258 checkpoint fix 2eb4359c; RV-262 F-3"
+phase = "PHASE-05"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-103"
+class = "realisation"
+change = "capture-departures still captures a pending switch whose candidate does not resolve (any write ends it); only an unresolved step captures nothing"
+basis = "run notes PHASE-05 (probe control 08); RV-262 F-3"
+phase = "PHASE-05"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-125"
+class = "realisation"
+change = "the step's rule holds; a switch keeps today's rule: captured even unresolved, so a write ends it"
+basis = "run notes PHASE-05 (probe control 08); RV-262 F-3"
+phase = "PHASE-05"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-100"
+class = "realisation"
+change = "without a WM, commit-pending keeps commit-switch's behaviour: raises the history only, sets no cell and restores nothing"
+basis = "run notes PHASE-04; RV-258 F-6 tolerated; RV-262 F-3"
+phase = "PHASE-04"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-106"
+class = "realisation"
+change = "an unresolved candidate commits nothing: no history raise and no cell, and commit-pending answers NIL (the sketch set the cell unconditionally)"
+basis = "run notes PHASE-04; RV-262 F-3"
+phase = "PHASE-04"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-206"
+class = "realisation"
+change = "focus-last keeps offers whose cell is their window's focusable-cell, so a stale second offer is passed over as well as a suppressed one"
+basis = "run notes PHASE-04; RV-258 F-11; RV-262 F-3"
+phase = "PHASE-04"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-116"
+class = "intent"
+change = "the row is split: a window stop's minimised candidate stays, previewed restored; a container stop whose current window is minimised moves to the container's next open window (DEC-364). The quoted row no longer occurs verbatim in design.md"
+basis = "user ruling 2026-12-19 ('A: next open window'), RV-262 F-1 / RV-258 F-9"
+phase = "reconcile"
+retires = false
+successor = ""

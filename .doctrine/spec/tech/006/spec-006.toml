@@ -17,7 +17,7 @@ responsibilities = [
   "Keep river's binding objects, modifier watch and key eating in step with each seat's active keymap, and run a press's target.",
   "Put seats into modes and take them out: exit rules, cancel keys and the gesture a mode serves.",
   "Hold each seat's state and its focus history of occurrences, and tell river the focus.",
-  "Preview, commit and discard a window switch.",
+  "Preview, commit and discard a pending gesture: a window switch or a reach step.",
   "Run pointer drags: the start guards, the steps, the liveness premise and the endings.",
 ]
 

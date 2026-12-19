@@ -27,3 +27,6 @@ Agent's reading, stated to the user: the reply 'A' to the tree-order question wa
 
 
 Note 2026-12-05 (SL-008 reconcile, RV-041 F-8; user reply "agreed"): amended (DEC-080): the default root keymap gains Super+i select-parent and Super+Shift+i select-child.
+
+
+Amended 2026-12-19 (SL-041 reconcile, user agreed; DEC-362): the Super+Alt+arrow family is `reach-<side>`, directional focus that can also land on an inactive tab or a minimised bar. `split-<side>` is in `split-mode` (Super+s), not on the root keymap.

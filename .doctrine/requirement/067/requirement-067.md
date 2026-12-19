@@ -1,4 +1,4 @@
-# REQ-067: A window switch changes the stored focus history only when it commits
+# REQ-067: A pending gesture changes the stored focus history only when it commits
 
 ## Statement
 

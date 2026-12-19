@@ -1,0 +1,222 @@
+id    = 262
+slug  = "sl-041-audit-conformance"
+title = "SL-041 audit: conformance"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Conformance audit of SL-041 at 35817cac in the sl-041 workspace: phase and checkpoint reviews RV-253..259 and the design ledger RV-248 (all now done); the commitment ledger's 222 commitments and 3 variances against the run's autonomy log; slice conformance (0 undelivered, 15 undeclared, all in scope); host gate (23469 checks, 0 failed, lint 0) and integration (191 tests, 1260 checks, 0 failed) re-run at audit; PHASE-06 perturbation evidence; design sec-4..8 text against the code; the sec-8 reconcile table. User ruled F-1 (reading A) and passed VH-1. No code finding; seven record findings, all routed to the reconciliation brief.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-041"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "A container stop's minimised candidate: design reads two ways; RV-258 F-9 still open"
+detail = """
+Expected: the locked design settles what a pending container step does when its current window is minimised mid-gesture, and RV-258 is done.
+Observed: RV-258 (checkpoint, PHASE-03..05) is active, await=responder, with F-9 open (carried from RV-257 F-3, escalated to the user by the run).
+- Reading A (design sec-2 l.97 and l.110 `subject-window` over `open-windows`; sec-4 l.276-278 and DEC-364 "derived on every read"): the window is re-derived, so a minimised window drops out and the container's next open window becomes the candidate.
+- Reading B (sec-4 change table l.345 "the candidate is minimised | Step: stays the candidate, previewed restored", DEC-357/358/363): the minimised window stays the candidate and is shown restored.
+Implementation does A, pinned by `minimising-a-container-steps-window-moves-it-to-the-next` (t/seat.lisp). Only the user can rule.
+"""
+disposition = "design-wrong"
+response = "User ruling 2026-12-19 ('A: next open window'): the shipped behaviour stands. Reconcile: design.md sec-4 change table splits the row — a window step's minimised candidate stays and is previewed restored; a container step's minimised window gives way to the container's next open window (DEC-364); DEC-363 amended to say so. RV-258 F-9 disposed and verified."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "User ruling 2026-12-19 ('A: next open window'): the shipped behaviour stands. Reconcile: design.md sec-4 change table splits the row — a window step's minimised candidate stays and is previewed restored; a container step's minimised window gives way to the container's next open window (DEC-364); DEC-363 amended to say so. RV-258 F-9 disposed and verified."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Design ledger RV-248 not terminal: F-16, F-18, F-19 answered, never verified"
+detail = """
+Expected: the design-review ledger is done before audit.
+Observed: `doctrine review show RV-248`: active, await=raiser, 3 minor answered (F-16 stale-window rule split between :switcher and :candidate; F-18 unresolved not latched; F-19 focus-last skips a suppressed offer).
+Evidence the fixes landed: `each-reader-is-held-to-its-own-rule` (t/properties.lisp:4281), `a-covered-step-resolves-again-when-uncovered` (t/seat.lisp:2996), `focus-last-skips-a-minimised-offer` (t/commands.lisp:3719); all green in the audit gate.
+"""
+disposition = "fix-now"
+response = "RV-248 F-16, F-18, F-19 verified as raiser against the three named tests, green at this audit's gate. RV-248 now done · await=none."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "RV-248 F-16, F-18, F-19 verified as raiser against the three named tests, green at this audit's gate. RV-248 now done · await=none."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Execution changed how six commitments are met; the commitment ledger records none of it"
+detail = """
+Expected: each realisation change during execution appended as a `[[variance]]` (lib:reference/commitment-ledger.md, Variances).
+Observed: 3 variances, all at plan time (positional PREVIEW, RV-252 F-1). The run notes' autonomy log records, unvaried:
+- C-083 (sec-4 l.259): a step resolves only while its cell is shown, not only while the cell owns the window (checkpoint fix `2eb4359c`, RV-258).
+- C-103 / C-125: `capture-departures` still captures an unresolved switch; only an unresolved step captures nothing (PHASE-05, probe control 08).
+- C-100 / C-106: `commit-pending` without a WM raises history only, no cell, no restore; an unresolved candidate writes nothing (PHASE-04).
+- C-206: `focus-last` filters offers by `(eq cell (focusable-cell window))`, so a stale second offer is passed over too (PHASE-04; RV-258 F-11).
+- PHASE-05: without a WM a step resolves to nothing.
+"""
+disposition = "design-wrong"
+response = "Per-slice record: append realisation variances to commitment-ledger.toml for C-083, C-103, C-125, C-100, C-106, C-206 (basis: run notes autonomy log, RV-257, RV-258). Reconciliation Brief, per-slice."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Per-slice record: append realisation variances to commitment-ledger.toml for C-083, C-103, C-125, C-100, C-106, C-206 (basis: run notes autonomy log, RV-257, RV-258). Reconciliation Brief, per-slice."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Conformance: display.lisp, drag.lisp and t/** edited but not design-target"
+detail = """
+Expected: `doctrine slice conformance 41` reports no undeclared path.
+Observed: 15 undeclared: src/model/display.lisp (docstring: KEYBOARD-FOCUS -> SHOWN-FOCUS), src/wm/drag.lisp (`cell-plan-current-p` reads the forest as plan-inputs' sixth value, PHASE-03), and 13 test files under t/ (selector `t/**` is scope-relevant only). 0 undelivered, 12 conformant.
+All are in scope: the drag.lisp change follows design sec-5's plan-inputs change (design sec-8 lists drag.lisp as unchanged), display.lisp follows `shown-focus`, the tests are the plan's VTs.
+"""
+disposition = "design-wrong"
+response = "All four edits are in scope. Reconcile: doctrine slice selector add 41 src/model/display.lisp src/wm/drag.lisp t/** as design-target (the load-bearing change); mirror in design.md sec-8 code impact (drag.lisp no longer 'unchanged'). Reconciliation Brief, per-slice."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "All four edits are in scope. Reconcile: doctrine slice selector add 41 src/model/display.lisp src/wm/drag.lisp t/** as design-target (the load-bearing change); mirror in design.md sec-8 code impact (drag.lisp no longer 'unchanged'). Reconciliation Brief, per-slice."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "design.md text lags the code in four places"
+detail = """
+Expected: the locked design describes what shipped.
+Observed:
+- sec-4 l.259: "resolves only while the step's cell owns its window" — code also requires the cell shown (checkpoint, RV-258; the Opus verifier asked for this one-line variance).
+- sec-5 l.392 "`plan-inputs` passes `seat-stored-history` when `:preview` is nil" and sec-7's `:preview nil`: PREVIEW is a positional optional (RV-252 F-1, RV-258 F-7).
+- sec-4 departure rules: an unresolved switch is still captured; only a step's capture depends on resolution (C-103 above).
+- sec-6/sec-8 focus-last: passes a stale second offer too.
+"""
+disposition = "design-wrong"
+response = "Code is right; design text lags. Reconcile edits design.md sec-4 (l.259 owned and shown; departure rule for an unresolved switch), sec-5 l.392 and sec-7 (positional PREVIEW), sec-6/sec-8 (focus-last passes a stale offer). Reconciliation Brief, per-slice."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Code is right; design text lags. Reconcile edits design.md sec-4 (l.259 owned and shown; departure rule for an unresolved switch), sec-5 l.392 and sec-7 (positional PREVIEW), sec-6/sec-8 (focus-last passes a stale offer). Reconciliation Brief, per-slice."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Governance records named in design sec-8 are not yet amended"
+detail = """
+Expected after reconcile: the records the design names carry the shipped behaviour.
+Observed: design sec-8 "Records amended at reconcile": DEC-011, DEC-030 (Super+Alt+arrow is reach-<side>); DEC-346; DEC-263, DEC-284; DEC-264; DEC-360, DEC-361 (and DEC-385: seat-switch kept), DEC-367; DEC-363; SPEC-006, REQ-067; DEC-250 status; IMP-166 narrowed; ISS-055 stays open. None amended yet (expected at this stage; recorded so the brief carries them).
+"""
+disposition = "design-wrong"
+response = "Governance amendments per design sec-8 table go through REV at reconcile. Reconciliation Brief, governance."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Governance amendments per design sec-8 table go through REV at reconcile. Reconciliation Brief, governance."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "PHASE-06/VH-1 not performed: the user has not tried Super+Alt+arrow"
+detail = """
+Expected: VH-1 — the user tries Super+Alt+arrow over tabs and minimised bars and judges whether leaving a tab sideways or upwards feels right (DEC-370's held fallback).
+Observed: the run left it to the user (notes, PHASE-06); the proof row `PHASE-06/VH-1` proves nothing yet. The river test `reach-releases-onto-a-minimised-window` covers the mechanics, not the feel.
+"""
+disposition = "aligned"
+response = "User, 2026-12-19: tried Super+Alt+arrow over tabs and minimised bars in their session; 'Tried it, feels right'. PHASE-06/VH-1 passes; DEC-370's held fallback stays unbuilt."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "User, 2026-12-19: tried Super+Alt+arrow over tabs and minimised bars in their session; 'Tried it, feels right'. PHASE-06/VH-1 passes; DEC-370's held fallback stays unbuilt."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

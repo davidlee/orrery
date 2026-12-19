@@ -5,7 +5,7 @@
 A **seat** is one user's keyboard and pointer, as river reports it. This
 spec states how orrery turns a seat's input into work: how keys and buttons
 are named and bound, how a seat enters and leaves a mode, how it remembers
-and sends its focus, how the window switcher previews a choice, and how a
+and sends its focus, how the window switcher and reach preview a choice, and how a
 pointer drag runs.
 
 It is a component of the WM process (SPEC-001), which owns the manage
@@ -180,12 +180,14 @@ wins. An on-release mode's held modifiers are added to its cancel keys,
 because river matches modifiers exactly.
 
 A mode may serve a **gesture**, kept in the seat's `gesture` slot: a pending
-window switch, or `:selecting` while a run of siblings is selected. Two
+window switch, a pending reach step, or `:selecting` while a run of siblings is
+selected. `seat-pending` answers the pending switch or step; `seat-switch`
+answers only a switch (DEC-385). Two
 functions end things, and they differ:
 
 - `leave-mode` is the way out of every mode. It returns the seat to root and
-  clears the gesture. With `commit`, it stores the pending switch first
-  (§ The window switcher). Only a modifier release commits.
+  clears the gesture. With `commit`, it commits the pending switch or step
+  first (`commit-pending`; § The window switcher, § Reach). Only a modifier release commits.
 - `end-gesture` is for a user action that replaces the gesture, such as a
   click. It leaves the mode only when the mode serves a gesture, without
   committing. A mode with no gesture stays up (DEC-132 and its note).
@@ -224,12 +226,13 @@ occurrences with `equal` (DEC-106).
 | Reader | Answers |
 |---|---|
 | `seat-stored-history` | The stored list. Used for identity checks and for saving (SPEC-004). |
-| `seat-history` | The stored list with a pending switch's candidate raised |
+| `seat-history` | The stored list with a pending gesture's candidate raised (`pending-candidate`) |
 | `seat-focus-history` | The windows of one cell from that list, less those the cell does not own |
 | `seat-focus` | The first of `seat-focus-history` |
 
 `seat-stored-cell` answers the cell the seat last took the focus in. It
-ignores a pending switch's preview, which `active-cell` follows. The restart
+ignores a pending gesture's preview, which `active-cell` follows unless the
+candidate is minimised where it is shown (SPEC-003). The restart
 state saves from it whether the keyboard is in the pad (SPEC-004).
 
 Readers see the preview, and writers change the stored list. SPEC-003
@@ -244,8 +247,11 @@ The writers are few:
 - `remember-window` adds an occurrence at the back and leaves the focus
   alone.
 - `forget-occurrences` drops occurrences from every seat, and from pending
-  switches. The seat then falls back to what it remembers next.
-- `commit-switch` stores a switch. `replace-stored-history` installs a
+  switches. A pending step needs no drop: it derives its candidate on every
+  read (§ Reach). The seat then falls back to what it remembers next.
+- `commit-pending` commits a switch or a step: it restores the candidate's
+  subject when it is minimised, then stores the history with the candidate
+  raised. `replace-stored-history` installs a
   restored history.
 - `(setf seat-stored-cell)` moves the keyboard to a cell and leaves the
   history as it is. Only a restore uses it (DEC-296).
@@ -312,7 +318,8 @@ The rule copies a river function, and no test fails if river changes it.
 `switch-window` starts a **pending switch**: a snapshot of candidate
 occurrences and a position in it (DEC-058). The candidates are
 `switch-occurrences`: the windows the seat remembers, each in the cell that
-shows it, with the present focus first (DEC-264). A remembered window that
+shows it (`showing-cell`), minimised or not, with the present focus first
+(DEC-264, DEC-358). A remembered window that
 no cell holds any more also stays, until its occurrence is dropped. Choosing
 one changes nothing. The position starts at 1,
 the previous window. With fewer than two candidates, nothing happens. The
@@ -321,12 +328,16 @@ Super.
 
 - **Preview.** The candidate's window is resolved to the cell that shows it
   at every read, and raised over the live stored history. Focus, the layout
-  and the focus ring all follow it, and nothing is written. The snapshot
+  and the focus ring all follow it, and nothing is written. A minimised
+  candidate is shown restored: the plan is evaluated from a forest with its
+  marks cleared (`unsuppressing`, DEC-357). Minimising the candidate
+  mid-switch keeps it a candidate (DEC-363). The snapshot
   fixes only the order of candidates.
 - **Step.** `switch-next` moves to an older window and `switch-previous` to
   a newer one, wrapping.
-- **Commit.** Releasing Super stores the history with the candidate raised,
-  and makes the cell that shows it the seat's active cell. The focus is then
+- **Commit.** Releasing Super restores the candidate when it is minimised,
+  with the containers above it, then stores the history with the candidate
+  raised and makes the cell that shows it the seat's active cell. The focus is then
   sent even if unchanged.
 - **Discard.** Every other way out of the mode drops the switch without
   storing it (REQ-067). A click or a context switch that ends the mode then
@@ -338,6 +349,37 @@ Super.
 
 SPEC-003 § Focus across tiers states when showing or hiding a tier, or a pad
 operation, discards a switch.
+
+## Reach
+
+`reach-<side>` (Super+Alt+arrow by default) moves the focus in a direction,
+as `focus-<side>` does, but can also land on an inactive tab or a minimised
+bar (DEC-359, DEC-362). SPEC-002 § Plan queries states the pool and the step.
+The first key starts a **pending step** and enters `*reach-keymap*`, which
+exits on the release of Super or Alt; further keys step on from the
+candidate.
+
+- **The step.** A `pending-step` holds only its subject, a window or a
+  container by id, and the cell it was taken in (DEC-364). The subject's
+  window is derived on every read (`subject-window`: a container's most
+  recent open window it owns), so a container stop whose current window
+  closes or is minimised moves to its next open window. A window stop that
+  is minimised stays the candidate (DEC-363).
+- **Resolution.** A subject resolves only while its cell is shown and owns
+  its window (`step-resolution`). A step that does not resolve is
+  **unresolved**: it stays in the slot, previews nothing and commits
+  nothing, and resolves again if its window becomes owned and shown again.
+  A reach key then steps from the focused window.
+- **Preview.** As the switcher's: the candidate is raised in `seat-history`,
+  a minimised subject is shown restored, nothing is written. Each step
+  measures on the cell's plan evaluated without the preview (`fresh-plan`
+  with PREVIEW nil, DEC-366).
+- **Commit.** Release restores the subject when it is minimised, a container
+  with the marks inside it kept, then raises and focuses its window
+  (`commit-pending`, REQ-067).
+- **Discard.** Escape, a click, a context switch or a display change ends
+  the step uncommitted. A step that resolves is captured by the departure
+  rules as a switch is (SPEC-003); an unresolved one is not.
 
 ## Pointer drags
 

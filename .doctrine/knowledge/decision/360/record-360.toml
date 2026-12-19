@@ -7,7 +7,7 @@ title = "A pending candidate's next step is measured from its pool rect; in-stri
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-18"
-updated = "2026-12-18"
+updated = "2026-12-19"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

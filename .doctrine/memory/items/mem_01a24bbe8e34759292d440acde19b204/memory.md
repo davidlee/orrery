@@ -16,3 +16,8 @@ Added at SL-013 close (2026-12-07):
 
 - **`doctrine check gate` needs direnv in a workspace.** Bare, it runs `just test` without the workspace environment and dies with "Unable to locate protocol definition for unstable/wlr-virtual-pointer-unstable-v1". Run `direnv exec . doctrine check gate -p .`.
 - **A workspace line that forked behind `main` can collide on ids `main` already holds** (REV-013 here). Rebasing the line onto `main` before minting removes the collision for every kind at once; it rewrites only the line's commits, never `main`. Conflicts to expect: records both lines answered (QUE-009 here); merge the answers.
+
+Added at SL-041's audit (2026-12-19):
+
+- **After landing, the workspace's `@` can be `main`'s commit.** SL-041 was landed by moving `main` to the workspace's working-copy commit, so `jj log` there shows `@ … main* stable*`. Writing in that state rewrites `main`'s commit and rebases every commit stacked on it in the default workspace. Run `jj new` in the workspace before the audit writes anything.
+- **Phase status is runtime state per checkout.** `doctrine slice status <n>` in the default checkout read `phases: 0/6` for a slice whose six phases were completed in its workspace. Audit and reconcile from the workspace that ran the phases.

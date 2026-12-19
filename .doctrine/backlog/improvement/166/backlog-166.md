@@ -37,3 +37,12 @@ right interaction is not settled, so try it in the config once the mark exists.
 - SL-036 — the mark, the bar handle, hide/show; this item needs it.
 - IMP-065 — `focus-window` by id, which restores a minimised occurrence.
 - Focus movement commands and the switcher keymap (`src/commands/commands.lisp`).
+
+## Narrowed 2026-12-19 (SL-041 reconcile, user agreed)
+
+SL-041 answers the directional case and the switcher: reach (Super+Alt+arrow)
+lands on minimised bars and inactive tabs and restores on release, and
+Super+Tab offers minimised windows, restored on commit (DEC-358, DEC-362).
+What remains here: restoring by focus when moving in layer order
+(`focus-other-layer`) and among siblings (`focus-next` / `focus-previous`).
+ISS-055 (Super+arrow's strip rule) stays open separately.

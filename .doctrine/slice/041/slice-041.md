@@ -71,14 +71,16 @@ Settled in design (DEC-356..370, DEC-385, DEC-391):
 3. **Pending gestures** (DEC-361, DEC-364). `pending-switch` and a new
    `pending-step` share one candidate reader (`pending-candidate`); a step holds
    its subject (window, or container by id) and cell, and commit restores the
-   subject; the switch-only sites generalise (`seat-pending`, `commit-pending`,
-   `drop-from-pending`), no parallel path. `seat-switch` stays as the
-   switch-only reader (a departure from DEC-361, amended at reconcile).
+   subject; the switch-only sites generalise (`seat-pending`, `commit-pending`),
+   no parallel path. `seat-switch` and `drop-from-switch` stay switch-only
+   (DEC-385, a departure from DEC-361, amended at reconcile).
 4. **Preview** (DEC-356, DEC-357). The plan reads the candidate as focused
    (REQ-067) and, when minimised, as not minimised (`unsuppressing`). Nothing is
    stored until commit.
 5. **Commit and cancel.** Release restores (if minimised) and focuses the
    candidate; every other exit discards it. Mid-gesture changes per DEC-363.
+   A container stop whose current window is minimised mid-gesture moves to the
+   container's next open window (DEC-364; user ruling, RV-262 F-1).
 6. **Switcher** (DEC-358). `switch-occurrences` offers minimised windows;
    `minimise-item` no longer drops them from a pending switch.
 7. **Commands and binding** (DEC-362). `reach-<direction>`, `*reach-keymap*`

@@ -1,0 +1,46 @@
+memory_uid = "mem_01a28c4fd60a7c90a7a6cea7d8bf155b"
+memory_key = "mem.pattern.doctrine.reconcile-grep-specs-for-changed-symbols"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "Reconcile: grep the specs for the slice's changed symbols, not only the design's records table"
+summary = "A design's 'records amended at reconcile' table can miss specs; grep spec bodies for renamed or re-meant symbols before writing the REV"
+created = "2026-12-19"
+updated = "2026-12-19"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["reconcile", "audit"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "commit"
+commit = "4dd07ee0209232bc434603f34944cb7c1acd5c3c"
+tree = "646aeb9c0d0eb6f357937007c29527d7e4ea9192"
+ref_name = ""
+checkout_state_id = ""
+base_commit = "4dd07ee0209232bc434603f34944cb7c1acd5c3c"
+verified_sha = ""
+normalizer = ""
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "review"
+ref = "RV-262"
+
