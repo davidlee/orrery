@@ -2,7 +2,7 @@
 -- supplies everything through arguments.
 local M = {}
 
-local function str(v)
+local function textOf(v)
   if type(v) == "string" and v ~= "" then
     return v
   end
@@ -50,9 +50,9 @@ end
 -- The searchable text of a window (title and app id) or container (rule).
 function M.text(item)
   if item.kind == "window" then
-    return str(item.title) .. " " .. str(item.app_id)
+    return textOf(item.title) .. " " .. textOf(item.app_id)
   end
-  return str(item.rule)
+  return textOf(item.rule)
 end
 
 -- The linked items shown for the query and collapse state, in tree order.
