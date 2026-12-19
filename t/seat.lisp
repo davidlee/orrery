@@ -3254,7 +3254,7 @@ with the keyboard, and those the current cell has suppressed."
         for sent = (press-bar wm (if (consp subject)
                                      (group-of wm (first subject))
                                      (called wm subject))
-                              instant)
+                              instant :mouse nil)
         do (is (null (calls-named :op-start-pointer sent)) "~S took hold" subject))
   (cons (first (keyboards wm)) (suppressed-names (presented-cell wm))))
 

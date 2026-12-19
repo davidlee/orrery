@@ -311,38 +311,59 @@ current cell."
   "The requests one MANAGE of WM sends when SEAT's running drag steps to POINT."
   (manage-after-posting wm (drag-step-to seat point)))
 
-(defun title-press-sent (wm name point)
+(defun left-chrome-press (seat position instant &optional released)
+  "Record what SEAT's chrome pointer reports before river's interaction: a left
+press on the chrome surface :SURFACE at POSITION at INSTANT, then its release
+when RELEASED. A test that leaves it out models a touch, a tablet or another
+button."
+  (let ((left (button-code (parse-key "MouseLeft"))))
+    (chrome-button seat left t :surface position instant)
+    (when released
+      (chrome-button seat left nil :surface position instant))))
+
+(defun title-press-sent (wm name point &key (mouse t) released)
   "The requests one MANAGE of WM sends when river reports its first seat's press,
-the pointer at POINT, on the title of the window NAME."
-  (let ((seat (first (wm-seats wm)))
-        (window (window-in wm name)))
+the pointer at POINT, on the title of the window NAME. With MOUSE (the default) a
+left chrome press at :SURFACE at POINT comes first, and its release when RELEASED."
+  (let* ((seat (first (wm-seats wm)))
+         (window (window-in wm name))
+         (instant (orrery.wm::seat-interaction-instant seat)))
     (a-live-surface wm (list :bar :child window) :title-role
                     (a-strip-item window window (presented-cell wm)))
     (setf (seat-pointer-position seat) point)
     (manage-after-posting
-     wm (lambda () (setf (seat-shell-interaction seat) :title-role)))))
+     wm (lambda ()
+          (when mouse (left-chrome-press seat point instant released))
+          (setf (seat-shell-interaction seat) :title-role)))))
+
 ;;; A press on a bar WM draws (SL-036 PHASE-10), with its instant.
 
-(defun bar-press (wm subject instant)
+(defun bar-press (wm subject instant &key (mouse t) released)
   "A mailbox message in which river reports that WM's first seat pressed, at INSTANT,
 the middle of what WM's chrome draws for SUBJECT, a window or a container: its title,
-its strip or its tab. The seat's pointer goes there now."
+its strip or its tab. The seat's pointer goes there now. With MOUSE (the default) a
+left chrome press at :SURFACE at that position comes first, and its release when
+RELEASED."
   (flet ((region-in (item)
            (find subject (chrome-item-press-regions item) :key #'press-region-subject)))
     (let* ((seat (first (wm-seats wm)))
            (item (find-if #'region-in (desired-chrome-of wm)))
            (key (chrome-item-key item)))
-      (destructuring-bind ((x y width height) (left top))
+      (destructuring-bind ((x y width height) (origin-x origin-y))
           (list (press-region-box (region-in item)) (rest (chrome-item-origin item)))
-        (setf (seat-pointer-position seat) (cons (+ left x (floor width 2))
-                                                 (+ top y (floor height 2)))))
-      (a-live-surface wm key key item)
-      (lambda () (record-press seat key instant)))))
+        (let ((position (cons (+ origin-x x (floor width 2))
+                              (+ origin-y y (floor height 2)))))
+          (setf (seat-pointer-position seat) position)
+          (a-live-surface wm key key item)
+          (lambda ()
+            (when mouse (left-chrome-press seat position instant released))
+            (record-press seat key instant)))))))
 
-(defun press-bar (wm subject instant)
+(defun press-bar (wm subject instant &key (mouse t) released)
   "The requests of WM's next manage sequence, in which BAR-PRESS's message runs, and
 of the render after it."
-  (let ((managed (manage-after-posting wm (bar-press wm subject instant))))
+  (let ((managed (manage-after-posting
+                  wm (bar-press wm subject instant :mouse mouse :released released))))
     (append managed (let ((*wm* wm)) (rendered wm)))))
 
 (defun group-of (wm name)

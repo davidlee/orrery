@@ -477,45 +477,97 @@ opposite stays where the grab found it, and the tiles around it keep their rects
                 (is (equalp (cdr entry) (current-tile-rect (car entry)))
                     "the tile beside the float moved")))))))))
 
+(defun title-centre (window)
+  "The centre of WINDOW's settled title bar, (x . y) on screen."
+  (destructuring-bind (x y width height) (placed-bar-box (settled-bar-of window))
+    (cons (+ x (floor width 2)) (+ y (floor height 2)))))
+
+(defmacro with-titled-float-session ((a f) &body body)
+  "Run BODY on a real connection under a virtual pointer, modifiers held off, with
+every window titled: tile A beside F, floated a quarter of the output in and a
+quarter wide, and A focused. Then check river kept the session."
+  `(with-spawn-rules
+     (with-session (display (style-with (chrome-test-style) :title-bars t))
+       (with-observer
+         (spawn-windows 2)
+         (await-plan-sizes)
+         (let* ((leaves (named-windows '(a f)))
+                (,a (leaf 'a leaves))
+                (,f (leaf 'f leaves)))
+           (in-wm-settled (install-tree '(share-h () a f) leaves)
+                          (float-item (presented-cell) ,f (rect 1/4 1/4 1/4 1/4))
+                          (setf (seat-focus (current-seat) (presented-cell)) ,a))
+           (with-held-modifiers (display)
+             (with-virtual-pointer (display)
+               ,@body)))
+         (is-true (wm-alive-p) "river ended the session")))))
+
+(defun float-place (f)
+  "The rect form of float F's placement in the current plan."
+  (in-wm (rect-form (placement-rect (plan-placement (current-plan) f)))))
+
+(defun title-drag-moves-float (f)
+  "Drag float F by its title (60 . 40), the waypoint keeping the start's y (the
+virtual pointer sends fractions of the output, and not every pixel survives them);
+check it moved by that and the release cleared the slot. Answers the end point."
+  (let* ((before (float-place f))
+         (start (title-centre f))
+         (end (cons (+ (car start) 60) (+ (cdr start) 40))))
+    (drag-gesture "MouseLeft" start (cons (+ (car start) 30) (cdr start)) end)
+    (is-eventually (equal (list* (+ 60 (first before)) (+ 40 (second before))
+                                 (cddr before))
+                          (float-place f))
+                   "from ~S the float went to ~S" before (float-place f))
+    (is-eventually (null (drag-slot)) "the release left ~S" (drag-slot))
+    end))
+
 (test a-floats-title-moves-it-with-an-unbound-button
   "On a real connection: an unbound left press on a float's title focuses the float
 and drags it, and the release ends the drag; a click with no motion leaves it where
 it is and no drag behind (IMP-158)."
-  (with-spawn-rules
-    (with-session (display (style-with (chrome-test-style) :title-bars t))
-      (with-observer
-        (spawn-windows 2)
-        (await-plan-sizes)
-        (let* ((leaves (named-windows '(a f)))
-               (a (leaf 'a leaves))
-               (f (leaf 'f leaves)))
-          (in-wm-settled (install-tree '(share-h () a f) leaves)
-                         (float-item (presented-cell) f (rect 1/4 1/4 1/4 1/4))
-                         (setf (seat-focus (current-seat) (presented-cell)) a))
-          (flet ((place () (in-wm (rect-form (placement-rect
-                                              (plan-placement (current-plan) f)))))
-                 (title-centre ()
-                   (destructuring-bind (x y width height)
-                       (placed-bar-box (settled-bar-of f))
-                     (cons (+ x (floor width 2)) (+ y (floor height 2))))))
-            (with-held-modifiers (display)
-              (with-virtual-pointer (display)
-                (let* ((before (place))
-                       (start (title-centre))
-                       (end (cons (+ (car start) 60) (+ (cdr start) 40))))
-                  ;; the waypoint keeps the start's y: the virtual pointer sends
-                  ;; fractions of the output, and not every pixel survives them
-                  (drag-gesture "MouseLeft" start
-                                (cons (+ (car start) 30) (cdr start)) end)
-                  (is-eventually (equal (list* (+ 60 (first before)) (+ 40 (second before))
-                                               (cddr before))
-                                        (place))
-                                 "from ~S the float went to ~S" before (place))
-                  (is-eventually (null (drag-slot)) "the release left ~S" (drag-slot))
-                  (is-eventually (eq f (primary-seat-focus)) "the drag did not focus it")
-                  (let ((moved (place)))
-                    (click-at (car end) (cdr end))
-                    (is-eventually (release-run 2) "the click's op_release never came")
-                    (is-eventually (null (drag-slot)) "the click left ~S" (drag-slot))
-                    (is (equal moved (place)) "the click moved the float")))))))
-        (is-true (wm-alive-p) "river ended the session")))))
+  (with-titled-float-session (a f)
+    (let ((end (title-drag-moves-float f)))
+      (is-eventually (eq f (primary-seat-focus)) "the drag did not focus it")
+      (let ((moved (float-place f)))
+        (click-at (car end) (cdr end))
+        (is-eventually (release-run 2) "the click's op_release never came")
+        (is-eventually (null (drag-slot)) "the click left ~S" (drag-slot))
+        (is (equal moved (float-place f)) "the click moved the float")))))
+
+(test a-second-bar-gesture-after-a-bar-drag-holds-and-releases
+  "After a float's title has been dragged past the threshold and its drag slot
+cleared, a second bar gesture on a tile's title takes a hold below the threshold,
+releases as a click, and leaves the slot clear."
+  (with-titled-float-session (a f)
+    (title-drag-moves-float f)
+    (let ((tile-start (title-centre a)))
+      (pointer-move-to (car tile-start) (cdr tile-start))
+      (pointer-press "MouseLeft")
+      (is-eventually
+       (let ((drag (drag-slot)))
+         (and (drag-p drag)
+              (eq :move (drag-kind drag))
+              (not (drag-past-threshold-p drag))
+              (eq a (drag-window drag))
+              (equal tile-start (drag-start drag))))
+       "the second bar gesture never took a hold on a: ~S" (drag-slot))
+      (pointer-release "MouseLeft")
+      (is-eventually (release-run 2) "the second bar gesture's op_release never came")
+      (is-eventually (null (drag-slot)) "the second release left ~S" (drag-slot)))))
+
+(test a-quick-bar-click-in-one-flush-releases-the-op
+  "A left press and release on a title sent in one flush: river queues the
+release behind the hold's op start, so the hold starts and its release arrives
+as op_release; the slot clears and the title's window is focused."
+  (with-titled-float-session (a f)
+    (let ((start (title-centre f))
+          (left (button-code-of "MouseLeft")))
+      (is (eq a (primary-seat-focus)) "fixture: a is not focused")
+      (pointer-move-to (car start) (cdr start))
+      (pointer-queue
+       (lambda () (pointer-button-request left :pressed))
+       (lambda () (pointer-button-request left :released))
+       #'pointer-frame)
+      (is-eventually (release-run 1) "the quick click's op_release never came")
+      (is-eventually (null (drag-slot)) "the quick click left ~S" (drag-slot))
+      (is-eventually (eq f (primary-seat-focus)) "the quick click did not focus it"))))
