@@ -205,6 +205,9 @@ before `/audit`.
 - PHASE-03 · `hint-box`'s positive-area guard has no negative control (no fixture yields a zero-area landing rect) · accepted with reason · decided
 - PHASE-06 · `drop-outlines` draws nothing for any drag but a `:move` past its threshold, and treats a stored `:box` proposal as the live box; a NIL proposal past the threshold is "placing, refused" (grabbed only), the hint draws only with a proposal and a stored hint rect · the design's state table, read from the stored values alone (chrome has no Alt) · decided
 - PHASE-06 · parameters, `drop-key` and exports written before the tests (a test binding an unexported special would not read), `drop-outlines` and the raise left for red · decided
+- PHASE-04 · EX-2 realised by moving `act-on-presses` up (after `reconcile-workspaces`) and `reconcile-xkb-seats` with `reap-removed-seats` just after it, before ARRANGE: keeps the existing reconcile-then-reap order (`manage-runs-xkb-seats-between-bindings-and-reap`); safe because `act-on-presses` acts only for the live primary seat · design names only the reconcile's move · decided
+- PHASE-04 · `modifier-bits` exported from `orrery.model` (alt-held-p in orrery.wm and the tests read it); `drag-watched-modifiers` checks `drag-p`, so a slot holding `:ending` gives 0 · adjacent, in the phase's files · decided
+- PHASE-04 · EX-6 holds: Alt pressed alone by a second wtype keyboard mid float move reached the WM as `modifiers_update` in a sequence carrying an `op_delta`, and `alt-held-p` read true (`alt-pressed-mid-move-reaches-the-wm-with-a-delta`; red before the mask: "the seat never watched Alt") · no stop · decided
 
 ## Implementation passes (sub-orchestrator, PHASE-01..02)
 
@@ -223,3 +226,7 @@ before `/audit`.
 - PHASE-06 T1, pi `implement`, $0.11: VT-1 tests (11) in `t/chrome.lisp`, red verified by me: only undefined `drop-outlines` and the missing `:drop` raise. No misreport this time; tests read as a fair contract.
 - PHASE-06 `drop-outlines` and the raise written by me (smaller than a brief). Negative control: unresolved ITEM fails exactly the rebuilt-container test.
 - PHASE-06 gate (host): 24418 checks, 0 failed; lint 0 warnings; perturb `drop-hint-colours`, `drop-grabbed-colour`, `drop-outline-width` pass. EX-8 read from source: move hint colours = `+swap-target-colour+`, grabbed = `+swap-grabbed-colour+`; no cursor request. Commit `6e72a8e3`. Foreign `src/commands/commands.lisp` edit present, left uncommitted.
+- PHASE-04 T1, pi `implement`, $0.06: VT-3 river test, observer `(:modifiers bits)` in the event stream, `launch-holding-keyboard` fixture. Red verified by me on the host: only the new test fails (Alt never watched). 
+- PHASE-04 T2, pi `implement`, ~$0.07: VT-1 (4 tests, t/seat.lisp), VT-2 (t/drag-session.lisp); red for the right reasons, except one test built its expected list before the reconcile it checked (argument order: `seat-xkb-seat` read NIL). Caught by I1, fixed by me.
+- PHASE-04 I1, pi `implement`, $0.07: EX-1..EX-5 green first pass; reported the test bug with evidence instead of editing it. I simplified `alt-held-p`, exported `modifier-bits`, extracted `alt-down-with-delta-p` in the river test.
+- PHASE-04 gate (host): 24440 checks, 0 failed; lint 0 warnings. Integration: 192 tests, 1272 checks, 0 failed. `just perturb binding-super-alt-mouse-left` pass. Commit `895a4187`.
