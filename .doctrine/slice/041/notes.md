@@ -31,25 +31,25 @@ author.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-19 · audit · ba4cb069
+fresh-as-of: 2026-12-19 · close · 4dd07ee0
 
 ### Produced
-- PHASE-01..06 — reach, the reach pool, the pending step, the switcher over minimised windows (commits c7beeb65..05d034ac, repair 2eb4359c; in `main` at 35817cac)
-- RV-253..259 — per-phase and checkpoint implementation reviews; RV-262 — audit, with the reconciliation brief
+- PHASE-01..06 — reach, the reach pool, the pending step, the switcher over minimised windows (commits c7beeb65..05d034ac, repair 2eb4359c)
+- RV-253..259 — per-phase and checkpoint implementation reviews; RV-262 — audit, brief and reconciliation outcome
 - DEC-356..370, DEC-385, DEC-391 — the design's decisions
+- REV-046 — SPEC-002, SPEC-003, SPEC-006, REQ-067 reconciled; DEC-011/030/263/264/284/346/360/361/363/367 amended; DEC-250 accepted
 - ISS-055 — Super+arrow and a press resolve a folded strip differently (stays open)
 
 ### Learned
 - mem.fact.focus.switcher-preview-is-history-raise — preview is a history raise; tabs have no rect of their own
 - mem.pattern.jj.slice-in-own-workspace — workspace `@` can be `main` after landing; phase status is per checkout
+- mem.pattern.doctrine.reconcile-grep-specs-for-changed-symbols — the design's records table missed SPEC-002/003
 - observation 01a288ee — direct `sbcl` in a workspace loads the default checkout's code
 
 ### Open
-- RV-262 reconciliation brief — design.md sec-4/5/6/7/8 text, six commitment variances, selectors, the sec-8 governance table
-- RV-258 F-9 / RV-262 F-1 — user ruled a container step's minimised window gives way to the next open window (DEC-364); DEC-363 to say so
-- DEC-370 — held fallback not needed (VH-1 passed, RV-262 F-7)
-- IMP-166 — narrow to layer order and siblings at reconcile
+- IMP-166 — narrowed: restore by focus in layer order and among siblings
 - RV-255 F-5, RV-256 F-6 — tolerated: `drag-live-in-p` reads the cell's own forest; `tier-chromes-of` reads `keyboard-focus`
+- DEC-363 title still says a step "ends when its candidate goes"; its amendment says an unresolved step stays (retitle offered)
 
 ## Implementation run
 
