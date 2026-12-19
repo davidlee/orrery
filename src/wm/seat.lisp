@@ -22,6 +22,7 @@
   (clicks (make-clicks))                      ; the last press on a bar, and until when
                                               ; presses are ignored (src/model/gesture.lisp)
   (drag nil)                                  ; a drag, :ending, or NIL
+  (pressed-modifiers nil)                     ; modifier bits of the press that started a drag, or NIL
   (eating-p nil)                              ; whether the last eat request was ensure
   (xkb-seat nil)                              ; river_xkb_bindings_seat_v1, or NIL
   (layer-seat nil)                            ; river_layer_shell_seat_v1, or NIL

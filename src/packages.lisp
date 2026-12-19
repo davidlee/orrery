@@ -208,7 +208,7 @@ caller-owned memory, shared memory, and statx."))
    #:button #:button-code #:button-modifiers
    #:scroll-axis #:scroll-axis-p #:scroll-axis-orientation #:scroll-axis-modifiers
    #:scroll-axis-wheel #:designator-trigger
-   #:parse-key #:key-string #:designator-with-modifiers #:invalid-key
+   #:parse-key #:key-string #:designator-with-modifiers #:invalid-key #:modifier-bits
    ;; scroll accumulation
    #:make-scroll #:scroll-by #:scroll-stopped
    ;; keymaps
@@ -416,7 +416,7 @@ mailbox and gate locks."))
    ;; modes: the effective keymap, transitions and the pending switch
    #:*cancel-keys* #:seat-mode-keymap #:seat-active-keymap
    #:enter-mode #:leave-mode #:end-gesture #:leave-every-mode #:unbound-key
-   #:modifiers-changed #:step-switch #:enter-keymap #:leave-keymap
+   #:modifiers-changed #:alt-held-p #:step-switch #:enter-keymap #:leave-keymap
    ;; binding presses
    #:press-binding #:scroll-binding #:stop-scroll
    #:*scroll-threshold* #:*scroll-cooldown* #:*double-click-interval*
@@ -445,7 +445,7 @@ mailbox and gate locks."))
    #:wm-drawn-strips #:wm-tile-drag-since-render-p #:cell-offset
    #:write-float-box
    #:seat-bindings #:forget-occurrences #:*seat* #:*press* #:paint
-   #:seat-switch #:seat-pending #:pending-candidate #:pending-subject #:seat-gesture #:seat-modifiers #:seat-watched #:seat-known #:seat-pointer-position
+   #:seat-switch #:seat-pending #:pending-candidate #:pending-subject #:seat-gesture #:seat-modifiers #:seat-watched #:seat-known #:seat-pressed-modifiers #:seat-pointer-position
    #:seat-shell-interaction #:record-press #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats
    #:reconcile-cursor-themes
    #:reap-removed-seats

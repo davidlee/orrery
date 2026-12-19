@@ -999,7 +999,7 @@ float's move and its grow are the same either way."
       (is-false (placing :resize 'f t nil) "a resize is never placing"))))
 
 (test drag-watched-modifiers-is-alts-bits-for-a-running-move-and-zero-otherwise
-  (let ((alt (orrery.model::modifier-bits "Alt"))
+  (let ((alt (modifier-bits "Alt"))
         (move (make-drag :kind :move :cell :cell :window 'a :start '(0 . 0)
                          :plan (make-plan))))
     (is (eql alt (drag-watched-modifiers move)) "a carried :move")

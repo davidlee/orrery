@@ -152,14 +152,17 @@ becomes SEAT's mode."
 
 (defun reconcile-xkb-seats (wm)
   "For each live seat of WM: make its bindings-seat if it has none, then apply
-the modifier mask and eating its mode asks for."
+the modifier mask its mode and running drag ask for, eating its mode asks for,
+and the seed of a press that started a drag."
   (dolist (seat (live-seats wm))
     (ensure-seat-object (seat-xkb-seat seat) 'river-xkb-bindings-seat-v1 (xkb-seat)
       (river-xkb-bindings-v1-get-seat (wm-xkb-bindings wm) xkb-seat (seat-proxy seat)))
     (let ((mode (seat-mode-keymap seat)))
       (apply-xkb-state seat
-                       (watched-modifiers mode (seat-active-keymap seat))
-                       (and mode (keymap-eats-p mode))))))
+                       (logior (watched-modifiers mode (seat-active-keymap seat))
+                               (drag-watched-modifiers (seat-drag seat)))
+                       (and mode (keymap-eats-p mode)))
+      (seed-pressed-modifiers seat))))
 
 ;;; The cursor theme: one river_seat_v1 request per seat, sent when the theme a
 ;;; seat was last sent differs from *CURSOR-THEME*. See design § Cursor theme.
@@ -195,6 +198,21 @@ other armed seat still gets its cancel."
            (remove-if-not (lambda (seat)
                             (and (seat-eating-p seat) (not (seat-removed-p seat))))
                           (wm-seats wm)))))
+
+(defun seed-pressed-modifiers (seat)
+  "Seed SEAT's modifier state with the button press that started a drag, and
+consume the seed. Runs after APPLY-XKB-STATE has applied its mask, so the seed
+is read only within the mask the watch now covers: KNOWN gains the whole mask,
+MODIFIERS takes the seed's bits inside it (named down, the rest of the mask
+up), bits outside it untouched; then the slot is cleared."
+  (let ((pressed (seat-pressed-modifiers seat)))
+    (when pressed
+      (let ((mask (seat-watched seat)))
+        (setf (seat-known seat) (logior (seat-known seat) mask)
+              (seat-modifiers seat) (logior (logand (seat-modifiers seat)
+                                                    (lognot mask))
+                                            (logand pressed mask))
+              (seat-pressed-modifiers seat) nil)))))
 
 (defun apply-xkb-state (seat mask eats-p)
   "Bring SEAT's bindings-seat to watch MASK and to eat the next key when EATS-P.

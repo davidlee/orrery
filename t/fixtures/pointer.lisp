@@ -192,19 +192,26 @@ command and the waiting test share."
                                        :timeout *probe-timeout*)
     (error "The held keyboard's ~A probe never fired." (probe-name probe))))
 
-(defun launch-held-keyboard (display modifiers)
-  "Start one wtype client holding MODIFIERS from a F12 press to a F11 press,
-which it types once its stdin closes (END-HOLD)."
+(defun launch-holding-keyboard (display modifiers &key (start-key "F12") (end-key "F11"))
+  "Start one wtype client holding MODIFIERS, typing START-KEY once it is held and
+END-KEY once its stdin closes (END-HOLD), when each is given."
   (uiop:launch-program
    (wtype-command display
                   (append (loop for modifier in modifiers collect (list :hold modifier))
-                          '((:key "F12") (:until-stdin-closes) (:key "F11"))
+                          (when start-key (list (list :key start-key)))
+                          '((:until-stdin-closes))
+                          (when end-key (list (list :key end-key)))
                           (loop for modifier in (reverse modifiers)
                                 collect (list :release modifier))))
    :input :stream :output nil :error-output nil))
 
+(defun launch-held-keyboard (display modifiers)
+  "Start one wtype client holding MODIFIERS from a F12 press to a F11 press,
+which it types once its stdin closes (END-HOLD)."
+  (launch-holding-keyboard display modifiers))
+
 (defun end-hold (keyboard)
-  "Let the held KEYBOARD type its end probe, release its modifiers and exit."
+  "Close the held KEYBOARD's stdin, so it releases its modifiers and exits."
   (close (uiop:process-info-input keyboard)))
 
 (defun call-with-held-modifiers (display modifiers function)

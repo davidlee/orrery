@@ -130,7 +130,10 @@ off its rest: a tile drag acts on tiles that stay where the user sees them."
 runs (*PRESS*), by GRAB-SITE. A call no button press began, from a key or the
 control socket, can never start one: it is refused."
   (if (button-p *press*)
-      (grab-site seat request)
+      (let ((drag (grab-site seat request)))
+        (when drag
+          (setf (seat-pressed-modifiers seat) (button-modifiers *press*)))
+        drag)
       (refuse "orrery: a ~(~A~) drag starts only from a button binding." request)))
 
 (defun grab-site (seat request &optional pressed)

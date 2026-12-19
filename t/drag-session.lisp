@@ -1721,6 +1721,26 @@ render after each."
                (after-events wm '((:move 0 0)))
                (is-true (drag-past-threshold-p (seat-drag seat)) "it did not stay true")))))
 
+(test reconcile-xkb-seats-runs-after-act-on-presses
+  ;; A bar hold starts its :move drag in act-on-presses, so the same manage's
+  ;; reconcile watches Alt, after the op start it sends.
+  (let ((alt (modifier-bits "Alt")))
+    (with-titled-drag-session
+      (let* ((wm (grab-ready-wm :floating *middle-float*))
+             (sent (manage-after-posting wm (bar-press wm (called wm 'f) 1000)))
+             (order (kinds sent))
+             (op (position :op-start-pointer order))
+             (watch (find :watch-modifiers sent :key #'first)))
+        (is (drag-p (seat-drag (first (wm-seats wm)))) "fixture: no drag started")
+        (is-true op "the bar press sent no op start")
+        (is-true watch "no watch-modifiers request in the drag's own manage: ~S"
+                 order)
+        (when (and op watch)
+          (is (< op (position :watch-modifiers order))
+              "the watch was sent before the op start")
+          (is (not (zerop (logand (third watch) alt)))
+              "the watch mask did not include Alt: ~S" watch))))))
+
 (test a-float-held-by-its-bar-moves-once-the-motion-passes-the-threshold
   (loop for (expected . motions) in '(((0 0) (8 0)) ((0 0) (5 -6)) ((9 0) (9 0))
                                       ((100 50) (100 50)) ((3 4) (9 0) (3 4))

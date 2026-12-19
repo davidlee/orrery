@@ -320,10 +320,11 @@ show it."
 ;;; (OBSERVER-MODIFIERS, newest first) and how many ate_unbound_key events came
 ;;; (OBSERVER-EATEN-COUNT); each window_interaction's window proxy
 ;;; (OBSERVED-INTERACTIONS, oldest first), each shell surface_interaction's
-;;; surface proxy (OBSERVED-SURFACE-INTERACTIONS, oldest first); each drag event
-;;; river sends and each manage_start, in one ordered record (OBSERVER-EVENTS,
-;;; newest first, which OBSERVED-SEQUENCES groups into finished sequences); and
-;;; whether river sent finished, which ends a graceful stop (OBSERVER-FINISHED).
+;;; surface proxy (OBSERVED-SURFACE-INTERACTIONS, oldest first); each op event
+;;; river sends, each modifiers_update's bits and each manage_start, in one
+;;; ordered record (OBSERVER-EVENTS, newest first, which OBSERVED-SEQUENCES groups
+;;; into finished sequences); and whether river sent finished, which ends a
+;;; graceful stop (OBSERVER-FINISHED).
 ;;; The test thread reads the record under its lock, which asks river for
 ;;; nothing. The methods stay defined but record only while an observer is
 ;;; installed.
@@ -338,7 +339,7 @@ show it."
   (eaten-count 0)                       ; ate_unbound_key events
   (interactions '())                    ; window proxies, newest first
   (surfaces '())                        ; shell surface proxies, newest first
-  (events '())                          ; drag and manage_start events, newest first
+  (events '())                          ; op, modifier and manage_start events, newest first
   (finished nil))                       ; true once river sent finished
 
 (defvar *observer* nil
@@ -375,7 +376,11 @@ nothing when OBSERVER is NIL."
   ;; What river sent, whatever orrery's handler made of it. NEW arrives
   ;; unmarshalled as a bitfield: (bits . keywords); the record keeps the bits.
   (declare (ignore old))
-  (call-observing *observer* (lambda (observer) (push (car new) (observer-modifiers observer)))))
+  (call-observing *observer*
+                  (lambda (observer)
+                    (let ((bits (car new)))
+                      (push bits (observer-modifiers observer))
+                      (push (list :modifiers bits) (observer-events observer))))))
 
 (defmethod xkb-bindings:river-xkb-bindings-seat-v1-ate-unbound-key :after
     ((proxy xkb-bindings:river-xkb-bindings-seat-v1))
@@ -454,10 +459,10 @@ installed, oldest first."
 
 (defun observed-sequences ()
   "The manage sequences river finished since the observer was installed, oldest
-first: each a list, oldest first, of the seat events ((:op-delta dx dy) and
-(:op-release)) river delivered before that sequence's manage_start. Events
-after the last manage_start belong to no finished sequence yet and are left
-out."
+first: each a list, oldest first, of the events ((:op-delta dx dy),
+(:op-release) and (:modifiers bits)) river delivered before that sequence's
+manage_start. Events after the last manage_start belong to no finished
+sequence yet and are left out."
   (observed
    (lambda (observer)
      (let ((sequences '())

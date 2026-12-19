@@ -1389,6 +1389,7 @@ contain 1-16 strings. Each payload and resulting record has at most
 
   ("Super+Shift+Tab" swap-last)
   ("Super+MouseLeft" drag-under-pointer)
+  ("Super+Alt+MouseLeft" drag-under-pointer)
   ("Super+MouseRight" drag-resize)
 
   ;; WHEEL, or a touchpad's scroll. Shift turns an up-and-down wheel sideways,

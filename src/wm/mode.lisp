@@ -70,6 +70,12 @@ at once, committing. Does nothing once SEAT is removed."
   (when (leaves-on-unbound-p (seat-mode-keymap seat))
     (leave-mode seat)))
 
+(defun alt-held-p (seat)
+  "True when Alt is known and down on SEAT; an unknown bit reads as up, unlike
+RELEASED-P."
+  (let ((alt (modifier-bits "Alt")))
+    (logtest alt (logand (seat-known seat) (seat-modifiers seat)))))
+
 (defun modifiers-changed (seat new)
   "Record NEW, the modifier bits of river's latest update for SEAT, and end an
 on-release mode whose held modifiers are now up, committing its switch. The

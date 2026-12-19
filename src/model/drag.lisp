@@ -113,7 +113,7 @@ with FLOATING-P true and Alt up."
 
 (defun drag-watched-modifiers (drag)
   "Alt's bits for a running :move, held or carried, else 0."
-  (if (and drag (eq :move (drag-kind drag)))
+  (if (and (drag-p drag) (eq :move (drag-kind drag)))
       (modifier-bits "Alt")
       0))
 

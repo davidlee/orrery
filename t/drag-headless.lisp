@@ -238,6 +238,66 @@ rects."
                 (is (equalp (cdr entry) (current-tile-rect (car entry)))
                     "the tile beside the float moved")))))))))
 
+(defun alt-down-with-delta-p (sequence alt)
+  "True when SEQUENCE, a list of observed events, holds a modifiers_update with
+ALT's bits down and an op_delta."
+  (and (find-if (lambda (event)
+                  (and (eq :modifiers (first event)) (logtest alt (second event))))
+                sequence)
+       (assoc :op-delta sequence)))
+
+(test alt-pressed-mid-move-reaches-the-wm-with-a-delta
+  "Alt pressed alone during a float move starts a manage sequence carrying
+Alt's modifiers_update and an op_delta, and the seat reads Alt as held."
+  (let ((alt-bit (modifier-bits "Alt")))
+    (with-saved-values (*rules* *root-keymap*)
+      (setf *rules* '(share-h)
+            *root-keymap* (empty-keymap))
+      (with-session (display (bare-float-style))
+        (spawn-windows 2)
+        (await-plan-sizes)
+        (with-observer
+          (with-held-modifiers (display "Super")
+            (bind-and-wait "Super+MouseLeft" 'drag-under-pointer)
+            (with-virtual-pointer (display)
+              (in-wm-settled (toggle-floating))
+              (await-plan-sizes)
+              (let ((float (floated-window)))
+                (centre-float float)
+                (let* ((start (window-centre float))
+                       (waypoint (cons (+ (car start) 30) (cdr start)))
+                       (end (cons (+ (car start) 60) (+ (cdr start) 40))))
+                  (drag-gesture "MouseLeft" start waypoint end
+                                :at-waypoint
+                                (lambda ()
+                                  (is-eventually
+                                   (logtest alt-bit (in-wm (seat-watched (current-seat))))
+                                   "the seat never watched Alt; it watches ~S"
+                                   (in-wm (seat-watched (current-seat))))
+                                  (let ((baseline (length (observed-sequences)))
+                                        (alt nil))
+                                    (unwind-protect
+                                         (progn
+                                           (setf alt (launch-holding-keyboard
+                                                      display '("Alt")
+                                                      :start-key nil :end-key nil))
+                                           (is-eventually
+                                            (some (lambda (sequence)
+                                                    (alt-down-with-delta-p sequence alt-bit))
+                                                  (nthcdr baseline (observed-sequences)))
+                                            "no sequence after ~D held Alt's modifiers_update and an op_delta: ~S"
+                                            baseline (nthcdr baseline (observed-sequences)))
+                                           (is-true (in-wm (alt-held-p (current-seat)))
+                                                    "the seat did not read Alt as held")
+                                           (end-hold alt)
+                                           (uiop:wait-process alt)
+                                           (setf alt nil))
+                                      (when alt
+                                        (ignore-errors (end-hold alt))
+                                        (uiop:wait-process alt))))))
+                  (is-eventually (null (drag-slot))
+                                 "the release left ~S" (drag-slot)))))))))))
+
 (test grow-gesture-widens-the-float-by-the-pointers-total-motion
   "A resize drag over a float takes the side the grid picks at the grab — here
 the float's right — and moves it by the pointer's total motion. The side

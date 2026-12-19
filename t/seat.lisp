@@ -994,6 +994,91 @@ makes requests fail, as for REQUESTS-SENT."
             (run-command-as wm seat cancel)
             (is (eq '*root-keymap* (seat-keymap seat)))))))))
 
+(test drag-watched-modifiers-join-the-mask
+  (let ((alt (modifier-bits "Alt")))
+    (with-test-root ((test-keymap))
+      (let* ((seat (seat-in-mode '*test-release-keymap*))
+             (move (make-drag :kind :move :cell :cell :window 'a :start '(0 . 0)
+                              :plan (make-plan)))
+             (wm (make-test-wm :seats (list seat))))
+        ;; the mode watches Super, the running :move adds Alt
+        (setf (seat-drag seat) move)
+        (let ((sent (reconcile-sent wm)))
+          (is (equal (list (list :watch-modifiers (seat-xkb-seat seat)
+                                 (logior *super* alt)))
+                     (calls-named :watch-modifiers sent))
+              "the drag's Alt did not join the mode's Super"))
+        ;; the drag ends to NIL: the next reconcile drops Alt, keeping Super
+        (setf (seat-drag seat) nil)
+        (is (equal (list (list :watch-modifiers (seat-xkb-seat seat) *super*))
+                   (calls-named :watch-modifiers (reconcile-sent wm)))
+            "Alt stayed watched after the drag ended")
+        ;; a slot holding :ending is not a running :move either
+        (setf (seat-drag seat) move)
+        (reconcile-sent wm)
+        (setf (seat-drag seat) :ending)
+        (is (equal (list (list :watch-modifiers (seat-xkb-seat seat) *super*))
+                   (calls-named :watch-modifiers (reconcile-sent wm)))
+            "a slot holding :ending watched Alt")))))
+
+(test pressed-modifiers-seed-the-watch-within-the-mask
+  (let* ((alt (modifier-bits "Alt"))
+         (ctrl (modifier-bits "Ctrl")))
+    (with-test-root ((test-keymap))
+      (let* ((*test-release-keymap*
+               (empty-keymap :exit '(:release "Super" "Alt")))
+             (seat (seat-in-mode '*test-release-keymap*))
+             (wm (make-test-wm :seats (list seat))))
+        ;; Alt is named in the mask, Super is another bit of it, Ctrl is outside it
+        (setf (seat-pressed-modifiers seat) (logior alt ctrl))
+        (reconcile-sent wm)
+        (is (eql (logior *super* alt) (seat-watched seat)))
+        (is (eql (logior *super* alt) (seat-known seat))
+            "known did not gain every bit the watch asks for")
+        (is (eql alt (seat-modifiers seat))
+            "Alt was not down and the watched Super not up")
+        (is (zerop (logand ctrl (seat-known seat)))
+            "a named bit outside the mask became known")
+        (is (zerop (logand ctrl (seat-modifiers seat)))
+            "a named bit outside the mask changed the modifiers")
+        (is (null (seat-pressed-modifiers seat))
+            "the seed was not consumed")))))
+
+(test no-pressed-modifiers-seed-from-a-refused-grab
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm)))
+           (press (parse-key "Super+MouseLeft")))
+      (flet ((press-now ()
+               (let ((*wm* wm))
+                 (requests-sent *manage-requests*
+                                (lambda ()
+                                  (funcall (press-work
+                                            seat press #'drag-under-pointer)))))))
+        ;; over no window: the grab is refused, so nothing is stored
+        (setf (seat-pointer-position seat) '(-5 . -5))
+        (press-now)
+        (is (null (seat-drag seat)) "fixture: the refused grab started a drag")
+        (is (null (seat-pressed-modifiers seat))
+            "a refused grab stored pressed modifiers")
+        ;; a press that starts a drag stores the button's modifiers
+        (setf (seat-pointer-position seat) *grab-point*)
+        (press-now)
+        (is (drag-p (seat-drag seat)) "fixture: the grab did not start")
+        (is (eql (button-modifiers press) (seat-pressed-modifiers seat))
+            "the grab did not store the press's modifiers")))))
+
+(test alt-held-p-reads-unknown-alt-as-up
+  (let ((alt (modifier-bits "Alt")))
+    (let ((seat (make-seat :seat-proxy)))
+      (setf (seat-modifiers seat) alt (seat-known seat) 0)
+      (is-false (alt-held-p seat)
+                "Alt down in modifiers but not known read as held")
+      (setf (seat-known seat) alt)
+      (is-true (alt-held-p seat) "known and down")
+      (setf (seat-modifiers seat) 0)
+      (is-false (alt-held-p seat) "known and up"))))
+
 (test eat-request-each-sequence
   (with-test-root ((test-keymap))
     (let* ((*test-keymap* (test-keymap))
