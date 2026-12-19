@@ -3449,7 +3449,7 @@ id = "C-307"
 kind = "explicit"
 source = { section = "sec-8", heading = "The hint" }
 quote = '''(drop-outlines drag plan bars) → chrome items   ; replaces swap-outlines, chrome.lisp'''
-satisfied_by = ["PHASE-06/EX-1"]
+satisfied_by = ["PHASE-06/EX-1", "PHASE-05/EX-17"]
 how = "drop-outlines by drag state"
 needs = []
 verdict = "proportionate"
@@ -3629,7 +3629,7 @@ id = "C-323"
 kind = "explicit"
 source = { section = "sec-8", heading = "The hint" }
 quote = '''Items are keyed `(:drop ROLE EDGE)`, where ROLE is `:grabbed` or `:hint`. `drop-key` replaces `swap-key`.'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-06/EX-4", "PHASE-05/EX-17"]
 how = "drop-key and the raise"
 needs = []
 verdict = "proportionate"
@@ -3640,7 +3640,7 @@ id = "C-324"
 kind = "explicit"
 source = { section = "sec-8", heading = "The hint" }
 quote = '''`outline-operations` raises `'(:selection :drop)` once, above every tier, as it raises `:swap` today. Whichever tier asks for the outlines, they show above every tier.'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-06/EX-4", "PHASE-05/EX-17"]
 how = "drop-key and the raise"
 needs = []
 verdict = "proportionate"

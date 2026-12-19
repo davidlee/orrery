@@ -22,6 +22,16 @@ act = "conclude"
 role = "raiser"
 note = "Repair verification of 8a1cef15 against the three committed plan artifacts and current source. Replayed all 12 answered findings; verified 11, contested F-8 on the remaining wrong-phase chrome gate, and left withdrawn F-5 untouched. New findings F-14 through F-16 cover the earlier pure chrome phase, conflicting colour verification and perturbation, and the premature flip VT. Rechecked actual array order 01,02,03,04,06,05,07,08, acyclic ordering edges, commitment/proof criterion IDs and existing-file VT keywords. Static plan verification only; no suites or implementation ran."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Replayed F-8, F-14, F-15 and F-16 against 488d41a1 and current source. All four repairs hold at the plan level. Raised F-17 for the newly stale phase assignment of final swap chrome retirement under C-323 and C-324. Confirmed the current reviewed artifacts match 488d41a1 and criterion references resolve. No implementation or suites ran."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Correction to prior conclusion basis: reviewed commit 488d41a1. The working plan.toml matches it, but the working commitment ledger has subsequent changes adding PHASE-05/EX-17 to C-307 and C-324. C-324 is therefore already repaired in the working file; C-323 still names only PHASE-06/EX-4, so F-17 remains open for C-323. All criterion references resolve. F-8, F-14, F-15 and F-16 are verified at plan level. No implementation or suites ran."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-040"
 
@@ -187,7 +197,7 @@ note = "8a1cef15 plan.toml:200–209 explicitly requires serial landing and a re
 
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The commitment ledger points to entry criteria that do not gate their prerequisites"
 detail = "C-149 needs C-052 (resolved-item, PHASE-01/EX-1) but cites PHASE-03/EN-2, which only checks shown-plan and floated-box (commitment-ledger.toml:605–610,1690–1697; plan.toml:84–85). C-160/PHASE-03 needs C-013 as a whole even though the latter closes its frame, release and chrome clauses only in PHASE-05 and PHASE-06 (commitment-ledger.toml:172–178,1812–1819). Inference: the correct dependency is the reverse for the later clauses, which consume the PHASE-03 refusal. Scope the edge to the pure refusal and gate the later consumers on it. Also give PHASE-08/EX-5 an explicit gate on PHASE-04/EX-1..4 and the mid-op proof: PHASE-08/EN-1, EN-2 and EN-4 (plan.toml:223–225) refer to carry, chrome, the press record and bar-carried-item, but omit the reconciliation ordering that makes the first-frame Alt cases possible (design.md:465–481; plan.toml:233)."
@@ -214,6 +224,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Contest accepted. C-013 gated_by now names PHASE-06/EN-1 (hint-box from PHASE-03) for the chrome consumer and PHASE-05/EN-1 for frame and release; its note says so."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "488d41a1 commitment-ledger.toml:172–181 now gates C-013's PHASE-06 chrome consumer with PHASE-06/EN-1 and the PHASE-05 frame/release consumers with PHASE-05/EN-1. Both gates name the actual PHASE-03 hint prerequisite (plan.toml:140,164), in the authored order PHASE-03, PHASE-06, PHASE-05. C-149 and the PHASE-08 first-frame Alt gates remain repaired (plan.toml:86,230)."
 
 [[finding]]
 id = "F-9"
@@ -337,7 +352,7 @@ note = "8a1cef15 plan.toml:38,46,86,166,174 now defines and gates on shown-plan'
 
 [[finding]]
 id = "F-14"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "Earlier PHASE-06 still requires replacing the live swap renderer and raise list"
 detail = "8a1cef15 plan.toml:135–150 moves PHASE-06 ahead of PHASE-05 and says the two renderers coexist (objective), but PHASE-06/EX-1 still says drop-outlines replaces swap-outlines, and EX-4 still requires outline-operations to raise only '(:selection :drop)'. At that phase WM still routes running-swap-drag from src/wm/wm.lisp:826–850 and model chrome calls swap-outlines at src/model/chrome.lisp:1192. Its desired keys are :swap (src/model/chrome.lisp:115,1294) and t/chrome.lisp:2720–2731,2760–2765 asserts that they are raised after floats. Inference: deleting the old renderer or switching the live raise list to the authored EX-4 leaves the still-legacy swap path red before PHASE-05 can migrate those tests. Make PHASE-06 explicitly additive for both exits and gate a legacy swap draw/raise. Put replacement of the live list in PHASE-05/EX-16 or EX-17, or use a green transitional list with both kinds."
@@ -354,9 +369,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. PHASE-06/EX-1 adds drop-outlines beside swap-outlines; EX-4 raises '(:selection :swap :drop)' transitionally; PHASE-05/EX-17 narrows the list to '(:selection :drop)' with the removals."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "488d41a1 plan.toml:145,147,183 now preserves swap-outlines and the :swap raise through PHASE-06, and narrows the list when PHASE-05 removes the old path. src/model/chrome.lisp:1234–1240 filters in desired-item order, so admitting :drop cannot reorder or suppress legacy items in t/chrome.lisp:2720–2732,2760–2765. PHASE-06 VT-1 also covers the transitional raise."
+
 [[finding]]
 id = "F-15"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "PHASE-06 mandates testing shipped colours and perturbing them in the same suite"
 detail = "New PHASE-06/EX-8 and VT-1 at 8a1cef15 plan.toml:149,153 require equality between the move/grabbed defaults and today's swap constants in t/chrome.lisp; EX-5 and VA-1 at lines 148,154 require perturb rows and their green result. scripts/perturb-defaults.lisp:1–18,99–121 changes the live special's value after load and runs the same unit and integration tests without redefining it. Inference: a test asserting the live default against the old constant fails when that colour is perturbed; a test rebinding it to the old constant only tests the binding. There is also a phase dependency after PHASE-05/EX-17 removes the old constants (plan.toml:183). Make numeric default equality a source-read VA or use an explicitly preserved immutable initializer value. Keep the running colour behavior test on fixture-bound parameters so it survives both the perturb run and swap constant retirement."
@@ -373,9 +393,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. PHASE-06/EX-8's default equality is a source read (VA-1), not a test of the live value; VT-1 tests the per-operation colour with parameters bound by the fixture (STD-001)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "488d41a1 plan.toml:148–154 moves equality of shipped colour initializers to the PHASE-06/VA-1 source check, when the legacy constants still exist in src/model/chrome.lisp:1069–1073. VT-1 binds test colours and checks behavior, so the post-load mutations in scripts/perturb-defaults.lisp:99–121 neither invalidate those assertions nor require the legacy constants at PHASE-05 or PHASE-08."
+
 [[finding]]
 id = "F-16"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-04 now requires proving a flip that only PHASE-05 introduces"
 detail = "The repair adds 'no seed from a refused grab or a flip' to PHASE-04/VT-1 (8a1cef15 plan.toml:127). PHASE-02/EX-1 only adds the pure drag-flipped transform (line 61); PHASE-05/EX-10 first makes start-drag flip a running :move and leave pressed-modifiers unset (line 180), with a session regression at PHASE-05/VT-2 (line 192). Today's start-drag only delegates to grab-site, whose existing-drag guard refuses the request (src/wm/drag.lisp:128–154). Inference: PHASE-04 can pass a no-seed assertion by refusing the request, or by calling a pure transform that cannot write seat state. It cannot exercise an actual flip without pulling in PHASE-05 behavior. Keep the refused-grab check in PHASE-04 and the successful-flip/no-seed check in PHASE-05."
@@ -391,6 +416,30 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Accepted. PHASE-04/VT-1 keeps only the refused-grab no-seed check; the flip storing no pressed-modifiers stays in PHASE-05/VT-2."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "488d41a1 plan.toml:127 requires no seed from a refused grab only, which the existing guard at src/wm/drag.lisp:128–154 can exercise. PHASE-05/EX-10 and VT-2 (plan.toml:180,192) still pair the successful flip with its no-seed assertion in the phase that implements it."
+
+[[finding]]
+id = "F-17"
+status = "answered"
+severity = "major"
+title = "The commitment ledger still assigns final swap chrome retirement to PHASE-06"
+detail = "488d41a1 makes PHASE-06/EX-4 deliberately transitional (:selection :swap :drop) and moves the exact final raise list and removal of swap-key to PHASE-05/EX-17 (plan.toml:147,183). That repair invalidates the existing sequencing assignments for C-323 and C-324 (commitment-ledger.toml:3627–3647). Both still cite only PHASE-06/EX-4 although C-323 includes replacing swap-key and C-324 requires the exact final (:selection :drop) list. At the PHASE-06 boundary a green implementation must still accept the old :swap keys under the existing unit tests (t/chrome.lisp:2720–2732,2760–2765). Inference: the commitment ledger would let PHASE-06 claim the final state while PHASE-05's cleanup remains outstanding. Keep the pure drop-key and transitional raise proof at PHASE-06 and attach the final removal/narrowing to PHASE-05/EX-17, with PHASE-05/EN-5 recording its PHASE-06 prerequisite as appropriate."
+disposition = "fix-now"
+response = "Accepted. C-323 now cites PHASE-06/EX-4 and PHASE-05/EX-17. A sweep of every row quoting swap retirement or 'replaces' found no other row satisfied only in PHASE-06; C-307 and C-324 were repaired in the same commit."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. C-323 now cites PHASE-06/EX-4 and PHASE-05/EX-17. A sweep of every row quoting swap retirement or 'replaces' found no other row satisfied only in PHASE-06; C-307 and C-324 were repaired in the same commit."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

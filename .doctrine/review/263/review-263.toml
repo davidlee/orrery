@@ -10,6 +10,12 @@ raiser    = "commitments"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "pi (deepseek-flash) commitments pass on plan 815e1614, verify rounds on 8a1cef15 and 488d41a1: design.md vs commitment-ledger.toml vs plan.toml; all 19 findings verified or aligned."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-040"
@@ -178,7 +184,7 @@ note = "pi verify pass (deepseek-flash, plan 8a1cef15): repair present as the re
 
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "WEAK VERDICT: colour constants preserved by no proof."
 detail = """
@@ -208,6 +214,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Contest accepted. The cursor claim is a source read in PHASE-06/VA-1 ('no cursor request is added', EX-8); C-334 now cites PHASE-06/EX-1 for 'A refused drop shows as no hint' and EX-8 for the cursor."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify round 2 (488d41a1): repair present. Follow-on: C-307 and C-324 also cite PHASE-05/EX-17 (the removal and the final raise list)."
 
 [[finding]]
 id = "F-8"
@@ -427,7 +438,7 @@ note = "pi verify pass (deepseek-flash, plan 8a1cef15): repair present as the re
 
 [[finding]]
 id = "F-16"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-06/EX-1 says drop-outlines replaces swap-outlines, though PHASE-06 now runs beside them"
 detail = "PHASE-06/EX-1: '(drop-outlines drag plan bars) replaces swap-outlines'; PHASE-06's objective says 'beside today's swap outlines' and PHASE-05/EX-17 removes them. (pi verify pass)"
@@ -444,9 +455,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted; same repair as RV-264 F-14: PHASE-06/EX-1 says 'added beside swap-outlines (which PHASE-05 removes)'."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify round 2 (488d41a1): repair present. Follow-on: C-307 and C-324 also cite PHASE-05/EX-17 (the removal and the final raise list)."
+
 [[finding]]
 id = "F-17"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-05/VT-2 omits EX-18's preview-only container found by eq"
 detail = "VT-2 expects 'a stored drop minting ids for its new containers' only. (pi verify pass)"
@@ -463,9 +479,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. PHASE-05/VT-2 adds a preview-only container found by eq."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify round 2 (488d41a1): repair present. Follow-on: C-307 and C-324 also cite PHASE-05/EX-17 (the removal and the final raise list)."
+
 [[finding]]
 id = "F-18"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "C-316 proportionate with no test of the hint box's coordinates"
 detail = "Neither PHASE-06/VT-1 nor PHASE-05/VT-2 asserts the hint box in the render's coordinates with strips at rest. (pi verify pass)"
@@ -482,9 +503,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. PHASE-05/VT-2 adds the drawn hint equalling the stored box in the render's coordinates with strips at rest during a tile carry; C-316 also cites PHASE-05/EX-16."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify round 2 (488d41a1): repair present. Follow-on: C-307 and C-324 also cite PHASE-05/EX-17 (the removal and the final raise list)."
+
 [[finding]]
 id = "F-19"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "C-305 note stale; C-334 cites EX-8 for 'A refused drop shows as no hint'"
 detail = "C-305 note says 'no exit asserts it' though PHASE-05/EX-10 does; C-334's second sentence is EX-1's. (pi verify pass)"
@@ -500,6 +526,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Accepted. C-305's stale note cleared; C-334 cites PHASE-06/EX-1 and EX-8."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi verify round 2 (488d41a1): repair present. Follow-on: C-307 and C-324 also cite PHASE-05/EX-17 (the removal and the final raise list)."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
