@@ -115,33 +115,44 @@ with ARGUMENTS."
 after the point: 1/2 reads \"0.5\", 1/3 \"0.33\", 3/2 \"1.5\", 2 \"2\", 10 \"10\"."
   (string-right-trim "." (string-right-trim "0" (format nil "~,2f" size))))
 
-(defun tree-child-marks (child)
-  "What CHILD's tree line ends with: its weight, unless that is 1, the default,
-then its width, when it has one of its own, then whether it is minimised."
-  (let ((weight (child-weight child))
-        (width (child-width child)))
-    (format nil "~@[  ×~a~]~@[  width ~a~]~:[~;  minimised~]"
-            (and (/= weight 1) (tree-size-text weight))
-            (and width (tree-size-text width))
-            (minimised-p child))))
+(defun tree-marks-text (weight width minimised)
+  "What a tree line ends with from WEIGHT, WIDTH and MINIMISED: its weight,
+unless that is 1, the default, then its width, when it has one of its own, then
+whether it is minimised. A nil WEIGHT, the root's, gives \"\"."
+  (format nil "~@[  ×~a~]~@[  width ~a~]~:[~;  minimised~]"
+          (and weight (/= weight 1) (tree-size-text weight))
+          (and width (tree-size-text width))
+          minimised))
 
-(defun tree-items (item depth marks)
-  "The TREE query's items for ITEM, a container or a window, at DEPTH:
-ITEM's, its line ending with MARKS (empty for the root, which is no child),
-then its children's, depth first and in order."
-  (if (container-p item)
-      (cons (list :depth depth :kind "container" :id (container-id item)
-                  :text (tree-line depth "~(~a~)~@[ ~s~]~a"
-                                   (container-rule item) (rule-params item)
-                                   marks))
-            (loop for child in (container-children item)
-                  append (tree-items (child-item child) (1+ depth)
-                                     (tree-child-marks child))))
-      (list (list :depth depth :kind "window" :id (window-id item)
-                  :text (tree-line depth "~:[ ~;*~]~a  ~s  @~a~a"
-                                   (eq item (focused-window))
-                                   (window-app-id item) (window-title item)
-                                   (window-id item) marks)))))
+(defun tree-items (item depth child)
+  "The TREE query's items for ITEM at DEPTH: ITEM's, then its children's, depth
+first. CHILD is ITEM's child record in its parent, nil for the root."
+  (let ((weight (and child (child-weight child)))
+        (width (and child (child-width child)))
+        (minimised (and child (minimised-p child))))
+    (flet ((entry (kind id text rule params app-id title focused)
+             (list :depth depth :kind kind :id id :text text
+                   :rule rule :params params :app-id app-id :title title
+                   :weight weight :width width :focused focused
+                   :minimised minimised)))
+      (if (container-p item)
+          (let ((rule (container-rule item))
+                (params (rule-params item)))
+            (cons (entry "container" (container-id item)
+                         (tree-line depth "~(~a~)~@[ ~s~]~a"
+                                    rule params
+                                    (tree-marks-text weight width minimised))
+                         rule params nil nil nil)
+                  (loop for next in (container-children item)
+                        append (tree-items (child-item next) (1+ depth) next))))
+          (let ((app-id (window-app-id item))
+                (title (window-title item))
+                (focused (eq item (focused-window))))
+            (list (entry "window" (window-id item)
+                         (tree-line depth "~:[ ~;*~]~a  ~s  @~a~a"
+                                    focused app-id title (window-id item)
+                                    (tree-marks-text weight width minimised))
+                         nil nil app-id title focused)))))))
 
 (defquery tree (&optional (designator context nil))
   "The tree of one context: the current context, or the one DESIGNATOR names (a
@@ -151,8 +162,13 @@ each container and window of its tree, depth first, indented two spaces a
 level, ids as `@id`. A line ends with the item's weight when that is not 1, as
 `×2`, then its width when it has one of its own, as `width 0.33`: both to two
 decimal places; then `minimised` when the item itself is. The tree's root has
-none of these."
-  (:fields (depth :integer) (kind :string) (id :id) (text :string))
+none of these. Each item also serves the structured fields rule, params, app
+id, title, weight, width, focused and minimised: null or false where they do
+not apply, and minimised is the item's own state."
+  (:fields (depth :integer) (kind :string) (id :id) (text :string)
+           (rule :symbol) (params :params) (app-id :string) (title :string)
+           (weight :number) (width :number) (focused :boolean)
+           (minimised :boolean))
   (:line text)
   (with-contexts ((context (or designator (current-context))))
     (let ((cell (context-cell context)))
@@ -160,5 +176,7 @@ none of these."
                    :text (format nil "context @~a  camera ~a  floats ~a"
                                  (context-id context)
                                  (camera-x (cell-camera cell))
-                                 (length (cell-floating cell))))
-             (tree-items (cell-tree cell) 0 "")))))
+                                 (length (cell-floating cell)))
+                   :rule nil :params nil :app-id nil :title nil :weight nil
+                   :width nil :focused nil :minimised nil)
+             (tree-items (cell-tree cell) 0 nil)))))

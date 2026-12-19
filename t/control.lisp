@@ -1200,6 +1200,111 @@ last; a window held open, or in no context, has an empty array."
       (is (search "attributes" doc)
           "the WINDOWS doc does not name the field: ~A" doc))))
 
+;;; The tree query's structured fields (SL-042 PHASE-02, DEC-369).
+
+(test tree-items-serve-each-items-rule-params-and-window
+  ;; rejects: omitting any of the eight fields, reading an absent key as false,
+  ;; a window serving its rule, a container's params as {}, the root weighing
+  ;; something, or a container's own width
+  (let* ((wm (named-tree-wm
+              '(run-h (:widths (1/4 1/2))
+                      (a 2 1/3)
+                      ((tabbed (:active 1) (share-v () b)) 1/2)
+                      c)
+              'a))
+         (items (served-items wm "tree"))
+         (context (first items))
+         (root (second items))
+         (by-rule (lambda (rule)
+                    (find rule items
+                          :key (lambda (item) (item-field item "rule"))
+                          :test #'equal)))
+         (by-id (lambda (id)
+                  (find id items
+                        :key (lambda (item) (item-field item "id"))
+                        :test #'equal)))
+         (window-a (funcall by-id "a"))
+         (tabbed (funcall by-rule "tabbed"))
+         (share-v (funcall by-rule "share-v"))
+         (window-c (funcall by-id "c")))
+    (dolist (key '("rule" "params" "app_id" "title" "weight" "width"))
+      (is (eq 'null (item-field context key)) "context ~A is ~S"
+          key (item-field context key)))
+    (is (null (item-field context "focused")))
+    (is (null (item-field context "minimised")))
+    (is (equal "run-h" (item-field root "rule")))
+    (let* ((params (item-field root "params"))
+           (widths (and (hash-table-p params) (gethash "widths" params))))
+      (is (hash-table-p params))
+      (is (vectorp widths) "widths is ~S" widths)
+      (is (= 2 (length widths)))
+      (is (= 1/4 (aref widths 0)))
+      (is (= 1/2 (aref widths 1))))
+    (dolist (key '("app_id" "title" "weight" "width"))
+      (is (eq 'null (item-field root key)) "root ~A is ~S"
+          key (item-field root key)))
+    (is (null (item-field root "focused")))
+    (is (null (item-field root "minimised")))
+    (is (eq 'null (item-field window-a "rule")))
+    (is (eq 'null (item-field window-a "params")))
+    (is (equal "editor" (item-field window-a "app_id")))
+    (is (equal "a" (item-field window-a "title")))
+    (is (eql 2.0d0 (item-field window-a "weight")) "a whole weight is a double")
+    (is (eql (coerce 1/3 'double-float) (item-field window-a "width")))
+    (is (item-field window-a "focused"))
+    (is (null (item-field window-a "minimised")))
+    (is (equal "tabbed" (item-field tabbed "rule")))
+    (let* ((params (item-field tabbed "params"))
+           (active (and (hash-table-p params) (gethash "active" params))))
+      (is (hash-table-p params))
+      (is (eql 1 active)))
+    (dolist (key '("app_id" "title" "width"))
+      (is (eq 'null (item-field tabbed key)) "tabbed ~A is ~S"
+          key (item-field tabbed key)))
+    (is (eql 0.5d0 (item-field tabbed "weight")))
+    (is (null (item-field tabbed "focused")))
+    (is (null (item-field tabbed "minimised")))
+    (is (equal "share-v" (item-field share-v "rule")))
+    (is (eq 'null (item-field share-v "params")))
+    (is (eq 'null (item-field window-c "params")))
+    (is (null (item-field window-c "focused")))
+    (is (eql 1.0d0 (item-field window-c "weight")))))
+
+(test a-minimised-containers-window-is-not-itself-minimised
+  ;; rejects: minimised derived from the enclosing containers rather than the
+  ;; item's own child record
+  (let* ((wm (named-tree-wm '(share-h () ((:minimised (share-v () b)) 3) a) 'a))
+         (items (served-items wm "tree"))
+         (share-v (find "share-v" items
+                        :key (lambda (item) (item-field item "rule"))
+                        :test #'equal))
+         (by-id (lambda (id)
+                  (find id items
+                        :key (lambda (item) (item-field item "id"))
+                        :test #'equal))))
+    (is (eq t (item-field share-v "minimised")))
+    (is (null (item-field (funcall by-id "b") "minimised")))
+    (is (null (item-field (funcall by-id "a") "minimised")))))
+
+(test tree-lines-are-unchanged-by-the-fields
+  ;; rejects: changing a line while adding the fields, or serving a different
+  ;; text in the JSON items than the lines reply
+  (let* ((wm (named-tree-wm
+              '(share-h () ((:minimised a) 2 1/2)
+                ((:minimised (share-v () b)) 3) (c 1 1/3))
+              'c))
+         (expected
+           (list (format nil "context @~a  camera 0  floats 0"
+                         (context-id (current-context wm)))
+                 "share-h"
+                 "   editor  \"a\"  @a  ×2  width 0.5  minimised"
+                 "  share-v  ×3  minimised"
+                 "     editor  \"b\"  @b"
+                 "  *editor  \"c\"  @c  width 0.33")))
+    (is (equal expected (served-items wm "tree" :lines-p t)))
+    (is (equal expected (mapcar (lambda (item) (item-field item "text"))
+                                (served-items wm "tree"))))))
+
 ;;; id-resolver: the :resolve of the context and window types
 
 (defun resolver-call (value &key (lookup-table '(("k1" . :found))) (wm :the-wm))

@@ -98,6 +98,24 @@ Each item of `orrery windows` and `orrery orphans` has these fields:
 Each item of `orrery contexts` has `recency`, its 1-based rank by recent use, 1
 for the current context; provisional, may change without notice.
 
+### Tree fields
+
+Each item of `orrery --json tree` has `depth`, `kind`, `id`, `text`, and these
+provisional fields, which may change without notice:
+
+| field | container | window | context line |
+|---|---|---|---|
+| `rule` | the rule's name | null | null |
+| `params` | the rule's params as an object, keys snake_case, a nil param as `[]`; null when the rule has none | null | null |
+| `app_id`, `title` | null | the window's | null |
+| `weight` | a number; null for the root | a number | null |
+| `width` | its own width as a number, null if it has none | same | null |
+| `focused` | false | true for the focused window | false |
+| `minimised` | true when the item itself is minimised | same | false |
+
+`minimised` is the item's own state: a window in a minimised container is not
+itself minimised.
+
 ### Minimised windows
 
 `orrery minimise`, `orrery restore-last` and `orrery detach-minimised` do what the

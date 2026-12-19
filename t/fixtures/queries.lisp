@@ -86,3 +86,31 @@ queries serve them."
     (apply #'register-windows wm windows)
     (run-command wm #'switch-context "work")
     wm))
+
+;;; Named windows and trees for the tree query tests.
+
+(defun named-window (name)
+  "An adopted window called NAME, its id, app id and title its own text, so a
+line the tree query prints reads at a glance."
+  (let* ((text (string-downcase (symbol-name name)))
+         (window (make-window name (intern (format nil "~A-NODE" name) :keyword)
+                              text)))
+    (setf (window-app-id window) "editor"
+          (window-title window) text
+          (orrery.wm::window-new-p window) nil)
+    window))
+
+(defun named-tree-wm (form focus &key contexts)
+  "A WM whose cell holds the tree literal FORM, its windows named a, b and c as
+NAMED-WINDOW makes them; FOCUS is the name the one seat focuses, or a list of
+names, most recent last. CONTEXTS are further contexts, most recently used
+first: a list of (:NAME NAME :TREE FORM) plists, their trees literals over the
+same window names."
+  (let ((windows (loop for name in '(a b c) collect (cons name (named-window name)))))
+    (make-test-wm :tree (sublis windows form)
+                  :focus (mapcar (lambda (name) (cdr (assoc name windows)))
+                                 (if (listp focus) focus (list focus)))
+                  :contexts (loop for context in contexts
+                                  collect (list :name (getf context :name)
+                                                :tree (sublis windows
+                                                              (getf context :tree)))))))
