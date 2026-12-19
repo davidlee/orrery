@@ -31,3 +31,6 @@ Note 2026-12-07 (SL-010 reconcile, RV-046 F-4; user reply "agreed"; discharges C
 ## Note (2026-12-08, SL-019 reconcile, REV-024; user reply "approved")
 
 `shape-mode` binds `period` and `comma` to `adjust-left-max` +1 and −1 (master one column rightwards or leftwards).
+
+
+Amended 2026-12-19 (SL-041 reconcile, user agreed; DEC-362): the Super+Alt+arrow family is `reach-<side>`, directional focus that can also land on an inactive tab or a minimised bar. `split-<side>` is in `split-mode` (Super+s), not on the root keymap.

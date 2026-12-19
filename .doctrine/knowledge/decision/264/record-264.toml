@@ -7,7 +7,7 @@ title = "The switcher and focus-last span the drawn tiers, focus-other-layer cyc
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-11"
-updated = "2026-12-11"
+updated = "2026-12-19"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

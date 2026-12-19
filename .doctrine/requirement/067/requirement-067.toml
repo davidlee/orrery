@@ -3,7 +3,7 @@ version = 1
 
 id = 67
 slug = "a-switch-writes-only-on-commit"
-title = "A window switch changes the stored focus history only when it commits"
+title = "A pending gesture changes the stored focus history only when it commits"
 status = "pending"
 kind = "functional"
 
@@ -11,7 +11,7 @@ kind = "functional"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "While a switch is pending, a seat's focus reads as if the candidate had been focused, but the stored history is not changed by the switch. Committing stores that history with the candidate's shown occurrence raised and moves the seat's keyboard to the cell that shows it. Every other way out of the switch discards it and leaves the stored history as it was (DEC-058, DEC-104, DEC-132, DEC-264)."
+description = "While a gesture is pending, a window switch or a reach step, a seat's focus reads as if the candidate had been focused, but the stored history and the minimised marks are not changed by it. Committing first restores the candidate's subject when it is minimised, then stores the history with the candidate's shown occurrence raised and moves the seat's keyboard to the cell that shows it. Every other way out of the gesture discards it and leaves the stored history and the marks as they were (DEC-058, DEC-104, DEC-132, DEC-264, DEC-357, DEC-361)."
 tags = []
 acceptance_criteria = [
   "Stepping through the switcher and then cancelling leaves the focus, the history and the active cell as they were before the switch.",
@@ -19,4 +19,5 @@ acceptance_criteria = [
   "A window adopted while a switch is pending is in the stored history after the commit.",
   "A window that closes during the switch leaves the candidates, and the switch continues on the rest.",
   "With fewer than two candidates, no switch starts and no mode is entered.",
+  "Stepping a reach past a minimised window, or previewing one, and then cancelling leaves it minimised; releasing on it restores it and focuses it.",
 ]

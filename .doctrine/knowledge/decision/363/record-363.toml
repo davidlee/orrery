@@ -7,7 +7,7 @@ title = "Mid-gesture changes: a reach step ends when its candidate goes, a minim
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-18"
-updated = "2026-12-18"
+updated = "2026-12-19"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

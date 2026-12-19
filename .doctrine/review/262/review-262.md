@@ -104,3 +104,26 @@ explains why a container step re-derives its window, the rule F-1 upheld.
   gesture.
 - DEC-250 — status still `proposed` though SL-027 is done.
 - IMP-166 — narrow to layer order and siblings. ISS-055 stays open.
+
+## Reconciliation Outcome
+
+User agreed 2026-12-19 ("yes") to the slice-record edits, the governance drafts, and two specs added beyond the brief.
+
+### Direct edits applied
+- design.md sec-4: a step resolves only while its cell is shown and owns its window; departure capture of an unresolved switch stated in the sites table and the unresolved-step paragraph; change-table row split — a minimised window stop stays, a container stop moves to its next open window (F-1, F-5).
+- design.md sec-5, sec-7, sec-8: PREVIEW positional; `cell-plan-current-p` (drag.lisp) named; drag.lisp and display.lisp in code impact; `focus-last` passes stale offers (F-4, F-5).
+- commitment-ledger.toml: realisation variances C-083, C-100, C-103, C-106, C-125, C-206; intent variance C-116 on the user's F-1 ruling (F-3, F-1).
+- Selectors: src/model/display.lisp, src/wm/drag.lisp, t/** as design-target; conformance 0 undeclared, 0 undelivered (F-4).
+- slice-041.md: Scope item 5 carries F-1's outcome; item 3 corrected (`drop-from-switch` stays, DEC-385).
+
+### Knowledge and backlog (direct, appended amendments)
+- DEC-011, DEC-030, DEC-263, DEC-264, DEC-284, DEC-346, DEC-360, DEC-361, DEC-363, DEC-367 amended; DEC-250 → accepted; IMP-166 narrowed to layer order and siblings; ISS-055 stays open (F-6).
+
+### REVs completed
+- REV-046 (`reconcile-sl-041`): done — SPEC-006 (gesture slot, `commit-pending`, switcher offers minimised windows, new § Reach), REQ-067 (any pending gesture), and two specs the brief did not list, agreed by the user: SPEC-003 § Focus across tiers (active cell, suppression readers, preview rule) and SPEC-002 § Plan queries (focus stops, `reach-pool`, `reach-step`) (F-6).
+
+### Withdrawn / tolerated
+- F-2: closed at audit (RV-248 verified). F-7: VH-1 passed (user).
+- Tolerated at phase review, carried as residual risk: RV-255 F-5, RV-256 F-6.
+
+Reconcile pass complete — handoff to /close.

@@ -5,9 +5,9 @@ id = 250
 slug = "directional-focus-folds-are-destination-only"
 title = "A folded container's strip is a plan entry standing for the window its press focuses; directional focus opts into it, grouping does not"
 record_kind = "decision"
-status = "proposed"
+status = "accepted"
 created = "2026-12-11"
-updated = "2026-12-11"
+updated = "2026-12-19"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

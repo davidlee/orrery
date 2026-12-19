@@ -7,7 +7,7 @@ title = "In the reach pool every tab is one stop by its tab rect; the active tab
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-18"
-updated = "2026-12-18"
+updated = "2026-12-19"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

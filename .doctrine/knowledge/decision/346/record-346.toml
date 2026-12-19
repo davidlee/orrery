@@ -7,7 +7,7 @@ title = "Minimised bars and tabs take their own style colours, and directional f
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-16"
-updated = "2026-12-16"
+updated = "2026-12-19"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
