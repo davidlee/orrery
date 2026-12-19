@@ -1,0 +1,4516 @@
+schema = "commitment-ledger/1"
+
+[[extracted]]
+section = "sec-1"
+fingerprint = "079adc06548f"
+
+[[extracted]]
+section = "sec-2"
+fingerprint = "30520aefdec2"
+
+[[extracted]]
+section = "sec-3"
+fingerprint = "1e1777aa3867"
+
+[[extracted]]
+section = "sec-4"
+fingerprint = "f9427f6608ee"
+
+[[extracted]]
+section = "sec-5"
+fingerprint = "17b64570edd3"
+
+[[extracted]]
+section = "sec-6"
+fingerprint = "b958d4ec5e5c"
+
+[[extracted]]
+section = "sec-7"
+fingerprint = "8cd5d19df15d"
+
+[[extracted]]
+section = "sec-8"
+fingerprint = "fd87aa988422"
+
+[[extracted]]
+section = "sec-9"
+fingerprint = "fc000b344ae0"
+
+[[commitment]]
+id = "C-001"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''After this slice, a drag **carries** something and drops it where the hint shows.'''
+satisfied_by = ["PHASE-05/EX-6", "PHASE-08/EX-2"]
+how = "the carry (P05) and bar holds (P08) deliver drag-carries-and-drops; P08/VH-1 checks the whole model by hand"
+needs = []
+verdict = "proportionate"
+note = "overview"
+
+[[commitment]]
+id = "C-002"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''The carried **item** is a window, a folded container, or a whole float.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "carried-item and bar-carried-item define what a press carries"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-003"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''- **beside** the window under the pointer, on that window's nearest edge;'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "drop-proposal yields :beside on the nearest edge"
+needs = []
+verdict = "proportionate"
+note = "landing: beside"
+
+[[commitment]]
+id = "C-004"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''- **beside that window's container**, through a band along an edge the window shares with its container (24 px by default);'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-4"]
+how = "drop-proposal :band, band geometry in EX-4"
+needs = []
+verdict = "proportionate"
+note = "landing: band"
+
+[[commitment]]
+id = "C-005"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''- **in a tab group**, through a title bar or a tab;'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-5"]
+how = "drop-proposal :join on a title or tab"
+needs = []
+verdict = "proportionate"
+note = "landing: join"
+
+[[commitment]]
+id = "C-006"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''- **floating at the pointer**, when the destination is floating;'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "drop-proposal :float when FLOATING-P"
+needs = []
+verdict = "proportionate"
+note = "landing: float"
+
+[[commitment]]
+id = "C-007"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''- **in the place of** the window under the pointer, while Alt is held (a swap).'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-5"]
+how = "drop-proposal :swap when Alt held"
+needs = []
+verdict = "proportionate"
+note = "landing: swap"
+
+[[commitment]]
+id = "C-008"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''`Super+MouseLeft` on any window'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "site-drag gives :move for a window; drag-under-pointer requests :move"
+needs = []
+verdict = "proportionate"
+note = "carry start 1"
+
+[[commitment]]
+id = "C-009"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''`Super+Alt+MouseLeft` (a swap from the first step)'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-04/EX-5"]
+how = "binding bound and the press seeds Alt known down"
+needs = []
+verdict = "proportionate"
+note = "carry start 2"
+
+[[commitment]]
+id = "C-010"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''a plain press on a title, tab or folded strip that moves past the drag threshold'''
+satisfied_by = ["PHASE-08/EX-2", "PHASE-08/EX-3"]
+how = "a chrome-press-matched bar press takes a hold that carries past the threshold"
+needs = []
+verdict = "proportionate"
+note = "carry start 3"
+
+[[commitment]]
+id = "C-011"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''`Super+MouseRight` during a carry switches the destination between tiled and floating.'''
+satisfied_by = ["PHASE-05/EX-10"]
+how = "Super+MouseRight inside a :move flips the destination"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-012"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''One outline, the **hint**, shows where the item will land.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "drop-outlines draws the hint at the stored box"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-013"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''Where a drop would be refused there is no hint, and the release does nothing.'''
+satisfied_by = ["PHASE-03/EX-7", "PHASE-05/EX-4", "PHASE-05/EX-6", "PHASE-06/EX-1"]
+how = "refused frame stores NIL/NIL, draws no hint, release ends the drag without a drop"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-014"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''A carry stays within one cell (one context on one output, ADR-005).'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-05/EX-4"]
+how = "the proposal reads the drag cell's plan only and refuses outside its area"
+needs = []
+verdict = "weak"
+note = "§ Boundary; no exit or test names a cross-output refusal; it rests on the unchanged same-cell liveness check"
+
+[[commitment]]
+id = "C-015"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''It refuses drops into another tier (pad, pin) and onto another output.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "a tier above that shows the point refuses"
+needs = []
+verdict = "proportionate"
+note = "§ Boundary"
+
+[[commitment]]
+id = "C-016"
+kind = "implicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''Resize drags are unchanged.'''
+satisfied_by = ["PHASE-05/EX-13"]
+how = "gate with existing resize tests unedited; tile-drag-p and the zoom exit keep :resize"
+needs = []
+verdict = "proportionate"
+note = "§ Boundary; implicit; proved unchanged by the existing suite"
+
+[[commitment]]
+id = "C-017"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''One drag kind, `:move`, holds three things: the grabbed window, the ITEM it carries, and FLOATING-P, the destination.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-05/EX-1"]
+how = "drag slots item/floating-p; :move is the one carry kind"
+needs = []
+verdict = "proportionate"
+note = "§ The model"
+
+[[commitment]]
+id = "C-018"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''runs once per manage sequence, after ARRANGE has stored the cell's plan:'''
+satisfied_by = ["PHASE-05/EX-11"]
+how = "manage order fixes the per-sequence steps"
+needs = []
+verdict = "proportionate"
+note = "§ The model: per-sequence order"
+
+[[commitment]]
+id = "C-019"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''`drop-proposal` (pure) reads that plan, the pointer, Alt and FLOATING-P. It returns what a release would do now, or nil.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "drop-proposal reads plan, pointer, Alt, FLOATING-P"
+needs = []
+verdict = "proportionate"
+note = "§ The model step 1"
+
+[[commitment]]
+id = "C-020"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''`dropped` (pure) applies the proposal to the cell's two collections, the tiled tree and the floating list.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "dropped is the pure applier"
+needs = []
+verdict = "proportionate"
+note = "§ The model step 2"
+
+[[commitment]]
+id = "C-021"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''Evaluating that result gives the hint's box.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "hint-box evaluates the dropped result"
+needs = []
+verdict = "proportionate"
+note = "§ The model step 3"
+
+[[commitment]]
+id = "C-022"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''The drag stores the proposal and the box. Chrome draws them.'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-02/EX-1"]
+how = "propose-drops stores proposal and hint with drag-proposed"
+needs = []
+verdict = "proportionate"
+note = "§ The model step 4"
+
+[[commitment]]
+id = "C-023"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''At release, the drop applies the **stored** proposal through `dropped` and writes both collections in one store. So the drop is exactly what the last frame showed.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "drag-finish applies the stored proposal through dropped and store-collections"
+needs = ["C-022"]
+gated_by = ["PHASE-05/EN-4"]
+verdict = "proportionate"
+note = "§ The model"
+
+[[commitment]]
+id = "C-024"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''The proposal hit-tests the cell's stored plan, which places the strip at rest.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "PLAN is the cell's stored plan (strips at rest)"
+needs = []
+verdict = "proportionate"
+note = "§ One geometry"
+
+[[commitment]]
+id = "C-025"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''Chrome draws the hint from the stored proposal, so it uses the same geometry.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "chrome draws the hint from the stored proposal and box"
+needs = []
+verdict = "proportionate"
+note = "§ One geometry"
+
+[[commitment]]
+id = "C-026"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''whenever the carry can place among tiles (DEC-389), the proposal step sets `wm-tile-drag-since-render-p`, so the render under way holds every strip at rest. This includes the frame on which a carry first turns tile-ward mid-scroll.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "propose-drops sets wm-tile-drag-since-render-p for a tile drag"
+needs = []
+verdict = "proportionate"
+note = "§ One geometry"
+
+[[commitment]]
+id = "C-027"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''Pointer motion and Alt changes only update the drag's inputs.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "drag-step only records motion"
+needs = []
+verdict = "proportionate"
+note = "§ diagram prose"
+
+[[commitment]]
+id = "C-028"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''The release reuses the stored value and computes nothing new.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "the proposal is not recomputed at release"
+needs = []
+verdict = "proportionate"
+note = "§ diagram prose"
+
+[[commitment]]
+id = "C-029"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''A placing drop applies exactly what the last hint showed. Motion or an Alt change in the release's own batch does not change it'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "release applies the stored proposal"
+needs = []
+verdict = "proportionate"
+note = "§ The last frame governs"
+
+[[commitment]]
+id = "C-030"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''REQ-069's "Alt at the drop" means Alt as the hint shows at the release.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "same: Alt at the drop is the stored proposal's Alt; REQ-069 wording is a reconcile edit (design sec-9)"
+needs = []
+verdict = "proportionate"
+note = "§ The last frame governs"
+
+[[commitment]]
+id = "C-031"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''There is one exception: a whole float still carried live (live box, §2) takes the batch's final motion, so it lands at the pointer as it does today.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = ":box branch writes the box from the total motion at release"
+needs = []
+verdict = "proportionate"
+note = "§ The last frame governs"
+
+[[commitment]]
+id = "C-032"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''The release guards (§5) still apply. In particular, a window the proposal names that closed in the release batch abandons the drop.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "release guards, including closed windows named by the proposal"
+needs = []
+verdict = "proportionate"
+note = "§ The last frame governs"
+
+[[commitment]]
+id = "C-033"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''`drop-proposal`, `dropped` and the hint box are pure functions in `src/model/`. The WM side only gathers their inputs and stores their results.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "drop.lisp is pure with no WM symbol; the WM side stores results in P05"
+needs = []
+verdict = "proportionate"
+note = "§ Layering (ADR-003); hint-box purity: PHASE-03/EX-7 is in the same file"
+
+[[commitment]]
+id = "C-034"
+kind = "implicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''`:resize` and `:grow` are unchanged.'''
+satisfied_by = ["PHASE-05/EX-13"]
+how = "gate: existing :resize/:grow tests pass"
+needs = []
+verdict = "proportionate"
+note = "§ Kinds; implicit unchanged"
+
+[[commitment]]
+id = "C-035"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''`:swap` is retired. Every carry is a `:move` (DEC-371).'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = ":swap branch and request retired"
+needs = []
+verdict = "proportionate"
+note = "§ Kinds"
+
+[[commitment]]
+id = "C-036"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''The drag value in `src/model/drag.lisp` keeps its slots and gains four:'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "drag slots, drag-updated keywords, drag-flipped, drag-proposed"
+needs = []
+verdict = "proportionate"
+note = "§ Kinds (the four new slots)"
+
+[[commitment]]
+id = "C-037"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''item        ; what is carried: WINDOW, a folded container, or a whole float's item
+  floating-p  ; the destination: true = a free box, false = placed in a tree
+  proposal    ; what the last frame prepared (§3): a proposal, or NIL (refused)
+  hint)       ; that proposal's box, the item's rect in the dropped plan, or NIL (§3, §8)'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "drag slots, drag-updated keywords, drag-flipped, drag-proposed"
+needs = []
+verdict = "proportionate"
+note = "§ Kinds: slots item, floating-p, proposal, hint"
+
+[[commitment]]
+id = "C-038"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''`drag-updated` takes the new slots as keywords.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "drag slots, drag-updated keywords, drag-flipped, drag-proposed"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-039"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''`(drag-flipped drag)`: FLOATING-P inverted (DEC-379).'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "drag slots, drag-updated keywords, drag-flipped, drag-proposed"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-040"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''`(drag-proposed drag proposal hint)`: the proposal and the hint box replaced together, as one frame's result (DEC-387).'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "drag slots, drag-updated keywords, drag-flipped, drag-proposed"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-041"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''| `Super+MouseLeft` / `Super+Alt+MouseLeft` on a tile | that window | false |'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-05/EX-1"]
+how = "carried-item and site-drag give ITEM and FLOATING-P"
+needs = []
+verdict = "proportionate"
+note = "§ What is carried (table)"
+
+[[commitment]]
+id = "C-042"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''| … on any window of a float (plain or container) | the whole float's item | true |'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-05/EX-1"]
+how = "carried-item and site-drag give ITEM and FLOATING-P"
+needs = []
+verdict = "proportionate"
+note = "§ What is carried (table)"
+
+[[commitment]]
+id = "C-043"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''| title or tab of a tile | that window | false |'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-08/EX-2"]
+how = "bar-carried-item answers the row's ITEM and FLOATING-P; grab-bar uses it"
+needs = []
+verdict = "proportionate"
+note = "§ What is carried (table)"
+
+[[commitment]]
+id = "C-044"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''| title or tab inside a floating container | that window alone | false |'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-08/EX-2"]
+how = "bar-carried-item answers the row's ITEM and FLOATING-P; grab-bar uses it"
+needs = []
+verdict = "proportionate"
+note = "§ What is carried (table)"
+
+[[commitment]]
+id = "C-045"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''| title of a plain float | the whole float | true |'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-08/EX-2"]
+how = "bar-carried-item answers the row's ITEM and FLOATING-P; grab-bar uses it"
+needs = []
+verdict = "proportionate"
+note = "§ What is carried (table)"
+
+[[commitment]]
+id = "C-046"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''| folded strip of a floating container | the whole float | true |'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-08/EX-2"]
+how = "bar-carried-item answers the row's ITEM and FLOATING-P; grab-bar uses it"
+needs = []
+verdict = "proportionate"
+note = "§ What is carried (table)"
+
+[[commitment]]
+id = "C-047"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''| folded strip of a tiled container | that container | false |'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-08/EX-2"]
+how = "bar-carried-item answers the row's ITEM and FLOATING-P; grab-bar uses it"
+needs = []
+verdict = "proportionate"
+note = "§ What is carried (table)"
+
+[[commitment]]
+id = "C-048"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''FLOATING-P starts true only for a whole float. A window pulled out of a floating container is placed by the tree rules, as RFC-007 Q1 and Q4 agreed.'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-05/EX-1"]
+how = "FLOATING-P true only for a whole float"
+needs = []
+verdict = "proportionate"
+note = "§ What is carried"
+
+[[commitment]]
+id = "C-049"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''The pure reader for the first two rows is `(carried-item floating window) → (values item floating-p)`. It returns the holding entry's item when WINDOW floats, else WINDOW.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "carried-item"
+needs = []
+verdict = "proportionate"
+note = "§ What is carried"
+
+[[commitment]]
+id = "C-050"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''ITEM is matched with `same-item-p`, never `eq`.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-05/EX-8"]
+how = "same-item-p in resolved-item and shade-item"
+needs = []
+verdict = "weak"
+note = "§ What is carried; no exit states 'never eq' generally; only these two sites name same-item-p"
+
+[[commitment]]
+id = "C-051"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''One pure reader, beside `entry-of` in `tree.lisp`, finds ITEM as it stands now:'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "resolved-item beside entry-of"
+needs = []
+verdict = "proportionate"
+note = "§ Resolving ITEM"
+
+[[commitment]]
+id = "C-052"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''(resolved-item tree floating item) → item or NIL'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "resolved-item beside entry-of"
+needs = []
+verdict = "proportionate"
+note = "§ Resolving ITEM: signature"
+
+[[commitment]]
+id = "C-053"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''It returns the entry item that is ITEM by `same-item-p` (`entry-of`) for a whole float, else `item-in-tree` over TREE and then over each entry's tree. NIL means ITEM is in neither collection.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "resolved-item beside entry-of"
+needs = []
+verdict = "proportionate"
+note = "§ Resolving ITEM"
+
+[[commitment]]
+id = "C-054"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''Every reader that needs ITEM's current object calls it'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-03/EX-7", "PHASE-05/EX-3", "PHASE-05/EX-7", "PHASE-06/EX-2"]
+how = "dropped, hint-box, write-carried-boxes, liveness and the grabbed outline each call resolved-item"
+needs = []
+verdict = "proportionate"
+note = "§ Resolving ITEM"
+
+[[commitment]]
+id = "C-055"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''**Alt is never stored on the drag.** It is seat state (§7).'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "Alt is not a drag slot (absence from EX-1's slot list)"
+needs = []
+verdict = "weak"
+note = "negative claim; nothing asserts absence"
+
+[[commitment]]
+id = "C-056"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''`(placing-p drag alt-p)`: true when the drop writes. That is every `:move` except a whole float with FLOATING-P true and Alt up.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "placing-p"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-057"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''That exception is the **live box** state: the float follows the pointer, as `:move` does today.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "placing-p"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-058"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''`(tile-drag-p drag alt-p)` (DEC-389): true for a `:resize`, and for a `:move` past its threshold that can place among tiles now, meaning Alt is held or FLOATING-P is false.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "tile-drag-p"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-059"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''A hold below the threshold places nothing (§5 stores no placing proposal), so it leaves strips easing, and a hold's click-focus scroll eases as a title click does today.'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-05/EX-5"]
+how = "hold below the threshold stores NIL/NIL (or :box) and leaves the strip flag clear"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-060"
+kind = "implicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''The binding's press is past its threshold at once, so `start-drag`'s grab-time flag is unchanged.'''
+satisfied_by = ["PHASE-05/EX-13"]
+how = "gate: start-drag's grab-time flag unchanged"
+needs = []
+verdict = "proportionate"
+note = "implicit"
+
+[[commitment]]
+id = "C-061"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''`tile-drag-running-p` reads each running drag with its seat's Alt.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "tile-drag-running-p reads each drag with its seat's Alt"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-062"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''After ARRANGE, `placing-p` decides what each running `:move` stores with `drag-proposed`:'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "propose-drops stores per state with drag-proposed"
+needs = ["C-056", "C-040"]
+gated_by = ["PHASE-05/EN-4"]
+verdict = "proportionate"
+note = "§ What a frame prepares"
+
+[[commitment]]
+id = "C-063"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''| a hold below the threshold: whole float, FLOATING-P, Alt up | `:box` | NIL |'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "propose-drops stores per state with drag-proposed"
+needs = []
+verdict = "proportionate"
+note = "§ What a frame prepares (table)"
+
+[[commitment]]
+id = "C-064"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''| a hold below the threshold, otherwise | NIL | NIL |'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "propose-drops stores per state with drag-proposed"
+needs = []
+verdict = "proportionate"
+note = "§ What a frame prepares (table)"
+
+[[commitment]]
+id = "C-065"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''| live box | `:box` (DEC-372) | NIL |'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "propose-drops stores per state with drag-proposed"
+needs = []
+verdict = "proportionate"
+note = "§ What a frame prepares (table)"
+
+[[commitment]]
+id = "C-066"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''| placing, a drop possible | `drop-proposal`'s value (§3) | the item's rect in the dropped plan |'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "propose-drops stores per state with drag-proposed"
+needs = []
+verdict = "proportionate"
+note = "§ What a frame prepares (table)"
+
+[[commitment]]
+id = "C-067"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''| placing, refused | NIL | NIL |'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "propose-drops stores per state with drag-proposed"
+needs = []
+verdict = "proportionate"
+note = "§ What a frame prepares (table)"
+
+[[commitment]]
+id = "C-068"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''Both slots are always replaced together, so a live-box frame clears a hint left by an earlier placing frame.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "drag-proposed replaces both slots together"
+needs = []
+verdict = "proportionate"
+note = "§ What a frame prepares"
+
+[[commitment]]
+id = "C-069"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''[*] --> Held: bar press (below threshold)
+  [*] --> Carry: Super+MouseLeft (past threshold at once)
+  Held --> Carry: motion passes *drag-threshold*
+  Held --> [*]: release below threshold = click (§6)'''
+satisfied_by = ["PHASE-08/EX-2", "PHASE-05/EX-6"]
+how = "bar press hold, past-threshold carry, click below the threshold"
+needs = []
+verdict = "proportionate"
+note = "§ A carry's states (diagram): start and hold transitions"
+
+[[commitment]]
+id = "C-070"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''LiveBox --> Placing: Alt down / Super+MouseRight
+    Placing --> LiveBox: Alt up / Super+MouseRight (whole float only)
+    Placing --> Placing: Alt, Super+MouseRight, motion → new proposal'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-05/EX-9", "PHASE-05/EX-10"]
+how = "frame results per state; Alt and flip toggle live box/placing"
+needs = []
+verdict = "proportionate"
+note = "§ A carry's states (diagram): live box and placing transitions"
+
+[[commitment]]
+id = "C-071"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''Carry --> [*]: op_release → the stored proposal, if the guards hold (§5)
+  Carry --> [*]: liveness fails → end, nothing dropped (§5)'''
+satisfied_by = ["PHASE-05/EX-6", "PHASE-05/EX-7"]
+how = "release from stored proposal; liveness ends the carry"
+needs = []
+verdict = "proportionate"
+note = "§ A carry's states (diagram): exits"
+
+[[commitment]]
+id = "C-072"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''`drag-step` applies `drag-moved`. As today, it also applies `clicks-dragged` to the seat once the drag is past its threshold.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "drag-step applies drag-moved and clicks-dragged only"
+needs = []
+verdict = "proportionate"
+note = "§ Each step records motion"
+
+[[commitment]]
+id = "C-073"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''A step writes no collection, so the order of Alt and motion within one drain does not matter.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "drag-step applies drag-moved and clicks-dragged only"
+needs = []
+verdict = "proportionate"
+note = "§ Each step records motion"
+
+[[commitment]]
+id = "C-074"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''A carried whole float needs its box written before ARRANGE, so the plan draws it. A new step, `write-carried-boxes`, runs after the drain and just before ARRANGE.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-11"]
+how = "write-carried-boxes before ARRANGE"
+needs = []
+verdict = "proportionate"
+note = "§ The carried float's box"
+
+[[commitment]]
+id = "C-075"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''1. It checks `drag-live-in-p` and skips a drag that is not live. `settle-drags` ends that drag after ARRANGE.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "write-carried-boxes steps"
+needs = []
+verdict = "proportionate"
+note = "§ The carried float's box"
+
+[[commitment]]
+id = "C-076"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''2. It finds the entry whose item is ITEM (`resolved-item`), not the entry that now holds the grabbed window.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "write-carried-boxes steps"
+needs = ["C-052"]
+gated_by = ["PHASE-05/EN-4"]
+verdict = "proportionate"
+note = "§ The carried float's box"
+
+[[commitment]]
+id = "C-077"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''3. It writes that entry's box: in the live-box state, `moved-box` of the start box by the total motion (today's `:move`); in every other state, the start box (DEC-371: a carried float is drawn where it started while it places). It writes only when the box differs.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "write-carried-boxes steps"
+needs = []
+verdict = "proportionate"
+note = "§ The carried float's box"
+
+[[commitment]]
+id = "C-078"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''The write goes through the floating list's one writer, `edit-floating`.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "write-carried-boxes steps"
+needs = []
+verdict = "proportionate"
+note = "§ The carried float's box"
+
+[[commitment]]
+id = "C-079"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''It is one function of the drag, its seat's Alt and the cell, so each frame gets one box from the final modifier state and the total motion of that batch.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "one write per frame from final Alt and total motion"
+needs = []
+verdict = "proportionate"
+note = "§ The carried float's box"
+
+[[commitment]]
+id = "C-080"
+kind = "implicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''A `:resize` or a `:grow` still writes in its step, unchanged.'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-13"]
+how = "EX-2 keeps :resize/:grow writing in their step; the gate keeps their tests"
+needs = []
+verdict = "proportionate"
+note = "§ The carried float's box; implicit unchanged"
+
+[[commitment]]
+id = "C-081"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''`start-drag` gains one branch ahead of `grab-site`. When the seat holds a running `:move` and the request is `:resize`, it replaces the drag with `drag-flipped`.'''
+satisfied_by = ["PHASE-05/EX-10"]
+how = "start-drag flip branch; otherwise unchanged"
+needs = []
+verdict = "proportionate"
+note = "§ Flipping the destination (DEC-379)"
+
+[[commitment]]
+id = "C-082"
+kind = "implicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''Otherwise its behaviour is unchanged, and `grab-site`'s guards still refuse a second drag.'''
+satisfied_by = ["PHASE-05/EX-10"]
+how = "start-drag flip branch; otherwise unchanged"
+needs = []
+verdict = "proportionate"
+note = "§ Flipping the destination"
+
+[[commitment]]
+id = "C-083"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''`drag-under-pointer` requests `:move` (the request name `:swap` goes).'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "drag-under-pointer and site-drag request :move"
+needs = []
+verdict = "proportionate"
+note = "§ Starting"
+
+[[commitment]]
+id = "C-084"
+kind = "explicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''`site-drag` gives `:move` with `carried-item`'s ITEM for a window.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "drag-under-pointer and site-drag request :move"
+needs = []
+verdict = "proportionate"
+note = "§ Starting"
+
+[[commitment]]
+id = "C-085"
+kind = "implicit"
+source = { section = "sec-2", heading = "The `:move` drag" }
+quote = '''As today, it gives nothing for a tile while its strip moves (DEC-339, decided by the item's place at the grab). A whole float can start mid-scroll.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "drag-under-pointer and site-drag request :move"
+needs = []
+verdict = "proportionate"
+note = "§ Starting"
+
+[[commitment]]
+id = "C-086"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''A new pure file, `src/model/drop.lisp`, compiled after `chrome.lisp`, because it reads `placed-bars`, `plan-item-frames` and `bar-press-spans`. It also reads `plan-hit-rects` from `plan.lisp` (`layer-shows-p`). It holds the proposal value, `drop-proposal`, `dropped` (§4) and the hint box. No WM symbol appears in it.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "drop.lisp compiled after chrome.lisp, pure; its contents land across P02/P03 exits"
+needs = []
+verdict = "proportionate"
+note = "§ Where it lives"
+
+[[commitment]]
+id = "C-087"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''operation ; :beside :band :join :swap :float :box'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "proposal struct fields"
+needs = []
+verdict = "proportionate"
+note = "§ proposal struct: operation; semantics of target/where/box/window are in PHASE-03/EX-3,5,6 and PHASE-05/EX-6"
+
+[[commitment]]
+id = "C-088"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''target    ; :beside the window under the pointer; :swap the item under the pointer; :join the bar's item
+            ; (a title's subject, or a tabbed group); :band the ancestor; :float/:box NIL'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "proposal struct fields"
+needs = []
+verdict = "proportionate"
+note = "§ proposal struct: target; semantics of target/where/box/window are in PHASE-03/EX-3,5,6 and PHASE-05/EX-6"
+
+[[commitment]]
+id = "C-089"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''where     ; :beside/:band a SIDE; :join (:before tab) / (:after tab) / NIL (group under tabbed)'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "proposal struct fields"
+needs = []
+verdict = "proportionate"
+note = "§ proposal struct: where; semantics of target/where/box/window are in PHASE-03/EX-3,5,6 and PHASE-05/EX-6"
+
+[[commitment]]
+id = "C-090"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''box       ; :float the box the item floats in; else NIL'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "proposal struct fields"
+needs = []
+verdict = "proportionate"
+note = "§ proposal struct: box; semantics of target/where/box/window are in PHASE-03/EX-3,5,6 and PHASE-05/EX-6"
+
+[[commitment]]
+id = "C-091"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''window)   ; the window under the pointer that justified the proposal (the hit window,
+            ; or a bar's caption window); a release dependency (§5); NIL for :float/:box'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "proposal struct fields"
+needs = []
+verdict = "proportionate"
+note = "§ proposal struct: window; semantics of target/where/box/window are in PHASE-03/EX-3,5,6 and PHASE-05/EX-6"
+
+[[commitment]]
+id = "C-092"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''(drop-proposal drag plan above alt-p &key band-width remembered) → proposal or NIL'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "drop-proposal signature"
+needs = []
+verdict = "proportionate"
+note = "§ Signature"
+
+[[commitment]]
+id = "C-093"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''PLAN is the drag cell's stored plan, less its closed windows (`open-plan`), less every window a tier above holds (`plan-without`), and less any layer of the cell that is not drawn (`cell-layers`).'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "PLAN as propose-drops builds it"
+needs = []
+verdict = "proportionate"
+note = "§ Signature: PLAN"
+
+[[commitment]]
+id = "C-094"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''When the floating layer is drawn, its floats are targets.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-05/EX-4"]
+how = "drop-site and the PLAN include the drawn floating layer"
+needs = []
+verdict = "proportionate"
+note = "§ Signature: PLAN"
+
+[[commitment]]
+id = "C-095"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''ABOVE is the tiers above the drag cell's topmost drawn tier, whose shown surfaces block a drop (`layer-shows-p` of each one's plan, below): `tiers-above tiers cell layer`, LAYER the last of `cell-layers` for the cell.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "ABOVE is tiers-above of the cell's topmost drawn layer"
+needs = []
+verdict = "proportionate"
+note = "§ Signature: ABOVE"
+
+[[commitment]]
+id = "C-096"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''With the floats shown that is the floating tier, so the cell's floating tier is not among them and a plain float over a tile wins the drop (RFC-007 Q5).'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "ABOVE is tiers-above of the cell's topmost drawn layer"
+needs = []
+verdict = "proportionate"
+note = "§ Signature: ABOVE"
+
+[[commitment]]
+id = "C-097"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''With the floats hidden it is the tiled tier. The cell then has no floating tier, and `tiers-above` of a missing tier answers NIL, which would let a pad or pinned window above block nothing.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "ABOVE for hidden floats"
+needs = []
+verdict = "proportionate"
+note = "§ Signature: ABOVE"
+
+[[commitment]]
+id = "C-098"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''ALT-P is the seat's Alt (§7). FLOATING-P and ITEM come from DRAG.'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-05/EX-5"]
+how = "alt-held-p is the ALT-P"
+needs = []
+verdict = "proportionate"
+note = "§ Signature"
+
+[[commitment]]
+id = "C-099"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''BAND-WIDTH is `*drop-band-width*` (DEC-384).'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "*drop-band-width* default 24"
+needs = []
+verdict = "proportionate"
+note = "§ Signature"
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''REMEMBERED is the box ITEM remembers from its last float, when ITEM is a sole window (DEC-390). The WM reads it with `window-remembered-box`, so the function stays pure.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "REMEMBERED from window-remembered-box"
+needs = []
+verdict = "proportionate"
+note = "§ Signature"
+
+[[commitment]]
+id = "C-101"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''It is called only for a placing drag (§2). The live-box frame stores `(proposal :box)` without calling it.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "live-box frame stores (proposal :box) without drop-proposal"
+needs = []
+verdict = "proportionate"
+note = "§ Signature"
+
+[[commitment]]
+id = "C-102"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''One pure reader, `(layer-shows-p plan point)`, is true when a hit rect of PLAN (`plan-hit-rects`) or a placed bar's box (`placed-bars`) contains POINT.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "layer-shows-p"
+needs = []
+verdict = "proportionate"
+note = "§ What a layer shows"
+
+[[commitment]]
+id = "C-103"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''The blockers above and `drop-site` both read it.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3"]
+how = "drop-site and the blockers use layer-shows-p"
+needs = ["C-102"]
+verdict = "proportionate"
+note = "§ What a layer shows"
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''One reader, `drop-site (plan point) → (values window bar item)`, resolves the topmost drawn surface first, and checks for self-drops only after that:'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "drop-site"
+needs = []
+verdict = "proportionate"
+note = "§ What is under the pointer"
+
+[[commitment]]
+id = "C-105"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''1. The topmost layer that shows the point (`layer-shows-p`) wins, so a float wins over tiles, as in `hit-tile`, and so does a folded floating container's strip.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "drop-site"
+needs = []
+verdict = "proportionate"
+note = "§ What is under the pointer"
+
+[[commitment]]
+id = "C-106"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''Within the chosen layer, a bar under the point (`placed-bars`, as chrome places them for that layer's plan) is read before the body.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "drop-site"
+needs = []
+verdict = "proportionate"
+note = "§ What is under the pointer"
+
+[[commitment]]
+id = "C-107"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''Its `bar-press-spans` span names ITEM-under: a title's subject, or the tab under the point in a shared tab row. WINDOW is the bar's caption window.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "drop-site"
+needs = []
+verdict = "proportionate"
+note = "§ What is under the pointer"
+
+[[commitment]]
+id = "C-108"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''2. Otherwise the body hit gives WINDOW, and ITEM-under is WINDOW.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "drop-site"
+needs = []
+verdict = "proportionate"
+note = "§ What is under the pointer"
+
+[[commitment]]
+id = "C-109"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''So the inactive tab B under the pointer is B, even though `hit-tile` answers the active tab A for the whole shared row.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "drop-site"
+needs = []
+verdict = "proportionate"
+note = "§ What is under the pointer"
+
+[[commitment]]
+id = "C-110"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''Both the Alt branch and the bar branch read `drop-site`.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3"]
+how = "Alt and bar branches read drop-site"
+needs = ["C-104"]
+verdict = "proportionate"
+note = "§ What is under the pointer"
+
+[[commitment]]
+id = "C-111"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''The first refusal wins.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "drop-proposal flowchart"
+needs = []
+verdict = "proportionate"
+note = "§ The decision"
+
+[[commitment]]
+id = "C-112"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''above{"shown by a tier above the cell<br/>(layer-shows-p),<br/>or outside the cell's area?"}
+  above -- yes --> nil1[NIL]'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "drop-proposal flowchart"
+needs = []
+verdict = "proportionate"
+note = "§ The decision (flowchart): tier above or outside the area refuses"
+
+[[commitment]]
+id = "C-113"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''alt -- yes --> fold1{"on a folded strip<br/>or a minimised bar?"}
+  fold1 -- yes --> nil4[NIL, DEC-384]'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "drop-proposal flowchart"
+needs = []
+verdict = "proportionate"
+note = "§ The decision (flowchart): Alt on a folded strip or minimised bar"
+
+[[commitment]]
+id = "C-114"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''sw{"an item under the pointer?<br/>not ITEM, not inside it, not holding it,<br/>not in the carried float"}'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "drop-proposal flowchart"
+needs = []
+verdict = "proportionate"
+note = "§ The decision (flowchart): swap target exclusions"
+
+[[commitment]]
+id = "C-115"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''sw -- yes --> swap[":swap, target the item under the pointer"]'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "drop-proposal flowchart"
+needs = []
+verdict = "proportionate"
+note = "§ The decision (flowchart)"
+
+[[commitment]]
+id = "C-116"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''sw -- no --> nil2[NIL]'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "drop-proposal flowchart"
+needs = []
+verdict = "proportionate"
+note = "§ The decision (flowchart)"
+
+[[commitment]]
+id = "C-117"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''alt -- no --> fl{"FLOATING-P?"}
+  fl -- yes --> flt[":float, box (below)"]'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "drop-proposal flowchart"
+needs = []
+verdict = "proportionate"
+note = "§ The decision (flowchart)"
+
+[[commitment]]
+id = "C-118"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''fl -- no --> fold2{"on a folded strip<br/>or a minimised bar?"}
+  fold2 -- yes --> nil4'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "drop-proposal flowchart"
+needs = []
+verdict = "proportionate"
+note = "§ The decision (flowchart): non-Alt placement on a folded strip or minimised bar"
+
+[[commitment]]
+id = "C-119"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''w{"an item under the pointer?<br/>not ITEM, not inside it"}
+  w -- no --> nil3[NIL: a gap, or the item itself]'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "drop-proposal flowchart"
+needs = []
+verdict = "proportionate"
+note = "§ The decision (flowchart)"
+
+[[commitment]]
+id = "C-120"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''bar -- yes --> join[":join"]'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "drop-proposal flowchart"
+needs = []
+verdict = "proportionate"
+note = "§ The decision (flowchart)"
+
+[[commitment]]
+id = "C-121"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''band{"in the band along an edge<br/>the window's tile shares<br/>with its parent's content?"}
+  band -- yes --> anc{"an ancestor laid out<br/>across that edge?"}
+  anc -- yes --> b[":band, that ancestor, side"]'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-4"]
+how = "band branch and fallback to :beside"
+needs = []
+verdict = "proportionate"
+note = "§ The decision (flowchart): band"
+
+[[commitment]]
+id = "C-122"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''anc -- no --> bes'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-4"]
+how = "band branch and fallback to :beside"
+needs = []
+verdict = "proportionate"
+note = "§ The decision (flowchart): band without ancestor falls back"
+
+[[commitment]]
+id = "C-123"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''band -- no --> bes[":beside the window, nearest edge"]'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-4"]
+how = "band branch and fallback to :beside"
+needs = []
+verdict = "proportionate"
+note = "§ The decision (flowchart)"
+
+[[commitment]]
+id = "C-124"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''**A plain float** is a tree of one window. Its nearest edge gives `:beside`, and its title gives `:join`.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-5"]
+how = ":beside on nearest edge and :join on title for a plain float"
+needs = []
+verdict = "proportionate"
+note = "§ Branch details"
+
+[[commitment]]
+id = "C-125"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''It has no container, so it gets no band.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "plain float gets no band"
+needs = []
+verdict = "proportionate"
+note = "§ Branch details"
+
+[[commitment]]
+id = "C-126"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''A title gives `(proposal :join :target subject)`, which groups target and item under `tabbed`.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "title and tab :join"
+needs = []
+verdict = "proportionate"
+note = "§ Branch details: Bars"
+
+[[commitment]]
+id = "C-127"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''A tab of a `tabbed` group gives `:target` the group and `:where (:before tab)` or `(:after tab)` by the pointer's half of the tab (DEC-384).'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "title and tab :join"
+needs = []
+verdict = "proportionate"
+note = "§ Branch details: Bars"
+
+[[commitment]]
+id = "C-128"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''A drop on the dragged window's own bar is refused, because the bar's item is ITEM or inside it.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "ITEM itself or inside it refused"
+needs = []
+verdict = "proportionate"
+note = "§ Branch details: Bars"
+
+[[commitment]]
+id = "C-129"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''A folded strip or a minimised bar refuses every targeted operation (`:swap`, `:join`, `:beside`, `:band`), but not a `:float`, which names no target (DEC-384).'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "folded strip and minimised bar refuse targeted operations"
+needs = []
+verdict = "proportionate"
+note = "§ Branch details: Bars"
+
+[[commitment]]
+id = "C-130"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''Edges are compared on layout geometry, not on the leaf's client box.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "band geometry by window-tile-rect and round-rect"
+needs = []
+verdict = "proportionate"
+note = "§ Branch details: Band"
+
+[[commitment]]
+id = "C-131"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''The window's tile is `window-tile-rect` of the window, its placement and the layer plan's placed bars: the bar's bounds grown back when a bar frames it, else its client box, so a titled tile's top edge is the tile's, not the client's.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "band geometry by window-tile-rect and round-rect"
+needs = []
+verdict = "proportionate"
+note = "§ Branch details: Band (F-10)"
+
+[[commitment]]
+id = "C-132"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''The tile shares an edge with its parent when that edge lies on the parent's rounded content boundary (`round-rect` of `container-entry-content`, as chrome reads it).'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "band geometry by window-tile-rect and round-rect"
+needs = ["C-131"]
+verdict = "proportionate"
+note = "§ Branch details: Band"
+
+[[commitment]]
+id = "C-133"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''The band is the strip of BAND-WIDTH inside such an edge of the tile.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "band geometry by window-tile-rect and round-rect"
+needs = []
+verdict = "proportionate"
+note = "§ Branch details: Band"
+
+[[commitment]]
+id = "C-134"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''It targets the first ancestor laid out across that edge, one climb. `nearest-edge`, already in `drag.lisp`, picks the side.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "first ancestor across the edge; root-edge fallback to :beside"
+needs = []
+verdict = "proportionate"
+note = "§ Branch details: Band"
+
+[[commitment]]
+id = "C-135"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''When no such ancestor exists (an edge of the root), the drop falls back to `:beside` the window. It is not refused.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "first ancestor across the edge; root-edge fallback to :beside"
+needs = []
+verdict = "proportionate"
+note = "§ Branch details: Band"
+
+[[commitment]]
+id = "C-136"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''A target equal to ITEM, or inside it, is refused, with identity by `same-item-p`.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "self and holding targets refused"
+needs = []
+verdict = "proportionate"
+note = "§ Target vs ITEM"
+
+[[commitment]]
+id = "C-137"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''A `:swap` target that holds ITEM is refused too: one place cannot be exchanged with a place inside it.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "self and holding targets refused"
+needs = []
+verdict = "proportionate"
+note = "§ Target vs ITEM"
+
+[[commitment]]
+id = "C-138"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''A `:band` ancestor that *contains* ITEM is allowed. `dropped` takes ITEM out first, without normalising, so the ancestor still exists for the put (DEC-374).'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "dropped takes ITEM out unnormalised so a containing :band ancestor still exists"
+needs = []
+verdict = "proportionate"
+note = "§ Target vs ITEM; P02/VT-2 tests it"
+
+[[commitment]]
+id = "C-139"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''When the cell's floating layer is not drawn (`cell-layers`), a `:float` is refused: no hint, and the carry keeps running so the user can flip back.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = ":float refused when the floating layer is not drawn"
+needs = []
+verdict = "proportionate"
+note = "§ A :float needs a drawn floating layer"
+
+[[commitment]]
+id = "C-140"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''Its size comes from the rule `lift-box` already uses, factored into a pure `(floated-box plan items remembered)`: REMEMBERED for a sole window, else `lifted-run-box`.'''
+satisfied_by = ["PHASE-01/EX-8", "PHASE-03/EX-6"]
+how = "floated-box"
+needs = []
+verdict = "proportionate"
+note = "§ The :float box (DEC-390)"
+
+[[commitment]]
+id = "C-141"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''`lift-box` becomes a call to it with a `fresh-plan`.'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "lift-box calls floated-box with fresh-plan"
+needs = []
+verdict = "proportionate"
+note = "§ The :float box"
+
+[[commitment]]
+id = "C-142"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''1. The offset is the grab point less the corner of ITEM's rect at the grab, clamped into the new box's size on each axis.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = ":float box offset, corner and moved-box"
+needs = []
+verdict = "proportionate"
+note = "§ The :float box"
+
+[[commitment]]
+id = "C-143"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''2. The box is placed with its corner at the grab point less that clamped offset.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = ":float box offset, corner and moved-box"
+needs = []
+verdict = "proportionate"
+note = "§ The :float box"
+
+[[commitment]]
+id = "C-144"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''3. `moved-box` moves it by the drag's total motion, with its usual area clamp.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = ":float box offset, corner and moved-box"
+needs = []
+verdict = "proportionate"
+note = "§ The :float box"
+
+[[commitment]]
+id = "C-145"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''A grab 350 px from a tile's left edge, on a remembered box 240 px wide, keeps the pointer at the box's right edge, not outside it.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = ":float box offset, corner and moved-box"
+needs = []
+verdict = "proportionate"
+note = "§ The :float box"
+
+[[commitment]]
+id = "C-146"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''(hint-box drag tree floating plan-inputs proposal) → rect or NIL'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "hint-box signature"
+needs = []
+verdict = "proportionate"
+note = "§ The hint box"
+
+[[commitment]]
+id = "C-147"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''PLAN-INPUTS are what ARRANGE gathers for `replan`: area, history, style, camera, stacking, the zoom inputs and the windows the cell's tiers own. `propose-drops` gathers them the same way.'''
+satisfied_by = ["PHASE-03/EX-7", "PHASE-05/EX-4"]
+how = "plan-inputs gathered for hint-box"
+needs = []
+verdict = "proportionate"
+note = "§ The hint box"
+
+[[commitment]]
+id = "C-148"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''`hint-box` evaluates `dropped` (§4) of TREE and FLOATING through `shown-plan`, then reads where ITEM landed.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "hint-box via shown-plan, resolved-item, NIL on failure"
+needs = ["C-020", "C-153"]
+gated_by = ["PHASE-03/EN-1", "PHASE-03/EN-2"]
+verdict = "proportionate"
+note = "§ The hint box"
+
+[[commitment]]
+id = "C-149"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''ITEM is found in the dropped collections with `resolved-item` (§2) first: settling can rebuild a container under the same id, and `plan-container-entry` compares with `eq`.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "hint-box via shown-plan, resolved-item, NIL on failure"
+needs = ["C-052"]
+gated_by = ["PHASE-03/EN-2"]
+verdict = "proportionate"
+note = "§ The hint box"
+
+[[commitment]]
+id = "C-150"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''When `dropped` fails (APPLIED-P false), the frame is refused.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "hint-box via shown-plan, resolved-item, NIL on failure"
+needs = []
+verdict = "proportionate"
+note = "§ The hint box"
+
+[[commitment]]
+id = "C-151"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''`evaluate-shown (tree floating area history style camera stacking)` is the pure part of `evaluate-cell`, factored out as DEC-372's amendment asks: `show-floating` ∘ `show-camera` ∘ `evaluate`.'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "evaluate-shown and shown-plan"
+needs = []
+verdict = "proportionate"
+note = "§ The hint box"
+
+[[commitment]]
+id = "C-152"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''`evaluate-cell` keeps the `handler-case` and calls it.'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "evaluate-shown and shown-plan"
+needs = []
+verdict = "proportionate"
+note = "§ The hint box"
+
+[[commitment]]
+id = "C-153"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''`shown-plan` is `show-zoom` of `evaluate-shown`, given the zoom inputs and the owned windows: the pure composition `replan` performs today, factored out.'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "evaluate-shown and shown-plan"
+needs = []
+verdict = "proportionate"
+note = "§ The hint box"
+
+[[commitment]]
+id = "C-154"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''`replan` stores its value for the cell's own collections, behind the `handler-case` that `evaluate-cell` keeps, `hint-box` calls it on the dropped collections, and `drop-proposal` reads the plan `replan` stored. So the preview and the drawn plan cannot drift.'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-03/EX-7", "PHASE-05/EX-4"]
+how = "replan stores shown-plan; hint-box calls it; drop-proposal reads the stored plan"
+needs = ["C-153"]
+verdict = "proportionate"
+note = "§ The hint box"
+
+[[commitment]]
+id = "C-155"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''Marks travel with ITEM (§4), so a maximised or fullscreen ITEM lands zoomed, and the hint shows its zoomed rect.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "landing rect of the resolved ITEM, hidden placement refused, marks keep zoom"
+needs = []
+verdict = "proportionate"
+note = "§ The hint box"
+
+[[commitment]]
+id = "C-156"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''A landing that a zoom hides (a tile of the cell made fullscreen or maximised mid-carry) gets a hidden placement, and the landing-rect rule refuses it.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "landing rect of the resolved ITEM, hidden placement refused, marks keep zoom"
+needs = []
+verdict = "proportionate"
+note = "§ The hint box"
+
+[[commitment]]
+id = "C-157"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''**A landing rect** is `shown-item-rect` of the resolved ITEM in the evaluated dropped plan, with that plan's placed bars: a container's visible entry, a window's frame, or the strip a folded item shows as. It must be of positive area.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "landing rect of the resolved ITEM, hidden placement refused, marks keep zoom"
+needs = []
+verdict = "proportionate"
+note = "§ The hint box"
+
+[[commitment]]
+id = "C-158"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''§8's grabbed outline reads ITEM through the same function, so the two agree.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "grabbed outline uses shown-item-rect on the resolved ITEM"
+needs = []
+verdict = "proportionate"
+note = "§ The hint box"
+
+[[commitment]]
+id = "C-159"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''the hint is the visible rect of the group ITEM joined.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "hidden-tab join uses the group's rect; otherwise refused"
+needs = []
+verdict = "proportionate"
+note = "§ The hint box: :join landing as a hidden tab"
+
+[[commitment]]
+id = "C-160"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop proposal" }
+quote = '''When the group has no visible rect, when any other operation leaves ITEM with no visible landing rect, or when evaluation signals an error, the frame stores a NIL proposal. No hint is drawn and nothing drops.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "hidden-tab join uses the group's rect; otherwise refused"
+needs = ["C-013"]
+verdict = "proportionate"
+note = "§ The hint box: otherwise refused"
+
+[[commitment]]
+id = "C-161"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''`dropped` is the single pure applier for both the hint and the drop (DEC-374). It lives in `src/model/drop.lisp`.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "dropped signature and role"
+needs = []
+verdict = "proportionate"
+note = "§ opening"
+
+[[commitment]]
+id = "C-162"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''Reusable pieces go into `src/model/tree.lisp`, beside `floated` and `unfloated`.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-01/EX-6"]
+how = "new helpers live in tree.lisp"
+needs = []
+verdict = "proportionate"
+note = "§ opening"
+
+[[commitment]]
+id = "C-163"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''(dropped tree floating item proposal) → (values tree* floating* applied-p)'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "dropped signature and role"
+needs = []
+verdict = "proportionate"
+note = "§ signature"
+
+[[commitment]]
+id = "C-164"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''When APPLIED-P is false, `dropped` returns TREE and FLOATING unchanged. The hint then refuses the frame (§3) and the drop is abandoned (§5).'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-03/EX-7", "PHASE-05/EX-6"]
+how = "unchanged on failure; hint refuses; drop abandoned"
+needs = []
+verdict = "proportionate"
+note = "§ signature"
+
+[[commitment]]
+id = "C-165"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''`:swap` exchanges two places, so it neither takes nor puts. `:box` changes nothing.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "dropped resolves operands; swap/box handling"
+needs = []
+verdict = "proportionate"
+note = "§ diagram prose"
+
+[[commitment]]
+id = "C-166"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''**0. Resolve ITEM.** `dropped` first finds ITEM in the collections it is given, with `resolved-item` (§2). A missing ITEM fails the drop: TREE, FLOATING, NIL.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "dropped resolves operands; swap/box handling"
+needs = ["C-052"]
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = "§ step 0"
+
+[[commitment]]
+id = "C-167"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''The take, the put, a `:swap` (`tree-swap-items`, `exchanged`) and the restoring of marks all use the resolved object.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "dropped resolves operands; swap/box handling"
+needs = []
+verdict = "proportionate"
+note = "§ step 0"
+
+[[commitment]]
+id = "C-168"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''For a `:swap`, step 0 resolves both operands, ITEM and the target, with `resolved-item`; either missing fails the drop. `:box` resolves nothing.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "dropped resolves operands; swap/box handling"
+needs = ["C-052"]
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = "§ step 0"
+
+[[commitment]]
+id = "C-169"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''`(taken-out tree floating item) → (values tree* floating* child)` removes ITEM from wherever it is:'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "taken-out"
+needs = []
+verdict = "proportionate"
+note = "§ step 1 take"
+
+[[commitment]]
+id = "C-170"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''- a whole float: its entry leaves FLOATING;
+- inside a floating container: `with-entry` and `remove-item` on that entry's tree;
+- in the tiled tree: `remove-item`.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "taken-out"
+needs = []
+verdict = "proportionate"
+note = "§ step 1 take: the three places"
+
+[[commitment]]
+id = "C-171"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''It does not normalise. CHILD carries ITEM's marks, and a whole float's box.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "taken-out"
+needs = []
+verdict = "proportionate"
+note = "§ step 1 take"
+
+[[commitment]]
+id = "C-172"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''A `:float` names none (§3): it goes from the take to its put.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "target resolved again after the take; :float names none"
+needs = []
+verdict = "proportionate"
+note = "§ Resolving the target again"
+
+[[commitment]]
+id = "C-173"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''So `dropped` looks up the proposal's target (and a `:join` tab anchor) again in the collections left after the take, with `resolved-item` (§2). A target that is missing, or that has no slot to put into, fails the drop.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "target resolved again after the take; :float names none"
+needs = ["C-052"]
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = "§ Resolving the target again"
+
+[[commitment]]
+id = "C-174"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''Every put happens in the tree that holds the target (`:float` appends to FLOATING).'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-02/EX-5"]
+how = "put in the holding tree"
+needs = []
+verdict = "proportionate"
+note = "§ step 2 put"
+
+[[commitment]]
+id = "C-175"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''`(with-holding-tree tree floating target function)` applies FUNCTION to the tiled tree, or to the target's floating entry tree, and returns both collections.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "with-holding-tree"
+needs = []
+verdict = "proportionate"
+note = "§ step 2 put"
+
+[[commitment]]
+id = "C-176"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''After an insert, ITEM gets CHILD's marks back with `tree-set-marks`, as `unfloated` does.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "put rows and marks restored"
+needs = []
+verdict = "proportionate"
+note = "§ step 2 put"
+
+[[commitment]]
+id = "C-177"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''| `:beside` | `tree-insert item (:beside target side)` |'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "put rows and marks restored"
+needs = []
+verdict = "proportionate"
+note = "§ step 2 put (table)"
+
+[[commitment]]
+id = "C-178"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''| `:band` | `tree-insert item (:beside ancestor side)` |'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "put rows and marks restored"
+needs = []
+verdict = "proportionate"
+note = "§ step 2 put (table)"
+
+[[commitment]]
+id = "C-179"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''| `:join` on a tab | `tree-insert item (:before tab)` or `(:after tab)` in the tabbed group |'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "put rows and marks restored"
+needs = []
+verdict = "proportionate"
+note = "§ step 2 put (table)"
+
+[[commitment]]
+id = "C-180"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''| `:join` on a title | `(tree-joined tree target child 'tabbed)`: target's slot replaced by a `tabbed` group of (target, ITEM) |'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-01/EX-4"]
+how = "title join through tree-joined"
+needs = []
+verdict = "proportionate"
+note = "§ step 2 put (table)"
+
+[[commitment]]
+id = "C-181"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''| `:float` | append `(child-with (fresh-child child) :box box)` to FLOATING |'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "put rows and marks restored"
+needs = []
+verdict = "proportionate"
+note = "§ step 2 put (table)"
+
+[[commitment]]
+id = "C-182"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''`tree-joined`, a new helper beside `tree-group`, calls `group-children` with the target's child as incumbent and CHILD as a member from outside the siblings.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "tree-joined"
+needs = []
+verdict = "proportionate"
+note = "§ A title join groups at the target's slot"
+
+[[commitment]]
+id = "C-183"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''The group takes the target slot's weight and width. ITEM enters at weight 1 with no width inside the group (`fresh-child`), keeping its marks.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "tree-joined"
+needs = []
+verdict = "proportionate"
+note = "§ A title join groups at the target's slot"
+
+[[commitment]]
+id = "C-184"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''is first lifted to a one-child `share-h` container in the same entry. Then the put above applies inside it (RFC-007 Q5: "the two share its box").'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "plain-float target lifted; normalising gives share-v / tabbed"
+needs = []
+verdict = "proportionate"
+note = "§ A target that is a plain float"
+
+[[commitment]]
+id = "C-185"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''As in `entry-site`, the float window's occurrence marks go onto its inner child, and the box stays on the outer entry.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "lifted-entry"
+needs = []
+verdict = "proportionate"
+note = "§ A target that is a plain float"
+
+[[commitment]]
+id = "C-186"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''Normalising afterwards gives the right shape: a `:beside` on the top or bottom edge nests a split that collapses to `share-v`, and a title join collapses to `tabbed`.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "plain-float target lifted; normalising gives share-v / tabbed"
+needs = []
+verdict = "proportionate"
+note = "§ A target that is a plain float"
+
+[[commitment]]
+id = "C-187"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''so it is factored out as `(lifted-entry tree floating window) → entry`, and `entry-site` calls it.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "lifted-entry"
+needs = []
+verdict = "proportionate"
+note = "§ A target that is a plain float"
+
+[[commitment]]
+id = "C-188"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''A **place** is a tree slot (a parent, a position, weight and width) or a float's entry (its position in FLOATING and its box).'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "exchanged and replaced"
+needs = []
+verdict = "proportionate"
+note = "§ :swap across places"
+
+[[commitment]]
+id = "C-189"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''`(exchanged tree floating a b) → (values tree* floating* applied-p)` gives each item the other's place.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "exchanged and replaced"
+needs = []
+verdict = "proportionate"
+note = "§ :swap across places"
+
+[[commitment]]
+id = "C-190"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''It declines, with APPLIED-P NIL and both collections unchanged, when an operand is absent or one holds the other, and `dropped` passes APPLIED-P on.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "exchanged and replaced"
+needs = []
+verdict = "proportionate"
+note = "§ :swap across places"
+
+[[commitment]]
+id = "C-191"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''- An item keeps its own marks wherever it goes.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "exchanged and replaced"
+needs = []
+verdict = "proportionate"
+note = "§ :swap across places: fields"
+
+[[commitment]]
+id = "C-192"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''- A tree destination gives the incoming item the slot's weight and width, and no box.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "exchanged and replaced"
+needs = []
+verdict = "proportionate"
+note = "§ :swap across places: fields"
+
+[[commitment]]
+id = "C-193"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''- A floating destination gives it the entry's position and box, weight 1, and no width.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "exchanged and replaced"
+needs = []
+verdict = "proportionate"
+note = "§ :swap across places: fields"
+
+[[commitment]]
+id = "C-194"
+kind = "implicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''**Same holding tree:** it is `tree-swap-items`, which stays as it is; the swap commands use it, and it already sizes by slot.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "tree-swap-items for the same holding tree, unchanged"
+needs = []
+verdict = "proportionate"
+note = "§ :swap across places; implicit"
+
+[[commitment]]
+id = "C-195"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''It returns the tree itself when it declines, so `exchanged` reports that as not applied.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "exchanged and replaced"
+needs = []
+verdict = "proportionate"
+note = "§ :swap across places"
+
+[[commitment]]
+id = "C-196"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''**Otherwise:** a cross-collection `(replaced tree floating old new-child)` writes NEW-CHILD into OLD's place by the rule above. It runs three times through a placeholder: A → placeholder, B → A's place, placeholder → B's place.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "exchanged and replaced"
+needs = []
+verdict = "proportionate"
+note = "§ :swap across places"
+
+[[commitment]]
+id = "C-197"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''| a tile, or a window of a floating container | an item in a tree (tiled or a floating container's) | slots exchange |'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "swap table rows"
+needs = []
+verdict = "proportionate"
+note = "§ swap results (table)"
+
+[[commitment]]
+id = "C-198"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''| a tile, or a window of a floating container | a plain float | the float's window takes the source slot; the carried window floats in the float's box |'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "swap table rows"
+needs = []
+verdict = "proportionate"
+note = "§ swap results (table)"
+
+[[commitment]]
+id = "C-199"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''| a whole float | a tile | the float's item takes the slot; the tile floats in the float's box |'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "swap table rows"
+needs = []
+verdict = "proportionate"
+note = "§ swap results (table)"
+
+[[commitment]]
+id = "C-200"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''| a whole float | a plain float | the boxes exchange |'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "swap table rows"
+needs = []
+verdict = "proportionate"
+note = "§ swap results (table)"
+
+[[commitment]]
+id = "C-201"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''| a whole float | an item in another floating container | that item floats alone in the box; the float's item takes its slot |'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "swap table rows"
+needs = []
+verdict = "proportionate"
+note = "§ swap results (table)"
+
+[[commitment]]
+id = "C-202"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''`dropped` normalises the tree and maps `settled-entry` over FLOATING, dropping NILs. A floating container left with one window becomes a plain float in its box (R7).'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "dropped settles (normalise, settled-entry, R7)"
+needs = []
+verdict = "proportionate"
+note = "§ step 3 settle"
+
+[[commitment]]
+id = "C-203"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''`edit-floating` settles again when the drop is stored, and that second pass changes nothing.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "second settle by edit-floating is a no-op"
+needs = []
+verdict = "proportionate"
+note = "§ step 3 settle"
+
+[[commitment]]
+id = "C-204"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''The drop writes both collections with `store-collections`, so there is no new writer (ADR-003, DEC-120).'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "store-collections writes both collections"
+needs = []
+verdict = "proportionate"
+note = "§ Storing"
+
+[[commitment]]
+id = "C-205"
+kind = "implicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''`edit-tree` and `edit-floating` mint ids when they store (DEC-087).'''
+satisfied_by = ["PHASE-05/EX-13"]
+how = "gate: edit-tree/edit-floating id minting unchanged"
+needs = []
+verdict = "proportionate"
+note = "§ Storing: new containers have no id inside dropped; implicit"
+
+[[commitment]]
+id = "C-206"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''The carried window keeps the focus its grab gave it.'''
+satisfied_by = ["PHASE-05/EX-14"]
+how = "a drop leaves the carried window's focus as its grab gave it"
+needs = []
+verdict = "proportionate"
+note = "§ What a drop leaves alone"
+
+[[commitment]]
+id = "C-207"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''Focus history is unchanged, because an occurrence is (cell . window) and the cell does not change.'''
+satisfied_by = ["PHASE-05/EX-14"]
+how = "a drop leaves focus history unchanged"
+needs = []
+verdict = "proportionate"
+note = "§ What a drop leaves alone"
+
+[[commitment]]
+id = "C-208"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''Selection is left to its resolver, as for any edit that does not go through it (DEC-374).'''
+satisfied_by = ["PHASE-05/EX-14"]
+how = "a drop leaves selection to its resolver"
+needs = []
+verdict = "proportionate"
+note = "§ What a drop leaves alone"
+
+[[commitment]]
+id = "C-209"
+kind = "explicit"
+source = { section = "sec-4", heading = "`dropped`: take, put, settle" }
+quote = '''put      tabbed has no :beside → w2 and w5 grouped under share-h at w5's slot
+         floating: [c9 tabbed(share-h(w2, w5), w6) box B]   w2's marks restored'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "put inside a floating container's tabbed"
+needs = []
+verdict = "proportionate"
+note = "§ Example: a beside drop on a tabbed floating container"
+
+[[commitment]]
+id = "C-210"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''The `:move` branch of `drag-live-p` is rewritten. The common checks stay: unlocked, grabbed window open and owned, same cell.'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-7"]
+how = "drag-live-p :move branch rewritten"
+needs = []
+verdict = "proportionate"
+note = "§ Running premises (DEC-375)"
+
+[[commitment]]
+id = "C-211"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''`drag-live-in-p` still requires the cell to be shown. It drops its `same-tiles-p` clause, which served `:swap` only.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "same-tiles-p dropped from drag-live-in-p"
+needs = []
+verdict = "proportionate"
+note = "§ Running premises"
+
+[[commitment]]
+id = "C-212"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''**ITEM holds the kind of place the grab found, in a drawn tier.** ITEM is looked up with `resolved-item` (§2).'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "premise: ITEM holds the grab's place kind in a drawn tier"
+needs = ["C-052"]
+gated_by = ["PHASE-05/EN-4"]
+verdict = "proportionate"
+note = "§ Running premises"
+
+[[commitment]]
+id = "C-213"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''A whole float is still the item of an entry of FLOATING (`entry-of`, a new reader beside `floating-entry`, which compares with `eq`), and the cell's floating tier is drawn.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "premise: ITEM holds the grab's place kind in a drawn tier"
+needs = []
+verdict = "proportionate"
+note = "§ Running premises"
+
+[[commitment]]
+id = "C-214"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''A tree item is still in the tiled tree or inside a floating container's tree, and is not an entry of its own, and the tier of the drag's cell that holds it is drawn.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "premise: ITEM holds the grab's place kind in a drawn tier"
+needs = []
+verdict = "proportionate"
+note = "§ Running premises"
+
+[[commitment]]
+id = "C-215"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''A tier is drawn when the cell's layer is drawn (`cell-layers`) and the tier is among `drawn-tiers`, so no fullscreen window in a lower tier covers it (DEC-321).'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "premise: ITEM holds the grab's place kind in a drawn tier"
+needs = []
+verdict = "proportionate"
+note = "§ Running premises"
+
+[[commitment]]
+id = "C-216"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''A fullscreen window below hides the carry's tier and its outlines (`tier-chrome`), and `display-as-rendered-p` would not catch it at release, so the carry ends and nothing is dropped.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "premise: ITEM holds the grab's place kind in a drawn tier"
+needs = []
+verdict = "proportionate"
+note = "§ Running premises"
+
+[[commitment]]
+id = "C-217"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''A tab pulled from a floating container whose other windows close becomes a plain float (R7). Its place kind has changed, so the carry ends.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "a tab pulled out that becomes a plain float ends the carry"
+needs = []
+verdict = "proportionate"
+note = "§ Running premises"
+
+[[commitment]]
+id = "C-218"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''`shade-kept-p` generalises from the float to ITEM's occurrence, in either collection. A hold whose item was minimised or opened since the press ends, as a float's bar hold does today.'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "shade-kept-p and shade-item over ITEM"
+needs = []
+verdict = "proportionate"
+note = "§ Running premises: below the threshold"
+
+[[commitment]]
+id = "C-219"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''`shade-item` (`src/wm/context.lisp:707`) latches `shade-changed-p` when the shaded item is ITEM by `same-item-p`, or is the grabbed window.'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "shade-kept-p and shade-item over ITEM"
+needs = []
+verdict = "proportionate"
+note = "§ Running premises: below the threshold"
+
+[[commitment]]
+id = "C-220"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''A folded strip's container that opens and folds again within one drain is still caught, because the latch records the change and a comparison of final states would not.'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "shade-kept-p and shade-item over ITEM"
+needs = []
+verdict = "proportionate"
+note = "§ Running premises: below the threshold"
+
+[[commitment]]
+id = "C-221"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''Nothing else ends a carry. Edits by others, focus changes and new windows leave it running.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "edits by others, focus changes and new windows do not end a carry"
+needs = []
+verdict = "proportionate"
+note = "§ Running premises"
+
+[[commitment]]
+id = "C-222"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''The next frame recomputes its proposal and redraws the hint (§3).'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "next frame recomputes the proposal"
+needs = []
+verdict = "proportionate"
+note = "§ Running premises"
+
+[[commitment]]
+id = "C-223"
+kind = "implicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''`:resize` and `:grow` keep their premises unchanged.'''
+satisfied_by = ["PHASE-05/EX-13"]
+how = "gate: :resize/:grow premises unchanged"
+needs = []
+verdict = "proportionate"
+note = "§ Running premises; implicit"
+
+[[commitment]]
+id = "C-224"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''`manage` gains `propose-drops` right after `settle-drags`, which runs after ARRANGE (`src/wm/wm.lisp:423`). For each running `:move`:'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-05/EX-11"]
+how = "propose-drops after settle-drags"
+needs = []
+verdict = "proportionate"
+note = "§ The frame step"
+
+[[commitment]]
+id = "C-225"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''| placing, while a zoomed float is drawn over the tiles | NIL, NIL |'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "propose-drops stored values"
+needs = []
+verdict = "proportionate"
+note = "§ The frame step (table)"
+
+[[commitment]]
+id = "C-226"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''| placing | `drop-proposal`; then `hint-box`; NIL, NIL when either is NIL |'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "propose-drops stored values"
+needs = ["C-092", "C-146"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = "§ The frame step (table)"
+
+[[commitment]]
+id = "C-227"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''When the carry is a tile drag (DEC-389), `propose-drops` also sets `wm-tile-drag-since-render-p`, so the render under way holds strips at rest (§1).'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "tile drag sets wm-tile-drag-since-render-p"
+needs = []
+verdict = "proportionate"
+note = "§ The frame step"
+
+[[commitment]]
+id = "C-228"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''A plain float's title flicked past the threshold and released in the same batch therefore takes the release's `:box` branch and lands at the pointer, as today (DEC-387 as amended).'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-05/EX-6"]
+how = "float title flicked past threshold lands via :box branch"
+needs = []
+verdict = "proportionate"
+note = "§ The frame step"
+
+[[commitment]]
+id = "C-229"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''Below the threshold the release is still a click, checked first, and chrome draws nothing for a hold or a `:box` (§8).'''
+satisfied_by = ["PHASE-05/EX-6", "PHASE-06/EX-1"]
+how = "below the threshold a click; chrome draws nothing for a hold or :box"
+needs = []
+verdict = "proportionate"
+note = "§ The frame step"
+
+[[commitment]]
+id = "C-230"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''`settle-drags` keeps its zoom check for `:resize` only, which ends as today.'''
+satisfied_by = ["PHASE-05/EX-9"]
+how = "zoom: settle-drags ends :resize only; placing :move refused not ended"
+needs = []
+verdict = "proportionate"
+note = "§ Under a zoom (DEC-389)"
+
+[[commitment]]
+id = "C-231"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''A placing `:move` is refused a proposal, every destination included, but is not ended.'''
+satisfied_by = ["PHASE-05/EX-9"]
+how = "zoom: settle-drags ends :resize only; placing :move refused not ended"
+needs = []
+verdict = "proportionate"
+note = "§ Under a zoom"
+
+[[commitment]]
+id = "C-232"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''A whole-float carry can return to the live box state (Alt up, or a flip back to floating) and moves on as float moves do under a zoom today.'''
+satisfied_by = ["PHASE-05/EX-9"]
+how = "zoom: settle-drags ends :resize only; placing :move refused not ended"
+needs = []
+verdict = "proportionate"
+note = "§ Under a zoom"
+
+[[commitment]]
+id = "C-233"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''A tile carry flipped to `:float` stays refused until the zoom clears.'''
+satisfied_by = ["PHASE-05/EX-9"]
+how = "zoom: settle-drags ends :resize only; placing :move refused not ended"
+needs = []
+verdict = "proportionate"
+note = "§ Under a zoom"
+
+[[commitment]]
+id = "C-234"
+kind = "implicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''`drag-start-site` already refuses a new drag under a zoom (QUE-009).'''
+satisfied_by = ["PHASE-05/EX-13"]
+how = "gate: drag-start-site zoom refusal unchanged"
+needs = []
+verdict = "proportionate"
+note = "§ Under a zoom; implicit"
+
+[[commitment]]
+id = "C-235"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''`drag-finish` keeps its shape. A hold below the threshold is a click (`click-of-drag-p`, `finish-click`). A carry past it is decided by its stored proposal:'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "drag-finish branches"
+needs = []
+verdict = "proportionate"
+note = "§ The release"
+
+[[commitment]]
+id = "C-236"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''p -- NIL --> endd[end-drag]'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "drag-finish branches"
+needs = []
+verdict = "proportionate"
+note = "§ The release (flowchart): NIL proposal just ends the drag"
+
+[[commitment]]
+id = "C-237"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''p -- ":box" --> lb{"still live box, and live?"}
+  lb -- yes --> fin["write the box from the total motion<br/>(lands at the pointer, DEC-387 amended)"] --> endd
+  lb -- no --> endd'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "drag-finish branches"
+needs = []
+verdict = "proportionate"
+note = "§ The release (flowchart): :box branch"
+
+[[commitment]]
+id = "C-238"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''g -- hold --> d["dropped(tree, floating, item, proposal)"]
+  d -- "applied-p" --> st["store-collections"] --> endd
+  d -- "not applied" --> endd'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "drag-finish branches"
+needs = ["C-235", "C-020"]
+gated_by = ["PHASE-05/EN-4"]
+verdict = "proportionate"
+note = "§ The release (flowchart): guards hold, dropped applies and stores, else ends"
+
+[[commitment]]
+id = "C-239"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''The **release guards** for a placing proposal, all required:'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "release guards"
+needs = []
+verdict = "proportionate"
+note = "§ The release guards"
+
+[[commitment]]
+id = "C-240"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''1. `display-as-rendered-p`: nothing was summoned or hidden since the last render.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "release guards"
+needs = ["C-235"]
+verdict = "proportionate"
+note = "§ The release guards"
+
+[[commitment]]
+id = "C-241"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''2. `cell-plan-current-p` for the drag's cell: the stored plan, the one the hint was drawn on, still describes the cell.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "release guards"
+needs = ["C-235"]
+verdict = "proportionate"
+note = "§ The release guards"
+
+[[commitment]]
+id = "C-242"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''3. `drag-live-in-p`: the running premises above.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "release guards"
+needs = ["C-235"]
+verdict = "proportionate"
+note = "§ The release guards"
+
+[[commitment]]
+id = "C-243"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''4. **No window the proposal depends on has closed** (`window-closed-p`). River marks a window closed before `reap-closed-windows` runs (`src/wm/wm.lisp:410`, after the drain), so guards 1 and 2 cannot see it.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "release guards"
+needs = ["C-235"]
+verdict = "proportionate"
+note = "§ The release guards"
+
+[[commitment]]
+id = "C-244"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''- the proposal's WINDOW, the window under the pointer that justified it (§3), which covers a `:band` ancestor's edge window;'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "release guards"
+needs = []
+verdict = "proportionate"
+note = "§ The release guards: dependencies"
+
+[[commitment]]
+id = "C-245"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''- the target and the `:join` tab anchor, by their windows (`item-windows`) when either is a container;'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "release guards"
+needs = []
+verdict = "proportionate"
+note = "§ The release guards: dependencies"
+
+[[commitment]]
+id = "C-246"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''- every window of ITEM as it stands now (`resolved-item`, §2).'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "release guards"
+needs = ["C-052"]
+gated_by = ["PHASE-05/EN-4"]
+verdict = "proportionate"
+note = "§ The release guards: dependencies"
+
+[[commitment]]
+id = "C-247"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''The proposal is not recomputed (DEC-387). Pointer motion and an Alt change in the release batch do not change a placing drop.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "release guards"
+needs = []
+verdict = "proportionate"
+note = "§ The release guards"
+
+[[commitment]]
+id = "C-248"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''`dropped` resolves the target again after the take (§4). If that fails, the drop is abandoned like any failed guard. An abandoned drop still ends the drag.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "release guards"
+needs = []
+verdict = "proportionate"
+note = "§ The release guards"
+
+[[commitment]]
+id = "C-249"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''DEC-375's equality check at release is gone (DEC-387).'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "no equality check at release; proposal not recomputed"
+needs = []
+verdict = "proportionate"
+note = "§ What this replaces"
+
+[[commitment]]
+id = "C-250"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''The swap's strict premises (DEC-127: tree `eq`, history, camera, `same-tiles-p` against a `fresh-plan`) are gone for carries'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-7"]
+how = "swap premises (same-tiles-p etc.) gone"
+needs = []
+verdict = "proportionate"
+note = "§ What this replaces"
+
+[[commitment]]
+id = "C-251"
+kind = "explicit"
+source = { section = "sec-5", heading = "Liveness and the drop" }
+quote = '''A drag that starts and releases before any ARRANGE has stored nothing and drops nothing.'''
+satisfied_by = ["PHASE-05/EX-15"]
+how = "a drag that starts and releases before any ARRANGE drops nothing"
+needs = []
+verdict = "proportionate"
+note = "§ What this replaces"
+
+[[commitment]]
+id = "C-252"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''Every title, tab and folded-strip press by the left mouse button takes a hold below the threshold. Past the threshold the hold becomes a carry (§2).'''
+satisfied_by = ["PHASE-08/EX-2", "PHASE-08/EX-3"]
+how = "left-button chrome-press-matched bar press takes a hold"
+needs = []
+verdict = "proportionate"
+note = "§ After (DEC-376)"
+
+[[commitment]]
+id = "C-253"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''Released below it, it is a click: focus at the press, then a minimise on a double-click at the release, as float bars behave today.'''
+satisfied_by = ["PHASE-05/EX-6", "PHASE-08/EX-2"]
+how = "below the threshold the hold is a click"
+needs = []
+verdict = "proportionate"
+note = "§ After (DEC-376)"
+
+[[commitment]]
+id = "C-254"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''The pressed region names it, with no hit test.'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "ITEM from bar-carried-item with no hit test"
+needs = []
+verdict = "proportionate"
+note = "§ What the hold carries"
+
+[[commitment]]
+id = "C-255"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''(bar-carried-item floating subject) → (values item floating-p)'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "bar-carried-item"
+needs = []
+verdict = "proportionate"
+note = "§ What the hold carries: signature"
+
+[[commitment]]
+id = "C-256"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''- When SUBJECT is an entry's item (`floating-entry`): the whole float, `t`.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "bar-carried-item"
+needs = []
+verdict = "proportionate"
+note = "§ What the hold carries"
+
+[[commitment]]
+id = "C-257"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''- Otherwise: SUBJECT, `nil`.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "bar-carried-item"
+needs = []
+verdict = "proportionate"
+note = "§ What the hold carries"
+
+[[commitment]]
+id = "C-258"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''A tab's subject is the tab's item, so a tab holding a container carries that container.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "bar-carried-item"
+needs = []
+verdict = "proportionate"
+note = "§ What the hold carries"
+
+[[commitment]]
+id = "C-259"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''`river_seat_v1`'s `wl_seat` event gives the numeric global name of each river seat's `wl_seat`. Orrery keeps its registry and binds that global by name.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "wl_seat bound by numeric global name"
+needs = []
+verdict = "proportionate"
+note = "§ The chrome pointer: Binding"
+
+[[commitment]]
+id = "C-260"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''It takes a `wl_pointer` when the seat's capabilities include one.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "wl_pointer taken and released with capabilities and seat"
+needs = []
+verdict = "proportionate"
+note = "§ The chrome pointer: Binding"
+
+[[commitment]]
+id = "C-261"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''Both proxies are released when the seat goes away.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "wl_pointer taken and released with capabilities and seat"
+needs = []
+verdict = "proportionate"
+note = "§ The chrome pointer: Binding"
+
+[[commitment]]
+id = "C-262"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''The seat's chrome pointer state is one slot, `chrome-buttons`: the buttons the chrome pointer holds now.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "chrome-buttons"
+needs = []
+verdict = "proportionate"
+note = "§ The chrome pointer: Held buttons"
+
+[[commitment]]
+id = "C-263"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''Only the chrome pointer's own events write it: the `wl_pointer.button` handler adds a button on its press and removes it on its release.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "chrome-buttons"
+needs = []
+verdict = "proportionate"
+note = "§ The chrome pointer: Held buttons"
+
+[[commitment]]
+id = "C-264"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''It is cleared on `wl_pointer.leave` and when the pointer is released.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "chrome-buttons"
+needs = []
+verdict = "proportionate"
+note = "§ The chrome pointer: Held buttons"
+
+[[commitment]]
+id = "C-265"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''A seat slot, `chrome-press`, holds at most one left-button press seen on a chrome surface: the surface, the position, the instant, and whether its release has been seen.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "chrome-press recorded and posted"
+needs = []
+verdict = "proportionate"
+note = "§ The chrome pointer: Recording"
+
+[[commitment]]
+id = "C-266"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''A left press is recorded only when `chrome-buttons` holds no other button.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "chrome-press recorded and posted"
+needs = []
+verdict = "proportionate"
+note = "§ The chrome pointer: Recording"
+
+[[commitment]]
+id = "C-267"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''A `wl_pointer.button` event posts the change to the mailbox.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "chrome-press recorded and posted"
+needs = []
+verdict = "proportionate"
+note = "§ The chrome pointer: Recording"
+
+[[commitment]]
+id = "C-268"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''`press-bar-region` asks for a hold only when the seat's `chrome-press` is on the interaction's surface and is unconsumed. It consumes the record.'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "press-bar-region matches chrome-press; others click"
+needs = ["C-265"]
+gated_by = ["PHASE-08/EN-2"]
+verdict = "proportionate"
+note = "§ The chrome pointer: Matching"
+
+[[commitment]]
+id = "C-269"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''In every other case the press follows the click path: a touch or tablet interaction, another button, or no record.'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "press-bar-region matches chrome-press; others click"
+needs = []
+verdict = "proportionate"
+note = "§ The chrome pointer: Matching"
+
+[[commitment]]
+id = "C-270"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''If the matched press's release is already recorded, the click finishes and no op starts.'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "release already recorded finishes the click"
+needs = []
+verdict = "proportionate"
+note = "§ The chrome pointer: Defensive release"
+
+[[commitment]]
+id = "C-271"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''The same applies when the release arrives before the first `op_delta`, which `drag-step` checks first.'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "a release before the first op_delta is checked first and finishes the click"
+needs = []
+verdict = "proportionate"
+note = "§ The chrome pointer: Defensive release"
+
+[[commitment]]
+id = "C-272"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''`op_release` retires the record, because during an op river sends the chrome pointer no button-up.'''
+satisfied_by = ["PHASE-08/EX-4"]
+how = "op_release retires chrome-press"
+needs = []
+verdict = "proportionate"
+note = "§ The chrome pointer: Retiring"
+
+[[commitment]]
+id = "C-273"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''`end-drag`, `wl_pointer.leave`, and the pointer's release when the seat loses the capability retire it too.'''
+satisfied_by = ["PHASE-07/EX-4", "PHASE-08/EX-4"]
+how = "leave and pointer release (P07), end-drag (P08) retire chrome-press"
+needs = []
+verdict = "proportionate"
+note = "§ The chrome pointer: Retiring"
+
+[[commitment]]
+id = "C-274"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''`press-bar-region` calls a new `(grab-bar seat region)` in place of `grab-site :swap subject`.'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "grab-bar replaces grab-site :swap; effect; refusal ends the click"
+needs = []
+verdict = "proportionate"
+note = "§ Starting a hold"
+
+[[commitment]]
+id = "C-275"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''- **Seat and WM.** The WM is unlocked, the seat's slot is NIL (an `:ending` slot refuses, as today), and no seat holds a running drag.'''
+satisfied_by = ["PHASE-08/EX-1", "PHASE-08/EX-2"]
+how = "shared guards and tier walk"
+needs = []
+verdict = "proportionate"
+note = "§ Starting a hold: grab-bar checks"
+
+[[commitment]]
+id = "C-276"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''- **Display.** Display as rendered, no fullscreen, no zoom. The freshness walk is kept: from the top tier down to the region's tier, every tier passed has a current plan (`cell-plan-current-p`), as `drag-start-site` checks the tiers it looks through.'''
+satisfied_by = ["PHASE-08/EX-1", "PHASE-08/EX-2"]
+how = "shared guards and tier walk"
+needs = []
+verdict = "proportionate"
+note = "§ Starting a hold: grab-bar checks"
+
+[[commitment]]
+id = "C-277"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''The shared part comes out of `drag-start-site` into `(drag-start-guards-p wm seat)` and the walk `(tiers-current-to-p wm cell layer)`. Both start sites call them.'''
+satisfied_by = ["PHASE-08/EX-1", "PHASE-08/EX-2"]
+how = "shared guards and tier walk"
+needs = []
+verdict = "proportionate"
+note = "§ Starting a hold: grab-bar checks"
+
+[[commitment]]
+id = "C-278"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''- **Strip.** For a tiled ITEM, the strip is not moving (`cell-offset` zero, DEC-339). `grab-bar` bypasses `site-drag`, which makes this check for the binding.'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "grab-bar strip and site checks"
+needs = []
+verdict = "proportionate"
+note = "§ Starting a hold: grab-bar checks"
+
+[[commitment]]
+id = "C-279"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''- **Site.** WINDOW is `press-region-window`, CELL is `press-region-cell`, ITEM and FLOATING-P come from `bar-carried-item`. PAST-THRESHOLD-P is NIL.'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "grab-bar strip and site checks"
+needs = []
+verdict = "proportionate"
+note = "§ Starting a hold: grab-bar checks"
+
+[[commitment]]
+id = "C-280"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''- **Effect.** It applies `click-focus` and sends `op_start_pointer`, as `grab-site` does.'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "grab-bar replaces grab-site :swap; effect; refusal ends the click"
+needs = []
+verdict = "proportionate"
+note = "§ Starting a hold: grab-bar checks"
+
+[[commitment]]
+id = "C-281"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''When a check refuses, the press ends its click at once, as any bar does today.'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "grab-bar replaces grab-site :swap; effect; refusal ends the click"
+needs = []
+verdict = "proportionate"
+note = "§ Starting a hold"
+
+[[commitment]]
+id = "C-282"
+kind = "explicit"
+source = { section = "sec-6", heading = "Bar presses and holds" }
+quote = '''`Super+MouseLeft` and `Super+Alt+MouseLeft` start their drag in the press's own sequence (`start-drag`), and river queues the release behind it. They need no chrome record.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "binding drags start in the press's own sequence via start-drag"
+needs = []
+verdict = "proportionate"
+note = "§ The binding's press"
+
+[[commitment]]
+id = "C-283"
+kind = "explicit"
+source = { section = "sec-7", heading = "Alt and the modifier mask" }
+quote = '''`reconcile-xkb-seats` stays the only sender. It ORs in one more source:'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "mask is the logior; sole sender; Alt dropped at drag end"
+needs = []
+verdict = "proportionate"
+note = "§ The mask (DEC-377)"
+
+[[commitment]]
+id = "C-284"
+kind = "explicit"
+source = { section = "sec-7", heading = "Alt and the modifier mask" }
+quote = '''(logior (watched-modifiers mode (seat-active-keymap seat))
+        (drag-watched-modifiers (seat-drag seat)))'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "mask is the logior; sole sender; Alt dropped at drag end"
+needs = []
+verdict = "proportionate"
+note = "§ The mask (DEC-377)"
+
+[[commitment]]
+id = "C-285"
+kind = "explicit"
+source = { section = "sec-7", heading = "Alt and the modifier mask" }
+quote = '''(drag-watched-modifiers drag) ; pure, drag.lisp: Alt's bits (modifier-bits "Alt")
+                              ; for a running :move, held or carried, else 0'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "drag-watched-modifiers"
+needs = []
+verdict = "proportionate"
+note = "§ The mask (DEC-377)"
+
+[[commitment]]
+id = "C-286"
+kind = "explicit"
+source = { section = "sec-7", heading = "Alt and the modifier mask" }
+quote = '''No other source sends `modifiers_watch`. When the drag ends, the next reconcile drops the Alt bit, unless another source keeps it.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "mask is the logior; sole sender; Alt dropped at drag end"
+needs = []
+verdict = "proportionate"
+note = "§ The mask (DEC-377)"
+
+[[commitment]]
+id = "C-287"
+kind = "explicit"
+source = { section = "sec-7", heading = "Alt and the modifier mask" }
+quote = '''SL-041 adds its bits only through `watched-modifiers`, and must not call `apply-xkb-state` with its own mask.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "constraint on SL-041: this slice keeps reconcile-xkb-seats the only sender"
+needs = []
+verdict = "deferred"
+note = "§ The mask (DEC-377); sent to SL-041 and noted at reconcile (design sec-9 SL-041 row); nothing further to build here"
+
+[[commitment]]
+id = "C-288"
+kind = "explicit"
+source = { section = "sec-7", heading = "Alt and the modifier mask" }
+quote = '''**The reconcile moves later in `manage`:** from before `act-on-presses` (`src/wm/wm.lisp:415`) to just after it, still before ARRANGE.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "reconcile after act-on-presses before ARRANGE"
+needs = []
+verdict = "proportionate"
+note = "§ reconcile ordering"
+
+[[commitment]]
+id = "C-289"
+kind = "explicit"
+source = { section = "sec-7", heading = "Alt and the modifier mask" }
+quote = '''After the move, every drag start, binding or bar, is followed by the reconcile in its own sequence.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "reconcile after act-on-presses before ARRANGE"
+needs = []
+verdict = "proportionate"
+note = "§ reconcile ordering"
+
+[[commitment]]
+id = "C-290"
+kind = "implicit"
+source = { section = "sec-7", heading = "Alt and the modifier mask" }
+quote = '''The steps the reconcile moves past (cursor themes, layer seats and outputs, workspaces) do not read the mask.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "gate: the moved steps and modifiers-changed unchanged"
+needs = []
+verdict = "proportionate"
+note = "§ reconcile ordering; implicit"
+
+[[commitment]]
+id = "C-291"
+kind = "explicit"
+source = { section = "sec-7", heading = "Alt and the modifier mask" }
+quote = '''`(alt-held-p seat)` is true when Alt's bit is in `seat-known` and down in `seat-modifiers`. For drag selection an unknown bit reads as up.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "alt-held-p; released-p unchanged"
+needs = []
+verdict = "proportionate"
+note = "§ Reading Alt"
+
+[[commitment]]
+id = "C-292"
+kind = "implicit"
+source = { section = "sec-7", heading = "Alt and the modifier mask" }
+quote = '''That differs from `released-p`, which treats an unknown bit as neither up nor down and leaves a mode active.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "alt-held-p; released-p unchanged"
+needs = []
+verdict = "proportionate"
+note = "§ Reading Alt"
+
+[[commitment]]
+id = "C-293"
+kind = "explicit"
+source = { section = "sec-7", heading = "Alt and the modifier mask" }
+quote = '''`alt-held-p` is the ALT-P that `placing-p`, `tile-drag-p` and `drop-proposal` take (§2, §3).'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-05/EX-5"]
+how = "alt-held-p is the ALT-P"
+needs = []
+verdict = "proportionate"
+note = "§ Reading Alt"
+
+[[commitment]]
+id = "C-294"
+kind = "explicit"
+source = { section = "sec-7", heading = "Alt and the modifier mask" }
+quote = '''An Alt change while Alt is watched starts its own manage sequence. That sequence carries an `op_delta` (river source, research § River question), so the hint follows Alt without pointer motion.'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "river check: Alt change arrives with an op_delta"
+needs = []
+verdict = "proportionate"
+note = "§ Reading Alt"
+
+[[commitment]]
+id = "C-295"
+kind = "explicit"
+source = { section = "sec-7", heading = "Alt and the modifier mask" }
+quote = '''The shipped keymap binds `("Super+Alt+MouseLeft" drag-under-pointer)` beside `Super+MouseLeft`. The command does not tell the two apart.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "Super+Alt+MouseLeft bound"
+needs = []
+verdict = "proportionate"
+note = "§ Seeding from the pressed binding (DEC-378)"
+
+[[commitment]]
+id = "C-296"
+kind = "explicit"
+source = { section = "sec-7", heading = "Alt and the modifier mask" }
+quote = '''1. `start-drag` stores the press's modifiers, `(button-modifiers *press*)`, in a new seat slot, `pressed-modifiers`, only when `grab-site` returns a new drag. A refused grab and a flip (§2) store nothing.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "pressed-modifiers seed"
+needs = []
+verdict = "proportionate"
+note = "§ Seeding"
+
+[[commitment]]
+id = "C-297"
+kind = "explicit"
+source = { section = "sec-7", heading = "Alt and the modifier mask" }
+quote = '''2. `reconcile-xkb-seats`, after `apply-xkb-state`, consumes the slot once: every bit of the mask the sequence ends with becomes known, `seat-known` gains `(seat-watched seat)`, and `seat-modifiers` takes the slot's bits within that mask, down if named and up otherwise. Then the slot is cleared.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "pressed-modifiers seed"
+needs = ["C-296"]
+verdict = "proportionate"
+note = "§ Seeding"
+
+[[commitment]]
+id = "C-298"
+kind = "implicit"
+source = { section = "sec-7", heading = "Alt and the modifier mask" }
+quote = '''`modifiers-changed` remains the writer of every later sample.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "gate: the moved steps and modifiers-changed unchanged"
+needs = []
+verdict = "proportionate"
+note = "§ Seeding; implicit"
+
+[[commitment]]
+id = "C-299"
+kind = "explicit"
+source = { section = "sec-7", heading = "Alt and the modifier mask" }
+quote = '''Seeding after the mask is applied, and only within it, matters.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "pressed-modifiers seed"
+needs = []
+verdict = "proportionate"
+note = "§ Seeding"
+
+[[commitment]]
+id = "C-300"
+kind = "explicit"
+source = { section = "sec-7", heading = "Alt and the modifier mask" }
+quote = '''| `Super+MouseLeft` | known up (seeded: the exact match proves it) |'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-04/EX-5"]
+how = "seeded Alt state by binding"
+needs = []
+verdict = "proportionate"
+note = "§ When Alt becomes known (table)"
+
+[[commitment]]
+id = "C-301"
+kind = "explicit"
+source = { section = "sec-7", heading = "Alt and the modifier mask" }
+quote = '''| `Super+Alt+MouseLeft` | known down (seeded): a swap from the first frame |'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-04/EX-5"]
+how = "seeded Alt state by binding"
+needs = []
+verdict = "proportionate"
+note = "§ When Alt becomes known (table)"
+
+[[commitment]]
+id = "C-302"
+kind = "explicit"
+source = { section = "sec-7", heading = "Alt and the modifier mask" }
+quote = '''| a bar hold, Alt already watched by another source (a mode) | known, as river last reported it |'''
+satisfied_by = ["PHASE-08/EX-5", "PHASE-04/EX-3"]
+how = "EX-5 states the Alt-known table per start"
+needs = []
+verdict = "proportionate"
+note = "§ When Alt becomes known (table)"
+
+[[commitment]]
+id = "C-303"
+kind = "explicit"
+source = { section = "sec-7", heading = "Alt and the modifier mask" }
+quote = '''| a bar hold, Alt unwatched before | unknown, reads as up until it changes (DEC-377's accepted consequence) |'''
+satisfied_by = ["PHASE-08/EX-5", "PHASE-04/EX-3"]
+how = "EX-5 states the Alt-known table per start; unknown reads as up (P04/EX-3)"
+needs = []
+verdict = "proportionate"
+note = "§ When Alt becomes known (table)"
+
+[[commitment]]
+id = "C-304"
+kind = "explicit"
+source = { section = "sec-7", heading = "Alt and the modifier mask" }
+quote = '''Alt released before river processes the first watch request is not reported until another watched bit changes. The next `modifiers_update` carries full state and corrects it. Until then, the hint shows the swap.'''
+satisfied_by = []
+how = ""
+needs = []
+verdict = "deferred"
+note = "accepted gap (DEC-378); nothing built"
+
+[[commitment]]
+id = "C-305"
+kind = "implicit"
+source = { section = "sec-7", heading = "Alt and the modifier mask" }
+quote = '''**Super+MouseRight** needs no modifier work. Its binding fires during the op (§2), and `Super+Alt+MouseRight` stays unbound (DEC-379).'''
+satisfied_by = ["PHASE-05/EX-10"]
+how = "Super+MouseRight handled during the op"
+needs = []
+verdict = "proportionate"
+note = "§ Super+MouseRight; implicit; Super+Alt+MouseRight stays unbound (no exit asserts it)"
+
+[[commitment]]
+id = "C-306"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''Chrome reads the drag's stored proposal and hint box, and hit-tests nothing.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "drop-outlines by drag state"
+needs = ["C-040"]
+gated_by = ["PHASE-06/EN-3"]
+verdict = "proportionate"
+note = "§ After (DEC-381)"
+
+[[commitment]]
+id = "C-307"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''(drop-outlines drag plan bars) → chrome items   ; replaces swap-outlines, chrome.lisp'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "drop-outlines by drag state"
+needs = []
+verdict = "proportionate"
+note = "§ After"
+
+[[commitment]]
+id = "C-308"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''| a hold below the threshold | nothing |'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "drop-outlines by drag state"
+needs = []
+verdict = "proportionate"
+note = "§ drag state table"
+
+[[commitment]]
+id = "C-309"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''| live box (stored `:box`) | nothing: the float itself moves |'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "drop-outlines by drag state"
+needs = []
+verdict = "proportionate"
+note = "§ drag state table"
+
+[[commitment]]
+id = "C-310"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''| placing, stored proposal NIL (refused) | the grabbed outline only |'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "drop-outlines by drag state"
+needs = []
+verdict = "proportionate"
+note = "§ drag state table"
+
+[[commitment]]
+id = "C-311"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''| placing, with a proposal | the grabbed outline, and the hint at the stored box in the operation's colour |'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "drop-outlines by drag state"
+needs = []
+verdict = "proportionate"
+note = "§ drag state table"
+
+[[commitment]]
+id = "C-312"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''frames ITEM as the picture shows it, so the user sees the whole thing that will move: a window's tile, a container's rect, a whole float in its start box (§2 writes the start box whenever the float places), or the folded strip a folded item shows as.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "grabbed outline"
+needs = []
+verdict = "proportionate"
+note = "§ The grabbed outline"
+
+[[commitment]]
+id = "C-313"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''ITEM is first resolved in the tier's current plan, with `resolved-item` over the plan's tree and floating list (§2), because liveness lets other edits rebuild a container under the same id. `shown-item-rect` is then given the resolved object.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "grabbed outline"
+needs = ["C-052"]
+gated_by = ["PHASE-06/EN-3"]
+verdict = "proportionate"
+note = "§ The grabbed outline"
+
+[[commitment]]
+id = "C-314"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''When ITEM shows nowhere (a hidden tab), there is no grabbed outline, and the landing hint still draws.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "grabbed outline"
+needs = []
+verdict = "proportionate"
+note = "§ The grabbed outline"
+
+[[commitment]]
+id = "C-315"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''The hint** is one `rect-outline` at the stored hint box.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "hint is one rect-outline at the stored box"
+needs = []
+verdict = "proportionate"
+note = "§ The hint"
+
+[[commitment]]
+id = "C-316"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''That box is in the plan's coordinates, which are the coordinates the render draws, with strips at rest (§1).'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "hint box coordinates"
+needs = []
+verdict = "weak"
+note = "§ The hint; EX-1 does not state the plan coordinates / strips-at-rest; that rests on PHASE-05/EX-5"
+
+[[commitment]]
+id = "C-317"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''The drawn tier of the drag's cell that holds ITEM:
+
+- the tiles tier, for an item of the tiled tree;
+- the floating tier, for a whole float or a window of a floating container.'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "running-carry and owning tier"
+needs = []
+verdict = "proportionate"
+note = "§ Who asks for it"
+
+[[commitment]]
+id = "C-318"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''A tier's plan holds only its own layer, so only the tier holding ITEM can find its rect. A pad cell may show `:floating` alone (`cell-layers`), and a carry inside it is still drawn.'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "running-carry and owning tier"
+needs = []
+verdict = "proportionate"
+note = "§ Who asks for it"
+
+[[commitment]]
+id = "C-319"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''`running-swap-drag` becomes `(running-carry wm)`: the running `:move` past its threshold, if any seat holds one.'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "running-carry and owning tier"
+needs = []
+verdict = "proportionate"
+note = "§ Who asks for it"
+
+[[commitment]]
+id = "C-320"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''`tier-chrome` passes it through `:drag` to that one tier.'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "running-carry and owning tier"
+needs = []
+verdict = "proportionate"
+note = "§ Who asks for it"
+
+[[commitment]]
+id = "C-321"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''`drop-outlines` takes no ABOVE: the proposal already excluded the tiers above (§3).'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "drop-outlines takes no ABOVE (signature)"
+needs = []
+verdict = "proportionate"
+note = "§ Who asks for it"
+
+[[commitment]]
+id = "C-322"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''The `:above` argument goes from `chrome-parts`, if the drag outlines were its only reader.'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "running-carry and owning tier"
+needs = []
+verdict = "proportionate"
+note = "§ Who asks for it"
+
+[[commitment]]
+id = "C-323"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''Items are keyed `(:drop ROLE EDGE)`, where ROLE is `:grabbed` or `:hint`. `drop-key` replaces `swap-key`.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "drop-key and the raise"
+needs = []
+verdict = "proportionate"
+note = "§ Keys and raising"
+
+[[commitment]]
+id = "C-324"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''`outline-operations` raises `'(:selection :drop)` once, above every tier, as it raises `:swap` today. Whichever tier asks for the outlines, they show above every tier.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "drop-key and the raise"
+needs = []
+verdict = "proportionate"
+note = "§ Keys and raising"
+
+[[commitment]]
+id = "C-325"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''Each is a special variable, with a perturb row (STD-001).'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "parameters with perturb rows"
+needs = []
+verdict = "proportionate"
+note = "§ Parameters"
+
+[[commitment]]
+id = "C-326"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''(defparameter *drop-hint-colours*
+  '(:beside #x8ec07cff :band #x8ec07cff :join #x8ec07cff   ; one move colour
+    :swap #x83a598ff                                       ; swap
+    :float #xd3869bff))                                    ; floating destination'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "parameters with perturb rows"
+needs = []
+verdict = "proportionate"
+note = "§ Parameters: *drop-hint-colours*"
+
+[[commitment]]
+id = "C-327"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''(defparameter *drop-grabbed-colour* #xfabd2fff)'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "parameters with perturb rows"
+needs = []
+verdict = "proportionate"
+note = "§ Parameters: *drop-grabbed-colour*"
+
+[[commitment]]
+id = "C-328"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''(declaim (type (integer 1) *drop-outline-width*))
+(defparameter *drop-outline-width* 3)'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "parameters with perturb rows"
+needs = []
+verdict = "proportionate"
+note = "§ Parameters: *drop-outline-width*"
+
+[[commitment]]
+id = "C-329"
+kind = "implicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''The move and grabbed colours keep today's target and grabbed constants.'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "gate: unchanged colours, thin fallback, cursor"
+needs = []
+verdict = "proportionate"
+note = "§ Parameters; implicit"
+
+[[commitment]]
+id = "C-330"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''The width is a positive integer: `rect-outline` fills a rect solid at width 0, which would paint over the landing rect.'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "parameters with perturb rows"
+needs = []
+verdict = "proportionate"
+note = "§ Parameters"
+
+[[commitment]]
+id = "C-331"
+kind = "implicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''A rect too small for the stroke still gets `rect-outline`'s thin fallback, so the hint stays visible.'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "gate: unchanged colours, thin fallback, cursor"
+needs = []
+verdict = "proportionate"
+note = "§ Parameters; implicit"
+
+[[commitment]]
+id = "C-332"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''`swap-outlines`, `swap-tile-outline`, `swap-key`, `+swap-outline-width+`, `+swap-grabbed-colour+`, `+swap-target-colour+`, `drag-target` and `running-swap-drag`.'''
+satisfied_by = ["PHASE-06/EX-6"]
+how = "swap outline removals and test moves"
+needs = []
+verdict = "proportionate"
+note = "§ Removed"
+
+[[commitment]]
+id = "C-333"
+kind = "explicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''Their tests move to the hint form (§9).'''
+satisfied_by = ["PHASE-06/EX-6"]
+how = "swap outline removals and test moves"
+needs = []
+verdict = "proportionate"
+note = "§ Removed"
+
+[[commitment]]
+id = "C-334"
+kind = "implicit"
+source = { section = "sec-8", heading = "The hint" }
+quote = '''Unchanged (DEC-368). A refused drop shows as no hint.'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "gate: unchanged colours, thin fallback, cursor"
+needs = []
+verdict = "proportionate"
+note = "§ Cursor; implicit"
+
+[[commitment]]
+id = "C-335"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''| `src/model/drop.lisp` (new, after `chrome`) | `proposal`; `drop-site`; `drop-proposal`; `dropped`; `hint-box`; `carried-item`; `bar-carried-item`; `*drop-band-width*` (default 24) |'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-7"]
+how = "the drop.lisp contents"
+needs = []
+verdict = "proportionate"
+note = "§ Code impact (table)"
+
+[[commitment]]
+id = "C-336"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''| `src/model/drag.lisp` | drag gains `item`, `floating-p`, `proposal`, `hint`; `drag-updated` keys; `drag-flipped`, `drag-proposed`; `placing-p`; `tile-drag-p` takes ALT-P; `drag-live-p`'s `:move` branch rewritten, `:swap` gone; `shade-kept-p` over ITEM; `drag-watched-modifiers`; `drag-target` removed |'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-05/EX-1", "PHASE-05/EX-5", "PHASE-05/EX-7", "PHASE-05/EX-8", "PHASE-06/EX-6"]
+how = "drag.lisp changes"
+needs = []
+verdict = "proportionate"
+note = "§ Code impact (table)"
+
+[[commitment]]
+id = "C-337"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''| `src/model/tree.lisp` | `resolved-item`, `taken-out`, `with-holding-tree`, `tree-joined`, `lifted-entry` (`entry-site` calls it), `exchanged`, `replaced`, `entry-of` |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-01/EX-6"]
+how = "tree.lisp helpers"
+needs = []
+verdict = "proportionate"
+note = "§ Code impact (table)"
+
+[[commitment]]
+id = "C-338"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''| `src/model/plan.lisp` | `evaluate-shown` (factored from `evaluate-cell`); `shown-plan` (factored from `replan`); `floated-box` |'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-01/EX-8"]
+how = "plan.lisp factoring"
+needs = []
+verdict = "proportionate"
+note = "§ Code impact (table)"
+
+[[commitment]]
+id = "C-339"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''| `src/model/gesture.lisp` | `+drag-threshold+` becomes `*drag-threshold*` |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "*drag-threshold*"
+needs = []
+verdict = "proportionate"
+note = "§ Code impact (table)"
+
+[[commitment]]
+id = "C-340"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''| `src/model/chrome.lisp` | `drop-outlines`, `drop-key`, `*drop-hint-colours*`, `*drop-grabbed-colour*`, `*drop-outline-width*`; `outline-operations` raises `:drop`; the `swap-*` outlines and constants removed |'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-4", "PHASE-06/EX-5", "PHASE-06/EX-6"]
+how = "chrome.lisp changes"
+needs = []
+verdict = "proportionate"
+note = "§ Code impact (table)"
+
+[[commitment]]
+id = "C-341"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''| `src/wm/drag.lisp` | `site-drag` for `:move`; `start-drag` flip branch and seed; guards out of `drag-start-site`; `grab-bar`; `drag-step` (motion and clicks only); `write-carried-boxes`; `propose-drops`; `drag-finish` on the stored proposal, with the release guards; `settle-drags` zoom check for `:resize` only; `running-carry`; `tile-drag-running-p` with Alt; `drag-live-in-p` without `same-tiles-p` |'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-6", "PHASE-05/EX-9", "PHASE-05/EX-10", "PHASE-06/EX-3", "PHASE-08/EX-1"]
+how = "wm/drag.lisp changes"
+needs = []
+verdict = "proportionate"
+note = "§ Code impact (table)"
+
+[[commitment]]
+id = "C-342"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''| `src/wm/wm.lisp` | `manage` order: `write-carried-boxes` before ARRANGE, `reconcile-xkb-seats` after `act-on-presses`, `propose-drops` after `settle-drags`; `tier-chrome` hands the carry to the tier holding ITEM |'''
+satisfied_by = ["PHASE-05/EX-11", "PHASE-04/EX-2", "PHASE-06/EX-3"]
+how = "manage order and tier-chrome"
+needs = []
+verdict = "proportionate"
+note = "§ Code impact (table)"
+
+[[commitment]]
+id = "C-343"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''| `src/wm/cell.lisp` | `evaluate-cell` calls `evaluate-shown`; `replan` stores `shown-plan` |'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "cell.lisp onto evaluate-shown/shown-plan"
+needs = []
+verdict = "proportionate"
+note = "§ Code impact (table)"
+
+[[commitment]]
+id = "C-344"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''| `src/wm/context.lisp` | `lift-box` through `floated-box`; `shade-item` latches by ITEM |'''
+satisfied_by = ["PHASE-01/EX-8", "PHASE-05/EX-8"]
+how = "context.lisp: lift-box, shade-item"
+needs = []
+verdict = "proportionate"
+note = "§ Code impact (table)"
+
+[[commitment]]
+id = "C-345"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''| `src/wm/seat.lisp` | seat slots `wl-pointer`, `chrome-buttons`, `chrome-press`, `pressed-modifiers`; the `wl_pointer` taken and released as the seat's capabilities change, and released with the seat; `press-bar-region` matches `chrome-press` and calls `grab-bar`; `alt-held-p` |'''
+satisfied_by = ["PHASE-07/EX-2", "PHASE-07/EX-3", "PHASE-07/EX-4", "PHASE-04/EX-3", "PHASE-04/EX-4", "PHASE-08/EX-3"]
+how = "seat.lisp slots and press-bar-region"
+needs = []
+verdict = "proportionate"
+note = "§ Code impact (table)"
+
+[[commitment]]
+id = "C-346"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''| `src/session/session.lisp` | the registry kept; each river seat's `wl_seat` bound by the numeric global name river gives, not by interface |'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "session.lisp wl_seat by global name"
+needs = []
+verdict = "proportionate"
+note = "§ Code impact (table)"
+
+[[commitment]]
+id = "C-347"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''| `src/wm/bindings.lisp` | `reconcile-xkb-seats` ORs `drag-watched-modifiers` and seeds after the mask |'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-4"]
+how = "bindings.lisp mask and seed"
+needs = []
+verdict = "proportionate"
+note = "§ Code impact (table)"
+
+[[commitment]]
+id = "C-348"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''| `src/river/river.lisp` | `river_seat_v1.wl_seat` handler; `wl_seat.capabilities` handler; `wl_pointer.button` handler that posts `chrome-buttons` and `chrome-press` changes; `wl_pointer.leave` handler that clears `chrome-buttons` and retires `chrome-press` |'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-2", "PHASE-07/EX-3", "PHASE-07/EX-4"]
+how = "river.lisp handlers"
+needs = []
+verdict = "proportionate"
+note = "§ Code impact (table)"
+
+[[commitment]]
+id = "C-349"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''| `src/commands/commands.lisp` | `drag-under-pointer` requests `:move`; `("Super+Alt+MouseLeft" drag-under-pointer)` bound |'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-04/EX-5"]
+how = "commands.lisp"
+needs = []
+verdict = "proportionate"
+note = "§ Code impact (table)"
+
+[[commitment]]
+id = "C-350"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''exports; `drop.lisp`'''
+satisfied_by = ["PHASE-02/EX-9"]
+how = "orrery.asd compiles drop.lisp after chrome; src/packages.lisp exports the new names"
+needs = []
+verdict = "proportionate"
+note = "§ Code impact (table): exports and asd entry"
+
+[[commitment]]
+id = "C-351"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''the new test file'''
+satisfied_by = ["PHASE-02/EX-9"]
+how = "orrery.asd lists t/drop.lisp"
+needs = []
+verdict = "proportionate"
+note = "§ Code impact (table): asd entry for the new test file"
+
+[[commitment]]
+id = "C-352"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''rows for `*drop-band-width*`, `*drag-threshold*`, the three hint parameters'''
+satisfied_by = ["PHASE-03/EX-8", "PHASE-05/EX-1", "PHASE-06/EX-5"]
+how = "perturb rows for the parameters"
+needs = []
+verdict = "proportionate"
+note = "§ Code impact (table): perturb rows (parameters)"
+
+[[commitment]]
+id = "C-353"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''and the `Super+Alt+MouseLeft` binding (STD-001, POL-002)'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "perturb row for the binding"
+needs = []
+verdict = "proportionate"
+note = "§ Code impact (table): perturb row (binding)"
+
+[[commitment]]
+id = "C-354"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''| `t/drag.lisp`, `t/drag-session.lisp`, `t/drag-headless.lisp`, `t/chrome.lisp`, `t/plan.lisp`, `t/gesture.lisp` | tests calling the retired helpers and constant (`drag-target`, `swap-outlines`, `swap-key`, `running-swap-drag`, `tile-drag-p`'s old arity, `+drag-threshold+`) move to their replacements |'''
+satisfied_by = ["PHASE-05/EX-12", "PHASE-06/EX-6", "PHASE-05/EX-1"]
+how = "tests move to replacements"
+needs = []
+verdict = "proportionate"
+note = "§ Code impact (table)"
+
+[[commitment]]
+id = "C-355"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''Fixtures go in `t/fixtures/` (STD-003): `drop-*` plans and trees, `hint-*` expectations, and shared helpers for an Alt-held seat and a proposal at a point.'''
+satisfied_by = ["PHASE-02/EX-9"]
+how = "drop fixtures live in t/fixtures/, one helper per idea (STD-003)"
+needs = []
+verdict = "proportionate"
+note = "§ Verification"
+
+[[commitment]]
+id = "C-356"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''each flowchart branch at a point (`:beside` by nearest edge, `:band` and its root-edge fallback, `:join` on a title and on each half of a tab, `:swap`, `:float`)'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "proposal table"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: t/drop.lisp"
+
+[[commitment]]
+id = "C-357"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''the refusals (a tier above, a tier above with the cell's floats hidden (a pad window over a tile refuses both a tile proposal and a `:float`), a folded pad container's strip over a tile, a folded floating container's strip of the cell over a tile, Alt held over a minimised plain float's bar and over a folded strip, Alt over the tab of a container holding ITEM, outside the area, a gap, ITEM itself, a folded strip, a minimised bar, `:float` with floats hidden)'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "proposal table"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: t/drop.lisp refusals"
+
+[[commitment]]
+id = "C-358"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''FLOATING-P true over a folded strip of the cell giving a `:float` while Alt over the same strip refuses'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "proposal table"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: t/drop.lisp"
+
+[[commitment]]
+id = "C-359"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''an inactive tab under the pointer named by its span, not by `hit-tile`; a plain float winning over the tile beneath it'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3"]
+how = "inactive tab by span; plain float wins"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: t/drop.lisp"
+
+[[commitment]]
+id = "C-360"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''Alt over a container's tab swapping the whole container, and over a disjoint container's tab still swapping'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "Alt over a container's tab"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: t/drop.lisp"
+
+[[commitment]]
+id = "C-361"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''the band at a concrete non-origin shared edge (a nested column at the right of a 980 px parent) with non-zero gaps and borders, and a titled tile's top-edge band (non-zero title height), each with a `:beside` just outside the band.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "F-10 band test at a non-origin edge"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: t/drop.lisp band test (see RV-250 F-10)"
+
+[[commitment]]
+id = "C-362"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''every put row; the plain-float lift for `:beside` (giving `share-h` and `share-v`) and for `:join` (giving `tabbed`); a title join keeping the slot's weight and width'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-6"]
+how = "dropped tests"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: dropped"
+
+[[commitment]]
+id = "C-363"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''a `:band` whose ancestor held ITEM, resolved again after the take; a missing target leaving both collections unchanged and APPLIED-P NIL'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-6"]
+how = "dropped tests"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: dropped"
+
+[[commitment]]
+id = "C-364"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''an ITEM rebuilt under the same id since the grab (a marks edit inside the carried floating container) taken, put and swapped as itself, with no duplicated windows (REQ-025 criterion 4) and the swap applied; a swap whose target container was rebuilt under its id swapping it'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-6"]
+how = "dropped tests"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: dropped"
+
+[[commitment]]
+id = "C-365"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''every swap row, the fields included; R7 after a take empties a container to one window.'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "swap rows and R7"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: dropped"
+
+[[commitment]]
+id = "C-366"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''equals ITEM's rect in the evaluated dropped plan; a `:join` that lands as a hidden tab uses the group's visible rect; no visible landing rect is refused; the `:float` box keeps the grab offset, clamped'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "hint-box tests"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: hint box"
+
+[[commitment]]
+id = "C-367"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''the hint of a maximised ITEM equals its zoomed rect, not its rule rect; a drop beside a window that a fullscreen tile of the same cell hides is refused'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "hint-box tests"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: hint box"
+
+[[commitment]]
+id = "C-368"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''a folded tiled container dropped beside a tile gives a hint at its strip, and drops.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "hint-box tests"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: hint box"
+
+[[commitment]]
+id = "C-369"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''edits by others keep a carry live; a change of place kind ends it'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "edits by others keep a carry live"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: liveness (DEC-375)"
+
+[[commitment]]
+id = "C-370"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''the shade latch below the threshold, a folded strip's open-and-fold included; a carry in the pinned or pad cell ends when a window of a lower tier goes fullscreen.'''
+satisfied_by = ["PHASE-05/EX-7", "PHASE-05/EX-8"]
+how = "shade latch and fullscreen end"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: liveness (DEC-375)"
+
+[[commitment]]
+id = "C-371"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''the union with `watched-modifiers`; Alt dropped when the drag ends'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "mask union and Alt drop"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: mask (DEC-377, DEC-378)"
+
+[[commitment]]
+id = "C-372"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''the seed within the final mask, named bits down and others up; no seed from a refused grab or a flip.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "seed within the mask"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: mask (DEC-377, DEC-378)"
+
+[[commitment]]
+id = "C-373"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''In a session test, Alt changes in the release batch and the stored placing proposal still drops.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "stored placing proposal drops after an Alt change in the release batch"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: the last-rendered proposal is the oracle (DEC-387)"
+
+[[commitment]]
+id = "C-374"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''The existing headless swap test, which shows the hint over B and delivers the move to C in the release batch, becomes the Alt form, and its expectation reverses: B swaps, C stays.'''
+satisfied_by = ["PHASE-05/EX-12"]
+how = "swap tests move to Alt form; headless reversal"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: oracle"
+
+[[commitment]]
+id = "C-375"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''the swap tests move to the Alt form; Alt toggling the proposal mid-carry'''
+satisfied_by = ["PHASE-05/EX-12"]
+how = "swap tests move to Alt form; headless reversal"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: session tests (t/drag-session.lisp)"
+
+[[commitment]]
+id = "C-376"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''Alt pressed between a bar hold's start and its first threshold-crossing delta, seen from that carry's first frame (the reconcile's new order); the flip; a bar hold becoming a carry, and a click below the threshold'''
+satisfied_by = ["PHASE-08/EX-5"]
+how = "Alt between hold start and first delta"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: session tests"
+
+[[commitment]]
+id = "C-377"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''an interaction with no matching left-button `chrome-press` (touch, tablet, another button) taking no hold and sending no `op_start_pointer` (DEC-376's matching requirement), and Right held, Left pressed, then a touch interaction on that bar likewise taking no hold and sending no `op_start_pointer`'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "no chrome-press means no hold"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: session tests"
+
+[[commitment]]
+id = "C-378"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''the release guards (a closed target, a stale plan, an unrendered display); the live-box final motion at release; a float title press, a delta past the threshold and the release in one batch moving the float to the pointer'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "release guards and live-box motion"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: session tests"
+
+[[commitment]]
+id = "C-379"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''the tile-ward turn setting the strip-rest flag; a title hold below the threshold leaving `wm-tile-drag-since-render-p` clear and a strip easing, and crossing the threshold setting it'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "tile-ward turn sets the flag; hold leaves it clear"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: session tests"
+
+[[commitment]]
+id = "C-380"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''under a zoomed float, a placing `:move` storing NIL, NIL and running on, a whole-float carry returning to the live box (Alt up, or a flip) and moving, and a `:resize` still ending (DEC-389).'''
+satisfied_by = ["PHASE-05/EX-9"]
+how = "zoomed float behaviour"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: session tests"
+
+[[commitment]]
+id = "C-381"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''the outlines in each drag state; the owning tier (tiles, floating, a pad showing floats only); the keys and the raise.'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-3", "PHASE-06/EX-4"]
+how = "chrome tests"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: chrome tests (t/chrome.lisp)"
+
+[[commitment]]
+id = "C-382"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''a move-and-insert gesture; after a bar drag, a second bar gesture starting a hold and releasing cleanly; Alt pressed mid-op reaching the WM with an `op_delta`; `Super+MouseRight` inside the op'''
+satisfied_by = ["PHASE-04/EX-6", "PHASE-05/EX-10", "PHASE-05/EX-13", "PHASE-08/EX-2", "PHASE-08/EX-6"]
+how = "river tests"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: river tests (t/drag-headless.lisp)"
+
+[[commitment]]
+id = "C-383"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''a quick bar click sent as one flush of press and release (not `click-at`'s separate press and release). It asserts an observed `op_release` and a cleared drag slot, so a failed grab cannot pass.'''
+satisfied_by = ["PHASE-08/EX-3", "PHASE-08/EX-6"]
+how = "quick bar click releases the op"
+needs = []
+verdict = "proportionate"
+note = "§ Verification: river tests"
+
+[[commitment]]
+id = "C-384"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''The evidence for closing RSK-012 is river's queue ordering in source (its record), not this test.'''
+satisfied_by = []
+how = ""
+needs = []
+verdict = "deferred"
+note = "§ Verification: river tests; reconcile (RSK-012 closure; its evidence is river's source, not a test)"
+
+[[commitment]]
+id = "C-385"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''`just gate` (unit tests and zero-warning lint, POL-001), `just integration` (the river suite, outside the gate), and `just perturb` (the full default-perturbation run, POL-002).'''
+satisfied_by = ["PHASE-01/EX-9", "PHASE-02/EX-8", "PHASE-03/EX-9", "PHASE-04/EX-7", "PHASE-05/EX-13", "PHASE-06/EX-7", "PHASE-07/EX-5", "PHASE-08/EX-6"]
+how = "each phase's gate; the full perturb and integration in P08/EX-6"
+needs = []
+verdict = "proportionate"
+note = "§ Gates"
+
+[[commitment]]
+id = "C-386"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''| DEC-120 | start guard: bar holds through `grab-bar`; the step writes only motion |
+| DEC-122 | the hint replaces the swap outlines; cursor still unchanged (DEC-368) |
+| DEC-124 | `:swap` retired; `:move` carries |
+| DEC-125 | `Super+Alt+MouseLeft` bound; `Super+MouseRight` flips during a move |
+| DEC-127 | the strict premises go for carries (DEC-375, DEC-387) |
+| DEC-128 | the hint is the stored proposal's outcome |'''
+satisfied_by = []
+how = ""
+needs = []
+verdict = "deferred"
+note = "§ Records to revise at reconcile (table): DEC-120, 122, 124, 125, 127, 128; reconcile"
+
+[[commitment]]
+id = "C-387"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''| DEC-339 | a carry that can place among tiles also rests strips (DEC-389) |
+| DEC-352 | a bar interaction matched to a left-button chrome press takes a hold; touch, tablet and other buttons follow the click path (DEC-376) |
+| DEC-371 | TILE-DRAG-P wording replaced by DEC-389 |
+| DEC-372 | step-time computation replaced by DEC-387; `:float` box by DEC-390 |
+| DEC-375 | equality check replaced by DEC-387 |'''
+satisfied_by = []
+how = ""
+needs = []
+verdict = "deferred"
+note = "§ Records to revise at reconcile (table): DEC-339, 352, 371, 372, 375; reconcile"
+
+[[commitment]]
+id = "C-388"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''| IMP-109, RFC-003 R6 | superseded |
+| IMP-088 | resolved (DEC-375) |
+| RSK-012 | refuted by river's input queue; closed (DEC-376 as amended) |'''
+satisfied_by = []
+how = ""
+needs = []
+verdict = "deferred"
+note = "§ Records to revise at reconcile (table): IMP-109, RFC-003 R6, IMP-088, RSK-012; reconcile"
+
+[[commitment]]
+id = "C-389"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''| REQ-069 | cursor criterion pending (DEC-368); Alt criterion reads "as the hint shows at the release" (DEC-387) |
+| IMP-066 | note the pending cursor criterion; the chrome `wl_pointer` is where `wp_cursor_shape` attaches |
+| SL-041 | DEC-377's constraint (sent when agreed); notify that `reconcile-xkb-seats` now runs after `act-on-presses` |'''
+satisfied_by = []
+how = ""
+needs = []
+verdict = "deferred"
+note = "§ Records to revise at reconcile (table): REQ-069, IMP-066, SL-041; reconcile"
+
+[[commitment]]
+id = "C-390"
+kind = "implicit"
+source = { section = "sec-9", heading = "Code impact, verification and records to revise" }
+quote = '''DEC-010 and DEC-061 are unchanged.'''
+satisfied_by = ["PHASE-04/EX-7", "PHASE-05/EX-13"]
+how = "gate: DEC-010/DEC-061 behaviour unchanged"
+needs = []
+verdict = "proportionate"
+note = "§ closing line; implicit"
+
+[[commitment]]
+id = "C-391"
+kind = "explicit"
+source = { review = "RV-250", finding = "F-10" }
+quote = '''Contest accepted on evidence; fix-now, route demonstrate kept. Verified: a titled tile's placement rect is the client below the title, and leaf-outset grows only the inner border and the leaf inset, so its top edge stays a title height below the tile; window-tile-rect (src/model/chrome.lisp:592) grows the bar's bounds back when a bar frames the window (frame-bar), and the client box otherwise, which is the tile on every edge. It needs the plan's placed bars, which drop-site already reads. Prose repair: the window's tile is window-tile-rect of the window, its placement and the layer plan's placed bars; it shares an edge with its parent when that edge lies on the rounded content boundary. Criterion for the instrument (unchanged in kind, widened): a band proposal at a concrete non-origin right edge, and at the top edge of a titled tile (title height non-zero), with non-zero gaps and borders; a beside proposal just outside each band. Revision R-26.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "PHASE-03/EX-4 transcribes F-10's criterion"
+needs = []
+verdict = "proportionate"
+note = "band test criterion and placement constraint (demonstrate route)"
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VT-4"
+proves = ["PHASE-01/EX-7", "PHASE-01/EX-8"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-9", "PHASE-01/EX-5", "PHASE-01/EX-7", "PHASE-01/EX-8"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-02/EX-6", "PHASE-02/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-8", "PHASE-02/EX-4", "PHASE-02/EX-9"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-4"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-6", "PHASE-03/EX-7"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-9", "PHASE-03/EX-8"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-3", "PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-2"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-6"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-7", "PHASE-04/EX-5"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-5", "PHASE-05/EX-7", "PHASE-05/EX-8"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-5", "PHASE-05/EX-6", "PHASE-05/EX-9", "PHASE-05/EX-10", "PHASE-05/EX-11", "PHASE-05/EX-14", "PHASE-05/EX-15"]
+
+[[proof]]
+criterion = "PHASE-05/VT-3"
+proves = ["PHASE-05/EX-10", "PHASE-05/EX-12"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-13", "PHASE-05/EX-1"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-3", "PHASE-06/EX-4"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-7", "PHASE-06/EX-5", "PHASE-06/EX-6"]
+
+[[proof]]
+criterion = "PHASE-07/VT-1"
+proves = ["PHASE-07/EX-3", "PHASE-07/EX-4", "PHASE-07/EX-2"]
+
+[[proof]]
+criterion = "PHASE-07/VT-2"
+proves = ["PHASE-07/EX-1"]
+
+[[proof]]
+criterion = "PHASE-07/VA-1"
+proves = ["PHASE-07/EX-5"]
+
+[[proof]]
+criterion = "PHASE-08/VT-1"
+proves = ["PHASE-08/EX-2", "PHASE-08/EX-3", "PHASE-08/EX-5"]
+
+[[proof]]
+criterion = "PHASE-08/VT-2"
+proves = ["PHASE-08/EX-2", "PHASE-08/EX-3", "PHASE-08/EX-4"]
+
+[[proof]]
+criterion = "PHASE-08/VA-1"
+proves = ["PHASE-08/EX-6", "PHASE-08/EX-1"]
+
+[[proof]]
+criterion = "PHASE-08/VH-1"
+proves = ["PHASE-08/EX-2", "PHASE-08/EX-3"]

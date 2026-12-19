@@ -1,0 +1,243 @@
+# Implementation plan for SL-040 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-040"
+
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# One [[phase]] per ordered phase, in execution order — the authored array order
+# IS the order. Ids are immutable and never reused; criterion ids are local to
+# their phase. Reference another phase's criterion phase-qualified.
+
+[[phase]]
+id        = "PHASE-01"
+name      = "Pure collection helpers"
+objective = "The pure readers and appliers over a cell's two collections that `dropped` and the hint compose, in `tree.lisp` and `plan.lisp`, with the existing callers refactored onto them. No behaviour changes."
+entrance_criteria = [
+  { id = "EN-1", text = "SL-040's design is locked (design run dr-01a287cb, revision 78 or later)." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`(resolved-item tree floating item)` beside `entry-of` in `tree.lisp` returns the entry item that is ITEM by `same-item-p` for a whole float, else `item-in-tree` over TREE and then over each entry's tree, else NIL. `entry-of` is a new reader beside `floating-entry` that matches by `same-item-p`." },
+  { id = "EX-2", text = "`(taken-out tree floating item) → (values tree* floating* child)` removes ITEM: a whole float's entry leaves FLOATING; inside a floating container through `with-entry` and `remove-item`; in the tiled tree through `remove-item`. It does not normalise. CHILD carries ITEM's marks, and a whole float's box." },
+  { id = "EX-3", text = "`(with-holding-tree tree floating target function)` applies FUNCTION to the tiled tree, or to the target's floating entry tree, and returns both collections." },
+  { id = "EX-4", text = "`(tree-joined tree target child 'tabbed)` calls `group-children` with the target's child as incumbent and CHILD as a member from outside the siblings: the group takes the target slot's weight and width; ITEM enters at weight 1 with no width (`fresh-child`), keeping its marks." },
+  { id = "EX-5", text = "`(lifted-entry tree floating window) → entry` lifts a plain float to a one-child `share-h` container in the same entry, the window's occurrence marks on the inner child and the box on the outer entry; `entry-site` calls it, unchanged in behaviour." },
+  { id = "EX-6", text = "`(exchanged tree floating a b) → (values tree* floating* applied-p)` gives each item the other's place: an item keeps its own marks; a tree destination gives the slot's weight and width and no box; a floating destination gives the entry's position and box, weight 1, no width. Same holding tree: `tree-swap-items`, unchanged, a decline reported as not applied. Otherwise `(replaced tree floating old new-child)` three times through a placeholder. It declines, both collections unchanged, when an operand is absent or one holds the other." },
+  { id = "EX-7", text = "`evaluate-shown (tree floating area history style camera stacking)` is `show-floating` ∘ `show-camera` ∘ `evaluate`; `evaluate-cell` keeps its `handler-case` and calls it. `shown-plan` is `show-zoom` of `evaluate-shown` given the zoom inputs and owned windows; `replan` stores its value." },
+  { id = "EX-8", text = "`(floated-box plan items remembered)` gives REMEMBERED for a sole window, else `lifted-run-box`; `lift-box` is a call to it with a `fresh-plan`." },
+  { id = "EX-9", text = "`just gate` is green with zero warnings (POL-001); every existing test passes unedited." },
+]
+verification = [
+  { id = "VT-1", expects = "resolved-item finds a whole float, an item inside a floating container's tree and a tiled item, a container rebuilt under its id since capture, and answers NIL for an absent item; entry-of matches by id", test_file = "t/tree.lisp", keywords = ["resolved-item", "entry-of"], waived = false },
+  { id = "VT-2", expects = "taken-out from each place keeps marks and a float's box and does not normalise; with-holding-tree edits the tree holding the target; tree-joined keeps the slot's weight and width with ITEM at weight 1; lifted-entry gives a one-child share-h with marks inside and the box outside", test_file = "t/tree.lisp", keywords = ["taken-out", "with-holding-tree", "tree-joined", "lifted-entry"], waived = false },
+  { id = "VT-3", expects = "exchanged across every place pair (two tree slots in one tree, a tree slot and a float entry, two float entries, a slot in another floating container) with the destination fields; declines on an absent operand and when one holds the other", test_file = "t/tree.lisp", keywords = ["exchanged", "replaced"], waived = false },
+  { id = "VT-4", expects = "shown-plan of a cell's collections equals the plan replan stores; floated-box gives the remembered box for a sole window and the lifted run box otherwise", test_file = "t/plan.lisp", keywords = ["shown-plan", "evaluate-shown", "floated-box"], waived = false },
+  { id = "VA-1", expects = "`just gate` green. Reading the diff: `entry-site`, `evaluate-cell`, `replan` and `lift-box` delegate to the new functions; no second implementation of any of them remains." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-02"
+name      = "The drag value and `dropped`"
+objective = "The drag carries an ITEM, a destination and a stored frame result; `src/model/drop.lisp` holds the proposal value and `dropped`, the single pure applier for hint and drop (DEC-374). Nothing in the WM uses them yet."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01's exits hold: `resolved-item`, `taken-out`, `with-holding-tree`, `tree-joined`, `lifted-entry` and `exchanged` exist and are tested." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "The drag value gains `item`, `floating-p`, `proposal` and `hint`; `drag-updated` takes them as keywords; `(drag-flipped drag)` inverts FLOATING-P; `(drag-proposed drag proposal hint)` replaces both slots together." },
+  { id = "EX-2", text = "`(placing-p drag alt-p)` is true for every `:move` except a whole float with FLOATING-P true and Alt up (the live box)." },
+  { id = "EX-3", text = "`(drag-watched-modifiers drag)` (pure, `drag.lisp`) answers Alt's bits (`modifier-bits \"Alt\"`) for a running `:move`, held or carried, else 0." },
+  { id = "EX-4", text = "`src/model/drop.lisp`, compiled after `chrome.lisp`, holds the `proposal` value (operation `:beside :band :join :swap :float :box`, target, where, box, window), `carried-item` and `bar-carried-item`, with no WM symbol. `(carried-item floating window)` answers the holding entry's item and T when WINDOW floats, else WINDOW and NIL. `(bar-carried-item floating subject)` answers the whole float and T when SUBJECT is an entry's item, else SUBJECT and NIL." },
+  { id = "EX-5", text = "`(dropped tree floating item proposal) → (values tree* floating* applied-p)`: resolves ITEM (`resolved-item`), a missing ITEM failing; takes it out (`taken-out`); resolves a named target (and a `:join` tab anchor) again after the take, failing when missing or slotless; puts by operation in the tree holding the target (`:beside`/`:band` through `tree-insert … (:beside …)`, a tab `:join` through `(:before tab)`/`(:after tab)`, a title `:join` through `tree-joined`, `:float` appending `(child-with (fresh-child child) :box box)` to FLOATING), restoring CHILD's marks; then settles (normalise, `settled-entry` over FLOATING, NILs dropped, R7). `:swap` resolves both operands and goes through `exchanged`; `:box` changes nothing. When APPLIED-P is false both collections come back unchanged." },
+  { id = "EX-6", text = "A target that is a plain float is first lifted with `lifted-entry`; after normalising, a top or bottom `:beside` gives `share-v` and a title join gives `tabbed`." },
+  { id = "EX-7", text = "Every swap row of design sec-4's table holds, the fields included." },
+  { id = "EX-8", text = "`just gate` is green with zero warnings (POL-001)." },
+  { id = "EX-9", text = "`orrery.asd` compiles `drop.lisp` after `chrome` and lists `t/drop.lisp`; `src/packages.lisp` exports the new names; the drop fixtures (`drop-*` trees and plans) live in `t/fixtures/`, one helper per idea (STD-003)." },
+]
+verification = [
+  { id = "VT-1", expects = "drag slots, drag-flipped, drag-proposed replacing both slots, placing-p's live-box exception, drag-watched-modifiers for a running :move and 0 otherwise", test_file = "t/drag.lisp", keywords = ["drag-flipped", "drag-proposed", "placing-p", "drag-watched-modifiers"], waived = false },
+  { id = "VT-2", expects = "dropped: every put row; the plain-float lift for :beside (share-h and share-v) and :join (tabbed); a title join keeping the slot's weight and width; a :band whose ancestor held ITEM, resolved again after the take; a missing target leaving both collections unchanged with APPLIED-P NIL; an ITEM rebuilt under the same id since the grab (a marks edit inside the carried floating container) taken, put and swapped as itself with no duplicated windows (REQ-025 criterion 4); a swap whose target container was rebuilt under its id; every swap row with its fields; the design's example (tile w2 with marks dropped :beside w5 inside tabbed floating container c9 groups w2 and w5 under share-h at w5's slot, marks restored); settling the dropped result again (as edit-floating does) changes nothing; R7 after a take empties a container to one window; carried-item and bar-carried-item for each press row", test_file = "t/drop.lisp", keywords = ["dropped", "carried-item", "bar-carried-item", ":float", ":swap", ":join", ":band"], waived = false },
+  { id = "VA-1", expects = "`just gate` green. `drop.lisp` names no `orrery.wm` symbol; drop fixtures live in `t/fixtures/` one helper per idea (STD-003); `orrery.asd` lists `drop.lisp` after `chrome` and the new test file." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-03"
+name      = "The drop proposal and the hint box"
+objective = "What a release would do at a point, and the box that shows it: `layer-shows-p`, `drop-site`, `drop-proposal` and `hint-box` in `drop.lisp`, pure, over the plan the render draws."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02's exits hold: the drag carries ITEM and FLOATING-P; `dropped` and `proposal` exist and are tested." },
+  { id = "EN-2", text = "PHASE-01/EX-7 and EX-8 hold: `shown-plan` and `floated-box` exist." },
+  { id = "EN-3", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`(layer-shows-p plan point)` is true when a hit rect of PLAN (`plan-hit-rects`) or a placed bar's box (`placed-bars`) contains POINT." },
+  { id = "EX-2", text = "`drop-site (plan point) → (values window bar item)` resolves the topmost layer that shows the point first; within it a bar (`placed-bars`) is read before the body, its `bar-press-spans` span naming ITEM-under (a title's subject, or the tab under the point) and WINDOW the caption window; otherwise the body hit gives WINDOW and ITEM-under. An inactive tab under the pointer is named by its span." },
+  { id = "EX-3", text = "`(drop-proposal drag plan above alt-p &key band-width remembered)` follows design sec-3's flowchart, first refusal winning: NIL when a tier ABOVE shows the point or it is outside the cell's area; Alt held: NIL on a folded strip or minimised bar, `:swap` on an item that is not ITEM, not inside it, not holding it and not in the carried float, else NIL; FLOATING-P: `:float`; otherwise NIL on a folded strip or minimised bar, NIL on a gap or ITEM itself or inside it, `:join` on a title or tab, `:band` with the first ancestor laid out across a shared edge (one climb; `nearest-edge` picks the side), falling back to `:beside` at a root edge, else `:beside` on the nearest edge. A `:float` is refused when the cell's floating layer is not drawn." },
+  { id = "EX-4", text = "The band compares layout geometry: the window's tile is `window-tile-rect` of the window, its placement and the layer plan's placed bars; it shares an edge with its parent when that edge lies on `round-rect` of `container-entry-content`; the band is the BAND-WIDTH strip inside such an edge. `*drop-band-width*` defaults to 24. Criterion per RV-250 F-10: a band proposal at a concrete non-origin right edge (a nested column at the right of a 980 px parent), and at the top edge of a titled tile (title height non-zero), with non-zero gaps and borders; a beside proposal just outside each band." },
+  { id = "EX-5", text = "A tab `:join` targets the `tabbed` group with `:where (:before tab)` or `(:after tab)` by the pointer's half of the tab; a title `:join` targets the subject. A `:swap` over a container's tab swaps the whole container; over the tab of a container holding ITEM it is refused." },
+  { id = "EX-6", text = "The `:float` box: size from `floated-box`; the offset (grab point less ITEM's corner at the grab) clamped into the box per axis; the corner at the grab point less that offset; then `moved-box` by the total motion with its area clamp." },
+  { id = "EX-7", text = "`(hint-box drag tree floating plan-inputs proposal) → rect or NIL` evaluates `dropped` through `shown-plan`, resolves ITEM in the result with `resolved-item`, and answers `shown-item-rect` of it with the dropped plan's placed bars when of positive area; a `:join` whose ITEM lands as a hidden tab answers the group's visible rect; NIL when `dropped` fails, evaluation signals, or no visible landing rect exists." },
+  { id = "EX-8", text = "`scripts/perturb-defaults.lisp` has a row for `*drop-band-width*` (STD-001); no test reads its default." },
+  { id = "EX-9", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "the proposal table: :beside by nearest edge, :band and its root-edge fallback, :join on a title and each half of a tab, :swap, :float; refusals (a tier above; a tier above with the cell's floats hidden refusing a tile proposal and a :float; a folded pad container's strip over a tile; a folded floating container's strip of the cell over a tile; Alt over a minimised plain float's bar and over a folded strip; Alt over the tab of a container holding ITEM; outside the area; a gap; ITEM itself; a folded strip; a minimised bar; :float with floats hidden); FLOATING-P over a folded strip giving :float while Alt over it refuses; an inactive tab named by its span; a plain float's nearest edge giving :beside and no band; a plain float winning over the tile beneath; Alt over a container's tab swapping the container, and over a disjoint container's tab", test_file = "t/drop.lisp", keywords = ["drop-proposal", "drop-site", "layer-shows-p"], waived = false },
+  { id = "VT-2", expects = "RV-250 F-10: band at the right edge of a nested column in a 980 px parent and at a titled tile's top edge, gaps and borders non-zero, each with :beside just outside the band", test_file = "t/drop.lisp", keywords = ["*drop-band-width*", "980", ":band"], waived = false },
+  { id = "VT-3", expects = "hint-box equals ITEM's rect in the evaluated dropped plan; a :join landing as a hidden tab uses the group's visible rect; no visible landing rect is refused; the :float box keeps the grab offset, clamped (a 350 px grab on a 240 px box keeps the pointer at the right edge); a maximised ITEM's hint is its zoomed rect; a drop beside a window a fullscreen tile hides is refused; a folded tiled container dropped beside a tile hints at its strip", test_file = "t/drop.lisp", keywords = ["hint-box", "shown-plan"], waived = false },
+  { id = "VA-1", expects = "`just gate` green; `just perturb drop-band-width` (or the row's name) green. Fixtures in `t/fixtures/` (STD-003)." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-04"
+name      = "Alt: the watched mask and the seed"
+objective = "A running `:move` watches Alt through the one mask `reconcile-xkb-seats` sends, a binding's press seeds the modifier state it proves, and `Super+Alt+MouseLeft` is bound. Demonstrates against river, before the cutover, that an Alt change mid-op reaches the WM with an `op_delta`."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02/EX-3 holds: `drag-watched-modifiers` exists." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`reconcile-xkb-seats` stays the only sender of `modifiers_watch`, with the mask `(logior (watched-modifiers mode (seat-active-keymap seat)) (drag-watched-modifiers (seat-drag seat)))`. When the drag ends the next reconcile drops Alt unless another source keeps it." },
+  { id = "EX-2", text = "In `manage`, `reconcile-xkb-seats` runs just after `act-on-presses`, still before ARRANGE." },
+  { id = "EX-3", text = "`(alt-held-p seat)` is true when Alt's bit is in `seat-known` and down in `seat-modifiers`; an unknown bit reads as up. `released-p` is unchanged." },
+  { id = "EX-4", text = "`start-drag` stores `(button-modifiers *press*)` in a new seat slot `pressed-modifiers` only when `grab-site` returns a new drag. `reconcile-xkb-seats`, after `apply-xkb-state`, consumes it once: `seat-known` gains `(seat-watched seat)` and `seat-modifiers` takes the slot's bits within that mask, named bits down and others up; then the slot is cleared." },
+  { id = "EX-5", text = "The shipped keymap binds `(\"Super+Alt+MouseLeft\" drag-under-pointer)` beside `Super+MouseLeft`; `scripts/perturb-defaults.lisp` has a row for it (STD-001)." },
+  { id = "EX-6", text = "Against river, Alt pressed during a running `:move` op reaches the WM as `modifiers_update` in a manage sequence that carries an `op_delta` (design sec-7; research § River question)." },
+  { id = "EX-7", text = "`just gate` is green with zero warnings (POL-001); `drag-headless` passes under `just integration`." },
+]
+verification = [
+  { id = "VT-1", expects = "mask: the union with watched-modifiers; Alt dropped when the drag ends; the seed within the final mask, named bits down and others up; no seed from a refused grab; alt-held-p reads an unknown bit as up", test_file = "t/seat.lisp", keywords = ["drag-watched-modifiers", "pressed-modifiers", "alt-held-p"], waived = false },
+  { id = "VT-2", expects = "manage order: Alt pressed between a drag's start in act-on-presses and the next sequence is watched from the start's own sequence", test_file = "t/drag-session.lisp", keywords = ["reconcile-xkb-seats", "act-on-presses"], waived = false },
+  { id = "VT-3", expects = "river: Alt pressed mid-op during a float move reaches the WM with an op_delta (STD-004 waits)", test_file = "t/drag-headless.lisp", keywords = ["alt-pressed-mid-move-reaches-the-wm-with-a-delta"], waived = false },
+  { id = "VA-1", expects = "`just gate` green; `just integration` drag-headless green; the Super+Alt+MouseLeft perturb row green. If EX-6 fails, STOP and /consult: the Alt design (sec-7) rests on it." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-05"
+name      = "The carry: one `:move` from grab to drop"
+objective = "Every pointer drag that is not a resize is a `:move` that carries ITEM; each manage sequence stores a proposal and hint after ARRANGE; the release applies the stored proposal through `dropped` under the release guards; liveness follows the item. `:swap` is retired."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03's exits hold: `drop-proposal` and `hint-box` exist and are tested." },
+  { id = "EN-2", text = "PHASE-04's exits hold, EX-6 included: Alt is watched during a `:move` and reaches the WM mid-op." },
+  { id = "EN-4", text = "PHASE-01/EX-1 and PHASE-02/EX-1, EX-2, EX-4, EX-5 hold: `resolved-item`, the drag's new slots, `placing-p`, `carried-item` and `dropped` exist and are tested." },
+  { id = "EN-3", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`:swap` is retired: `drag-under-pointer` requests `:move`; `site-drag` gives `:move` with `carried-item`'s ITEM and FLOATING-P for a window, nothing for a tile while its strip moves (DEC-339), and a whole float can start mid-scroll. `drag-live-p`'s `:swap` branch and `same-tiles-p` in `drag-live-in-p` are gone. `+drag-threshold+` is `*drag-threshold*`, with a perturb row." },
+  { id = "EX-2", text = "For a `:move`, `drag-step` applies only `drag-moved`, and `clicks-dragged` past the threshold; it writes no collection. A `:resize` or `:grow` still writes in its step, unchanged." },
+  { id = "EX-3", text = "`write-carried-boxes` runs after the drain, just before ARRANGE: for each running `:move` whose ITEM is a whole float past its threshold and live (`drag-live-in-p`), it finds the entry by `resolved-item` and writes, through `edit-floating` and only when it differs, `moved-box` of the start box by the total motion in the live-box state, else the start box." },
+  { id = "EX-4", text = "`propose-drops` runs right after `settle-drags`, gathers PLAN-INPUTS as ARRANGE gathers them for `replan`, and stores per running `:move`, with `drag-proposed`: below the threshold, `(proposal :box)`/NIL for a whole float with FLOATING-P and Alt up, else NIL/NIL; live box, `(proposal :box)`/NIL; placing while a zoomed float is drawn over the tiles, NIL/NIL; placing, `drop-proposal` then `hint-box`, NIL/NIL when either is NIL. PLAN is the cell's stored plan less closed windows, less windows a tier above holds and less undrawn layers; ABOVE is `tiers-above` of the cell's topmost drawn layer; REMEMBERED from `window-remembered-box`." },
+  { id = "EX-5", text = "`(tile-drag-p drag alt-p)` is true for a `:resize` and for a `:move` past its threshold with Alt held or FLOATING-P false; `tile-drag-running-p` reads each drag with its seat's Alt; when the carry is a tile drag `propose-drops` sets `wm-tile-drag-since-render-p`. A hold below the threshold leaves the flag clear." },
+  { id = "EX-6", text = "`drag-finish`: below the threshold, a click as today. Past it: a NIL proposal ends the drag; `:box`, when still live box and live, writes the box from the total motion; a placing proposal, when all release guards hold (`display-as-rendered-p`; `cell-plan-current-p` of the drag's cell; `drag-live-in-p`; no closed window among the proposal's WINDOW, the target's and the `:join` anchor's windows (`item-windows`) and ITEM's current windows), applies `dropped` to the stored proposal and writes both collections with `store-collections` when applied. The proposal is not recomputed. Every path ends the drag." },
+  { id = "EX-7", text = "The `:move` premise (DEC-375): ITEM, by `resolved-item`, holds the kind of place the grab found in a drawn tier (`cell-layers` and `drawn-tiers`); a whole float is an entry's item (`entry-of`); a tree item is in a tree and not an entry of its own. A tab pulled from a floating container that becomes a plain float ends the carry. Edits by others, focus changes and new windows do not." },
+  { id = "EX-8", text = "Below the threshold `shade-kept-p` checks ITEM's occurrence in either collection; `shade-item` latches `shade-changed-p` when the shaded item is ITEM by `same-item-p` or the grabbed window." },
+  { id = "EX-9", text = "`settle-drags` ends only a `:resize` under a zoom; a placing `:move` stores NIL/NIL and runs on; a whole-float carry returns to the live box and moves." },
+  { id = "EX-10", text = "`start-drag`, when the seat holds a running `:move` and the request is `:resize`, replaces it with `drag-flipped` and stores no `pressed-modifiers`; otherwise unchanged. `Super+MouseRight` inside a `:move` op flips the destination against river." },
+  { id = "EX-11", text = "`manage` order: drain, `write-carried-boxes`, ARRANGE, `settle-drags`, `propose-drops`." },
+  { id = "EX-12", text = "Existing swap tests move to the Alt form; the headless swap test's expectation reverses (Alt held, hint over B, the release batch's motion over C: B swaps, C stays)." },
+  { id = "EX-13", text = "`just gate` is green with zero warnings (POL-001); `just integration` green." },
+  { id = "EX-14", text = "A drop leaves the carried window's focus as its grab gave it, leaves focus history unchanged, and leaves selection to its resolver (DEC-374)." },
+  { id = "EX-15", text = "A drag that starts and releases before any ARRANGE has stored nothing and drops nothing." },
+]
+verification = [
+  { id = "VT-1", expects = "liveness, pure: edits by others keep a carry live; a change of place kind ends it; the shade latch below the threshold, a folded strip's open-and-fold included; a carry in the pinned or pad cell ends when a lower tier's window goes fullscreen; tile-drag-p with Alt", test_file = "t/drag.lisp", keywords = ["drag-live-p", "shade-kept-p", "tile-drag-p", "*drag-threshold*"], waived = false },
+  { id = "VT-2", expects = "session: Alt toggling the proposal mid-carry; the stored placing proposal still drops when Alt changes in the release batch (DEC-387); the release guards (closed target, stale plan, unrendered display); live-box final motion at release; a float title press, delta past threshold and release in one batch landing at the pointer; the tile-ward turn setting the strip-rest flag; the proposal is computed against the plan ARRANGE stored in the same sequence (manage order); a pad window over a tile with the cell's floats hidden refusing the drop at the WM level (ABOVE); a drop leaving focus and focus history unchanged; a start and release before any ARRANGE dropping nothing; under a zoomed float a placing :move storing NIL/NIL and running on, a whole float returning to the live box, a :resize still ending; the flip", test_file = "t/drag-session.lisp", keywords = ["propose-drops", "write-carried-boxes", "drag-proposed", "drag-flipped", "store-collections", "wm-tile-drag-since-render-p"], waived = false },
+  { id = "VT-3", expects = "river: a move-and-insert gesture; the swap gesture in Alt form with B swapped and C unchanged; Super+MouseRight inside the op", test_file = "t/drag-headless.lisp", keywords = ["Super+Alt+MouseLeft", "move-gesture-inserts-beside-the-window-under-the-pointer", "mouse-right-inside-a-move-flips-the-destination"], waived = false },
+  { id = "VA-1", expects = "`just gate` green; `just integration` green; `just perturb` row for `*drag-threshold*` green. `grep -rn ':swap' src/` finds no drag-kind use; `same-tiles-p` is gone or has another reader." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-06"
+name      = "The hint drawn"
+objective = "Chrome draws the grabbed outline and the hint from the drag's stored proposal and box, in the tier holding ITEM, raised above every tier; the swap outlines go (DEC-381)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-05/EX-4 holds: each running `:move` stores a proposal and hint box per frame." },
+  { id = "EN-3", text = "PHASE-01/EX-1 and PHASE-02/EX-1 hold: `resolved-item` and the drag's `item`, `proposal` and `hint` slots exist." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`(drop-outlines drag plan bars)` replaces `swap-outlines` and hit-tests nothing: a hold below the threshold and a live box draw nothing; a placing NIL proposal draws the grabbed outline only; a placing proposal draws the grabbed outline and one `rect-outline` at the stored hint box in the operation's colour." },
+  { id = "EX-2", text = "The grabbed outline is `shown-item-rect` of ITEM resolved with `resolved-item` over the tier plan's tree and floating list; when ITEM shows nowhere there is none, and the hint still draws." },
+  { id = "EX-3", text = "`(running-carry wm)` replaces `running-swap-drag`: the running `:move` past its threshold. `tier-chrome` passes it through `:drag` to the drawn tier of the drag's cell that holds ITEM: tiles for a tiled item, floating for a whole float or a window of a floating container (a pad cell showing `:floating` alone included). `chrome-parts` loses `:above` if the drag outlines were its only reader." },
+  { id = "EX-4", text = "Items are keyed `(:drop ROLE EDGE)`, ROLE `:grabbed` or `:hint`, by `drop-key`; `outline-operations` raises `'(:selection :drop)` once, above every tier." },
+  { id = "EX-5", text = "`*drop-hint-colours*` (`:beside :band :join` #x8ec07cff, `:swap` #x83a598ff, `:float` #xd3869bff), `*drop-grabbed-colour*` #xfabd2fff and `*drop-outline-width*` 3, declaimed `(integer 1)`, each with a perturb row (STD-001)." },
+  { id = "EX-6", text = "`swap-outlines`, `swap-tile-outline`, `swap-key`, `+swap-outline-width+`, `+swap-grabbed-colour+`, `+swap-target-colour+`, `drag-target` and `running-swap-drag` are removed; their tests move to the hint form." },
+  { id = "EX-7", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "outlines in each drag state; the grabbed outline of a hidden tab absent while the hint draws; the owning tier (tiles, floating, a pad showing floats only); the keys and the raise", test_file = "t/chrome.lisp", keywords = ["drop-outlines", "drop-key", "running-carry", ":grabbed", ":hint"], waived = false },
+  { id = "VA-1", expects = "`just gate` green; perturb rows for the three parameters green. `grep -rn 'swap-outlines\\|drag-target\\|running-swap-drag\\|swap-key' src t` finds nothing." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-07"
+name      = "The chrome pointer"
+objective = "Each seat holds a `wl_pointer` on its own `wl_seat`, bound by the numeric global river names, and records left-button presses on orrery's chrome surfaces, so a bar press can be told from touch and other buttons (DEC-376). Independent of PHASE-02..06."
+entrance_criteria = [
+  { id = "EN-1", text = "SL-040's design is locked (design run dr-01a287cb, revision 78 or later)." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "The session keeps its registry; a `river_seat_v1.wl_seat` handler binds that seat's `wl_seat` by the numeric global name river gives, not by interface." },
+  { id = "EX-2", text = "A `wl_seat.capabilities` handler takes a `wl_pointer` when the capabilities include one and releases it when they stop; both proxies are released when the seat goes away." },
+  { id = "EX-3", text = "Seat slot `chrome-buttons` holds the buttons the chrome pointer holds now: the `wl_pointer.button` handler adds on press and removes on release; it is cleared on `wl_pointer.leave` and when the pointer is released. Only the chrome pointer's events write it." },
+  { id = "EX-4", text = "Seat slot `chrome-press` holds at most one left-button press on a chrome surface (surface, position, instant, release seen). A left press is recorded only when `chrome-buttons` holds no other button. Changes are posted to the mailbox. `wl_pointer.leave` and the pointer's release retire it." },
+  { id = "EX-5", text = "`just gate` is green with zero warnings (POL-001); `just integration` green." },
+]
+verification = [
+  { id = "VT-1", expects = "chrome-buttons add/remove/clear on leave and release; chrome-press recorded only for a left press with no other button held (Right held then Left pressed records nothing), release seen marked, retired on leave; the wl_pointer taken when capabilities gain a pointer and released when they lose it or the seat goes, chrome-buttons and chrome-press cleared with it", test_file = "t/seat.lisp", keywords = ["chrome-buttons", "chrome-press"], waived = false },
+  { id = "VT-2", expects = "the wl_seat is bound by the name river_seat_v1 gives, not the first wl_seat global", test_file = "t/session.lisp", keywords = ["wl_seat"], waived = false },
+  { id = "VA-1", expects = "`just gate` and `just integration` green; reading the diff: the handlers post to the mailbox and write seat state only on the WM thread (ADR-002)." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-08"
+name      = "Bar holds, and the slice's gates"
+objective = "A left-button press on any title, tab or folded strip takes a hold that becomes a carry past the threshold and a click below it; touch and other buttons stay clicks. The slice ends with the integration and default-perturbation runs green (POL-002)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-05's and PHASE-06's exits hold: carries, release and hint work for binding-started drags." },
+  { id = "EN-2", text = "PHASE-07's exits hold: `chrome-press` records left presses on chrome surfaces." },
+  { id = "EN-4", text = "PHASE-02/EX-4 holds: `bar-carried-item` exists." },
+  { id = "EN-3", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`), or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`drag-start-site`'s shared checks come out as `(drag-start-guards-p wm seat)` (unlocked, seat slot NIL, no seat holding a running drag; display as rendered, no fullscreen, no zoom) and `(tiers-current-to-p wm cell layer)`; both start sites call them." },
+  { id = "EX-2", text = "`(grab-bar seat region)` replaces `grab-site :swap subject` in `press-bar-region`: those guards and the walk, a tiled ITEM's strip not moving (`cell-offset` zero), WINDOW from `press-region-window`, CELL from `press-region-cell`, ITEM and FLOATING-P from `bar-carried-item`, PAST-THRESHOLD-P NIL; it applies `click-focus` and sends `op_start_pointer`. A refused check ends the click at once." },
+  { id = "EX-3", text = "`press-bar-region` asks for a hold only when the seat's `chrome-press` is on the interaction's surface and unconsumed, and consumes it; a touch or tablet interaction, another button, or no record follows the click path. If the matched press's release is already recorded the click finishes and no op starts; a release that arrives before the first `op_delta` is checked first by `drag-step` and likewise finishes the click." },
+  { id = "EX-4", text = "`op_release` and `end-drag` retire `chrome-press`." },
+  { id = "EX-5", text = "A bar hold watches Alt from its own sequence: Alt pressed between the hold's start and its first threshold-crossing delta is seen from that carry's first frame. Alt at a carry's first frame follows design sec-7's table: `Super+MouseLeft` known up, `Super+Alt+MouseLeft` known down, a bar hold with Alt already watched by another source as river last reported it, a bar hold with Alt unwatched before unknown and read as up." },
+  { id = "EX-6", text = "`just gate` is green with zero warnings (POL-001); `just integration` green; `just perturb` (the full default-perturbation run) green (POL-002)." },
+]
+verification = [
+  { id = "VT-1", expects = "session: a bar hold becoming a carry, and a click below the threshold; a folded floating container's strip holding the whole float; a bar press inside a float (RV-247 F-9); no matching left chrome-press (touch, tablet, another button) taking no hold and sending no op_start_pointer; Right held, Left pressed, then a touch interaction taking no hold; the release already recorded finishing the click; Alt between hold start and the first crossing delta seen on the first frame; Alt at the first frame per start (binding known up, Super+Alt known down, bar hold under a mode watching Alt known, bar hold unwatched read as up); a release before the first op_delta finishing the click; a title hold below the threshold leaving wm-tile-drag-since-render-p clear and crossing it setting it", test_file = "t/drag-session.lisp", keywords = ["grab-bar", "chrome-press", "bar-carried-item", "a-touch-interaction-on-a-bar-takes-no-hold"], waived = false },
+  { id = "VT-2", expects = "river: after a bar drag, a second bar gesture starts a hold and releases cleanly; a quick bar click sent as one flush of press and release asserts an observed op_release and a cleared drag slot", test_file = "t/drag-headless.lisp", keywords = ["a-second-bar-gesture-after-a-bar-drag-holds-and-releases", "a-quick-bar-click-in-one-flush-releases-the-op"], waived = false },
+  { id = "VA-1", expects = "Reading the diff: `drag-start-site` and `grab-bar` both call `drag-start-guards-p` and `tiers-current-to-p`, with no copy of their checks (EX-1). `just gate`, `just integration` and `just perturb` green (each run's tail quoted in the phase sheet). `scripts/perturb-defaults.lisp` has rows for `*drop-band-width*`, `*drag-threshold*`, `*drop-hint-colours*`, `*drop-grabbed-colour*`, `*drop-outline-width*` and the Super+Alt+MouseLeft binding." },
+  { id = "VH-1", expects = "The user drags in their session: a tile beside a window, through a band, onto a title and a tab; Alt swaps; Super+MouseRight floats a tile; a plain float's title moves it; a tap on a bar with touch (if available) focuses only. Feel is IMP-185's; this checks the model." },
+]
+specs        = []
+requirements = []
