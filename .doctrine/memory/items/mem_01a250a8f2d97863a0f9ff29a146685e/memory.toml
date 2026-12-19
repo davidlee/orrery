@@ -6,7 +6,7 @@ status = "active"
 title = "Re-check a phase's recorded delta after flipping it completed late on a shared line"
 summary = "SL-017 PHASE-12's registry row ended at SL-018's tip after the phase was flipped completed a day after its --commit record; slice conformance then showed foreign paths as undeclared."
 created = "2026-12-07"
-updated = "2026-12-07"
+updated = "2026-12-19"
 
 [scope]
 paths = []

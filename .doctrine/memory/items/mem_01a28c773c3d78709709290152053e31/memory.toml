@@ -1,0 +1,46 @@
+memory_uid = "mem_01a28c773c3d78709709290152053e31"
+memory_key = "mem.pattern.orrery.windows-field-reaches-events"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "A new windows-query field reaches the event stream and the restart snapshot"
+summary = "DEC-304 parity: the event window is the windows query's, so a field added to window-item must be added to *event-table*, window-fact and live-window-facts"
+created = "2026-12-19"
+updated = "2026-12-19"
+
+[scope]
+paths = ["src/commands/queries.lisp", "src/model/events.lisp"]
+globs = []
+commands = []
+tags = ["orrery", "control-socket", "events"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "2ac03ae53436c59acd99fb9d2cabe3fbbcd24ef6"
+ref_name = ""
+checkout_state_id = "5b58e16b84bc6070b68a006d6b98db5cffe5e621b03a189ebc76ee24a992f93a"
+base_commit = "09aa9ddf8220f35c767d847e4600243842bf1704"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "review"
+ref = "RV-265"
+

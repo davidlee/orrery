@@ -6,27 +6,28 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-19 · audit RV-265 concluded · slice → reconcile
+fresh-as-of: 2026-12-19 · close · 09aa9ddf
 
 ### Produced
 - SL-042 scoped and linked to IMP-139, IMP-146, IMP-147, IMP-148 (commit 106284a4)
 - CHR-030 inventory of config prototypes; minted IDE-036 — window clipboard (commit 9df79650)
-- research round: `research/research.md` (raw threads in `research/raw/`)
-- design run dr-01a2879e locked; RV-249 (design), RV-260/RV-261 (plan) done
-- nine phases completed (Implementation run, below); config retired, VH-1 passed 2026-12-19
-- audit RV-265: 9 findings, all verified; fix-now F-3 (PHASE-07 delta re-recorded), F-7 (`tree.luau` `textOf`)
-- ISS-057 — window size 0 after an orrery restart (RV-265 F-6)
+- design run dr-01a2879e locked; RV-249 (design), RV-260/RV-261 (plan)
+- nine phases (Implementation run, below); config retired, VH-1 2026-12-19
+- audit RV-265 — 9 findings; fix-now F-3, F-7 (c2f4a200)
+- reconcile REV-047 — SPEC-001, SPEC-003, SPEC-004, REQ-007; DEC-096, DEC-117 notes; IMP-146/147/148 resolved (09aa9ddf)
+- minted: ISS-057 — window size 0 after an orrery restart
 
 ### Learned
-- QUOTIENT-META.md — two-lane research round; pi cannot reach `~/.local/src` (commit 058b7c48)
+- mem.pattern.orrery.windows-field-reaches-events — a `windows` field reaches the event window and snapshot (DEC-304)
+- mem.pattern.doctrine.merge-main-before-minting-ids — mint REV/RV ids only on a line that holds main
+- mem_01a250a8 (recorded delta after a late completed flip) — recurred at PHASE-07
 - noctalia v5.7.0 passes a panel's `onOpen` only the request string (RV-249 F-31)
-- `fresh-plan` skips `show-zoom`; only `replan` zooms (RV-249 F-38)
-- DEC-304 event/query window parity: a new `windows` field reaches the event stream and restart snapshot too (RV-265 F-1)
-- a recorded phase range that spans another session's commits pollutes conformance; record by `--commit` (RV-265 F-3)
+- `fresh-plan` skips `show-zoom`; `display-plan` adds it (RV-249 F-38)
 
 ### Open
-- reconcile: RV-265 § Reconciliation Brief (design.md direct edits, selector registry, SPEC-001/DEC-096/REQ-007/DEC-117 REV, IMP-146/148 status)
-- standing risks: ISS-057; event size lags a resize; `pick.luau` wiring hand-checked only (RV-265 F-9)
+- ISS-057 — restart loses a window's reported size
+- IMP-139 — detach selection; orphan bar widget IDE-032
+- IDE-029 — key help as `orrery/keys` (DEC-386)
 
 ## Sufficiency assessment: points to press (2026-12-18)
 

@@ -1,0 +1,46 @@
+memory_uid = "mem_01a28c773c6b72329ee925e9ce6cae19"
+memory_key = "mem.pattern.doctrine.merge-main-before-minting-ids"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "Merge main before minting a governance id when main has diverged"
+summary = "Ids are allocated from the local tree; a line behind main mints an id main already holds (REV, RV)"
+created = "2026-12-19"
+updated = "2026-12-19"
+
+[scope]
+paths = []
+globs = []
+commands = ["doctrine revision new", "doctrine review new"]
+tags = ["doctrine", "jj", "reconcile"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "2ac03ae53436c59acd99fb9d2cabe3fbbcd24ef6"
+ref_name = ""
+checkout_state_id = "b9b4f3a06a362ff3829d5756985acdf6f1a85feb1e1ba3f1ec30a8ff7a004224"
+base_commit = "09aa9ddf8220f35c767d847e4600243842bf1704"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "review"
+ref = "RV-265"
+
