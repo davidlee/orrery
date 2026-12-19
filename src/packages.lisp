@@ -191,6 +191,8 @@ caller-owned memory, shared memory, and statx."))
    #:chrome-operations #:rect-outline #:swap-outlines #:raise-operations
    #:stack-operations #:outline-operations
    #:+swap-outline-width+ #:+swap-grabbed-colour+ #:+swap-target-colour+
+   #:drop-outlines #:drop-key
+   #:*drop-hint-colours* #:*drop-grabbed-colour* #:*drop-outline-width*
    ;; mailbox
    #:make-mailbox #:post #:take-all #:drain #:run-contained
    ;; the handoff, from the WM thread to the saver or the ticker, and the change queue

@@ -114,6 +114,11 @@ at INDEX of those it outlines, EDGE one of :top :bottom :left :right."
 :right; ROLE is :grabbed or :target."
   (list :swap role edge))
 
+(defun drop-key (role edge)
+  "The key of a drop outline's strip on EDGE, one of :top :bottom :left :right;
+ROLE is :grabbed, the carried item, or :hint, where it lands."
+  (list :drop role edge))
+
 (defun pad-dim-key ()
   "The key of the pad dim: one per display."
   (list :pad-dim))
@@ -988,6 +993,22 @@ because a style with no selection outline must still show a drag.")
 (defconstant +swap-target-colour+ #x8ec07cff
   "The colour of the outline of the window a swap drag is over.")
 
+(defparameter *drop-hint-colours*
+  '(:beside #x8ec07cff :band #x8ec07cff :join #x8ec07cff
+    :swap #x83a598ff
+    :float #xd3869bff)
+  "The colour of a drop's hint, by the proposal's operation: one for a move
+\(:beside, :band, :join), one for :swap, one for a floating destination.")
+
+(defparameter *drop-grabbed-colour* #xfabd2fff
+  "The colour of the outline of the item a drag carries.")
+
+(declaim (type (integer 1) *drop-outline-width*))
+
+(defparameter *drop-outline-width* 3
+  "The width, in pixels, of the strips of the grabbed outline and the hint: at
+least 1, since RECT-OUTLINE fills the rect at width 0.")
+
 (defun rect-outline (rect width colour key &key hollow-only)
   "Chrome items framing RECT, (x y width height), in COLOUR: four strips, keyed
 \(funcall KEY edge) for :top :bottom :left :right, each the stroke RECT can
@@ -1083,6 +1104,33 @@ window itself, and on anything a higher tier draws or holds."
     (let ((target (drag-target drag plan above)))
       (append (swap-tile-outline plan (drag-window drag) :grabbed)
               (and target (swap-tile-outline plan target :target))))))
+
+(defun drop-outlines (drag plan bars)
+  "Chrome items for DRAG, a running drag or NIL, in PLAN, the tier plan that
+holds its item, whose BARS are placed: for a :move past its threshold that
+places, the outline of its item as PLAN shows it, then its stored hint in the
+colour of the stored proposal's operation; nothing for any other drag or a live
+box. The item is resolved in PLAN's collections, since other edits may rebuild
+a container under its id; one that shows nowhere has no outline, and the hint
+still draws. Nothing is hit-tested: the stored proposal and hint are what the
+drop will do."
+  (let ((proposal (and drag (drag-proposal drag))))
+    (when (and drag
+               (eq :move (drag-kind drag))
+               (drag-past-threshold-p drag)
+               (not (and proposal (eq :box (proposal-operation proposal)))))
+      (flet ((outline (rect role colour)
+               (and rect
+                    (rect-outline rect *drop-outline-width* colour
+                                  (lambda (edge) (drop-key role edge))))))
+        (let ((item (resolved-item (plan-tree plan) (plan-floating plan)
+                                   (drag-item drag))))
+          (append (outline (and item (shown-item-rect plan bars item))
+                           :grabbed *drop-grabbed-colour*)
+                  (and proposal
+                       (outline (drag-hint drag) :hint
+                                (getf *drop-hint-colours*
+                                      (proposal-operation proposal))))))))))
 
 ;;; Labels
 
@@ -1288,10 +1336,10 @@ under unfocused rings while the focus ring can overlay neighbouring bars."
 
 (defun outline-operations (desired)
   "The raises of the interaction outlines of DESIRED, in desired order: the
-selection outline's strips, then the swap drag's. They are raised once for the
-whole display, above every tier, so no tier's bar, ring or container line cuts
-them."
-  (raises-of-kinds desired '(:selection :swap)))
+selection outline's strips, the swap drag's and the drop outlines. They are
+raised once for the whole display, above every tier, so no tier's bar, ring or
+container line cuts them."
+  (raises-of-kinds desired '(:selection :swap :drop)))
 
 (defun raise-operations (tiers parts focused-window focused-cell)
   "Raise a display: the stack of each of TIERS, bottom to top, then the

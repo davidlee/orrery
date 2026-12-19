@@ -2647,6 +2647,191 @@ X Y WIDTH HEIGHT as chrome item forms, at stroke +SWAP-OUTLINE-WIDTH+."
                        (swap-frame :target 500 0 500 600))
                items)))
 
+;;; Drop outlines (SL-040 PHASE-06): the pure chrome for a carried item's
+;;; grabbed outline and its landing hint. Every test that draws binds all three
+;;; outline parameters to its own values (STD-001).
+
+(defparameter *test-drop-hint-colours*
+  '(:beside #x0a0a0aff :band #x0b0b0bff :join #x0c0c0cff
+    :swap #x0d0d0dff :float #x0e0e0eff)
+  "Hint colours distinct from each other and from the shipped defaults.")
+
+(defparameter *test-drop-grabbed-colour* #x010203ff
+  "A grabbed outline colour distinct from the shipped default.")
+
+(defmacro with-drop-outline-style ((&key (width 2)) &body body)
+  "Run BODY with the drop outline width WIDTH and the test colours, never the
+shipped defaults (STD-001)."
+  `(let ((*drop-outline-width* ,width)
+         (*drop-grabbed-colour* *test-drop-grabbed-colour*)
+         (*drop-hint-colours* *test-drop-hint-colours*))
+     ,@body))
+
+(defun drop-drag-state (item plan &key (kind :move) proposal hint
+                                    (past-threshold-p t))
+  "A KIND drag of ITEM in PLAN carrying PROPOSAL and HINT, past its threshold
+when PAST-THRESHOLD-P."
+  (let ((drag (if (eq kind :move)
+                  (drop-drag item '(0 . 0) plan)
+                  (make-drag :kind kind :cell :cell
+                             :window (first (item-windows item))
+                             :start '(0 . 0) :plan plan :item item))))
+    (drag-updated drag :proposal proposal :hint hint
+                       :past-threshold-p past-threshold-p)))
+
+(defun drop-outlines-of (drag plan)
+  "DROP-OUTLINES of DRAG in PLAN with PLAN's placed bars."
+  (drop-outlines drag plan (placed-bars plan)))
+
+(defun drop-frame (role colour x y width height)
+  "The four outline items of a ROLE (:grabbed or :hint) frame of the rect at
+X Y WIDTH HEIGHT in COLOUR, at the bound *DROP-OUTLINE-WIDTH*."
+  (let ((stroke *drop-outline-width*))
+    (flet ((strip (edge sx sy sw sh)
+             `((:drop ,role ,edge) (:screen ,sx ,sy) ,sw ,sh
+               ((:fill 0 0 ,sw ,sh ,colour)))))
+      (list (strip :top x y width stroke)
+            (strip :bottom x (+ y (- height stroke)) width stroke)
+            (strip :left x (+ y stroke) stroke (- height (* 2 stroke)))
+            (strip :right (+ x (- width stroke)) (+ y stroke) stroke
+                   (- height (* 2 stroke)))))))
+
+(test drop-outlines-draw-nothing-except-the-grabbed-frame-when-placing-refused
+  (with-drop-outline-style ()
+    (let* ((plan (evaluated-plan '(share-h () a b) :area *wide-area*
+                                 :style (test-style)))
+           (tile (rect-form (placement-rect (plan-placement plan 'a))))
+           (hint (rect 20 30 100 50))
+           (proposal (proposal :beside :target 'b :where :right))
+           (grabbed (apply #'drop-frame :grabbed *test-drop-grabbed-colour* tile)))
+      (is-false (drop-outlines-of nil plan) "a NIL drag")
+      (dolist (kind '(:resize :swap))
+        (is-false (drop-outlines-of
+                   (drop-drag-state 'a plan :kind kind
+                                    :proposal proposal :hint hint)
+                   plan)
+                  "a ~S drag" kind))
+      (is-false (drop-outlines-of
+                 (drop-drag-state 'a plan :proposal proposal :hint hint
+                                  :past-threshold-p nil)
+                 plan)
+                "a :move below the threshold")
+      (is-false (drop-outlines-of
+                 (drop-drag-state 'a plan :proposal (proposal :box) :hint hint)
+                 plan)
+                "a live box")
+      (is-chrome grabbed
+                 (drop-outlines-of
+                  (drop-drag-state 'a plan :proposal nil :hint hint) plan)
+                 "placing with a refused proposal")
+      (is-chrome (append grabbed
+                         (drop-frame :hint
+                                     (getf *test-drop-hint-colours* :beside)
+                                     20 30 100 50))
+                 (drop-outlines-of
+                  (drop-drag-state 'a plan :proposal proposal :hint hint) plan)
+                 "placing beside with a hint"))))
+
+(test drop-outlines-colour-each-hint-by-the-proposals-operation
+  (with-drop-outline-style ()
+    (let* ((plan (evaluated-plan '(share-h () a b) :area *wide-area*
+                                 :style (test-style)))
+           (tile (rect-form (placement-rect (plan-placement plan 'a))))
+           (hint (rect 10 20 30 40))
+           (grabbed (apply #'drop-frame :grabbed *test-drop-grabbed-colour* tile)))
+      (dolist (spec '((:beside #x0a0a0aff) (:band #x0b0b0bff)
+                      (:join #x0c0c0cff) (:swap #x0d0d0dff)
+                      (:float #x0e0e0eff)))
+        (destructuring-bind (operation colour) spec
+          (is-chrome (append grabbed
+                             (drop-frame :hint colour 10 20 30 40))
+                     (drop-outlines-of
+                      (drop-drag-state 'a plan :proposal (proposal operation)
+                                            :hint hint)
+                      plan)
+                     (format nil "~S" operation)))))))
+
+(test drop-outlines-frame-a-window-tile
+  (with-drop-outline-style ()
+    (let* ((plan (evaluated-plan '(share-h () a b) :area *wide-area*
+                                 :style (test-style)))
+           (tile (rect-form (placement-rect (plan-placement plan 'a)))))
+      (is-chrome (apply #'drop-frame :grabbed *test-drop-grabbed-colour* tile)
+                 (drop-outlines-of
+                  (drop-drag-state 'a plan :proposal nil) plan)))))
+
+(test drop-outlines-frame-a-containers-rect
+  (with-drop-outline-style ()
+    (let* ((plan (evaluated-plan '(share-h () a (share-v () b c))
+                                 :history '(b) :area *wide-area*
+                                 :style (test-style)))
+           (container (tree-container-of (plan-tree plan) 'b))
+           (rect (rect-form (container-entry-rect
+                             (container-entry-of plan container)))))
+      (is-chrome (apply #'drop-frame :grabbed *test-drop-grabbed-colour* rect)
+                 (drop-outlines-of
+                  (drop-drag-state container plan :proposal nil) plan)))))
+
+(test drop-outlines-frame-a-whole-float
+  (with-drop-outline-style ()
+    (let* ((plan (evaluated-plan '(share-h () a b) :area *wide-area*
+                                 :style (test-style)
+                                 :floating (floats-in-box 'f)))
+           (rect (rect-form (placement-rect (plan-placement plan 'f)))))
+      (is (eq :floating (plan-layer plan 'f)) "fixture: f is a float")
+      (is-chrome (apply #'drop-frame :grabbed *test-drop-grabbed-colour* rect)
+                 (drop-outlines-of
+                  (drop-drag-state 'f plan :proposal nil) plan)))))
+
+(test drop-outlines-resolve-a-container-rebuilt-under-the-same-id
+  (with-drop-outline-style ()
+    (let* ((old-tree (stamped '(share-h () a (share-v () b c))))
+           (old (tree-container-of old-tree 'b))
+           (id (container-id old))
+           (new-tree (tree-set-weight (tree-set-weight old-tree 'b 2) 'a 2))
+           (new (tree-container-of new-tree 'b))
+           (plan (evaluated-plan new-tree :area *wide-area*
+                                            :style (test-style)))
+           (rect (rect-form (container-entry-rect
+                             (container-entry-of plan new)))))
+      (is (equal id (container-id new)) "fixture: the id is kept")
+      (is (not (eq old new)) "fixture: the drag item is an older container")
+      (is-chrome (apply #'drop-frame :grabbed *test-drop-grabbed-colour* rect)
+                 (drop-outlines-of
+                  (drop-drag-state old plan :proposal nil) plan)))))
+
+(test drop-outlines-draw-only-the-hint-for-a-hidden-tab
+  (with-drop-outline-style ()
+    (let* ((plan (evaluated-plan '(tabbed () a b) :history '(b)
+                                 :area *wide-area* :style (test-style)))
+           (hint (rect 20 30 100 50)))
+      (is-chrome (drop-frame :hint (getf *test-drop-hint-colours* :beside)
+                             20 30 100 50)
+                 (drop-outlines-of
+                  (drop-drag-state 'a plan :proposal (proposal :beside) :hint hint)
+                  plan)))))
+
+(test drop-outlines-give-a-small-hint-rect-the-thinner-stroke
+  (with-drop-outline-style (:width 3)
+    (let* ((plan (evaluated-plan '(share-h () a b) :area *wide-area*
+                                 :style (test-style)))
+           (tile (rect-form (placement-rect (plan-placement plan 'a))))
+           (hint (rect 10 20 4 4))
+           (colour (getf *test-drop-hint-colours* :beside)))
+      (is-chrome
+       (append (apply #'drop-frame :grabbed *test-drop-grabbed-colour* tile)
+               `(((:drop :hint :top) (:screen 10 20) 4 2
+                  ((:fill 0 0 4 2 ,colour)))
+                 ((:drop :hint :bottom) (:screen 10 22) 4 2
+                  ((:fill 0 0 4 2 ,colour)))))
+       (drop-outlines-of
+        (drop-drag-state 'a plan :proposal (proposal :beside) :hint hint)
+        plan)))))
+
+(test drop-key-names-the-drop-role-and-edge
+  (is (equal '(:drop :grabbed :top) (drop-key :grabbed :top)))
+  (is (equal '(:drop :hint :left) (drop-key :hint :left))))
+
 ;;; shown plan (SL-013 PHASE-02): chrome under a shown zoom. A tabbed root
 ;;; holding a and b, a active and selected, under the chrome test style (a
 ;;; reserved ring, tab bars, a selection outline).
@@ -2763,6 +2948,22 @@ selection outline, the swap outlines.")
                (:raise-chrome (:swap :target :top)))
              (raised (floats-over-tiles)
                      '((:swap :grabbed :top) (:swap :target :top)) 'a))))
+
+(test outline-operations-raise-drop-keys-with-selection-and-swap-in-desired-order
+  (let* ((keys '((:drop :hint :left) (:selection 0 :top) (:swap :target :top)
+                 (:drop :grabbed :top) (:selection 0 :left) (:swap :grabbed :top)))
+         (desired (mapcar #'sample-item keys))
+         (operations (outline-operations desired)))
+    (is (equal (mapcar (lambda (key) (list :raise-chrome key)) keys)
+               operations)
+        "outline raises: ~S" operations)))
+
+(test drop-outlines-are-raised-after-the-floats
+  (is (equal '((:top a) (:top c) (:top d)
+               (:raise-chrome (:drop :grabbed :top))
+               (:raise-chrome (:drop :hint :left)))
+             (raised (floats-over-tiles)
+                     '((:drop :grabbed :top) (:drop :hint :left)) 'a))))
 
 (test rings-are-raised-after-the-bars-and-before-the-floats
   ;; DEC-242: a ring band that a bar abuts must paint over that bar, so every
