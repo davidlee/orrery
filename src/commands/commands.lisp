@@ -1298,7 +1298,7 @@ contain 1-16 strings. Each payload and resulting record has at most
   ;; a mode's keys are not looked up in the root keymap
   ("Super+i" select-parent)
   ("Super+Shift+i" select-child)
-  ("Super+v" toggle-floating)
+  ("Super+l" toggle-floating)
   ;; a command with an argument is bound with a lambda (README § Commands)
   ("period" (lambda () (adjust-left-max 1)))
   ("comma" (lambda () (adjust-left-max -1)))
@@ -1320,7 +1320,7 @@ contain 1-16 strings. Each payload and resulting record has at most
   ("Left" "Up" "Super+Left" "Super+Up" span-backward)
   ("Super+i" select-parent)
   ("Super+Shift+i" select-child)
-  ("Super+v" toggle-floating))
+  ("Super+l" toggle-floating))
 
 (defkeymap *root-keymap*
   ("Super+Left" focus-left)
@@ -1374,9 +1374,9 @@ contain 1-16 strings. Each payload and resulting record has at most
   ("Super+m" toggle-maximized)
 
   ;; LAYER
-  ("Super+v" toggle-floating)
-  ("Super+Shift+v" focus-other-layer)
-  ("Super+Alt+v" focus-other-layer) ; easier because home row mods
+  ("Super+l" toggle-floating)
+  ("Super+Shift+l" focus-other-layer)
+  ("Super+Alt+l" focus-other-layer) ; easier because home row mods
 
   ("Super+w" cycle-rule)
   ("Super+Shift+w" cycle-root-rule)
@@ -1415,7 +1415,7 @@ contain 1-16 strings. Each payload and resulting record has at most
   ("XF86AudioNext" next-track)
   ("XF86MonBrightnessUp" raise-brightness)
   ("XF86MonBrightnessDown" lower-brightness)
-  ("Super+Alt+l" lock-session)
+  ("Super+Ctrl+Shift+l" lock-session)
   ("Super+Ctrl+p" toggle-display-power)
   ("Print" screenshot-area)
   ("Ctrl+Print" screenshot))
