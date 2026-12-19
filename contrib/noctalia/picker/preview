@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# The picker's preview image (orrery IMP-147).
+#
+#   preview window IDENTIFIER WIDTH HEIGHT OUT
+#   preview box CONTEXT [CONTAINER] OUT
+#
+# WINDOW captures one window (`grim -T` by its foreign-toplevel IDENTIFIER),
+# cropped to the WIDTH x HEIGHT it took, keeping the bottom right: Firefox's
+# captures come with a margin above and left. 0 keeps that side whole.
+#
+# BOX composes the windows a context's area or a container's rect shows, each
+# capture resized into its rect from the plan (`orrery --json plan @CONTEXT`
+# and `orrery --json windows`, joined by window id), over the wallpaper where
+# the box is on the output (noctalia's, filling the output; plain dark without
+# one). `PREVIEW_PLAN` and `PREVIEW_WINDOWS` stand in for the two replies when
+# trying it with fake sources.
+#
+# OUT's extension names its format. Exits 1 with nothing to show, 2 on usage.
+set -euo pipefail
+
+capture() { # IDENTIFIER WIDTH HEIGHT OUT
+  grim -T "$1" -t ppm - | magick - -gravity southeast -crop "${2}x${3}+0+0" +repage "$4"
+}
+
+require_tools() {
+  local tool
+  for tool in grim magick jq; do
+    command -v "$tool" >/dev/null || exit 1
+  done
+}
+
+# The replies a box reads, or the files that stand in for them.
+plan_reply() { # CONTEXT
+  if [[ -n ${PREVIEW_PLAN:-} ]]; then cat "$PREVIEW_PLAN"; else orrery --json plan "@$1"; fi
+}
+windows_reply() {
+  if [[ -n ${PREVIEW_WINDOWS:-} ]]; then cat "$PREVIEW_WINDOWS"; else orrery --json windows; fi
+}
+
+# The rows of a box: a header with the output's size and the box's rect on it,
+# then each drawable window's identifier, client size and rect in the box. A
+# window `windows` does not serve, or serves without an identifier, is skipped.
+# Nothing when the plan has no such box.
+box_rows() { # CONTEXT CONTAINER (empty for the area)
+  { plan_reply "$1"; windows_reply; } | jq -rs --arg container "$2" '
+    .[0] as $plan
+    | (.[1] | INDEX(.id)) as $served
+    | ($plan | map(select(.kind == "window"))) as $placed
+    | ($plan | map(select(.kind == "output")) | first) as $out
+    | ($plan | map(select(if $container == "" then .kind == "area"
+                          else .kind == "container" and .id == $container end))
+       | first) as $box
+    | select($out != null and $box != null)
+    | ([$out.width, $out.height, $box.x - $out.x, $box.y - $out.y, $box.width, $box.height] | @tsv),
+      ((if $container == "" then $placed
+        else [$box.windows[] as $id | $placed[] | select(.id == $id)] end)[]
+       | . as $win
+       | $served[$win.id]
+       | select(. != null and .identifier != null)
+       | [.identifier, .width, .height, $win.x - $box.x, $win.y - $box.y, $win.width, $win.height]
+       | @tsv)'
+}
+
+# Prints, one to a line, the magick arguments of a canvas the box's size: the
+# part of the wallpaper behind it when the wallpaper fills an OW x OH output.
+background() { # OW OH BX BY BW BH
+  local wallpaper
+  wallpaper=$(noctalia msg wallpaper-get 2>/dev/null) || true
+  if [[ -r $wallpaper ]]; then
+    printf '%s\n' "(" "$wallpaper" -resize "${1}x${2}^" -gravity center -extent "${1}x${2}" +gravity \
+      -crop "${5}x${6}+${3}+${4}" +repage ")"
+  else
+    printf '%s\n' -size "${5}x${6}" xc:'#111111'
+  fi
+}
+
+box() { # CONTEXT CONTAINER OUT
+  local out=$3 rows lines canvas=() parts=() layers=() n=0
+  local ow oh bx by bw bh identifier cw ch x y w h line
+  rows=$(box_rows "$1" "$2")
+  [[ -n $rows ]] || return 1
+  trap 'rm -f -- "${parts[@]}"' RETURN
+  mapfile -t lines <<<"$rows"
+  IFS=$'\t' read -r ow oh bx by bw bh <<<"${lines[0]}"
+  mapfile -t canvas < <(background "$ow" "$oh" "$bx" "$by" "$bw" "$bh")
+  for line in "${lines[@]:1}"; do
+    IFS=$'\t' read -r identifier cw ch _ <<<"$line"
+    n=$((n + 1))
+    parts+=("$out.$n.ppm")
+    capture "$identifier" "$cw" "$ch" "$out.$n.ppm" &
+  done
+  wait || true # a window that fails to capture is left out
+  n=0
+  for line in "${lines[@]:1}"; do
+    IFS=$'\t' read -r _ _ _ x y w h <<<"$line"
+    n=$((n + 1))
+    [[ -s $out.$n.ppm ]] && layers+=("(" "$out.$n.ppm" -resize "${w}x${h}!" ")" -geometry "$(printf "%+d%+d" "$x" "$y")" -composite)
+  done
+  magick "${canvas[@]}" "${layers[@]}" "$out"
+}
+
+case "${1:-}:$#" in
+  window:5) require_tools; capture "$2" "$3" "$4" "$5" ;;
+  box:3) require_tools; box "$2" "" "$3" ;;
+  box:4) require_tools; box "$2" "$3" "$4" ;;
+  *) echo "usage: preview window IDENTIFIER WIDTH HEIGHT OUT | preview box CONTEXT [CONTAINER] OUT" >&2; exit 2 ;;
+esac
