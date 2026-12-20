@@ -79,6 +79,16 @@ Findings: a fixed `width` on a noctalia column beats `flexGrow`; a new `[[panel]
 needs the plugin disabled and enabled again, `plugins update` is not enough;
 `raise-or-run` rows are cut off, and would read better with a label of their own.
 
+### Next: sections too wide for a column (the user, 2026-12-20)
+
+The user is happy with the overlay. Their thought: when a section has rows that
+would be cut off, it could take an extra column's width, or go below the others where
+there is more room. Today that is Applications, for its `raise-or-run` rows.
+
+`columns` in `noctalia/keys/root.luau` places whole groups by line count and knows
+nothing of width, so it needs an estimate of each row's width. A shorter label for
+`raise-or-run` rows would help too, but is a separate fix.
+
 ## Bears on
 
 - RFC-008, OQ-4: when the config's keymap goes back to inheriting the defaults.
