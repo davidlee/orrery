@@ -14,5 +14,5 @@ RFC-008 step 6, group B. Agreed with the user 2026-12-20.
 - **Why not `layout-rule-mode`'s `s`** (the user): `apply-rule` acts on the selection, so
   the root has to be selected first, and the selection stays afterwards.
 
-After the user promotes: both config commands and their rows go, and CHR-030's row is
-closed.
+Promoted the same day. Both config commands and their rows are gone, and CHR-030's row
+is closed.

@@ -39,7 +39,7 @@ config built on exported names: nothing to promote.
 | `apply-rule`, `layout-rule-mode` | `commands.lisp`, `bindings.lisp` | `selected-run` | IMP-198 | retired 2026-12-20 |
 | `drag-to-other-layer` | `init.lisp` | — | RFC-008 group B | open |
 | `fold`, `fold-root` | `commands.lisp` | — | IDE-021 (promoted by SL-024) | leftover copy removed 2026-12-20 |
-| `toggle-share`, `strip` | `commands.lisp` | — | IMP-201 | shipped 2026-12-20; the config copies go once promoted |
+| `toggle-share`, `strip` | `commands.lisp` | — | IMP-201 | retired 2026-12-20; orrery's own replace them |
 | style, shell commands, `define-app-pad`, services | all | — | stays | — |
 
 The SL-042 rows are promoted. Of the reaches left (2026-12-20), eleven names are
