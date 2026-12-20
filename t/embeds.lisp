@@ -86,7 +86,7 @@ keywords and the literals of their trees."
 
 ;;; A host and its home
 
-(defun embed-context (wm context)
+(defun place-embed (wm context)
   "Put an embed of CONTEXT last in the root of the current cell of WM; return it."
   (let ((leaf (embed (context-id context))))
     (edit-tree (presented-cell wm)
@@ -102,7 +102,7 @@ keywords and the literals of their trees."
                            :contexts (cons (list :tree home :name "home" :focus home-focus)
                                            contexts))
              :out 800 600)))
-    (embed-context wm (find-context wm "home"))
+    (place-embed wm (find-context wm "home"))
     wm))
 
 (defun home-cell (wm)
@@ -150,12 +150,12 @@ keywords and the literals of their trees."
 
 (test an-embed-of-a-context-that-is-gone-shows-nothing
   (let ((wm (host-wm)))
-    (embed-context wm (orrery.wm::make-context "gone" 99 (make-cell :minter (counting-minter))))
+    (place-embed wm (orrery.wm::make-context "gone" 99 (make-cell :minter (counting-minter))))
     (is (equal '(a b x y) (shown-plan-windows wm)))))
 
 (test a-context-does-not-show-itself
   (let ((wm (make-test-wm :tree '(share-h () a b) :area '(0 0 100 100))))
-    (embed-context wm (current-context wm))
+    (place-embed wm (current-context wm))
     (is (equal '(a b) (shown-plan-windows wm)))))
 
 (test a-stored-plan-is-current-until-the-host-or-the-home-changes
@@ -193,7 +193,7 @@ keywords and the literals of their trees."
                                      (shown-plan-windows wm)))))
       (run-command wm #'click-focus seat 'y wm)
       (switch-to-context wm other)
-      (embed-context wm (find-context wm "home"))
+      (place-embed wm (find-context wm "home"))
       (run-command wm #'click-focus seat 'x wm)
       (is (eq 'x (open-tab)))
       (switch-to-context wm first-host)
@@ -477,7 +477,7 @@ run under WITH-DRAG-SESSION."
                      :contexts '((:tree (share-h () c) :name "other" :focus (c))))))
     (run-command wm #'swap-next)
     (switch-to-context wm (find-context wm "other"))
-    (embed-context wm (find-context wm "home"))
+    (place-embed wm (find-context wm "home"))
     (is (equal '(c y x) (shown-plan-windows wm)))))
 
 (test a-run-in-an-embed-is-grouped-at-home
@@ -513,7 +513,7 @@ run under WITH-DRAG-SESSION."
   (let ((wm (whole-embed-selected
              (host-wm :tree '(share-h ()) :focus '(x)
                       :contexts '((:tree (share-h () z) :name "second"))))))
-    (embed-context wm (find-context wm "second"))
+    (place-embed wm (find-context wm "second"))
     (run-command wm #'move-down)
     (is (equal '(share-v () :embed :embed) (host-form wm)))))
 
@@ -800,6 +800,27 @@ run under WITH-DRAG-SESSION."
     (let ((wm (copied-home-wm)))
       (run-command wm #'paste-embed)
       (refused wm "one shown here already"))))
+
+(test embed-context-shows-the-context-named-with-nothing-copied
+  (let ((wm (make-test-wm :tree '(share-h () a b) :focus '(b a)
+                          :contexts '((:tree (tabbed () x y) :name "home" :focus (y x)))))
+        (*new-window-policy* :after-focused))
+    (is (null (command-warnings wm #'embed-context "home")))
+    (is (equal '(share-h () a :embed b) (host-form wm)))
+    (is (equal '(tabbed () x y) (home-form wm)))
+    (is (= 1 (length (command-warnings wm #'embed-context "home"))) "shown here already")
+    (is (= 1 (length (command-warnings wm #'embed-context "nowhere"))) "no such context")
+    (is (equal '(share-h () a :embed b) (host-form wm)))))
+
+(test an-embed-that-shows-nothing-is-made-with-a-warning
+  (flet ((is-told (home why)
+           (let ((wm (make-test-wm :tree '(share-h () a b) :focus '(a)
+                                   :contexts (list (list :tree home :name "home"))))
+                 (*new-window-policy* :first))
+             (is (= 1 (length (command-warnings wm #'embed-context "home"))) "~A" why)
+             (is (equal '(share-h () :embed a b) (host-form wm)) "~A" why))))
+    (is-told '(share-h () a b) "the host holds every window")
+    (is-told '(share-h ()) "the home is empty")))
 
 ;;; Lasting (SL-043 step 4): a restart, and the end of a home
 

@@ -34,6 +34,11 @@ function M.minimisedHere(w, ctx)
   return type(w.minimised) == "table" and table.find(w.minimised, ctx.current) ~= nil
 end
 
+-- Whether the context can be embedded in the current one, as far as its item says.
+function M.embeddable(c)
+  return str(c.name) ~= nil and c.current ~= true
+end
+
 -- A number as compact text with up to two decimals.
 function M.size(n)
   local s = string.format("%.2f", n)

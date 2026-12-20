@@ -10,12 +10,13 @@ Two plugins, each enabled on its own:
 ## The picker
 
 `picker` (id `orrery/picker`) is a keyboard picker over orrery's JSON queries.
-It has three kinds:
+It has four kinds:
 
 - **window**: attach a window to the current context, or focus it there if the
   context already holds it.
 - **context**: switch context. Tab cycles views; the recent view preselects the
   context used before the current one.
+- **embed**: show a named context in the current one, as one tile.
 - **tree**: focus a window in the current context's tree; Delete detaches it.
 
 Minimised and orphaned windows are marked. Each kind can show a preview of the
@@ -62,12 +63,13 @@ runs.
 
 ## Binding the picker
 
-orrery ships all three pickers as commands, with a preview:
+orrery ships all four pickers as commands, with a preview:
 
 | command | default key |
 |---|---|
 | `pick-window-panel` | none; Super+v (`paste-windows`) opens it when no window has been copied |
 | `pick-context-panel` | Super+j |
+| `pick-embed-panel` | Super+Alt+v |
 | `pick-tree-panel` | Super+Shift+t |
 
 To give the first a key of its own:
@@ -76,11 +78,12 @@ To give the first a key of its own:
 (orrery:bind "Super+a" 'orrery:pick-window-panel)
 ```
 
-All three without a preview are shell lines:
+All four without a preview are shell lines:
 
 ```sh
 noctalia msg panel-open orrery/picker:pick '{"kind":"window"}'
 noctalia msg panel-open orrery/picker:pick '{"kind":"context"}'
+noctalia msg panel-open orrery/picker:pick '{"kind":"embed"}'
 noctalia msg panel-open orrery/picker:pick '{"kind":"tree"}'
 ```
 
@@ -94,12 +97,14 @@ only the request. A mismatched pair draws an image wider than `pick`, or leaves
 A request needs only `{"kind": …}`. It may override the kind's `prompt` (a
 string), `source`, `action` and `delete` (each an array of strings, an argv),
 and `preview` (a boolean). The action runs with the chosen item's `@id`
-appended. A malformed request shows its problem in the panel and runs nothing.
+appended; what it prints to stderr, such as orrery's refusal, is shown as a
+notification. A malformed request shows its problem in the panel and runs nothing.
 
 | kind | prompt | source | action (Enter) | delete |
 |---|---|---|---|---|
 | `window` | Attach a window | `orrery --json windows` | `orrery attach-window` | — |
 | `context` | Switch context | `orrery --json contexts` | `orrery switch-context` | — |
+| `embed` | Embed a context | `orrery --json contexts` | `orrery embed-context` | — |
 | `tree` | Focus a window | `orrery --json tree` | `orrery focus-window` | `orrery detach-window` |
 
 ## Key help

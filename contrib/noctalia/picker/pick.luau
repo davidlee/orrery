@@ -1,6 +1,6 @@
 -- orrery's picker, shipped in contrib/noctalia.
 --
--- A request needs only {"kind": "window" | "context" | "tree"}; it may override
+-- A request needs only {"kind": "window" | "context" | "embed" | "tree"}; it may override
 -- the kind's prompt, source, action, delete and preview. Opened with the request
 -- as the panel context:
 --   noctalia msg panel-open orrery/picker:pick '{"kind":"window"}'
@@ -44,6 +44,11 @@ local DEFAULTS = {
     prompt = "Switch context",
     source = { "orrery", "--json", "contexts" },
     action = { "orrery", "switch-context" },
+  },
+  embed = {
+    prompt = "Embed a context",
+    source = { "orrery", "--json", "contexts" },
+    action = { "orrery", "embed-context" },
   },
   tree = {
     prompt = "Focus a window",
@@ -273,6 +278,13 @@ local kinds = {
   },
 }
 
+-- The contexts again, less those that cannot be embedded here.
+kinds.embed = table.clone(kinds.context)
+kinds.embed.views = {
+  { name = "sequence", label = "In sequence", field = "position", keep = Rows.embeddable },
+  { name = "recent", label = "Most recent", field = "recency", keep = Rows.embeddable },
+}
+
 local function kind()
   return request and kinds[request.kind]
 end
@@ -371,14 +383,27 @@ local function visibleItems()
   return k.rows and k.rows(items) or matching()
 end
 
+-- Run ARGV on ITEM, show what orrery says against it, then call AFTER, if any.
+local function act(argv, item, after)
+  argv = table.clone(argv)
+  table.insert(argv, "@" .. item.id)
+  noctalia.runAsync(argv, function(result)
+    local said = str(result.stderr)
+    if said then
+      noctalia.notifyError("orrery", said)
+    end
+    if after then
+      after()
+    end
+  end)
+end
+
 local function choose()
   local item = shown[selected]
   if not item then
     return
   end
-  local argv = table.clone(request.action)
-  table.insert(argv, "@" .. item.id)
-  noctalia.runAsync(argv)
+  act(request.action, item)
   panel.close()
 end
 
@@ -591,9 +616,7 @@ local function deleteSelected()
   if not (item and request.delete) then
     return
   end
-  local argv = table.clone(request.delete)
-  table.insert(argv, "@" .. item.id)
-  noctalia.runAsync(argv, function()
+  act(request.delete, item, function()
     fetch(request.source, loadItems)
   end)
 end

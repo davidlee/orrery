@@ -233,7 +233,7 @@ from any thread."
 
 (defun picker-panel-line (kind)
   "The shell line that opens orrery's noctalia picker, with its preview, on KIND:
-\"window\", \"context\" or \"tree\"."
+\"window\", \"context\", \"embed\" or \"tree\"."
   (format nil "noctalia msg panel-open orrery/picker:pick-preview '{\"kind\":\"~a\",\"preview\":true}'"
           kind))
 
@@ -285,6 +285,9 @@ holds it. Needs the orrery/picker plugin (contrib/noctalia).")
   (pick-context-panel (picker-panel-line "context")
                       "Choose a context in orrery's noctalia picker, and switch to it.
 Needs the orrery/picker plugin (contrib/noctalia).")
+  (pick-embed-panel (picker-panel-line "embed")
+                    "Choose a named context in orrery's noctalia picker, and embed it here.
+See EMBED-CONTEXT. Needs the orrery/picker plugin (contrib/noctalia).")
   (pick-tree-panel (picker-panel-line "tree")
                    "Show the current context's tree in orrery's noctalia picker.
 Choose a window to focus it, or press Delete to detach it from the context.
@@ -1170,11 +1173,17 @@ the copy is dropped. With nothing to paste, runs PICK-WINDOW-PANEL."
            (focus-window (first windows)))
           (t (pick-window-panel)))))
 
+(defcommand embed-context ((context context))
+  "Show the tiles of CONTEXT in the current context, as one tile: an embed. Its windows
+stay in their own context, and an edit made through either shows in both. Refused, or
+made with a warning, as ATTACH-EMBED says."
+  (with-contexts ((home context))
+    (attach-embed *wm* (current-seat) home (current-context))))
+
 (defcommand paste-embed ()
-  "Show the tiles of the copied context in the current one, as one tile: an embed. Its
-windows stay in their own context, and an edit made through either shows in both. To copy
-a context, select its root (SELECT-PARENT) and COPY-WINDOWS. Refused with no context
-copied, and as ATTACH-EMBED says. Unbound by default."
+  "Embed the copied context in the current one, as EMBED-CONTEXT does. To copy a context,
+select its root (SELECT-PARENT) and COPY-WINDOWS. Refused with no context copied.
+Unbound by default."
   (let ((home (context-by-id *wm* (wm-copied-context-id *wm*))))
     (if home
         (attach-embed *wm* (current-seat) home (current-context))
@@ -1452,22 +1461,33 @@ if there is one: back to where the user was."
     (dolist (window (orrery.wm:orphans *wm*))
       (attach-to-context *wm* seat (list window) context))))
 
+(defun showing-errors (command-line)
+  "The shell text that runs COMMAND-LINE, the last stage of a picker's pipeline, and
+shows what it prints to stderr, a refusal or a warning, as a noctalia notification."
+  (format nil "{ said=$(~A 2>&1 >/dev/null); [ -z \"$said\" ] || noctalia msg notification-show orrery \"$said\"; }"
+          command-line))
+
 (defcommand pick-orphan ()
   "Choose an orphan, a window in no context, in noctalia's picker, and attach it
 to the current context (IMP-057). Leaves any mode first, so the picker gets the
 keys a mode would eat. Needs the orrery CLI on PATH."
   (leave-keymap)
-  (spawn "orrery orphans | noctalia dmenu | orrery attach-window -"))
+  (spawn (format nil "orrery orphans | noctalia dmenu | ~A"
+                 (showing-errors "orrery attach-window -"))))
 
 (defcommand pick-command ()
   "Choose a command in noctalia's picker by name and run it, as Emacs's M-x does.
 The list is the socket's own: `orrery commands`, kept to commands, labelled with
 each one's summary and without EXIT-SESSION. The chosen name goes back through
 the orrery CLI, so a command that needs arguments is offered but answers with
-the argument error (IDE-022 defers prompting for them). Leaves any mode first,
+the argument error (IDE-022 defers prompting for them), shown as a refusal is
+\(SHOWING-ERRORS). Leaves any mode first,
 as PICK-ORPHAN does. Needs the orrery CLI and jq on PATH."
   (leave-keymap)
-  (spawn "orrery --json commands | jq -r '.[] | select(.kind == \"command\" and .name != \"exit-session\") | \"\\(.name)\\t\\(.summary)\"' | noctalia dmenu | cut -f1 | xargs -r orrery"))
+  (spawn (concatenate
+          'string
+          "orrery --json commands | jq -r '.[] | select(.kind == \"command\" and .name != \"exit-session\") | \"\\(.name)\\t\\(.summary)\"' | noctalia dmenu | cut -f1 | "
+          (showing-errors "xargs -r orrery"))))
 
 (defcommand prompt-rename-context ()
   "Ask for a new name for the current context in noctalia's launcher, then
@@ -1475,7 +1495,8 @@ rename it. Typed text is the answer: the launcher lists nothing. Escape changes
 nothing. Leaves any mode first, as PICK-ORPHAN does. Needs the orrery CLI on
 PATH."
   (leave-keymap)
-  (spawn "noctalia dmenu -p 'Rename context' </dev/null | orrery rename-context -"))
+  (spawn (format nil "noctalia dmenu -p 'Rename context' </dev/null | ~A"
+                 (showing-errors "orrery rename-context -"))))
 
 (defcommand set-window-attributes ((window window) (attributes attributes))
   "Merge ATTRIBUTES into WINDOW's record.

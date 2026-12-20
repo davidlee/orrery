@@ -169,6 +169,7 @@
   ("Super+c" copy-windows)
   ("Super+Shift+c" cut-windows)
   ("Super+v" paste-windows)
+  ("Super+Alt+v" pick-embed-panel)
 
   "Layer"
   ("Super+l" toggle-floating)

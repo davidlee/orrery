@@ -244,4 +244,10 @@ check.test("context-row-without-name-and-current", function()
   check.eq(r.badgeColor, nil, "badgeColor")
 end)
 
+check.test("only-a-named-context-other-than-the-current-one-can-be-embedded", function()
+  check.eq(rows.embeddable({name = "web", current = false}), true, "named")
+  check.eq(rows.embeddable({name = "web", current = true}), false, "the current one")
+  check.eq(rows.embeddable({current = false}), false, "unnamed")
+end)
+
 check.done("rows_test")

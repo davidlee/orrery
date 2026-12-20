@@ -1057,11 +1057,18 @@ a box could be made; otherwise nothing changes."
       (when seat (setf (seat-selection seat) nil))
       t)))
 
+(defun embed-shows-p (wm cell home)
+  "True when CELL's embed of the context HOME shows a window there."
+  (some (lambda (window)
+          (let ((embed (showing-embed cell window wm)))
+            (and embed (equal (embed-context-id embed) (context-id home)))))
+        (tree-windows (cell-tree (context-cell home)))))
+
 (defun attach-embed (wm seat home context)
   "Put an embed of the context HOME in CONTEXT's tiles, where a window attached there goes
 \(ENTRY-POSITION). True when it did. Refused, changing nothing, for HOME in itself, one
 that CONTEXT embeds already, and one without a name, which goes when it empties; and
-where either draws no tiles."
+where either draws no tiles. Warns when the embed made shows nothing (EMBED-SHOWS-P)."
   (let ((cell (context-cell context)))
     (cond ((eq home context)
            (refuse "orrery: a context cannot show itself; nothing changed."))
@@ -1076,6 +1083,9 @@ where either draws no tiles."
            (let ((position (entry-position context cell seat wm)))
              (edit-tree cell (lambda (tree)
                                (tree-insert tree (embed (context-id home)) position))))
+           (unless (embed-shows-p wm cell home)
+             (warn "orrery: context ~S is embedded, but has no window that is not already here."
+                   (context-name home)))
            t))))
 
 (defun detach-embed (wm cell embed)

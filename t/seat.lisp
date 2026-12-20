@@ -603,6 +603,49 @@ work, NIL when the key had none."
        (lambda () (run-command-as wm seat picker)))
       (is (equal '(*root-keymap*) modes-at-spawn)))))
 
+(defun write-script (path text)
+  "Write TEXT as an executable sh script at PATH."
+  (with-open-file (out path :direction :output)
+    (format out "#!/bin/sh~%~A~%" text))
+  (sb-posix:chmod (uiop:native-namestring path) #o700))
+
+(defun picker-notifications (picker &key (choice "choice") (says ""))
+  "What the shell line PICKER spawns shows the user, as text, when they choose CHOICE
+(NIL: they press Escape) and the command that follows prints SAYS to stderr. The
+orrery and noctalia it runs are scripts that stand in for both."
+  (let ((line (second (first (requests-sent
+                              '((:spawn . spawn))
+                              (lambda ()
+                                (run-command-as (make-test-wm) (seat-in-mode '*root-keymap*)
+                                                picker)))))))
+    (with-runtime-directory (directory)
+      (flet ((file (name) (uiop:merge-pathnames* name directory)))
+        (write-script (file "noctalia")
+                      "case \"$2\" in
+notification-show) shift 3; printf '%s\\n' \"$*\" ;;
+*) cat >/dev/null; [ -n \"$CHOICE\" ] && echo \"$CHOICE\" ;;
+esac")
+        (write-script (file "orrery")
+                      "case \"$*\" in
+'--json commands') echo '[{\"kind\":\"command\",\"name\":\"choice\",\"summary\":\"s\"}]' ;;
+orphans) echo choice ;;
+*) case \"$*\" in *-) read -r line || exit 1 ;; esac
+   echo 'a reply on stdout'; printf '%s' \"$SAYS\" >&2; [ -z \"$SAYS\" ] ;;
+esac")
+        (uiop:run-program
+         (list "env" (format nil "PATH=~A:~A" (directory-of (file "orrery"))
+                             (uiop:getenv "PATH"))
+               (format nil "CHOICE=~@[~A~]" choice) (format nil "SAYS=~A" says)
+               "sh" "-c" line)
+         :output '(:string :stripped t) :ignore-error-status t)))))
+
+(test a-picker-shows-what-its-command-refuses
+  (dolist (picker (list #'pick-orphan #'pick-command #'prompt-rename-context))
+    (let ((refusal "refused: orrery: \"that\" cannot be done; nothing changed."))
+      (is (equal refusal (picker-notifications picker :says refusal))))
+    (is (equal "" (picker-notifications picker)) "a command that worked says nothing")
+    (is (equal "" (picker-notifications picker :choice nil)) "nor does Escape")))
+
 (test released-entry-leaves-at-once
   (with-test-cancel-keys
     (let* ((*root-keymap* (test-keymap))
