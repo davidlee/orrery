@@ -268,6 +268,29 @@ unit suite is over its 5 s budget (10.9 s), and was before this step (10.8 s).
    frame, a tab row or an accordion's strips, the outline covers the frame there instead
    (`rect-short-of`).
 
+## Refusals shown, and embedding by name (2026-12-20)
+
+Both sketched and agreed with the user, then built in `src/` and `contrib/`.
+
+- **Refusals.** `showing-errors` wraps the last stage of `pick-command`, `pick-orphan` and
+  `prompt-rename-context`: what it prints to stderr goes to `noctalia msg notification-show`.
+  It reads the text, not the status, so Escape is silent and a warning shows. The panel
+  picker dropped them too (`runAsync` with no callback); `act` in `pick.luau` now shows them
+  with `notifyError`, for Enter and for Delete. A refusal from a bound key still goes only
+  to the log.
+- **By name.** `embed-context` takes a context, and `pick-embed-panel` (`Super+Alt+v`, the
+  user's choice) opens the panel on a new kind, `embed`: the contexts, less the unnamed and
+  the current. One embedded already is listed, as `contexts` does not say so, and is refused.
+- **An embed that shows nothing** is kept, with a warning (`embed-shows-p`), whichever command
+  makes it: the host holds every window of the home, or the home has none.
+
+Checked: unit (25,800 checks), Luau, lint, integration and `just perturb` pass. The unit
+test runs each picker's shell line against stand-ins for orrery and noctalia. The live
+noctalia accepted a notification sent by the same shell text. **Not tried:** the panel's
+`embed` kind, and its notification, which comes after the panel has closed. noctalia's
+source keeps the script running then. noctalia loads the plugin from the `stable` worktree,
+so both wait for a promotion.
+
 ## Harvest
 
 fresh-as-of: the trial's first three reports fixed and promoted, `880a67c9` (2026-12-20)
@@ -283,8 +306,7 @@ fresh-as-of: the trial's first three reports fixed and promoted, `880a67c9` (202
   whether the glow may tint an embed's frame; whether a container target is wanted (step 5);
   whether the first embed is the right one to show a window that two hold; whether a new
   window in a context that shows only an embed should join the home, as it now does.
-- **Asked for by the user, next:** a refusal from `pick-command` is shown; a picker that
-  embeds a named context, with no copy step.
-- **Open, work:** `paste-embed` says nothing when the host
-  already holds every window of the home. `SPEC-002`, `SPEC-004` and `SPEC-005` do not mention
+- **Asked for by the user, done:** refusals from the pickers are shown; a picker embeds a
+  named context. Not promoted yet, and the panel not tried live.
+- **Open, work:** `SPEC-002`, `SPEC-004` and `SPEC-005` do not mention
   `:embed-border`, an embed's bar or format 11.

@@ -84,6 +84,8 @@ the session is a defect rather than a missing refinement. Argument-taking
 commands are offered and answer with the server's argument error, which reaches
 the session's stderr, not the screen.
 
+Since 2026-12-20 (SL-043) it is shown on screen, as a noctalia notification.
+
 Left open by that decision, in the order worth doing them:
 
 - **Stage two** — prompt for the parameters the chosen command is missing. The
