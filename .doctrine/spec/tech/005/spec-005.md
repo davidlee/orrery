@@ -224,7 +224,7 @@ shape is IMP-130's. Intended (IMP-104): a REPL listing of
 the table with origin and mark, beside the socket's `commands` query.
 
 Three commands minimise and restore, with default root keys (SL-036, IMP-191): `minimise` marks what the selection covers, `restore-last` opens the most
-recently used suppressed window of the current context, and `detach-minimised`
+recently used suppressed window of the current context, the shown pins and the shown pad (IMP-200), and `detach-minimised`
 takes every suppressed window of the current context out of it. There is no
 toggle, because a minimised window never has the focus.
 

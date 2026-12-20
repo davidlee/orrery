@@ -429,9 +429,11 @@ subject. This section states the rules that depend on the display.
   Reach steps through its windows one by one, as if its bar still showed their
   tabs, and opens the one it ends on. The others stay minimised.
 - **Commands.** `minimise` marks the selected items in the focused cell.
-  `restore-last` restores and focuses the current context's most recently
-  used suppressed window, with `restore-item` on that context's occurrence
-  alone. `detach-minimised` detaches every suppressed window of the current
+  `restore-last` restores and focuses the most recently used suppressed
+  window of the shown cells: the current context's, its hidden floats
+  included, the shown pins' and the shown pad's. It orders their occurrences
+  by the seat's whole history and calls `restore-item` on the one it chooses
+  alone (DEC-345, IMP-200). `detach-minimised` detaches every suppressed window of the current
   context, closing no client. All three are in `src/commands/minimise.lisp` and
   have default keys.
 - **A client's request.** `minimize_requested` (`client-minimises`) marks
