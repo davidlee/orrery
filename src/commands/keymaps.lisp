@@ -222,6 +222,15 @@
   ("Super+7" (switch-context 7))
   ("Super+8" (switch-context 8))
   ("Super+9" (switch-context 9))
+  ("Super+Shift+1" (move-to-context 1))
+  ("Super+Shift+2" (move-to-context 2))
+  ("Super+Shift+3" (move-to-context 3))
+  ("Super+Shift+4" (move-to-context 4))
+  ("Super+Shift+5" (move-to-context 5))
+  ("Super+Shift+6" (move-to-context 6))
+  ("Super+Shift+7" (move-to-context 7))
+  ("Super+Shift+8" (move-to-context 8))
+  ("Super+Shift+9" (move-to-context 9))
 
   "Pointer"
   ("Super+MouseLeft" drag-under-pointer)

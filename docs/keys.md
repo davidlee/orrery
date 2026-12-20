@@ -125,6 +125,7 @@ Next and Prior are Page Down and Page Up. See [contexts](contexts.md).
 |---|---|---|
 | Next / Prior | `next-context` / `previous-context` | switch to the next / previous context in the sequence |
 | 1 to 9 | `switch-context` with the number | switch to the context at that place in the sequence |
+| Shift+1 to Shift+9 | `move-to-context` with the number | move the selection to the context at that place in the sequence; you stay where you are |
 | Shift+Next / Shift+Prior | `carry-to-next-context` / `carry-to-previous-context` | move the selection there and follow it |
 | Ctrl+Shift+Next / Ctrl+Shift+Prior | `move-to-next-context` / `move-to-previous-context` | move the selection there; you stay where you are |
 | Alt+Next / Alt+Prior | `attach-to-next-context` / `attach-to-previous-context` | attach every window selected to that context as well |

@@ -84,6 +84,7 @@ arguments, for use at the REPL or in a [binding](keys.md#binding-keys):
 | `(orrery:attach-window [window context])` | put a window in a context as well |
 | `(orrery:detach-window [window context])` | take it out of a context |
 | `(orrery:move-window [window destination source])` | move it from one context to another |
+| `(orrery:move-to-context context)` | move the selection there: the run, else the outlined container, else the focused window. You stay where you are |
 | `(orrery:focus-window window)` | focus it, switching to the most recently used context that holds it if it isn't in the current one. An orphan is refused |
 | `(orrery:raise-or-run app-id command [pads])` | focus the next window with that app id, or run the shell command if there isn't one. Windows in a hidden pad are passed over, unless `pads` is `:show`: then the pad is shown for its window, and hidden again when you cycle on to a window outside it |
 

@@ -602,7 +602,7 @@ mailbox and gate locks."))
    #:focus-window
    #:raise-or-run
    #:previous-context #:next-context
-   #:move-to-previous-context #:move-to-next-context
+   #:move-to-context #:move-to-previous-context #:move-to-next-context
    #:carry-to-previous-context #:carry-to-next-context
    #:attach-to-previous-context #:attach-to-next-context
    #:last-context #:attach-orphans #:pick-orphan

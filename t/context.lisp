@@ -2201,6 +2201,20 @@ outlined in its current cell, or NIL when none is."
     (is (equal before (context-state wm)))
     (is (eq home (current-context wm)))))
 
+(test move-to-context-moves-the-focused-window-to-the-context-named-and-the-user-stays
+  (let* ((wm (container-move-wm :source-focus '(:a) :destination-tree '(share-h () :x)))
+         (home (current-context wm)))
+    (is (null (command-warnings wm #'move-to-context 2)))
+    (is (equal '(share-h () :x :a) (cell-proxy-form (destination-cell wm))))
+    (is (equal `(share-h () ,*moved-form* :e) (cell-proxy-form (presented-cell wm))))
+    (is (eq home (current-context wm)) "the user did not follow the window")))
+
+(test move-to-context-with-the-root-outlined-changes-nothing
+  (let* ((wm (outlined-move-wm 2 :source-focus '(:b) :destination-tree '(share-h () :x)))
+         (before (context-state wm)))
+    (is (null (command-warnings wm #'move-to-context 2)))
+    (is (equal before (context-state wm)))))
+
 (test a-refused-carry-of-a-window-does-not-switch
   (let ((wm (container-move-wm :source-focus '(:a) :destination-tree '(share-h () :x))))
     (setf (window-closed-p (first (registered-windows wm :a))) t)
@@ -2452,6 +2466,22 @@ order: a window as its proxy, a container built of its windows' proxies."
         "the run entered together, in its order, after the focused tile")
     (is (equal '(share-h () :a :b :c) (cell-proxy-form source))
         "attaching removed nothing from the source")))
+
+(test move-to-context-moves-the-whole-run-but-not-to-the-context-it-is-in
+  (let* ((wm (container-move-wm :source-tree '(share-h () :a :b :c)
+                                :source-focus '(:a)
+                                :destination-tree '(share-h () :x)))
+         (source (presented-cell wm)))
+    (run-command wm #'start-span)
+    (run-command wm #'span-forward)
+    (run-command wm #'leave-keymap)
+    (let ((before (context-state wm)))
+      (is (null (command-warnings wm #'move-to-context 1)))
+      (is (equal before (context-state wm)))
+      (is (equal '(:a :b) (run-forms wm)) "the run is still selected"))
+    (is (null (command-warnings wm #'move-to-context 2)))
+    (is (equal '(share-h () :x :a :b) (cell-proxy-form (destination-cell wm))))
+    (is (equal '(share-h () :c) (cell-proxy-form source)))))
 
 (test attaching-a-run-to-an-empty-context-keeps-its-order
   (let ((wm (container-move-wm :source-tree '(share-h () :a :b :c)

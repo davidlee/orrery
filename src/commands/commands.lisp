@@ -1203,13 +1203,18 @@ current one, if there is one."
                        "Switch to the ~A context in the sequence."
   (to-adjacent direction #'switch-context))
 
-(defun run-to-adjacent (direction function)
-  "Call FUNCTION with the items the current seat's selection covers in the
-focused cell, then the adjacent context DIRECTION of the current one, if there
-are items, none of them the cell's root, and a context."
-  (when-let ((items (selected-run)))
+(defun movable-run ()
+  "The items the current seat's selection covers in the focused cell
+(SELECTED-RUN), or NIL when that is the cell's root, which no context gives up."
+  (let ((items (selected-run)))
     (unless (eq (first items) (cell-tree (focused-cell)))
-      (to-adjacent direction function items))))
+      items)))
+
+(defun run-to-adjacent (direction function)
+  "Call FUNCTION with the items of the MOVABLE-RUN, then the adjacent context
+DIRECTION of the current one, if there are items and a context."
+  (when-let ((items (movable-run)))
+    (to-adjacent direction function items)))
 
 (defun one-window-p (items)
   "True when ITEMS is one window."
@@ -1257,6 +1262,17 @@ seat."
 It is the run, else the outlined container, else the focused window. A pin
 unpins when it moves out."
   (run-to-adjacent direction #'move-items))
+
+(defcommand move-to-context ((designator context))
+  "Move the selection to the context DESIGNATOR names; the user stays.
+
+It is the run, else the outlined container, else the focused window. A pin
+unpins when it moves out. Nothing happens when the selection is already there."
+  (with-contexts ((destination designator))
+    ;; MOVE-ITEMS refuses a container of a float wherever it goes.
+    (unless (eq destination (focused-context))
+      (when-let ((items (movable-run)))
+        (move-items items destination)))))
 
 (define-command-family (direction (carry-to-previous-context :previous)
                                   (carry-to-next-context :next))

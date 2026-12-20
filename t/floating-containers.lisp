@@ -193,6 +193,11 @@ WINDOWS-BY-NAME gives for X and NAMES."
     (apply #'register-windows wm (mapcar #'cdr by-name))
     (is (equal '(a b) (closes-asked wm)))))
 
+(test moving-a-container-of-a-float-to-the-context-it-is-in-is-not-refused
+  (let ((wm (select-up (float-tree-wm '(share-h () a b) '(a b)) 1)))
+    (is (null (command-warnings wm #'move-to-context 1)))
+    (is (equal '(((share-h () a b))) (floats-form wm)))))
+
 (test a-container-of-a-float-does-not-move-to-another-context
   (let ((wm (select-up (float-tree-wm '(share-h () a b) '(a b)) 1)))
     (is (= 1 (length (warnings-from

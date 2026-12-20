@@ -1521,6 +1521,10 @@ x, and a trailing blank one."
   (let ((wm (refusal-wm)))
     (is-refused-unchanged wm "names no context" #'switch-context 99)))
 
+(test a-position-no-context-has-is-refused-by-move-to-context
+  (let ((wm (refusal-wm)))
+    (is-refused-unchanged wm "names no context" #'move-to-context 99)))
+
 (test a-drag-command-no-button-press-began-is-refused
   ;; RV-064 F-1 (C-17, C-98): the socket, or a key, can never start a drag.
   (let ((wm (refusal-wm)))
@@ -3159,6 +3163,16 @@ lines of the windows in a minimised container."
     (is (eq home (current-context wm)) "the user followed the window")
     (is (eq base (nth-value 1 (keyboard-focus seat wm)))
         "the keyboard is not in the base")))
+
+(test move-to-context-unpins-the-pin-into-the-current-context
+  ;; the pin is in the pinned context, so the current one is another context
+  (let* ((wm (pin-next-wm))
+         (pin (pinned-window wm))
+         (home (current-context wm)))
+    (is (eq pin (primary-focus wm)) "fixture: the pin has not the keyboard")
+    (is (null (command-warnings wm #'move-to-context 1)))
+    (is (equal (list home) (window-contexts wm pin)))
+    (is (floating-in-p home pin) "the pin did not arrive floating")))
 
 (test carry-to-next-context-unpins-the-pin-and-the-user-follows-it
   (let* ((wm (pin-next-wm))
