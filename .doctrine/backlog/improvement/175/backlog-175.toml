@@ -5,10 +5,10 @@ id = 175
 slug = "camera-follows-the-selection-in-selection-mode"
 title = "Camera follows the selection in selection mode: a run grown past the viewport's edge stays on screen"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "started"
+resolution = ""
 created = "2026-12-16"
-updated = "2026-12-16"
+updated = "2026-12-20"
 tags = ["area:camera", "area:tree"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

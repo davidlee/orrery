@@ -52,3 +52,52 @@ New open points:
   matters for a strip wider than the viewport.
 - ISS-030 (a zero-width recent tile at the strip's far end) touches the same
   step.
+
+## Settled with the user (2026-12-21)
+
+- The camera follows the run's far end (`run-end`), not the anchor: the anchor
+  is or holds the focus, so it is already shown.
+- While selecting, the far end is edge-followed (`camera-following`) whatever
+  `:centre` says, so the anchor stays in view as long as the run fits and the
+  view does not jump on each step. `:centre-fitting` still centres a strip that
+  fits.
+- Leaving the mode, the normal rule resumes, so the camera returns to the focus.
+- A far end wider than the viewport (a selection raised to the root, or a wide
+  column) falls back to the normal rule.
+
+## Sketch (agreed 2026-12-21)
+
+1. `selection-far-end` (selection.lisp): `run-end` of `resolved-run`, pure.
+2. `plan-inputs` gains `follow` (nil by default): the item the camera keeps in
+   view in place of the recent tile. The plan records it (`plan-with` copies
+   it), and `plan-current-p` compares it, so a change of selection alone makes
+   a stored plan stale.
+3. `evaluate-shown` → `show-camera` → `strip-camera` pass `follow`. In
+   `strip-camera`, after the `:centre-fitting` test, a `follow` with a rect in
+   the plan that fits the viewport is edge-followed; otherwise the rule is as
+   before.
+4. The WM's `plan-inputs` sets `follow` while `seat-selecting-p`, in the cell
+   the selection is resolved in (`call-with-selection`).
+5. `arrange` replans every shown cell each manage sequence; a selection command
+   already brings one (the outline redraws). To be confirmed by an integration
+   test.
+6. Amend DEC-218; SPEC-002 if it states the camera rule.
+
+Out of scope: ISS-030, IMP-207, and embeds where the stored tree differs from
+the shown one (the far end is not found in the plan; the normal rule applies).
+
+## Done (2026-12-21)
+
+- `selection-far-end` (selection.lisp); `plan-item-rect`, the `follow` slot of
+  `plan` and `plan-inputs`, and the new branch in `strip-camera` (plan.lisp);
+  `selecting-far-end` (seat.lisp), read by the WM's `plan-inputs` (wm.lisp).
+- A container is followed by its tile, not its window: the tab group of
+  `*strip*` lands at 336, where its window c, inset 7, would land at 329.
+- Tests: `t/plan.lisp` § Following the selection (six), `t/span.lisp` (the far
+  end), `t/span-commands.lisp` (the input is set only while selecting).
+- No integration test was added (STD-005). A binding's work is drained in the
+  manage sequence, and `manage` then calls `arrange` with no condition
+  (`src/wm/wm.lisp`), which replans every shown cell from `plan-inputs`. So a
+  selection command brings a new plan, as any command does. A river test would
+  show only that common path.
+- DEC-218 amended; SPEC-002's `run-h` row notes the rule.
