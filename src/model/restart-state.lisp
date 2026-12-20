@@ -845,10 +845,11 @@ facts is written as :gone."
 
 (defun encode-children (children facts place)
   "CHILDREN, a list of child, as saved children: (values forms notes). PLACE is a
-function of a child answering its saved place (see SAVED-CHILD)."
+function of a child answering its saved place (see SAVED-CHILD). An embed is left out:
+the format has no form for one."
   (let ((forms '())
         (notes '()))
-    (dolist (child children)
+    (dolist (child (remove-if #'embed-p children :key #'child-item))
       (multiple-value-bind (item item-notes) (encode-saved-item (child-item child) facts)
         (push (saved-child (child-weight child) (child-marks child)
                            (funcall place child) item)

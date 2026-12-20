@@ -80,6 +80,7 @@ caller-owned memory, shared memory, and statx."))
    #:child #:child-item #:child-weight #:child-width #:child-marks #:child-box #:tree-child
    #:zoom #:zoom-mark #:mark-key #:marks #:with-mark #:tree-set-marks
    #:toggled-marks #:marked-minimised-p #:minimised-p #:open-windows #:suppressed-windows #:unsuppressing #:item-to-open #:opening-lineage #:folded-away-p
+   #:embed #:embed-p #:embed-context-id #:tree-embeds #:shown-tree
    #:tree-windows #:strip-focus-window #:inside-p #:tree-container-of
    #:find-container #:forest-container #:same-item-p #:item-in-tree #:resolved-item #:stamp-ids
    #:policy-position #:entry-site #:lifted-entry #:new-window-policy #:recent-tile
@@ -450,6 +451,7 @@ mailbox and gate locks."))
    #:make-cell #:replan #:arrange #:cell-remove-windows #:expect-departure
    #:place-in-context #:entry-position #:window-arrived #:add-context
    #:forget-cell-windows #:cell-hint #:take-hint #:evaluate-cell #:plan-inputs #:cell-forest
+   #:suppressed-in-p
    #:wm-drawn-strips #:wm-tile-drag-since-render-p #:cell-offset
    #:write-float-box
    #:seat-bindings #:forget-occurrences #:*seat* #:*press* #:paint

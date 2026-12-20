@@ -200,6 +200,7 @@
                (:file "commands")
                (:file "span-commands")
                (:file "floating-containers")
+               (:file "embeds")
                (:file "span-chrome")
                (:file "attributes")
                (:file "restart-state")

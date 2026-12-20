@@ -630,9 +630,9 @@ context included."
 (defun previewed-forest (seat cell wm)
   "CELL's forest as SEAT's pending gesture previews it: when SEAT's candidate
 \(PENDING-CANDIDATE) is in CELL, UNSUPPRESSING the gesture's subject
-\(PENDING-SUBJECT), so a suppressed candidate is shown open (DEC-357); CELL's own
-forest (CELL-FOREST) otherwise."
-  (let ((forest (cell-forest cell))
+\(PENDING-SUBJECT), so a suppressed candidate is shown open (DEC-357); CELL's forest
+as WM shows it (SHOWN-FOREST) otherwise."
+  (let ((forest (shown-forest wm cell))
         (candidate (pending-candidate seat wm)))
     (if (and candidate (eq cell (occurrence-cell candidate)))
         (multiple-value-call #'cons
@@ -644,12 +644,12 @@ forest (CELL-FOREST) otherwise."
 area focus-history style camera stacking forest), the style being its context's
 \(CELL-STYLE) and the camera CELL's (see CELL-CAMERA). The primary seat's gesture is
 previewed (PREVIEWED-FOREST, SEAT-HISTORY) unless PREVIEW is nil, which reads
-CELL's own forest and the stored history (SEAT-STORED-HISTORY). The stacking is
+CELL's SHOWN-FOREST and the stored history (SEAT-STORED-HISTORY). The stacking is
 that history's windows CELL owns, suppressed ones too (SEAT-OWNED-HISTORY): a
 shaded float keeps its place among the floats. The focus history is that less the
 windows the forest suppresses (SEAT-FOCUS-HISTORY). The only place they are chosen."
   (let* ((seat (primary-seat wm))
-         (forest (if preview (previewed-forest seat cell wm) (cell-forest cell)))
+         (forest (if preview (previewed-forest seat cell wm) (shown-forest wm cell)))
          (history (if preview (seat-history seat wm) (seat-stored-history seat))))
     (values (wm-area wm)
             (seat-focus-history seat cell wm history forest)

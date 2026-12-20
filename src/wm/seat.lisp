@@ -239,13 +239,13 @@ everything, so unpinning brings the old order back (design § Focus)."
 (defun seat-focus-history (seat cell &optional (wm *wm*) (history (seat-history seat wm))
                                                forest)
   "The windows SEAT may have in focus in CELL, most recent first: SEAT-OWNED-HISTORY
-of HISTORY less the windows FOREST, CELL's own when NIL (CELL-FOREST), suppresses,
+of HISTORY less the windows FOREST, CELL's as shown when NIL (SHOWN-FOREST), suppresses,
 so that none is ever CELL's focus, its fallback after a departure, or what its
 layout opens. The stored history keeps them, so a restored window takes its old
 place. Unfiltered where SEAT-OWNED-HISTORY is."
   (let ((windows (seat-owned-history seat cell wm history)))
     (if (and wm (cell-context wm cell))
-        (destructuring-bind (tree . floating) (or forest (cell-forest cell))
+        (destructuring-bind (tree . floating) (or forest (shown-forest wm cell))
           (items-without windows (suppressed-windows tree floating)))
         windows)))
 

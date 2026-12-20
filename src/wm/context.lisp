@@ -67,10 +67,12 @@ styles with EQ. On the WM thread only."
                 style))))))
 
 (defun context-blank-p (context)
-  "True when CONTEXT has no name and no member in its cell: no tree leaf and no
-float. The only test the sequence rules need."
-  (and (null (context-name context))
-       (null (cell-windows (context-cell context)))))
+  "True when CONTEXT has no name and nothing in its cell: no window, tiled or
+floating, and no embed. The only test the sequence rules need."
+  (let ((cell (context-cell context)))
+    (and (null (context-name context))
+         (null (cell-windows cell))
+         (null (tree-embeds (cell-tree cell))))))
 
 ;;; The WM's contexts: the sequence and the overlays
 
@@ -112,12 +114,12 @@ before the membership test — and names CALL-IN-WM."
 unless WINDOW is suppressed there, when there is none, even if a cell beneath holds
 it open."
   (let ((cell (showing-cell window wm)))
-    (and cell (not (suppressed-in-p window cell)) cell)))
+    (and cell (not (suppressed-in-p window cell wm)) cell)))
 
-(defun suppressed-in-p (window cell)
-  "True when WINDOW is suppressed in CELL by its stored marks: minimised, or under
-a minimised container."
-  (member window (cell-suppressed-windows cell) :test #'eq))
+(defun suppressed-in-p (window cell &optional (wm *wm*))
+  "True when WINDOW is suppressed as CELL of WM shows it, by its stored marks:
+minimised, or under a minimised container or embed."
+  (member window (shown-suppressed-windows wm cell) :test #'eq))
 
 (defun context-sequence (wm)
   "WM's contexts sorted by ordinal, as a new list: the order the user steps
@@ -269,9 +271,40 @@ or :FLOATING alone for a cell no context of WM holds."
   (let ((context (cell-context wm cell)))
     (if context (context-shown-layers context) '(:floating))))
 
-(defun cell-layer-windows (cell layer)
-  "The windows CELL holds in LAYER, as LAYER-WINDOWS answers them."
-  (layer-windows (cell-tree cell) (cell-floating cell) layer))
+(defun shown-forest (wm cell)
+  "CELL's forest as WM shows it, what a plan of CELL is evaluated from: (tree .
+floating), the tree with each embed replaced by what it shows of its home (SHOWN-TREE).
+The same tree, EQ, until CELL's tree, its windows or a home's tree changes
+\(REMEMBERED-TREE). Membership and edits read CELL-FOREST."
+  (let* ((tree (cell-tree cell))
+         (floating (cell-floating cell))
+         (embeds (tree-embeds tree)))
+    (flet ((target (id)
+             (let* ((context (context-by-id wm id))
+                    (home (and context (context-cell context))))
+               (and home (not (eq home cell)) (cell-tree home)))))
+      (cons (if embeds
+                (let ((owned (cell-windows cell)))
+                  (remembered-tree cell
+                                   (list* tree
+                                          (append (mapcar (lambda (embed)
+                                                            (target (embed-context-id embed)))
+                                                          embeds)
+                                                  (floating-windows floating)))
+                                   (lambda () (shown-tree tree owned #'target))))
+                tree)
+            floating))))
+
+(defun shown-suppressed-windows (wm cell)
+  "The windows suppressed as CELL of WM shows them (SUPPRESSED-WINDOWS of
+SHOWN-FOREST), an embed's among them."
+  (destructuring-bind (tree . floating) (shown-forest wm cell)
+    (suppressed-windows tree floating)))
+
+(defun cell-layer-windows (wm cell layer)
+  "The windows CELL of WM shows in LAYER, as LAYER-WINDOWS answers them."
+  (destructuring-bind (tree . floating) (shown-forest wm cell)
+    (layer-windows tree floating layer)))
 
 (defun cell-drawn-strip (wm cell)
   "CELL's strip as WM's last render drew it, or NIL when that render left none."
@@ -299,9 +332,9 @@ CELL-TIERS takes a reader of plans."
 windows it holds and the suppressed among them. PLANS reads a cell's plan, given WM and the cell; NIL
 builds membership-only tiers whose plan is NIL, for a reader that wants only the
 windows."
-  (loop with suppressed = (cell-suppressed-windows cell)
+  (loop with suppressed = (shown-suppressed-windows wm cell)
         for layer in (cell-layers wm cell)
-        for windows = (cell-layer-windows cell layer)
+        for windows = (cell-layer-windows wm cell layer)
         collect (make-tier :cell cell
                            :layer layer
                            :plan (and plans
@@ -349,7 +382,7 @@ takes the presses on it. FOCUSABLE-WINDOWS leaves it out."
 (defun focusable-windows (wm cell)
   "The windows a seat may have in focus in CELL: those CELL owns that are not
 suppressed there."
-  (items-without (owned-windows wm cell) (cell-suppressed-windows cell)))
+  (items-without (owned-windows wm cell) (shown-suppressed-windows wm cell)))
 
 (defun overlay-cell-p (wm cell)
   "True when CELL is the cell of a context outside the sequence, an overlay:

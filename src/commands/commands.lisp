@@ -145,7 +145,7 @@ listed. Below the root (ROOT-P false), root-only rules are not offered."
 (defun windows-in-layer-of (window cell)
   "The windows CELL holds in the layer WINDOW, one of them, is in: its tiles, or its
 floats."
-  (cell-layer-windows cell (window-layer (cell-floating cell) window)))
+  (cell-layer-windows *wm* cell (window-layer (cell-floating cell) window)))
 
 (defun focus-in-layer-order (direction)
   "Focus the window DIRECTION (:next or :previous) of the focused one in its

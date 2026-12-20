@@ -175,31 +175,42 @@ first. CHILD is ITEM's child record in its parent, nil for the root."
                    :rule rule :params params :app-id app-id :title title
                    :weight weight :width width :focused focused
                    :minimised minimised)))
-      (if (container-p item)
-          (let ((rule (container-rule item))
-                (params (rule-params item)))
-            (cons (entry "container" (container-id item)
-                         (tree-line depth "~(~a~)~@[ ~s~]~a"
-                                    rule params
-                                    (tree-marks-text weight width minimised))
-                         rule params nil nil nil)
-                  (loop for next in (container-children item)
-                        append (tree-items (child-item next) (1+ depth) next))))
-          (let ((app-id (window-app-id item))
-                (title (window-title item))
-                (focused (eq item (focused-window))))
-            (list (entry "window" (window-id item)
-                         (tree-line depth "~:[ ~;*~]~a  ~s  @~a~a"
-                                    focused app-id title (window-id item)
-                                    (tree-marks-text weight width minimised))
-                         nil nil app-id title focused)))))))
+      (cond
+        ((container-p item)
+         (let ((rule (container-rule item))
+               (params (rule-params item)))
+           (cons (entry "container" (container-id item)
+                        (tree-line depth "~(~a~)~@[ ~s~]~a"
+                                   rule params
+                                   (tree-marks-text weight width minimised))
+                        rule params nil nil nil)
+                 (loop for next in (container-children item)
+                       append (tree-items (child-item next) (1+ depth) next)))))
+        ((embed-p item)
+         (let* ((id (embed-context-id item))
+                (home (context-by-id *wm* id)))
+           (list (entry "embed" id
+                        (tree-line depth "embed ~:[of no context~;~:*~s~]  @~a~a"
+                                   (and home (or (context-name home) ""))
+                                   id (tree-marks-text weight width minimised))
+                        nil nil nil nil nil))))
+        (t
+         (let ((app-id (window-app-id item))
+               (title (window-title item))
+               (focused (eq item (focused-window))))
+           (list (entry "window" (window-id item)
+                        (tree-line depth "~:[ ~;*~]~a  ~s  @~a~a"
+                                   focused app-id title (window-id item)
+                                   (tree-marks-text weight width minimised))
+                        nil nil app-id title focused))))))))
 
 (defquery tree (&optional (designator context nil))
   "The tree of one context: the current context, or the one DESIGNATOR names (a
 context, its name, its 1-based position, or @id), with the camera's x and the
 number of its floating windows. One item a line: the context's own first, then
-each container and window of its tree, depth first, indented two spaces a
-level, ids as `@id`. A line ends with the item's weight when that is not 1, as
+each container, window and embed of its tree, depth first, indented two spaces a
+level, ids as `@id`. An embed's id is that of the context it shows, whose windows are
+listed there and not here. A line ends with the item's weight when that is not 1, as
 `×2`, then its width when it has one of its own, as `width 0.33`: both to two
 decimal places; then `minimised` when the item itself is. The tree's root has
 none of these. Each item also serves the structured fields rule, params, app

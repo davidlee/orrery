@@ -2848,6 +2848,20 @@ lines of the windows in a minimised container."
                  "   editor  \"b\"  @b")
                (rest (tree-query-lines wm "web"))))))
 
+(test the-tree-query-names-the-context-an-embed-shows-and-not-its-windows
+  (let* ((wm (named-tree-wm '(share-v () c) 'c
+                            :contexts (list (list :name "web"
+                                                  :tree '(share-h () a b)))))
+         (web (context-id (find-context wm "web"))))
+    (dolist (id (list web "gone"))
+      (edit-tree (presented-cell wm)
+                 (lambda (tree) (tree-insert tree (embed id) :last))))
+    (is (equal (list "share-v"
+                     "  *editor  \"c\"  @c"
+                     (format nil "  embed \"web\"  @~a" web)
+                     "  embed of no context  @gone")
+               (rest (tree-query-lines wm))))))
+
 (test the-tree-query-refuses-a-designator-that-names-no-context
   (let ((wm (named-tree-wm '(share-v () a) 'a))
         (items :unset))
