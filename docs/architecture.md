@@ -170,7 +170,7 @@ new tree.
 | **commands** (L5) | |
 | `commands/commands.lisp` | most of the commands |
 | `commands/tiers.lisp` | the commands that show and hide a tier, and `pin` and `unpin` |
-| `commands/minimise.lisp` | `minimise`, `restore-last` and `detach-minimised` |
+| `commands/minimise.lisp` | `minimise`, `minimise-tier`, `restore-last` and `detach-minimised` |
 | `commands/pads.lisp` | pad definitions and the pad commands |
 | `commands/keymaps.lisp` | the default keymap and its modes |
 | `commands/queries.lisp` | the socket's queries |

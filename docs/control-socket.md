@@ -178,8 +178,8 @@ line.
 
 ### Minimised windows
 
-`orrery minimise`, `orrery restore-last` and `orrery detach-minimised` do what the
-commands of those names do. Each window of the `windows` and `orphans` queries has
+`orrery minimise`, `orrery minimise-tier others` (or `all`), `orrery restore-last` and
+`orrery detach-minimised` do what the commands of those names do. Each window of the `windows` and `orphans` queries has
 `minimised`, the ids of the contexts where it is minimised, so a picker can list them
 and hand one to `focus-window`, which opens it. In `orrery tree` the line of a
 minimised window or container ends with `minimised`:

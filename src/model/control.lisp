@@ -145,6 +145,10 @@ have none: they cannot be hidden.")
   "What a command that raises windows does with one only a hidden pad holds: pass
 over it, or show the pad.")
 
+(defparameter *minimise-scopes* '(:others :all)
+  "What a command that minimises a layer takes of it: every window but the focused
+one, or every window.")
+
 (defun find-by-wire-name (value names)
   "The member of NAMES whose wire name is VALUE, or NIL."
   (find value names :key #'wire-name :test #'equal))
@@ -156,6 +160,10 @@ over it, or show the pad.")
 (defun parse-pad-mode (value)
   "The member of *PAD-MODES* whose wire name is VALUE, or NIL."
   (find-by-wire-name value *pad-modes*))
+
+(defun parse-minimise-scope (value)
+  "The member of *MINIMISE-SCOPES* whose wire name is VALUE, or NIL."
+  (find-by-wire-name value *minimise-scopes*))
 
 ;;; Requests
 

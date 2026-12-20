@@ -142,6 +142,11 @@ listed. Below the root (ROOT-P false), root-only rules are not offered."
   (cycle-after (if root-p *rules* (remove-if #'rule-root-only-p *rules*))
                rule))
 
+(defun windows-in-layer-of (window cell)
+  "The windows CELL holds in the layer WINDOW, one of them, is in: its tiles, or its
+floats."
+  (cell-layer-windows cell (window-layer (cell-floating cell) window)))
+
 (defun focus-in-layer-order (direction)
   "Focus the window DIRECTION (:next or :previous) of the focused one in its
 layer's order, wrapping: the tree's order for a tile, the floating list's stored
@@ -150,8 +155,7 @@ order for a float, less the windows that may not take the focus in that cell
 without a focus in its layer."
   (when-let* ((window (focused-window))
               (cell (showing-cell window))
-              (layer (window-layer (cell-floating cell) window))
-              (target (neighbour (owned-only (cell-layer-windows cell layer)
+              (target (neighbour (owned-only (windows-in-layer-of window cell)
                                              (focusable-windows *wm* cell))
                                  window direction :wrap t)))
     (take-focus (current-seat) target)))

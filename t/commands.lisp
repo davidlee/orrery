@@ -3933,6 +3933,34 @@ themselves, as are the floats f and g, the pins p and q and the pad's r."
     (is (null (command-warnings wm #'minimise)))
     (is (equal '(share-h () :a :b) (proxy-form wm)))))
 
+(test minimise-tier-minimises-the-layer-the-keyboard-is-in
+  ;; OTHERS leaves the focused window open with the keyboard; ALL leaves neither.
+  ;; No other layer changes.
+  (loop for (place focus others all)
+          in '((:base :b (:a :c) (:a :b :c))
+               (:base :f (:g) (:f :g))
+               (:pins :p (:o) (:o :p))
+               (:pad :q (:r) (:q :r)))
+        do (loop for (scope expected) in `((:others ,others) (:all ,all))
+                 for wm = (seated-wm `(((,place ,focus)))
+                                     :tree '(share-h () :a (share-v () :b :c))
+                                     :floats '(:f :g) :pins '(:o :p) :pads '(:q :r))
+                 do (is (null (command-warnings wm #'minimise-tier scope)))
+                    (is (equal expected
+                               (loop for each in '(:base :pins :pad)
+                                     append (suppressed-names (place-cell wm each))))
+                        "~S, ~S: minimised" focus scope)
+                    (if (eq scope :others)
+                        (is (equal (list focus) (keyboards wm)) "~S: the keyboard" focus)
+                        (is-false (member (first (keyboards wm)) all)
+                                  "~S: the keyboard stayed" focus)))))
+
+(test minimise-tier-without-a-focused-window-does-nothing
+  (dolist (scope '(:others :all))
+    (let ((wm (seated-wm '(()) :tree '(share-h () :a :b))))
+      (is (null (command-warnings wm #'minimise-tier scope)))
+      (is (equal '(share-h () :a :b) (proxy-form wm))))))
+
 (test restore-last-opens-each-minimised-window-in-turn
   ;; the latest used first, then d and e, never used; f floats in the hidden layer,
   ;; and the pad's q is not of the current context

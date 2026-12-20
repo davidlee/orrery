@@ -185,6 +185,8 @@
   ("Super+f" toggle-fullscreen)
   ("Super+m" toggle-maximized)
   ("Super+Shift+m" minimise)
+  ("Super+Alt+n" (minimise-tier :others))
+  ("Super+Alt+Shift+n" (minimise-tier :all))
   ("Super+Alt+m" restore-last)
   ("Super+Alt+Shift+m" detach-minimised)
   ("Super+d" detach-window)

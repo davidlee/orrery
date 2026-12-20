@@ -266,6 +266,7 @@ caller-owned memory, shared memory, and statx."))
    #:find-by-wire-name
    #:parse-context-designator #:parse-window-designator #:parse-string-argument
    #:*tier-names* #:parse-tier-name #:*pad-modes* #:parse-pad-mode
+   #:*minimise-scopes* #:parse-minimise-scope
    #:request #:make-request #:request-p #:request-command #:request-arguments
    #:request-lines-p
    #:subscription #:make-subscription #:subscription-p #:subscription-events
@@ -613,7 +614,7 @@ mailbox and gate locks."))
    #:show-tier #:hide-tier #:toggle-show-tier
    #:pin #:unpin #:pin-window
    ;; minimising
-   #:minimise #:restore-last #:detach-minimised
+   #:minimise #:minimise-tier #:restore-last #:detach-minimised
    ;; pads
    #:pad-definition #:*pads* #:*default-pad-box* #:define-pad
    #:send-to-pad #:show-pad #:hide-pad #:toggle-show-pad
@@ -739,9 +740,9 @@ With the context's new-window policy :last, a new window joins the strip's
 end. run-h is allowed only at a cell's root: set-rule and group refuse it,
 with a warning, anywhere else, and cycle-rule never offers it there.
 
-minimise shrinks the focused window, or what is selected, to its bar; restore-last
-opens the one used last, and detach-minimised takes every minimised window out of the
-context. No key is bound to them.
+minimise shrinks the focused window, or what is selected, to its bar, and
+minimise-tier the layer the keyboard is in; restore-last opens the one used last, and
+detach-minimised takes every minimised window out of the context.
 
 Start a fresh Lisp image once, after this split lands: an image that loaded
 the old single orrery package holds symbols such as orrery::start that

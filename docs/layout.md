@@ -62,7 +62,7 @@ A bar is as thick as `:bar-height`, the container's own param or the
 open child. With every child minimised the bars lie at the start of the space and
 the rest is empty.
 
-Three commands minimise and restore: see [keys](keys.md#minimising).
+Four commands minimise and restore: see [keys](keys.md#minimising).
 With the pointer, double-click a title to minimise, and click a minimised bar to open
 it: see [pointer](pointer.md#clicks-on-bars).
 

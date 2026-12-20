@@ -1,6 +1,7 @@
 ;;;; The commands that put windows aside and bring them back (SL-036): minimise what
-;;;; is selected, restore the window used last, detach all that are minimised. There
-;;;; is no toggle: a minimised window never has the focus. See design § Commands.
+;;;; is selected or a whole layer, restore the window used last, detach all that are
+;;;; minimised. There is no toggle: a minimised window never has the focus. See design
+;;;; § Commands.
 
 (in-package #:orrery.commands)
 
@@ -14,6 +15,20 @@ root has no place for a bar and is refused."
         (refuse "orrery: the root container cannot be minimised.")
         (dolist (item items)
           (minimise-item *wm* cell item)))))
+
+(define-parameter-type minimise-scope :parse #'parse-minimise-scope)
+
+(defcommand minimise-tier ((scope minimise-scope))
+  "Minimise the windows of the layer the keyboard is in: the tiles, the floats, the
+pins or the shown pad's. SCOPE others leaves the focused window open; all minimises
+it too, and the keyboard falls to the next open window."
+  (when-let ((window (focused-window)))
+    (let* ((cell (focused-cell))
+           (windows (windows-in-layer-of window cell)))
+      (dolist (each (ecase scope
+                      (:others (remove window windows))
+                      (:all windows)))
+        (minimise-item *wm* cell each)))))
 
 (defun restorable-windows ()
   "The current context's windows that are minimised, or in a minimised container,

@@ -198,6 +198,13 @@
          ("hide" nil) ("SHOW" nil) (":show" nil) ("" nil) (1 nil) (nil nil)
          (:show nil)))))
 
+(test parse-minimise-scope-takes-the-two-scopes-and-nothing-else
+  (is (parsed-as-expected-p
+       #'parse-minimise-scope
+       '(("others" :others) ("all" :all)
+         ("none" nil) ("ALL" nil) (":all" nil) ("" nil) (1 nil) (nil nil)
+         (:all nil)))))
+
 (test parse-tier-name-takes-the-three-names-and-nothing-else
   (is (parsed-as-expected-p
        #'parse-tier-name
