@@ -210,11 +210,14 @@ step.
 ## Step 4b: an embed is told at a glance
 
 - **The frame.** `:embed-border` is now a border, as `:inner-border` is, and no longer a pair
-  of colours. `framed-tile` lays out what the embed shows clear of it, and of the rings drawn
-  outside a box. It does not need `:container-border`.
+  of colours. `framed-tile` lays out what the embed shows clear of it, and of the outer
+  border drawn outside a box. It does not need `:container-border`.
 - **The bar.** `ordinary-title-request` gives an embed a title whatever `:title-bars` says. A
   tab or strip from the host wins, and carries the name instead. `embedded` holds its
   context's id, and `item-caption` finds the name when drawing, so a rename shows at once.
+- **After the user saw it** ("pretty good"): room for the glow too, 9px in their style, was too
+  much, so only the outer border's 3px is left; and the outline of a whole embed selected lies
+  round the frame (`outlined-rect`).
 - `nested-line` replaces `container-border-width` and `container-border-colour`.
 
 Deliberate:
@@ -223,7 +226,7 @@ Deliberate:
 |---|---|
 | A minimised embed's bar | the style's minimised colours, as any other |
 | A tab of an embed | the tab colours, not the frame's |
-| The outline of a whole embed selected | round what it shows, inside the frame |
+| The focused window's glow | falls on the frame beside it, and tints it |
 | The user's config | holds the old pair, which the released code needs; change it on promotion |
 
 Checked: unit, Luau, lint, integration and `just perturb` pass. Seen in screenshots of a
@@ -238,6 +241,6 @@ fresh-as-of: step 4b built (2026-12-20)
   `RFC-003` §2.7 carries the amended ruling (a whole context is named by its id).
 - **Learned:** the bets of `design.md` § 2 and § 3 held for drawing, focus, selection and
   edits. No decision record yet; they wait for the trial (step 6).
-- **Open:** whether a tile moved onto an embed should enter it, as §2.7 rules; the look
-  of step 4b (the user has not judged it); whether a container target comes before the trial (step 5); whether
+- **Open:** whether a tile moved onto an embed should enter it, as §2.7 rules; whether
+  the glow may tint an embed's frame; whether a container target comes before the trial (step 5); whether
   the first embed is the right one to show a window that two hold.
