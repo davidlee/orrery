@@ -96,6 +96,15 @@ literally, unless it is a form headed by a macro or a special operator, such as
 `(lambda () ...)`, which it evaluates. Evaluating it
 again drops any key bound since.
 
+**Headings.** A bind may have a **heading**, a string its key is listed under. It
+sits beside the target and takes no part in lookup. In `defkeymap` a bare string
+between bindings heads those after it; `bind` takes `:heading`. Rebinding a key
+keeps its heading unless another is given. `keymap-rows` groups the binds by
+heading and target for the `keymap` query (SPEC-001 § Control interface).
+
+`update-keymap` also lists the variable it sets in `*keymap-names*`, which is how
+the query finds a keymap by name.
+
 ## Bindings
 
 River reports only the keys, buttons and scrolling that orrery has bound. Each

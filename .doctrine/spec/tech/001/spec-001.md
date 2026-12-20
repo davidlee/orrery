@@ -332,6 +332,10 @@ events: no eval, and no text run as code or passed to a shell.
   foreign-toplevel identifier, `width` and `height`, the size the client last
   reported, 0 until it reports one, `focused`, `contexts`, `minimised`,
   `attributes`),
+  `keymap` (`heading`, `keys`, `command`, `arguments`, `doc`, `summary`), which
+  takes an optional keymap name, the root keymap by default, and gives an item for
+  each target under each heading (SPEC-006 § Keymaps), `command` null for a
+  function, and no cancel keys,
   `commands` (`name`, `kind`, `parameters`, `doc`, the whole docstring, and
   `summary`, its first line), `tree` (`depth`, `kind` — `context`,
   `container` or `window` — `id`, the id the item stands for, and `text`, its

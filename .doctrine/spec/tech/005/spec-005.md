@@ -233,8 +233,8 @@ toggle, because a minimised window never has the focus.
 `defkeymap` defines a keymap variable with its mode options (exit rule,
 cancel, eat); `bind` and `unbind` edit a keymap. The shipped keymaps are
 `*root-keymap*`, `*switcher-keymap*`, `*passthrough-keymap*` and the modes
-defined in the commands layer. There is no registry of keymaps, so none can
-be listed. Intended: keymaps are registered by `defkeymap`, and listed with
+defined in the commands layer. `*keymap-names*` holds the variable of every
+keymap set, without its origin or a stability mark, and nothing lists it. Intended: keymaps are registered by `defkeymap`, and listed with
 their bindings (IMP-104).
 
 ### Context setups
