@@ -39,6 +39,19 @@ Originates from IMP-209, split off IMP-208 (the send picker) on 2026-12-21.
    (IMP-208's `send-to-pad` path, `src/commands/pads.lisp`).
 4. **DEC-351**: record its superseding or amended consequence.
 
+Added by the design inquiry (2026-12-21):
+
+5. `pin` and `unpin` act on the selection too (DEC-393).
+6. A carry keeps the moved floating container selected (DEC-395).
+   `carry-to-context` naming a pad sends, summons and focuses the carried
+   window; the picker's Shift+Enter on a pad row uses it (DEC-395). This
+   replaces an error a carry to a pad meets today.
+7. A send checks the whole selection first; the warning names the moved entry
+   (DEC-397).
+
+Decisions: DEC-393..397, DEC-210 (adopted). Revisions owed at reconcile:
+`notes.md` § Revisions owed at reconcile.
+
 ## Non-Goals
 
 - Floating containers inside embeds, or an embed's windows as a run.
@@ -55,11 +68,16 @@ Originates from IMP-209, split off IMP-208 (the send picker) on 2026-12-21.
 - `src/commands/tiers.lisp`: `send-to-overlay`, `check-sendable`.
 - `src/commands/pads.lisp`: `send-to-pad`, `send-window-to-pad`.
 - Model: floating entries and boxes (`src/model/`), as membership needs.
-- Picker (`contrib/noctalia/picker/`) only if the request it sends changes.
+- Picker: `contrib/noctalia/picker/lib/destinations.luau` (pad carry row), and
+  the send hint in `pick.luau`.
 - Tests: `t/floating-containers.lisp`, `t/pads.lisp`, `t/commands.lisp`,
   `t/tier-visibility.lisp`.
 
 ## Risks, assumptions, open questions
+
+All open questions below were settled by the design run (inq-1..inq-8):
+DEC-393 (OQ-1), DEC-396 (OQ-5), DEC-210 adopted (OQ-3), DEC-395 (OQ-4), a
+note for OQ-2.
 
 - **OQ-1 Pin.** Does `pin` take a run as one container too, or stay one
   window? Scope item 1 makes it possible; the command surface is a choice.

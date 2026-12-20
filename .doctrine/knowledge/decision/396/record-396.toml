@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 396
+slug = "a-floating-container-leaving-an-overlay-stays-floating"
+title = "A floating container leaving a pin or a pad stays floating, in its box"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-20"
+updated = "2026-12-20"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-045 inq-5. A move keeps the layer (move-window-to-context: a float arrives as a float); unpin brings a float into view; DEC-266 makes move and carry on a pin unpin it without naming the layer; toggle-floating is the command that tiles an overlay window (DEC-268, DEC-278)."
+choice = "A floating container moved out of a pin or a pad into a sequence context, by unpin, move-to-context, carry-to-context or their next/previous forms, arrives floating in its box. toggle-floating then tiles it as one container."
+alternatives = ["tile it on arrival in a context that draws tiles (rejected: a move would then change layer depending on where it starts)"]
+rationale = "Moving and changing layer stay separate, as for one window."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-21"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-045"

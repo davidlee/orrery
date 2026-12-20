@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 393
+slug = "overlay-sends-act-on-the-selection"
+title = "pin, send-to-pad and unpin act on the selection: a run or floating container goes as one float"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-20"
+updated = "2026-12-20"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-045 / IMP-209: pin and send-to-pad share send-to-overlay, which sends one window; a pad draws floats only (DEC-257), so a run reaches it only as a floating container."
+choice = "pin, send-to-pad and unpin act on the selection. A tiled run or container floats as one container in its source and moves with its box; a floating container moves whole. With no wider selection the selection is the focused window, as today. One window selected inside a floating container still leaves its container (DEC-351's choice stands). pin-window stays a one-window function."
+alternatives = ["only send-to-pad takes the selection; pin and unpin stay one window (rejected: two send paths, and a grouped pin is as useful as a grouped pad)"]
+rationale = "One send-to-overlay for a selection serves both overlays; the RFC-003 command-targets row groups pin with send-to-pad."
+consequences = ["a pinned run is one floating container in the pins: a grouped pin", "unpin of a pinned container brings it back as one (its layer on arrival is OQ-5, inq-5)", "DEC-282's 'moves a window' widens to the selection (inq-8)"]
+decided_by = "user"
+decided_on = "2026-12-21"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-045"

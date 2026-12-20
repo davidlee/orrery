@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 394
+slug = "a-floating-entry-moves-whole"
+title = "A floating entry, window or container, moves to another context whole, by one primitive the one-float move also uses"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-20"
+updated = "2026-12-20"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-045: move-window-to-context already moves a window that floats alone as a whole entry (its box, opened, added to the destination's floating list, then detached from the source); the model is generic over an entry's item (floating-entry, occurrence-child). move-items-to-context edits trees only and needs a destination that draws tiles."
+choice = "A new membership primitive, move-float-to-context, moves one floating entry of the source cell, a window or a container, to another context: whole, with its box and layout, arriving open and floating. move-window-to-context delegates its float case to it. It answers the DEC-269 outcome (:moved, :detached, :unchanged, NIL on a refusal) and runs the pad departures as move-window-to-context does (DEC-284). Only whole entries move: a run of some of a floating container's windows is still refused; one window inside a floating container still leaves it as a plain float (DEC-351)."
+alternatives = ["a floating branch inside move-items-to-context (rejected: duplicates the box and departure handling of move-window-to-context, and its windows-arrived return would need outcome reporting rebuilt)"]
+rationale = "One float move, generic over the entry's item, removes the one-float special case rather than adding a second path."
+consequences = ["lifting part of a floating container out as a new container is left for later", "move-items (the command) routes a whole floating entry to the new primitive"]
+decided_by = "user"
+decided_on = "2026-12-21"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-045"

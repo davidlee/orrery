@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 397
+slug = "a-send-checks-the-whole-selection-and-names-the-moved-entry"
+title = "A send checks the whole selection before anything moves, and its warning names the moved entry"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-20"
+updated = "2026-12-20"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-045 inq-6. check-sendable checks one window before anything changes (RV-164 F-4): attachable; when it must float first, not suppressed and a box can be lifted. toggle-floating-in-context refuses a root-only root and an item holding an embed, and passes over a wholly minimised item. movable-run gives no items for a cell's root."
+choice = "A send to an overlay (pin, send-to-pad, carry-to-context to a pad) checks the whole selection before anything moves and refuses it whole for: a window that cannot be attached; a tiled item holding an embed; a tiled item wholly minimised (floating would pass it over and leave it behind); no box liftable for the run; some but not all of a floating container's windows (DEC-394). A cell's root sends nothing, as for moves (movable-run). A destination holding every window is not refused: :detached (DEC-210). warn-move-outcome names the one floating entry that moved: 'window X', or 'container Y (N windows)'; unpin uses the same helper."
+alternatives = ["float what can be floated and send that (rejected: a half-done send, against RV-164 F-4)"]
+rationale = "After floating first, what moves is always one floating entry, so one check up front and one name in the warning cover every case."
+consequences = ["check-sendable takes the selection's items, not one window", "the existing one-window warning texts are unchanged"]
+decided_by = "user"
+decided_on = "2026-12-21"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-045"

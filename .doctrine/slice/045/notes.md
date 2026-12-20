@@ -1,0 +1,69 @@
+# Notes SL-045: Move a floating container to another context; send a run to a pad as one
+
+Durable per-slice scratchpad — tracked in git.
+
+## Design surface triage (design run rev 5, 2026-12-21)
+
+Evidence: `research/research.md` round 1 (gitignored; ✓ rows verified).
+
+### Open questions (the run's inquiries)
+
+- **OQ-1** `pin`: does it send the selection too, as `send-to-pad` will? Both
+  go through `send-to-overlay`.
+- **Primitive shape.** A whole-entry move beside `move-window-to-context`, or
+  a floating branch inside `move-items-to-context`? What does it return
+  (outcome keyword, or the windows that arrived)?
+- **OQ-3** The destination already holds some windows: DEC-210 applied to an
+  entry (drop them from the container, settle the remnant; all overlap means
+  detach only).
+- **OQ-4** Carry: the focus follows, and the selection stays on the moved
+  container through `moved-container-selection`. Wording for DEC-214.
+- **OQ-5** Moving out of a pin or pad into a sequence context: it stays
+  floating (DEC-266, one-float precedent) or tiles?
+- **Send a run.** Sending a selection to an overlay: which refusals stay
+  (a root, an embed, no box), and how a run's outcome is reported
+  (`warn-move-outcome` was written for one window).
+- **OQ-2** Box across outputs: one cell per context today (DEC-093), and
+  the box is stored in fractions, scaled and clamped when placed. Expected to
+  resolve as a note: the box moves unchanged; IMP-004 owns per-output cells.
+
+### Risks
+
+- Departures: a pad at either end makes the move a pad operation (DEC-284).
+  The new path must capture and settle as `move-window-to-context` does.
+- Seats other than the commanding one: their occurrences in the source must
+  go (DEC-216), and their focus must fall to a window that stays.
+- `toggle-floating-in-context` returns T, not the entry. The send must find
+  the new entry again (`holding-entry` on a window of the run).
+
+### Assumptions
+
+- No restore-format change: format 9 already stores a container in a floating
+  entry (SPEC-004, DEC-353).
+- The picker needs no request change if `send-to-pad` acts on the selection:
+  the picker already runs `send-to-pad NAME` for the commanding seat.
+
+### Constraining governance
+
+ADR-004 (§7 floats beside the tree), ADR-005 (a cell per context × output),
+DEC-257 (overlays draw floats only), IMP-122 (refuse a tiled arrival),
+DEC-210, DEC-211, DEC-214, DEC-216, DEC-255, DEC-266, DEC-269, DEC-282,
+DEC-318, DEC-319, DEC-326, DEC-347, DEC-350, DEC-351; SPEC-003; POL-001,
+POL-002; STD-002, STD-005.
+
+### Revisions owed
+
+DEC-351 (its consequence), DEC-214 (the destination wording), DEC-282
+(window → selection), SPEC-003 (the send and move command text).
+
+## Revisions owed at reconcile (design run inq-8, 2026-12-21)
+
+One REV, written at reconcile:
+
+- DEC-351: consequence replaced (choice stands): DEC-393, DEC-394.
+- DEC-214: "in the destination tree" → "in the destination, its tree or its
+  float": DEC-395.
+- DEC-282: "moves a window" → "moves the selection"; "writes neither slot nor
+  flag" stays: DEC-393.
+- SPEC-003: `send-to-pad`, `send-to-overlay`, `pin`, `unpin`,
+  `carry-to-context`, `move-items-to-context`: DEC-393..397.
