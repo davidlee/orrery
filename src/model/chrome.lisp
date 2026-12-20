@@ -830,13 +830,18 @@ size on the left and right."
 its container's active child, or nil: STYLE's minimised bar colours for a
 minimised child, or its inactive ones when it has none; its focused colours for
 the active child when the container holds the focus (FOCUSED-P), its active
-colours otherwise, its inactive colours for every other child."
-  (cond ((minimised-p child)
-         (or (style-bar-minimised style) (style-tab-inactive style)))
-        ((not (eq child active))
-         (style-tab-inactive style))
-        (focused-p (style-tab-focused style))
-        (t (style-tab-active style))))
+colours otherwise, its inactive colours for every other child. A framed embed's tab is
+of its frame's colours (FRAME-COLOURS): whole when active, else its text alone."
+  (let ((inactive (style-tab-inactive style)))
+    (flet ((framed (state) (frame-colours (child-item child) state style)))
+      (cond ((minimised-p child) (or (style-bar-minimised style) inactive))
+            ((not (eq child active))
+             (let ((frame (framed :inactive)))
+               (if (and inactive frame)
+                   (list (first inactive) (first frame))
+                   inactive)))
+            (focused-p (or (framed :focused) (style-tab-focused style)))
+            (t (or (framed :active) (style-tab-active style)))))))
 
 (defun bar-tab-steps (placed plan label-of focused-p)
   "The tab steps of PLACED, a shared tab bar of PLAN: per child of its subject,

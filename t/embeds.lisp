@@ -1000,6 +1000,24 @@ rings beyond that border may reach over the frame."
                                                            :label-of #'label-in-embeds))
           do (is (= fill (first (step-colours (chrome-item-picture bar))))))))
 
+(test the-tab-of-a-framed-embed-is-of-the-frames-colours
+  "Filled when it is the open tab; else its name alone, so the open one is still told."
+  (flet ((tab (focused history)
+           (let* ((plan (embedded-plan :host `(tabbed () ,(embed "k") a) :history history
+                                       :style (list :embed-border (embed-frame 3)
+                                                    :tab-focused '(#x010101ff #x020202ff)
+                                                    :tab-active '(#x030303ff #x040404ff)
+                                                    :tab-inactive '(#x050505ff #x060606ff))))
+                  (style (plan-style plan))
+                  (tabs (container-children (plan-tree plan))))
+             (orrery.model::tab-colours (first tabs)
+                                        (container-entry-active
+                                         (first (plan-containers plan)))
+                                        style focused))))
+    (is (= *embed-focused* (first (tab t '(x a)))))
+    (is (= *embed-unfocused* (first (tab nil '(x a)))))
+    (is (equal (list #x050505ff *embed-unfocused*) (tab t '(a x))))))
+
 (test an-embed-with-a-bar-already-is-named-there-and-has-no-second
   (dolist (rule '(tabbed accordion))
     (is (equal '("k" "title of a")
