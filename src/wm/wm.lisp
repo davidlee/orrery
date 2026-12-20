@@ -637,8 +637,8 @@ forest (CELL-FOREST) otherwise."
 
 (defun plan-inputs (wm &optional (cell (presented-cell wm)) (preview t))
   "What a plan of CELL, WM's current cell by default, is evaluated from: (values
-area focus-history style camera stacking forest), the style being *STYLE*'s current
-value and the camera CELL's (see CELL-CAMERA). The primary seat's gesture is
+area focus-history style camera stacking forest), the style being its context's
+\(CELL-STYLE) and the camera CELL's (see CELL-CAMERA). The primary seat's gesture is
 previewed (PREVIEWED-FOREST, SEAT-HISTORY) unless PREVIEW is nil, which reads
 CELL's own forest and the stored history (SEAT-STORED-HISTORY). The stacking is
 that history's windows CELL owns, suppressed ones too (SEAT-OWNED-HISTORY): a
@@ -649,7 +649,7 @@ windows the forest suppresses (SEAT-FOCUS-HISTORY). The only place they are chos
          (history (if preview (seat-history seat wm) (seat-stored-history seat))))
     (values (wm-area wm)
             (seat-focus-history seat cell wm history forest)
-            *style*
+            (cell-style wm cell)
             (cell-camera cell)
             (seat-owned-history seat cell wm history)
             forest)))

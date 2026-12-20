@@ -58,8 +58,8 @@ taste: no test reads it."
               :float-shadow '((3 6) "#00000014")))
 
 (defvar *style* (default-style)
-  "The style plans are evaluated with. PLAN-INPUTS reads it; a new value takes
-effect at the next manage sequence.")
+  "The global style: what plans are evaluated with, less what a context has its own
+value for (CONTEXT-STYLE). A new value takes effect at the next manage sequence.")
 
 (defvar *cursor-theme* nil
   "The xcursor theme, (NAME . SIZE), such as (\"Adwaita\" . 24), or NIL to leave

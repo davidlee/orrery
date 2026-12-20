@@ -42,6 +42,8 @@ are the same ones the [control socket](control-socket.md) uses.
 | w | `cycle-rule` | the rule of the selection's container, through `orrery:*rules*` |
 | Shift+w | `cycle-root-rule` | the same, for the root container |
 | Shift+r | `cycle-column-width` | step a column of a [scrolling strip](layout.md#scrolling-strips) through preset widths |
+| Shift+g | `toggle-gaps` | close this context's gaps, or open them again: see [style](configuration.md#gaps-and-title-bars-in-one-context) |
+| Ctrl+b | `toggle-title-bars` | give this context's windows title bars, or take them away |
 | l | `toggle-floating` | float what is selected, or tile it again. One window floats where its tile was, or where it last floated; a container or a run floats as one, its windows sharing a box |
 | f | `toggle-fullscreen` | |
 | m | `toggle-maximized` | |

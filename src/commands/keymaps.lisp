@@ -136,6 +136,8 @@
   ("Super+w" cycle-rule)
   ("Super+Shift+w" cycle-root-rule)
   ("Super+Shift+r" cycle-column-width)
+  ("Super+Shift+g" toggle-gaps)
+  ("Super+Ctrl+b" toggle-title-bars)
 
   "Window"
   ("Super+q" close-window)

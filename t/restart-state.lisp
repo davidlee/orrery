@@ -285,6 +285,17 @@ describes: only the checks on a floating list can fail it."
                  (mapcar #'saved-context-floats-shown-p
                          (saved-state-contexts saved)))))))
 
+(test a-context-round-trips-with-its-own-style
+  (let* ((own '((:inner-gap 0 :nested-gap nil :title-bars t) () (:title-bars nil)))
+         (saved (round-trip
+                 (snapshot-of
+                  :contexts (loop for changes in own
+                                  collect (list :style-changes changes))))))
+    (is (saved-state-p saved) "the text did not decode")
+    (when saved
+      (is (equal own (mapcar #'saved-context-style-changes
+                             (saved-state-contexts saved)))))))
+
 (test a-child-width-round-trips
   ;; explicit and implicit widths on window and container children, at the root
   ;; and nested, one width above 2 and weights other than 1 beside some; a
@@ -632,6 +643,14 @@ decode fails the calling test."
     ("a context with no floats-shown flag"
      (body-literal :contexts (list (alexandria:remove-from-plist
                                     (context-literal) :floats-shown))))
+    ("a style that is not a plist" (in-context :style 5))
+    ("a style with a setting no context has" (in-context :style '(:font-size 12)))
+    ("a style that gives a setting twice"
+     (in-context :style '(:title-bars t :title-bars nil)))
+    ("a style with a negative gap" (in-context :style '(:inner-gap -1)))
+    ("a style with no inner gap value" (in-context :style '(:inner-gap nil)))
+    ("a style with a nested gap that is no count" (in-context :style '(:nested-gap "2")))
+    ("a style with a title flag that is not a boolean" (in-context :style '(:title-bars 1)))
     ("two contexts with one id"
      (body-literal :contexts (list (context-literal)
                                    (other-context :id "k3m9q2x"))))
@@ -1636,6 +1655,15 @@ back as data, as the codec reads it, not scanned for its print."
                        sequence)))
     (is-false (saved-context-floats-shown-p pin))))
 
+(test a-demoted-overlay-keeps-its-own-style
+  (let ((sequence (partitioned-contexts
+                   (saved-contexts-of
+                    (context-literal :id "cx1")
+                    (context-literal :id "cx2" :role :scratch
+                                     :style '(:title-bars t))))))
+    (is (equal '(() (:title-bars t))
+               (mapcar #'saved-context-style-changes sequence)))))
+
 (test restored-pad-honours-only-a-restored-pad
   (let ((contexts (saved-contexts-of
                    (context-literal :id "cxa" :ordinal 1)
@@ -1655,15 +1683,16 @@ back as data, as the codec reads it, not scanned for its print."
                  (is (null pad) "~A came back as the current pad" description)
                  (is (and note (search id note)) "~A: the note is ~S" description note))))))
 
-(test the-restart-state-format-is-nine
-  (is (= 9 +restart-state-format+))
+(test the-restart-state-format-is-ten
+  (is (= 10 +restart-state-format+))
   (with-input-from-string (stream (encode-snapshot (snapshot-of)))
-    (is (= 9 (nth-value 0 (read-restart-header stream)))
-        "the header the encoder writes is not format 9")))
+    (is (= 10 (nth-value 0 (read-restart-header stream)))
+        "the header the encoder writes is not format 10")))
 
-(test the-formats-read-are-eight-and-nine
-  ;; a body of format 8 is one of format 9 that floats no container
-  (is (equal '(8 9) (remove-if-not #'restart-format-readable-p (alexandria:iota 12)))))
+(test the-formats-read-are-eight-to-ten
+  ;; a body of format 8 is one of format 9 that floats no container, and a body of
+  ;; format 9 one of format 10 whose contexts leave out their style
+  (is (equal '(8 9 10) (remove-if-not #'restart-format-readable-p (alexandria:iota 12)))))
 
 (test a-mark-round-trips-on-a-window-a-float-and-a-container
   (let* ((snapshot (snapshot-of

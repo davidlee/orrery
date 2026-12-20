@@ -1755,6 +1755,16 @@ handles never gets here."
                  "~A: a context lost its choice, or a fresh pin hides its floats"
                  description))))
 
+(test a-restore-keeps-each-contexts-own-style
+  (let ((own (context-literal :id "cxa" :ordinal 1 :style '(:inner-gap 0 :title-bars t)
+                              :tree (container-literal "ka2" '())))
+        (none (context-literal :id "cxb" :ordinal 2
+                               :tree (container-literal "kb2" '()))))
+    (is (equal '((:inner-gap 0 :title-bars t) ())
+               (mapcar #'context-style-changes
+                       (context-sequence
+                        (restored-wm (saved-state-named (list own none) '()) '())))))))
+
 (test matched-windows-return-to-their-leaves-and-floats-in-every-context
   (let ((saved (saved-state-named
                 (list (context-literal

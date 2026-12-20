@@ -96,7 +96,7 @@ when every one did. Below protocol 4 this is the restore's one report."
 (defun build-saved-context (wm saved-context resolve-window)
   "The new context SAVED-CONTEXT describes: a new cell of WM's minter holding
 its saved tree and floating list, and its saved id, role, ordinal (none outside
-the sequence), name, policy, visited-p and floats-shown-p. The tree is normalised
+the sequence), name, policy, visited-p, floats-shown-p and style changes. The tree is normalised
 only when its rebuild dropped a window or a rule fell back; the floats are settled, as
 every edit of them does (EDIT-FLOATING). Each of the rebuild's notes is reported."
   (multiple-value-bind (tree notes changed-p)
@@ -122,7 +122,9 @@ every edit of them does (EDIT-FLOATING). Each of the rebuild's notes is reported
               (context-visited-p context)
               (saved-context-visited-p saved-context)
               (context-floats-shown-p context)
-              (saved-context-floats-shown-p saved-context))
+              (saved-context-floats-shown-p saved-context)
+              (context-style-changes context)
+              (saved-context-style-changes saved-context))
         context))))
 
 (defun built-focus (saved contexts resolve-window)
@@ -429,6 +431,7 @@ publish point)."
                               :policy (context-new-window-policy context)
                               :visited-p (context-visited-p context)
                               :floats-shown-p (context-floats-shown-p context)
+                              :style-changes (context-style-changes context)
                               :tree (cell-tree cell)
                               :floating (cell-floating cell)))
      :windows windows

@@ -19,6 +19,19 @@ and changes nothing.
 The default style is my taste and may change. Read the current one with the
 `style-*` readers, such as `(orrery:style-rings orrery:*style*)`.
 
+## Gaps and title bars in one context
+
+Each context can differ from this style in two ways:
+
+| function | does |
+|---|---|
+| `(orrery:toggle-gaps)` | close the current context's gaps, or open them again as wide as the style has them; the padding stays |
+| `(orrery:toggle-title-bars)` | give the current context's windows title bars, or take them away |
+
+Super+Shift+g and Super+Ctrl+b run them. A context keeps its choice when you
+change the style, reload your init file or restart orrery. Contexts you haven't
+toggled follow the style.
+
 ## What you can set
 
 | slot | meaning |

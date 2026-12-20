@@ -196,6 +196,7 @@
                (:file "zoom")
                (:file "tiers")
                (:file "tier-visibility")
+               (:file "context-style")
                (:file "commands")
                (:file "span-commands")
                (:file "floating-containers")

@@ -647,6 +647,26 @@ manage sequence. An invalid value signals here, and nothing is changed."
            (setf *style* (apply #'style-with *style* changes))))
     (call-in-wm-if-running #'update)))
 
+(defun edit-context-style (function)
+  "Set the current context's style changes to (FUNCTION CHANGES STYLE), STYLE the
+global one they go over, and return the style then in force there."
+  (let ((context (current-context)))
+    (setf (context-style-changes context)
+          (funcall function (context-style-changes context) *style*))
+    (context-style context)))
+
+(defcommand toggle-gaps ()
+  "Close the gaps between the current context's windows, or open them again as wide
+as the style has them. The padding stays. A restart keeps the choice. Answers whether
+gaps are shown, which they are not when the style has none."
+  (gaps-shown-p (edit-context-style #'toggled-gaps)))
+
+(defcommand toggle-title-bars ()
+  "Give the current context's windows title bars, or take them away. The context
+keeps the choice when the style changes, and a restart keeps it. Answers whether
+title bars are shown."
+  (style-title-bars (edit-context-style #'toggled-title-bars)))
+
 ;;; The directional functions: each takes a side, :left, :right, :top or
 ;;; :bottom, and acts in the cell of the focus.
 

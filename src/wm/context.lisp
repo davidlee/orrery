@@ -40,6 +40,8 @@
   (new-window-policy nil)       ; nil: use *new-window-policy* (DEC-097)
   (visited-p nil)               ; true once it has been current; never reset
   (floats-shown-p t)            ; whether its floats are drawn; a pad's is always true
+  (style-changes nil)           ; its own style settings (+CONTEXT-STYLE-KEYS+)
+  (derived-style nil)           ; CONTEXT-STYLE's last answer: (global changes style)
   (cell nil :read-only t)       ; its one cell (DEC-093)
   (role :sequence :read-only t)) ; :SEQUENCE, or :PINNED or :PAD outside it
 
@@ -47,6 +49,22 @@
   "The new-window policy in force in CONTEXT: its own, or *NEW-WINDOW-POLICY*
 when it has none. The one reader of the policy."
   (or (context-new-window-policy context) *new-window-policy*))
+
+(defun context-style (context)
+  "The style in force in CONTEXT: *STYLE* itself, or with CONTEXT's own changes
+over it. The same object until either is replaced, since plans and drags compare
+styles with EQ. On the WM thread only."
+  (let ((global *style*)
+        (changes (context-style-changes context)))
+    (if (null changes)
+        global
+        (destructuring-bind (&optional old-global old-changes style)
+            (context-derived-style context)
+          (if (and (eq global old-global) (eq changes old-changes))
+              style
+              (let ((style (apply #'style-with global changes)))
+                (setf (context-derived-style context) (list global changes style))
+                style))))))
 
 (defun context-blank-p (context)
   "True when CONTEXT has no name and no member in its cell: no tree leaf and no
@@ -166,6 +184,12 @@ the first of them that holds WINDOW, or NIL."
 with EQ), or NIL: the inverse of WINDOW-CONTEXTS, which finds the contexts that
 hold a window."
   (find cell (all-contexts wm) :key #'context-cell :test #'eq))
+
+(defun cell-style (wm cell)
+  "The style a plan of CELL in WM reads: its context's (CONTEXT-STYLE), or *STYLE*
+for a cell no context of WM holds."
+  (let ((context (cell-context wm cell)))
+    (if context (context-style context) *style*)))
 
 (defun attachable-p (wm window)
   "True when WINDOW may take part in an operation on WM: one of its windows,

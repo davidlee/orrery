@@ -783,18 +783,24 @@ not marked, and is replaced by the first save with no .bad."
   (check-foreign-file-is-replaced (header-for :format 7)
                                   "7" (princ-to-string +restart-state-format+)))
 
-(test a-format-8-file-is-read
-  (with-state-path (path)
-    (let ((body (body-literal
-                 :contexts (list (context-literal
-                                  :floating (list (floating-literal "f"))))
-                 :windows (list (window-literal)
-                                (window-literal :identifier "f" :id "wf"
-                                                :box '(1/4 1/4 1/2 1/2))))))
-      (put-text path (restart-file-text body (header-for :format 8)))
-      (multiple-value-bind (saved lines) (read-result path (constantly nil))
-        (is (equal body (and saved (saved-state-form saved))))
-        (is (null lines))))))
+(test an-older-readable-file-is-read
+  ;; a context there has no :style, and follows the global style
+  (dolist (format '(8 9))
+    (with-state-path (path)
+      (flet ((body (context)
+               (body-literal
+                :contexts (list context)
+                :windows (list (window-literal)
+                               (window-literal :identifier "f" :id "wf"
+                                               :box '(1/4 1/4 1/2 1/2))))))
+        (let ((context (context-literal :floating (list (floating-literal "f")))))
+          (put-text path (restart-file-text
+                          (body (alexandria:remove-from-plist context :style))
+                          (header-for :format format)))
+          (multiple-value-bind (saved lines) (read-result path (constantly nil))
+            (is (equal (body context) (and saved (saved-state-form saved)))
+                "format ~D" format)
+            (is (null lines) "format ~D: ~S" format lines)))))))
 
 (test an-unreadable-file-is-set-aside-at-the-first-save
   (with-state-path (path)

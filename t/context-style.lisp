@@ -1,0 +1,96 @@
+;;;; A context's own style settings: what a plan of its cell reads, the commands that
+;;;; show and hide its gaps and title bars, and what a snapshot keeps of them.
+(in-package #:orrery/tests)
+(def-suite* context-style :in :unit)
+
+(defun style-settings (style)
+  "The settings of STYLE a context may have its own value for, as a list."
+  (list (style-inner-gap style) (style-nested-gap style) (style-title-bars style)))
+
+(defun planned-settings (wm &optional (context (current-context wm)))
+  "STYLE-SETTINGS of the style a plan of CONTEXT's cell in WM reads."
+  (style-settings (nth-value 2 (plan-inputs wm (context-cell context)))))
+
+(defun gap-of-20-style (&rest changes)
+  "A style with an inner gap of 20, none between nested children, and CHANGES."
+  (apply #'test-style (append changes '(:inner-gap 20 :nested-gap 0))))
+
+(defun two-context-wm ()
+  "A WM of two contexts, the current one and \"other\"."
+  (make-test-wm :contexts '((:name "other"))))
+
+(test a-context-with-no-style-of-its-own-reads-the-global-one
+  (let ((*style* (gap-of-20-style))
+        (wm (two-context-wm)))
+    (is (eq *style* (nth-value 2 (plan-inputs wm))))))
+
+(test a-contexts-style-is-one-object-until-something-changes-it
+  ;; plans and drags compare styles with EQ
+  (let* ((*style* (gap-of-20-style))
+         (wm (two-context-wm))
+         (context (current-context wm)))
+    (flet ((planned () (nth-value 2 (plan-inputs wm))))
+      (setf (context-style-changes context) '(:title-bars t))
+      (let ((first (planned)))
+        (is (eq first (planned)) "a second reading made a new style")
+        (setf (context-style-changes context) '(:inner-gap 3))
+        (is (equal '(3 0 nil) (planned-settings wm)) "the new changes were not read")
+        (setf *style* (gap-of-20-style :nested-gap 7))
+        (is (equal '(3 7 nil) (planned-settings wm)) "the new global style was not read")))))
+
+(test toggle-gaps-closes-the-current-contexts-gaps-and-reopens-the-styles
+  (let* ((*style* (gap-of-20-style :title-bars t))
+         (wm (two-context-wm))
+         (other (find-context wm "other")))
+    (is (eq nil (run-command wm #'toggle-gaps)))
+    (is (equal '(0 nil t) (planned-settings wm)))
+    (is (equal '(20 0 t) (planned-settings wm other)) "another context lost its gaps")
+    (setf *style* (gap-of-20-style :inner-gap 12 :nested-gap 4))
+    (is (equal '(0 nil nil) (planned-settings wm)) "a new style opened the gaps")
+    (is (eq t (run-command wm #'toggle-gaps)))
+    (is (equal '(12 4 nil) (planned-settings wm)))))
+
+(test toggle-gaps-closes-a-gap-only-nested-children-have
+  (let ((*style* (gap-of-20-style :inner-gap 0 :nested-gap 6))
+        (wm (two-context-wm)))
+    (run-command wm #'toggle-gaps)
+    (is (equal '(0 nil nil) (planned-settings wm)))
+    (run-command wm #'toggle-gaps)
+    (is (equal '(0 6 nil) (planned-settings wm)))))
+
+(test toggle-gaps-with-no-gap-to-open-says-they-are-closed
+  (let ((*style* (test-style))
+        (wm (two-context-wm)))
+    (is (eq nil (run-command wm #'toggle-gaps)))
+    (is (eq *style* (nth-value 2 (plan-inputs wm))))))
+
+(test toggle-title-bars-holds-whatever-the-global-style-becomes
+  (dolist (global '(t nil))
+    (let* ((*style* (gap-of-20-style :title-bars global))
+           (wm (two-context-wm))
+           (other (find-context wm "other")))
+      (is (eq (not global) (run-command wm #'toggle-title-bars)))
+      (is (equal (list 20 0 (not global)) (planned-settings wm)))
+      (is (equal (list 20 0 global) (planned-settings wm other)) "another context followed")
+      (setf *style* (gap-of-20-style :title-bars (not global)))
+      (is (equal (list 20 0 (not global)) (planned-settings wm)))
+      (is (eq global (run-command wm #'toggle-title-bars)))
+      (is (equal (list 20 0 global) (planned-settings wm))))))
+
+(test the-two-toggles-leave-each-others-setting
+  (let ((*style* (gap-of-20-style))
+        (wm (two-context-wm)))
+    (run-command wm #'toggle-title-bars)
+    (run-command wm #'toggle-gaps)
+    (is (equal '(0 nil t) (planned-settings wm)))
+    (run-command wm #'toggle-gaps)
+    (is (equal '(20 0 t) (planned-settings wm)))))
+
+(test a-snapshot-holds-each-contexts-own-style
+  (let* ((*style* (gap-of-20-style))
+         (wm (two-context-wm)))
+    (run-command wm #'toggle-title-bars)
+    (destructuring-bind (current &rest others)
+        (mapcar #'live-context-style-changes (snapshot-contexts (state-snapshot wm)))
+      (is (equal '(:title-bars t) current))
+      (is (every #'null others) "another context has a style: ~S" others))))

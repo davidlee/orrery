@@ -346,12 +346,38 @@ STYLE: some do even where it has a gap, as in an accordion."
         style
         (style-with style :inner-gap gap))))
 
+(defun gaps-shown-p (style)
+  "True when STYLE parts any tiles: those of the root, or a nested container's."
+  (or (plusp (style-inner-gap style))
+      (plusp (or (style-nested-gap style) 0))))
+
 (defun floating-style (style)
   "STYLE, or NIL, as it applies to floats: without gaps, whatever the tiles have."
   (if (or (null style)
           (and (zerop (style-inner-gap style)) (null (style-nested-gap style))))
       style
       (style-with style :inner-gap 0 :nested-gap nil)))
+
+;;; A context's own settings: its style changes, a plist STYLE-WITH takes, over
+;;; the global style. One it does not give follows that style.
+
+(alexandria:define-constant +context-style-keys+ '(:inner-gap :nested-gap :title-bars)
+  :test #'equal
+  :documentation "The settings a context may have its own value for.")
+
+(defun toggled-gaps (changes style)
+  "CHANGES, a context's over STYLE, with its gaps closed when any shows, else
+with STYLE's own gaps."
+  (let ((others (alexandria:remove-from-plist changes :inner-gap :nested-gap)))
+    (if (gaps-shown-p (apply #'style-with style changes))
+        (list* :inner-gap 0 :nested-gap nil others)
+        others)))
+
+(defun toggled-title-bars (changes style)
+  "CHANGES, a context's over STYLE, with title bars set to the opposite of what
+the two give now. It holds that value whatever STYLE becomes."
+  (list* :title-bars (not (style-title-bars (apply #'style-with style changes)))
+         (alexandria:remove-from-plist changes :title-bars)))
 
 (defun container-border-width (style)
   "How wide a line STYLE draws around each nested container, 0 for none: it has

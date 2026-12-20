@@ -52,6 +52,7 @@ caller-owned memory, shared memory, and statx."))
    #:colour #:premultiplied-rgba #:gap-shares #:reserved-width #:rings-width #:style-with
    #:style-inner-border #:style-outer-border #:style-container-border
    #:style-nested-gap
+   #:gaps-shown-p #:+context-style-keys+ #:toggled-gaps #:toggled-title-bars
    ;; rule form
    #:placement #:placement-rect #:placement-visible-p #:placement-request
    #:placement-lines #:placement-suppressed-p
@@ -288,7 +289,7 @@ caller-owned memory, shared memory, and statx."))
    #:context-facts #:make-context-facts #:context-facts-p
    #:context-facts-id #:context-facts-role #:context-facts-ordinal
    #:context-facts-name #:context-facts-policy #:context-facts-visited-p
-   #:context-facts-floats-shown-p
+   #:context-facts-floats-shown-p #:context-facts-style-changes
    #:window-facts #:make-window-facts #:window-facts-p
    #:window-facts-identifier #:window-facts-id #:window-facts-box
    #:window-facts-attributes #:window-facts-fullscreen-requested-p
@@ -300,6 +301,7 @@ caller-owned memory, shared memory, and statx."))
    #:live-context-id #:live-context-role #:live-context-ordinal
    #:live-context-name
    #:live-context-policy #:live-context-visited-p #:live-context-floats-shown-p
+   #:live-context-style-changes
    #:live-context-tree #:live-context-floating
    #:live-window-facts #:make-live-window-facts #:live-window-facts-p
    #:live-window-facts-title #:live-window-facts-app-id
@@ -310,6 +312,7 @@ caller-owned memory, shared memory, and statx."))
    #:saved-context-id #:saved-context-role #:saved-context-ordinal
    #:saved-context-name
    #:saved-context-policy #:saved-context-visited-p #:saved-context-floats-shown-p
+   #:saved-context-style-changes
    #:saved-context-tree #:saved-context-floating
    #:restart-datum-p #:param-entry-p
    #:encode-restart-state #:read-restart-header #:decode-restart-state
@@ -363,7 +366,7 @@ mailbox and gate locks."))
    ;; and its names
    #:context #:context-id #:context-name #:context-cell #:context-policy
    #:context-new-window-policy #:context-blank-p #:context-role
-   #:context-floats-shown-p
+   #:context-floats-shown-p #:context-style-changes #:context-style
    #:current-context #:context-sequence #:recent-contexts #:trailing-context
    #:context-cells
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
@@ -612,7 +615,7 @@ mailbox and gate locks."))
    #:pad-definition #:*pads* #:*default-pad-box* #:define-pad
    #:send-to-pad #:show-pad #:hide-pad #:toggle-show-pad
    ;; the style
-   #:set-style)
+   #:set-style #:toggle-gaps #:toggle-title-bars)
   (:documentation "L5: commands and the default keymap."))
 
 (defpackage #:orrery
