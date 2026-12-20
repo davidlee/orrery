@@ -41,11 +41,11 @@ on 2026-12-20, and the config's copy retired the same day (below).
 | `lib/columns.luau` | the root panel's columns, wide sections below the last two |
 | `mode.luau`, `root.luau` | the panels, which only draw |
 
-Choices made, open to the user's objection:
+Choices made:
 
 - The setting `quiet_modes` lists the modes with no panel: passthrough, reach and
   the switcher by default. The config lists the modes that have one instead, so
-  split-mode and group-mode would newly show help.
+  split-mode and group-mode newly show help. The user agreed.
 - Only the root panel folds families. The mode panel keeps a row per command, each
   with its summary.
 - `follow` is a script of the plugin's, as `bin/orrery` stays generic (DEC-119).
@@ -70,7 +70,7 @@ Read in noctalia's source: `noctalia.json.decode` gives nil for null, and a
 Open:
 
 - The mode panel's header has no description for a shipped mode, as `defkeymap`
-  takes no docstring.
+  takes no docstring: IMP-196.
 
 ## The config's copy retired (2026-12-20)
 
@@ -80,5 +80,6 @@ Open:
   them. The config loads with the same keymaps, and every root key has a heading.
 - In noctalia, `orrery-config/keys` and its source are removed and `orrery/keys` is
   enabled. Its service is connected to the live orrery.
-- Left: the user restarts orrery, which loads the headings and drops the old wraps of
-  `enter-mode` and `leave-mode`, and sees both panels.
+- orrery restarted at 17:21: the live keymap has its headings, and the service
+  connected again by itself. The user confirmed the panels, and that split-mode and
+  group-mode show one.

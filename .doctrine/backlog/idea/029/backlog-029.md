@@ -174,3 +174,8 @@ Not yet seen on screen: whether the 170 px command column fits
 This panel is to be extracted from the config into a core plugin, and there should
 arguably be a CLI version too. IDE-038 extends it to the root keymap and records
 the query both would read.
+
+## Promoted (2026-12-20)
+
+The panel ships as `mode` in the plugin `orrery/keys` (IMP-195), and the config's copy
+is gone. Not carried over: the header's description for shipped modes (IMP-196).

@@ -1,0 +1,42 @@
+memory_uid = "mem_01a2921db8a37a039c91efe5e1b9ca0a"
+memory_key = "mem.pattern.noctalia.private-headless-session"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "Try a noctalia plugin in a private headless river, not the user's session"
+summary = "Isolated river + orrery + noctalia with real keys and grim, so nothing shows on the user's screen or touches their settings"
+created = "2026-12-20"
+updated = "2026-12-20"
+
+[scope]
+paths = ["contrib/noctalia"]
+globs = []
+commands = []
+tags = ["noctalia"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "c550f8576f5c7b32067e45e150ce2af21ba4f981"
+ref_name = ""
+checkout_state_id = "d9d18cf8fc31da2080563013197b4d63154a7e7778e42909e601e9454da7333f"
+base_commit = "87c5c11ea930193170fffdd8dcf16d686ff566e8"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "low"
+weight = 0
+
