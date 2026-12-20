@@ -196,7 +196,7 @@ reference in a higher layer's file, and files directly under src/, are not."
     start-control-socket stop-control-socket rule-params rule-params-key
     container-with-rule-params recent-errors skipped-error-condition
     skipped-error-backtrace skipped-error-time defcommand defquery refuse bind
-    unbind defkeymap *root-keymap* parse-key invalid-key enter-keymap
+    bind-keys unbind defkeymap *root-keymap* parse-key invalid-key enter-keymap
     leave-keymap *cancel-keys* entered-keymap current-context find-context
     pinned-context context-new-window-policy ensure-pad summon-pad pad-shown-p
     tier-shown-p reveal-float

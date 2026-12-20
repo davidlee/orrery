@@ -268,7 +268,30 @@ as `:heading`. A key you rebind keeps its heading unless you give another:
 Headings change nothing about what a key does. `orrery keymap` lists the binds
 under them: see [the CLI](control-socket.md#listing-keys).
 
-Targets in `defkeymap` need no quote. A `(lambda () ...)` or `#'name` is
+`:documentation` describes the mode, in a line that the key help shows above its
+keys:
+
+```lisp
+(orrery:defkeymap (my-mode :exit :sticky :documentation "Step through windows.")
+  ...)
+```
+
+To bind several keys in a keymap that exists, give `bind-keys` the same rows.
+It keeps everything else the keymap binds:
+
+```lisp
+(orrery:bind-keys orrery:*root-keymap*
+  "Shell"
+  ("Super+t" orrery:spawn-terminal)
+  "Context"
+  ("Super+F7" (orrery:switch-context 7)))
+```
+
+Rows under a heading the keymap already has join it. A row you delete from a
+`bind-keys` form stays bound when you load the form again, until you `unbind`
+its key or restart orrery.
+
+Targets in `defkeymap` and `bind-keys` need no quote. A `(lambda () ...)` or `#'name` is
 evaluated; so is any other form that starts with a macro or special operator.
 
 A key that doesn't parse is an error at the REPL, where you typed it, and

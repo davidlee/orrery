@@ -160,7 +160,7 @@ new tree.
 | `session/main.lisp` | the entry point as session WM: slynk, the init file |
 | `session/ticker.lisp` | the ticker: the thread that asks river for each frame of a slide |
 | `session/skipping.lisp` | the debugger hook that keeps the WM thread out of the debugger |
-| `session/keymaps.lisp` | `bind`, `unbind`, `defkeymap` |
+| `session/keymaps.lisp` | `bind`, `bind-keys`, `unbind`, `defkeymap` |
 | `session/command-table.lisp` | `defcommand`, `defquery`, `define-parameter-type` |
 | `session/control.lisp` | the control socket server: requests, replies and subscribing |
 | `session/subscribers.lisp` | the event stream's subscribers: the thread that writes to one, what feeds its queue, and their end at a stop |

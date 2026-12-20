@@ -1,7 +1,7 @@
 (in-package #:orrery/tests)
 
-;;;; The REPL API with no window manager running: bind, unbind, update-keymap
-;;;; and defkeymap set keymap variables directly.
+;;;; The REPL API with no window manager running: bind, bind-keys, unbind,
+;;;; update-keymap and defkeymap set keymap variables directly.
 
 (def-suite* session :in :unit)
 
@@ -284,6 +284,58 @@ fails at expansion."
       (is (eq before (symbol-value name))
           "an invalid :exit changed the keymap: ~S"
           (keymap-keys (symbol-value name))))))
+
+(test defkeymap-documentation-is-the-variables
+  "IMP-196: the keymap event reads it from there."
+  (let ((name (make-symbol "TEST-DEFKEYMAP-DOCUMENTED")))
+    (flet ((define (&rest options)
+             (eval (defkeymap-form (cons name options) '("Super+a" foo))))
+           (doc () (documentation name 'variable)))
+      (define :documentation "Do a thing.")
+      (is (equal "Do a thing." (doc)))
+      (define)
+      (is (equal "Do a thing." (doc)) "a form without the option changed the text")
+      (signals invalid-key
+        (eval (defkeymap-form (list name :documentation "Do another.")
+                              '("Super+Retrun" foo))))
+      (is (equal "Do a thing." (doc)) "a form that failed changed the text"))))
+
+(defun bind-keys-form (&rest rows)
+  "A (bind-keys *TEST-KEYMAP* . ROWS) form, for EVAL at run time."
+  `(bind-keys *test-keymap* ,@rows))
+
+(test bind-keys-adds-its-rows-to-a-keymap
+  "IMP-197: defkeymap's rows, over what the keymap already binds."
+  (with-fresh-test-keymap
+    (bind "Super+a" 'foo :keymap '*test-keymap* :heading "Focus")
+    (bind "Super+b" 'foo :keymap '*test-keymap* :heading "Focus")
+    (bind "Super+c" 'foo :keymap '*test-keymap* :heading "Focus")
+    (eval (bind-keys-form '("Super+a" bar)
+                          "Move" '("Super+b" "b" (bar 1))))
+    (let ((map (symbol-value '*test-keymap*)))
+      (is (equal '((foo "Focus") (bar "Focus") ((bar 1) "Move") ((bar 1) "Move"))
+                 (loop for key in '("Super+c" "Super+a" "Super+b" "b")
+                       collect (list (lookup map key) (heading map key))))))))
+
+(test bind-keys-keeps-the-mode-options
+  (let ((name (make-symbol "TEST-BIND-KEYS-OPTIONS")))
+    (eval (defkeymap-form (list name :exit :sticky :eat nil) '("Super+a" foo)))
+    (eval `(bind-keys ,name ("Super+b" foo)))
+    (is (equal '(:sticky 0 t nil) (keymap-options (symbol-value name))))))
+
+(test bind-keys-invalid-key-changes-nothing
+  (with-fresh-test-keymap
+    (let ((before (symbol-value '*test-keymap*)))
+      (signals invalid-key
+        (eval (bind-keys-form '("Super+a" foo) '("Super+Retrun" foo))))
+      (is (eq before (symbol-value '*test-keymap*))))))
+
+(test bind-keys-warns-when-a-target-names-nothing
+  (with-fresh-test-keymap
+    (is (= 1 (length (warnings-from
+                      (lambda ()
+                        (eval (bind-keys-form '("Super+a" no-such-command))))))))
+    (is (eq 'no-such-command (lookup (symbol-value '*test-keymap*) "Super+a")))))
 
 ;;; Spawning: SPAWN gives the child the managed session's display and, when the
 ;;; cursor theme is set, the theme as XCURSOR_THEME and XCURSOR_SIZE (EX-5).

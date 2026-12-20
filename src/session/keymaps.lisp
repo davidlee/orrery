@@ -1,7 +1,7 @@
 (in-package #:orrery.session)
 
 ;;; Changing keymaps from the REPL. update-keymap is the one writer of keymap
-;;; variables; bind, unbind and defkeymap parse their keys first, in the
+;;; variables; bind, bind-keys, unbind and defkeymap parse their keys first, in the
 ;;; caller's thread, so an invalid key is an error at the REPL and nothing is
 ;;; posted (DEC-013). See design § Changing keymaps from the REPL.
 
@@ -61,15 +61,27 @@ config may bind a command it defines later. A function is not checked."
   "KEYS, a key or a list of them, as a list."
   (if (listp keys) keys (list keys)))
 
-(defun bind-keys (keymap keys target heading)
+(defun bind-each (keymap keys target heading)
   "KEYMAP with each key of KEYS, already parsed, bound to TARGET under HEADING, as
 for KEYMAP-BIND."
   (reduce (lambda (keymap key) (keymap-bind keymap key target :heading heading)) keys
           :initial-value keymap))
 
-(defun unbind-keys (keymap keys)
+(defun unbind-each (keymap keys)
   "KEYMAP without each key of KEYS, already parsed."
   (reduce #'keymap-unbind keys :initial-value keymap))
+
+(defun binds-adder (binds)
+  "A function from a keymap to that keymap with BINDS, each (KEYS TARGET HEADING),
+made in order. The keys are parsed and broken targets warned of here, in the thread
+of whoever wrote them, not where the function is called (DEC-013)."
+  (let ((parsed (loop for (keys target heading) in binds
+                      collect (list (mapcar #'parse-key keys) target heading))))
+    (loop for (nil target) in parsed
+          do (warn-broken-target target))
+    (lambda (keymap)
+      (reduce (lambda (keymap bind) (apply #'bind-each keymap bind)) parsed
+              :initial-value keymap))))
 
 (defun bind (keys target &key (keymap '*root-keymap*) heading)
   "Bind KEYS to TARGET in the keymap variable KEYMAP. Return the new keymap.
@@ -84,84 +96,84 @@ evaluated. A TARGET that names nothing yet, or has the wrong number of
 arguments, warns and is bound all the same.
 
 HEADING is a string, what the keys are listed under in a description of the
-keymap. Without one, a key keeps the heading it has."
-  (let ((parsed (mapcar #'parse-key (key-list keys))))
-    (warn-broken-target target)
-    (update-keymap keymap (lambda (old) (bind-keys old parsed target heading)))))
+keymap. Without one, a key keeps the heading it has.
+
+See BIND-KEYS for several targets at once."
+  (update-keymap keymap (binds-adder (list (list (key-list keys) target heading)))))
 
 (defun unbind (keys &key (keymap '*root-keymap*))
   "Remove KEYS from the keymap variable KEYMAP. Return the new keymap. KEYS is
 parsed as for BIND, and parsed whole before anything changes."
   (let ((parsed (mapcar #'parse-key (key-list keys))))
-    (update-keymap keymap (lambda (old) (unbind-keys old parsed)))))
+    (update-keymap keymap (lambda (old) (unbind-each old parsed)))))
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
-  (defun key-binding (binding)
-    "BINDING, a (KEY... TARGET) form of DEFKEYMAP, as (KEYS . TARGET)."
-    (let ((keys (butlast binding))
-          (target (first (last binding))))
+  (defun bind-form (row heading)
+    "A form for the bind, as BINDS-ADDER takes it, that ROW, a (KEY... TARGET) row of
+BIND-KEYS, makes under HEADING."
+    (let ((keys (butlast row))
+          (target (first (last row))))
       (unless (and keys (or (null (rest keys)) (every #'stringp keys)))
-        (error "defkeymap: ~S is not (KEY TARGET), nor (KEY... TARGET) with ~
-every KEY a string." binding))
-      (cons keys target)))
+        (error "orrery: ~S is not (KEY TARGET), nor (KEY... TARGET) with ~
+every KEY a string." row))
+      `(list ',keys ,(if (evaluated-target-p target) target `',target) ,heading)))
 
-  (defun headed-bindings (rows)
-    "The bindings among ROWS, the body of a DEFKEYMAP, each as (HEADING KEYS .
-TARGET), HEADING the last string before it or NIL."
+  (defun binds-form (rows)
+    "A form for the binds that ROWS, the body of a BIND-KEYS, make: each is under the
+last string before it."
     (let ((heading nil))
-      (loop for row in rows
-            if (stringp row) do (setf heading row)
-            else collect (cons heading (key-binding row))))))
+      `(list ,@(loop for row in rows
+                     if (stringp row) do (setf heading row)
+                     else collect (bind-form row heading))))))
 
-(defmacro defkeymap (name &body bindings)
-  "Define the keymap variable NAME, and set it to exactly BINDINGS. Return NAME.
+(defmacro bind-keys (keymap &body rows)
+  "Add ROWS to the keymap variable KEYMAP, not evaluated, and keep its other
+bindings and its mode options. Return the new keymap.
 
-NAME is a symbol, or (SYMBOL &key EXIT CANCEL EAT) to set the keymap's mode
-options (see KEYMAP). EXIT is parsed with PARSE-EXIT-RULE (default :one-shot): a
-(:release NAME...) list is taken literally, any other form is evaluated;
-CANCEL and EAT are evaluated (default true).
+Each row is (KEY TARGET), or a string: the heading the rows after it are listed
+under in a description of the keymap, up to the next string. A key bound already
+keeps its heading when no string comes before its row.
 
-A string between bindings is the heading the bindings after it are listed under in a
-description of the keymap, up to the next string.
-
-Each binding is (KEY TARGET). KEY is evaluated: a key or a string such as
-\"Super+Return\" (see PARSE-KEY for the syntax). Several keys may share a target,
-\(KEY... TARGET), each then a string. TARGET is as for BIND, and taken
+KEY is a string such as \"Super+Return\" (see PARSE-KEY for the syntax). Several
+keys may share a target, (KEY... TARGET). TARGET is as for BIND, and taken
 literally: a symbol, or a call such as (switch-context 1). Only a form headed by
 a macro or a special operator is evaluated, such as (lambda () ...) or
-#'function. A literal target that names nothing, or has the wrong number of
-arguments, warns and is bound all the same.
+#'function. A target that names nothing, or has the wrong number of arguments,
+warns and is bound all the same.
+
+Every key is parsed before anything changes: an invalid one signals INVALID-KEY
+and leaves KEYMAP as it was. The rows land in one update. A row taken out of the
+form stays bound when the form is evaluated again: see UNBIND."
+  `(update-keymap ',keymap (binds-adder ,(binds-form rows))))
+
+(defmacro defkeymap (name &body rows)
+  "Define the keymap variable NAME, and set it to exactly the bindings of ROWS, as
+for BIND-KEYS. Return NAME.
+
+NAME is a symbol, or (SYMBOL &key EXIT CANCEL EAT DOCUMENTATION) to set the keymap's
+mode options (see KEYMAP). EXIT is parsed with PARSE-EXIT-RULE (default :one-shot): a
+(:release NAME...) list is taken literally, any other form is evaluated;
+CANCEL and EAT are evaluated (default true). DOCUMENTATION, evaluated, becomes the
+variable's documentation, which a description of the keymap shows; without it the
+variable keeps what it has.
 
 Like DEFPARAMETER, re-evaluating resets the keymap, dropping keys bound at the
 REPL. All keys and options are parsed when the form is evaluated, before
 anything changes: an invalid key signals INVALID-KEY, an invalid EXIT
 INVALID-EXIT-RULE, and either leaves an existing NAME as it was."
-  (destructuring-bind (name &key (exit :one-shot) (cancel t) (eat t))
+  (destructuring-bind (name &key (exit :one-shot) (cancel t) (eat t)
+                              (documentation nil documentation-p))
       (if (listp name) name (list name))
     (let ((keymap (gensym "KEYMAP"))
-          (bindings (headed-bindings bindings))
           (exit-form (if (and (consp exit) (eq (first exit) :release))
                          `',exit
                          exit)))
       `(progn
          (defvar ,name (empty-keymap))
-         ;; A literal target that cannot run warns here, in the caller's
-         ;; thread, where the user evaluating the form will see it: UPDATE-KEYMAP
-         ;; runs its function on the WM thread (DEC-013).
-         ,@(loop for (nil nil . target) in bindings
-                 unless (evaluated-target-p target)
-                   collect `(warn-broken-target ',target))
-         (update-keymap ',name
-                        (constantly
-                         (let ((,keymap (empty-keymap :exit ,exit-form
-                                                      :cancel-p ,cancel :eats-p ,eat)))
-                           ,@(loop for (heading keys . target) in bindings
-                                   collect `(setf ,keymap
-                                                  (bind-keys
-                                                   ,keymap (mapcar #'parse-key ',keys)
-                                                   ,(if (evaluated-target-p target)
-                                                        target
-                                                        `',target)
-                                                   ,heading)))
-                           ,keymap)))
+         (let ((,keymap (funcall (binds-adder ,(binds-form rows))
+                                 (empty-keymap :exit ,exit-form
+                                               :cancel-p ,cancel :eats-p ,eat))))
+           ,@(when documentation-p
+               `((setf (documentation ',name 'variable) ,documentation)))
+           (update-keymap ',name (constantly ,keymap)))
          ',name))))

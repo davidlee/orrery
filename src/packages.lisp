@@ -510,7 +510,7 @@ mailbox and gate locks."))
    #:start #:stop #:refresh #:call-in-wm #:call-in-wm-if-running #:spawn
    #:spawn-environment #:main
    #:not-running #:no-answer
-   #:bind #:unbind #:defkeymap #:*keymap-names*
+   #:bind #:bind-keys #:unbind #:defkeymap #:*keymap-names*
    ;; the command table
    #:*command-table* #:defcommand #:defquery #:define-parameter-type
    #:answer #:current-command-table #:documentation-summary
@@ -636,7 +636,7 @@ mailbox and gate locks."))
    ;; command authoring
    #:defcommand #:defquery #:refuse
    ;; keymaps
-   #:bind #:unbind #:defkeymap #:*root-keymap* #:parse-key #:invalid-key
+   #:bind #:bind-keys #:unbind #:defkeymap #:*root-keymap* #:parse-key #:invalid-key
    ;; modes
    #:enter-keymap #:leave-keymap #:*cancel-keys* #:entered-keymap
    ;; rules

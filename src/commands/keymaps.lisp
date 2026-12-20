@@ -3,20 +3,26 @@
 
 (in-package #:orrery.commands)
 
-(defkeymap (*switcher-keymap* :exit (:release "Super"))
+(defkeymap (*switcher-keymap*
+            :exit (:release "Super")
+            :documentation "Step through windows; release Super to choose.")
   ("Super+Tab" switch-next)
   ("Super+Shift+Tab" switch-previous))
 
-(defkeymap (*reach-keymap* :exit (:release "Super" "Alt"))
+(defkeymap (*reach-keymap*
+            :exit (:release "Super" "Alt")
+            :documentation "Reach for a window; release Super or Alt to choose.")
   ("Super+Alt+Left" reach-left)
   ("Super+Alt+Right" reach-right)
   ("Super+Alt+Up" reach-up)
   ("Super+Alt+Down" reach-down))
 
-(defkeymap (*passthrough-keymap* :exit :sticky :cancel nil :eat nil)
+(defkeymap (*passthrough-keymap*
+            :exit :sticky :cancel nil :eat nil
+            :documentation "Every other key goes to the window.")
   ("Super+Escape" leave-keymap))
 
-(defkeymap (split-mode)
+(defkeymap (split-mode :documentation "Split towards a side.")
   ("space" leave-keymap)
   ;; Super may still be held from the prefix
   ("Left" "Super+Left" split-left)
@@ -24,7 +30,7 @@
   ("Up" "Super+Up" split-up)
   ("Right" "Super+Right" split-right))
 
-(defkeymap (group-mode)
+(defkeymap (group-mode :documentation "Group with the neighbour on a side.")
   ("space" leave-keymap)
   ;; Super may still be held from the prefix
   ("Left" "Super+Left" group-left)
@@ -32,7 +38,9 @@
   ("Up" "Super+Up" group-up)
   ("Right" "Super+Right" group-right))
 
-(defkeymap (resize-mode :exit :sticky :eat nil)
+(defkeymap (resize-mode
+            :exit :sticky :eat nil
+            :documentation "Grow or shrink the selection by its edges.")
   ("space" leave-keymap)
   ("Left" grow-left)
   ("Down" grow-down)
@@ -55,7 +63,9 @@
   ("Super+Shift+Up" move-up)
   ("Super+Shift+Down" move-down))
 
-(defkeymap (shape-mode :exit :sticky)
+(defkeymap (shape-mode
+            :exit :sticky
+            :documentation "Reshape the selection's container: rotate, mirror, equalise, unwrap.")
   ("space" leave-keymap)
   ;; Super may still be held from the prefix
   ("Right" "Down" "Super+Right" "Super+Down" rotate-next)
@@ -73,7 +83,9 @@
   ("Super+period" focus-next-sibling)
   ("Super+comma" focus-previous-sibling))
 
-(defkeymap (selection-mode :exit :sticky)
+(defkeymap (selection-mode
+            :exit :sticky
+            :documentation "Extend the selection over its siblings, then group them under a rule.")
   ("space" leave-keymap)
   ("Escape" "Ctrl+g" cancel-span)
   ;; one letter per rule that is not root-only
@@ -92,7 +104,8 @@
 
 ;; Binds nothing: the next key leaves it, and does nothing else. noctalia's
 ;; orrery/keys plugin shows the root keymap's help while it is up.
-(defkeymap (root-keys-mode))
+(defkeymap (root-keys-mode
+            :documentation "The keys outside any mode; the next key closes this."))
 
 (defkeymap *root-keymap*
   "Focus"
