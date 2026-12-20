@@ -44,8 +44,9 @@ governance (PRD-003, "Prototype in config, promote what works").
   Say so, and offer a backlog item.
 - What proves itself gets promoted: a backlog item, tests and governance, then
   the config copy is retired.
-- The config is the user's: change only what was asked, keep its comment
-  style, and say what you changed. `~/.config/orrery` is mounted read-write in
+- The config is managed as part of the project: change it as the work
+  requires (e.g. retire a promoted prototype's copy), keep its comment style,
+  and say what you changed. Don't load changes into the live session unasked. `~/.config/orrery` is mounted read-write in
   the dev-envs jails.
 - No test may read the user's config (STD-001).
 
