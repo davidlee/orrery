@@ -56,7 +56,7 @@ Grouped by the function the commands share, since that is where the change goes.
 | `grow-*`, `shrink-*` | `move-edge` | resizes the box | an inner edge resizes the children, an outer edge the box | an inner edge changes the home's weights, an outer edge the host's |
 | `cycle-column-width` | `edit-focused-window` | nothing | nothing: a scrolling strip needs a cell's root | the host's column that holds the leaf |
 | `group-left/right/up/down` | `group` | nothing | inner tree; between floats, **R1** | inner tree; across the boundary, refused at first |
-| `split-*` and new windows | `set-hint`, `entry-position` | nothing; a new window joins the tiles | inner tree, beside the focus (**R2**) | home's tree, beside the focus (**R2**) |
+| `split-*` and new windows | `set-hint`, `entry-position` | a new window floats beside it; after `split-*`, it joins the float's box (**R2**) | inner tree, beside the focus (**R2**) | home's tree, beside the focus (**R2**) |
 | `focus-left/right/up/down` | `neighbour-on` | nearest float | nearest window in any float, crossing the container's edge | nearest tile in the host's plan, crossing the boundary |
 | `focus-next`, `focus-previous` | `focus-in-layer-order` | floats, in stored order | the same, each container's windows in tree order | the host's order, the embed's windows in place |
 | `focus-last`, `switch-window`, `switch-*`, `focus-other-layer`, `focus-window`, `raise-or-run` | `switch-occurrences`, `take-focus` | work | unchanged | work once a window in an embed counts as shown |
@@ -97,9 +97,12 @@ Agreed by the user on 2026-12-17: R1 to R7. None is open.
   consequences are accepted: a window opened while a floating container in a
   pad has the focus joins that pad, and one opened in an embed belongs to the
   home only, so removing the embed takes it out of the host's view.
-  *Amended by the user, 2026-12-20 (`IMP-204`, not built):* with the focus on a plain float,
+  *Amended by the user, 2026-12-20 (`IMP-204`):* with the focus on a plain float,
   a new window opens as a float of its own, not a tile, and a paste goes where a new window
-  would.
+  would. "The focus" is the one in the current context: with the keyboard in a pad or on a
+  pin, a new window or a paste still goes to the context beneath, by the window last focused
+  there. This replaces the first consequence accepted on 2026-12-18, that a window opened
+  from a pad's floating container joins the pad.
 - **R3. `toggle-floating` on one window of a floating container.** It pops out
   as a float of its own, or it becomes a tile.
   *Agreed:* becomes a tile. The command keeps its meaning of crossing

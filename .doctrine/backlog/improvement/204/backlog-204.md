@@ -54,8 +54,20 @@ parented windows, which float whatever has the focus.
   will float need not be refused there. What a new window does with the focus on a float in a
   pad or among the pins has not been looked at.
 
-## Open, for the sketch
+## Settled in the sketch (the user, 2026-12-20)
 
-- Several windows pasted with the focus on a lone float: a float each, or one float that holds
-  them as a group?
-- The offset when title bars are off.
+- **Several windows pasted onto a lone float** float one each, each placed from the one before.
+  To group them, `split-*` on the float first, then paste.
+- **The offset** is the style's `:bar-height`, whether titles are on or off.
+- **The keyboard in a pad or on a pin** changes nothing: what arrives goes to the current
+  context, by the window last focused there. R2 is amended to say so.
+
+## Built (2026-12-20)
+
+- `entry-site` answers `:float` for a lone float with no hint on it; `place-in-context` then
+  floats each window (`open-float`), and `paste-windows` follows the focus as adoption does.
+- `opened-float-box` (`src/model/plan.lisp`) is the place, pure, for `IMP-091` to use. It
+  measures floats as drawn, title included (`shown-float`, shared with `show-floating`).
+- Chosen by the agent: when no free corner lies within the area, as for a float nearly as large
+  as it, the steps may overhang as far as the float margin allows. A hint on a tile lapses when
+  the new window floats. Pins and pads are not counted as floats to keep clear of.
