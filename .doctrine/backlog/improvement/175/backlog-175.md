@@ -113,3 +113,5 @@ tests used `*strip*`, whose columns of 1/3 of 960 are whole. Fixed in
 covers IMP-163's `:on-overflow` pair. Test:
 `show-camera-follows-a-fractional-rect-to-a-whole-pixel`. Promoted, and
 restarted cleanly.
+
+Checked live by the user, 2026-12-21: "it works". Resolved.
