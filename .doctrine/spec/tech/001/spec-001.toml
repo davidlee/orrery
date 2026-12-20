@@ -52,6 +52,11 @@ module = "orrery.wm"
 
 [[source]]
 language = "lisp"
+identifier = "src/wm/proxies.lisp"
+module = "orrery.wm"
+
+[[source]]
+language = "lisp"
 identifier = "src/wm/cell.lisp"
 module = "orrery.wm"
 
