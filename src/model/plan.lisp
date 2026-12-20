@@ -1498,12 +1498,16 @@ Hidden entries never hit."
 leaf or a container. A shared tab row and a folded strip are not titles."
   (remove-if-not (lambda (bar) (eq :title (bar-kind bar))) (plan-bars plan)))
 
-(defun title-represents-p (bar window)
-  "True when BAR's title represents WINDOW: it is the window's own title, or a
-group title whose container holds the window."
+(defun inside-p (item container)
+  "True when ITEM, a window or a container, lies inside CONTAINER at any
+depth. CONTAINER is not inside itself."
+  (rest (lineage container item)))
+
+(defun bar-holds-p (bar item)
+  "Whether BAR's subject is ITEM or holds it at any depth: the one relation a
+bar gives way to, in rings and in bars alike (DEC-233)."
   (let ((subject (bar-subject bar)))
-    (or (eq subject window)
-        (and (container-p subject) (member window (tree-windows subject))))))
+    (or (eq subject item) (inside-p item subject))))
 
 (defun maximised-title (plan window)
   "The bar of PLAN whose title a maximised WINDOW takes its height from: the
@@ -1512,7 +1516,7 @@ represents it (the last in publication order, which runs outermost first), and
 NIL when no title represents it -- a shared tab row alone included."
   (let ((titles (title-bars plan)))
     (or (find window titles :key #'bar-subject :test #'eq)
-        (car (last (remove-if-not (lambda (bar) (title-represents-p bar window))
+        (car (last (remove-if-not (lambda (bar) (bar-holds-p bar window))
                                   titles))))))
 
 (defun maximised-title-height (title tile)

@@ -63,13 +63,6 @@ the startup hold is dropped with the rest)."
   (and (null (window-claim-window claim))
        (< (window-claim-deadline claim) now)))
 
-(defun expired-claims (wm now)
-  "The unmatched claims of WM whose deadline is before NOW, oldest first. A pure
-reader: NOW is passed in, so a caller may state the clock and no test needs one
-\(design § Adoption with claims)."
-  (remove-if-not (lambda (claim) (claim-expired-p claim now))
-                 (wm-window-claims wm)))
-
 (defun stale-claim-p (wm claim)
   "True when CLAIM may not be honoured though its deadline has not passed: its
 window closed before its adoption completed (RV-156 F-12), or its context is no

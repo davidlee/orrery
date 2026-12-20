@@ -17,6 +17,8 @@ local Rows = require("./lib/rows.luau")
 local Views = require("./lib/views.luau")
 local Request = require("./lib/request.luau")
 
+local str = Rows.str
+
 local ICON_PX = 28
 local INDENT_PX = 18
 local CARET_PX = 16
@@ -71,13 +73,6 @@ local captures = 0 -- counts capture requests; a later one supersedes the rest
 -- reload resets CAPTURES: names carry the time the script loaded.
 local LOADED = tostring(os.time())
 local treeContext -- the current context's id, from the tree's first item
-
-local function str(value)
-  if type(value) == "string" and value ~= "" then
-    return value
-  end
-  return nil
-end
 
 local function iconFor(appId)
   if not appId then

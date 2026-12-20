@@ -90,15 +90,6 @@ bar is minimised when the child of its subject that is ITEM is minimised."
                                      (container-children (bar-subject bar)))))
                  (and child (minimised-p child))))))))
 
-(defun side-distance (side rect point)
-  "The distance from POINT, inside RECT, to SIDE of RECT: equal for two rects
-exactly when that side of both lies on one line."
-  (ecase side
-    (:left (- (car point) (rect-x rect)))
-    (:right (- (+ (rect-x rect) (rect-width rect)) (car point)))
-    (:top (- (cdr point) (rect-y rect)))
-    (:bottom (- (+ (rect-y rect) (rect-height rect)) (cdr point)))))
-
 (defun band-parent (plan window tile side point band-width)
   "The parent container WINDOW bands to at POINT, within BAND-WIDTH inside SIDE
 of TILE, when that edge lies on the parent's rounded content in PLAN and the

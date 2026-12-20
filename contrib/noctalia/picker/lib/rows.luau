@@ -2,12 +2,15 @@
 -- supplies lookups in ctx.
 local M = {}
 
+-- V when it is a string with something in it, else nil.
 local function str(v)
   if type(v) == "string" and v ~= "" then
     return v
   end
   return nil
 end
+
+M.str = str
 
 -- The icon, glyph, title and subtitle shared by window rows.
 local function windowFields(w, ctx)

@@ -249,19 +249,20 @@ point on a third's line belongs to the later cell."
         ((< position (+ start (/ (* 2 size) 3))) 1)
         (t 2)))
 
+(defun side-distance (side rect point)
+  "The distance from POINT, inside RECT, to SIDE of RECT: equal for two rects
+exactly when that side of both lies on one line."
+  (ecase side
+    (:left (- (car point) (rect-x rect)))
+    (:right (- (+ (rect-x rect) (rect-width rect)) (car point)))
+    (:top (- (cdr point) (rect-y rect)))
+    (:bottom (- (+ (rect-y rect) (rect-height rect)) (cdr point)))))
+
 (defun nearest-edge (point rect)
   "The edge of RECT nearest POINT; ties go to the first of :left :right :top
 :bottom."
-  (let* ((px (car point))
-         (py (cdr point))
-         (x (rect-x rect))
-         (y (rect-y rect))
-         (distances (list (cons :left (- px x))
-                          (cons :right (- (+ x (rect-width rect)) px))
-                          (cons :top (- py y))
-                          (cons :bottom (- (+ y (rect-height rect)) py))))
-         (least (reduce #'min distances :key #'cdr)))
-    (first (find least distances :key #'cdr))))
+  (first (stable-sort (list :left :right :top :bottom) #'<
+                      :key (lambda (side) (side-distance side rect point)))))
 
 (defun grid-edges (point rect)
   "The edges the 3x3 grid over RECT picks for POINT: a corner's two, a side's

@@ -179,7 +179,7 @@ tiled or floating. No recursion: STATE-SNAPSHOT calls it in MANAGE's cleanup."
   "The cells of WM that hold WINDOW, tiled or floating, in most recently used
 order. Not SHOWING-CELL: that asks the shown cells top down, so its answer is
 the first of them that holds WINDOW, or NIL."
-  (remove-if-not (lambda (cell) (cell-holds-window-p cell window)) (context-cells wm)))
+  (mapcar #'context-cell (window-contexts wm window)))
 
 (defun cell-context (wm cell)
   "The context of WM, in the sequence or outside it, whose cell is CELL (compared
@@ -954,10 +954,9 @@ taken."
 (defun pending-split (wm seat)
   "The insertion hint that a new window following SEAT's keyboard would take
 \(CELL-ENTRY-SITE), and the cell that stores it, as (values hint cell); NIL when it
-would take none. NIL too with the keyboard in an overlay: a new window may take the
-hint of the window focused beneath, but that is not where the user is."
+would take none."
   (multiple-value-bind (window host) (keyboard-focus seat wm)
-    (unless (or (null window) (overlay-cell-p wm host))
+    (when window
       (let* ((cell (holding-cell host window wm))
              (hint (cell-hint cell))
              (position (and hint

@@ -246,22 +246,11 @@ first row, else 0."
   (box nil :read-only t)
   (drop 0 :read-only t))
 
-(defun inside-p (item container)
-  "True when ITEM, a window or a container, lies inside CONTAINER at any
-depth. CONTAINER is not inside itself."
-  (rest (lineage container item)))
-
 (defun bar-lower-edge (placed)
   "The row just below the last row PLACED, a placed bar, paints."
   (destructuring-bind (x y width height) (placed-bar-box placed)
     (declare (ignore x width))
     (+ y height)))
-
-(defun bar-holds-p (bar item)
-  "Whether BAR's subject is ITEM or holds it at any depth: the one relation a
-bar gives way to, in rings and in bars alike (DEC-233)."
-  (let ((subject (bar-subject bar)))
-    (or (eq subject item) (inside-p item subject))))
 
 (defun giving-way-edge (item top bars &optional (overlap 0))
   "The row from which ITEM starts painting, or nil when it does not give way:
@@ -303,8 +292,7 @@ shows, so a child bar hangs on the entry that holds it."
   (let ((subject (bar-subject bar))
         (deepest nil))
     (if (eq :tab (bar-kind bar))
-        (find subject (plan-containers plan)
-              :key #'container-entry-container)
+        (plan-container-entry plan subject)
         (dolist (entry (plan-containers plan) deepest)
           (when (inside-p subject (container-entry-container entry))
             (setf deepest entry))))))
@@ -1050,10 +1038,14 @@ no area: the selection's rule, its frame needing room inside it."
                   collect (strip edge box))
             (list (strip :top (rect-box rect))))))))
 
+(defun visible-container-entry (plan container)
+  "CONTAINER's entry in PLAN; nil when it has none or it is hidden."
+  (let ((entry (plan-container-entry plan container)))
+    (and entry (container-entry-visible-p entry) entry)))
+
 (defun visible-container-rect (plan container)
-  "The rect of CONTAINER's entry in PLAN; nil when it has none or it is hidden."
-  (let ((entry (find container (visible-entries plan)
-                     :key #'container-entry-container :test #'eq)))
+  "The rect of CONTAINER's VISIBLE-CONTAINER-ENTRY in PLAN, or nil."
+  (let ((entry (visible-container-entry plan container)))
     (and entry (container-entry-rect entry))))
 
 (defun rect-short-of (rect bar)
@@ -1076,8 +1068,7 @@ the two share no pixel."
 as PLAN's area goes, so that the outline leaves the frame in view. Where a bar of BARS that
 is not of ITEM lies against the frame, the outline covers the frame there, and not the bar
 \(RECT-SHORT-OF)."
-  (let* ((entry (and (embedded-p item)
-                     (find item (visible-entries plan) :key #'container-entry-container)))
+  (let* ((entry (and (embedded-p item) (visible-container-entry plan item)))
          (frame (and entry (container-entry-outline entry))))
     (if frame
         (reduce #'rect-short-of
