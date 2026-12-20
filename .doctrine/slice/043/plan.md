@@ -57,7 +57,7 @@ question with a no, and the design needs another look.
 **Done when** a host and its home survive a restart in a nested session. Then ask the user
 before promoting to the live one.
 
-## Step 4b. An embed is told at a glance (built 2026-12-20, not promoted)
+## Step 4b. An embed is told at a glance (done and promoted 2026-12-20)
 
 Asked for by the user on the first day of the trial, and the sketch agreed.
 

@@ -1,6 +1,6 @@
 # Notes: SL-043, embeds
 
-Workspace: `.worktrees/sl-043`. Promoted at step 4, at `a886be70` (2026-12-20).
+Workspace: `.worktrees/sl-043`. Promoted at step 4b, at `8803cd93` (2026-12-20).
 
 ## Step 1: an embed is drawn
 
@@ -227,7 +227,7 @@ Deliberate:
 | A minimised embed's bar | the style's minimised colours, as any other |
 | A tab of an embed | the tab colours, not the frame's |
 | The focused window's glow | falls on the frame beside it, and tints it |
-| The user's config | holds the old pair, which the released code needs; change it on promotion |
+| The user's config | changed to the new form on promotion, at `8803cd93` |
 
 Checked: unit, Luau, lint, integration and `just perturb` pass. Seen in screenshots of a
 headless river in the user's style: unfocused, focused, selected, and in a tabbed host. The
@@ -235,7 +235,7 @@ unit suite is over its 5 s budget (10.9 s), and was before this step (10.8 s).
 
 ## Harvest
 
-fresh-as-of: step 4b built (2026-12-20)
+fresh-as-of: step 4b promoted (2026-12-20)
 
 - **Produced:** the embed item, the shown tree, the sorting of readers, and `holding-cell`.
   `RFC-003` §2.7 carries the amended ruling (a whole context is named by its id).
