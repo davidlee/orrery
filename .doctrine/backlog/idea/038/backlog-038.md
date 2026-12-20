@@ -51,14 +51,15 @@ small heading. That may inform the data structure a keymap uses.
 
 ## Prototype in the user's config (2026-12-20)
 
-`Super+Shift+/` toggles it (`toggle-root-keys`).
+`Super+Shift+/` opens it; the next key closes it and does nothing else (the user asked
+for any key to dismiss it).
 
 | file in `~/.config/orrery` | what |
 |---|---|
 | `root-keys.lisp` | `define-headed-keymap`, the sketched syntax over `defkeymap`; grouping, key labels, JSON |
 | `bindings.lisp` | the root keymap uses it: its comment headings became strings |
 | `noctalia/keys/root.luau`, `plugin.toml` | a second panel, `root`: 4 columns, 2000 px wide, a group never split |
-| `init.lisp` | loads the file; `noctalia-msg`, shared with the mode panel |
+| `init.lisp` | loads the file; `noctalia-msg`, shared with the mode panel; `show-key-help` opens and closes both |
 
 - It reads the live keymap. A rebound key shows its new command under the old
   heading, an unbound one is left out, and a key with no heading goes under
@@ -66,8 +67,11 @@ small heading. That may inform the data structure a keymap uses.
 - **Families are worked out, not declared:** binds that differ only in a side or a
   number share a row (`Super+1–9`, `switch-context N`). That was enough for the 159
   keys bound. Pads and tiers keep a row each, since their arguments say what they do.
-- Toggling is noctalia's `panel-toggle` with the JSON as context, so orrery keeps
-  no state. It is a snapshot: a key bound while it is open shows at the next open.
+- **Dismissal is a mode.** `root-keys-mode` is one-shot and binds nothing, so orrery
+  eats the next key and leaves, and the panel closes as the mode panel does. It
+  needs no keyboard focus. noctalia could not do it: a focused panel gets only the
+  keys its manifest lists, and Super chords are rejected. A modifier alone does
+  not dismiss it (river eats the next non-modifier key).
 - Seen on screen at 3840x2160, opened by hand with the config's real JSON. The key
   itself has not been pressed in a live session.
 
