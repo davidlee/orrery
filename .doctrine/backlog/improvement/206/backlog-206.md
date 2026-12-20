@@ -33,15 +33,12 @@ export. Found in CHR-030, when the config moved to its own package.
   socket parameter is a string.
 - `orrery` exports `window-app-id` and `window-title`, for a `:match` written in config.
 
-## Progress (2026-12-21)
+## Outcome (2026-12-21)
 
 Built as sketched. Unit tests, Luau tests, lint, integration and perturb pass. SPEC-003
 § Definitions, SPEC-005's table of exported names and `docs/contexts.md` follow.
 
-Left: once this is promoted, replace `define-app-pad` and its seven calls in the user's
-`init.lisp` with plain `define-pad`. The list is quoted, since `define-pad` evaluates it:
-
-```lisp
-(define-pad "passwords" :app-id '("1password" "com.onepassword.OnePassword")
-  :command "1password" :box '(1/4 1/6 1/2 2/3))
-```
+Promoted, then `define-app-pad` was retired from the user's `init.lisp`: its seven pads
+are plain `define-pad` calls. Loaded on `stable` without a compositor, the old and new
+config give the same pads, boxes, commands and matches, with no warnings. The live
+session has not been restarted on it yet.

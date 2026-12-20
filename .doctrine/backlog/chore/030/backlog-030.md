@@ -41,7 +41,7 @@ config built on exported names: nothing to promote.
 | `fold`, `fold-root` | `commands.lisp` | — | IDE-021 (promoted by SL-024) | leftover copy removed 2026-12-20 |
 | `toggle-share`, `strip` | `commands.lisp` | — | IMP-201 | retired 2026-12-20; orrery's own replace them |
 | `pick-context-panel`, `pick-tree-panel`, `toggle-launcher`, `open-session-panel` | `init.lisp`, `bindings.lisp` | — | IMP-203 | retired 2026-12-20; orrery's own replace them |
-| `define-app-pad`: several app ids, case ignored | `init.lisp` | `orrery.wm:window-app-id` | IMP-206 | open |
+| `define-app-pad`: several app ids, case ignored | `init.lisp` | `orrery.wm:window-app-id` | IMP-206 | retired 2026-12-21; `define-pad` takes a list and ignores case |
 | `include-keymap`, `bind-arrows` (unused) | `extend.lisp` | `orrery.model:keymap-keys`, `orrery.model:keymap-lookup` | IMP-044 | started |
 | style, shell commands, services | all | — | stays | — |
 
