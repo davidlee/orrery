@@ -72,6 +72,14 @@ It is meant to be set in the init file.")
   "What to call WINDOW: its title; without one, its app id; without either, \"\"."
   (or (window-title window) (window-app-id window) ""))
 
+(defun window-of-app-p (window app-ids)
+  "True when WINDOW's app id is APP-IDS, a string, or one of them, a list,
+ignoring case. A window without an app id is of no app."
+  (let ((app-id (window-app-id window)))
+    (and app-id
+         (member app-id (alexandria:ensure-list app-ids) :test #'string-equal)
+         t)))
+
 (defun write-window-attributes (window payload)
   "Merge PAYLOAD's map into WINDOW's record, or refuse it whole."
   (let ((new (merge-attributes (window-attributes window)

@@ -1297,13 +1297,13 @@ does nothing."
 (define-parameter-type pad-mode :parse #'parse-pad-mode)
 
 (defun app-windows (wm app-id pads)
-  "WM's attachable windows with APP-ID that can be focused, in WM's order: those
-WINDOW-PLACE finds a place for, less the ones in a hidden pad when PADS, one of
-*PAD-MODES*, is :SKIP."
+  "WM's attachable windows of APP-ID (WINDOW-OF-APP-P) that can be focused, in
+WM's order: those WINDOW-PLACE finds a place for, less the ones in a hidden pad
+when PADS, one of *PAD-MODES*, is :SKIP."
   (let ((skip-p (ecase pads (:skip t) (:show nil))))
     (remove-if-not (lambda (window)
                      (and (attachable-p wm window)
-                          (equal app-id (window-app-id window))
+                          (window-of-app-p window app-id)
                           (let ((place (window-place window)))
                             (and place (not (and skip-p (hidden-pad-p place)))))))
                    (wm-windows wm))))
@@ -1331,11 +1331,11 @@ which is shown. A pad the keyboard leaves is hidden (LEAVE-PAD-FOR)."
 
 (defcommand raise-or-run ((app-id string) (command string)
                           &optional (pads pad-mode :skip))
-  "Focus the window with APP-ID after the focused one, in a stable order and
-wrapping, as FOCUS-WINDOW does; start the shell COMMAND when there is none to
-focus. PADS says what to do with a window only a hidden pad holds: skip, the
-default, passes over it; show shows the pad and focuses the window there, and
-hides the pad again when the next window is outside it."
+  "Focus the window with APP-ID, ignoring case, after the focused one, in a
+stable order and wrapping, as FOCUS-WINDOW does; start the shell COMMAND when
+there is none to focus. PADS says what to do with a window only a hidden pad
+holds: skip, the default, passes over it; show shows the pad and focuses the
+window there, and hides the pad again when the next window is outside it."
   (let ((windows (app-windows *wm* app-id pads)))
     (if windows
         (let ((window (cycle-after windows (focused-window))))

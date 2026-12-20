@@ -214,7 +214,7 @@ reference in a higher layer's file, and files directly under src/, are not."
     cell-tree cell-plan edit-tree *rules* *new-window-policy* *scroll-threshold*
     *scroll-cooldown* *double-click-interval* container child
     tree-windows tree-set-rule tree-set-param wm-windows wm-area window-width
-    window-height *style* *cursor-theme* make-style make-ring ring-width
+    window-height window-app-id window-title *style* *cursor-theme* make-style make-ring ring-width
     ring-focused ring-unfocused ring-reserved-p style-inner-gap style-padding
     style-rings style-bar-height style-title-bars style-tab-focused
     style-tab-active style-tab-inactive style-bar-focused style-bar-active

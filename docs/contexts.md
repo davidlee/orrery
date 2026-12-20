@@ -86,7 +86,7 @@ arguments, for use at the REPL or in a [binding](keys.md#binding-keys):
 | `(orrery:move-window [window destination source])` | move it from one context to another |
 | `(orrery:move-to-context context)` | move the selection there: the run, else the outlined container, else the focused window. You stay where you are |
 | `(orrery:focus-window window)` | focus it, switching to the most recently used context that holds it if it isn't in the current one. An orphan is refused |
-| `(orrery:raise-or-run app-id command [pads])` | focus the next window with that app id, or run the shell command if there isn't one. Windows in a hidden pad are passed over, unless `pads` is `:show`: then the pad is shown for its window, and hidden again when you cycle on to a window outside it |
+| `(orrery:raise-or-run app-id command [pads])` | focus the next window with that app id, ignoring case, or run the shell command if there isn't one. Windows in a hidden pad are passed over, unless `pads` is `:show`: then the pad is shown for its window, and hidden again when you cycle on to a window outside it |
 
 A context argument can be the context itself, its name as a string, or its
 position in the sequence, counting from 1. Left out, it's the current context,

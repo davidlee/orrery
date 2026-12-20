@@ -27,9 +27,9 @@ read at launch; and SPAWN, () -> anything, which launches the application."
 
 (defun define-pad* (name &key app-id match box command spawn)
   "Replace the definition of the pad NAME in *PADS* with one built from APP-ID,
-MATCH, BOX, COMMAND and SPAWN; return NAME. MATCH defaults to matching APP-ID
-against a window's app id, BOX to *DEFAULT-PAD-BOX* read at launch, and SPAWN to
-calling ORRERY.SESSION:SPAWN with COMMAND. Signals, changing nothing, when the
+MATCH, BOX, COMMAND and SPAWN; return NAME. MATCH defaults to WINDOW-OF-APP-P
+of APP-ID, a string or a list of them, BOX to *DEFAULT-PAD-BOX* read at launch,
+and SPAWN to calling ORRERY.SESSION:SPAWN with COMMAND. Signals, changing nothing, when the
 definition could neither claim a window (neither APP-ID nor MATCH) nor launch
 one (neither COMMAND nor SPAWN). The work of DEFINE-PAD, which passes what the
 config gave, unevaluated."
@@ -43,7 +43,7 @@ config gave, unevaluated."
           (make-pad-definition
            :name name
            :match (or match
-                      (lambda (window) (equal app-id (window-app-id window))))
+                      (lambda (window) (window-of-app-p window app-id)))
            :box box
            :spawn (or spawn (lambda () (spawn command))))))
     (setf *pads* (append (remove name *pads* :key #'pad-definition-name
@@ -56,13 +56,16 @@ config gave, unevaluated."
 window the definition matches and spawns, where it floats, and the command that
 launches its application. Returns NAME.
 
-MATCH, (window) -> true for the pad's window, defaults to APP-ID's equality;
-BOX, (x y width height) as fractions of the padded area, to *DEFAULT-PAD-BOX*
-(read at launch); SPAWN, () -> anything, to (SPAWN COMMAND).
+APP-ID is a string or a list of them: the pad's window has one of them as its
+app id, ignoring case. MATCH, (window) -> true for the pad's window, replaces
+that test; BOX, (x y width height) as fractions of the padded area, defaults to
+*DEFAULT-PAD-BOX* (read at launch); SPAWN, () -> anything, to (SPAWN COMMAND).
 
   (define-pad \"term\" :command \"foot --app-id pad-term\" :app-id \"pad-term\")
   (define-pad \"music\" :command \"spotify\" :app-id \"spotify\"
               :box '(1/8 1/8 3/4 3/4))
+  (define-pad \"passwords\" :command \"1password\"
+              :app-id '(\"1password\" \"com.onepassword.OnePassword\"))
 
 The commands are unbound by default; a config binds a call:
 

@@ -417,6 +417,7 @@ mailbox and gate locks."))
    #:window-width #:window-height #:window-size #:window-min-size
    #:window-min-width #:window-min-height
    #:window-closed-p #:window-new-p #:window-title #:window-app-id #:window-label
+   #:window-of-app-p
    #:window-fullscreen-requested-p #:window-maximize-requested-p
    #:window-informed-zoom #:window-proposed-p #:window-zoom-requested-p
    #:window-attributes #:write-window-attributes #:window-identifier
@@ -703,6 +704,7 @@ mailbox and gate locks."))
    #:container #:child #:tree-windows #:tree-set-rule #:tree-set-param
    ;; read-only WM state, for the REPL and tests
    #:wm-windows #:wm-area #:window-width #:window-height
+   #:window-app-id #:window-title
    ;; contexts
    #:current-context #:find-context #:context-new-window-policy #:pinned-context
    #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad

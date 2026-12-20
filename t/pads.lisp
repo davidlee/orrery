@@ -2092,6 +2092,24 @@ and none pending."
       (is-false (funcall match (first (windows-of-app "something-else" :b)))
                 "the default match took another application's window"))))
 
+(test define-pad-app-id-may-be-a-list-and-ignores-case
+  (let ((*pads* '()))
+    (define-pad "passwords" :app-id '("1password" "com.onepassword.OnePassword")
+                :command "1password")
+    (let ((match (orrery.commands::pad-definition-match
+                  (orrery.commands::find-pad-definition "passwords"))))
+      (flet ((matches-p (app-id)
+               (funcall match (first (windows-of-app app-id :a)))))
+        (dolist (app-id '("1password" "1Password" "com.onepassword.onepassword"))
+          (is-true (matches-p app-id) "the pad refused ~S" app-id))
+        (is-false (matches-p "password") "the pad took another application's window")))))
+
+(test a-window-without-an-app-id-is-of-no-app
+  ;; NIL is not the app id "nil" (DEC-287).
+  (let ((window (first (windows-of-app nil :a))))
+    (is-false (orrery.wm:window-of-app-p window "nil"))
+    (is-false (orrery.wm:window-of-app-p window '("nil" "foot")))))
+
 (test define-pad-box-defaults-to-the-bound-default-pad-box-at-launch
   ;; EX-1, DEC-287: a definition without a box takes *DEFAULT-PAD-BOX*, read
   ;; when it launches, so the default stays live.

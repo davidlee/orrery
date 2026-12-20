@@ -1437,6 +1437,13 @@ are its arguments after the command."
         (is (null (raise-or-run-spawns wm "kitty")))
         (is (eq k1 (primary-focus wm)) "the last wraps to the first")))))
 
+(test raise-or-run-ignores-the-case-of-an-app-id
+  (destructuring-bind (a) (adopted-windows :a)
+    (destructuring-bind (k) (windows-of-app "Kitty" :k)
+      (let ((wm (contexts-wm (list a k))))
+        (is (null (raise-or-run-spawns wm "kitty")))
+        (is (eq k (primary-focus wm)))))))
+
 (test raise-or-run-passes-over-an-orphan-of-the-app
   (destructuring-bind (a) (adopted-windows :a)
     (destructuring-bind (orphan) (windows-of-app "kitty" :orphan)
