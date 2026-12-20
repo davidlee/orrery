@@ -7,9 +7,9 @@
 A key can now bind a command with its arguments (IMP-019), so commands that
 only fix an argument are no longer needed.
 
-- **Agreed:** `toggle-show-floats`, `toggle-show-pinned` and
-  `toggle-show-pad-tier`, over `toggle-show-tier` (DEC-320). The user's config
-  binds all three by name: convert it first.
+- **Done 2026-12-20:** `toggle-show-floats`, `toggle-show-pinned` and
+  `toggle-show-pad-tier` are removed; a key binds `(toggle-show-tier :floats)`
+  and so on (DEC-320). The user's config was converted first.
 - **To decide:** the per-direction families, `focus-left`, `grow-left` and the
   like, over `focus`, `move-edge` and others. The control socket and pickers list
   them as commands, and the functions under them are not all `defcommand`s.
