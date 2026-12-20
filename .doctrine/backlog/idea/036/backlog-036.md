@@ -20,3 +20,31 @@ A **copy and detach** binding is planned beside copy. Copy and detach, focus a
 target, `split` to a side, paste-attach: the keyboard twin (CON-001) of RFC-007's
 drop beside a window, since `attach-window` places by `entry-position`, which
 takes the insertion hint (`src/wm/context.lisp:824`). Recorded in RFC-007, Q10.
+
+## Sketch, agreed with the user 2026-12-20
+
+The config's clipboard becomes shipped commands (RFC-008 step 6, group B).
+
+- **`copy-windows`**, `Super+c`: takes the selected windows, or the focused one. The
+  config's second key, `Super+Alt+c`, stays there as a personal alias.
+- **`paste-windows`**, `Super+v`: attaches the copied windows to the current context,
+  focuses the first and empties the clipboard. A window closed since the copy is dropped.
+- **Pasting with nothing copied** runs `pick-window-panel`, which ships too, under that
+  name, with the config's noctalia command line. RFC-008's OQ-1 and OQ-3 rulings allow a
+  default key to assume noctalia and orrery's plugin.
+- **Left out:** copy and detach, which stays open here. The config's other two picker
+  commands, `pick-context-panel` and `pick-tree-panel`, stay in the config for now.
+- **Docs:** docs/keys.md, and contrib/noctalia/README.md, whose example defines
+  `pick-window-panel` itself.
+
+Not checked, for whoever builds it:
+
+- Where the clipboard lives: the prototype's global variable, or a slot of the WM
+  (ADR-002, the WM thread owns all state).
+- `selected-run-windows` is documented to fall back to the focused window, so the
+  prototype's own fallback looks redundant.
+- The prototype attaches window by window. `attach-to-context` takes a list, which may
+  place the windows in a different order.
+
+After the user promotes: the config's clipboard form, `pick-window-panel` and the
+`Super+c` and `Super+v` keys go, `Super+Alt+c` stays, and CHR-030's row is retired.

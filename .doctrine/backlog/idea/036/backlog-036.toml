@@ -5,10 +5,10 @@ id = 36
 slug = "window-clipboard"
 title = "Window clipboard: copy the selection's windows, paste them into another context"
 kind = "idea"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "started"
+resolution = ""
 created = "2026-12-18"
-updated = "2026-12-18"
+updated = "2026-12-20"
 tags = ["area:commands", "area:config"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
