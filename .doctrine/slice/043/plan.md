@@ -12,7 +12,7 @@ The user agreed `design.md` on 2026-12-20: whole contexts first, named by id.
   what landed and what the code corrected. Correct `design.md` where it was wrong.
 - A name ending in `?` is proposed. Find functions by name; line numbers move.
 
-## Step 1. An embed is drawn
+## Step 1. An embed is drawn (done 2026-12-20)
 
 - The `embed?` item in `src/model/tree.lisp`, passed over by the window queries.
 - `resolved-tree?`: pure, from a tree, the host's own windows and a lookup of targets.
