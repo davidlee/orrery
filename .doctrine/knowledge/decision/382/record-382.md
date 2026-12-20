@@ -3,3 +3,7 @@
 <!-- Knowledge record body — context, detail, links. The structured, queried
      fields live in the sister `record-NNN.toml`; this prose is free-form and is
      never structurally parsed (the storage rule). -->
+
+Note 2026-12-20 (RFC-008, OQ-1 and OQ-3): the user revisited "no default key for a
+picker". Defaults may assume noctalia for something generic or for orrery's own
+plugin, so picker keys may ship. Which keys is open.

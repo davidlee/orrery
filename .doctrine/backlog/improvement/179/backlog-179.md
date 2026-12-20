@@ -41,3 +41,12 @@ suites stay independent of the config, as STD-001 requires.
 - `YOLO` skips the suites. Does it skip this too?
 - Should a redefinition of an orrery function by the config be reported by name?
   ISS-019 is the near case.
+
+## A part already tried (2026-12-20)
+
+For RFC-008 the config was loaded in a throwaway image against a candidate build,
+reading `init.lisp` form by form and stopping at `*services*`, so neither orrery
+nor the services start. It reports warnings and dumps each keymap by the calls its
+keys make. It covers the first question above for loading only: no river, and
+no command is run. The script is in `.doctrine/state/rfc-008/`, which is not
+committed.
