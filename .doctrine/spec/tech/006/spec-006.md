@@ -13,12 +13,13 @@ sequence and the mailbox. Contexts and the display (SPEC-003) decide which
 cell has a seat's keyboard and which windows a cell owns. The arrangement
 engine (SPEC-002) supplies the plans a pointer is tested against, the tree
 edits a drag applies, and the selection. The extension API (SPEC-005)
-covers `bind`, `unbind` and `defkeymap` as config surface. PRD-001 gives the
-product intent in REQ-004 (key bindings). PRD-002 defines the terms.
+covers `bind`, `bind-keys`, `unbind` and `defkeymap` as config surface.
+PRD-001 gives the product intent in REQ-004 (key bindings). PRD-002 defines
+the terms.
 
 ```
-REPL / config ── bind, unbind, defkeymap ──▶ keymap variables
-                                                  │ seat-active-keymap
+REPL / config ── bind, bind-keys, unbind, defkeymap ──▶ keymap variables
+                                                             │ seat-active-keymap
 river ◀── create / destroy / watch / eat ── reconcile, every manage
   │
   ├─ pressed ────────▶ run-target ──▶ enter a mode, or run a command
@@ -77,7 +78,7 @@ symbol or a function is called with none. A symbol is resolved at each press, so
 redefining a command needs no rebinding (DEC-004).
 
 A keymap is named by a special variable. `update-keymap` is the one function
-that changes such a variable after it is defined. `bind`, `unbind` and
+that changes such a variable after it is defined. `bind`, `bind-keys`, `unbind` and
 `defkeymap` all go through it. It runs on the WM thread while orrery runs,
 and directly otherwise. Because a keymap is a value, its readers need no
 lock. Three rules hold for every writer (DEC-006, DEC-013; REQ-063):
@@ -85,7 +86,7 @@ lock. Three rules hold for every writer (DEC-006, DEC-013; REQ-063):
 - Keys and options are parsed first, in the caller's thread. An invalid one
   leaves an existing keymap unchanged. A new `defkeymap` that fails leaves
   its variable holding an empty keymap.
-- A list of keys lands in one update.
+- A list of keys, or the rows of one form, lands in one update.
 - A symbol or a call that names nothing yet warns, and is bound all the same.
   A config may bind a command that it defines later. So does one whose number
   of arguments the command does not accept. Argument types are not checked, nor
@@ -94,10 +95,15 @@ lock. Three rules hold for every writer (DEC-006, DEC-013; REQ-063):
 `defkeymap` sets a keymap to exactly the bindings it lists. It takes a target
 literally, unless it is a form headed by a macro or a special operator, such as
 `(lambda () ...)`, which it evaluates. Evaluating it
-again drops any key bound since.
+again drops any key bound since. Its `:documentation` becomes the variable's, which
+the `keymap` event publishes as `doc`; without it the variable keeps what it has.
+
+`bind-keys` takes the same rows and adds them to a keymap that exists, whose
+other bindings and options stay (IMP-197). Evaluating it again drops nothing: a
+row taken out of the form stays bound until `unbind`.
 
 **Headings.** A bind may have a **heading**, a string its key is listed under. It
-sits beside the target and takes no part in lookup. In `defkeymap` a bare string
+sits beside the target and takes no part in lookup. In `defkeymap` and `bind-keys` a bare string
 between bindings heads those after it; `bind` takes `:heading`. Rebinding a key
 keeps its heading unless another is given. `keymap-rows` groups the binds by
 heading and target for the `keymap` query (SPEC-001 § Control interface).

@@ -17,3 +17,13 @@ for five modes, three of them shipped.
 
 Afterwards, with the user: the `setf documentation` lines in `init.lisp` go.
 `shell-mode` and `layout-rule-mode` are the config's own, and take the option.
+
+## Built, 2026-12-20
+
+Agreed with the user: the mode option `:documentation`, evaluated. It is set once the
+keys and options have parsed, before the keymap is posted. Left out, the variable keeps
+its documentation, so a config that redefines `*root-keymap*` keeps the shipped text.
+Every shipped mode has one.
+
+Left, with the user after they promote: the `setf documentation` lines in `init.lisp`.
+`shell-mode` and `layout-rule-mode` take the option, or move to core (IMP-198).

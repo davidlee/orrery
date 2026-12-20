@@ -84,7 +84,7 @@ The curated list, by group, as `src/packages.lisp` has it.
 |---|---|
 | Session | `start` `stop` `refresh` `call-in-wm` `spawn` `*wm*` `main` `not-running` `no-answer` `start-control-socket` `stop-control-socket` `recent-errors` `skipped-error-condition` `skipped-error-backtrace` `skipped-error-time` |
 | Command authoring | `defcommand` `defquery` `refuse` |
-| Keymaps and modes | `bind` `unbind` `defkeymap` `*root-keymap*` `parse-key` `invalid-key` `enter-keymap` `leave-keymap` `*cancel-keys*` `entered-keymap` |
+| Keymaps and modes | `bind` `bind-keys` `unbind` `defkeymap` `*root-keymap*` `parse-key` `invalid-key` `enter-keymap` `leave-keymap` `*cancel-keys*` `entered-keymap` |
 | Rules | `share-h` `run-h` `share-v` `master-stack` `overlay` `tabbed` `accordion` `placement` `rule-params` `rule-params-key` `container-with-rule-params` `rect` `rect-x` `rect-y` `rect-width` `rect-height` `split-weighted` `rule-traits` `make-rule-traits` `rule-traits-with` `rule-traits-axis` `rule-traits-transparent-p` `rule-traits-move-edge` `rule-traits-step` `rule-traits-beside` `rule-traits-entry` `rule-traits-mirror` `rule-traits-reserve` `rule-traits-style-params` `rule-traits-root-only-p` `rule-traits-child-insets` `rule-axis` `axis-step` `entry-predecessor` `default-move-edge` `default-step` `default-beside` `default-entry` |
 | Style | `*style*` `*cursor-theme*` `make-style` `style-with` `make-ring` `ring-width` `ring-focused` `ring-unfocused` `ring-reserved-p`, and a `style-` reader per slot: `inner-gap` `padding` `rings` `bar-height` `title-bars` `tab-focused` `tab-active` `tab-inactive` `bar-focused` `bar-active` `bar-inactive` `bar-minimised` `bar-border` `font-family` `font-size` `selection-width` `selection-colour` `pad-dim` `float-offset` `float-margin` `float-shadow` `inner-border` `outer-border` `container-border` `nested-gap` |
 | Reading a rule's children and a plan | `child-item` `child-weight` `container-rule` `container-children` `container-params` `placement-rect` `placement-visible-p` `plan-placement` `clamp-transfer` `trade-weight` |
@@ -152,7 +152,7 @@ What each kind has today:
 | Rules | none: `defun` and `(setf (rule-traits …))` | none; traits on the symbol; `*rules*` is a cycle | none | SPEC-002 (REQ-034, REQ-035) | IMP-105, IMP-106 |
 | Placement policies | none | none; closed keyword sets | none | this spec, when built | IMP-107 |
 | Commands | `defcommand`, `defquery`, `define-parameter-type` | `*command-table*` | `commands` query, socket only | SPEC-001 § Control interface | IMP-104 (listing, marks) |
-| Keymaps | `defkeymap`, `bind`, `unbind` | none; one variable per keymap | none | this spec | IMP-104 |
+| Keymaps | `defkeymap`, `bind`, `bind-keys`, `unbind` | none; one variable per keymap | none | this spec | IMP-104 |
 | Context setups | none (pads: `define-pad`, `*pads*`) | none (pads: `*pads*`) | `contexts` query, socket only | SPEC-003 | IMP-108 |
 | Style | `set-style`, `make-style` | `*style*`, one value | none | chrome (CHR-039) | IMP-104 |
 
@@ -231,7 +231,7 @@ toggle, because a minimised window never has the focus.
 ### Keymaps
 
 `defkeymap` defines a keymap variable with its mode options (exit rule,
-cancel, eat); `bind` and `unbind` edit a keymap. The shipped keymaps are
+cancel, eat) and its documentation; `bind`, `bind-keys` and `unbind` edit a keymap. The shipped keymaps are
 `*root-keymap*`, `*switcher-keymap*`, `*passthrough-keymap*` and the modes
 defined in the commands layer. `*keymap-names*` holds the variable of every
 keymap set, without its origin or a stability mark, and nothing lists it. Intended: keymaps are registered by `defkeymap`, and listed with
@@ -266,7 +266,7 @@ them past it today:
 
 | Default | Where | Replaced by |
 |---|---|---|
-| Key bindings and modes | `*root-keymap*`, `*switcher-keymap*`, `*passthrough-keymap*`, the mode keymaps, `*cancel-keys*` | `bind`, `unbind`, `defkeymap`, `setf` |
+| Key bindings and modes | `*root-keymap*`, `*switcher-keymap*`, `*passthrough-keymap*`, the mode keymaps, `*cancel-keys*` | `bind`, `bind-keys`, `unbind`, `defkeymap`, `setf` |
 | Style | `*style*`, `*cursor-theme*` | `set-style`, `setf` |
 | Rule cycle | `*rules*` | `setf` |
 | Policies | `*new-window-policy*`, `*entry-policy*` | `setf`; per context, `context-new-window-policy` |
