@@ -110,3 +110,11 @@ answer nil, so the climb takes over. Move and join inside tabs are now the same
 rule, and join's tab special case is gone. In a `tabbed` *root*, move up or down
 falls through to the root wrap (DEC-175 as revised: a no-axis root wraps on every
 side), so it takes the window out above or below the tabs.
+
+**Join leaves a root as move does (user, 2026-12-21).** Join did not leave a
+`tabbed` root at the ends of its bar: its leave stopped at the climb, and its
+fallback to `tree-move` passed `:wrap nil`. Now leave falls back to the root
+wrap (`wrap-root`), and join no longer passes `:wrap nil`, so where nothing above
+has a place, join wraps the root exactly where move does (DEC-175 as revised).
+For example, `(tabbed a b c)`, a joins left, gives `(share-h a (tabbed b c))`. A
+strip still refuses, and so does a wrap along an axis root's own axis.
