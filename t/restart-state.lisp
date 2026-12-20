@@ -698,6 +698,19 @@ decode fails the calling test."
     ("an item that is a number"
      (in-context :tree (saved-tree-literal
                         :children (list (saved-child-literal 5)))))
+    ("an embed of nothing"
+     (in-context :tree (saved-tree-literal
+                        :children (list (saved-child-literal '(:embed))))))
+    ("an embed of a context whose id is none"
+     (in-context :tree (saved-tree-literal
+                        :children (list (saved-child-literal '(:embed "Home"))))))
+    ("a float that is an embed"
+     (with-floating-entries (floating-literal '(:embed "k3m9q2x"))))
+    ("a float with an embed in it"
+     (with-floating-entries (floating-literal
+                             (saved-tree-literal
+                              :id "h5t2v6c"
+                              :children (list (saved-child-literal '(:embed "k3m9q2x")))))))
     ("an item that is a keyword other than :gone"
      (in-context :tree (saved-tree-literal
                         :children (list (saved-child-literal :here)))))
@@ -1683,16 +1696,36 @@ back as data, as the codec reads it, not scanned for its print."
                  (is (null pad) "~A came back as the current pad" description)
                  (is (and note (search id note)) "~A: the note is ~S" description note))))))
 
-(test the-restart-state-format-is-ten
-  (is (= 10 +restart-state-format+))
+(test the-restart-state-format-is-eleven
+  (is (= 11 +restart-state-format+))
   (with-input-from-string (stream (encode-snapshot (snapshot-of)))
-    (is (= 10 (nth-value 0 (read-restart-header stream)))
-        "the header the encoder writes is not format 10")))
+    (is (= 11 (nth-value 0 (read-restart-header stream)))
+        "the header the encoder writes is not format 11")))
 
-(test the-formats-read-are-eight-to-ten
+(test the-formats-read-are-eight-to-eleven
   ;; a body of format 8 is one of format 9 that floats no container, and a body of
-  ;; format 9 one of format 10 whose contexts leave out their style
-  (is (equal '(8 9 10) (remove-if-not #'restart-format-readable-p (alexandria:iota 12)))))
+  ;; format 9 one of format 10 whose contexts leave out their style, and a body of
+  ;; format 10 one of format 11 with no embed
+  (is (equal '(8 9 10 11) (remove-if-not #'restart-format-readable-p (alexandria:iota 12)))))
+
+(test an-embed-round-trips-with-its-place
+  (let ((saved (round-trip (snapshot-of
+                            :contexts (list (list :tree (container
+                                                         'share-h
+                                                         :children
+                                                         (list (child 'a)
+                                                               (child (embed "ctxb") 2
+                                                                      '(:minimised :on) 1/2))))
+                                            '(:name "home" :tree (share-v () b)))))))
+    (is (equal '((1 () nil "a") (2 (:minimised :on) 1/2 (:embed "ctxb")))
+               (fifth (saved-tree-of saved))))
+    (is (= 1 (count "ctxb" (saved-state-ids saved) :test #'equal)) "an embed has no id")
+    (multiple-value-bind (tree floating changed-p notes)
+        (rebuild-context (first (saved-state-contexts saved)) '(("a" . a)))
+      (declare (ignore floating))
+      (is (equal '("ctxb") (mapcar #'embed-context-id (tree-embeds tree))))
+      (is-false changed-p)
+      (is (null notes)))))
 
 (test a-mark-round-trips-on-a-window-a-float-and-a-container
   (let* ((snapshot (snapshot-of

@@ -1046,19 +1046,20 @@ strips, nor when PLAN has no style or the width is 0."
 
 (defun container-borders (plan focused)
   "The border of each visible nested container of PLAN, as chrome items: inside
-the edge of its outline, which the bars on it cover, in its style's inner border
-colours. Nested containers that share an edge show their lines side by side,
-the outermost first. Those that hold FOCUSED, a window or nil, come last, so
+the edge of its outline, which the bars on it cover, in the colour its style gives it
+\(CONTAINER-BORDER-COLOUR). Nested containers that share an edge show their lines side
+by side, the outermost first. Those that hold FOCUSED, a window or nil, come last, so
 each wins the line it shares with a neighbour."
   (let ((style (plan-style plan)))
     (labels ((border (entry)
-               (let ((outline (container-entry-outline entry))
-                     (id (container-id (container-entry-container entry))))
+               (let* ((outline (container-entry-outline entry))
+                      (container (container-entry-container entry))
+                      (id (container-id container)))
                  (when (has-area-p outline)
                    (rect-outline outline
                                  (container-border-width style)
-                                 (ring-colour (style-inner-border style)
-                                              (focused-p entry))
+                                 (container-border-colour
+                                  style (embedded-p container) (focused-p entry))
                                  (lambda (edge) (container-border-key id edge))))))
              (focused-p (entry)
                (inside-p focused (container-entry-container entry))))

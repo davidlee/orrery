@@ -168,7 +168,7 @@ the overlay as OVERLAY-DESCRIPTION does. It neither moves nor refuses them."
 and their cells, the windows it matched by identifier, its focus as occurrences
 in the sequence, the pin and the pads, its overlays: the pin, the saved one
 or a fresh, empty one from WM's minter, then the pads in file order, and its
-current pad. SAVED's contexts are split by PARTITIONED-CONTEXTS and its pad is
+current pad. An embed whose home SAVED does not hold is dropped. SAVED's contexts are split by PARTITIONED-CONTEXTS and its pad is
 settled by RESTORED-PAD, whose notes are reported, and a file with no sequence
 context gets a blank, visited one. Never NIL: it signals instead, and writes
 nothing but the minter, so a build that fails installs nothing. Says as it
@@ -196,6 +196,7 @@ once per overlay which windows it holds hidden."
                  (contexts (or built-sequence (list (blank-sequence-context wm))))
                  (overlays (cons (or built-pin (make-overlay-context wm :pinned))
                                  built-pads)))
+            (drop-homeless-embeds (append contexts overlays))
             (report-overlay-tiles overlays matched)
             (make-built-restore
              :contexts contexts

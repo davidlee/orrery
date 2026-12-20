@@ -203,12 +203,6 @@ keywords and the literals of their trees."
   (let ((wm (host-wm :tree '(share-h ()) :focus '())))
     (is (not (context-blank-p (current-context wm))))))
 
-(test a-saved-tree-leaves-embeds-out
-  "Until the format can hold one (SL-043 step 4)."
-  (is (equal '() (nth 4 (orrery.model::encode-tree
-                         (container 'share-h :id "r" :children (list (child (embed "k"))))
-                         '())))))
-
 ;;; The focus, across the edge and inside
 
 (defun focused-after (wm command &rest arguments)
@@ -590,7 +584,8 @@ run under WITH-DRAG-SESSION."
     (let ((wm (drawn-host-wm :focus '(a y))))
       (command-warnings wm #'detach-window)
       (is (equal '(tabbed () x) (home-form wm)))
-      (is (equal '(share-h () a b :embed) (host-form wm))))))
+      (is (equal '(share-h () a b :embed) (host-form wm)))
+      (is (equal '(a) (keyboards wm)) "the keyboard is not left on it"))))
 
 (test a-whole-embed-detached-leaves-the-host-alone
   (with-drag-session
@@ -756,3 +751,116 @@ run under WITH-DRAG-SESSION."
     (let ((wm (copied-home-wm)))
       (run-command wm #'paste-embed)
       (refused wm "one shown here already"))))
+
+;;; Lasting (SL-043 step 4): a restart, and the end of a home
+
+(defun saved-embed-state (&key (home '("cxh" "home")) (windows '("a" "x" "y")))
+  "A saved state of the context cxa, which tiles a beside an embed of cxh at weight 2,
+minimised, and of HOME, (id name), which tiles x and y; with WINDOWS."
+  (destructuring-bind (id name) home
+    (saved-state-named
+     (list (context-literal :id "cxa" :ordinal 1
+                            :tree (container-literal
+                                   "ka2" (list "a" (list '(:embed "cxh") :weight 2
+                                                         :marks '(:minimised :on)))))
+           (context-literal :id id :ordinal 2 :name name
+                            :tree (container-literal "kb2" '("x" "y"))))
+     windows)))
+
+(test an-embed-is-restored-with-its-place-in-the-host
+  (let* ((wm (restored-wm (saved-embed-state) '("a" "x" "y")))
+         (child (second (container-children (cell-tree (presented-cell wm))))))
+    (is (embed-p (child-item child)))
+    (is (= 2 (child-weight child)))
+    (is-true (minimised-p child))
+    (is (= 3 (length (held-windows wm (presented-cell wm)))) "and shows its home")))
+
+(test an-embed-of-a-home-whose-windows-closed-is-restored
+  (let ((wm (restored-wm (saved-embed-state) '("a"))))
+    (is (= 1 (length (tree-embeds (cell-tree (presented-cell wm))))))))
+
+(test a-saved-embed-whose-home-is-gone-is-dropped
+  (let ((wm (restored-wm (saved-embed-state :home '("cxj" "other")) '("a" "x" "y"))))
+    (is (null (tree-embeds (cell-tree (presented-cell wm)))))
+    (is (= 1 (length (cell-windows (presented-cell wm)))) "and the rest stands")))
+
+(defun other-host-wm ()
+  "A HOST-WM with a second host, the context \"other\", which is not current."
+  (let ((wm (host-wm :contexts '((:tree (share-h () c) :name "other" :focus (c))))))
+    (edit-tree (context-cell (find-context wm "other"))
+               (lambda (tree)
+                 (tree-insert tree (embed (context-id (find-context wm "home"))) :last)))
+    wm))
+
+(test closing-a-home-removes-its-embeds-from-every-host
+  (let ((wm (other-host-wm)))
+    (is (= 1 (length (command-warnings wm #'close-context (find-context wm "home"))))
+        "its windows are in no context now")
+    (is (equal '(share-h () a b) (host-form wm)))
+    (is (equal '(share-h () c)
+               (stored-form-by-name (context-cell (find-context wm "other")))))))
+
+(test closing-the-home-that-shows-the-focus-returns-it-to-the-host
+  (with-drag-session
+    (let ((wm (drawn-host-wm :focus '(b a y))))
+      (is (equal '(y) (keyboards wm)))
+      (command-warnings wm #'close-context (find-context wm "home"))
+      (is (equal '(a) (keyboards wm))))))
+
+(test a-home-closed-from-inside-it-leaves-no-embed
+  (let ((wm (host-wm)))
+    (switch-to-context wm (find-context wm "home"))
+    (command-warnings wm #'close-context)
+    (is (equal '(share-h () a b) (host-form wm)))))
+
+(test a-home-that-goes-when-it-empties-takes-its-embeds
+  "It had a name when it was embedded, and lost it since."
+  (let* ((wm (other-host-wm))
+         (home (home-cell wm)))
+    (run-command wm #'name-context wm (find-context wm "home") nil)
+    (is (equal '(share-h () a b :embed) (host-form wm)) "not while it holds a window")
+    (cell-remove-windows home '(x y))
+    (run-command wm #'orrery.wm::tidy-contexts wm)
+    (is (equal '(share-h () a b) (host-form wm)))
+    (is (equal '(share-h () c)
+               (stored-form-by-name (context-cell (find-context wm "other")))))))
+
+(test a-host-that-held-only-an-embed-goes-with-the-home
+  "Blank once the embed is gone, as when its last window closes."
+  (let* ((wm (host-wm :tree '(share-h ()) :focus '()
+                      :contexts '((:tree (share-h () c) :name "other" :focus (c)))))
+         (host (current-context wm)))
+    (switch-to-context wm (find-context wm "other"))
+    (is (member host (context-sequence wm)))
+    (command-warnings wm #'close-context (find-context wm "home"))
+    (is (not (member host (context-sequence wm))))))
+
+;;; The look: the line of a nested container, in a colour of its own
+
+(defparameter *embed-focused* #x112233ff)
+(defparameter *embed-unfocused* #x445566ff)
+
+(defun embedded-plan (&rest style)
+  "The plan of a beside a nested split and an embed of x and y, with container borders
+under STYLE."
+  (let ((mint (counting-minter)))
+    (bordered-plan (shown-tree (stamped `(share-h () a (share-v () b c) ,(embed "k")) mint)
+                               '(a b c) (constantly (stamped '(share-v () x y) mint)))
+                   (apply #'bordered-style :container-border 1 style))))
+
+(defun line-colours (plan focused)
+  "The colours of the container lines of PLAN with FOCUSED focused, each once, the nested
+split's and the embed's."
+  (remove-duplicates
+   (mapcan (lambda (item) (step-colours (chrome-item-picture item)))
+           (chrome-of-kind :container (chrome-of plan :focused focused)))))
+
+(test an-embed-is-edged-in-its-own-colour
+  (let ((plan (embedded-plan :embed-border (list *embed-focused* *embed-unfocused*))))
+    (loop for (focused . expected) in (list (list 'a *inner-unfocused* *embed-unfocused*)
+                                            (list 'b *inner-focused* *embed-unfocused*)
+                                            (list 'y *inner-unfocused* *embed-focused*))
+          do (is (same-set-p expected (line-colours plan focused)) "~S focused" focused))))
+
+(test an-embed-without-a-colour-of-its-own-is-edged-as-any-container
+  (is (equal (list *inner-unfocused*) (line-colours (embedded-plan) 'a))))

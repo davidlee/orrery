@@ -51,6 +51,7 @@ caller-owned memory, shared memory, and statx."))
    #:style-float-offset #:style-float-margin #:style-float-shadow
    #:colour #:premultiplied-rgba #:gap-shares #:reserved-width #:rings-width #:style-with
    #:style-inner-border #:style-outer-border #:style-container-border
+   #:style-embed-border
    #:style-nested-gap
    #:gaps-shown-p #:+context-style-keys+ #:toggled-gaps #:toggled-title-bars
    ;; rule form
@@ -678,6 +679,7 @@ mailbox and gate locks."))
    #:style-selection-width #:style-selection-colour #:style-pad-dim
    #:style-float-offset #:style-float-margin #:style-float-shadow
    #:style-inner-border #:style-outer-border #:style-container-border
+   #:style-embed-border
    #:style-nested-gap #:style-with
    ;; reading a rule's children and a plan, and moving edges
    #:child-item #:child-weight #:container-rule #:container-children

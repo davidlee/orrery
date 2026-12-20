@@ -1362,9 +1362,16 @@ back EQ, and so does a float. A container may be left for SETTLED-ENTRY to settl
 
 ;;; The shown tree: a host's tree with each embed replaced by what it shows
 
+(defstruct (embedded (:include container)
+                     (:copier nil)
+                     (:constructor embedded (id rule params children)))
+  "A container of a shown tree that stands in an embed's place: its target's root, as
+shown there. Never stored.")
+
 (defun embedded-tree (target owned)
   "What an embed of TARGET, its home's tree, shows in a host that holds the windows
-OWNED: TARGET without them and without embeds of its own, so no cycle can arise, or NIL
+OWNED, as an EMBEDDED container: TARGET without them and without embeds of its own, so
+no cycle can arise, or NIL
 when that leaves nothing. A root-only rule gives way to the one RUN-RULE keeps its
 children by. The container stays when one window is left: it says where the embed is."
   (let* ((out (append (intersection (tree-windows target) owned :test #'eq)
@@ -1372,7 +1379,8 @@ children by. The container stays when one window is left: it says where the embe
          (left (if out (tree-remove-windows target out) target))
          (children (container-children left)))
     (when children
-      (rebuild-container left :rule (run-rule left (mapcar #'child-item children))))))
+      (embedded (container-id left) (run-rule left (mapcar #'child-item children))
+                (container-params left) children))))
 
 (defun with-embedded (tree shown)
   "TREE with each embed replaced by its tree in SHOWN, an alist from embed to

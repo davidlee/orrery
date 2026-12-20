@@ -748,18 +748,32 @@ last, the pinned context leaves the sequence's ids as they were."
     (add-overlay wm :pinned)
     context))
 
+(defun drop-homeless-embeds (contexts)
+  "Take out of the tiles of each of CONTEXTS every embed whose home is not another of
+them."
+  (dolist (context contexts)
+    (let* ((cell (context-cell context))
+           (ids (mapcar #'context-id (remove context contexts :test #'eq)))
+           (homeless (remove-if (lambda (embed)
+                                  (member (embed-context-id embed) ids :test #'equal))
+                                (tree-embeds (cell-tree cell)))))
+      (when homeless
+        (edit-tree cell (lambda (tree) (tree-remove-windows tree homeless)))))))
+
 (defun tidy-contexts (wm)
-  "Apply the sequence rules to WM's contexts: drop the blank ones that are
-neither current nor last, then add a trailing context when the last kept one is
-not blank."
+  "Apply the sequence rules to WM's contexts: drop the embeds of those that are gone,
+then the blank contexts that are neither current nor last, until neither leaves any,
+then add a trailing context when the last kept one is not blank."
+  (drop-homeless-embeds (all-contexts wm))
   (multiple-value-bind (kept add-p)
       (tidy-sequence (context-sequence wm) (current-context wm)
                      #'context-blank-p)
-    (setf (wm-contexts wm)
-          (remove-if-not (lambda (context) (member context kept :test #'eq))
-                         (wm-contexts wm)))
-    (when add-p
-      (add-context wm))))
+    (let ((left (remove-if-not (lambda (context) (member context kept :test #'eq))
+                               (wm-contexts wm))))
+      (cond ((< (length left) (length (wm-contexts wm)))
+             (setf (wm-contexts wm) left)
+             (tidy-contexts wm))
+            (add-p (add-context wm))))))
 
 ;;; The operations
 
@@ -1070,13 +1084,23 @@ tiles, or one is not attachable. Otherwise what PLACE-IN-CONTEXT returns."
              (every (lambda (window) (check-attachable wm window)) windows))
     (place-in-context wm seat windows context)))
 
-(defun forget-cell-windows (wm cell windows)
-  "Drop every seat's occurrences of WINDOWS in CELL (see FORGET-OCCURRENCES):
-one pass, so a seat's focus falls to a window that stays."
+(defun orphaned-p (wm window)
+  "True when no context of WM holds WINDOW."
+  (null (window-contexts wm window)))
+
+(defun forget-departed (wm cell &optional (departed-p (constantly t)))
+  "Drop every seat's occurrences in CELL of the windows DEPARTED-P accepts, and in every
+cell those of one that no context holds now: a host that showed it through an embed
+remembers it too. One pass, so a seat's focus falls to a window that stays."
   (forget-occurrences wm (lambda (occurrence)
-                           (and (eq (occurrence-cell occurrence) cell)
-                                (member (occurrence-window occurrence) windows
-                                        :test #'eq)))))
+                           (let ((window (occurrence-window occurrence)))
+                             (and (funcall departed-p window)
+                                  (or (eq (occurrence-cell occurrence) cell)
+                                      (orphaned-p wm window)))))))
+
+(defun forget-cell-windows (wm cell windows)
+  "Drop every seat's occurrences of WINDOWS, which left CELL (see FORGET-DEPARTED)."
+  (forget-departed wm cell (lambda (window) (member window windows :test #'eq))))
 
 (defun detach-from-context (wm windows context)
   "Remove WINDOWS from CONTEXT's cell: their leaves or floating entries, the
@@ -1093,9 +1117,7 @@ over."
         (when held
           (cell-remove-windows cell held)
           (forget-cell-windows wm cell held)
-          (let ((orphaned (count-if (lambda (window)
-                                      (null (window-contexts wm window)))
-                                    held)))
+          (let ((orphaned (count-if (lambda (window) (orphaned-p wm window)) held)))
             (when (plusp orphaned)
               (warn "orrery: ~D window~:P now in no context." orphaned)))
           (tidy-contexts wm))))))
@@ -1251,8 +1273,8 @@ return NIL, the last with a refusal."
         arriving))))
 
 (defun remove-context (wm context)
-  "Remove CONTEXT from WM's sequence, orphan the windows only it held and warn
-with their number; the windows it floats remember their boxes. Refused for the last context of the sequence, which is always
+  "Remove CONTEXT from WM's sequence, and its embeds from every other context, orphan
+the windows only it held and warn with their number; the windows it floats remember their boxes. Refused for the last context of the sequence, which is always
 blank, and for a context outside the sequence. No client window is closed."
   (check-sequence-member wm context)
   (if (eq context (trailing-context wm))
@@ -1265,8 +1287,7 @@ blank, and for a context outside the sequence. No client window is closed."
                                  (cell-windows cell))))
         (setf (wm-contexts wm) (remove context (wm-contexts wm) :test #'eq))
         (cell-remove-floats cell)
-        (forget-occurrences wm (lambda (occurrence)
-                                 (eq (occurrence-cell occurrence) cell)))
+        (forget-departed wm cell)
         (when current-p
           (enter-context wm (current-context wm)))
         (tidy-contexts wm)
