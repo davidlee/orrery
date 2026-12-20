@@ -322,6 +322,15 @@ of the embed that shows it (SHOWING-EMBED), else CELL."
   (let ((embed (showing-embed cell item wm)))
     (if embed (embed-home wm cell embed) cell)))
 
+(defun embeds-focus-order (wm cell history)
+  "The windows CELL's embeds hold at home, embed by embed, each home's by when HISTORY
+last has them focused there, then in its tree's order."
+  (loop for embed in (tree-embeds (cell-tree cell))
+        for home = (embed-home wm cell embed)
+        when home
+          append (recent-first (tree-windows (cell-tree home))
+                               (history-windows history home))))
+
 (defun item-place (cell item &optional (wm *wm*))
   "Where the child that holds ITEM, an item CELL shows, is stored: (values cell item), the
 item as that cell has it. What an embed shows is in its home, but for the target's root,

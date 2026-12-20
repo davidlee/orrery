@@ -216,6 +216,35 @@ keywords and the literals of their trees."
     (is (eq 'y (focused-after wm #'focus-down)) "and goes on inside")
     (is (eq 'b (focused-after wm #'focus-left)) "and comes out")))
 
+;; A host remembers an embed's window only once it is focused there.
+(defun sole-embed-wm (&rest arguments)
+  "A HOST-WM whose current context holds nothing but the embed."
+  (apply #'host-wm :tree '(share-h ()) :focus '() arguments))
+
+(test a-host-with-no-focus-of-its-own-takes-the-homes
+  (let ((wm (sole-embed-wm :home-focus '(x y))))
+    (is (eq 'y (keyboard-focus (wm-seat wm) wm)) "the one focused last at home")
+    (is-true (fresh-visible-p wm 'y) "so its tab is the open one")
+    (is (eq 'x (focused-after wm #'focus-next)) "and the keys go on from it")))
+
+(test a-host-of-a-home-never-focused-takes-its-first-window
+  (is (eq 'x (focused-after (sole-embed-wm) #'values))))
+
+(test a-host-whose-own-last-window-leaves-falls-back-to-its-embed
+  (let* ((wm (host-wm :tree '(share-h () a) :focus '(a) :home-focus '(x y)))
+         (host (presented-cell wm)))
+    (is (eq 'a (keyboard-focus (wm-seat wm) wm)) "its own first")
+    (cell-remove-windows host '(a))
+    (forget-cell-windows wm host '(a))
+    (is (eq 'y (keyboard-focus (wm-seat wm) wm)))))
+
+(test a-host-takes-no-minimised-window-of-its-embed
+  (let ((wm (sole-embed-wm :home-focus '(x y))))
+    (edit-marks (home-cell wm) 'y (constantly '(:minimised :on)))
+    (is (eq 'x (keyboard-focus (wm-seat wm) wm)))
+    (edit-marks (home-cell wm) 'x (constantly '(:minimised :on)))
+    (is (null (keyboard-focus (wm-seat wm) wm)))))
+
 (test the-focus-steps-through-an-embed-in-the-hosts-order
   (let ((wm (host-wm)))
     (is (equal '(b x y a)

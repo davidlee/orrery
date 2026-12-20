@@ -243,11 +243,17 @@ everything, so unpinning brings the old order back (design § Focus)."
 of HISTORY less the windows FOREST, CELL's as shown when NIL (SHOWN-FOREST), suppresses,
 so that none is ever CELL's focus, its fallback after a departure, or what its
 layout opens. The stored history keeps them, so a restored window takes its old
-place. Unfiltered where SEAT-OWNED-HISTORY is."
+place. With none left, those of CELL's embeds that it owns, as their homes remember
+them (EMBEDS-FOCUS-ORDER): a host remembers an embed's window only once SEAT focuses it
+there. Unfiltered where SEAT-OWNED-HISTORY is."
   (let ((windows (seat-owned-history seat cell wm history)))
-    (if (and wm (cell-context wm cell))
+    (if (and seat wm (cell-context wm cell))
         (destructuring-bind (tree . floating) (or forest (shown-forest wm cell))
-          (items-without windows (suppressed-windows tree floating)))
+          (let ((suppressed (suppressed-windows tree floating)))
+            (or (items-without windows suppressed)
+                (items-without (owned-only (embeds-focus-order wm cell history)
+                                           (owned-windows wm cell))
+                               suppressed))))
         windows)))
 
 (defun seat-focus (seat cell &optional (wm *wm*))
