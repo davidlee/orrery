@@ -26,12 +26,12 @@ tree = "98b5a042e24cb0ef499423d77a5d974d9bdced28"
 ref_name = ""
 checkout_state_id = ""
 base_commit = "900a78f0e085dcffe245472574863109f7479a4c"
-verified_sha = ""
+verified_sha = "f0c1f253aaa8cf1050ec07fb1b41f3f6c7a0fe07"
 normalizer = ""
 
 [review]
-verification_state = "unverified"
-reviewed = ""
+verification_state = "verified"
+reviewed = "2026-12-20"
 review_by = ""
 
 [trust]
