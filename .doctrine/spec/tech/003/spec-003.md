@@ -415,7 +415,7 @@ subject. This section states the rules that depend on the display.
   last open window of a pad or the pins therefore clears the seat's active
   cell (`forget-active-cell`), and the keyboard returns to the current
   context. No window is restored to fill the gap.
-- **Explicit focus restores.** `restore-item` (`src/wm/context.lisp`) is
+- **Explicit focus restores.** `restore-item` (`src/wm/membership.lisp`) is
   the one operation that opens an item: it clears the mark on the item and
   on each container above it, shows no layer and moves no focus.
   `focus-window` calls it, through `open-and-focus`, on each of its routes
@@ -500,7 +500,7 @@ Which pad is shown is display state, not a context field (DEC-258). The
 WM holds `wm-current-pad` (the slot), `wm-pad-shown-p` (the flag) and
 `wm-pad-summoner`: the seat, window and cell of the last summon. A pad is
 shown when it is current and the flag is set, even when it is empty or
-covered. Only `context.lisp` writes these fields, except that restore
+covered. Only `pads.lisp` writes these fields, except that restore
 writes the saved slot and flag and clears the summoner (SPEC-004 § The
 restore).
 
@@ -592,9 +592,12 @@ oldest first, at most one per key.
 
 ## Source boundaries and verification
 
-The context entity, membership, the display's L2 readers, the tier and pad
-primitives and the departure rules live in `src/wm/context.lisp`
-(`orrery.wm`, L2). The cross-tier focus readers (`active-cell`,
+Five files hold this spec's L2 core (`orrery.wm`), each using only those
+before it: `src/wm/context.lisp` (the context entity and the sequence),
+`src/wm/embeds.lisp` (what an embed resolves to), `src/wm/tiers.lisp` (the
+display's readers), `src/wm/pads.lisp` (the tier and pad primitives and the
+departure rules) and `src/wm/membership.lisp` (minimising, joining, leaving
+and moving). The cross-tier focus readers (`active-cell`,
 `keyboard-focus`, `seat-focus-history`, `take-focus`) are in
 `src/wm/seat.lisp`, which this spec cites. The pure display functions live in `src/model/display.lisp` (L1):
 the `tier` value, `layer-plan`, `compose-display`, `owned-tiers`,
@@ -665,9 +668,9 @@ listed with their subject.
   the floating list directly. No `window-arrived`, hint or seat runs. That
   is the point of a claim, but any new placement rule (DEC-190) must
   decide whether claims follow it.
-- **The departure rule spans three files.** `departed-cell-p` reads
+- **The departure rule spans four files.** `departed-cell-p` (`pads.lisp`) reads
   the seat's stored history (`seat.lisp`), `owned-windows` and
-  `shown-cells` (`context.lisp`). `settle-departures` ends gestures
+  `shown-cells` (`tiers.lisp`). `settle-departures` ends gestures
   through `leave-mode` (`mode.lisp`).
 - **One output.** Every cell answers one output area (DEC-093). The stack
   is one per WM, not per output (§ Open questions).

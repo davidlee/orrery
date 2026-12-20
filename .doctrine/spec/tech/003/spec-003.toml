@@ -39,6 +39,26 @@ module = "orrery.wm"
 
 [[source]]
 language = "lisp"
+identifier = "src/wm/embeds.lisp"
+module = "orrery.wm"
+
+[[source]]
+language = "lisp"
+identifier = "src/wm/tiers.lisp"
+module = "orrery.wm"
+
+[[source]]
+language = "lisp"
+identifier = "src/wm/pads.lisp"
+module = "orrery.wm"
+
+[[source]]
+language = "lisp"
+identifier = "src/wm/membership.lisp"
+module = "orrery.wm"
+
+[[source]]
+language = "lisp"
 identifier = "src/model/display.lisp"
 module = "orrery.model"
 

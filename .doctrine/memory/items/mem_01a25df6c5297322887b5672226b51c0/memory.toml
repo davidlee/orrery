@@ -10,7 +10,7 @@ created = "2026-12-10"
 updated = "2026-12-20"
 
 [scope]
-paths = ["src/wm/context.lisp", "src/wm/cell.lisp", "src/commands/commands.lisp"]
+paths = ["src/wm/membership.lisp", "src/wm/cell.lisp", "src/commands/commands.lisp"]
 globs = []
 commands = []
 tags = ["floats", "config", "overlays", "prototype"]

@@ -9,7 +9,7 @@ created = "2026-12-11"
 updated = "2026-12-20"
 
 [scope]
-paths = ["src/model/direction.lisp", "src/wm/context.lisp", "src/commands/commands.lisp"]
+paths = ["src/model/direction.lisp", "src/wm/membership.lisp", "src/commands/commands.lisp"]
 globs = []
 commands = []
 tags = ["area:api", "area:contexts", "convention"]

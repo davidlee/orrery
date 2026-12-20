@@ -356,8 +356,8 @@ the WM slots `pending-restore`, `held-p`, `on-restore-failed`,
 `quiet-adoption-p`, `published-state` and `state-subscribers`, and
 `restore-window-id`, in `src/wm/wm.lisp` (SPEC-001). Also
 `src/foreign/statx.lisp`, `src/session/runtime-files.lisp` (the path rule
-shared with the control socket), and `src/wm/context.lisp` and
-`src/wm/claims.lisp` (SPEC-003).
+shared with the control socket), and `src/wm/context.lisp`,
+`src/wm/pads.lisp` and `src/wm/claims.lisp` (SPEC-003).
 
 | What to check | Evidence |
 |---|---|
