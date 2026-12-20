@@ -10,8 +10,11 @@ sbcl := "sbcl --noinform --non-interactive --eval '(require :asdf)'"
 # ORRERY_RUN is orrery-run, the packaged client's runtime, under which the suite
 # runs bin/orrery with no jq or socat on PATH (SL-011 PHASE-07/EX-3); SHELL is
 # what a bare `foot` runs, not the caller's login shell, which a jail's
-# /etc/passwd may make nologin. No nix: the suites run in jails without one.
-suite-env := "ORRERY_RUN=$(command -v orrery-run) SHELL=$(command -v sh)"
+# /etc/passwd may make nologin. XDG_DATA_HOME is empty so that no foot reads the
+# user's own fonts: where fontconfig's cache of those is stale, each foot in turn
+# scans them all, and windows arrive too late (SL-043).
+# No nix: the suites run in jails without one.
+suite-env := "XDG_DATA_HOME=/var/empty ORRERY_RUN=$(command -v orrery-run) SHELL=$(command -v sh)"
 
 # Unit tests: no compositor needed.
 test:
