@@ -183,8 +183,14 @@ windows (`paste-windows`) go where new ones would, each at the size it last
 floated at.
 
 For a one-off, use split-mode (Super+s, then an arrow): the next new window
-opens on that side of the focused one. The hint is dropped if focus has moved
-elsewhere by the time the window appears.
+opens on that side of the focused one. A strip along that side shows while the
+split is pending ([`:split-width` and `:split-colour`](configuration.md)). It
+goes when the focus moves elsewhere and comes back with it; a window that opens
+in the meantime uses up the split. The same split again cancels it, and another
+arrow changes the side.
+
+The functions behind the keys, `split-left` and the rest, cancel in the same way.
+In code of your own, `(orrery:split :left)` always sets the split.
 
 ## Writing a rule
 

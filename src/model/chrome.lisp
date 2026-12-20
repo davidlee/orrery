@@ -114,13 +114,18 @@ at INDEX of those it outlines, EDGE one of :top :bottom :left :right."
 ROLE is :grabbed, the carried item, or :hint, where it lands."
   (list :drop role edge))
 
+(defun split-key (edge)
+  "The key of the strip that marks a pending split on EDGE, one of :top :bottom :left
+:right: one per display."
+  (list :split edge))
+
 (defun pad-dim-key ()
   "The key of the pad dim: one per display."
   (list :pad-dim))
 
 (defun chrome-key-kind (key)
-  "KEY's kind: :ring, :shadow, :frame, :container, :bar, :selection, :drop or
-:pad-dim."
+  "KEY's kind: :ring, :shadow, :frame, :container, :bar, :selection, :split, :drop
+or :pad-dim."
   (first key))
 
 (defun chrome-key-window (key)
@@ -994,7 +999,7 @@ bottom one on screen, and its bottom edge the right one."
                         border)
        :press-regions press-regions))))
 
-;;; The selection outline and the drop outlines. One outline is a frame of
+;;; The selection outline, the pending split's strip and the drop outlines. One outline is a frame of
 ;;; strips cut from a tile rect, each strip of the frame's width, so on the rect
 ;;; inset by the stroke the strips lie inside the tile.
 
@@ -1014,6 +1019,18 @@ bottom one on screen, and its bottom edge the right one."
   "The width, in pixels, of the strips of the grabbed outline and the hint: at
 least 1, since RECT-OUTLINE fills the rect at width 0.")
 
+(defun affordable-stroke (rect width)
+  "The width of a strip inside RECT that wants WIDTH: at most half RECT's lesser side."
+  (min width (floor (min (rect-width rect) (rect-height rect)) 2)))
+
+(defun strip-item (key box colour)
+  "The chrome item KEY that fills BOX, (x y width height) on the screen, with COLOUR."
+  (destructuring-bind (x y width height) box
+    (make-chrome-item :key key
+                      :origin (list :screen x y)
+                      :width width :height height
+                      :picture (fill-steps (list 0 0 width height) colour))))
+
 (defun rect-outline (rect width colour key &key hollow-only)
   "Chrome items framing RECT, (x y width height), in COLOUR: four strips, keyed
 \(funcall KEY edge) for :top :bottom :left :right, each the stroke RECT can
@@ -1022,13 +1039,8 @@ stroke; a strip with no area is left out. A stroke of 0, from WIDTH 0 or a
 tile one pixel across, gives one item filling RECT, keyed (funcall KEY :top).
 HOLLOW-ONLY leaves that item out and draws nothing when RECT inset by WIDTH has
 no area: the selection's rule, its frame needing room inside it."
-  (let ((stroke (min width (floor (min (rect-width rect) (rect-height rect)) 2))))
-    (flet ((strip (edge box)
-             (destructuring-bind (x y w h) box
-               (make-chrome-item :key (funcall key edge)
-                                 :origin (list :screen x y)
-                                 :width w :height h
-                                 :picture (fill-steps (list 0 0 w h) colour)))))
+  (let ((stroke (affordable-stroke rect width)))
+    (flet ((strip (edge box) (strip-item (funcall key edge) box colour)))
       (when (or (not hollow-only)
                 (and (plusp width)
                      (has-area-p (inset-rect rect width width width width))))
@@ -1095,6 +1107,24 @@ strips, nor when PLAN has no style or the width is 0."
                                    (style-selection-colour style)
                                    (lambda (edge) (selection-key index edge))
                                    :hollow-only t)))))
+
+(defun split-strip (plan bars hint)
+  "The strip that marks HINT, the insertion hint the next new window takes, in PLAN, whose
+BARS are placed: a list of one chrome item along the hint's side, the whole length of
+it, just inside the rect its target shows as. Its width and colour are the style's. NIL
+for no HINT, a target PLAN does not show, no style or a width of 0."
+  (let* ((style (plan-style plan))
+         (rect (and hint style (shown-item-rect plan bars (hint-target hint)))))
+    (when rect
+      (let ((stroke (affordable-stroke rect (style-split-width style))))
+        (loop for (edge box)
+                in (frame-strips rect
+                                 (apply #'inset-rect rect
+                                        (loop for side in '(:top :right :bottom :left)
+                                              collect (if (eq side (hint-side hint))
+                                                          stroke
+                                                          0))))
+              collect (strip-item (split-key edge) box (style-split-colour style)))))))
 
 (defun container-borders (plan focused)
   "The border of each visible nested container of PLAN, as chrome items: inside
@@ -1239,11 +1269,12 @@ DESIRED-CHROME."
                 (shadow-strips picture size-of bars zooms))
             (bar-items picture label-of focused bars cell))))
 
-(defun chrome-parts (plan size-of label-of focused outlined &key drag cell)
+(defun chrome-parts (plan size-of label-of focused outlined &key split drag cell)
   "The chrome PLAN asks for, parted bottom to top: one list per picture of
 PLAN-PICTURES in its order (PICTURE-CHROME), then one last list holding the
 interaction outlines: the selection outline of OUTLINED, items of PLAN's tree or
-of one float, then the drop outlines in PLAN of DRAG, a running carry or nil.
+of one float, then the strip of SPLIT, the insertion hint to mark or nil
+\(SPLIT-STRIP), then the drop outlines in PLAN of DRAG, a running carry or nil.
 SIZE-OF maps a window to the (values width height) its client reports, LABEL-OF
 to its label; FOCUSED is the focused window or nil. CELL, the cell PLAN is of,
 opaque here, lets its bars take a press; without it none does. The tiles picture
@@ -1254,6 +1285,7 @@ casts shadows by its own zooms, a float's by PLAN's."
                                          cell (if float zooms (plan-zooms picture))))
             (list (append
                    (and outlined (selection-outline plan (placed-bars plan) outlined))
+                   (split-strip plan (placed-bars plan) split)
                    (drop-outlines drag plan (placed-bars plan)))))))
 
 (defun desired-chrome (plan size-of label-of focused outlined &key drag cell)
@@ -1352,10 +1384,10 @@ under unfocused rings while the focus ring can overlay neighbouring bars."
 
 (defun outline-operations (desired)
   "The raises of the interaction outlines of DESIRED, in desired order: the
-selection outline's strips and the drop outlines. They are raised once for the
+selection outline's strips, a pending split's and the drop outlines. They are raised once for the
 whole display, above every tier, so no tier's bar, ring or container line cuts
 them."
-  (raises-of-kinds desired '(:selection :drop)))
+  (raises-of-kinds desired '(:selection :split :drop)))
 
 (defun raise-operations (tiers parts focused-window focused-cell)
   "Raise a display: the stack of each of TIERS, bottom to top, then the

@@ -842,6 +842,13 @@ where no new window goes."
     (when-let ((window (focused-window)))
       (set-hint (holding-cell (focused-cell) window) window side))))
 
+(defun toggle-split (side)
+  "SPLIT towards SIDE, or cancel the pending split when it is already that one."
+  (multiple-value-bind (hint cell) (pending-split *wm* (current-seat))
+    (if (and hint (eq side (hint-side hint)))
+        (clear-hint cell (list (hint-target hint)))
+        (split side))))
+
 (defun group (side &optional (rule (side-rule side)))
   "Put the selection, a run as one item, and its neighbour on SIDE in the focused
 cell's fresh plan into a new container of RULE, in the order they lie on SIDE. A
@@ -901,8 +908,8 @@ A float's box moves instead of an item among its siblings."
   (move side))
 
 (define-side-commands split (side)
-                      "Put the next new window on the ~A side of the focused one."
-  (split side))
+                      "Put the next new window on the ~A side of the focused one; again, cancel it."
+  (toggle-split side))
 
 (define-side-commands group (side)
                       "Group the selection with its neighbour on the ~A side."

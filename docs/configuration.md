@@ -53,6 +53,8 @@ toggled follow the style.
 | `:bar-minimised` | `(fill text)` colours of the bar or tab of a [minimised](layout.md#minimised-windows) window or container; `nil` (the default) uses `:bar-inactive` for a bar and `:tab-inactive` for a tab |
 | `:selection-width` | the width of the selection outline, in pixels; 0 for none |
 | `:selection-colour` | the selection outline's colour |
+| `:split-width` | the width of the strip that marks a [pending split](layout.md), in pixels; 0 for none |
+| `:split-colour` | that strip's colour |
 | `:font-family`, `:font-size` | the label font, as fontconfig knows it, and its size in pixels |
 
 ## Colours

@@ -842,7 +842,7 @@ nothing."
 ;;; Render sequence: rendering state.
 
 ;; What a cell shows and where it is stored are defined in context.lisp, after this file.
-(declaim (ftype (function (t t) t) shown-forest item-caption)
+(declaim (ftype (function (t t) t) shown-forest item-caption pending-split)
          (ftype (function (t t &optional t) t) cell-holding-tree))
 
 (defun outlined-items (wm seat plan cell focus)
@@ -883,6 +883,7 @@ cell is the keyboard's and holds its window (TIER-FOCUS), so the keyboard's ring
 is the focused one and no other tier's is (DEC-260); the selection outline only
 by that tier too, read against the tree that holds its WINDOW, the tiles' or a
 float's: a selection applies only under the focus it was made in (DEC-083); the
+strip of a pending split (PENDING-SPLIT) only by the tier that holds its target; the
 carry's drop outlines only by the drawn tier of the drag's cell that holds ITEM
 (CARRY-LAYER); and strips whose press carries the tier's cell. Only the drawn
 tiers of TIERS (DRAWN-TIERS) ask for anything: no tier above one whose plan shows
@@ -896,6 +897,7 @@ KEYBOARD-FOCUS answers."
   (declare (notinline context-cell))
   (let* ((seat (primary-seat wm))
          (carry (running-carry wm))
+         (split (pending-split wm seat))
          (drawn (drawn-tiers tiers))
          (pad (shown-pad wm))
          (pad-cell (and pad (context-cell pad)))
@@ -914,6 +916,10 @@ KEYBOARD-FOCUS answers."
                                         (outlined-items wm seat plan that-cell
                                                         focus))
                                    :cell that-cell
+                                   :split (and split
+                                               (tier-focus tier (hint-target split)
+                                                           (presented-cell wm))
+                                               split)
                                    :drag (and carry
                                               (eq (drag-cell carry) that-cell)
                                               (eq (tier-layer tier)

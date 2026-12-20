@@ -22,7 +22,8 @@
                        bar-focused bar-active bar-inactive bar-minimised
                        bar-border
                        font-family font-size selection-width
-                       selection-colour pad-dim float-offset float-margin
+                       selection-colour split-width split-colour
+                       pad-dim float-offset float-margin
                        float-shadow inner-border outer-border
                        container-border embed-border nested-gap))
                   (:copier nil))
@@ -46,6 +47,8 @@ the style and must not be modified."
   (font-size 0 :read-only t)
   (selection-width 0 :read-only t)
   (selection-colour 0 :read-only t)
+  (split-width 0 :read-only t)
+  (split-colour 0 :read-only t)
   (pad-dim 0 :read-only t)
   (float-offset '(16 16) :read-only t)
   (float-margin 32 :read-only t)
@@ -203,7 +206,8 @@ window. Signals an error on an invalid value."
                      bar-focused bar-active bar-inactive bar-minimised
                      (bar-border 0)
                      font-family (font-size 0) (selection-width 0)
-                     (selection-colour 0) (pad-dim #x00000033)
+                     (selection-colour 0) (split-width 0) (split-colour 0)
+                     (pad-dim #x00000033)
                      (float-offset '(16 16))
                      (float-margin 32) (float-shadow '((3 6) "#00000014"))
                      inner-border outer-border container-border embed-border nested-gap)
@@ -216,7 +220,8 @@ each other, but for BAR-MINIMISED, which a minimised bar and a minimised tab tak
 alike, each its inactive pair when it is nil; BAR-BORDER is the one colour of the
 border a bar draws inside its box, over its fill, and wants to read on every face,
 so it is not a pair; TITLE-BARS gives every visible tiled window an ordinary
-title. SELECTION-* are the selection outline's width in pixels and its colour.
+title. SELECTION-* are the selection outline's width in pixels and its colour, and SPLIT-*
+those of the strip that marks a pending split.
 PAD-DIM is the colour of the wash
 under a shown pad's windows. FLOAT-OFFSET is the two integers a
 new float's box is offset by; FLOAT-MARGIN is how much of a clamped float stays
@@ -251,6 +256,8 @@ value."
                (checked-count :font-size font-size)
                (checked-count :selection-width selection-width)
                (checked-colour :selection-colour selection-colour)
+               (checked-count :split-width split-width)
+               (checked-colour :split-colour split-colour)
                (checked-colour :pad-dim pad-dim)
                (checked-float-offset float-offset)
                (checked-count :float-margin float-margin)
@@ -283,6 +290,8 @@ replaced. Checked as by `make-style`; an unknown keyword signals an error."
                        :font-size (style-font-size style)
                        :selection-width (style-selection-width style)
                        :selection-colour (style-selection-colour style)
+                       :split-width (style-split-width style)
+                       :split-colour (style-split-colour style)
                        :pad-dim (style-pad-dim style)
                        :float-offset (style-float-offset style)
                        :float-margin (style-float-margin style)

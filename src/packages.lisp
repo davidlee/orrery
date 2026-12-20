@@ -48,6 +48,7 @@ caller-owned memory, shared memory, and statx."))
    #:style-bar-border
    #:style-font-family #:style-font-size
    #:style-selection-width #:style-selection-colour #:style-pad-dim
+   #:style-split-width #:style-split-colour
    #:style-float-offset #:style-float-margin #:style-float-shadow
    #:colour #:premultiplied-rgba #:gap-shares #:reserved-width #:rings-width #:style-with
    #:style-inner-border #:style-outer-border #:style-container-border
@@ -406,7 +407,7 @@ mailbox and gate locks."))
    #:*new-window-policy*
    ;; the cell's insertion hint, a plan evaluated without storing it, and the
    ;; display plan with the laid-out output's rect
-   #:set-hint #:fresh-plan #:laid-out-output-rect #:display-plan
+   #:set-hint #:clear-hint #:pending-split #:fresh-plan #:laid-out-output-rect #:display-plan
    ;; windows
    #:make-window #:announce-window #:window-by-id #:window-id #:window-proxy
    #:window-width #:window-height #:window-size #:window-min-size
@@ -681,6 +682,7 @@ mailbox and gate locks."))
    #:style-bar-border
    #:style-font-family #:style-font-size
    #:style-selection-width #:style-selection-colour #:style-pad-dim
+   #:style-split-width #:style-split-colour
    #:style-float-offset #:style-float-margin #:style-float-shadow
    #:style-inner-border #:style-outer-border #:style-container-border
    #:style-embed-border
@@ -807,4 +809,7 @@ reloaded across it.
 
 Start a fresh Lisp image once more after IMP-064 lands: START binds the global
 that wheel bindings need, so in a running image reloaded across it wheels do
-nothing."))
+nothing.
+
+Start a fresh Lisp image once more after IMP-205 lands: it adds slots to the struct
+style, so a running image cannot be reloaded across it."))

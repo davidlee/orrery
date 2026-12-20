@@ -201,6 +201,7 @@
                (:file "span-commands")
                (:file "floating-containers")
                (:file "embeds")
+               (:file "pending-split")
                (:file "span-chrome")
                (:file "attributes")
                (:file "restart-state")

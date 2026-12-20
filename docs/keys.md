@@ -185,7 +185,7 @@ Both take one arrow and then exit. Space backs out.
 
 | key | command | does |
 |---|---|---|
-| arrow, in split-mode | `split-left` … | the next new window goes on that side of the focused one; a floating window shares its box with it |
+| arrow, in split-mode | `split-left` … | the next new window goes on that side of the focused one; a floating window shares its box with it. A strip marks that side until then; the same split again cancels it |
 | arrow, in group-mode | `group-left` … | group the selection with its neighbour on that side; a neighbour that is folded, tabbed or in an overlay brings its whole container |
 
 ### selection-mode

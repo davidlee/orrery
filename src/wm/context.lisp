@@ -933,18 +933,38 @@ otherwise refuse and return NIL, so the caller changes nothing."
          (refuse "orrery: ~A is not an adopted, open window of this WM." window)
          nil)))
 
-(defun entry-position (context cell seat &optional (wm *wm*) focus)
-  "Where a window enters CELL on WM, as ENTRY-SITE's (values position site holder),
-by CONTEXT's policy, SEAT's focus history there and CELL's hint, which is taken.
-FOCUS is the window it follows, as adoption and a paste ask, or NIL to enter the tiles.
-FOCUS is the most recent, also where SEAT took it in a host of CELL."
+(defun cell-entry-site (context cell seat wm focus hint)
+  "ENTRY-SITE's (values position site holder) for a window that enters CELL on WM by
+CONTEXT's policy, SEAT's focus history there and HINT, with nothing stored. FOCUS is the
+window it follows, as adoption and a paste ask, or NIL to enter the tiles. FOCUS is the
+most recent, also where SEAT took it in a host of CELL."
   (entry-site (cell-tree cell)
               (cell-floating cell)
               focus
               (let ((history (seat-focus-history seat cell wm)))
                 (if focus (cons focus history) history))
               (context-policy context)
-              (take-hint cell)))
+              hint))
+
+(defun entry-position (context cell seat &optional (wm *wm*) focus)
+  "Where a window enters CELL now, as CELL-ENTRY-SITE answers with CELL's hint, which is
+taken."
+  (cell-entry-site context cell seat wm focus (take-hint cell)))
+
+(defun pending-split (wm seat)
+  "The insertion hint that a new window following SEAT's keyboard would take
+\(CELL-ENTRY-SITE), and the cell that stores it, as (values hint cell); NIL when it
+would take none. NIL too with the keyboard in an overlay: a new window may take the
+hint of the window focused beneath, but that is not where the user is."
+  (multiple-value-bind (window host) (keyboard-focus seat wm)
+    (unless (or (null window) (overlay-cell-p wm host))
+      (let* ((cell (holding-cell host window wm))
+             (hint (cell-hint cell))
+             (position (and hint
+                            (cell-entry-site (cell-context wm cell) cell seat wm
+                                             window hint))))
+        (when (and (consp position) (eq :beside (first position)))
+          (values hint cell))))))
 
 (defun window-arrived (wm seat window context &key (focus t))
   "Give SEAT the focus on WINDOW in CONTEXT's cell when FOCUS and CONTEXT is

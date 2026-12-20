@@ -44,6 +44,8 @@
     (is (eql 0 (style-font-size style)))
     (is (eql 0 (style-selection-width style)))
     (is (eql 0 (style-selection-colour style)))
+    (is (eql 0 (style-split-width style)))
+    (is (eql 0 (style-split-colour style)))
     (is (equal '(16 16) (style-float-offset style)))
     (is (eql 32 (style-float-margin style)))
     (is (equal '((3 6) #x00000014) (style-float-shadow style)))))
@@ -62,7 +64,8 @@
                             :bar-minimised '(2 "#333333")
                             :bar-border "#a1a1a1"
                             :font-family "Some Font" :font-size 13
-                            :selection-width 3 :selection-colour "#83a598")))
+                            :selection-width 3 :selection-colour "#83a598"
+                            :split-width 12 :split-colour "#8ec07c80")))
     (is (eql 8 (style-inner-gap style)))
     (is (equal '(1 -2 3 -4) (style-padding style)))
     (is (equal (list ring) (style-rings style)))
@@ -79,7 +82,9 @@
     (is (string= "Some Font" (style-font-family style)))
     (is (eql 13 (style-font-size style)))
     (is (eql 3 (style-selection-width style)))
-    (is (eql #x83a598ff (style-selection-colour style)))))
+    (is (eql #x83a598ff (style-selection-colour style)))
+    (is (eql 12 (style-split-width style)))
+    (is (eql #x8ec07c80 (style-split-colour style)))))
 
 (test make-style-stores-the-float-values-it-is-given
   (let ((style (make-style :float-offset '(-3 7) :float-margin 0
@@ -463,6 +468,8 @@ differs from the defaults in the shadow only."
                            (list :font-size text)
                            (list :selection-width negative)
                            (list :selection-colour (first bad-colours))
+                           (list :split-width negative)
+                           (list :split-colour (first bad-colours))
                            ;; one good change does not rescue a bad one
                            (list :inner-gap 4 :bar-height negative)))
       (let ((result :untouched))
@@ -487,7 +494,8 @@ differs from the defaults in the shadow only."
                     (setf style-tab-focused) (setf style-tab-active)
                     (setf style-tab-inactive) (setf style-font-family)
                     (setf style-font-size) (setf style-selection-width)
-                    (setf style-selection-colour)))
+                    (setf style-selection-colour)
+                    (setf style-split-width) (setf style-split-colour)))
     (is-false (fboundp writer) "~S exists" writer)))
 
 (test style-and-ring-have-no-copier

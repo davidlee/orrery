@@ -36,6 +36,7 @@
                  :bar-inactive (list \"#444444\" \"#bbbbbb\")
                  :bar-minimised (list \"#555555\" \"#aaaaaa\")
                  :selection-width 5 :selection-colour \"#00ffff\"
+                 :split-width 9 :split-colour \"#ffff0080\"
                  :pad-dim \"#ff00ff66\"
                  :font-family \"DejaVu Sans\" :font-size 17
                  :float-offset (list 9 -5) :float-margin 11
