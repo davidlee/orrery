@@ -117,13 +117,33 @@ how far in pixels it has moved from where *MIDDLE-FLOAT* has it."
           (* 1000 (- (rect-x box) 1/4))
           (* 600 (- (rect-y box) 1/4)))))
 
+(defparameter *test-drop-hint-colours*
+  '(:beside #x0a0a0aff :band #x0b0b0bff :join #x0c0c0cff
+    :swap #x0d0d0dff :float #x0e0e0eff)
+  "Hint colours distinct from each other and from the shipped defaults.")
+
+(defparameter *test-drop-grabbed-colour* #x010203ff
+  "A grabbed outline colour distinct from the shipped default.")
+
+(defmacro with-drop-outline-style ((&key (width 2)) &body body)
+  "Run BODY with the drop outline width WIDTH and the test colours, never the
+shipped defaults (STD-001)."
+  `(let ((*drop-outline-width* ,width)
+         (*drop-grabbed-colour* *test-drop-grabbed-colour*)
+         (*drop-hint-colours* *test-drop-hint-colours*))
+     ,@body))
+
 (defmacro with-drag-session (&body body)
-  "Run BODY with the root keymap, cancel keys, minimum share, style and rules
-the drag session tests set themselves, never the shipped ones (STD-001)."
+  "Run BODY with the root keymap, cancel keys, minimum share, style, rules, drop
+outlines, drag threshold (8 px) and drop band (24 px) the drag session tests set
+themselves, never the shipped ones (STD-001)."
   `(with-test-root ((test-keymap))
      (with-minimum-share
        (with-manage-config
-         ,@body))))
+         (with-drop-outline-style ()
+           (let ((*drag-threshold* 8)
+                 (*drop-band-width* 24))
+             ,@body))))))
 
 (defun grab-ready-wm (&key (seats (list (make-seat :seat))) second-context
                         (form '(share-h () a b)) floating (focus '(a)))

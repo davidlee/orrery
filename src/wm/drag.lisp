@@ -177,21 +177,30 @@ press began, from a key or the control socket, can never start one: it is refuse
               drag)))
       (refuse "orrery: a ~(~A~) drag starts only from a button binding." request)))
 
-(defun install-drag (wm seat drag alt-p)
-  "Put DRAG in SEAT's slot for WM with ALT-P: set the slot, latch
-WM-TILE-DRAG-SINCE-RENDER-P for a tile drag, send river op_start_pointer for it,
-and answer DRAG."
-  (setf (seat-drag seat) drag)
-  (when (tile-drag-p drag alt-p)
-    (setf (wm-tile-drag-since-render-p wm) t))
-  (river-seat-v1-op-start-pointer (seat-proxy seat))
-  drag)
+(defun install-drag (wm seat alt-p kind cell window &rest slots)
+  "Start a drag of KIND on WINDOW in CELL for SEAT, whose press has just given
+WINDOW the focus: make it at SEAT's pointer with SLOTS, MAKE-DRAG's other
+keywords, put it in SEAT's slot, latch WM-TILE-DRAG-SINCE-RENDER-P when it is a
+tile drag with ALT-P, send river op_start_pointer and answer it. NIL, and nothing
+sent, when that focus makes CELL show a zoom: none starts under one (QUE-009)."
+  (unless (plan-zooms (display-plan wm cell))
+    ;; The press took the focus, so the rendered plan is stale in the way this
+    ;; grab made it: the drag holds a fresh plan of the state it leaves, which
+    ;; ARRANGE stores later in this sequence.
+    (let ((drag (apply #'make-drag :kind kind :cell cell :window window
+                                   :start (seat-pointer-position seat)
+                                   :plan (fresh-plan wm cell) slots)))
+      (setf (seat-drag seat) drag)
+      (when (tile-drag-p drag alt-p)
+        (setf (wm-tile-drag-since-render-p wm) t))
+      (river-seat-v1-op-start-pointer (seat-proxy seat))
+      drag)))
 
 (defun grab-site (seat request &optional alt-p)
   "Start the drag REQUEST, :resize or :move, makes under SEAT's pointer, a button
 being down: set the seat's slot to the fresh drag, then send river
 op_start_pointer for it (INSTALL-DRAG). Return the drag, or NIL and nothing sent
-when DRAG-START-SITE finds no site the guards allow. The binding's drag starts
+when DRAG-START-SITE finds no site the guards allow, or the focus zooms it. The binding's drag starts
 past its threshold. What the site gives the gesture is SITE-DRAG's. ALT-P is
 Alt's state at the grab. The press is a press on that window, so it takes the
 focus, as a click does, whether or not a drag follows it: a float comes to the
@@ -204,17 +213,9 @@ for, as one on a tile of a moving strip, is not a dead one."
             (site-drag plan window position request (/= 0 (cell-offset wm cell)))
           (click-focus seat window wm)
           (when kind
-            (install-drag
-             wm seat
-             (make-drag :kind kind :cell cell :window window :start position
-                        ;; The press took the focus, so the rendered plan is
-                        ;; stale in the way this grab made it: the drag holds a
-                        ;; fresh plan of the state it leaves, which ARRANGE
-                        ;; stores later in this sequence.
-                        :plan (fresh-plan wm cell)
-                        :edges edges :item item :floating-p floating-p
-                        :past-threshold-p t)
-             alt-p)))))))
+            (install-drag wm seat alt-p kind cell window
+                          :edges edges :item item :floating-p floating-p
+                          :past-threshold-p t)))))))
 
 (defun grab-bar (seat region)
   "Start a hold for the bar press REGION names under SEAT's pointer, or NIL and
@@ -223,7 +224,7 @@ REGION's cell and layer are current (TIERS-CURRENT-TO-P), the cell's stored plan
 has no zoom, and a tiled strip is not moving (CELL-OFFSET zero). The held drag
 is a fresh :move below its threshold, carrying BAR-CARRIED-ITEM's item for the
 cell's floating list and REGION's subject; it focuses REGION's window at once,
-and sends river op_start_pointer."
+and sends river op_start_pointer (INSTALL-DRAG, NIL when the focus zooms it)."
   (let* ((wm *wm*)
          (cell (press-region-cell region))
          (window (press-region-window region)))
@@ -237,14 +238,9 @@ and sends river op_start_pointer."
               (bar-carried-item (cell-floating cell)
                                 (press-region-subject region))
             (click-focus seat window wm)
-            (install-drag
-             wm seat
-             (make-drag :kind :move :cell cell :window window
-                        :start (seat-pointer-position seat)
-                        :plan (fresh-plan wm cell)
-                        :item item :floating-p floating-p
-                        :past-threshold-p nil)
-             (alt-held-p seat))))))))
+            (install-drag wm seat (alt-held-p seat) :move cell window
+                          :item item :floating-p floating-p
+                          :past-threshold-p nil)))))))
 
 ;;; Each step
 
@@ -294,7 +290,7 @@ holding no drag becomes :ending, so that a press river schedules in this sequenc
 starts nothing, and nothing is sent; a slot already :ending changes nothing."
   (let ((drag (seat-drag seat)))
     (cond ((released-hold-p seat drag)
-           (drag-finish seat (chrome-press-instant (seat-chrome-press seat))))
+           (drag-finish seat (chrome-press-release-instant (seat-chrome-press seat))))
           ((null drag) (setf (seat-drag seat) :ending))
           ((eq :ending drag))
           ((not (drag-live-in-p *wm* drag)) (end-drag seat))
@@ -306,7 +302,7 @@ chrome pointer has seen: its chrome press is consumed and released."
   (let ((press (seat-chrome-press seat)))
     (and press
          (chrome-press-consumed-p press)
-         (chrome-press-released-p press)
+         (chrome-press-release-instant press)
          (drag-p drag)
          (eq :move (drag-kind drag))
          (not (drag-past-threshold-p drag)))))

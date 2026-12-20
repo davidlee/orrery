@@ -595,6 +595,15 @@ and a focus scroll to d."
                          (lambda () (drag-finish seat))
                          (focusing wm 'd)))))
 
+(test a-title-hold-lets-its-scroll-ease-until-it-becomes-a-carry
+  (with-chromed-strip (wm now operations)
+    (let ((seat (primary-seat wm)))
+      (frame-after wm (bar-press wm (called wm 'd) 1000))
+      (is-true (drag-p (seat-drag seat)) "fixture: the press took no hold")
+      (setf now 1050)
+      (is-drawn-at 480 wm (next-frame wm))
+      (is-drawn-at 0 wm (frame-after wm (lambda () (drag-step seat 9 0)))))))
+
 (test a-tile-press-during-a-slide-focuses-and-starts-no-drag
   "b is drawn at 27 under x 300, where c is at rest. Its focus moves the camera from 960
 to 471, where b rests at 36: the next slide starts at -9, and 25 ms later is at -7. A

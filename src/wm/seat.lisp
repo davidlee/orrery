@@ -378,9 +378,9 @@ does a bar folded away with the container it is in."
 
 (defstruct chrome-press
   "A left-button press on a chrome surface: its SURFACE and POSITION, the
-INSTANT it arrived, RELEASED-P once its release is seen, and CONSUMED-P once a
-hold has taken it."
-  surface position instant released-p consumed-p)
+INSTANT it arrived, the RELEASE-INSTANT its release did, NIL until it is seen,
+and CONSUMED-P once a hold has taken it."
+  surface position instant release-instant consumed-p)
 
 ;; A press on a bar takes hold of its item; the drag session is in drag.lisp.
 ;; What opens and minimises an item is in context.lisp.
@@ -441,7 +441,7 @@ here."
       (unless (or (eq :ignored outcome)
                   (let ((chrome-press (held-chrome-press seat surface)))
                     (and chrome-press
-                         (not (chrome-press-released-p chrome-press))
+                         (null (chrome-press-release-instant chrome-press))
                          (grab-bar seat region))))
         (when (eq :focus outcome)
           (click-focus seat
@@ -679,7 +679,8 @@ it consumed and answer it; else NIL."
   "Record a chrome pointer BUTTON event on SEAT, PRESSED-P or released, at
 SURFACE and POSITION at INSTANT. A press adds BUTTON to CHROME-BUTTONS and, for
 the left button with no other button held and a non-NIL SURFACE, starts a fresh
-CHROME-PRESS; a release removes BUTTON and marks the left press released."
+CHROME-PRESS; a release removes BUTTON and gives the left press its
+RELEASE-INSTANT."
   (let ((left-p (eql button (button-code (parse-key "MouseLeft")))))
     (cond (pressed-p
            (when (and left-p surface (null (remove button (seat-chrome-buttons seat))))
@@ -689,7 +690,7 @@ CHROME-PRESS; a release removes BUTTON and marks the left press released."
           (t
            (setf (seat-chrome-buttons seat) (remove button (seat-chrome-buttons seat)))
            (when (and left-p (seat-chrome-press seat))
-             (setf (chrome-press-released-p (seat-chrome-press seat)) t))))))
+             (setf (chrome-press-release-instant (seat-chrome-press seat)) instant))))))
 
 (defun retire-chrome-pointer (seat)
   "Clear SEAT's held chrome buttons and its recorded chrome press."

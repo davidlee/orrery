@@ -362,6 +362,32 @@
                    (child-marks (tree-child (child-item entry) 'a))))
         (is (null (child-box (tree-child (child-item entry) 'a))))))))
 
+(test dropped-swaps-a-carried-tile-with-a-window-of-a-floating-container
+  (multiple-value-bind (tree floating applied-p)
+      (dropped (tree-of '(share-h () (a 2 1/5) b))
+               (boxed-floating-list `(((share-h () (c 3 1/3) d) ,*float-box*)))
+               'a (proposal :swap :target 'c))
+    (is-true applied-p)
+    (is-tree '(share-h () (c 2 1/5) b) tree)
+    (is (equal '(((share-h () (a 3 1/3) d))) (floating-list-form floating)))
+    (is (equalp (apply #'rect *float-box*) (child-box (first floating))))))
+
+(test dropped-swaps-windows-of-two-floating-containers
+  (let ((tree (tree-of '(share-h () x)))
+        (boxes '((1/4 1/4 1/2 1/2) (3/4 3/4 1/5 1/5))))
+    (multiple-value-bind (tree* floating applied-p)
+        (dropped tree
+                 (boxed-floating-list (mapcar #'list '((share-h () (a 2 1/5) b)
+                                                       (share-v () (c 3 1/3) d))
+                                              boxes))
+                 'a (proposal :swap :target 'c))
+      (is-true applied-p)
+      (is (eq tree tree*) "the tree is unchanged")
+      (is (equal '(((share-h () (c 2 1/5) b)) ((share-v () (a 3 1/3) d)))
+                 (floating-list-form floating)))
+      (is (equalp (loop for box in boxes collect (apply #'rect box))
+                  (mapcar #'child-box floating))))))
+
 (test dropped-swaps-a-tile-with-a-plain-float-keeping-fields
   (let* ((box (apply #'rect *float-box*))
          (other (rect 3/4 3/4 1/5 1/5))

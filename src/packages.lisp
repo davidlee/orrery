@@ -451,7 +451,7 @@ mailbox and gate locks."))
    #:seat-wl-seat #:seat-wl-pointer #:seat-chrome-buttons #:seat-chrome-press
    #:chrome-pointer #:chrome-pointer-surface #:chrome-pointer-position
    #:chrome-press #:chrome-press-surface #:chrome-press-position
-   #:chrome-press-instant #:chrome-press-released-p #:chrome-press-consumed-p
+   #:chrome-press-instant #:chrome-press-release-instant #:chrome-press-consumed-p
    #:chrome-button #:retire-chrome-pointer #:take-chrome-pointer
    #:release-chrome-pointer
    #:reap-removed-seats

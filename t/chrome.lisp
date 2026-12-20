@@ -2581,22 +2581,6 @@ to POINT, evaluated under STYLE."
 ;;; grabbed outline and its landing hint. Every test that draws binds all three
 ;;; outline parameters to its own values (STD-001).
 
-(defparameter *test-drop-hint-colours*
-  '(:beside #x0a0a0aff :band #x0b0b0bff :join #x0c0c0cff
-    :swap #x0d0d0dff :float #x0e0e0eff)
-  "Hint colours distinct from each other and from the shipped defaults.")
-
-(defparameter *test-drop-grabbed-colour* #x010203ff
-  "A grabbed outline colour distinct from the shipped default.")
-
-(defmacro with-drop-outline-style ((&key (width 2)) &body body)
-  "Run BODY with the drop outline width WIDTH and the test colours, never the
-shipped defaults (STD-001)."
-  `(let ((*drop-outline-width* ,width)
-         (*drop-grabbed-colour* *test-drop-grabbed-colour*)
-         (*drop-hint-colours* *test-drop-hint-colours*))
-     ,@body))
-
 (defun drop-drag-state (item plan &key (kind :move) proposal hint
                                     (past-threshold-p t))
   "A KIND drag of ITEM in PLAN carrying PROPOSAL and HINT, past its threshold
@@ -2876,7 +2860,8 @@ selection outline, the drop outlines.")
   (let* ((keys (list (drop-key :hint :left) '(:selection 0 :top)
                      (drop-key :hint :top) (drop-key :grabbed :top)
                      '(:selection 0 :left) (drop-key :grabbed :bottom)))
-         (desired (mapcar #'sample-item keys))
+         (others '((:ring a :top) (:bar 7)))
+         (desired (mapcar #'sample-item (append others keys others)))
          (operations (outline-operations desired)))
     (is (equal (mapcar (lambda (key) (list :raise-chrome key)) keys)
                operations)

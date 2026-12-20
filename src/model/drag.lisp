@@ -35,7 +35,7 @@ it found, re-evaluated after the press took the focus the drag must survive;
 EDGES are the resize edges (see RESIZE-EDGES), or, for a :grow, those GROW-EDGES
 gives: drag-edges inside the float and plain SIDE keywords of its box; LAST-TREE is
 the tree that holds WINDOW as the drag last wrote it, initially the plan's; POINT is
-START plus the latest delta; PAST-THRESHOLD-P, true but for a drag begun on a float's bar, says whether the motion
+START plus the latest delta; PAST-THRESHOLD-P, true but for a drag begun on a bar, says whether the motion
 has made it a drag (PASSES-THRESHOLD-P): until then it moves nothing, and its release
 is a click. SHADE-CHANGED-P says whether its float was opened or minimised since the
 grab, which ends it below the threshold and is no matter past it. ITEM is what a
@@ -172,11 +172,10 @@ the display. A :move needs ITEM, resolved in TREE and FLOATING: a whole float
 still an entry's item in FLOATING with :floating drawn, or any other item not an
 entry's own and its layer (:tiled in TREE, :floating in a floating container)
 drawn among DRAWN-LAYERS; below its threshold its shade must also be kept
-(SHADE-KEPT-P). A :grow's premise is its float entry, whose box it rewrites, the
-same shade below the threshold, and the tree of FLOATING that holds its window
-EQ the one it last wrote when it moves inner edges. A :resize's is the plan it was
-evaluated with: TREE is EQ the tree they last wrote
-and holds their window; FLOATING, AREA and STYLE equal the plan's; and HISTORY
+(SHADE-KEPT-P). A :grow's premise is its float entry, whose box it rewrites, and
+the tree of FLOATING that holds its window EQ the one it last wrote when it moves
+inner edges. A :resize's is the plan it was evaluated with: TREE is EQ the tree it
+last wrote and holds its window; FLOATING, AREA and STYLE equal the plan's; and HISTORY
 names the tiles of TREE in the plan's order, whatever floats are among them, nor
 does it matter how those are stacked, nor where the camera is."
   (and (not locked-p)
@@ -188,8 +187,6 @@ does it matter how those are stacked, nor where the camera is."
                      (or (drag-past-threshold-p drag)
                          (shade-kept-p drag tree floating))))
          (:grow (and (holding-entry floating (drag-window drag))
-                     (or (drag-past-threshold-p drag)
-                         (shade-kept-p drag tree floating))
                      (or (null (drag-tree-edges drag))
                          (eq (holding-tree tree floating (drag-window drag))
                              (drag-last-tree drag)))))

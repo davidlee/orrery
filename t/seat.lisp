@@ -3583,10 +3583,11 @@ model's *BUTTONS* table."
         (is (eql 1000 (chrome-press-instant press))
             "chrome-press instant is ~S, not 1000"
             (chrome-press-instant press))
-        (is-false (chrome-press-released-p press))
+        (is-false (chrome-press-release-instant press))
         (chrome-button seat left nil surface position 1500)
-        (is-true (chrome-press-released-p press)
-                 "the left release did not mark chrome-press released")
+        (is (eql 1500 (chrome-press-release-instant press))
+            "the release left chrome-press's release instant as ~S"
+            (chrome-press-release-instant press))
         (is-false (seat-chrome-buttons seat)
                   "the left release left chrome-buttons as ~S"
                   (seat-chrome-buttons seat))
@@ -3638,7 +3639,7 @@ model's *BUTTONS* table."
         (is (eql 2000 (chrome-press-instant second))
             "the second chrome-press instant is ~S, not 2000"
             (chrome-press-instant second))
-        (is-false (chrome-press-released-p second)
+        (is-false (chrome-press-release-instant second)
                   "the second chrome-press is marked released")))))
 
 (test retire-chrome-pointer-clears-both-slots

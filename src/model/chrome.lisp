@@ -1071,12 +1071,12 @@ each wins the line it shares with a neighbour."
 (defun drop-outlines (drag plan bars)
   "Chrome items for DRAG, a running drag or NIL, in PLAN, the tier plan that
 holds its item, whose BARS are placed: for a :move past its threshold that
-places, the outline of its item as PLAN shows it, then its stored hint in the
-colour of the stored proposal's operation; nothing for any other drag or a live
-box. The item is resolved in PLAN's collections, since other edits may rebuild
-a container under its id; one that shows nowhere has no outline, and the hint
-still draws. Nothing is hit-tested: the stored proposal and hint are what the
-drop will do."
+places, the outline of its item as PLAN shows it, then, unless the frame refused
+a drop, its stored hint in the colour of the stored proposal's operation; nothing
+for any other drag or a live box. The item is resolved in PLAN's collections,
+since other edits may rebuild a container under its id; one that shows nowhere has
+no outline, and the hint still draws. Nothing is hit-tested: the stored proposal
+and hint are what the drop will do."
   (let ((proposal (and drag (drag-proposal drag))))
     (when (and drag
                (eq :move (drag-kind drag))

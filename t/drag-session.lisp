@@ -1709,6 +1709,15 @@ third, the tile being (250 150 500 300)."
               "the pin did not move")
           (is (null (calls-named :op-end sent))))))))
 
+(test a-pins-carry-ends-when-a-tile-beneath-goes-fullscreen
+  (with-drag-session
+    (let ((wm (pinned-grab-wm)))
+      (is (eq :ended
+              (drag-after wm #'drag-under-pointer
+                          (lambda ()
+                            (mark-in-cell (presented-cell wm) (window-in wm 'a)
+                                          :fullscreen :on))))))))
+
 (test write-float-box-writes-a-pin-through-the-cell-it-is-given
   ;; EX-4: what it writes is the pin's box, and no tile of either cell.
   (with-drag-session
@@ -1869,20 +1878,19 @@ render after each."
         do (is (equal expected (apply #'gesture-state floating sequences)) "~A" case)))
 
 (test a-press-takes-hold-of-a-floats-bar-below-the-threshold
-  (let ((*drag-threshold* 8))
-    (loop for (floating focused) in `((,*middle-float* f) (,*shaded-float* a))
-          do (with-titled-drag-session
-               (let* ((wm (grab-ready-wm :floating floating))
-                      (seat (first (wm-seats wm)))
-                      (sent (press-bar wm (called wm 'f) 1000)))
-                 (is (equal '((:op-start-pointer :seat)) (calls-named :op-start-pointer sent)))
-                 (is (eq focused (focused-name wm)))
-                 (is (eq :move (drag-kind (seat-drag seat))))
-                 (is-false (drag-past-threshold-p (seat-drag seat)))
-                 (after-events wm '((:move 9 0)))
-                 (is-true (drag-past-threshold-p (seat-drag seat)))
-                 (after-events wm '((:move 0 0)))
-                 (is-true (drag-past-threshold-p (seat-drag seat)) "it did not stay true"))))))
+  (loop for (floating focused) in `((,*middle-float* f) (,*shaded-float* a))
+        do (with-titled-drag-session
+             (let* ((wm (grab-ready-wm :floating floating))
+                    (seat (first (wm-seats wm)))
+                    (sent (press-bar wm (called wm 'f) 1000)))
+               (is (equal '((:op-start-pointer :seat)) (calls-named :op-start-pointer sent)))
+               (is (eq focused (focused-name wm)))
+               (is (eq :move (drag-kind (seat-drag seat))))
+               (is-false (drag-past-threshold-p (seat-drag seat)))
+               (after-events wm '((:move 9 0)))
+               (is-true (drag-past-threshold-p (seat-drag seat)))
+               (after-events wm '((:move 0 0)))
+               (is-true (drag-past-threshold-p (seat-drag seat)) "it did not stay true")))))
 
 (test reconcile-xkb-seats-runs-after-act-on-presses
   ;; A bar hold starts its :move drag in act-on-presses, so the same manage's
@@ -1905,14 +1913,13 @@ render after each."
               "the watch mask did not include Alt: ~S" watch))))))
 
 (test a-float-held-by-its-bar-moves-once-the-motion-passes-the-threshold
-  (let ((*drag-threshold* 8))
-    (loop for (expected . motions) in '(((0 0) (8 0)) ((0 0) (5 -6)) ((9 0) (9 0))
-                                        ((100 50) (100 50)) ((3 4) (9 0) (3 4))
-                                        ((0 0) (-9 0) (0 0)))
-          do (is (equal (list* 'f :open expected)
-                        (apply #'gesture-state *middle-float* '((:press f 1000))
-                               (loop for motion in motions collect `((:move ,@motion)))))
-                 "~S" motions))))
+  (loop for (expected . motions) in '(((0 0) (8 0)) ((0 0) (5 -6)) ((9 0) (9 0))
+                                      ((100 50) (100 50)) ((3 4) (9 0) (3 4))
+                                      ((0 0) (-9 0) (0 0)))
+        do (is (equal (list* 'f :open expected)
+                      (apply #'gesture-state *middle-float* '((:press f 1000))
+                             (loop for motion in motions collect `((:move ,@motion)))))
+               "~S" motions)))
 
 (test a-tremor-within-the-threshold-leaves-a-click-a-click
   (is (equal '(f :open 0 0)
@@ -1923,20 +1930,19 @@ render after each."
                             '((:press f 1100)) '((:move 0 -8)) '((:release 1150))))))
 
 (test a-drag-that-returns-to-its-start-is-not-a-click
-  (let ((*drag-threshold* 8))
-    (is (equal '(a :shaded 0 0)
-               (gesture-state *shaded-float* '((:press f 1000)) '((:move 9 0))
-                              '((:move 0 0) (:release 1050)))))
-    (is (equal '(f :open 0 0)
-               (gesture-state *middle-float* '((:press f 1000)) '((:release 1050))
-                              '((:press f 1100)) '((:move 9 0)) '((:move 0 0))
-                              '((:release 1150))))
-        "nor the second of two")
-    (is (equal '(f :open 0 0)
-               (gesture-state *middle-float* '((:press f 1000)) '((:move 9 0))
-                              '((:move 0 0)) '((:release 1050)) '((:press f 1100))
-                              '((:release 1150))))
-        "nor the first of two")))
+  (is (equal '(a :shaded 0 0)
+             (gesture-state *shaded-float* '((:press f 1000)) '((:move 9 0))
+                            '((:move 0 0) (:release 1050)))))
+  (is (equal '(f :open 0 0)
+             (gesture-state *middle-float* '((:press f 1000)) '((:release 1050))
+                            '((:press f 1100)) '((:move 9 0)) '((:move 0 0))
+                            '((:release 1150))))
+      "nor the second of two")
+  (is (equal '(f :open 0 0)
+             (gesture-state *middle-float* '((:press f 1000)) '((:move 9 0))
+                            '((:move 0 0)) '((:release 1050)) '((:press f 1100))
+                            '((:release 1150))))
+      "nor the first of two"))
 
 (test a-shaded-float-is-dragged-shaded
   (is (equal '(a :shaded 100 50)
@@ -1969,86 +1975,83 @@ render after each."
 ;;; Bar presses and holds (SL-040 PHASE-08)
 
 (test a-tiles-title-takes-a-hold-and-carries-past-the-threshold
-  (let ((*drag-threshold* 8))
-    (with-titled-drag-session
-      (let* ((wm (grab-ready-wm))
-             (seat (first (wm-seats wm)))
-             (sent (press-bar wm (called wm 'b) 1000))
-             (drag (seat-drag seat)))
-        (is (equal '((:op-start-pointer :seat)) (calls-named :op-start-pointer sent))
-            "a tile's title did not start a hold")
-        (is-true (drag-p drag) "the title press left no drag")
-        (when (drag-p drag)
-          (is (eq :move (drag-kind drag)) "the hold is not a :move")
-          (is-false (drag-past-threshold-p drag) "the hold started past the threshold")
-          (is-false (wm-tile-drag-since-render-p wm)
-                    "a hold below the threshold set the strip-rest flag")
-          (manage-after-posting wm (lambda () (drag-step seat 0 0)))
-          (is-false (drag-past-threshold-p (seat-drag seat))
-                    "motion of nothing passed the threshold")
-          (is-false (wm-tile-drag-since-render-p wm)
-                    "a hold below the threshold set the flag on its step")
-          (let ((sent (manage-after-posting wm (lambda () (drag-step seat 9 0)))))
-            (is-true (drag-past-threshold-p (seat-drag seat))
-                     "motion past the threshold did not carry the tile")
-            (is-true (wm-tile-drag-since-render-p wm)
-                     "a tile carry past the threshold left the strip-rest flag clear")
-            (is (null (calls-named :op-end sent))
-                "the tile carry ended on its first crossing step")))))))
+  (with-titled-drag-session
+    (let* ((wm (grab-ready-wm))
+           (seat (first (wm-seats wm)))
+           (sent (press-bar wm (called wm 'b) 1000))
+           (drag (seat-drag seat)))
+      (is (equal '((:op-start-pointer :seat)) (calls-named :op-start-pointer sent))
+          "a tile's title did not start a hold")
+      (is-true (drag-p drag) "the title press left no drag")
+      (when (drag-p drag)
+        (is (eq :move (drag-kind drag)) "the hold is not a :move")
+        (is-false (drag-past-threshold-p drag) "the hold started past the threshold")
+        (is-false (wm-tile-drag-since-render-p wm)
+                  "a hold below the threshold set the strip-rest flag")
+        (manage-after-posting wm (lambda () (drag-step seat 0 0)))
+        (is-false (drag-past-threshold-p (seat-drag seat))
+                  "motion of nothing passed the threshold")
+        (is-false (wm-tile-drag-since-render-p wm)
+                  "a hold below the threshold set the flag on its step")
+        (let ((sent (manage-after-posting wm (lambda () (drag-step seat 9 0)))))
+          (is-true (drag-past-threshold-p (seat-drag seat))
+                   "motion past the threshold did not carry the tile")
+          (is-true (wm-tile-drag-since-render-p wm)
+                   "a tile carry past the threshold left the strip-rest flag clear")
+          (is (null (calls-named :op-end sent))
+              "the tile carry ended on its first crossing step"))))))
 
 (test a-tile-title-click-focuses-and-a-second-click-minimises-it
-  (let ((*drag-threshold* 8))
-    (with-titled-drag-session
-      (let* ((wm (grab-ready-wm))
-             (seat (first (wm-seats wm)))
-             (b (called wm 'b)))
-        (is (eq 'a (focused-name wm)) "fixture: a is not focused")
-        (press-bar wm b 1000)
-        (let ((drag (seat-drag seat)))
-          (is-true (drag-p drag) "the first press took no hold")
-          (when (drag-p drag)
-            (is-false (drag-past-threshold-p drag) "fixture: past the threshold")))
-        (let ((sent (manage-after-posting wm (lambda () (drag-finish seat 1050)))))
-          (is (equal '((:op-end :seat)) (calls-named :op-end sent))
-              "the release of the first click sent no op end")
-          (is (eq 'b (focused-name wm)) "the click did not focus b")
-          (is-false (member 'b (suppressed-names (presented-cell wm)))
-                    "the first click minimised b"))
-        (press-bar wm b 1100)
-        (is-true (drag-p (seat-drag seat)) "the second press took no hold")
-        (manage-after-posting wm (lambda () (drag-finish seat 1150)))
-        (is-true (member 'b (suppressed-names (presented-cell wm)))
-                 "the second click within the interval did not minimise b")))))
+  (with-titled-drag-session
+    (let* ((wm (grab-ready-wm))
+           (seat (first (wm-seats wm)))
+           (b (called wm 'b)))
+      (is (eq 'a (focused-name wm)) "fixture: a is not focused")
+      (press-bar wm b 1000)
+      (let ((drag (seat-drag seat)))
+        (is-true (drag-p drag) "the first press took no hold")
+        (when (drag-p drag)
+          (is-false (drag-past-threshold-p drag) "fixture: past the threshold")))
+      (let ((sent (manage-after-posting wm (lambda () (drag-finish seat 1050)))))
+        (is (equal '((:op-end :seat)) (calls-named :op-end sent))
+            "the release of the first click sent no op end")
+        (is (eq 'b (focused-name wm)) "the click did not focus b")
+        (is-false (member 'b (suppressed-names (presented-cell wm)))
+                  "the first click minimised b"))
+      (press-bar wm b 1100)
+      (is-true (drag-p (seat-drag seat)) "the second press took no hold")
+      (manage-after-posting wm (lambda () (drag-finish seat 1150)))
+      (is-true (member 'b (suppressed-names (presented-cell wm)))
+               "the second click within the interval did not minimise b"))))
 
 (test a-hold-on-a-folded-strip-released-below-the-threshold-restores-it
-  (let ((*drag-threshold* 8))
-    (with-titled-drag-session
-      (let* ((wm (grab-ready-wm :form '(share-h () a (share-v () b c))
-                                :focus '(a)))
-             (seat (first (wm-seats wm)))
-             (cell (presented-cell wm))
-             (container (group-of wm 'b)))
-        (minimise-item wm cell container)
-        (manage-after-posting wm)
-        (let ((*wm* wm)) (rendered wm))
-        (is-true (and (member 'b (suppressed-names cell))
+  (with-titled-drag-session
+    (let* ((wm (grab-ready-wm :form '(share-h () a (share-v () b c))
+                              :focus '(a)))
+           (seat (first (wm-seats wm)))
+           (cell (presented-cell wm))
+           (container (group-of wm 'b)))
+      (minimise-item wm cell container)
+      (manage-after-posting wm)
+      (let ((*wm* wm)) (rendered wm))
+      (is-true (and (member 'b (suppressed-names cell))
+                    (member 'c (suppressed-names cell)))
+               "fixture: the container is not folded")
+      (let ((sent (press-bar wm container 1000))
+            (drag (seat-drag seat)))
+        (is (equal '((:op-start-pointer :seat))
+                   (calls-named :op-start-pointer sent))
+            "the folded strip did not start a hold")
+        (is-true (drag-p drag) "the folded strip press left no drag")
+        (when (drag-p drag)
+          (is (eq :move (drag-kind drag)) "the hold is not a :move")
+          (is-false (drag-past-threshold-p drag) "fixture: past the threshold")))
+      (let ((sent (manage-after-posting wm (lambda () (drag-finish seat 1050)))))
+        (is (equal '((:op-end :seat)) (calls-named :op-end sent))
+            "the release of the hold sent no op end")
+        (is-false (or (member 'b (suppressed-names cell))
                       (member 'c (suppressed-names cell)))
-                 "fixture: the container is not folded")
-        (let ((sent (press-bar wm container 1000))
-              (drag (seat-drag seat)))
-          (is (equal '((:op-start-pointer :seat))
-                     (calls-named :op-start-pointer sent))
-              "the folded strip did not start a hold")
-          (is-true (drag-p drag) "the folded strip press left no drag")
-          (when (drag-p drag)
-            (is (eq :move (drag-kind drag)) "the hold is not a :move")
-            (is-false (drag-past-threshold-p drag) "fixture: past the threshold")))
-        (let ((sent (manage-after-posting wm (lambda () (drag-finish seat 1050)))))
-          (is (equal '((:op-end :seat)) (calls-named :op-end sent))
-              "the release of the hold sent no op end")
-          (is-false (or (member 'b (suppressed-names cell))
-                        (member 'c (suppressed-names cell)))
-                    "the click on the folded strip did not restore the container"))))))
+                  "the click on the folded strip did not restore the container")))))
 
 (test a-folded-floating-containers-strip-holds-the-whole-float
   (with-titled-drag-session
@@ -2073,26 +2076,25 @@ render after each."
                    "the floating container's carry is not floating"))))))
 
 (test a-title-press-of-a-window-in-a-floating-container-holds-that-window
-  (let ((*drag-threshold* 8))
-    (with-titled-drag-session
-      (let* ((wm (grab-ready-wm
-                  :floating '(((share-h () f g) (1/4 1/4 1/2 1/2)))
-                  :focus '(f a)))
-             (seat (first (wm-seats wm)))
-             (f (called wm 'f)))
-        (let ((sent (press-bar wm f 1000))
-              (drag (seat-drag seat)))
-          (is (equal '((:op-start-pointer :seat))
-                     (calls-named :op-start-pointer sent))
-              "a title inside a floating container did not start a hold")
-          (is-true (drag-p drag) "the title press left no drag")
-          (when (drag-p drag)
-            (is (eq :move (drag-kind drag)) "the hold is not a :move")
-            (is-false (drag-past-threshold-p drag) "fixture: past the threshold")
-            (is (same-item-p f (drag-item drag))
-                "the title press did not hold its own window alone")
-            (is-false (drag-floating-p drag)
-                      "a window inside a floating container carried floating")))))))
+  (with-titled-drag-session
+    (let* ((wm (grab-ready-wm
+                :floating '(((share-h () f g) (1/4 1/4 1/2 1/2)))
+                :focus '(f a)))
+           (seat (first (wm-seats wm)))
+           (f (called wm 'f)))
+      (let ((sent (press-bar wm f 1000))
+            (drag (seat-drag seat)))
+        (is (equal '((:op-start-pointer :seat))
+                   (calls-named :op-start-pointer sent))
+            "a title inside a floating container did not start a hold")
+        (is-true (drag-p drag) "the title press left no drag")
+        (when (drag-p drag)
+          (is (eq :move (drag-kind drag)) "the hold is not a :move")
+          (is-false (drag-past-threshold-p drag) "fixture: past the threshold")
+          (is (same-item-p f (drag-item drag))
+              "the title press did not hold its own window alone")
+          (is-false (drag-floating-p drag)
+                    "a window inside a floating container carried floating"))))))
 
 (test a-touch-interaction-on-a-bar-takes-no-hold
   (with-titled-drag-session
@@ -2106,7 +2108,9 @@ render after each."
       (is (eq 'f (focused-name wm))
           "a touch press on a float's bar did not focus it"))))
 
-(test a-left-press-with-a-right-button-held-takes-no-hold
+(test a-touch-after-a-left-press-with-right-held-takes-no-hold
+  ;; River reports no interaction for a button pressed while another is held, so
+  ;; the interaction here is a touch on the bar the left press was on.
   (with-titled-drag-session
     (let* ((wm (grab-ready-wm :floating *middle-float*))
            (seat (first (wm-seats wm)))
@@ -2137,25 +2141,39 @@ render after each."
                 "the release-seen click minimised the open float"))))
 
 (test a-release-before-the-first-delta-ends-the-hold-as-a-click
-  (let ((*drag-threshold* 8))
-    (with-titled-drag-session
-      (let* ((wm (grab-ready-wm :floating *middle-float*))
-             (seat (first (wm-seats wm)))
-             (left (button-code (parse-key "MouseLeft"))))
-        (press-bar wm (called wm 'f) 1000)
-        (is-true (drag-p (seat-drag seat)) "fixture: the press took no hold")
-        (let* ((position (seat-pointer-position seat))
-               (sent (manage-after-posting
-                      wm
-                      (lambda ()
-                        (chrome-button seat left nil :surface position 1050))
-                      (lambda () (drag-step seat 0 0)))))
-          (is-false (drag-p (seat-drag seat))
-                    "the drag outlived the release seen before its first delta")
-          (is (equal '((:op-end :seat)) (calls-named :op-end sent))
-              "the release before the first delta sent no op end")
-          (is (eq 'f (focused-name wm))
-              "the click behaviour was not applied"))))))
+  (with-titled-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm)))
+           (left (button-code (parse-key "MouseLeft"))))
+      (press-bar wm (called wm 'f) 1000)
+      (is-true (drag-p (seat-drag seat)) "fixture: the press took no hold")
+      (let* ((position (seat-pointer-position seat))
+             (sent (manage-after-posting
+                    wm
+                    (lambda ()
+                      (chrome-button seat left nil :surface position 1050))
+                    (lambda () (drag-step seat 0 0)))))
+        (is-false (drag-p (seat-drag seat))
+                  "the drag outlived the release seen before its first delta")
+        (is (equal '((:op-end :seat)) (calls-named :op-end sent))
+            "the release before the first delta sent no op end")
+        (is (eq 'f (focused-name wm))
+            "the click behaviour was not applied")))))
+
+(test a-hold-whose-release-came-first-ends-at-the-instant-of-that-release
+  ;; The release opens f, and presses on bars are ignored for 220 ms after it.
+  (with-titled-drag-session
+    (let* ((wm (grab-ready-wm :floating *shaded-float*))
+           (seat (first (wm-seats wm)))
+           (left (button-code (parse-key "MouseLeft"))))
+      (after-events wm '((:press f 1000))
+                    (list (lambda ()
+                            (chrome-button seat left nil :surface
+                                           (seat-pointer-position seat) 2000))
+                          '(:move 0 0)))
+      (is (equal '(f :open 0 0) (after-events wm '((:press a 2220))))
+          "a press within the interval of the release was not ignored")
+      (is (equal '(a :open 0 0) (after-events wm '((:press a 2221))))))))
 
 (test a-hold-consumes-the-chrome-press-and-its-end-retires-it
   (with-titled-drag-session
@@ -2180,9 +2198,21 @@ render after each."
       (is-false (seat-chrome-press seat)
                 "end-drag left the chrome-press behind"))))
 
+(test a-bindings-press-makes-alt-known-from-the-first-frame
+  (loop for (modifiers held-p) in `((0 nil) (,(modifier-bits "Alt") t))
+        do (with-drag-session
+             (let* ((wm (grab-ready-wm))
+                    (seat (first (wm-seats wm)))
+                    (press (designator-with-modifiers (parse-key "Super+MouseLeft")
+                                                      modifiers)))
+               (manage-after-posting wm (press-work seat press #'drag-under-pointer))
+               (is-true (drag-p (seat-drag seat)) "fixture: no carry")
+               (is-true (logtest (modifier-bits "Alt") (seat-known seat))
+                        "Alt is unknown at the first frame")
+               (is (eq held-p (and (alt-held-p seat) t)))))))
+
 (test a-bar-hold-watches-alt-from-its-own-sequence
-  (let ((*drag-threshold* 8)
-        (alt (modifier-bits "Alt")))
+  (let ((alt (modifier-bits "Alt")))
     (with-titled-drag-session
       (let* ((wm (grab-ready-wm :focus '(b)))
              (seat (first (wm-seats wm)))
@@ -2211,8 +2241,7 @@ render after each."
                 (is-proposal (drag-proposal after) :swap b nil b)))))))))
 
 (test a-bar-hold-keeps-alt-a-mode-already-watches
-  (let ((*drag-threshold* 8)
-        (alt (modifier-bits "Alt")))
+  (let ((alt (modifier-bits "Alt")))
     (with-titled-drag-session
       (let* ((wm (grab-ready-wm :focus '(b)))
              (seat (first (wm-seats wm)))
@@ -2240,103 +2269,125 @@ render after each."
   "What river's lock event has the mailbox run."
   (first (session-event-work wm #'rwm:river-window-manager-v1-session-locked)))
 
+(test a-press-whose-focus-zooms-its-window-only-focuses
+  ;; QUE-009: the plan shows no zoom until the press focuses the maximised float,
+  ;; and a drag begun there would move a box nobody sees.
+  (flet ((grab (command)
+           (lambda (wm)
+             (manage-after-posting
+              wm (pressing (first (wm-seats wm)) *grab-point* command)))))
+    (loop for (case . press)
+            in (list (cons "its title" (lambda (wm) (press-bar wm (called wm 'f) 1000)))
+                     (cons "a move" (grab #'drag-under-pointer))
+                     (cons "a resize" (grab #'drag-resize)))
+          do (with-titled-drag-session
+               (let* ((wm (grab-ready-wm
+                           :floating '((f (1/4 1/4 1/2 1/2) (:maximized :on)))))
+                      (cell (presented-cell wm)))
+                 (is-false (plan-zooms (cell-plan cell)) "fixture: a zoom is shown")
+                 (let ((sent (funcall press wm)))
+                   (is (null (calls-named :op-start-pointer sent))
+                       "~A started a drag" case)
+                   (is-false (seat-drag (first (wm-seats wm))) "~A left a drag" case)
+                   (is (eq 'f (focused-name wm)) "~A did not focus f" case)
+                   (is-true (plan-zooms (cell-plan cell)) "~A did not zoom f" case)))))))
+
 (test a-bar-hold-refused-ends-the-click-at-the-press
   ;; SL-040 PHASE-08 EX-2: a refused grab-bar leaves no hold and no op start,
   ;; and the press follows the click path (focus at the press).
-  (let ((*drag-threshold* 8))
-    (loop for case in '(:locked :seat-drag :slot-ending :stale :zoom :moving-strip)
-          do (with-titled-drag-session
-               (with-clock (motion-instant now 1000)
-                 (multiple-value-bind (wm seat expected-focus expected-slot press)
-                     (ecase case
-                       (:locked
-                        (let* ((wm (grab-ready-wm))
-                               (seat (first (wm-seats wm))))
-                          (manage-after-posting wm (locking wm))
-                          (is-true (wm-locked-p wm) "fixture: the WM is not locked")
-                          (values wm seat nil nil
-                                  (lambda () (press-bar wm (called wm 'b) 1000)))))
-                       (:seat-drag
-                        (let* ((wm (grab-ready-wm))
-                               (seat (first (wm-seats wm)))
-                               (b (called wm 'b)))
-                          (grabbed wm seat)
-                          (is-true (drag-p (seat-drag seat)) "fixture: the seat holds no drag")
-                          (values wm seat 'b :ending
-                                  (lambda () (press-bar wm b 1000)))))
-                       (:slot-ending
-                        (let* ((wm (grab-ready-wm))
-                               (seat (first (wm-seats wm)))
-                               (b (called wm 'b)))
-                          (is (eq 'a (focused-name wm)) "fixture: a is not focused")
-                          (values wm seat 'b :ending
-                                  (lambda ()
-                                    (let ((ending-before nil))
-                                      (let ((sent (manage-after-posting
-                                                   wm
-                                                   (lambda ()
-                                                     (drag-step seat 5 5)
-                                                     (setf ending-before
-                                                           (eq :ending (seat-drag seat))))
-                                                   (bar-press wm b 1000))))
-                                        (is-true ending-before
-                                                 "fixture: the slot is not :ending before the press")
-                                        sent))))))
-                       (:stale
-                        (let* ((wm (grab-ready-wm))
-                               (seat (first (wm-seats wm)))
-                               (cell (presented-cell wm))
-                               (b (called wm 'b)))
-                          (edit-tree cell (lambda (tree) (tree-set-rule tree :root 'share-v)))
-                          (is-false (orrery.wm::cell-plan-current-p wm cell)
-                                    "fixture: the stored plan is still current")
-                          (values wm seat 'b nil
-                                  (lambda () (press-bar wm b 1000)))))
-                       (:zoom
-                        (let* ((wm (grab-ready-wm
-                                    :floating '((f (0 0 1/2 1/4))
-                                                (g (1/2 0 1/2 1/4)))
-                                    :focus '(a f)))
-                               (seat (first (wm-seats wm)))
-                               (cell (presented-cell wm))
-                               (a (called wm 'a))
-                               (g (called wm 'g)))
-                          (mark-in-cell cell a :maximized :on)
-                          (manage-after-posting wm)
-                          (let ((*wm* wm)) (rendered wm))
-                          (is-true (plan-zooms (cell-plan cell))
-                                   "fixture: the plan shows no zoom")
-                          (is (eq 'f (focused-name wm)) "fixture: f is not focused")
-                          (values wm seat 'g nil
-                                  (lambda () (press-bar wm g 1000)))))
-                       (:moving-strip
-                        (let* ((wm (grab-ready-wm
-                                    :form `(run-h ,(slide-params) a b c d)
-                                    :focus '(a)))
-                               (seat (first (wm-seats wm)))
-                               (cell (presented-cell wm)))
-                          (manage-after-posting
-                           wm (lambda () (user-focus seat (window-in wm 'd) wm)))
-                          (let ((*wm* wm)) (rendered wm))
-                          (setf now 1050)
-                          (let ((*wm* wm)) (rendered wm))
-                          (is (plusp (orrery.wm::cell-offset wm cell))
-                              "fixture: the strip is not moving")
-                          (is (eq 'd (focused-name wm)) "fixture: d is not focused")
-                          (values wm seat 'b nil
-                                  (lambda () (press-bar wm (called wm 'b) 1000))))))
-                   (let ((sent (funcall press))
-                         (drag (seat-drag seat)))
-                     (is (null (calls-named :op-start-pointer sent))
-                         "~S: a refused bar hold sent an op start" case)
-                     (is-false (drag-p drag)
-                               "~S: a refused bar hold left a drag: ~S" case drag)
-                     (is (eq expected-slot drag)
-                         "~S: the refused press left ~S, not ~S" case drag expected-slot)
-                     (when expected-focus
-                       (is (eq expected-focus (focused-name wm))
-                           "~S: the click did not focus ~S: ~S" case expected-focus
-                           (focused-name wm))))))))))
+  (loop for case in '(:locked :seat-drag :slot-ending :stale :zoom :moving-strip)
+        do (with-titled-drag-session
+             (with-clock (motion-instant now 1000)
+               (multiple-value-bind (wm seat expected-focus expected-slot press)
+                   (ecase case
+                     (:locked
+                      (let* ((wm (grab-ready-wm))
+                             (seat (first (wm-seats wm))))
+                        (manage-after-posting wm (locking wm))
+                        (is-true (wm-locked-p wm) "fixture: the WM is not locked")
+                        (values wm seat nil nil
+                                (lambda () (press-bar wm (called wm 'b) 1000)))))
+                     (:seat-drag
+                      (let* ((wm (grab-ready-wm))
+                             (seat (first (wm-seats wm)))
+                             (b (called wm 'b)))
+                        (grabbed wm seat)
+                        (is-true (drag-p (seat-drag seat)) "fixture: the seat holds no drag")
+                        (values wm seat 'b :ending
+                                (lambda () (press-bar wm b 1000)))))
+                     (:slot-ending
+                      (let* ((wm (grab-ready-wm))
+                             (seat (first (wm-seats wm)))
+                             (b (called wm 'b)))
+                        (is (eq 'a (focused-name wm)) "fixture: a is not focused")
+                        (values wm seat 'b :ending
+                                (lambda ()
+                                  (let ((ending-before nil))
+                                    (let ((sent (manage-after-posting
+                                                 wm
+                                                 (lambda ()
+                                                   (drag-step seat 5 5)
+                                                   (setf ending-before
+                                                         (eq :ending (seat-drag seat))))
+                                                 (bar-press wm b 1000))))
+                                      (is-true ending-before
+                                               "fixture: the slot is not :ending before the press")
+                                      sent))))))
+                     (:stale
+                      (let* ((wm (grab-ready-wm))
+                             (seat (first (wm-seats wm)))
+                             (cell (presented-cell wm))
+                             (b (called wm 'b)))
+                        (edit-tree cell (lambda (tree) (tree-set-rule tree :root 'share-v)))
+                        (is-false (orrery.wm::cell-plan-current-p wm cell)
+                                  "fixture: the stored plan is still current")
+                        (values wm seat 'b nil
+                                (lambda () (press-bar wm b 1000)))))
+                     (:zoom
+                      (let* ((wm (grab-ready-wm
+                                  :floating '((f (0 0 1/2 1/4))
+                                              (g (1/2 0 1/2 1/4)))
+                                  :focus '(a f)))
+                             (seat (first (wm-seats wm)))
+                             (cell (presented-cell wm))
+                             (a (called wm 'a))
+                             (g (called wm 'g)))
+                        (mark-in-cell cell a :maximized :on)
+                        (manage-after-posting wm)
+                        (let ((*wm* wm)) (rendered wm))
+                        (is-true (plan-zooms (cell-plan cell))
+                                 "fixture: the plan shows no zoom")
+                        (is (eq 'f (focused-name wm)) "fixture: f is not focused")
+                        (values wm seat 'g nil
+                                (lambda () (press-bar wm g 1000)))))
+                     (:moving-strip
+                      (let* ((wm (grab-ready-wm
+                                  :form `(run-h ,(slide-params) a b c d)
+                                  :focus '(a)))
+                             (seat (first (wm-seats wm)))
+                             (cell (presented-cell wm)))
+                        (manage-after-posting
+                         wm (lambda () (user-focus seat (window-in wm 'd) wm)))
+                        (let ((*wm* wm)) (rendered wm))
+                        (setf now 1050)
+                        (let ((*wm* wm)) (rendered wm))
+                        (is (plusp (orrery.wm::cell-offset wm cell))
+                            "fixture: the strip is not moving")
+                        (is (eq 'd (focused-name wm)) "fixture: d is not focused")
+                        (values wm seat 'b nil
+                                (lambda () (press-bar wm (called wm 'b) 1000))))))
+                 (let ((sent (funcall press))
+                       (drag (seat-drag seat)))
+                   (is (null (calls-named :op-start-pointer sent))
+                       "~S: a refused bar hold sent an op start" case)
+                   (is-false (drag-p drag)
+                             "~S: a refused bar hold left a drag: ~S" case drag)
+                   (is (eq expected-slot drag)
+                       "~S: the refused press left ~S, not ~S" case drag expected-slot)
+                   (when expected-focus
+                     (is (eq expected-focus (focused-name wm))
+                         "~S: the click did not focus ~S: ~S" case expected-focus
+                         (focused-name wm)))))))))
 
 (defun state-around-release (floating losing before between)
   "FLOAT-STATE just before and just after the release of a press on f's bar, read in the
