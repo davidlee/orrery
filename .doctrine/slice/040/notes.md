@@ -103,7 +103,7 @@ amended in place (see each record's "Amended" sentence). For drafting, not quest
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-20 · audit under way (RV-266 open) · all 8 phases done
+fresh-as-of: 2026-12-20 · audit concluded (RV-266) · reconcile next
 
 ### Produced
 - RFC-007 (resolved) and `rfc-007-prior-art.md`
@@ -120,7 +120,7 @@ fresh-as-of: 2026-12-20 · audit under way (RV-266 open) · all 8 phases done
   (sequencing, Codex gpt-6.2-sol) concluded, all findings verified
 - minted: ISS-056 — `hit-tile` may miss a folded container strip outside the tiled path
 
-- RV-266 (audit, open); IMP-188 (Shift flips the destination; prototype in the
+- RV-266 (audit, concluded; fixes b82f9318, 6cee9765); IMP-188 (Shift flips the destination; prototype in the
   user's init.lisp); IDE-037 (right click and double-click on bars)
 - `docs/pointer.md`
 
@@ -134,10 +134,8 @@ fresh-as-of: 2026-12-20 · audit under way (RV-266 open) · all 8 phases done
   button-up (RV-250 F-15; design "Bar presses and holds")
 
 ### Open
-- RV-250 F-10 — transcribed as PHASE-03/EX-4 + VT-2; verify after PHASE-03 lands
+- live check of the RV-266 fixes (F-1, F-2, F-3, F-5, F-6); the pen is untested
 - research.md baseline drifted (slice scope edits, design.md added); not restamped
-- weak ledger rows C-014 (cross-output refusal rests on same-cell liveness), C-055
-  (Alt never stored on the drag: holds by construction)
 - RSK-012 — refuted, close at reconcile
 - REQ-069 — cursor criterion pending (DEC-368, IMP-066)
 - Records to revise on landing: design.md "Code impact, verification and records to
@@ -285,3 +283,15 @@ before `/audit`.
   check, and are not promoted.
 - `send-to-pad` and `pin` move one window of a selected float: RFC-003's command
   table and IMP-093 hold it, not this slice.
+
+## Audit, second sitting (2026-12-20)
+
+- RV-266 concluded, 13 findings (F-11 withdrawn). Its brief drives `/reconcile`.
+  RV-250 is done: F-10 verified against t/drop.lisp. C-014 and C-055 settled.
+- F-5 was a guard and not a design change: `install-drag` reads `display-plan` after
+  the press's focus. `fresh-plan` is the rule plan and shows no zoom, so it cannot
+  answer that question.
+- `with-drag-session` now binds the drag threshold (8) and the drop band (24); a
+  session test need not.
+- Gate at 6cee9765: 25138 unit checks, 0 failed; lint 0 warnings; integration 196
+  tests, 1318 checks; full `just perturb` pass.

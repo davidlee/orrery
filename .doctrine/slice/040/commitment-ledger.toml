@@ -188,8 +188,8 @@ quote = '''A carry stays within one cell (one context on one output, ADR-005).''
 satisfied_by = ["PHASE-03/EX-3", "PHASE-05/EX-4"]
 how = "the proposal reads the drag cell's plan only and refuses outside its area"
 needs = []
-verdict = "weak"
-note = "§ Boundary; no exit or test names a cross-output refusal; it rests on the unchanged same-cell liveness check"
+verdict = "proportionate"
+note = "§ Boundary; weak at plan, settled at audit (RV-266): a cell's plan area is its output's, and drop-proposal-refuses-outside-the-area (t/drop.lisp) refuses a point outside it"
 
 [[commitment]]
 id = "C-015"
@@ -643,8 +643,8 @@ quote = '''**Alt is never stored on the drag.** It is seat state (§7).'''
 satisfied_by = ["PHASE-02/EX-1"]
 how = "Alt is not a drag slot (absence from EX-1's slot list)"
 needs = []
-verdict = "weak"
-note = "negative claim; nothing asserts absence"
+verdict = "proportionate"
+note = "negative claim; weak at plan, settled at audit by reading (RV-266): the DRAG struct has no Alt slot, and placing-p, tile-drag-p and drop-proposal take ALT-P as an argument"
 
 [[commitment]]
 id = "C-056"

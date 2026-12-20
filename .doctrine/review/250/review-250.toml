@@ -332,7 +332,7 @@ note = "Codex round 2 (rev 65): shown-item-rect includes the folded container st
 
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The band compares fractions with pixels."
 detail = """
@@ -393,6 +393,11 @@ route = "demonstrate"
 response = """
 Contest accepted on evidence; fix-now, route demonstrate kept. Verified: a titled tile's placement rect is the client below the title, and leaf-outset grows only the inner border and the leaf inset, so its top edge stays a title height below the tile; window-tile-rect (src/model/chrome.lisp:592) grows the bar's bounds back when a bar frames the window (frame-bar), and the client box otherwise, which is the tile on every edge. It needs the plan's placed bars, which drop-site already reads. Prose repair: the window's tile is window-tile-rect of the window, its placement and the layer plan's placed bars; it shares an edge with its parent when that edge lies on the rounded content boundary. Criterion for the instrument (unchanged in kind, widened): a band proposal at a concrete non-origin right edge, and at the top edge of a titled tile (title height non-zero), with non-zero gaps and borders; a beside proposal just outside each band. Revision R-26.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Met by PHASE-03/EX-4 and VT-2: band-on-the-right-edge-of-a-nested-column (right edge at x = 980) and band-on-the-top-edge-of-a-titled-tile (t/drop.lisp), under BAND-STYLE with non-zero gaps, borders and titles, each with a :beside just outside the band. Checked in the SL-040 audit (RV-266)."
 
 [[finding]]
 id = "F-11"

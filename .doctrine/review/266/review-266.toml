@@ -10,6 +10,12 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "SL-040's source and tests on main at 6cee9765 against design.md, the plan's VT rows, the commitment ledger (C-014, C-055 and the three variances), slice conformance, verify-vt, RV-250 F-10 and STD-001. Inputs: reading, probes, two pi reviews whose findings were each checked by hand. Unit, integration, lint and the full perturb run are green. Not covered: live use of the F-1, F-2, F-3, F-5 and F-6 fixes, and the pen."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-040"
@@ -116,46 +122,85 @@ role = "raiser"
 
 [[finding]]
 id = "F-5"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "No drag under a zoom; a press on an unfocused maximised float's title holds, then zooms it, and the drag moves its box unseen"
 detail = """
 GRAB-BAR (src/wm/drag.lisp:219) and GRAB-SITE check the stored plan's zoom before CLICK-FOCUS. Probed: *MIDDLE-FLOAT* with (:maximized :on) unfocused, title press then motion (100 50): the drag runs, the float is drawn maximised, its stored box moves from (1/4 1/4) to (7/20 1/3). The run left this to the audit (PHASE-08 autonomy log). DEC-389 lets a float move run on under a zoom; QUE-009 says none starts under one. No test covers it.
 """
+disposition = "fix-now"
+response = "Fixed, test first. INSTALL-DRAG, which both start sites now share in full, evaluates DISPLAY-PLAN after the press has taken the focus and starts nothing when that shows a zoom, so the press only focuses. This is QUE-009 read against the plan the press leaves. DEC-389 is untouched: it speaks of a carry already running. Red before the fix: a-press-whose-focus-zooms-its-window-only-focuses, for a title press, a Super move and a Super resize (6 checks)."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed, test first. INSTALL-DRAG, which both start sites now share in full, evaluates DISPLAY-PLAN after the press has taken the focus and starts nothing when that shows a zoom, so the press only focuses. This is QUE-009 read against the plan the press leaves. DEC-389 is untouched: it speaks of a carry already running. Red before the fix: a-press-whose-focus-zooms-its-window-only-focuses, for a title press, a Super move and a Super resize (6 checks)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "In 6cee9765. Unit 25138 checks, integration 196 tests, 0 failed; lint 0 warnings; full perturb pass."
+
 [[finding]]
 id = "F-6"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "A hold finished early ends at the release's instant; the press's instant is passed"
 detail = """
 DRAG-STEP's docstring (src/wm/drag.lisp) says "at that release's instant", but passes CHROME-PRESS-INSTANT, the press's. Effect, by reading: after a restore, bars ignore presses for a shorter time, by the length of the hold. River's input queue makes the path unreachable for a mouse today (design, "Defensive release").
 """
+disposition = "fix-now"
+response = "Fixed, test first. The chrome press now records RELEASE-INSTANT in place of the RELEASED-P flag, and DRAG-STEP finishes the hold at it. Red before the fix: a-hold-whose-release-came-first-ends-at-the-instant-of-that-release. A press whose release is already recorded when the bar press is acted on still ends at the press, as every bar press that takes no hold does."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed, test first. The chrome press now records RELEASE-INSTANT in place of the RELEASED-P flag, and DRAG-STEP finishes the hold at it. Red before the fix: a-hold-whose-release-came-first-ends-at-the-instant-of-that-release. A press whose release is already recorded when the bar press is acted on still ends at the press, as every bar press that takes no hold does."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "In 6cee9765. Unit 25138 checks, integration 196 tests, 0 failed; lint 0 warnings; full perturb pass."
+
 [[finding]]
 id = "F-7"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "Two docstrings say something false: DRAG-LIVE-P and SHADE-KEPT-P on :grow, DROP-OUTLINES on a refused carry"
 detail = """
 From the source review, not re-checked by hand. src/model/drag.lisp: a :grow starts past its threshold and has no ITEM, so its shade premise never runs. src/model/chrome.lisp DROP-OUTLINES: says nothing is drawn for other states, but a refused carry draws the grabbed outline, as design "The hint" wants.
 """
+disposition = "fix-now"
+response = "Confirmed by reading. DRAG-LIVE-P tested a :grow's shade below the threshold, a state no :grow has: the dead branch is removed and the docstring corrected. SHADE-KEPT-P's own docstring says nothing of :grow and stands. DROP-OUTLINES' docstring now says a refused frame draws the item's outline without a hint. The DRAG docstring said only a float's bar begins below the threshold; it now says a bar."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed by reading. DRAG-LIVE-P tested a :grow's shade below the threshold, a state no :grow has: the dead branch is removed and the docstring corrected. SHADE-KEPT-P's own docstring says nothing of :grow and stands. DROP-OUTLINES' docstring now says a refused frame draws the item's outline without a hint. The DRAG docstring said only a float's bar begins below the threshold; it now says a bar."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "In 6cee9765. Unit 25138 checks, integration 196 tests, 0 failed; lint 0 warnings; full perturb pass."
+
 [[finding]]
 id = "F-8"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Cases named by the plan's VT rows have no test"
 detail = """
@@ -167,36 +212,81 @@ From the test review (pi; 158 of 168 cases covered), not re-checked by hand:
 - PHASE-02/VT-2: DROPPED's swap of a tile with an item in a floating container, and between two floating containers.
 - t/chrome.lisp outline-operations-raise-drop-keys-and-selection-in-desired-order cannot fail for a wrongly admitted kind.
 """
+disposition = "fix-now"
+response = """
+Each case checked by hand. Added, all green on the existing code, so they were gaps in evidence and not defects: a-bindings-press-makes-alt-known-from-the-first-frame; a-pins-carry-ends-when-a-tile-beneath-goes-fullscreen; a-title-hold-lets-its-scroll-ease-until-it-becomes-a-carry (t/motion.lisp); dropped-swaps-a-carried-tile-with-a-window-of-a-floating-container and dropped-swaps-windows-of-two-floating-containers; the raise test now also holds a ring and a bar, which must not be raised.
+Already covered: Right held, Left pressed, then a touch. River reports no interaction for the second button, so the interaction in that test is the touch; the test is renamed a-touch-after-a-left-press-with-right-held-takes-no-hold and says so.
+Not added: chrome-buttons and chrome-press cleared when the seat goes. REAP-REMOVED-SEATS drops the whole seat record, so nothing reads the slots afterwards; clearing them would be code and a test with no effect. The release of the pointer and the wl_seat is tested."""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Each case checked by hand. Added, all green on the existing code, so they were gaps in evidence and not defects: a-bindings-press-makes-alt-known-from-the-first-frame; a-pins-carry-ends-when-a-tile-beneath-goes-fullscreen; a-title-hold-lets-its-scroll-ease-until-it-becomes-a-carry (t/motion.lisp); dropped-swaps-a-carried-tile-with-a-window-of-a-floating-container and dropped-swaps-windows-of-two-floating-containers; the raise test now also holds a ring and a bar, which must not be raised.
+Already covered: Right held, Left pressed, then a touch. River reports no interaction for the second button, so the interaction in that test is the touch; the test is renamed a-touch-after-a-left-press-with-right-held-takes-no-hold and says so.
+Not added: chrome-buttons and chrome-press cleared when the seat goes. REAP-REMOVED-SEATS drops the whole seat record, so nothing reads the slots afterwards; clearing them would be code and a test with no effect. The release of the pointer and the wl_seat is tested."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "In 6cee9765. Unit 25138 checks, integration 196 tests, 0 failed; lint 0 warnings; full perturb pass."
+
 [[finding]]
 id = "F-9"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "STD-001: drag tests read shipped *drag-threshold*, *drop-band-width* and the hint parameters without binding them"
 detail = """
 From the test review, not re-checked by hand. a-tremor-within-the-threshold-leaves-a-click-a-click (t/drag-session.lisp) reads *drag-threshold*; WITH-DRAG-SESSION (t/fixtures/drags.lisp) does not bind *drop-band-width* or the hint colours and width. `just perturb` passes, so no outcome depends on them today.
 """
+disposition = "fix-now"
+response = "Fixed in the fixture. WITH-DRAG-SESSION binds *drag-threshold*, *drop-band-width* and, through WITH-DROP-OUTLINE-STYLE (moved from t/chrome.lisp to t/fixtures/drags.lisp), the three hint parameters. The eleven bindings of *drag-threshold* that drag-session tests made for themselves are gone, being the fixture's now."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in the fixture. WITH-DRAG-SESSION binds *drag-threshold*, *drop-band-width* and, through WITH-DROP-OUTLINE-STYLE (moved from t/chrome.lisp to t/fixtures/drags.lisp), the three hint parameters. The eleven bindings of *drag-threshold* that drag-session tests made for themselves are gone, being the fixture's now."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "In 6cee9765. Unit 25138 checks, integration 196 tests, 0 failed; lint 0 warnings; full perturb pass."
+
 [[finding]]
 id = "F-10"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Ten touched paths are in no design-target selector"
 detail = """
 `doctrine slice conformance SL-040`: src/wm/mode.lisp (ALT-HELD-P, which design "Alt and the modifier mask" describes) and t/{chrome-applier,commands,headless,motion,seat,session,tier-visibility,tree,zoom}.lisp. Undelivered: none. The audit's own edits add README.md and docs/{pointer,keys,layout}.md.
 """
+disposition = "design-wrong"
+response = """The touches are in scope; the declaration was short. Carried in this review's Reconciliation Brief, per-slice: `doctrine slice selector add` for the ten paths, README.md and docs/{pointer,keys,layout}.md, mirrored in design.md "Code impact"."""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """The touches are in scope; the declaration was short. Carried in this review's Reconciliation Brief, per-slice: `doctrine slice selector add` for the ten paths, README.md and docs/{pointer,keys,layout}.md, mirrored in design.md "Code impact"."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written: per-slice, Selectors."
 
 [[finding]]
 id = "F-11"
@@ -218,16 +308,63 @@ note = "Title mangled by shell quoting; raised again as the next finding."
 
 [[finding]]
 id = "F-12"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "verify-vt fails two rows on a keyword that sits in another test file"
 detail = """
 `doctrine slice verify-vt SL-040`. PHASE-05/VT-1: *drag-threshold* absent from t/drag.lisp. PHASE-08/VT-1: bar-carried-item absent from t/drag-session.lisp; it is tested in t/drop.lisp (bar-carried-item-carries-the-subject-or-its-whole-float).
 """
+disposition = "tolerated"
+response = """
+The keyword check reads one file per row, and plan.toml's criteria are not edited after the plan. verify-vt now reports four such rows, not two; in each the behaviour is tested and only the word is elsewhere:
+- PHASE-03/VT-2, *drop-band-width*: t/drop.lisp passes :band-width explicitly, as STD-001 wants (band-on-the-right-edge-of-a-nested-column, band-on-the-top-edge-of-a-titled-tile). The word was absent at 65046e80 too.
+- PHASE-05/VT-1, *drag-threshold*: liveness below the threshold is tested in t/drag.lisp by the drag's state; the variable is read in t/gesture.lisp.
+- PHASE-06/VT-1, *drop-hint-colours*: the F-9 fix moved the fixture that binds it to t/fixtures/drags.lisp (STD-003).
+- PHASE-08/VT-1, bar-carried-item: tested in t/drop.lisp."""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+The keyword check reads one file per row, and plan.toml's criteria are not edited after the plan. verify-vt now reports four such rows, not two; in each the behaviour is tested and only the word is elsewhere:
+- PHASE-03/VT-2, *drop-band-width*: t/drop.lisp passes :band-width explicitly, as STD-001 wants (band-on-the-right-edge-of-a-nested-column, band-on-the-top-edge-of-a-titled-tile). The word was absent at 65046e80 too.
+- PHASE-05/VT-1, *drag-threshold*: liveness below the threshold is tested in t/drag.lisp by the drag's state; the variable is read in t/gesture.lisp.
+- PHASE-06/VT-1, *drop-hint-colours*: the F-9 fix moved the fixture that binds it to t/fixtures/drags.lisp (STD-003).
+- PHASE-08/VT-1, bar-carried-item: tested in t/drop.lisp."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Reason checked for each of the four rows."
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "minor"
+title = 'SPEC-006 still describes the retired swap drag and float-only bar holds, and design "Records to revise" does not list it'
+detail = """Expected: the spec that owns pointer drags is on the list of records the slice revises. Observed: design.md "Records to revise at reconcile" names decisions, backlog items and REQ-069, but no spec. SPEC-006 (.doctrine/spec/tech/006/spec-006.md) "Pointer drags" describes the :swap kind, its liveness and its release; its bars section says only a float's bar starts a drag, names +drag-threshold+, and records the touch hold as accepted (REV-043). All are false since SL-040. docs/pointer.md (6f84d230) describes the delivered behaviour."""
+disposition = "design-wrong"
+response = """Carried in this review's Reconciliation Brief, governance/spec: a REV modifies SPEC-006's "Pointer drags", bars section, test table, decision list and the touch-hold limitation."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """Carried in this review's Reconciliation Brief, governance/spec: a REV modifies SPEC-006's "Pointer drags", bars section, test table, decision list and the touch-hold limitation."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written: governance/spec, SPEC-006."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
