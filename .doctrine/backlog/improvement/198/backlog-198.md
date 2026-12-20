@@ -38,3 +38,6 @@ the control centre is `o`.
 Left, with the user after they promote: retire the config's `layout-rule-mode`,
 `shell-mode`, `apply-rule` and the seven commands; add `toggle-audio-sink` back with
 `(bind-keys shell-mode ("Super+backslash" "backslash" toggle-audio-sink))`.
+
+**Config retired, 2026-12-20:** both modes, `apply-rule` and the seven commands are gone from the
+config, and `toggle-audio-sink` is a `bind-keys` row.

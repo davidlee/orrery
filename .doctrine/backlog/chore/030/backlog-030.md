@@ -36,7 +36,7 @@ config built on exported names: nothing to promote.
 | keys bound to lambdas (raise-or-run, move tail, pads, contexts by number) | `bindings.lisp` | — | IMP-019 | done 2026-12-20: rows |
 | `move-focused-window` (contexts by number) | `commands.lisp` | `focused-window` | RFC-008 group B | open |
 | `minimise-tier` | `commands.lisp` | `focused-window`, `focused-cell`, `find-by-wire-name` | RFC-008 group B | open |
-| `apply-rule`, `layout-rule-mode` | `commands.lisp`, `bindings.lisp` | `selected-run` | RFC-008 group B | open |
+| `apply-rule`, `layout-rule-mode` | `commands.lisp`, `bindings.lisp` | `selected-run` | IMP-198 | retired 2026-12-20 |
 | `drag-to-other-layer` | `init.lisp` | — | RFC-008 group B | open |
 | `fold`, `fold-root` | `commands.lisp` | — | IDE-021 (promoted by SL-024) | leftover copy removed 2026-12-20 |
 | style, shell commands, `define-app-pad`, `toggle-gaps`, `toggle-share`, `strip`, services | all | — | stays | — |

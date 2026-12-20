@@ -27,3 +27,5 @@ Every shipped mode has one.
 
 Left, with the user after they promote: the `setf documentation` lines in `init.lisp`.
 `shell-mode` and `layout-rule-mode` take the option, or move to core (IMP-198).
+
+**Config retired, 2026-12-20:** the `setf documentation` lines are gone, and both modes are core's.

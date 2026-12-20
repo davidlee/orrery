@@ -14,3 +14,6 @@ docs/keys.md; a way to reset to the shipped keymap only if this annoys.
 
 Left, with the user after they promote: list the rows of `bindings.lisp` that differ from
 the defaults, and move those to `bind-keys`.
+
+**Config moved, 2026-12-20:** `bindings.lisp` is two `bind-keys` forms. Its root rows went from
+158 keys to 56; a dump of every root key was the same before and after.
