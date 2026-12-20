@@ -318,8 +318,10 @@ fresh-as-of: 2026-12-20 · the trial, drags across an edge, embed to embed inclu
   "Step 4, by drag" below.
 - **Learned:** a drop that takes a window out of a cell is a departure, as a detach is
   (`store-drop`). The drag into an embed had left the host's insertion hint behind.
-- **Open, for the user:** whether a container may be dragged from one embed to another (refused
-  now); whether one dragged out of an embed keeps its layout, as a copy with new ids; whether a paste with the focus in a floating container joins it.
+- **Open, for the user:** whether a container dragged out of an embed keeps its layout, as a
+  copy with new ids; whether a paste with the focus in a floating container joins it.
+- **Deferred by the user, 2026-12-20:** dragging a container from one embed to another. It stays
+  refused; the user will see in the trial whether it is missed.
 - **Open, work:** `SPEC-002`, `SPEC-004` and `SPEC-005` do not mention
   `:embed-border`, an embed's bar or format 11, nor `SPEC-001` the `embeds` field of `contexts`.
 
@@ -405,5 +407,5 @@ pass. Not seen on a screen.
 - A window both homes tile, dragged from the first embed to the second, moves to where it is
   dropped in the second, as a drag in does. From the second it cannot start: the first shows it.
 - The band at the second embed's edge is out: attached in the host, and the first home keeps it.
-- A container is refused: not ruled on. The home's may hold windows the host hides from the
+- A container is refused: deferred by the user, 2026-12-20. The home's may hold windows the host hides from the
   embed, which would go along unseen.
