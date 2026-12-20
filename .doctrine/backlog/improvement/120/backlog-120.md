@@ -67,3 +67,39 @@ So DEC-175's dissolve concern is real and was reproduced, and the user's
 present weighing is that reachable odd states plus the means to see and repair
 them beat a refusal. This is evidence for revisiting DEC-175. It is not the
 revision.
+
+## Design (2026-12-20)
+
+By sketch, no slice: the change is one condition in `wrap-constraint`
+(`src/model/direction.lisp`) and one branch in `master-stack-entry`. It replaces the
+config's `*move-tail*`, `move-then-tail` and `wrap-root-anyway`.
+
+**Question 1, decided by the user: option A.** A move with no place wraps any root but
+a root-only one (`run-h`), across its axis when it has one. This revises DEC-175, whose
+record follows when it is built. Put to the user before the answer, from a simulation
+against the model: a two-window master-stack dissolves in one press
+(`(master-stack m s)`, s right, gives `(share-h m s)`), a three-window one in two.
+Refused: B, wrap but not where the old root would collapse at once; C, keep DEC-175 and
+ship the tail as a separate command or option.
+
+**Question 2, decided by the user: yes.** A window entering a master-stack from above or
+below becomes the master, as in the config's prototype. Left and right are unchanged.
+
+**Built 2026-12-20** in `src/model/direction.lisp`. The stop `:no-axis` is gone: nothing
+can return it. `move` still returns its stop, so a config can build a tail of its own;
+orrery ships no hook for one. DEC-175, SPEC-002 and `docs/keys.md` follow.
+
+Consequences, seen in the tests:
+
+- A selected run pushed out keeps its container's rule, as a run leaving any container
+  does, so two stack windows pushed out of a master-stack root make a second
+  master-stack beside it. `select-parent` then `unwrap`, or another rule, undoes it.
+- A lone open window beside a minimised one can be pushed out too, and the master-stack
+  collapses round the bar. A row root already did this.
+- SL-036's promise that a master-stack with nothing open does not change holds for its
+  step, resize and mirror. The tests now ask the step handler, since `tree-move` can
+  wrap there. No command reaches that case, as nothing has the focus.
+
+**After promotion**, the config's four `move-then-tail` rows in `bindings.lisp` and both
+prototypes in `extend.lisp` can go (CHR-030). Until then they do no harm: the tail never
+runs, and the entry handler gives the same answers.

@@ -5,10 +5,10 @@ id = 120
 slug = "move-wraps-no-axis-root"
 title = "A move stopped by a no-axis root pushes the window out beside the layout"
 kind = "improvement"
-status = "triaged"
-resolution = ""
+status = "resolved"
+resolution = "done"
 created = "2026-12-09"
-updated = "2026-12-09"
+updated = "2026-12-20"
 tags = []
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

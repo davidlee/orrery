@@ -219,7 +219,8 @@ A step off the top or bottom of a side column hops to the same end of the
 other column when that column holds a window and its own holds two,
 answering `(:replace …)` with the new order and cap. Entry, and beside the
 master, put a newcomer at the top of the column on its side if that column
-will exist once it is in; otherwise the newcomer becomes the master. Its
+will exist once it is in; otherwise the newcomer becomes the master, as it does
+entering from above or below (IMP-120). Its
 edge handler moves the divider (both dividers when centred) or trades
 height inside a column (DEC-022, DEC-024). Its mirror swaps the columns and
 keeps the master (DEC-209). An edge move on an `overlay` or `tabbed`
@@ -325,11 +326,12 @@ container enters it at the container position its entry handler gives.
 
 If the first handler returns `nil`, ask each ancestor's beside handler in turn for a
 place next to the subtree the window came from. Entering or climbing inserts
-with weight 1. With neither a step nor a climb, a move wraps the root when the root's
-rule has an axis (`share-h`, `share-v`), the side runs across it, and
-another window remains: a new root of the side's rule holds the old root and
-the item, both at weight 1 (DEC-175). Otherwise the tree is returned
-unchanged.
+with weight 1. With neither a step nor a climb, a move wraps the root: a new root
+of the side's rule holds the old root and the item, both at weight 1. It does so
+unless the side runs along the root rule's axis, the rule is root-only
+(`run-h`), or no other window remains; then the tree is returned unchanged. A
+rule with no axis (`master-stack`, `tabbed`, `overlay`) wraps on every side, and
+a transparent one left with one window collapses (DEC-175 as revised, IMP-120).
 Directional movement edits the tree and leaves each seat's focus history as
 it was.
 

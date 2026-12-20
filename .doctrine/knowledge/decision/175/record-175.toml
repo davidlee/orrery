@@ -3,11 +3,11 @@ version = 1
 
 id = 175
 slug = "a-move-with-no-place-wraps-only-a-share-h-or-share-v-root-and-only-when-other-windows-remain"
-title = "A move with no place wraps only a share-h or share-v root, and only when other windows remain"
+title = "A move with no place wraps any root but a root-only one, across its axis when it has one, and only when other windows remain"
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-06"
-updated = "2026-12-06"
+updated = "2026-12-20"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

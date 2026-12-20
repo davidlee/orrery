@@ -27,8 +27,8 @@ config built on exported names: nothing to promote.
 | `*attach-and-focus*`: attach, then focus a held window | `init.lisp` | — | SL-042 (IMP-139) | done 2026-12-19 |
 | key help panel: `keys.luau`, mode wrappers | `init.lisp`, `noctalia/picker/` | `json-object`; wraps `enter-mode`/`leave-mode` | IDE-029 | started |
 | window clipboard: `copy-windows`, `paste-windows` | `init.lisp` | `selected-run-windows`, `focused-window` | IDE-036 | retired 2026-12-20, with `pick-window-panel`; orrery's own replace them |
-| move tail: `*move-tail*`, `move-then-tail`, `wrap-root-anyway` | `extend.lisp` | `tree-child`, `normalise`, `container`, `side-rule`, `side-ordered`, `fresh-child`, `child`, `tree-remove-windows`, `edit-focused-window` | IMP-120 (RFC-004 T9) | triaged |
-| master-stack entry from above or below makes the master | `extend.lisp` | `master-stack-entry` | IMP-120 | triaged |
+| move tail: `*move-tail*`, `move-then-tail`, `wrap-root-anyway` | `extend.lisp` | `tree-child`, `normalise`, `container`, `side-rule`, `side-ordered`, `fresh-child`, `child`, `tree-remove-windows`, `edit-focused-window` | IMP-120 (RFC-004 T9) | built 2026-12-20; retire the copy after promotion |
+| master-stack entry from above or below makes the master | `extend.lisp` | `master-stack-entry` | IMP-120 | built 2026-12-20; retire the copy after promotion |
 | `show-tree` at the REPL | `extend.lisp` | `orrery.commands::tree` | IDE-009 | open |
 | `float-shadow` | `commands.lisp` | `*shadow-offset*` | IMP-119 | started |
 | per-context title bars: `plan-inputs` wrapper, toggles | `commands.lisp` | none (missing extension point) | IMP-116 (SL-026 abandoned) | started |
