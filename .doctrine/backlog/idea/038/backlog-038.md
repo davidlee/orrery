@@ -49,6 +49,32 @@ small heading. That may inform the data structure a keymap uses.
   server writes the text, since DEC-119 keeps the client generic. IMP-083
   (`orrery help`) lists commands, not binds, and stays separate.
 
+## Prototype in the user's config (2026-12-20)
+
+`Super+Shift+/` toggles it (`toggle-root-keys`).
+
+| file in `~/.config/orrery` | what |
+|---|---|
+| `root-keys.lisp` | `define-headed-keymap`, the sketched syntax over `defkeymap`; grouping, key labels, JSON |
+| `bindings.lisp` | the root keymap uses it: its comment headings became strings |
+| `noctalia/keys/root.luau`, `plugin.toml` | a second panel, `root`: 4 columns, 2000 px wide, a group never split |
+| `init.lisp` | loads the file; `noctalia-msg`, shared with the mode panel |
+
+- It reads the live keymap. A rebound key shows its new command under the old
+  heading, an unbound one is left out, and a key with no heading goes under
+  "Other" (all three checked in a throwaway image).
+- **Families are worked out, not declared:** binds that differ only in a side or a
+  number share a row (`Super+1–9`, `switch-context N`). That was enough for the 159
+  keys bound. Pads and tiers keep a row each, since their arguments say what they do.
+- Toggling is noctalia's `panel-toggle` with the JSON as context, so orrery keeps
+  no state. It is a snapshot: a key bound while it is open shows at the next open.
+- Seen on screen at 3840x2160, opened by hand with the config's real JSON. The key
+  itself has not been pressed in a live session.
+
+Findings: a fixed `width` on a noctalia column beats `flexGrow`; a new `[[panel]]`
+needs the plugin disabled and enabled again, `plugins update` is not enough;
+`raise-or-run` rows are cut off, and would read better with a label of their own.
+
 ## Bears on
 
 - RFC-008, OQ-4: when the config's keymap goes back to inheriting the defaults.
