@@ -74,18 +74,33 @@ is given the plan's copy with the home's tree.
 Checked: unit (25,552 checks) and the Luau tests pass; lint has no warnings. Most of the new
 tests were also seen to fail on step 1's code. Not run: `just perturb`. Not seen on a screen.
 
-**Integration is not steady on this host, on step 1's code as well.** It passed twice on
-step 2's code (1,318 checks), then failed in each later run. The failure is always in
-`spawn-windows`: fewer `foot` windows arrive in time than were started, before any layout
-command runs.
+**Integration failed here in five full runs, and in two of three on step 1's code.** The
+cause was neither step, and is fixed: see "Why integration failed" below.
 
-| Test | Step 2's code, last 5 full runs | Step 1's code, 3 full runs | Alone, 5 times on each |
-|---|---|---|---|
-| `move-right-takes-the-window-out-of-its-column` | failed 5 | failed 2 | passed |
-| `timing-rejects-a-no-op-switch` | failed 2 | failed 0 | passed |
+## Why integration failed (found and fixed before step 3)
 
-So the first is not from step 2. The second fails at the same place and is probably the same
-fault, but step 1's code was not seen to fail it. Cause not looked for.
+The suite's `foot` windows read the user's own fonts (`~/.local/share/fonts`, 2,202 files),
+because fontconfig's `fonts.conf` in the dev shell includes `$XDG_DATA_HOME/fonts`.
+
+1. `nix develop` sets `SOURCE_DATE_EPOCH` to 1980. Fontconfig stamps its cache with that,
+   so the cache of a directory with a real date is never accepted.
+2. Every process then scans all the fonts and rewrites the cache, one at a time. Twelve
+   started at once ended at 0.8, 1.5, ... 8.9 s. The suite starts up to 18.
+3. `spawn-windows` waits 10 s.
+
+It showed only with an `XDG_CACHE_HOME` of its own, which the last handover advised: the
+user's normal cache was written outside `nix develop`, with the right dates.
+
+| Suite, same code | Time | Result |
+|---|---|---|
+| normal cache | 11.6 s | passed |
+| private cache | 53 to 60 s | 1 passed, 5 failed at step 2 |
+| private, `SOURCE_DATE_EPOCH` unset, stale cache | 17.7 s | failed |
+| private, no user fonts, stale cache (twice) | 12.1, 11.5 s | passed |
+| private, no user fonts, empty cache | 12.0 s | passed |
+
+Fix: `suite-env` in the `justfile` sets `XDG_DATA_HOME=/var/empty`. Store fonts keep a date
+of 1, which the stamp matches.
 
 ## Harvest
 
