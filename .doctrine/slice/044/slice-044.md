@@ -40,7 +40,8 @@ depend on the move/join trial (IMP-162 § Promotion sketch).
   instead is IMP-162's D2. The test "overlay-moves-by-order-as-tabbed-does"
   is renamed, not changed.
 - Move/join, the column rule and the `cross-rule` seam (IMP-162).
-- Tab focus and reach (SL-041), which read the plan, not these handlers.
+- Tab focus and reach behaviour (SL-041), which read the plan, not these
+  handlers. `reach-step` may change only to read the shared bar-axis fact.
 - Leaving a 2-tab container still leaves a 1-tab one (DEC-026).
 
 ## Summary
