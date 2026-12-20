@@ -28,8 +28,10 @@ section of `init.lisp` and `noctalia/keys` from the config.
 
 ## Progress (2026-12-20)
 
-The plugin is written in `contrib/noctalia/keys` and uncommitted. It compiles, and
-has no tests yet. No panel has been opened with it.
+The plugin is built in `contrib/noctalia/keys`, with `root-keys-mode`, its key, the
+flake's wrapper and the docs. What is left is with the user, after `just promote`:
+enabling `orrery/keys`, and retiring the config's copy. Enabling both at once would
+have both answer a mode change.
 
 | file | what |
 |---|---|
@@ -49,3 +51,24 @@ Choices made, open to the user's objection:
   with its summary.
 - `follow` is a script of the plugin's, as `bin/orrery` stays generic (DEC-119).
 - The picker's test helper moved to `contrib/noctalia/check.luau`, for both plugins.
+
+Checked:
+
+- Unit, Luau, lint, integration and the default-perturbation run are green. The
+  Luau tests came after the code, so each module was mutated: all 37 mutants fail.
+- Seen in a private headless river at 3840x2160, with its own noctalia 5.8.0, this
+  orrery and the shipped keymap: real keys open and close both panels, passthrough
+  opens none, and a panel closes when orrery stops and opens again after a restart.
+  Not seen in the user's session, nor with the user's config.
+- The user's config loads with the same keymaps as before.
+- That run found `follow` living on after noctalia when no orrery was up. It now
+  writes a blank line on each pass, and ends when that fails. With orrery up, it
+  ends at the next keymap event.
+
+Read in noctalia's source: `noctalia.json.decode` gives nil for null, and a
+`string_list` setting reaches a script as an array, its default included.
+
+Open:
+
+- The mode panel's header has no description for a shipped mode, as `defkeymap`
+  takes no docstring.
