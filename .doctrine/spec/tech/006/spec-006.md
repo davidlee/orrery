@@ -390,8 +390,19 @@ the value.
 
 | Request | On a tile | On a float |
 |---|---|---|
-| `:swap` | `:swap`: exchange two tiles on release | `:move`: move the float's box |
-| `:resize` | `:resize`: move container edges | `:grow`: move the sides of the float's box |
+| `:move` | `:move`: place the window where it is dropped | `:move`: move the whole float's box |
+| `:resize` | `:resize`: move container edges | `:grow`: move inner edges, or the sides of the float's box |
+
+A `:move` carries an **item**: a window, a folded container or a whole float. It is
+either *live*, when a whole float follows the pointer, or *placing*, when nothing moves
+until the release. Super+MouseRight flips the destination between tiled and floating.
+Alt, read from the seat and never stored, makes any carry a swap of places (DEC-371,
+DEC-379).
+
+**Proposal and hint.** After `arrange`, `propose-drops` stores in each running `:move`
+what a release would do now (`drop-proposal`), and the box the item would land in
+(`hint-box`, which evaluates `dropped` on the cell's collections). Chrome draws that box
+and hit-tests nothing. No hint means no drop (DEC-372, DEC-381, DEC-387).
 
 The grab point picks the edges from a three by three grid over the window: a
 corner picks two, a side one, and the centre the nearest (DEC-123). On a
@@ -404,8 +415,8 @@ the first column's left edge starts a drag that moves nothing.
 
 **Starting.** `start-drag` needs all of these (REQ-068):
 
-- The running binding is a button (`*press*`), or the press was on a float's
-  title, which needs no binding. River sends `op_release` only for a button, so a
+- The running binding is a button (`*press*`), or the press was on a bar,
+  which needs no binding. River sends `op_release` only for a button, so a
   key or a control call is refused (DEC-126).
 - The session is unlocked, the seat's slot is empty, and no seat has a drag
   running.
@@ -427,44 +438,44 @@ changed the old one, and `op_start_pointer` is sent.
 A scroll that a tile drag causes, by its press, a step or its release, is drawn at
 once and does not slide (DEC-339).
 
-A press on a float's title makes the `:swap` request, so it moves the float
-(`press-chrome`, `grab-site`). The window under the pointer must be the one whose
-title river named: a touch leaves the pointer elsewhere, and then only focuses, as
-does a press that meets any other unmet condition. A press released without motion
-leaves the float's stored box as it was.
+A press on any title, tab or folded strip starts a hold through `grab-bar`, when the
+seat's chrome pointer recorded a left press on that surface (DEC-376). A touch, a
+tablet or another button clicks, as does a press that meets any other unmet condition.
+A press whose own focus makes the cell show a zoom starts nothing (QUE-009). A press
+released without motion leaves the float's stored box as it was.
 
 **Stepping.** River's `op_delta` gives the total motion since the grab. Each
 step starts from the tree or box at the grab and applies that total, so
 rounding does not build up. A resize writes the tree, a move or a grow
-writes the float's box, and a swap writes nothing (DEC-120, DEC-122). A move
-or a grow reads the area and style as they are now.
+writes the float's box (DEC-120). A placing carry writes nothing but the start box of
+a whole float: `write-carried-boxes` writes a carried float's box before `arrange`. A
+move or a grow reads the area and style as they are now.
 
 **Liveness.** A drag may act only while its premise holds. Every kind needs
 its cell shown, that cell to own the window (SPEC-003 § Ownership), the window
 open and the session unlocked. So hiding the window's tier ends its drag, and
 so does showing a higher tier that holds the window (DEC-321). Beyond that:
 
-- A move or a grow needs its window to be still a float of the cell.
-- A resize or a swap needs the tree the drag last wrote, and the floats,
+- A move needs its item still in the kind of place the grab found, in a drawn
+  tier; below the threshold, also in the same shade. Edits by others do not end
+  it (DEC-375).
+- A grow needs its window to be still a float of the cell, and the float's tree
+  as the drag last wrote it when it moves inner edges.
+- A resize needs the tree the drag last wrote, and the floats,
   area and style its plan was made with. It also needs the focus history to
   name that tree's tiles in the same order. Floats in the history do not
-  count, so hiding the floats leaves a tile's drag running.
-- A swap also needs the camera its plan was made with, and the cell's stored
-  plan to show the same tiles, whatever floats it has. A resize ignores the
-  camera: widening a strip's
-  column can scroll it, and each step is computed from the grab's plan.
+  count, so hiding the floats leaves a tile's drag running. It ignores the
+  camera: widening a strip's column can scroll it, and each step is computed
+  from the grab's plan.
 
-**Ending.** `op_release` ends a drag. A swap first exchanges the two windows,
-if it is still live, the display is as last drawn, and the release is over
-another open tile that no higher tier covers. The tile is read in the cell's
-stored plan, and not in the grab's: where the rings of two tiles overlap the
-focused one wins, and the focus may have moved since. The stored plan is the one
-last drawn there, because a strip is at rest under a tile drag. A closed window
-takes no drop and covers none (DEC-332).
-`settle-drags` runs right
-after `arrange` and ends any drag whose premise broke in that sequence. It
-also ends a resize or a swap while a fullscreen or maximised float is drawn
-over the tiles, where no drag could start (QUE-009).
+**Ending.** `op_release` ends a drag. A placing carry first applies its stored
+proposal, if the display is as last drawn, the cell's plan is current, the carry is
+still live and no window the proposal depends on has closed. Motion or an Alt change in
+the release's own sequence does not change the drop. A live float takes the final motion
+(DEC-387). `settle-drags` runs right after `arrange` and ends any drag whose premise
+broke in that sequence. It also ends a resize while a fullscreen or maximised float is
+drawn over the tiles, where no drag could start (QUE-009); a placing carry runs on there
+with no proposal (DEC-389).
 Either way, `op_end` is sent and the slot is `:ending` until the next
 sequence begins, so a new drag cannot replace an `op_end` that river has
 yet to apply. A removed seat's drag is dropped with no `op_end`, as there
@@ -482,10 +493,10 @@ A press on a bar is a click, a double-click or the start of a drag
 |---|---|---|---|
 | an open float's title | focuses | minimises | moves it |
 | a shaded (minimised) float's bar | restores and focuses | ends restored and focused | moves it, still shaded; the focus stays |
-| a tile's own title | focuses | minimises | nothing |
-| a minimised tile's or window's bar or tab | restores and focuses it | the same; the second press is ignored | nothing |
-| a minimised container's bar or tab | restores it, and focuses its most recent open window if it has one | the same; the second press is ignored | nothing |
-| any other tab, or an open container's bar | focuses; nothing when no window is open | no meaning | nothing |
+| a tile's own title | focuses | minimises | places it |
+| a minimised tile's or window's bar or tab | restores and focuses it | the same; the second press is ignored | places it |
+| a minimised container's bar or tab | restores it, and focuses its most recent open window if it has one | the same; the second press is ignored | places the container; moves it, when it is a whole float |
+| any other tab, or an open container's bar | focuses; nothing when no window is open | no meaning | places it |
 
 **Recognition is pure** (`src/model/gesture.lisp`). A `press` value holds the
 subject, the cell, the time, `shaded-p` and `title-p`. The time is an argument,
@@ -497,18 +508,18 @@ press starts again. After a click restores, presses on any bar are ignored for
 one interval, counted from the event that restored, because the bar has moved
 from under the pointer (DEC-344).
 
-**When it acts.** A tile acts on the press. A float acts on the release, since
-the press may start a drag: `press-bar-region` focuses an open float and takes
-hold of it with `grab-site`; a shaded float is held without focus.
+**When it acts.** A bar acts on the release, since the press may start a drag:
+`press-bar-region` focuses an open item and takes hold of it with `grab-bar`; a shaded
+one is held without focus.
 
-- No motion is applied until it passes `+drag-threshold+` (8 pixels). From then
-  the gesture is a drag. A `:move` released below it is a click (`drag-finish`).
-  The threshold applies only to drags begun on a float's bar.
+- No motion is applied until it passes `*drag-threshold*` (8 pixels by default). From
+  then the gesture is a drag. A `:move` released below it is a click (`drag-finish`).
+  The threshold applies only to drags begun on a bar.
 - A lost hold does nothing: the window closed, or was opened or minimised by
   other means, even when its shade changed and changed back, or its float was
   replaced by one of the other shade.
-- Where `grab-site` starts no hold, no release follows, and the float's bar
-  acts on the press, as a tile's does.
+- Where `grab-bar` starts no hold, no release follows, and the bar acts on the
+  press.
 - A pointer resize begun on a shaded float's bar starts nothing.
 
 The seat holds the last press and the ignore-until time in `seat-clicks`. The
@@ -538,7 +549,7 @@ bindings are defaults, not part of this contract.
 | Binding reconciliation and presses | `t/reconcile.lisp`; `t/bindings.lisp` against river |
 | Focus history, focus requests and seat removal | `t/focus-history.lisp`, `t/seat.lisp`, `t/layer-shell.lisp`; `t/pointer-headless.lisp` for clicks against river |
 | The switcher | `t/switch.lisp`, `t/seat.lisp` |
-| Drags | `t/drag.lisp`, `t/drag-session.lisp`; `t/drag-headless.lisp` against river |
+| Drags | `t/drag.lisp`, `t/drop.lisp`, `t/drag-session.lisp`; `t/drag-headless.lisp` against river |
 | Presses on bars | `t/gesture.lisp` (pure); `t/drag-session.lisp` |
 
 The requirements are pending. No evidence has been checked against their
@@ -556,7 +567,9 @@ differ, this spec follows the note and the code.
 - Focus: DEC-008, DEC-095, DEC-104, DEC-106, DEC-115, DEC-129, DEC-132.
 - The switcher: DEC-058, DEC-155, DEC-264.
 - Drags: DEC-120, DEC-122 to DEC-124, DEC-126 to DEC-128, DEC-130, DEC-131,
-  DEC-133, DEC-134, DEC-321, DEC-323, DEC-332, DEC-333, DEC-339, DEC-344.
+  DEC-133, DEC-134, DEC-321, DEC-323, DEC-332, DEC-333, DEC-339, DEC-344,
+  DEC-371, DEC-372, DEC-374 to DEC-379, DEC-381, DEC-384, DEC-387, DEC-389,
+  DEC-390.
 
 Scope decisions by the user, 2026-12-15: SPEC-003 owns the focus rules that
 depend on the display. Pointer drags belong here. The selection belongs to
@@ -577,16 +590,12 @@ SPEC-002.
 - **Bindings under a lock (RSK-007).** The WM records the lock, but only
   drags and the event stream's `focus` read it. Nothing on the press path
   checks it.
-- **A grab that does not end (RSK-012, ISS-012).** A click released before
-  river starts the operation may bring no `op_release`, which leaves the
-  drag running. A grab that is active at a lock keeps the lock screen from
-  the pointer until unlock, because river defers `op_end` (DEC-134).
+- **A grab that outlasts a lock (ISS-012).** A grab that is active at a lock
+  keeps the lock screen from the pointer until unlock, because river defers
+  `op_end` (DEC-134).
 - **The primary seat (IMP-144, IMP-075).** Focus is kept per seat, but plans
   follow the primary seat, and a new window joins its history only. A second
   seat can have its keyboard on a window the layout hides.
-- **A touch on a bar while the mouse holds a float (RSK-012).** The touch
-  takes the place of the mouse's press, and a touch on a float's bar starts a
-  hold that only the mouse ends. Accepted (REV-043, SL-036).
 - **Several keyboards on one seat.** River's last modifier update is taken
   as the seat's state. Releasing a modifier on one keyboard ends an
   on-release mode that another keyboard still holds.

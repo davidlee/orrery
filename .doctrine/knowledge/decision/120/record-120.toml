@@ -7,7 +7,7 @@ title = "A drag is a per-seat slot started by drag-resize or drag-swap and recom
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-06"
-updated = "2026-12-06"
+updated = "2026-12-20"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

@@ -24,3 +24,9 @@ The test should pin the outcome (tree and marks unchanged after a swap or resize
 The pin is delivered on `main` by SL-012's audit (RV-064 F-11): `drag-start-site` refuses a plan that shows a zoom, for resize and swap, and `t/drag-session.lisp` `a-press-while-the-plan-shows-a-zoom-starts-nothing` pins it. The start no longer rests on the incidental guards above.
 
 What remains is the drop seam: `drag-finish` compares `drag-plan` (the shown plan) with `fresh-plan` (a rule plan without `show-zoom`). Decide whether it should compare like with like (stored plan against a freshly shown plan), and test that choice. Under a zoom no drag starts, so today the mismatch is unreachable at drop; it matters only if the start guard changes (a zoom that appears mid-drag ends the drag, per QUE-009).
+
+## Resolved by SL-040 (2026-12-20)
+
+A drop applies the proposal its hint showed, under guards that compare the stored plan
+(DEC-375, DEC-387), so no drop is judged against a plan the user never saw. The no-op
+under a zoom is pinned by `a-press-while-the-plan-shows-a-zoom-starts-nothing`.

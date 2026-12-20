@@ -103,7 +103,7 @@ amended in place (see each record's "Amended" sentence). For drafting, not quest
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-20 · audit concluded (RV-266) · reconcile next
+fresh-as-of: 2026-12-20 · reconciled (REV-048) · close next
 
 ### Produced
 - RFC-007 (resolved) and `rfc-007-prior-art.md`
@@ -136,10 +136,7 @@ fresh-as-of: 2026-12-20 · audit concluded (RV-266) · reconcile next
 ### Open
 - live check of the RV-266 fixes (F-1, F-2, F-3, F-5, F-6); the pen is untested
 - research.md baseline drifted (slice scope edits, design.md added); not restamped
-- RSK-012 — refuted, close at reconcile
 - REQ-069 — cursor criterion pending (DEC-368, IMP-066)
-- Records to revise on landing: design.md "Code impact, verification and records to
-  revise" table
 
 ## Review (RV-250) (2026-12-18, design rev 49 → 75)
 

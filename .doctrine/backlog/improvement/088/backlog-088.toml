@@ -5,10 +5,10 @@ id = 88
 slug = "drag-under-zoom-no-op-test"
 title = "drag-finish compares the shown plan with a rule plan (the seam left after QUE-009)"
 kind = "improvement"
-status = "triaged"
-resolution = ""
+status = "resolved"
+resolution = "fixed"
 created = "2026-12-06"
-updated = "2026-12-06"
+updated = "2026-12-20"
 tags = []
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

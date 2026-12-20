@@ -117,6 +117,8 @@ Agreed by the user on 2026-12-17: R1 to R7. None is open.
   dragging any window while the whole float is selected, which a container
   without a tab bar needs. A drag starts only from a window today, so dragging
   by the tab bar is new work and can follow the other two.
+  *Superseded 2026-12-20:* RFC-007 and SL-040. A drag on a window moves the whole
+  float; a drag on its title or tab places that window alone, and Alt swaps.
 - **R7. A floating container left with one window.** It becomes a plain float,
   as `normalise` would make it, or stays a container.
   *Agreed:* becomes a plain float and keeps the box. An embed's target is

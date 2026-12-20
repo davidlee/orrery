@@ -7,7 +7,7 @@ title = "A tile drag cannot start while the strip is moving; only a running tile
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-16"
-updated = "2026-12-16"
+updated = "2026-12-20"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

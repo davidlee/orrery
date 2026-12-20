@@ -7,7 +7,7 @@ title = "One drop proposal, hit-tested on the drawn plan, serves hint and drop; 
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-18"
-updated = "2026-12-18"
+updated = "2026-12-20"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

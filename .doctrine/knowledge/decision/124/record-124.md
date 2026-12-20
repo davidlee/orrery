@@ -22,3 +22,8 @@ amendment governs. Source: user, 2026-12-06, conveying RFC-002 / IMP-076.
 ## Reconciled (SL-012 reconcile, 2026-12-07; RV-064 F-7)
 
 The title and choice now say tree-swap-items, three replants through a placeholder, matching the amendment above; that amendment's note that the fields still say tree-swap-windows no longer holds. The alternatives gain PHASE-07's Opus review N2 (one walk instead of three replants), declined in the run. User assent at reconcile, 2026-12-07.
+
+
+## Amended (SL-040 reconcile, 2026-12-20; RV-266)
+
+`:swap` is retired as a drag kind. A `:move` with Alt held swaps places, across the tiled tree and the floats (DEC-371). `tree-swap-items` is its same-tree case, and `swap-last` is unchanged.

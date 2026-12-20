@@ -105,3 +105,8 @@ schedules `op_release`. Orrery starts the op in the press's own sequence (`start
 `act-on-presses`), so the window this risk describes does not open. To close at SL-040's
 reconcile. The real hazard found instead: a touch interaction on chrome
 (`river/Seat.zig:732`) with no pointer button held; DEC-376 as amended.
+
+## Closed (SL-040 reconcile, 2026-12-20)
+
+Refuted by river's input queue, as above (DEC-376). The touch hazard is gone too: a bar
+takes a hold only for a left press its chrome pointer recorded.

@@ -23,3 +23,8 @@ Since SL-037 the hit test of a press reads the frame plan, so what is drawn is w
 hit while a strip slides, and it passes over closed windows (DEC-332). A press on a tile
 of a sliding strip focuses it and starts no drag (DEC-339). A drop still reads the
 stored plan, which is what is drawn, because a strip is at rest under a tile drag.
+
+
+## Amended (SL-040 reconcile, 2026-12-20; RV-266)
+
+The marker is the outcome of the drag's stored proposal, and the release applies that proposal: there is no second hit test (DEC-372, DEC-387).

@@ -7,7 +7,7 @@ title = "Drag swap uses a new tree-swap-items where each item takes the other's 
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-06"
-updated = "2026-12-06"
+updated = "2026-12-20"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

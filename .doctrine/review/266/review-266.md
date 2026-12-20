@@ -115,3 +115,34 @@ that sits in another file (F-12).
   (DEC-376); IMP-109 and RFC-003 R6 superseded; IMP-066 notes the pending cursor
   criterion and the chrome `wl_pointer`.
 - SL-041 is done; confirm DEC-377's constraint on `watched-modifiers` holds there.
+
+## Reconciliation Outcome
+
+Agreed by the user in session, 2026-12-20 ("yes" to the five groups of proposed text).
+
+### Direct edits applied
+
+- design.md: the zoom check after the focus (F-5); the release instant (F-6); where
+  `proposal` lives, `:floating-drawn-p` and Alt at the grab (variances C-086, C-092,
+  C-060); "Code impact" rows (F-10); SPEC-006 among the records (F-13).
+- Selectors (F-10): ten paths added as design-target. README.md and the three docs are
+  `scope-relevant` and not design-target, which the brief asked for: the audit wrote
+  them, no phase delta holds them, and conformance would call them undelivered.
+  Conformance now reads undeclared 0, undelivered 0.
+
+### REVs completed
+
+- REV-048 (`reconcile-sl-040`): done. SPEC-006 (F-13, F-5) and REQ-069's Alt criterion.
+  REQ-069 stays `pending` until IMP-066 gives it the cursor.
+
+### Records
+
+- Amended: DEC-120, 122, 124, 125, 127, 128, 339, 352, 371, 372, 375 and QUE-009.
+- IMP-088 resolved; RSK-012 closed as obsolete (refuted); IMP-109, IMP-066 and RFC-003 R6
+  noted.
+- SL-041 needs nothing: `reconcile-xkb-seats` computes the only modifier mask.
+
+### Withdrawn / tolerated
+
+- F-11 withdrawn; F-12 tolerated (the keyword check reads one file per row).
+- F-1 to F-9, less F-5's design text, were fixed in code during the audit.

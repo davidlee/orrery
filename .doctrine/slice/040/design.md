@@ -95,7 +95,7 @@ It returns the entry item that is ITEM by `same-item-p` (`entry-of`) for a whole
 **Alt is never stored on the drag.** It is seat state (§7). Two predicates read the drag and that state:
 
 - `(placing-p drag alt-p)`: true when the drop writes. That is every `:move` except a whole float with FLOATING-P true and Alt up. That exception is the **live box** state: the float follows the pointer, as `:move` does today.
-- `(tile-drag-p drag alt-p)` (DEC-389): true for a `:resize`, and for a `:move` past its threshold that can place among tiles now, meaning Alt is held or FLOATING-P is false. A hold below the threshold places nothing (§5 stores no placing proposal), so it leaves strips easing, and a hold's click-focus scroll eases as a title click does today. The binding's press is past its threshold at once, so `start-drag`'s grab-time flag is unchanged. `tile-drag-running-p` reads each running drag with its seat's Alt.
+- `(tile-drag-p drag alt-p)` (DEC-389): true for a `:resize`, and for a `:move` past its threshold that can place among tiles now, meaning Alt is held or FLOATING-P is false. A hold below the threshold places nothing (§5 stores no placing proposal), so it leaves strips easing, and a hold's click-focus scroll eases as a title click does today. The binding's press is past its threshold at once, so `start-drag` still sets the flag at the grab. It reads Alt from the press's own modifiers, since the seat learns them only later in the sequence. `tile-drag-running-p` reads each running drag with its seat's Alt.
 
 **What a frame prepares.** After ARRANGE, `placing-p` decides what each running `:move` stores with `drag-proposed`:
 
@@ -145,7 +145,7 @@ The write goes through the floating list's one writer, `edit-floating`. It is on
 <!-- doctrine:section sec-3 -->
 ## The drop proposal
 
-**Where it lives.** A new pure file, `src/model/drop.lisp`, compiled after `chrome.lisp`, because it reads `placed-bars`, `plan-item-frames` and `bar-press-spans`. It also reads `plan-hit-rects` from `plan.lisp` (`layer-shows-p`). It holds the proposal value, `drop-proposal`, `dropped` (§4) and the hint box. No WM symbol appears in it.
+**Where it lives.** A new pure file, `src/model/drop.lisp`, compiled after `chrome.lisp`, because it reads `placed-bars`, `plan-item-frames` and `bar-press-spans`. It also reads `plan-hit-rects` from `plan.lisp` (`layer-shows-p`). It holds `drop-proposal`, `dropped` (§4) and the hint box. The proposal value is defined in `src/model/drag.lisp`, which compiles before `chrome.lisp`. No WM symbol appears in either.
 
 ```lisp
 (defstruct (proposal (:constructor proposal (operation &key target where box window)))
@@ -163,7 +163,7 @@ Example values: `(proposal :beside :target #<w3> :where :left)`; `(proposal :joi
 **Signature.**
 
 ```lisp
-(drop-proposal drag plan above alt-p &key band-width remembered) → proposal or NIL
+(drop-proposal drag plan above alt-p &key band-width remembered floating-drawn-p) → proposal or NIL
 ```
 
 - PLAN is the drag cell's stored plan, less its closed windows (`open-plan`), less every window a tier above holds (`plan-without`), and less any layer of the cell that is not drawn (`cell-layers`). This is the plan the render draws (§1). When the floating layer is drawn, its floats are targets.
@@ -171,6 +171,7 @@ Example values: `(proposal :beside :target #<w3> :where :left)`; `(proposal :joi
 - ALT-P is the seat's Alt (§7). FLOATING-P and ITEM come from DRAG.
 - BAND-WIDTH is `*drop-band-width*` (DEC-384).
 - REMEMBERED is the box ITEM remembers from its last float, when ITEM is a sole window (DEC-390). The WM reads it with `window-remembered-box`, so the function stays pure.
+- FLOATING-DRAWN-P says whether the cell's floating layer is drawn. The plan cannot tell an undrawn floating layer from a drawn empty one.
 
 It is called only for a placing drag (§2). The live-box frame stores `(proposal :box)` without calling it.
 
@@ -421,9 +422,9 @@ A tab's subject is the tab's item, so a tab holding a container carries that con
 
 - **Binding.** `river_seat_v1`'s `wl_seat` event gives the numeric global name of each river seat's `wl_seat`. Orrery keeps its registry and binds that global by name. Today's bind helper selects by interface, which could pick the wrong seat. It takes a `wl_pointer` when the seat's capabilities include one. Both classes are core protocol, which `cl-wayland-client` already generates. Both proxies are released when the seat goes away.
 - **Held buttons.** The seat's chrome pointer state is one slot, `chrome-buttons`: the buttons the chrome pointer holds now. Only the chrome pointer's own events write it: the `wl_pointer.button` handler adds a button on its press and removes it on its release. It is cleared on `wl_pointer.leave` and when the pointer is released. The leave matters: river clears pointer focus when an op starts (`clearFocus` in `opStartPointer`, `river/Cursor.zig:341-350`), so the client gets a leave and never the button-up, which river turns into `op_release`.
-- **Recording.** A seat slot, `chrome-press`, holds at most one left-button press seen on a chrome surface: the surface, the position, the instant, and whether its release has been seen. A left press is recorded only when `chrome-buttons` holds no other button. Only then does river schedule an interaction for it: in passthrough mode a press interacts, while in down mode river forwards a further button with no interaction (`river/Cursor.zig:508-545`). A `wl_pointer.button` event posts the change to the mailbox. River sends that event before the interaction (`river/Cursor.zig:511-514`), so the press is recorded when `act-on-presses` reads the interaction.
+- **Recording.** A seat slot, `chrome-press`, holds at most one left-button press seen on a chrome surface: the surface, the position, the instant, and the instant of its release once that has been seen. A left press is recorded only when `chrome-buttons` holds no other button. Only then does river schedule an interaction for it: in passthrough mode a press interacts, while in down mode river forwards a further button with no interaction (`river/Cursor.zig:508-545`). A `wl_pointer.button` event posts the change to the mailbox. River sends that event before the interaction (`river/Cursor.zig:511-514`), so the press is recorded when `act-on-presses` reads the interaction.
 - **Matching.** `press-bar-region` asks for a hold only when the seat's `chrome-press` is on the interaction's surface and is unconsumed. It consumes the record. In every other case the press follows the click path: a touch or tablet interaction, another button, or no record.
-- **Defensive release.** If the matched press's release is already recorded, the click finishes and no op starts. River's queue makes this unreachable for a mouse today, but the cost is one test. The same applies when the release arrives before the first `op_delta`, which `drag-step` checks first.
+- **Defensive release.** If the matched press's release is already recorded, the click finishes and no op starts. River's queue makes this unreachable for a mouse today, but the cost is one test. The same applies when the release arrives before the first `op_delta`, which `drag-step` checks first. A hold finished there ends at the instant of that release.
 - **Retiring.** `op_release` retires the record, because during an op river sends the chrome pointer no button-up. `end-drag`, `wl_pointer.leave`, and the pointer's release when the seat loses the capability retire it too.
 
 **Starting a hold.** `press-bar-region` calls a new `(grab-bar seat region)` in place of `grab-site :swap subject`. It shares `grab-site`'s checks without its hit test:
@@ -432,7 +433,7 @@ A tab's subject is the tab's item, so a tab holding a container carries that con
 - **Display.** Display as rendered, no fullscreen, no zoom. The freshness walk is kept: from the top tier down to the region's tier, every tier passed has a current plan (`cell-plan-current-p`), as `drag-start-site` checks the tiers it looks through. The shared part comes out of `drag-start-site` into `(drag-start-guards-p wm seat)` and the walk `(tiers-current-to-p wm cell layer)`. Both start sites call them.
 - **Strip.** For a tiled ITEM, the strip is not moving (`cell-offset` zero, DEC-339). `grab-bar` bypasses `site-drag`, which makes this check for the binding.
 - **Site.** WINDOW is `press-region-window`, CELL is `press-region-cell`, ITEM and FLOATING-P come from `bar-carried-item`. PAST-THRESHOLD-P is NIL.
-- **Effect.** It applies `click-focus` and sends `op_start_pointer`, as `grab-site` does.
+- **Effect.** It applies `click-focus`, then starts the drag through `install-drag`, which `grab-site` also calls. `install-drag` evaluates the cell as it will be shown after that focus (`display-plan`). When the focus makes it show a zoom, as on a maximised float that had no focus, the press only focuses and no op starts (QUE-009).
 
 When a check refuses, the press ends its click at once, as any bar does today.
 
@@ -550,8 +551,8 @@ The move and grabbed colours keep today's target and grabbed constants. The swap
 
 | path | change |
 |---|---|
-| `src/model/drop.lisp` (new, after `chrome`) | `proposal`; `drop-site`; `drop-proposal`; `dropped`; `hint-box`; `carried-item`; `bar-carried-item`; `*drop-band-width*` (default 24) |
-| `src/model/drag.lisp` | drag gains `item`, `floating-p`, `proposal`, `hint`; `drag-updated` keys; `drag-flipped`, `drag-proposed`; `placing-p`; `tile-drag-p` takes ALT-P; `drag-live-p`'s `:move` branch rewritten, `:swap` gone; `shade-kept-p` over ITEM; `drag-watched-modifiers`; `drag-target` removed |
+| `src/model/drop.lisp` (new, after `chrome`) | `drop-site`; `drop-proposal`; `dropped`; `hint-box`; `carried-item`; `bar-carried-item`; `*drop-band-width*` (default 24) |
+| `src/model/drag.lisp` | `proposal`; drag gains `item`, `floating-p`, `proposal`, `hint`; `drag-updated` keys; `drag-flipped`, `drag-proposed`; `placing-p`; `tile-drag-p` takes ALT-P; `drag-live-p`'s `:move` branch rewritten, `:swap` gone; `shade-kept-p` over ITEM; `drag-watched-modifiers`; `drag-target` removed |
 | `src/model/tree.lisp` | `resolved-item`, `taken-out`, `with-holding-tree`, `tree-joined`, `lifted-entry` (`entry-site` calls it), `exchanged`, `replaced`, `entry-of` |
 | `src/model/plan.lisp` | `evaluate-shown` (factored from `evaluate-cell`); `shown-plan` (factored from `replan`); `floated-box` |
 | `src/model/gesture.lisp` | `+drag-threshold+` becomes `*drag-threshold*` |
@@ -560,7 +561,7 @@ The move and grabbed colours keep today's target and grabbed constants. The swap
 | `src/wm/wm.lisp` | `manage` order: `write-carried-boxes` before ARRANGE, `reconcile-xkb-seats` after `act-on-presses`, `propose-drops` after `settle-drags`; `tier-chrome` hands the carry to the tier holding ITEM |
 | `src/wm/cell.lisp` | `evaluate-cell` calls `evaluate-shown`; `replan` stores `shown-plan` |
 | `src/wm/context.lisp` | `lift-box` through `floated-box`; `shade-item` latches by ITEM |
-| `src/wm/seat.lisp` | seat slots `wl-pointer`, `chrome-buttons`, `chrome-press`, `pressed-modifiers`; the `wl_pointer` taken and released as the seat's capabilities change, and released with the seat; `press-bar-region` matches `chrome-press` and calls `grab-bar`; `alt-held-p` |
+| `src/wm/seat.lisp` | seat slots `wl-pointer`, `chrome-buttons`, `chrome-press`, `pressed-modifiers`; the `wl_pointer` taken and released as the seat's capabilities change, and released with the seat; `press-bar-region` matches `chrome-press` and calls `grab-bar` |
 | `src/session/session.lisp` | the registry kept; each river seat's `wl_seat` bound by the numeric global name river gives, not by interface |
 | `src/wm/bindings.lisp` | `reconcile-xkb-seats` ORs `drag-watched-modifiers` and seeds after the mask |
 | `src/river/river.lisp` | `river_seat_v1.wl_seat` handler; `wl_seat.capabilities` handler; `wl_pointer.button` handler that posts `chrome-buttons` and `chrome-press` changes; `wl_pointer.leave` handler that clears `chrome-buttons` and retires `chrome-press` |
@@ -568,6 +569,9 @@ The move and grabbed colours keep today's target and grabbed constants. The swap
 | `src/packages.lisp`, `orrery.asd` | exports; `drop.lisp`; the new test file |
 | `scripts/perturb-defaults.lisp` | rows for `*drop-band-width*`, `*drag-threshold*`, the three hint parameters, and the `Super+Alt+MouseLeft` binding (STD-001, POL-002) |
 | `t/drag.lisp`, `t/drag-session.lisp`, `t/drag-headless.lisp`, `t/chrome.lisp`, `t/plan.lisp`, `t/gesture.lisp` | tests calling the retired helpers and constant (`drag-target`, `swap-outlines`, `swap-key`, `running-swap-drag`, `tile-drag-p`'s old arity, `+drag-threshold+`) move to their replacements |
+| `src/wm/mode.lisp` | `alt-held-p` |
+| `t/chrome-applier.lisp`, `t/commands.lisp`, `t/headless.lisp`, `t/motion.lisp`, `t/seat.lisp`, `t/session.lisp`, `t/tier-visibility.lisp`, `t/tree.lisp`, `t/zoom.lisp` | tests of the new helpers, and existing tests moved to the new behaviour |
+| `README.md`, `docs/pointer.md` (new), `docs/keys.md`, `docs/layout.md` | the pointer described for users |
 
 ### Verification (inq-11, as the review refined it)
 
@@ -605,6 +609,7 @@ Pure tests carry the weight (STD-002, STD-005). Fixtures go in `t/fixtures/` (ST
 | RSK-012 | refuted by river's input queue; closed (DEC-376 as amended) |
 | REQ-069 | cursor criterion pending (DEC-368); Alt criterion reads "as the hint shows at the release" (DEC-387) |
 | IMP-066 | note the pending cursor criterion; the chrome `wl_pointer` is where `wp_cursor_shape` attaches |
+| SPEC-006 | pointer drags and presses on bars |
 | SL-041 | DEC-377's constraint (sent when agreed); notify that `reconcile-xkb-seats` now runs after `act-on-presses` |
 
 DEC-010 and DEC-061 are unchanged.

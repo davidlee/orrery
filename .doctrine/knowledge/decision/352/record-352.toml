@@ -7,7 +7,7 @@ title = "A title-bar press inside a floating container starts no drag until R6"
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-18"
-updated = "2026-12-18"
+updated = "2026-12-20"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

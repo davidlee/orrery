@@ -7,7 +7,7 @@ title = "A drag ends when its cell stops being current, its tree is replaced, it
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-06"
-updated = "2026-12-06"
+updated = "2026-12-20"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

@@ -7,7 +7,7 @@ title = "The root keymap ships Super+MouseLeft drag-swap, Super+MouseRight drag-
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-06"
-updated = "2026-12-06"
+updated = "2026-12-20"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

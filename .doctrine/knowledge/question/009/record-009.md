@@ -30,3 +30,8 @@ this was raised):
   pointer drags is the decision asked.
 
 Note 2026-12-16 (SL-035 reconcile, RV-222 F-1): a fullscreen or maximised float drawn over the tiles now ends a running resize or swap, whether it was focused or its tier was shown (`zoomed-float-drawn-p`, read by `settle-drags`). A tile's own zoom keeps the answer above.
+
+
+## Amended (SL-040 reconcile, 2026-12-20; RV-266)
+
+A press whose own focus makes the cell show a zoom, as on a maximised float without the focus, only focuses and starts no drag (RV-266 F-5). A carry already running under a zoom follows DEC-389.

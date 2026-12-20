@@ -171,3 +171,7 @@ it is not tiled.
 - Part of IMP-091's criterion 2. Concerns REQ-016 (criterion 2, the move half).
   Follows SL-016, which built the boxes this moves; reuses SL-012's drag
   lifecycle.
+
+## Superseded (SL-040, 2026-12-20)
+
+Moving a float is now one state of the `:move` carry (DEC-371).
