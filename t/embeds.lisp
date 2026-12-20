@@ -956,9 +956,21 @@ rings beyond that border may reach over the frame."
     (flet ((box (window) (orrery.model::client-box (plan-placement plan window) style)))
       (destructuring-bind (top right bottom left) (orrery.model::rect-edges outline)
         (is (= (+ left 7) (rect-x (box 'x))))
-        (is (= (+ top 20 4) (rect-y (box 'x))) "below the bar")
+        (is (= (+ top 3 20 4) (rect-y (box 'x))) "below the bar")
         (is (= (- right 7) (second (orrery.model::rect-edges (box 'y)))))
         (is (= (- bottom 7) (third (orrery.model::rect-edges (box 'y)))))))))
+
+(test the-bar-of-a-framed-embed-lies-inside-its-frame
+  (dolist (host `((share-h () a ,(embed "k"))
+                  (share-h () a (share-v () b ,(embed "k")))))
+    (let* ((plan (embedded-plan :host host :style (list :container-border 1
+                                                        :embed-border (embed-frame 3))))
+           (entry (embed-entry plan))
+           (bar (find (container-entry-container entry) (placed-bars plan)
+                      :key (lambda (placed) (bar-subject (placed-bar-bar placed))))))
+      (destructuring-bind (x y width height) (rect-form (container-entry-outline entry))
+        (declare (ignore height))
+        (is (equal (list (+ x 3) (+ y 3) (- width 6) 20) (placed-bar-box bar)))))))
 
 (test the-outline-of-a-whole-embed-lies-round-its-frame
   (let* ((plan (embedded-plan :host `(share-h () a ,(embed "k") b)

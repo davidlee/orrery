@@ -781,9 +781,13 @@ result cannot be used."
                                 lines)))
                      ;; a request on the container's own placement carves before
                      ;; its rule runs: a strip hides it, a title leaves it the
-                     ;; remainder
+                     ;; remainder, and lies inside an embed's frame
                      (multiple-value-bind (carved carved-content)
-                         (request-reserve request tile style)
+                         (request-reserve request
+                                          (if (and frame (not (strip-request-p request)))
+                                              (apply #'inset-rect tile inner-lines)
+                                              tile)
+                                          style)
                        (let* ((inner-visible (content-visible-p visible-p request))
                               (content-rect
                                 (if (and frame (not (strip-request-p request)))
