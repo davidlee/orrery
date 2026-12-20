@@ -202,3 +202,10 @@ Kept per `quotient help leash`. Tune later briefs from these.
   setup", one row per test. Every name joined to the measured timings with none
   missing or extra. Asking for the tests it was unsure of marked the soft
   edges. The classes themselves were not spot-checked.
+- 2026-12-21, retrospective review of about 25 cards (CHR-047, RV-267) via three
+  `judgement` lanes over the same 23 files: duplication, structure, correctness ($0.47 in
+  all). Two of three crossed the 280k context ceiling with no report; one more request,
+  "make NO tool call, your next message is the report", returned it whole, marked
+  `final: false`. Give each lane fewer files, or "answer by 200k". Structure and correctness
+  each led to a real defect, confirmed by probe. Duplication was accurate but small.
+  Rejected: a claim that a helper had one caller (it had two), and generated key tables.

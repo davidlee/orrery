@@ -1,0 +1,220 @@
+id    = 267
+slug  = "retrospective-review-the-areas-touched-from-6cee9765-to-a3aba5ab"
+title = "Retrospective review: the areas touched from 6cee9765 to a3aba5ab"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Three pi lanes (duplication, structure, correctness) over the areas changed from 6cee9765 to a3aba5ab; every raised defect probed in a test image or read at its sites; four mutants run beside a control. The integration suite was not run."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "CHR-047"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "In an embed, commands act on windows the host holds itself, which the embed does not show"
+detail = """
+Expected: a command on a selection inside an embed acts on what the embed shows. move-* (selected-shown-windows, src/commands/commands.lisp:148) and detach-minimised ("x was shown here, y was not", t/embeds.lisp:741) already do.
+Observed: close-window (:404), detach-window (:1152), copy-windows and so cut-windows (:1161), and attach-to-*-context (:1447) read selected-run-windows, which is of the home's stored tree.
+Probe, run: host (share-h () a x), home (share-h () (tabbed () x y z) b), focus y, select-parent. The embed shows y and z. close-window asks x, y and z to close: x is the host's own tile, outside the outline. detach-window takes x out of the home unseen. copy-windows copies x.
+No test covers it.
+"""
+disposition = "fix-now"
+response = """
+Proposed: selected-run-windows answers what the focused cell shows, and selected-shown-windows goes: one reader, so no command can choose the wrong one. Awaits the user's word, since it changes what cut and detach do at home.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Proposed: selected-run-windows answers what the focused cell shows, and selected-shown-windows goes: one reader, so no command can choose the wrong one. Awaits the user's word, since it changes what cut and detach do at home.
+"""
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "A restart drops the host's focus when it was on a window in an embed"
+detail = """
+Expected: the focus order survives a restart (REQ-054).
+Observed: state-snapshot (src/wm/restore.lisp, :focus) saves the host's occurrence of an embed's window. built-focus (src/wm/restore.lisp:130) keeps an entry only when the cell itself holds the window (cell-holds-window-p), and a host does not hold an embed's windows, so the entry is dropped.
+Probe, run: saved-embed-state with the focus ((cxa . river-y) (cxa . river-a)) restores one occurrence of two, and the keyboard is on a. That fixture's embed is minimised, so the keyboard alone proves nothing there; the lost entry does.
+No test gives a saved embed a focus.
+"""
+disposition = "fix-now"
+response = """
+Proposed: built-focus also keeps a window that an embed of the cell shows, judged among the contexts just built, since they are not in the WM yet.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Proposed: built-focus also keeps a window that an embed of the cell shows, judged among the contexts just built, since they are not in the WM yet.
+"""
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "A run of a tile and an embed moved to another context copies the embed there"
+detail = """
+Expected: "the embeds, which stay in SOURCE" (move-items-to-context, src/wm/context.lisp:1318).
+Observed: item-embeds (src/model/tree.lisp:318) answers NIL for an item that is itself an embed, so the leaf of a run is not taken out of what arrives.
+Probe, run: host (share-h () a b :embed), run b + embed, move-to-context "second": the host keeps its embed and "second" gets one too. Moved to the home, the copy would be of the home in itself; tidy-contexts drops it.
+Same cause in toggle-floating-in-context (:1084): the same run floats b and leaves the embed in the tiles, with no refusal, where a container holding an embed is refused.
+drag.lisp:397 and :416 already write (or (embed-p item) (item-embeds item)) by hand.
+"""
+disposition = "fix-now"
+response = """
+Proposed: item-embeds counts an item that is an embed, which mends both sites; the two hand-written tests in drag.lisp become calls to it.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Proposed: item-embeds counts an item that is an embed, which mends both sites; the two hand-written tests in drag.lisp become calls to it.
+"""
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "Four guards that no test holds"
+detail = """
+Each mutation was run against the unit suite beside an unmutated control; none failed a test of the code it changed.
+- copy-windows (src/commands/commands.lisp:1162) without root-selected-p: copying a container would let paste-embed embed its whole context elsewhere. The test pastes into the same context, which is refused for another reason.
+- detach-embed (src/wm/context.lisp:1147) without tidy-contexts: an unnamed host left blank stays.
+- drop-homeless-embeds (src/wm/context.lisp:783) without excluding the context itself: a context that embeds itself stays.
+- pending-split (src/wm/context.lisp:954) without overlay-cell-p: no difference is possible now, since set-hint has one caller, split, which refuses on an overlay, so an overlay's cell has no hint.
+"""
+disposition = "fix-now"
+response = """
+Proposed: a test for each of the first three. The fourth guard goes, with its sentence in the docstring.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Proposed: a test for each of the first three. The fourth guard goes, with its sentence in the docstring.
+"""
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "Small duplicates of existing helpers, and one dead function"
+detail = """
+All sites read.
+- title-represents-p (src/model/plan.lisp:1501) is bar-holds-p (src/model/chrome.lisp:260).
+- bar-entry's :tab branch (chrome.lisp:297) is plan-container-entry (plan.lisp:1412).
+- visible-container-rect and outlined-rect (chrome.lisp:1053, :1073) make the same lookup in visible-entries.
+- window-cells (src/wm/context.lisp:178) is context-cell over window-contexts (:171).
+- nearest-edge (src/model/drag.lisp:252) writes out the four formulas of side-distance (src/model/drop.lisp:93).
+- str is defined three times inside the picker plugin (pick.luau:75, lib/rows.luau:5, lib/request.luau:5).
+- expired-claims (src/wm/claims.lisp:66) has no caller in src, t, contrib, config or scripts. It is older than this span.
+"""
+disposition = "fix-now"
+response = """
+Proposed: one refactoring commit; about 30 lines go.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Proposed: one refactoring commit; about 30 lines go.
+"""
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "A plan's inputs cross the layers as seven positional values"
+detail = """
+plan-inputs and shown-plan-inputs (src/wm/wm.lisp) answer area, history, style, camera, stacking, forest, and then zoom and owned. arrange, display-plan, drag-live-in-p, cell-plan-current-p and drop-hint bind them by position; hint-box takes them repacked as a list, and summon-target reads (nth-value 4 ...). An input added or moved must be changed at every one, and two of one type swapped compile.
+"""
+disposition = "follow-up"
+response = """
+CHR-048. It touches model, wm and tests at once, so it should not ride with the fixes.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+CHR-048. It touches model, wm and tests at once, so it should not ride with the fixes.
+"""
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "context.lisp holds five subjects"
+detail = """
+src/wm/context.lisp, 1375 lines: lookups of contexts and cells (35-273), what an embed resolves to (274-390), tiers (397-507), pads and departures (508-720), minimising (869-925), and joining and leaving (928-1375). The recent work added about 260 lines. Embed resolution and pads each have a narrow set of callers. The order of dependencies was read by a delegate and not proved by a build.
+"""
+disposition = "follow-up"
+response = """
+CHR-049. A move of definitions only, best done while no other session has the file open.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+CHR-049. A move of definitions only, best done while no other session has the file open.
+"""
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
