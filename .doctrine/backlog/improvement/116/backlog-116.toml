@@ -5,10 +5,10 @@ id = 116
 slug = "a-bar-for-every-window-under-a-non-tabbed-rule-opt-in-per-context-absent-when-fullscreen"
 title = "A bar for every window under a non-tabbed rule: opt-in per context, absent when fullscreen"
 kind = "improvement"
-status = "started"
-resolution = ""
+status = "resolved"
+resolution = "done"
 created = "2026-12-08"
-updated = "2026-12-11"
+updated = "2026-12-20"
 tags = ["area:chrome", "area:rules", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

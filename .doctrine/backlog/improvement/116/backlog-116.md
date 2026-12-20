@@ -185,3 +185,10 @@ break it. A change to the style's position, or to the arguments, still would.
 This is the cost of the missing extension point named above, and an argument for
 giving a plan's style a per-context form so that the override can be retired.
 IMP-179 proposes the check that would have caught it before the restart.
+
+## Closed (2026-12-20)
+
+IMP-192 shipped the remaining part, title bars per context: `toggle-title-bars`
+on `Super+Ctrl+b`, saved with the context. It retired the config prototype. A
+table of settings by context name was not carried over; IMP-108 (context setups)
+covers that ground.
