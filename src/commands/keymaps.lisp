@@ -91,30 +91,66 @@
   ("Super+l" toggle-floating))
 
 (defkeymap *root-keymap*
+  "Focus"
   ("Super+Left" focus-left)
   ("Super+Right" focus-right)
   ("Super+Up" focus-up)
   ("Super+Down" focus-down)
-  ("Super+Shift+Left" move-left)
-  ("Super+Shift+Right" move-right)
-  ("Super+Shift+Up" move-up)
-  ("Super+Shift+Down" move-down)
   ("Super+Alt+Left" reach-left)
   ("Super+Alt+Right" reach-right)
   ("Super+Alt+Up" reach-up)
   ("Super+Alt+Down" reach-down)
+  ("Super+Home" focus-previous)
+  ("Super+End" focus-next)
+  ("Super+period" focus-next-sibling)
+  ("Super+comma" focus-previous-sibling)
+  ("Super+i" select-parent)
+  ("Super+Shift+i" select-child)
+  ("Super+Tab" switch-window)
 
+  "Move"
+  ("Super+Shift+Left" move-left)
+  ("Super+Shift+Right" move-right)
+  ("Super+Shift+Up" move-up)
+  ("Super+Shift+Down" move-down)
+  ("Super+Shift+Home" swap-previous)
+  ("Super+Shift+End" swap-next)
+  ("Super+Shift+Tab" swap-last)
+
+  "Modes"
   ("Super+s" split-mode)
   ("Super+g" group-mode)
   ("Super+slash" start-span)
   ("Super+r" resize-mode)
   ("Super+p" shape-mode)
-  ("Super+b" toggle-bar)
+  ("Super+Escape" *passthrough-keymap*)
 
-  ;; PROMOTE
+  "Layout"
   ("Super+z" promote)
   ("Super+Shift+z" demote)
+  ("Super+w" cycle-rule)
+  ("Super+Shift+w" cycle-root-rule)
+  ("Super+Shift+r" cycle-column-width)
 
+  "Window"
+  ("Super+q" close-window)
+  ("Super+f" toggle-fullscreen)
+  ("Super+m" toggle-maximized)
+  ("Super+Shift+m" minimise)
+  ("Super+Alt+m" restore-last)
+  ("Super+Alt+Shift+m" detach-minimised)
+  ("Super+d" detach-window)
+
+  "Layer"
+  ("Super+l" toggle-floating)
+  ("Super+Shift+l" focus-other-layer)
+  ("Super+Alt+l" focus-other-layer) ; easier because home row mods
+  ("Super+Ctrl+l" pin)
+  ("Super+F1" (toggle-show-tier :floats))
+  ("Super+F2" (toggle-show-tier :pinned))
+  ("Super+F3" (toggle-show-tier :pad))
+
+  "Context"
   ("Super+Next" next-context)
   ("Super+Prior" previous-context)
   ("Super+Shift+Next" carry-to-next-context)
@@ -125,7 +161,10 @@
   ("Super+Ctrl+Prior" swap-context-previous)
   ("Super+Alt+Next" attach-to-next-context)
   ("Super+Alt+Prior" attach-to-previous-context)
+  ("Super+grave" last-context)
   ("Super+Ctrl+r" prompt-rename-context)
+  ("Super+Ctrl+o" attach-orphans)
+  ("Super+Ctrl+Shift+q" close-context)
   ("Super+1" (switch-context 1))
   ("Super+2" (switch-context 2))
   ("Super+3" (switch-context 3))
@@ -136,47 +175,13 @@
   ("Super+8" (switch-context 8))
   ("Super+9" (switch-context 9))
 
-  ("Super+Home" focus-previous)
-  ("Super+End" focus-next)
-  ("Super+Shift+Home" swap-previous)
-  ("Super+Shift+End" swap-next)
-
-  ("Super+grave" last-context)
-  ("Super+d" detach-window)
-  ("Super+Ctrl+o" attach-orphans)
-  ("Super+x" pick-command)
-  ("Super+Ctrl+Shift+q" close-context)
-  ("Super+f" toggle-fullscreen)
-  ("Super+m" toggle-maximized)
-  ("Super+Shift+m" minimise)
-  ("Super+Alt+m" restore-last)
-  ("Super+Alt+Shift+m" detach-minimised)
-
-  ;; LAYER
-  ("Super+l" toggle-floating)
-  ("Super+Shift+l" focus-other-layer)
-  ("Super+Alt+l" focus-other-layer) ; easier because home row mods
-  ("Super+Ctrl+l" pin)
-  ("Super+F1" (toggle-show-tier :floats))
-  ("Super+F2" (toggle-show-tier :pinned))
-  ("Super+F3" (toggle-show-tier :pad))
-
-  ("Super+w" cycle-rule)
-  ("Super+Shift+w" cycle-root-rule)
-  ("Super+Shift+r" cycle-column-width)
-  ("Super+i" select-parent)
-  ("Super+Shift+i" select-child)
-  ("Super+period" focus-next-sibling)
-  ("Super+comma" focus-previous-sibling)
-  ("Super+Return" spawn-terminal)
-  ("Super+Tab" switch-window)
-
-  ("Super+Shift+Tab" swap-last)
+  "Pointer"
   ("Super+MouseLeft" drag-under-pointer)
   ("Super+Alt+MouseLeft" drag-under-pointer)
   ("Super+MouseRight" drag-resize)
 
-  ;; WHEEL, or a touchpad's scroll. Shift turns an up-and-down wheel sideways,
+  "Wheel"
+  ;; Or a touchpad's scroll. Shift turns an up-and-down wheel sideways,
   ;; as applications do.
   ("Super+WheelUp" previous-context)
   ("Super+WheelDown" next-context)
@@ -187,9 +192,14 @@
   ("Super+Ctrl+WheelLeft" "Super+Ctrl+Shift+WheelUp" move-left)
   ("Super+Ctrl+WheelRight" "Super+Ctrl+Shift+WheelDown" move-right)
 
-  ("Super+q" close-window)
-  ("Super+Escape" *passthrough-keymap*)
+  "Shell"
+  ("Super+Return" spawn-terminal)
+  ("Super+x" pick-command)
+  ("Super+b" toggle-bar)
+  ("Print" screenshot-area)
+  ("Ctrl+Print" screenshot)
 
+  "Media"
   ("XF86AudioRaiseVolume" raise-volume)
   ("XF86AudioLowerVolume" lower-volume)
   ("XF86AudioMute" toggle-mute)
@@ -200,7 +210,7 @@
   ("XF86AudioNext" next-track)
   ("XF86MonBrightnessUp" raise-brightness)
   ("XF86MonBrightnessDown" lower-brightness)
+
+  "Session"
   ("Super+Ctrl+Shift+l" lock-session)
-  ("Super+Ctrl+p" toggle-display-power)
-  ("Print" screenshot-area)
-  ("Ctrl+Print" screenshot))
+  ("Super+Ctrl+p" toggle-display-power))

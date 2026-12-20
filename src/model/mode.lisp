@@ -58,9 +58,9 @@ names, when that symbol holds a keymap. A function enters nothing."
   "The held bits of MODE-KEYMAP when it exits on release, ORed with the held
 bits of every on-release keymap that a binding of ACTIVE-KEYMAP enters (a
 keymap target, or a command whose ENTERED-KEYMAP trait names one)."
-  (reduce #'logior (keymap-entries active-keymap)
-          :key (lambda (entry)
-                 (let ((entered (entered-release-keymap (cdr entry))))
+  (reduce #'logior (keymap-targets active-keymap)
+          :key (lambda (target)
+                 (let ((entered (entered-release-keymap target)))
                    (if entered (keymap-held entered) 0)))
           :initial-value (if (exits-on-release-p mode-keymap)
                              (keymap-held mode-keymap)

@@ -1,5 +1,5 @@
-;;;; Queries over the WM's state for the socket: the contexts, the tiers, the
-;;;; windows and the tree.
+;;;; Queries over the WM's state for the socket: the contexts, the tiers, a
+;;;; keymap, the windows and the tree.
 ;;;; Each is a thin gather over readers the WM already has; none writes. See
 ;;;; SL-011 design § Queries.
 
@@ -39,6 +39,46 @@ current."
   (:line tier shown)
   (loop for tier in *tier-names*
         collect (list :tier (wire-name tier) :shown (tier-shown-p tier))))
+
+;;; The keymap query (IMP-193): what is bound now, for the key help and the CLI.
+
+(define-parameter-type keymap
+  :parse #'parse-string-argument
+  :resolve (lambda (name)
+             (or (find-by-wire-name name *keymap-names*)
+                 (refuse "orrery: no keymap is named ~A." name))))
+
+(defun argument-text (argument)
+  "ARGUMENT, of a call a key is bound to, as text: a symbol as its wire name."
+  (if (symbolp argument) (wire-name argument) (princ-to-string argument)))
+
+(defun bind-item (heading target keys)
+  "KEYS, bound to TARGET under HEADING, as a plist for the KEYMAP query. A function
+has no name and no documentation to give."
+  (multiple-value-bind (command arguments) (target-call target)
+    (let* ((name (and (symbolp command) command))
+           (doc (and name
+                     (documentation name (if (keymap-target-p name)
+                                             'variable
+                                             'function)))))
+      (list :heading heading
+            :keys (mapcar #'key-string keys)
+            :command name
+            :arguments (mapcar #'argument-text arguments)
+            :doc doc
+            :summary (documentation-summary doc)))))
+
+(defquery keymap (&optional (name keymap '*root-keymap*))
+  "The binds of the keymap NAME, the root keymap by default: an item for each
+command or mode under each heading, with its keys, its arguments, its documentation
+and the documentation's first line as its summary. The items of a heading come
+together, those with none last. A bind to a function has no command. A mode's cancel
+keys are not listed."
+  (:fields (heading :string) (keys :strings) (command :symbol) (arguments :strings)
+           (doc :string) (summary :string))
+  (:line heading keys command arguments summary)
+  (loop for (heading target . keys) in (keymap-rows (symbol-value name))
+        collect (bind-item heading target keys)))
 
 ;;; A window item: one shape for every query that lists windows, so one picker
 ;;; pipeline serves them all.

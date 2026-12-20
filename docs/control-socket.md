@@ -3,7 +3,7 @@
 orrery listens on a Unix socket, so anything that can connect to it can drive
 the window manager: a shell script, a launcher, a bar, another editor. It
 offers orrery's commands, the same ones keys are bound to, along with queries
-that list contexts and windows, and say which tiers are shown.
+that list contexts, windows and key bindings, and say which tiers are shown.
 
 Most of the time you'll use the `orrery` command-line client and never touch
 the socket directly.
@@ -51,6 +51,33 @@ pad	false
 `show-tier`, `hide-tier` and `toggle-show-tier` take one of those three names, as
 in `orrery toggle-show-tier pinned`. They take the name alone, not a whole line of
 the query.
+
+### Listing keys
+
+`orrery keymap` lists what the root keymap binds now, your init file's keys
+included. `orrery keymap resize-mode` does the same for a mode. Each line is a
+heading, the keys, the command, its arguments and the first line of its
+documentation, with a tab between them:
+
+```
+$ orrery keymap | grep 'Super+F[12]'
+Layer	Super+F1	toggle-show-tier	floats	Hide TIER, as SHOW-TIER takes it, when it is shown, otherwise show it. Answers
+Layer	Super+F2	toggle-show-tier	pinned	Hide TIER, as SHOW-TIER takes it, when it is shown, otherwise show it. Answers
+```
+
+With `--json`, each item has these fields:
+
+| field | value |
+|---|---|
+| `heading` | the heading the keys are under, null when they have none; those come last |
+| `keys` | an array of the keys bound to the command under that heading |
+| `command` | the command's or mode's name, null for a key bound to a function |
+| `arguments` | an array of the call's arguments, each as a string |
+| `doc`, `summary` | the command's documentation and its first line, null when it has none |
+
+A mode's cancel keys, Escape and Ctrl+g by default, aren't listed. A keymap goes by
+the name of its variable, asterisks included, as in
+`orrery keymap '*switcher-keymap*'`.
 
 | exit status | when |
 |---|---|

@@ -10,8 +10,9 @@
 (defstruct (keymap (:constructor %make-keymap
                        (entries &key (exit :one-shot) (held 0)
                                      (cancel-p t) (eats-p t))))
-  "Keys, buttons and wheels and their targets, as an alist in insertion order, with the
-options that say how the keymap behaves as a mode (DEC-054, DEC-056): ignored
+  "Keys, buttons and wheels with their targets, as a list of (KEY TARGET HEADING) in
+insertion order, HEADING the string KEY is listed under or NIL, with the options that
+say how the keymap behaves as a mode (DEC-054, DEC-056): ignored
 at root.
 
 EXIT is :one-shot, :sticky or :release; HELD the modifier bits whose release
@@ -53,11 +54,41 @@ whose value is a keymap is a keymap target; any other target is a command."
 
 (defun keymap-lookup (keymap key)
   "The target KEY is bound to in KEYMAP, or NIL."
-  (cdr (assoc key (keymap-entries keymap) :test #'equalp)))
+  (second (assoc key (keymap-entries keymap) :test #'equalp)))
+
+(defun keymap-heading (keymap key)
+  "The heading KEY is listed under in KEYMAP, or NIL."
+  (third (assoc key (keymap-entries keymap) :test #'equalp)))
 
 (defun keymap-keys (keymap)
   "The designators, keys, buttons and wheels, KEYMAP binds, in insertion order."
-  (mapcar #'car (keymap-entries keymap)))
+  (mapcar #'first (keymap-entries keymap)))
+
+(defun keymap-targets (keymap)
+  "The target of each designator KEYMAP binds, in insertion order."
+  (mapcar #'second (keymap-entries keymap)))
+
+(defun keymap-rows (keymap)
+  "KEYMAP's binds as a list of (HEADING TARGET KEY...): the keys bound to one target
+under one heading, in insertion order. The rows of a heading come together, in the
+order the headings were first bound, and the rows with no heading last."
+  (let ((rows '())
+        (headings (remove-duplicates (remove nil (mapcar #'third (keymap-entries keymap)))
+                                     :test #'equal :from-end t)))
+    (loop for (key target heading) in (keymap-entries keymap)
+          for row = (find-if (lambda (row)
+                               (and (equal heading (first row))
+                                    (equal target (second row))))
+                             rows)
+          do (if row
+                 (push key (cddr row))
+                 (push (list heading target key) rows)))
+    (stable-sort (loop for (heading target . keys) in (nreverse rows)
+                       collect (list* heading target (reverse keys)))
+                 #'<
+                 :key (lambda (row)
+                        (or (position (first row) headings :test #'equal)
+                            (length headings))))))
 
 (defun keymap-triggers (keymap)
   "What river is to bind for KEYMAP: the trigger of each designator, once, in
@@ -65,11 +96,11 @@ insertion order."
   (remove-duplicates (mapcar #'designator-trigger (keymap-keys keymap))
                      :test #'equalp :from-end t))
 
-(defun keymap-bind (keymap key target)
-  "A keymap like KEYMAP but with KEY bound to TARGET.
+(defun keymap-bind (keymap key target &key heading)
+  "A keymap like KEYMAP but with KEY bound to TARGET, under HEADING, a string.
 
-KEY's target is replaced in place when KEY is bound already; a new key is
-appended. KEYMAP itself is unchanged, and the new keymap keeps its options.
+KEY's target is replaced in place when KEY is bound already, and its heading is
+kept unless HEADING is given; a new key is appended. KEYMAP itself is unchanged, and the new keymap keeps its options.
 TARGET must be of type TARGET."
   (check-type target target)
   (let* ((entries (keymap-entries keymap))
@@ -78,16 +109,18 @@ TARGET must be of type TARGET."
      keymap
      (if bound
          (mapcar (lambda (entry)
-                   (if (eq entry bound) (cons key target) entry))
+                   (if (eq entry bound)
+                       (list key target (or heading (third bound)))
+                       entry))
                  entries)
-         (append entries (list (cons key target)))))))
+         (append entries (list (list key target heading)))))))
 
 (defun keymap-unbind (keymap key)
   "A keymap like KEYMAP but with KEY unbound, keeping its options; KEYMAP itself
 when KEY is unbound."
   (let ((entries (keymap-entries keymap)))
     (if (assoc key entries :test #'equalp)
-        (keymap-with-entries keymap (remove key entries :test #'equalp :key #'car))
+        (keymap-with-entries keymap (remove key entries :test #'equalp :key #'first))
         keymap)))
 
 (define-condition invalid-exit-rule (error)

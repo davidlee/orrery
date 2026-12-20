@@ -461,6 +461,8 @@ ENCODE-FIELD."
   (ecase type
     (:id (concatenate 'string "@" (clean-line-text (or value ""))))
     (:string (clean-line-text (or value "")))
+    (:strings (clean-line-text (join-strings value #\Space)))
+    (:symbol (if value (clean-line-text (wire-name value)) ""))
     (:boolean (if value "true" "false"))
     (:integer (if value (format nil "~D" value) ""))))
 

@@ -583,6 +583,14 @@
     (is (string= (tab-joined "pad" "false")
                  (item-line fields '(name shown) '(:name "pad" :shown nil))))))
 
+(test a-symbol-and-strings-in-a-line-are-a-wire-name-and-words
+  (let ((fields '((command :symbol) (keys :strings))))
+    (is (string= (tab-joined "share-h" "Super+a b")
+                 (item-line fields '(command keys)
+                            '(:command share-h :keys ("Super+a" "b")))))
+    (is (string= (tab-joined "" "")
+                 (item-line fields '(command keys) '(:command nil :keys nil))))))
+
 (test a-title-with-a-tab-and-a-newline-is-one-line
   (let* ((title (format nil "a~Cb~%c~C" #\Tab #\Tab))
          (line (item-line *test-listing-fields* '(id app-id n)

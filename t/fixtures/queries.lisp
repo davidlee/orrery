@@ -12,12 +12,13 @@
 
 (defun served-reply (wm wire-name &key lines-p (arguments '()))
   "The decoded reply of the shipped query WIRE-NAME, served from a table holding
-it and the context parameter type, over WM with *WM* bound as on the WM thread.
+it and the context and keymap parameter types, over WM with *WM* bound as on the WM thread.
 ARGUMENTS is the call's parsed arguments, as MAKE-CALL :arguments takes them:
 a list of designators."
-  (let* ((table (table-add-type
-                 (table-add-entry (make-table) (shipped-entry wire-name))
-                 (shipped-type "context")))
+  (let* ((table (reduce #'table-add-type '("context" "keymap")
+                        :key #'shipped-type
+                        :initial-value (table-add-entry (make-table)
+                                                        (shipped-entry wire-name))))
          (call (make-call :entry (find-entry table wire-name)
                           :arguments arguments :lines-p lines-p))
          (*wm* wm))

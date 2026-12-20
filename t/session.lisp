@@ -212,6 +212,31 @@ fails at expansion."
       (is (eq 'foo (lookup map "a")))
       (is (eq 'bar (lookup map "Super+b"))))))
 
+(defun heading (keymap string)
+  "The heading KEYMAP gives the key spelled STRING, or NIL."
+  (keymap-heading keymap (parse-key string)))
+
+(test defkeymap-heads-the-bindings-after-a-string
+  "IMP-193: a bare string between bindings is the heading of those after it."
+  (let ((name (make-symbol "TEST-DEFKEYMAP-HEADINGS")))
+    (eval (defkeymap-form name '("Super+a" foo)
+                          "Focus" '("Super+b" "b" bar) '("Super+c" baz)
+                          "Move" '("Super+d" foo)))
+    (let ((map (symbol-value name)))
+      (is (equal '(nil "Focus" "Focus" "Focus" "Move")
+                 (loop for key in '("Super+a" "Super+b" "b" "Super+c" "Super+d")
+                       collect (heading map key))))
+      (is (eq 'bar (lookup map "b"))))))
+
+(test bind-takes-a-heading-and-keeps-the-one-a-key-has
+  (with-fresh-test-keymap
+    (bind '("Super+a" "a") 'foo :keymap '*test-keymap* :heading "Focus")
+    (bind "Super+a" 'bar :keymap '*test-keymap*)
+    (let ((map (symbol-value '*test-keymap*)))
+      (is (eq 'bar (lookup map "Super+a")))
+      (is (equal "Focus" (heading map "Super+a")))
+      (is (equal "Focus" (heading map "a"))))))
+
 (test defkeymap-option-rows
   (dolist (row `((()                                          (:one-shot 0 t t))
                  ((:exit :sticky)                             (:sticky 0 t t))

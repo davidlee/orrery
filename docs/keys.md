@@ -247,6 +247,21 @@ You can define modes of your own:
 (orrery:bind "Super+a" 'my-mode)
 ```
 
+A string between the rows is a heading for the rows after it, and `bind` takes one
+as `:heading`. A key you rebind keeps its heading unless you give another:
+
+```lisp
+(orrery:defkeymap (my-mode :exit :sticky)
+  "Focus"
+  ("Right" orrery:focus-next)
+  "Context"
+  ("1" (orrery:switch-context 1)))
+(orrery:bind "Super+t" 'orrery:spawn-terminal :heading "Shell")
+```
+
+Headings change nothing about what a key does. `orrery keymap` lists the binds
+under them: see [the CLI](control-socket.md#listing-keys).
+
 Targets in `defkeymap` need no quote. A `(lambda () ...)` or `#'name` is
 evaluated; so is any other form that starts with a macro or special operator.
 

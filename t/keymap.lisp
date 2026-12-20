@@ -284,3 +284,32 @@ TARGET). EXIT is an exit-rule designator."
                *cancel-keys* 'leave)))
     (is (eq 'own (lookup out "Super+MouseLeft"))
         "the mode's own Super+MouseLeft was overwritten: ~S" (lookup out "Super+MouseLeft"))))
+
+;;; Headings (IMP-193)
+
+(test a-binding-keeps-its-heading-until-another-is-given
+  (let* ((key (parse-key "Super+a"))
+         (headed (keymap-bind (empty-keymap) key 'one :heading "Focus")))
+    (is (null (keymap-heading (keymap-bind (empty-keymap) key 'one) key)))
+    (is (equal "Focus" (keymap-heading headed key)))
+    (is (eq 'one (keymap-lookup headed key)))
+    (let ((rebound (keymap-bind headed key 'two)))
+      (is (equal '(two "Focus")
+                 (list (keymap-lookup rebound key) (keymap-heading rebound key)))))
+    (is (equal "Move" (keymap-heading (keymap-bind headed key 'two :heading "Move")
+                                      key)))))
+
+(test keymap-rows-groups-keys-by-heading-and-target
+  "Headings come in the order first bound, with the rows that have none last."
+  (let ((keymap (empty-keymap)))
+    (loop for (key target heading) in '(("a" one "Focus") ("b" (call 1) "Move")
+                                        ("c" loose nil) ("d" one "Move")
+                                        ("e" two "Focus") ("f" (call 1) "Move")
+                                        ("g" (call 2) "Move"))
+          do (setf keymap (keymap-bind keymap (parse-key key) target
+                                       :heading heading)))
+    (is (equal '(("Focus" one "a") ("Focus" two "e")
+                 ("Move" (call 1) "b" "f") ("Move" one "d") ("Move" (call 2) "g")
+                 (nil loose "c"))
+               (loop for (heading target . keys) in (keymap-rows keymap)
+                     collect (list* heading target (mapcar #'key-string keys)))))))

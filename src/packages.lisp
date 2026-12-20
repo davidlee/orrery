@@ -212,7 +212,8 @@ caller-owned memory, shared memory, and statx."))
    #:make-scroll #:scroll-by #:scroll-stopped
    ;; keymaps
    #:keymap #:empty-keymap #:keymap-bind #:keymap-unbind
-   #:keymap-lookup #:keymap-keys #:keymap-triggers #:target-kind #:keymap-target-p
+   #:keymap-lookup #:keymap-heading #:keymap-keys #:keymap-targets #:keymap-rows
+   #:keymap-triggers #:target-kind #:keymap-target-p
    #:target-call #:accepts-argument-count-p
    #:keymap-exit #:keymap-held #:keymap-cancel-p #:keymap-eats-p
    #:parse-exit-rule #:keymap-with-cancel-keys
@@ -260,6 +261,7 @@ caller-owned memory, shared memory, and statx."))
    #:wire-name #:table-add-entry #:table-add-type #:find-entry #:find-type
    #:table-entry-list #:text-before
    #:*serving-table*
+   #:find-by-wire-name
    #:parse-context-designator #:parse-window-designator #:parse-string-argument
    #:*tier-names* #:parse-tier-name #:*pad-modes* #:parse-pad-mode
    #:request #:make-request #:request-p #:request-command #:request-arguments
@@ -504,10 +506,10 @@ mailbox and gate locks."))
    #:start #:stop #:refresh #:call-in-wm #:call-in-wm-if-running #:spawn
    #:spawn-environment #:main
    #:not-running #:no-answer
-   #:bind #:unbind #:defkeymap
+   #:bind #:unbind #:defkeymap #:*keymap-names*
    ;; the command table
    #:*command-table* #:defcommand #:defquery #:define-parameter-type
-   #:answer #:current-command-table
+   #:answer #:current-command-table #:documentation-summary
    ;; the control socket
    #:*read-deadline* #:*write-deadline* #:*line-limit* #:*call-timeout* #:*join-floor*
    #:*subscriber-limit* #:*queue-limit*

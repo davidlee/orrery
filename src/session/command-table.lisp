@@ -271,14 +271,18 @@ so a definition later in the same file may use it."
         :type (wire-name (parameter-type parameter))
         :optional (parameter-optional-p parameter)))
 
+(defun documentation-summary (documentation)
+  "DOCUMENTATION's first line, or NIL when there is none."
+  (when documentation
+    (text-before #\Newline documentation)))
+
 (defun command-item (entry)
   "ENTRY as a plist for the COMMANDS query."
   (list :name (wire-name (entry-name entry))
         :kind (string-downcase (symbol-name (entry-kind entry)))
         :parameters (mapcar #'parameter-item (entry-parameters entry))
         :doc (entry-documentation entry)
-        :summary (when (entry-documentation entry)
-                   (text-before #\Newline (entry-documentation entry)))))
+        :summary (documentation-summary (entry-documentation entry))))
 
 (defquery commands ()
   "Every command and query the socket serves, by name, each with its parameters,

@@ -210,6 +210,7 @@
                (:file "saver")
                (:file "reconcile")
                (:file "session")
+               (:file "keymap-query")
                (:file "ticker")
                (:file "motion")
                (:file "skipping")
