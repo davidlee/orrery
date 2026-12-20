@@ -127,17 +127,21 @@ As ruled in `rfc-003-command-targets.md`. How:
 - **One window in two embeds of a host:** two homes may both hold it. The first embed in
   tree order shows it. Chosen at step 2, not ruled by the user.
 - **Dangling:** a target that is gone resolves to nothing. Closing a home removes its
-  embeds from every host. A cycle cannot arise, since an embed inside a target is not
+  embeds from every host, and so does a home that lost its name and then emptied
+  (`tidy-contexts`, step 4). A cycle cannot arise, since an embed inside a target is not
   resolved.
 - **Blank contexts:** `context-blank-p` counts windows. A context that holds only an embed
   is not blank.
 - **A leaf is not a window:** code that takes any item that is not a container for a window
   must pass over embeds. `tree-windows` and `item-windows` are the first two; 43 lines of
   `tree.lisp` test `container-p`.
-- **Saving:** the restart-state format goes to 11 and still reads 8 to 10. Until then a
-  saved tree leaves embeds out, so the file stays readable.
-- **Look:** first try, the border line of a nested container in a colour of its own.
-  Judged on screen.
+- **Saving:** the restart-state format is 11 and still reads 8 to 10. An embed is saved
+  as `(:embed context-id)`. An older orrery refuses the file.
+- **Orphans:** a host's focus history remembers windows it never held. When one is left in
+  no context, the host must forget it too, or the keyboard stays on a window nobody sees
+  (found at step 4).
+- **Look:** first try, the border line of a nested container in a colour of its own, the
+  style's `:embed-border`. Not yet judged by the user.
 
 ## 9. Not chosen
 

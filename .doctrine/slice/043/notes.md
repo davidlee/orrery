@@ -1,6 +1,6 @@
 # Notes: SL-043, embeds
 
-Workspace: `.worktrees/sl-043`. Not promoted: before step 4 a restart loses every embed.
+Workspace: `.worktrees/sl-043`. Not promoted: that needs the user's yes.
 
 ## Step 1: an embed is drawn
 
@@ -151,14 +151,48 @@ Checked: every "In an embed" row in scope has a test in `t/embeds.lisp`, but for
 row above. Unit (25,681 checks), integration (1,318 checks), the Luau tests and lint pass,
 and so does `just perturb`, its first run on this slice. Not seen on a screen.
 
+## Step 4: it lasts
+
+- **Saving.** Restart-state format 11, reading 8 to 10. A saved embed is `(:embed
+  context-id)`, with the weight, width and mark of any child. The id is a reference, so a
+  missing home does not condemn the file; an embed inside a float does, since no command
+  makes one.
+- **A home that goes takes its embeds.** `drop-homeless-embeds` does it for both cases: in
+  `tidy-contexts` while running, and in `build-restore` for a saved embed whose home is gone.
+  `tidy-contexts` repeats until nothing more goes, since a host left blank goes too. This
+  also covers the home that lost its name and then emptied, which step 3 left open.
+- **The look.** The style has `:embed-border`, `(focused unfocused)` colours for the line
+  `:container-border` draws. An embed's container in a shown tree is an `embedded`, a kind
+  of container, which is how the chrome knows it. Default `nil`: the same colours as any
+  nested container. With no `:container-border` there is no line at all.
+
+Fixed on the way, both from step 3, the first seen in a screenshot:
+
+- Closing a home whose window had the focus left the keyboard on that window, now in no
+  context and not drawn. `forget-departed` drops such a window from every cell's history.
+- `detach-window` on a window of an embed did the same.
+
+Deliberate, or not done:
+
+| Case | Now |
+|---|---|
+| The user's config | not touched: `:embed-border` is theirs to set |
+| `SPEC-002`, `SPEC-004`, `SPEC-005` | do not mention `:embed-border` or format 11; for the harvest |
+| Going back to an older orrery after promotion | it refuses a format 11 file and starts fresh, without the arrangement |
+
+Checked: unit (25,717 checks), integration (1,318 checks), the Luau tests, lint and `just
+perturb` pass. `the-arrangement-survives-a-restart` now has an embed in it. A host and its
+home were also restarted on a headless river in a copy of the user's style: the pictures
+before and after look the same. Not tried in a nested session by hand.
+
 ## Harvest
 
-fresh-as-of: step 3 done, code at `d73bae59` (2026-12-20)
+fresh-as-of: step 4 done (2026-12-20)
 
 - **Produced:** the embed item, the shown tree, the sorting of readers, and `holding-cell`.
   `RFC-003` §2.7 carries the amended ruling (a whole context is named by its id).
 - **Learned:** the bets of `design.md` § 2 and § 3 held for drawing, focus, selection and
   edits. No decision record yet; they wait for the trial (step 6).
 - **Open:** whether a tile moved onto an embed should enter it, as §2.7 rules; the look of
-  its edges (step 4); whether a container target comes before the trial (step 5); whether
+  its edges (the user has not judged it); whether a container target comes before the trial (step 5); whether
   the first embed is the right one to show a window that two hold.
