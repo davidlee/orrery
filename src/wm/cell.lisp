@@ -31,7 +31,7 @@ supplies a layout. A new cell's root container takes the first.")
   "The style orrery starts with: an inner gap of 8, padding of 4 on every
 side, an unreserved ring 1 wide inside an unreserved ring 2 wide, bars 20 high
 with a 1px border, a 1px inner border, ordinary titles off, one palette for tabs and bars, a
-selection outline 3 wide, a half-transparent strip 12 wide for a pending split, a 13
+selection outline 3 wide, a nearly opaque strip 20 wide for a pending split, a 13
 pixel font, a first float box offset (16 16), a
 float margin of 32 and a float shadow of ((3 6) \"#00000014\"). A matter of
 taste: no test reads it."
@@ -52,8 +52,8 @@ taste: no test reads it."
               :inner-border '(:width 1 :focused "#a89984" :unfocused "#504945")
               :selection-width 3
               :selection-colour "#83a598"
-              :split-width 12
-              :split-colour "#8ec07c80"
+              :split-width 20
+              :split-colour "#8ec07cdd"
               :font-family "Hasklug Nerd Font Propo"
               :font-size 13
               :float-offset '(16 16)
