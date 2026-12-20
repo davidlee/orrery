@@ -168,3 +168,9 @@ In the user's config, after IMP-019:
 
 Not yet seen on screen: whether the 170 px command column fits
 `apply-rule master-stack`.
+
+## Direction (the user, 2026-12-20)
+
+This panel is to be extracted from the config into a core plugin, and there should
+arguably be a CLI version too. IDE-038 extends it to the root keymap and records
+the query both would read.
