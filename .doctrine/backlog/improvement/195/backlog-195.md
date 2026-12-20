@@ -29,9 +29,8 @@ section of `init.lisp` and `noctalia/keys` from the config.
 ## Progress (2026-12-20)
 
 The plugin is built in `contrib/noctalia/keys`, with `root-keys-mode`, its key, the
-flake's wrapper and the docs. What is left is with the user, after `just promote`:
-enabling `orrery/keys`, and retiring the config's copy. Enabling both at once would
-have both answer a mode change.
+flake's wrapper and the docs. Promoted by the user
+on 2026-12-20, and the config's copy retired the same day (below).
 
 | file | what |
 |---|---|
@@ -72,3 +71,14 @@ Open:
 
 - The mode panel's header has no description for a shipped mode, as `defkeymap`
   takes no docstring.
+
+## The config's copy retired (2026-12-20)
+
+- Gone from `~/.config/orrery`: `root-keys.lisp`, `noctalia/keys` and the key help
+  code in `init.lisp`. `bindings.lisp` uses `defkeymap` for the root keymap, with
+  its headings. The modes' descriptions stay in `init.lisp`: the mode panel shows
+  them. The config loads with the same keymaps, and every root key has a heading.
+- In noctalia, `orrery-config/keys` and its source are removed and `orrery/keys` is
+  enabled. Its service is connected to the live orrery.
+- Left: the user restarts orrery, which loads the headings and drops the old wraps of
+  `enter-mode` and `leave-mode`, and sees both panels.
