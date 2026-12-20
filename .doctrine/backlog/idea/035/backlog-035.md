@@ -10,3 +10,11 @@ RFC-006 priority 4 — the long list of refinements, none shaped yet:
 - **vertical minimisation** — a column's stack collapsing in place, within the
   column (neighbours: IMP-117 minimise to bar; the accordion rule).
 - anything else that turns up.
+
+## Resolved (2026-12-21, user)
+
+- animated camera: delivered by SL-037.
+- vertical minimisation: delivered by SL-036's **fold**, a child of a
+  vertically stacked parent collapsing to a bar in its slot (agent's reading of
+  SL-036's scope, put to the user).
+- focus-follows-mouse with an on-screen guard: moved to IDE-039.

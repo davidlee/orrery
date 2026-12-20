@@ -5,10 +5,10 @@ id = 35
 slug = "scrolling-refinements-animated-camera-focus-follows-mouse-with-an-on-screen-guard-vertical"
 title = "Scrolling refinements: animated camera, focus-follows-mouse with an on-screen guard, vertical minimisation"
 kind = "idea"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "done"
 created = "2026-12-15"
-updated = "2026-12-15"
+updated = "2026-12-20"
 tags = ["area:camera", "area:input", "scope:post-v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
