@@ -33,3 +33,14 @@ Nothing makes an embed yet; the tests put one in a tree by hand.
 
 Checked at `e324ed07`: unit 25,510 checks, integration 1,318 checks, lint with no warnings.
 Not yet seen on a screen, and `just perturb` has not run.
+
+## Harvest
+
+fresh-as-of: step 1 done, code at `e324ed07` (2026-12-20)
+
+- **Produced:** the embed item, the shown tree, and the sorting of readers above.
+  `RFC-003` §2.7 carries the amended ruling (a whole context is named by its id).
+- **Learned:** the two bets of `design.md` § 2 and § 3 held for drawing: `showing-cell` and
+  `plan-current-p` did not change. No decision record yet; they wait for step 2's answer.
+- **Open:** whether commands work in an embed with no case of their own (step 2); the look
+  of its edges (step 4); whether a container target comes before the trial (step 5).
