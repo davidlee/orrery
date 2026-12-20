@@ -25,3 +25,27 @@ section of `init.lisp` and `noctalia/keys` from the config.
   `togglePanel` does not.
 - `doc` in the keymap event is null for every shipped mode: `defkeymap` takes no
   docstring. The config sets its modes' docs with `(setf documentation)`.
+
+## Progress (2026-12-20)
+
+The plugin is written in `contrib/noctalia/keys` and uncommitted. It compiles, and
+has no tests yet. No panel has been opened with it.
+
+| file | what |
+|---|---|
+| `follow` | shell: subscribes to `keymap` with socat, prints each line, reconnects |
+| `follow.luau` | the service: queries the binds, opens and closes the panels |
+| `lib/help.luau` | which help an event calls for; `latest`, one panel message at a time |
+| `lib/binds.luau` | the query's items as rows: key labels, families, summaries |
+| `lib/columns.luau` | the root panel's columns, wide sections below the last two |
+| `mode.luau`, `root.luau` | the panels, which only draw |
+
+Choices made, open to the user's objection:
+
+- The setting `quiet_modes` lists the modes with no panel: passthrough, reach and
+  the switcher by default. The config lists the modes that have one instead, so
+  split-mode and group-mode would newly show help.
+- Only the root panel folds families. The mode panel keeps a row per command, each
+  with its summary.
+- `follow` is a script of the plugin's, as `bin/orrery` stays generic (DEC-119).
+- The picker's test helper moved to `contrib/noctalia/check.luau`, for both plugins.
