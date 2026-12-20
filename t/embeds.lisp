@@ -895,10 +895,13 @@ minimised, and of HOME, (id name), which tiles x and y; with WINDOWS."
                              'a)))))
 
 (test a-frame-is-clear-of-the-borders-inside-it
-  "The boxes in it leave room for the frame and for what is drawn outside a box."
+  "The boxes in it leave room for the frame and for the border drawn outside a box. The
+rings beyond that border may reach over the frame."
   (let* ((plan (embedded-plan :home '(share-h () x y)
                               :style (list :embed-border (embed-frame 3)
-                                           :outer-border '(:width 4 :reserved-p nil))))
+                                           :outer-border '(:width 4 :reserved-p nil)
+                                           :rings (list (make-ring :width 5
+                                                                   :reserved-p nil)))))
          (outline (container-entry-outline (embed-entry plan)))
          (style (plan-style plan)))
     (flet ((box (window) (orrery.model::client-box (plan-placement plan window) style)))
@@ -907,6 +910,23 @@ minimised, and of HOME, (id name), which tiles x and y; with WINDOWS."
         (is (= (+ top 20 4) (rect-y (box 'x))) "below the bar")
         (is (= (- right 7) (second (orrery.model::rect-edges (box 'y)))))
         (is (= (- bottom 7) (third (orrery.model::rect-edges (box 'y)))))))))
+
+(test the-outline-of-a-whole-embed-lies-round-its-frame
+  (let* ((plan (embedded-plan :host `(share-h () a ,(embed "k") b)
+                              :style (list :embed-border (embed-frame 3) :selection-width 2
+                                           :selection-colour #xffffffff
+                                           :inner-gap 10)))
+         (entry (embed-entry plan))
+         (items (orrery.model::selection-outline plan (placed-bars plan)
+                                                 (list (container-entry-container entry)))))
+    (is (equal (rect-form (orrery.model::grown-rect (container-entry-outline entry) 2))
+               (loop for item in items
+                     for (nil x y) = (chrome-item-origin item)
+                     minimize x into left
+                     minimize y into top
+                     maximize (+ x (chrome-item-width item)) into right
+                     maximize (+ y (chrome-item-height item)) into bottom
+                     finally (return (list left top (- right left) (- bottom top))))))))
 
 (test an-embed-has-a-bar-with-the-name-of-its-home
   (dolist (border (list nil (embed-frame 3)))

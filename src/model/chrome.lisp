@@ -1039,9 +1039,21 @@ no area: the selection's rule, its frame needing room inside it."
                      :key #'container-entry-container :test #'eq)))
     (and entry (container-entry-rect entry))))
 
+(defun outlined-rect (plan bars item)
+  "The rect the selection outline of ITEM is drawn inside of: the one ITEM shows as
+\(SHOWN-ITEM-RECT), but for an embed that shows its tiles the room round its frame, as far
+as PLAN's area goes, so that the outline leaves the frame in view."
+  (let ((entry (and (embedded-p item)
+                    (find item (visible-entries plan) :key #'container-entry-container))))
+    (if (and entry (container-entry-outline entry))
+        (box-rect (box-overlap (rect-box (grown-rect (container-entry-outline entry)
+                                                     (style-selection-width (plan-style plan))))
+                               (rect-box (plan-area plan))))
+        (shown-item-rect plan bars item))))
+
 (defun selection-outline (plan bars items)
   "The selection outline of ITEMS, windows and containers, in PLAN, whose BARS
-are placed: round each, inside the rect it shows as (SHOWN-ITEM-RECT), four
+are placed: round each, inside its OUTLINED-RECT, four
 strips of the style's selection width and colour, keyed (SELECTION-KEY index
 edge). A box per item, so a run that does not fill one rectangle claims only the
 area it covers. None for an item PLAN does not show or with no room inside the
@@ -1050,7 +1062,7 @@ strips, nor when PLAN has no style or the width is 0."
     (when style
       (loop for item in items
             for index from 0
-            for rect = (shown-item-rect plan bars item)
+            for rect = (outlined-rect plan bars item)
             when rect
               append (rect-outline rect (style-selection-width style)
                                    (style-selection-colour style)

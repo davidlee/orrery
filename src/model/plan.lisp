@@ -647,8 +647,10 @@ of any container. NIL for none."
 (defun framed-tile (outline frame reserve style)
   "The tile an embed lays its tiles out in: their boxes, inset by STYLE, and the bands
 drawn outside them lie clear inside FRAME, the ring in the edge of OUTLINE, and below
-RESERVE, the embed's own title, when it has one."
-  (let* ((bands (- (rings-width style) (reserved-width style)))
+RESERVE, the embed's own title, when it has one. The bands are the outer border: a ring
+beyond it is the focus's glow, and may fall on the frame."
+  (let* ((outer (style-outer-border style))
+         (bands (if (and outer (not (ring-reserved-p outer))) (ring-width outer) 0))
          (side (+ (ring-width frame) bands))
          (title (if reserve
                     (- (third (rect-edges reserve)) (rect-y outline))
