@@ -142,7 +142,8 @@ container id in the session comes from it.")
 first: the first is current. The cell the coming pass is for is the current
 context's, read with PRESENTED-CELL; which cell shows a given window is
 SHOWING-CELL's question, and today it answers this cell or NIL — IMP-114 is
-where it stops being this one. Written only by context.lisp; built from the
+where it stops being this one. Written only by context.lisp, REMOVE-CONTEXT and
+restore; built from the
 :CELL initarg when the WM is made.")
    (overlays :initform '() :accessor wm-overlays
              :documentation "The contexts outside the sequence, the pinned
@@ -152,16 +153,16 @@ and restore.")
    (current-pad :initform nil :accessor wm-current-pad
                 :documentation "The pad in the display's pad position: a
 context of role :PAD out of WM-OVERLAYS, or NIL when no pad is current. Written
-only by context.lisp and restore.")
+only by pads.lisp and restore.")
    (pad-shown-p :initform nil :accessor wm-pad-shown-p
                 :documentation "True while WM's current pad is drawn: the pad
 that is current and shown (SHOWN-PAD). True only with a CURRENT-PAD. Written
-only by context.lisp and restore.")
+only by pads.lisp and restore.")
    (pad-summoner :initform nil :accessor wm-pad-summoner
                  :documentation "The last summon: (SEAT WINDOW CELL), the seat
 that asked and both values of KEYBOARD-FOCUS read after the summon settled,
 WINDOW NIL while its keyboard is on none; NIL before any summon and after a
-hide. Written only by context.lisp and restore.")
+hide. Written only by pads.lisp and restore.")
    (window-claims :initform '() :accessor wm-window-claims
                   :documentation "The pending window claims, oldest first
 \(design § The claim). Written only by claims.lisp.")
@@ -832,7 +833,8 @@ nothing."
 
 ;;; Render sequence: rendering state.
 
-;; What a cell shows and where it is stored are defined in context.lisp, after this file.
+;; What a cell shows and where it is stored are defined in embeds.lisp, and where a
+;; pending split goes in membership.lisp, both after this file.
 (declaim (ftype (function (t t) t) shown-forest item-caption pending-split)
          (ftype (function (t t &optional t) t) cell-holding-tree))
 
@@ -945,7 +947,7 @@ river announced since the last manage sequence is not adopted and is left out."
 ;;; strip.
 
 ;; The display's tiers at rest, and the strip a cell was last drawn with, are
-;; defined in context.lisp, after this file.
+;; defined in tiers.lisp, after this file.
 (declaim (ftype (function (t) t) target-tiers))
 (declaim (ftype (function (t t) t) cell-drawn-strip))
 

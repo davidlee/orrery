@@ -402,7 +402,7 @@ and CONSUMED-P once a hold has taken it."
   surface position instant release-instant consumed-p)
 
 ;; A press on a bar takes hold of its item; the drag session is in drag.lisp.
-;; What opens and minimises an item is in context.lisp.
+;; What opens and minimises an item is in membership.lisp.
 (declaim (ftype (function (t t) t) grab-bar)
          (ftype (function (t t t) t) minimise-item)
          (ftype (function (t t &optional t) t) restore-item))

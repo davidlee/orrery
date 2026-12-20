@@ -143,7 +143,11 @@ new tree.
 | `model/gate.lisp` | guards a resource one thread tears down while others use it |
 | **wm** (L2) | |
 | `wm/cell.lisp` | the cell (tree and plan), `edit-tree`, `*rules*`, `*style*`, `*new-window-policy*` |
-| `wm/context.lisp` | contexts, and moving windows between them |
+| `wm/context.lisp` | contexts: the sequence, the overlays, and the operations on them |
+| `wm/embeds.lisp` | what an embed resolves to: what a cell shows, and where an item it shows is stored |
+| `wm/tiers.lisp` | what the display shows: its cells, layers and tiers, and the windows each cell owns |
+| `wm/pads.lisp` | pads, showing and hiding a tier, and settling the seats after it |
+| `wm/membership.lisp` | minimising, and putting windows in contexts, taking them out and moving them |
 | `wm/workspaces.lisp` | publishes contexts to bars as workspaces |
 | `wm/seat.lisp` | seats, focus, `*root-keymap*` |
 | `wm/bindings.lisp` | reconciles binding objects; runs presses |

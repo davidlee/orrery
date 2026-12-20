@@ -1,0 +1,157 @@
+(in-package #:orrery.wm)
+
+;;; Tiers: what the display shows, read when asked and never stored. A cell gives
+;;; a tier for each layer it draws; the SHOWN-CELLS' tiers, stacked, are the
+;;; display. The stacking itself is pure (src/model/display.lisp).
+
+;;; What one cell shows
+
+(defun shown-suppressed-windows (wm cell)
+  "The windows suppressed as CELL of WM shows them (SUPPRESSED-WINDOWS of
+SHOWN-FOREST), an embed's among them."
+  (destructuring-bind (tree . floating) (shown-forest wm cell)
+    (suppressed-windows tree floating)))
+
+(defun cell-layer-windows (wm cell layer)
+  "The windows CELL of WM shows in LAYER, as LAYER-WINDOWS answers them."
+  (destructuring-bind (tree . floating) (shown-forest wm cell)
+    (layer-windows tree floating layer)))
+
+(defun cell-drawn-strip (wm cell)
+  "CELL's strip as WM's last render drew it, or NIL when that render left none."
+  (cdr (assoc cell (wm-drawn-strips wm) :test #'eq)))
+
+(defun cell-offset (wm cell)
+  "The whole pixels right of rest CELL's strip was last drawn at: 0 at rest, and
+without a drawn strip."
+  (let ((strip (cell-drawn-strip wm cell)))
+    (if strip (drawn-strip-offset strip) 0)))
+
+(defun cell-frame-plan (wm cell)
+  "CELL's target plan shifted by the offset its strip was last drawn at: what is on
+screen. Worked out when read, never stored."
+  (frame-plan (cell-plan cell) (cell-offset wm cell)))
+
+(defun cell-target-plan (wm cell)
+  "CELL's target plan, where its strip rests: the stored plan, in the form
+CELL-TIERS takes a reader of plans."
+  (declare (ignore wm))
+  (cell-plan cell))
+
+(defun cell-tiers (wm cell &key (plans #'cell-frame-plan))
+  "The tiers CELL gives, bottom to top, each with the plan its layer draws, the
+windows it holds and the suppressed among them. PLANS reads a cell's plan, given WM and the cell; NIL
+builds membership-only tiers whose plan is NIL, for a reader that wants only the
+windows."
+  (loop with suppressed = (shown-suppressed-windows wm cell)
+        for layer in (cell-layers wm cell)
+        for windows = (cell-layer-windows wm cell layer)
+        collect (make-tier :cell cell
+                           :layer layer
+                           :plan (and plans
+                                      (layer-plan (funcall plans wm cell) layer))
+                           :windows windows
+                           :suppressed (owned-only windows suppressed))))
+
+(defun held-windows (wm cell)
+  "The windows CELL's tiers hold, bottom to top: what SHOWING-CELL reads to
+answer which cell holds a window. Composition reads each tier's own windows
+(CELL-TIERS), not this. Builds no plan. A tile in a context that draws no tiles
+is not held, nor is a float of a hidden tier (CONTEXT-SHOWN-LAYERS)."
+  (loop for tier in (cell-tiers wm cell :plans nil)
+        append (tier-windows tier)))
+
+;;; The cells on display
+
+(defun display-cells (wm &key (presented (presented-cell wm))
+                              (pad (and (wm-pad-shown-p wm) (wm-current-pad wm))))
+  "The cells WM's display stacks, bottom to top: PRESENTED, the pinned
+context's cell, then PAD's cell when PAD is given. The pinned cell is there while
+the pins are hidden too, giving no tier: left out, it would be reckoned in the
+presented position and own its windows (OWNED-WINDOWS)."
+  (append (list presented (context-cell (pinned-context wm)))
+          (and pad (list (context-cell pad)))))
+
+(defun shown-cells (&optional (wm *wm*))
+  "The cells on display, bottom to top: DISPLAY-CELLS of WM as it stands."
+  (display-cells wm))
+
+(defun shown-layers (&optional (wm *wm*))
+  "The layers on display, bottom to top, as (CELL . LAYER) pairs: each of the
+SHOWN-CELLS with each of its CELL-LAYERS."
+  (loop for cell in (shown-cells wm)
+        append (loop for layer in (cell-layers wm cell)
+                     collect (cons cell layer))))
+
+(defun showing-cell (window &optional (wm *wm*))
+  "The first of the shown cells, top down, whose tiers hold WINDOW, or NIL when
+no shown cell holds it. A cell holds a window when one of its tiers does: for a
+context outside the sequence, floating in it (HELD-WINDOWS). Reads no plan: what
+a cell holds now, never the stored plan, which lags a drain. A NIL window
+answers NIL. NIL means the caller does nothing. Called on another thread while
+the WM runs, it signals the error PRESENTED-CELL raises — the same guard, taken
+before the membership test — and names CALL-IN-WM."
+  (let ((cells (reverse (shown-cells wm))))
+    (when window
+      (find-if (lambda (cell)
+                 (member window (held-windows wm cell) :test #'eq))
+               cells))))
+
+(defun focusable-cell (window &optional (wm *wm*))
+  "The cell where WINDOW may take the focus: the one that shows it (SHOWING-CELL),
+unless WINDOW is suppressed there, when there is none, even if a cell beneath holds
+it open."
+  (let ((cell (showing-cell window wm)))
+    (and cell (not (suppressed-in-p window cell wm)) cell)))
+
+(defun suppressed-in-p (window cell &optional (wm *wm*))
+  "True when WINDOW is suppressed as CELL of WM shows it, by its stored marks:
+minimised, or under a minimised container or embed."
+  (member window (shown-suppressed-windows wm cell) :test #'eq))
+
+;;; The display: its tiers, and the windows each cell owns there
+
+(defun display-tiers (wm &key (cells (shown-cells wm)) (plans #'cell-frame-plan))
+  "The tiers CELLS give in WM, bottom to top: theirs in order, each with the plan
+its layer draws and the windows it holds. The SHOWN-CELLS' by default. PLANS is
+as CELL-TIERS takes it."
+  (mapcan (lambda (cell) (cell-tiers wm cell :plans plans)) cells))
+
+(defun wm-tiers (wm)
+  "The display of WM, bottom to top: the SHOWN-CELLS' tiers composed, each plan
+less the windows a higher tier holds, a strip where it was last drawn. Composed
+when read, never stored."
+  (compose-display (display-tiers wm)))
+
+(defun target-tiers (wm)
+  "The display of WM as WM-TIERS composes it, with every strip at rest: what the
+step that works out the strips' offsets reads (ADVANCE-STRIPS)."
+  (compose-display (display-tiers wm :plans #'cell-target-plan)))
+
+(defun owned-windows (wm cell)
+  "The windows CELL owns on WM's display: those its tiers hold less those the
+tiers of every cell above it hold (OWNED-TIERS), the calculation composition
+makes (COVERING-WINDOWS). A cell the display does not show is reckoned where it
+would sit: a pad's cell in the pad position, in place of any shown pad, and any
+other cell in the presented position, below the pinned cell. Builds
+membership-only tiers and reads no
+plan, so a higher tier whose plan is empty still wins the windows it holds: the
+one rule ARRANGE gives REPLAN as :OWNED, so SHOW-ZOOM shows no zoom for a window
+a higher tier holds, and SEAT-OWNED-HISTORY reads to leave out a window CELL
+does not own. A suppressed window is owned like any other: CELL draws its bar and
+takes the presses on it. FOCUSABLE-WINDOWS leaves it out."
+  (let* ((shown (shown-cells wm))
+         (context (cell-context wm cell))
+         (cells (cond ((member cell shown :test #'eq) shown)
+                      ((pad-context-p wm context)
+                       (display-cells wm :pad context))
+                      (t (display-cells wm :presented cell))))
+         (tiers (display-tiers wm :cells cells :plans nil)))
+    (loop for (tier . owned) in (owned-tiers tiers)
+          when (eq cell (tier-cell tier))
+            append owned)))
+
+(defun focusable-windows (wm cell)
+  "The windows a seat may have in focus in CELL: those CELL owns that are not
+suppressed there."
+  (items-without (owned-windows wm cell) (shown-suppressed-windows wm cell)))
