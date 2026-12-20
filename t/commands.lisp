@@ -1570,6 +1570,71 @@ x, and a trailing blank one."
   (is (equal "A shell command for tests."
              (documentation 'test-shell-command 'function))))
 
+;;; The window clipboard (IDE-036)
+
+(defun pasted (wm)
+  "Run paste-windows on WM and return the shell lines it spawned and the warnings it
+gave, as REQUESTS-SENT records them."
+  (requests-sent '((:spawn . spawn)) (lambda () (run-command wm #'paste-windows))))
+
+(defun copied-into-dest (wm)
+  "Run copy-windows on WM, a CONTAINER-MOVE-WM, then make \"dest\" current; return WM."
+  (run-command wm #'copy-windows)
+  (run-command wm #'switch-context "dest")
+  wm)
+
+(test paste-windows-attaches-the-copied-selection-in-order-and-focuses-its-first
+  ;; At the start of the tiles, where attaching one by one would reverse them, and
+  ;; with c used last, so that the focus on b is the paste's.
+  (let ((wm (copied-into-dest
+             (outlined-move-wm 2 :source-focus '(:b :c) :destination-tree '(share-h () :x :y)
+                                 :destination-focus '(:y) :policy :first))))
+    (is (null (pasted wm)))
+    (is (equal '(share-h () :b :c :d :g :x :y) (proxy-form wm)))
+    (is (equal '(:b) (keyboards wm)))
+    (is (= 2 (length (window-contexts wm (called wm :b)))) "b left the context it was copied in")))
+
+(test copy-windows-without-a-selection-takes-the-focused-window
+  (let ((wm (copied-into-dest
+             (container-move-wm :source-focus '(:a) :destination-tree '(share-h () :x)
+                                :destination-focus '(:x)))))
+    (is (null (pasted wm)))
+    (is (equal '(share-h () :x :a) (proxy-form wm)))))
+
+(test paste-windows-focuses-a-copied-window-the-context-already-holds
+  (let ((wm (copied-into-dest
+             (container-move-wm :source-focus '(:a) :destination-tree '(share-h () :x :a :y)
+                                :destination-focus '(:y)))))
+    (is (null (pasted wm)))
+    (is (equal '(share-h () :x :a :y) (proxy-form wm)))
+    (is (equal '(:a) (keyboards wm)))))
+
+(test paste-windows-drops-a-window-closed-since-the-copy
+  (let ((wm (copied-into-dest
+             (outlined-move-wm 1 :source-focus '(:c) :destination-tree '(share-h () :x)
+                                 :destination-focus '(:x)))))
+    (setf (orrery.wm::window-closed-p (called wm :c)) t)
+    (is (null (pasted wm)))
+    (is (equal '(share-h () :x :d) (proxy-form wm)))
+    (is (equal '(:d) (keyboards wm)))))
+
+(test paste-windows-with-nothing-left-to-paste-opens-the-window-picker
+  (let ((picker (requests-sent '((:spawn . spawn)) #'pick-window-panel)))
+    (is (= 1 (length picker)))
+    (flet ((is-picker (wm why)
+             (let ((before (proxy-form wm)))
+               (is (equal picker (pasted wm)) "~A: the picker did not open" why)
+               (is (equal before (proxy-form wm)) "~A: the tiles changed" why))))
+      (is-picker (container-move-wm :source-focus '(:a)) "nothing copied")
+      (let ((wm (container-move-wm :source-focus '(:a))))
+        (run-command wm #'copy-windows)
+        (setf (orrery.wm::window-closed-p (called wm :a)) t)
+        (is-picker wm "the only copied window closed"))
+      (let ((wm (container-move-wm :source-focus '(:a))))
+        (run-command wm #'copy-windows)
+        (pasted wm)
+        (is-picker wm "already pasted")))))
+
 ;;; Focus commands take focus (SL-012 PHASE-03, ISS-007): TAKE-FOCUS makes
 ;;; SEND-FOCUS send the focus even when it is unchanged, so a focus key takes
 ;;; the keyboard back from a layer surface. A command pair that returns to the

@@ -137,6 +137,8 @@ Next and Prior are Page Down and Page Up. See [contexts](contexts.md).
 | grave | `last-context` | back to the last context you were in |
 | Ctrl+r | `prompt-rename-context` | type a new name for this context in noctalia's launcher |
 | d | `detach-window` | every window selected leaves this context (and is in no context, unless another one holds it) |
+| c | `copy-windows` | copy every window selected, to paste into another context |
+| v | `paste-windows` | attach the copied windows to this context as well, and focus the first; with nothing copied, choose a window in [orrery's noctalia picker](../contrib/noctalia/README.md) (`pick-window-panel`) |
 | Ctrl+o | `attach-orphans` | attach every window in no context to this one |
 | Ctrl+Shift+q | `close-context` | remove this context; the windows only it held stay open, in no context |
 

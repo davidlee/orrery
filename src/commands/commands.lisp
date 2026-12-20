@@ -234,7 +234,11 @@ wakes them (IDE-018).")
   (toggle-wallpaper "noctalia msg panel-toggle wallpaper"
                     "Show noctalia's wallpaper panel, or hide it.")
   (reset-mic-volume "noctalia msg mic-volume-set 100"
-                    "Set the microphone volume to 100%."))
+                    "Set the microphone volume to 100%.")
+  (pick-window-panel "noctalia msg panel-open orrery/picker:pick-preview '{\"kind\":\"window\",\"preview\":true}'"
+                     "Choose a window in orrery's noctalia picker.
+It is attached to the current context, or just focused when the context already
+holds it. Needs the orrery/picker plugin (contrib/noctalia)."))
 
 (defcommand exit-session ()
   "End the Wayland session: river exits, and every client with it. The protocol
@@ -1052,6 +1056,23 @@ longer does."
     (with-contexts ((target context))
       (with-overlay-focus
         (detach-from-context *wm* windows target)))))
+
+(defcommand copy-windows ()
+  "Copy every window selected, for PASTE-WINDOWS, replacing the last copy."
+  (setf (wm-copied-windows *wm*) (selected-run-windows)))
+
+(defcommand paste-windows ()
+  "Attach the copied windows to the current context and focus the first.
+They arrive side by side, in the order they were copied, and the clipboard is then
+empty. A window the context already holds stays where it is, and one closed since
+the copy is dropped. With nothing to paste, runs PICK-WINDOW-PANEL."
+  (let ((windows (remove-if-not (lambda (window) (attachable-p *wm* window))
+                                (wm-copied-windows *wm*))))
+    (setf (wm-copied-windows *wm*) '())
+    (cond (windows
+           (attach-to-context *wm* (current-seat) windows (current-context))
+           (focus-window (first windows)))
+          (t (pick-window-panel)))))
 
 (defun transfer-window (window destination source)
   "Move WINDOW from the context SOURCE to the context DESTINATION and show no tier:

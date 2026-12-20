@@ -372,7 +372,7 @@ mailbox and gate locks."))
    #:context-cells
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
    #:check-pad-name #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad
-   #:wm-current-pad #:wm-pad-shown-p #:wm-pad-summoner
+   #:wm-current-pad #:wm-pad-shown-p #:wm-pad-summoner #:wm-copied-windows
    #:tier-shown-p #:reveal-float
    ;; a window claim: one-shot admission of the next matching new window, and
    ;; the callback a pad's launch registers
@@ -607,6 +607,7 @@ mailbox and gate locks."))
    #:carry-to-previous-context #:carry-to-next-context
    #:attach-to-previous-context #:attach-to-next-context
    #:last-context #:attach-orphans #:pick-orphan
+   #:copy-windows #:paste-windows #:pick-window-panel
    #:swap-context-next #:swap-context-previous #:prompt-rename-context
    #:pick-command
    #:set-window-attributes

@@ -62,23 +62,28 @@ runs.
 
 ## Binding the picker
 
-orrery ships no default binding for it. Each picker is one line in
-`define-shell-commands`, an orrery macro that takes `(NAME COMMAND-LINE
-DOCSTRING)` and defines a command that spawns the line, then a key bound to it
-with `orrery:bind`. All three kinds with a preview:
+orrery ships the window picker, with a preview, as `pick-window-panel`.
+Super+v (`paste-windows`) opens it when no window has been copied. To give it a key
+of its own:
+
+```lisp
+(orrery:bind "Super+a" 'orrery:pick-window-panel)
+```
+
+The other two have no command. Each is one line in `define-shell-commands`, an
+orrery macro that takes `(NAME COMMAND-LINE DOCSTRING)` and defines a command that
+spawns the line, then a key bound to it with `orrery:bind`. Both with a preview:
 
 ```lisp
 (orrery:define-shell-commands
-  (pick-window-panel "noctalia msg panel-open orrery/picker:pick-preview '{\"kind\":\"window\",\"preview\":true}'"
-                     "Pick a window to attach to the current context, or focus it there.")
   (pick-context-panel "noctalia msg panel-open orrery/picker:pick-preview '{\"kind\":\"context\",\"preview\":true}'"
                       "Pick a context to switch to.")
   (pick-tree-panel "noctalia msg panel-open orrery/picker:pick-preview '{\"kind\":\"tree\",\"preview\":true}'"
                    "Pick a window in the current context's tree to focus."))
-(orrery:bind "Super+a" 'pick-window-panel)
+(orrery:bind "Super+j" 'pick-context-panel)
 ```
 
-The same three without a preview are shell lines:
+All three without a preview are shell lines:
 
 ```sh
 noctalia msg panel-open orrery/picker:pick '{"kind":"window"}'

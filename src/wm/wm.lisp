@@ -165,6 +165,10 @@ hide. Written only by context.lisp and restore.")
    (window-claims :initform '() :accessor wm-window-claims
                   :documentation "The pending window claims, oldest first
 \(design § The claim). Written only by claims.lisp.")
+   (copied-windows :initform '() :accessor wm-copied-windows
+                   :documentation "The window clipboard: the windows COPY-WINDOWS
+took, in order, until PASTE-WINDOWS empties it. Some may have closed since. Only
+those two write it, and a restart does not keep it.")
    (seats :initform '() :accessor wm-seats
           :documentation "Seat records in arrival order: the first live one
 is the primary seat.")

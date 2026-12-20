@@ -192,6 +192,8 @@
   ("Super+Alt+m" restore-last)
   ("Super+Alt+Shift+m" detach-minimised)
   ("Super+d" detach-window)
+  ("Super+c" copy-windows)
+  ("Super+v" paste-windows)
 
   "Layer"
   ("Super+l" toggle-floating)
