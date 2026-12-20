@@ -27,8 +27,9 @@ active, that is, after `split-*` and before the next window takes the hint.
 - **Lifetime:** one shot, as before (`DEC-025`, the insertion hint). The same split again
   cancels it. That is in the key commands (`split-left` and the rest); the function `split`
   always sets.
-- **Colour and width:** its own style settings, `:split-width` and `:split-colour`. The user
-  chose 12 px at 50% opacity to try; the hue is a drag's "lands beside" green (`#8ec07c80`).
+- **Colour and width:** its own style settings, `:split-width` and `:split-colour`. The hue
+  is a drag's "lands beside" green. First tried at 12 px and 50% opacity; after seeing it on
+  screen the user settled on 20 px and `#8ec07cdd`, now the defaults (2026-12-21).
 
 No prototype: the config has no hook for drawing chrome, and the width and colour can be tuned
 live in the style.
@@ -41,7 +42,8 @@ live in the style.
   holds the target; it is raised with the interaction outlines, above the selection's.
 - `toggle-split` (`src/commands/commands.lisp`) sets or cancels.
 - Tests: `t/pending-split.lisp`. They cover a tile, a lone float, a floating container, an
-  embed and a pin. How it looks on a screen has not been checked.
+  embed and a pin. The user has seen it on screen and
+  is happy with it (2026-12-21).
 - The struct `style` has two new slots, so a running image needs a restart.
 
 ## Related
