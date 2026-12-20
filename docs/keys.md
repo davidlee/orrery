@@ -99,8 +99,8 @@ a minimised window looks like, and for what the pointer does.
 | Shift+m | `minimise` | shrink what is selected to its bar: the focused window, the container, or each item of a run. The root can't be minimised |
 | Alt+n | `minimise-tier` with `:others` | shrink every other window of the layer the keyboard is in: the tiles, the floats, the pins or the shown pad |
 | Alt+Shift+n | `minimise-tier` with `:all` | the same, the focused window too |
-| Alt+m | `restore-last` | open the minimised window of this context that you used last, and focus it; pressed again, the next one |
-| Alt+Shift+m | `detach-minimised` | take every minimised window out of this context, as `detach-window` does; no window closes |
+| Alt+m | `restore-last` | open the minimised window you used last, of this context, the pins and the shown pad, and focus it; pressed again, the next one. Hidden pins stay hidden |
+| Alt+Shift+m | `detach-minimised` | take every minimised window out of this context, as `detach-window` does; the pins and pads keep theirs, and no window closes |
 
 `focus-window` opens the window it focuses. Moving the focus by direction, by order or
 with the switcher passes minimised windows over.

@@ -30,32 +30,44 @@ it too, and the keyboard falls to the next open window."
                       (:all windows)))
         (minimise-item *wm* cell each)))))
 
-(defun restorable-windows ()
-  "The current context's windows that are minimised, or in a minimised container,
-and that river has not closed (ATTACHABLE-P): tiles, then floats, those of a hidden
-layer included."
-  (remove-if-not (lambda (window) (attachable-p *wm* window))
-                 (cell-suppressed-windows (presented-cell))))
+(defun restorable-windows (cell)
+  "CELL's windows that are minimised, or in a minimised container, and that river
+has not closed (ATTACHABLE-P): tiles, then floats. Those of a hidden layer count in
+the current context's cell alone."
+  (let ((windows (remove-if-not (lambda (window) (attachable-p *wm* window))
+                                (cell-suppressed-windows cell))))
+    (if (eq cell (presented-cell))
+        windows
+        (owned-only windows (held-windows *wm* cell)))))
+
+(defun restorable-occurrences ()
+  "The occurrences of the RESTORABLE-WINDOWS of each shown cell, bottom to top: the
+current context's, the pins' and the shown pad's."
+  (loop for cell in (shown-cells)
+        append (loop for window in (restorable-windows cell)
+                     collect (occurrence cell window))))
 
 (defcommand restore-last ()
-  "Open the minimised window of the current context that was used last, with each
-container it is in, and focus it, showing the context's floats when it is one. The
-windows never used come last. Where the pins or a shown pad hold it too, it stays
-covered here, and is focused there if it is open there; a mark there stays."
+  "Open the minimised window that was used last, of the current context, the shown
+pins and the shown pad, with each container it is in, and focus it, showing the
+context's floats when it is one. The windows never used come last. Where a layer
+above holds it too, it stays covered, and is focused there if it is open there; a
+mark there stays."
   (when-let* ((seat (current-seat))
-              (cell (presented-cell))
-              (window (first (recent-first
-                              (restorable-windows)
-                              (history-windows (seat-stored-history seat) cell)))))
-    ;; Not by FOCUS-WINDOW: it would open the occurrence a pad shows, leave this
-    ;; one, and choose the same window each time.
-    (restore-item cell window)
-    (reveal-float window)
-    (user-focus seat window)))
+              (found (first (recent-first (restorable-occurrences)
+                                          (seat-stored-history seat)))))
+    (let ((cell (occurrence-cell found))
+          (window (occurrence-window found)))
+      ;; Not by FOCUS-WINDOW: it would open the occurrence a pad shows, leave this
+      ;; one, and choose the same window each time.
+      (restore-item cell window)
+      (when (eq cell (presented-cell))
+        (reveal-float window))
+      (user-focus seat window))))
 
 (defcommand detach-minimised ()
   "Take every minimised window out of the current context, whatever is selected,
-those in a minimised container included. No client is closed, and other contexts
-keep theirs."
-  (when-let ((windows (restorable-windows)))
+those in a minimised container included. No client is closed, and the pins, the pads
+and other contexts keep theirs."
+  (when-let ((windows (restorable-windows (presented-cell))))
     (detach-from-context *wm* windows (current-context))))

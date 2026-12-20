@@ -101,5 +101,10 @@
 (test recent-first-leaves-out-history-windows-that-are-not-given
   (is (equal '(b a c) (recent-first '(a b c) '(z b y a)))))
 
+(test recent-first-orders-occurrences-by-cell-and-window
+  (is (equal '((2 . a) (1 . b) (1 . a))
+             (recent-first (list (cons 1 'a) (cons 1 'b) (cons 2 'a))
+                           (list (cons 2 'a) (cons 2 'b) (cons 1 'b))))))
+
 (test recent-first-with-an-empty-history-keeps-the-given-order
   (is (equal '(a b c) (recent-first '(a b c) '()))))

@@ -4068,7 +4068,7 @@ themselves, as are the floats f and g, the pins p and q and the pad's r."
 
 (test restore-last-opens-each-minimised-window-in-turn
   ;; the latest used first, then d and e, never used; f floats in the hidden layer,
-  ;; and the pad's q is not of the current context
+  ;; and the pad is hidden with its q
   (dolist (rule '(share-h overlay))
     (let* ((wm (seated-wm '(((:base :a :f :c :b)))
                           :tree `(,rule () :a :b (:minimised (share-v () :c :d :e)))
@@ -4076,7 +4076,8 @@ themselves, as are the floats f and g, the pins p and q and the pad's r."
            (cell (presented-cell wm)))
       (minimise-in wm :base :a :b :c :d :e :f)
       (minimise-in wm :pad :q)
-      (setf (tier-shown-p :floats wm) nil)
+      (setf (tier-shown-p :floats wm) nil
+            (tier-shown-p :pad wm) nil)
       (is (equal '(nil) (keyboards wm)) "fixture: nothing is open")
       (loop for (window left floats-p) in '((:b (:a :c :d :e :f)) (:c (:a :d :e :f))
                                             (:f (:a :d :e) t) (:a (:d :e) t) (:d (:e) t)
@@ -4086,6 +4087,43 @@ themselves, as are the floats f and g, the pins p and q and the pad's r."
                (is (equal left (suppressed-names cell)) "~S, ~S" rule window)
                (is (eq floats-p (tier-shown-p :floats wm)) "~S, ~S: the floats" rule window))
       (is (equal '(:q) (suppressed-names (place-cell wm :pad)))))))
+
+(defun shown-mix-wm ()
+  "A WM whose base, pins and pad each have two windows minimised, one of each never
+used: the others were used in the order p, a, q. The base's c is open."
+  (let ((wm (seated-wm '(((:base :c) (:pins :p) (:base :a) (:pad :q)))
+                       :pins '(:o :p) :pads '(:q :r))))
+    (minimise-in wm :base :a :b)
+    (minimise-in wm :pins :o :p)
+    (minimise-in wm :pad :q :r)
+    wm))
+
+(defun restored-in-turn (wm count)
+  "The names WM's keyboard is on after each of COUNT presses of RESTORE-LAST."
+  (loop repeat count
+        do (run-command wm #'restore-last)
+        collect (first (keyboards wm))))
+
+(test restore-last-takes-the-window-used-last-in-any-shown-layer
+  ;; the never used last, those of the base before the pins' and the pad's
+  (is (equal '(:q :a :p :b :o :r) (restored-in-turn (shown-mix-wm) 6))))
+
+(test restore-last-passes-the-windows-of-hidden-pins-and-a-hidden-pad
+  (loop for (hidden place left restored) in '((:pinned :pins (:o :p) (:q :a :b :r))
+                                              (:pad :pad (:q :r) (:a :p :b :o)))
+        for wm = (shown-mix-wm)
+        do (setf (tier-shown-p hidden wm) nil)
+           (is (equal restored (restored-in-turn wm 4)) "~S hidden" hidden)
+           (run-command wm #'restore-last)
+           (is (equal left (suppressed-names (place-cell wm place))) "~S: opened" hidden)
+           (is-false (tier-shown-p hidden wm) "~S: shown" hidden)))
+
+(test restore-last-undoes-minimising-a-whole-overlay
+  (loop for (place key) in '((:pins :pins) (:pad :pads))
+        for wm = (seated-wm `(((:base :a) (,place :o :p))) key '(:o :p))
+        do (run-command wm #'minimise-tier :all)
+           (is (equal '(:a) (keyboards wm)) "~S: fixture" place)
+           (is (equal '(:p :o) (restored-in-turn wm 2)) "~S" place)))
 
 (test restore-last-reads-the-history-of-the-seat-that-asks
   (let ((wm (seated-wm '(((:base :a :b :c)) ((:base :c :b :a))))))
@@ -4158,6 +4196,14 @@ minimised container, and the float f minimised in the hidden layer; a has the fo
     (is (equal '(:a) (keyboards wm)))
     (is-false (tier-shown-p :floats wm))
     (is (null (command-warnings wm #'detach-minimised)) "nothing minimised")))
+
+(test detach-minimised-leaves-the-pins-and-the-pad
+  (let ((wm (shown-mix-wm)))
+    (command-warnings wm #'detach-minimised)
+    (is (equal '(() (:o :p) (:q :r))
+               (loop for place in '(:base :pins :pad)
+                     collect (suppressed-names (place-cell wm place)))))
+    (is (equal '(:a :b) (mapcar #'window-proxy (orphans wm))))))
 
 (test detach-minimised-passes-a-window-that-just-closed
   (let ((wm (minimised-mix-wm)))

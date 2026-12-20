@@ -46,10 +46,8 @@ unchanged."
 
 ;;; Arrival order
 
-(defun recent-first (windows history)
-  "WINDOWS ordered by HISTORY, a list of windows, most recent first: those
-HISTORY holds, in its order, then the rest in their own order."
-  (append (remove-if-not (lambda (window) (member window windows :test #'eq))
-                         history)
-          (remove-if (lambda (window) (member window history :test #'eq))
-                     windows)))
+(defun recent-first (items history)
+  "ITEMS ordered by HISTORY, most recent first: those HISTORY holds, in its order,
+then the rest in their own order. Both list windows, or both list occurrences."
+  (append (remove-if-not (lambda (item) (member item items :test #'equal)) history)
+          (remove-if (lambda (item) (member item history :test #'equal)) items)))
