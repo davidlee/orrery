@@ -89,3 +89,15 @@ gives `tabbed` an entry handler, `tabbed-entry`: travelling `:left` gives the
 last tab, `:right` the first, as along an axis, because the tab bar is drawn
 across; from above or below it stays after the recent tab. Under the prototype
 only join enters a tab container; plain move swaps past it.
+
+**Join inside tabs (user, 2026-12-21).** Leaving on every side was
+"counter-intuitive": join entered a tab container, then the next press threw
+the window out. Now the tab bar counts as the container's axis, as it already
+does for entry: join `:left`/`:right` walks the window along the bar (tabbed's
+own step) and leaves at its ends. `:top`/`:bottom` leave. `overlay` has no bar
+and leaves on every side.
+
+Keys: Super+Ctrl+arrows are synonyms for Super+Shift+Alt+arrows (user).
+
+**If adopted:** a DEC for the move/join rule (it supersedes ISS-036's
+accordion-only scope), and one for tab entry and tab walking.
