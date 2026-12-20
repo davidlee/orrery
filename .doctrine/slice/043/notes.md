@@ -264,24 +264,27 @@ unit suite is over its 5 s budget (10.9 s), and was before this step (10.8 s).
    focused or not; a tab that is not open keeps its fill and has its name in the frame's
    unfocused colour (`tab-colours`).
    Beside it, the outline of a whole embed selected covered the bottom 3px of the tab row,
-   names included. **Fixed at the user's yes, not promoted:** where a bar lies against the
+   names included. **Fixed at the user's yes, promoted 2026-12-20:** where a bar lies against the
    frame, a tab row or an accordion's strips, the outline covers the frame there instead
    (`rect-short-of`).
 
 ## Harvest
 
-fresh-as-of: step 4b promoted (2026-12-20)
+fresh-as-of: the trial's first three reports fixed and promoted, `880a67c9` (2026-12-20)
 
 - **Produced:** the embed item, the shown tree, the sorting of readers, and `holding-cell`.
   `RFC-003` §2.7 carries the amended ruling (a whole context is named by its id).
 - **Learned:** the bets of `design.md` § 2 and § 3 held for drawing, focus, selection and
   edits. No decision record yet; they wait for the trial (step 6).
 - **Learned in the trial's first day:** copying a context by selecting its root is easy to miss;
-  an embed needs a frame and a name to be seen at all.
+  an embed needs a frame and a name to be seen at all. What a host remembers is not enough to
+  choose its focus or fill its switcher: both now read the home's memory too.
 - **Open, for the user:** whether a tile moved onto an embed should enter it, as §2.7 rules;
   whether the glow may tint an embed's frame; whether a container target is wanted (step 5);
-  whether the first embed is the right one to show a window that two hold; a key for
-  `paste-embed`, or a picker that embeds a named context (proposed, not agreed).
-- **Open, work:** `pick-command` drops a refusal; `paste-embed` says nothing when the host
+  whether the first embed is the right one to show a window that two hold; whether a new
+  window in a context that shows only an embed should join the home, as it now does.
+- **Asked for by the user, next:** a refusal from `pick-command` is shown; a picker that
+  embeds a named context, with no copy step.
+- **Open, work:** `paste-embed` says nothing when the host
   already holds every window of the home. `SPEC-002`, `SPEC-004` and `SPEC-005` do not mention
   `:embed-border`, an embed's bar or format 11.
