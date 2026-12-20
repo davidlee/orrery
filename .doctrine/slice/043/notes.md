@@ -295,7 +295,7 @@ comes after the panel has closed; noctalia's source keeps the script running the
 
 ## Harvest
 
-fresh-as-of: 2026-12-20 · the trial, drags across an edge but for embed to embed · `462cb923`
+fresh-as-of: 2026-12-20 · the trial, drags across an edge, embed to embed included
 
 - **Produced:** the embed item, the shown tree, the sorting of readers, and `holding-cell`.
   `RFC-003` §2.7 carries the amended ruling (a whole context is named by its id).
@@ -314,10 +314,12 @@ fresh-as-of: 2026-12-20 · the trial, drags across an edge but for embed to embe
   joins its home; `move-*` steps past. Commits `cfb70571`, `fe2e4287`, `67591378`, `e52b0a35`.
 - **Learned from drags:** one function from stored trees to edits, read by outline and release
   alike (`drop-edits`), took each crossing as one more case. A drag has no one cell.
-- **Asked for by the user, next:** a drag from one embed to another moves the window. Ruled,
-  not built: see "Side quest" below.
-- **Open, for the user:** whether a container dragged out of an embed keeps its layout, as a
-  copy with new ids; whether a paste with the focus in a floating container joins it.
+- **Asked for by the user, done:** a drag from one embed to another moves the window: see
+  "Step 4, by drag" below.
+- **Learned:** a drop that takes a window out of a cell is a departure, as a detach is
+  (`store-drop`). The drag into an embed had left the host's insertion hint behind.
+- **Open, for the user:** whether a container may be dragged from one embed to another (refused
+  now); whether one dragged out of an embed keeps its layout, as a copy with new ids; whether a paste with the focus in a floating container joins it.
 - **Open, work:** `SPEC-002`, `SPEC-004` and `SPEC-005` do not mention
   `:embed-border`, an embed's bar or format 11, nor `SPEC-001` the `embeds` field of `contexts`.
 
@@ -387,4 +389,21 @@ rulings, out attaches and in attaches, so both homes would hold the window; the 
 in the first embed in tree order, so a drop on a later embed would seem to do nothing.
 **Ruled by the user, 2026-12-20: it moves.** The source's home gives it up, so it goes from
 every context that embeds that home. Refused, as any drag in, when the target's home floats
-the window. Not built.
+the window. Built: below.
+
+### Step 4, by drag: from one embed to another (2026-12-20)
+
+Built as ruled. `entry-edits` did with the first home for the host, as the handover guessed.
+Tests: `t/embeds.lisp`, "Drags", from `two-embeds-wm`. All suites, lint and `just perturb`
+pass. Not seen on a screen.
+
+- **Departure.** `drag-finish` only stored trees. `store-drop` now does what a detach does for
+  each window that leaves a cell: the insertion hint on it goes, the seats forget it there
+  unless an embed of that cell still shows it, and a context left blank is tidied. So an
+  unnamed home goes with its last window, and its embed too; a named one stays, empty.
+- This also mends the drag into an embed, which left a hint on the tile in the host.
+- A window both homes tile, dragged from the first embed to the second, moves to where it is
+  dropped in the second, as a drag in does. From the second it cannot start: the first shows it.
+- The band at the second embed's edge is out: attached in the host, and the first home keeps it.
+- A container is refused: not ruled on. The home's may hold windows the host hides from the
+  embed, which would go along unseen.
