@@ -22,7 +22,7 @@ ref   = "CHR-047"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "In an embed, commands act on windows the host holds itself, which the embed does not show"
 detail = """
@@ -48,9 +48,14 @@ response = """
 Proposed: selected-run-windows answers what the focused cell shows, and selected-shown-windows goes: one reader, so no command can choose the wrong one. Awaits the user's word, since it changes what cut and detach do at home.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "bdb12823. One reader, selected-run-windows; t/embeds.lisp covers close, copy, cut, detach and attach, and failed before the fix."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A restart drops the host's focus when it was on a window in an embed"
 detail = """
@@ -76,9 +81,14 @@ response = """
 Proposed: built-focus also keeps a window that an embed of the cell shows, judged among the contexts just built, since they are not in the WM yet.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "bdb12823. shown-among-p; the saved focus and the keyboard both return to the embed's window, and an entry for a window the context does not show is still dropped."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "A run of a tile and an embed moved to another context copies the embed there"
 detail = """
@@ -105,9 +115,14 @@ response = """
 Proposed: item-embeds counts an item that is an embed, which mends both sites; the two hand-written tests in drag.lisp become calls to it.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "bdb12823. item-embeds counts an embed itself. toggle-floating-in-context also passed over an item with no windows before it looked for embeds; that order is mended too."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Four guards that no test holds"
 detail = """
@@ -134,9 +149,14 @@ response = """
 Proposed: a test for each of the first three. The fourth guard goes, with its sentence in the docstring.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "bdb12823 and 724f90d2. Each of the three new tests fails under its mutant and under no other; the control passes. The fourth guard is gone."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Small duplicates of existing helpers, and one dead function"
 detail = """
@@ -166,9 +186,14 @@ response = """
 Proposed: one refactoring commit; about 30 lines go.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "724f90d2. All removed but one: the picker's request.luau keeps its own str, because the lib modules are leaves that load nothing."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "A plan's inputs cross the layers as seven positional values"
 detail = """
@@ -191,9 +216,14 @@ response = """
 CHR-048. It touches model, wm and tests at once, so it should not ride with the fixes.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Filed as CHR-048."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "context.lisp holds five subjects"
 detail = """
@@ -215,6 +245,11 @@ disposition = "follow-up"
 response = """
 CHR-049. A move of definitions only, best done while no other session has the file open.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Filed as CHR-049."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
