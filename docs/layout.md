@@ -62,7 +62,7 @@ A bar is as thick as `:bar-height`, the container's own param or the
 open child. With every child minimised the bars lie at the start of the space and
 the rest is empty.
 
-Three commands do it, none with a key by default (see [keys](keys.md#minimising)).
+Three commands minimise and restore: see [keys](keys.md#minimising).
 With the pointer, double-click a title to minimise, and click a minimised bar to open
 it: see [pointer](pointer.md#clicks-on-bars).
 
@@ -143,11 +143,7 @@ and the column together.
 
 **Presets.** `cycle-column-width` steps the focused window's column to the next
 width in a list, and from the last back to the first. A column whose width isn't
-in the list goes to the first. It has no key by default:
-
-```lisp
-(orrery:bind "Super+Shift+w" 'orrery:cycle-column-width) ; instead of cycle-root-rule
-```
+in the list goes to the first. Its key is Super+Shift+r.
 
 The list is `orrery:*column-width-presets*`, `(1/5 1/4 1/3 1/2 2/3)` unless you
 set another in your init file:

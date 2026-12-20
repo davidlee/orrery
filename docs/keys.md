@@ -2,7 +2,7 @@
 
 These are the keys orrery ships with, and how to change them. They're my
 defaults, not a recommendation: the keymap lives at the bottom of
-`src/commands/commands.lisp`, and rebinding is one line.
+`src/commands/keymaps.lisp`, and rebinding is one line.
 
 A few words used throughout:
 
@@ -41,12 +41,22 @@ are the same ones the [control socket](control-socket.md) uses.
 | z / Shift+z | `promote` / `demote` | the selection to first / last place |
 | w | `cycle-rule` | the rule of the selection's container, through `orrery:*rules*` |
 | Shift+w | `cycle-root-rule` | the same, for the root container |
+| Shift+r | `cycle-column-width` | step a column of a [scrolling strip](layout.md#scrolling-strips) through preset widths |
 | l | `toggle-floating` | float what is selected, or tile it again. One window floats where its tile was, or where it last floated; a container or a run floats as one, its windows sharing a box |
 | f | `toggle-fullscreen` | |
 | m | `toggle-maximized` | |
 | MouseLeft | `drag-under-pointer` | move a float, or place a tile where you drop it: see [pointer](pointer.md) |
 | Alt+MouseLeft | `drag-under-pointer` | swap with what you drop it on |
 | MouseRight | `drag-resize` | resize the window under the pointer; during a drag, switch between placing and floating |
+
+### Pins and tiers
+
+See [hiding and showing tiers](contexts.md#hiding-and-showing-tiers).
+
+| Super+ | command | does |
+|---|---|---|
+| Ctrl+l | `pin` | pin the focused window, so that it stays in view in every context |
+| F1 / F2 / F3 | `toggle-show-tier` with `:floats` / `:pinned` / `:pad` | hide that tier, or show it when it's hidden |
 
 ### Wheel
 
@@ -76,19 +86,14 @@ default) or at the end (`:last`).
 
 ### Minimising
 
-These three have no key by default. See [layout](layout.md#minimised-windows) for what
+See [layout](layout.md#minimised-windows) for what
 a minimised window looks like, and for what the pointer does.
 
-| command | does |
-|---|---|
-| `minimise` | shrink what is selected to its bar: the focused window, the container, or each item of a run. The root can't be minimised |
-| `restore-last` | open the minimised window of this context that you used last, and focus it; pressed again, the next one |
-| `detach-minimised` | take every minimised window out of this context, as `detach-window` does; no window closes |
-
-```lisp
-(orrery:bind "Super+n" 'orrery:minimise)
-(orrery:bind "Super+Shift+n" 'orrery:restore-last)
-```
+| Super+ | command | does |
+|---|---|---|
+| Shift+m | `minimise` | shrink what is selected to its bar: the focused window, the container, or each item of a run. The root can't be minimised |
+| Alt+m | `restore-last` | open the minimised window of this context that you used last, and focus it; pressed again, the next one |
+| Alt+Shift+m | `detach-minimised` | take every minimised window out of this context, as `detach-window` does; no window closes |
 
 `focus-window` opens the window it focuses. Moving the focus by direction, by order or
 with the switcher passes minimised windows over.
@@ -101,7 +106,7 @@ with the switcher passes minimised windows over.
 | g | [group-mode](#split-mode-and-group-mode) | one key |
 | slash | [selection-mode](#selection-mode) (`start-span`) | space |
 | r | [resize-mode](#resize-mode) | space |
-| o | [shape-mode](#shape-mode) | space |
+| p | [shape-mode](#shape-mode) | space |
 | Escape | passthrough: every key reaches the window | Super+Escape |
 
 ### Contexts
@@ -111,6 +116,7 @@ Next and Prior are Page Down and Page Up. See [contexts](contexts.md).
 | Super+ | command | does |
 |---|---|---|
 | Next / Prior | `next-context` / `previous-context` | switch to the next / previous context in the sequence |
+| 1 to 9 | `switch-context` with the number | switch to the context at that place in the sequence |
 | Shift+Next / Shift+Prior | `carry-to-next-context` / `carry-to-previous-context` | move the selection there and follow it |
 | Ctrl+Shift+Next / Ctrl+Shift+Prior | `move-to-next-context` / `move-to-previous-context` | move the selection there; you stay where you are |
 | Alt+Next / Alt+Prior | `attach-to-next-context` / `attach-to-previous-context` | attach every window selected to that context as well |
@@ -126,7 +132,7 @@ Next and Prior are Page Down and Page Up. See [contexts](contexts.md).
 | Super+ | command | does |
 |---|---|---|
 | Return | `spawn-terminal` | foot |
-| Shift+q | `close-window` | every window selected; nothing with the root selected |
+| q | `close-window` | every window selected; nothing with the root selected |
 | x | `pick-command` | choose a command in noctalia's picker |
 | b | `toggle-bar` | hide or show noctalia's bar; hidden, it gives up its reserved space |
 | Ctrl+Shift+l | `lock-session` | |
@@ -135,7 +141,7 @@ Next and Prior are Page Down and Page Up. See [contexts](contexts.md).
 Without Super: the media and brightness keys, Print (`screenshot-area`) and
 Ctrl+Print (`screenshot`).
 
-`focus-last` and `exit-session` have no key either. The second ends
+`focus-last` and `exit-session` have no key. The second ends
 the whole Wayland session, so if you bind it, put it somewhere you won't hit
 by accident.
 
@@ -219,8 +225,7 @@ orrery warns when you bind a name that isn't defined, or a command with the wron
 number of arguments. It binds the key anyway, so an init file can bind a command
 it defines later.
 
-Some commands have no key by default. One is `cycle-column-width`, which steps a
-column of a [scrolling strip](layout.md#scrolling-strips) through preset widths.
+Some commands have no key by default, such as `unpin`.
 
 To bind inside a mode, pass `:keymap` with the mode's name (`split-mode`,
 `group-mode`, `resize-mode`, `shape-mode` or `selection-mode`). You'll often

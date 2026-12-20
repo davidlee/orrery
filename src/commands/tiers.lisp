@@ -1,6 +1,6 @@
 ;;;; The tier commands (SL-035): show, hide or toggle one tier of the display, the
 ;;;; current context's floats, the pinned windows or the current pad; send a window
-;;;; into an overlay; pin and unpin. All are unbound by default. See design
+;;;; into an overlay; pin and unpin. See design
 ;;;; §§ The tier commands, pin and unpin.
 
 (in-package #:orrery.commands)
@@ -81,7 +81,7 @@ holds it."
 (defcommand pin ()
   "Pin the focused window, so that it stays in view in every context, floating it
 first when it is a tile, and show the pins. Answers what PIN-WINDOW did; after a
-refusal, or without a window, the pins stay as they were. Unbound by default."
+refusal, or without a window, the pins stay as they were."
   (let ((outcome (pin-window)))
     (when outcome
       (show-tier :pinned))

@@ -1,7 +1,6 @@
 ;;;; The commands that put windows aside and bring them back (SL-036): minimise what
-;;;; is selected, restore the window used last, detach all that are minimised. All
-;;;; are unbound by default. There is no toggle: a minimised window never has the
-;;;; focus. See design § Commands.
+;;;; is selected, restore the window used last, detach all that are minimised. There
+;;;; is no toggle: a minimised window never has the focus. See design § Commands.
 
 (in-package #:orrery.commands)
 

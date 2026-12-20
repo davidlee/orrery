@@ -114,7 +114,7 @@ You now have two terminals, tiled. Some keys to get going, all with Super:
 | Shift+arrows | move the window |
 | w | cycle the layout |
 | Page Down / Page Up | next / previous context |
-| Shift+q | close the window |
+| q | close the window |
 
 The [key reference](docs/keys.md) has the rest. `(orrery:stop)` ends it.
 

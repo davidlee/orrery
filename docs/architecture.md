@@ -168,10 +168,11 @@ new tree.
 | `session/restart-state.lisp` | the state file: its path, reading it, writing it |
 | `session/saver.lisp` | the thread that writes the state file |
 | **commands** (L5) | |
-| `commands/commands.lisp` | the commands, the default keymap and its modes |
+| `commands/commands.lisp` | most of the commands |
 | `commands/tiers.lisp` | the commands that show and hide a tier, and `pin` and `unpin` |
 | `commands/minimise.lisp` | `minimise`, `restore-last` and `detach-minimised` |
 | `commands/pads.lisp` | pad definitions and the pad commands |
+| `commands/keymaps.lisp` | the default keymap and its modes |
 | `commands/queries.lisp` | the socket's queries |
 | **elsewhere** | |
 | `bin/orrery` | the command-line client |

@@ -96,7 +96,8 @@
                              (:file "queries")
                              (:file "tiers" :depends-on ("commands"))
                              (:file "minimise" :depends-on ("commands"))
-                             (:file "pads" :depends-on ("commands" "tiers")))))
+                             (:file "pads" :depends-on ("commands" "tiers"))
+                             (:file "keymaps" :depends-on ("commands" "tiers" "minimise")))))
   :in-order-to ((test-op (test-op "orrery/tests"))))
 
 (defsystem "orrery/layers"

@@ -41,11 +41,11 @@ whether its floats are shown. The tiles can't be hidden.
 | `(orrery:pin)` | pin the focused window, floating it first if it's a tile, and show the pins |
 | `(orrery:unpin)` | move the focused window from the pins into the current context |
 
-None of them has a key to begin with:
+Super+F1, Super+F2 and Super+F3 toggle the floats, the pins and the pad, and
+Super+Ctrl+l pins. The others have no key to begin with:
 
 ```lisp
-(orrery:bind "Super+backslash" '(orrery:toggle-show-tier :pinned))
-(orrery:bind "Super+Shift+p" 'orrery:pin)
+(orrery:bind "Super+Ctrl+Shift+p" 'orrery:unpin)
 ```
 
 Hiding the tier that has the keyboard gives the keyboard to the window you
