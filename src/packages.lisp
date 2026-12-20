@@ -143,7 +143,8 @@ caller-owned memory, shared memory, and statx."))
    #:plan-inputs-tree #:plan-inputs-floating #:plan-inputs-area #:plan-inputs-history
    #:plan-inputs-style #:plan-inputs-camera #:plan-inputs-stacking
    #:make-zoom-inputs
-   #:plan-current-p #:origin-camera #:camera-rect #:camera-following #:camera-within #:camera-x
+   #:plan-current-p #:origin-camera #:camera-rect #:camera-following #:camera-centring
+   #:camera-within #:camera-x
    #:camera-then #:offset-camera #:frame-plan
    ;; the motion layer
    #:make-motion #:motion-offset #:easing-strip-p #:next-tick
@@ -746,6 +747,15 @@ the viewport's edge) are params of the root:
   (set-rule 'run-h :root)
   (edit-tree (presented-cell)
              (lambda (tree) (tree-set-param tree :root :width 1/3)))
+
+Where the camera rests is two more params of the root. :centre is :never (when
+unset) for following the focus to the edge it crossed, :always for centring the
+focused column, or :on-overflow for centring it only when it and its neighbour on
+the side the focus came from cannot share the viewport. :centre-fitting t centres
+a strip that fits. Centring may show space beyond the strip's ends:
+
+  (edit-tree (presented-cell)
+             (lambda (tree) (tree-set-param tree :root :centre :on-overflow)))
 
 When the strip scrolls to follow the focus, it slides. Two more params of the root,
 set the same way, say how: :duration, in milliseconds (180 when unset, 0 for no

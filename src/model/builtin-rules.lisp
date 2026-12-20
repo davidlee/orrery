@@ -230,6 +230,20 @@ tile it moves, :margin in PARAMS; 32 when unset. Read by the camera step, not
 by the rule."
   (getf params :margin 32))
 
+(defun run-centre (params)
+  "When the camera centres a run's focused column, :centre in PARAMS: :never,
+:always, or :on-overflow, when it and the column the focus came from cannot
+share the viewport. :never when unset or anything else. Read by the camera
+step, not by the rule."
+  (let ((centre (getf params :centre :never)))
+    (if (member centre '(:always :on-overflow)) centre :never)))
+
+(defun run-centre-fitting (params)
+  "True when the camera centres a run that fits its viewport rather than showing
+it from its left edge, :centre-fitting in PARAMS; nil when unset. Read by the
+camera step, not by the rule."
+  (getf params :centre-fitting))
+
 (defun run-duration (params)
   "How long a run's strip slides when its camera moves, in milliseconds,
 :duration in PARAMS; 180 when unset. 0 turns the slide off."
@@ -273,6 +287,11 @@ together."
   (rect (rect-x rect) (rect-y rect)
         (reduce #'+ (column-extents children params (rect-width rect)))
         (rect-height rect)))
+
+(defun run-columns (children params rect)
+  "The canvas rect of each of CHILDREN's columns, a run called with PARAMS in
+RECT, as RUN-H places them."
+  (mapcar #'placement-rect (run-h children params rect nil)))
 
 (defun run-h (children params rect active)
   "Place CHILDREN left to right from RECT's left edge, each its COLUMN-EXTENTS

@@ -46,6 +46,12 @@ floored, so an integer CAMERA and RECT give an integer camera."
                      (- left start inset))
                     (t (- (+ left width) (- end inset))))))))
 
+(defun camera-centring (rect viewport)
+  "The camera that shows RECT, a canvas rect, with its centre at VIEWPORT's,
+rounded to a whole pixel."
+  (camera (round (- (+ (rect-x rect) (/ (rect-width rect) 2))
+                    (+ (rect-x viewport) (/ (rect-width viewport) 2))))))
+
 (defun camera-within (camera extent viewport)
   "CAMERA moved the least that shows no space before EXTENT, a canvas rect,
 nor after it while EXTENT is wider than VIEWPORT: an extent that fits is seen

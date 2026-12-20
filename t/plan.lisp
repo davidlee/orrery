@@ -3854,6 +3854,103 @@ as forms."
                                              (camera-at previous))))
             "~S from ~D, history ~S" form previous history)))))
 
+;;; Centring (IMP-163): the root's :centre and :centre-fitting. *STRIP*'s
+;;; columns are 320 wide from 20; the padded viewport 20..980 has its centre at
+;;; 500, so a column centred at C is centred by the camera at C - 500.
+
+(defun with-root-params (form &rest params)
+  "FORM, a strip literal, with PARAMS ahead of its root's own."
+  (list* (first form) (append params (second form)) (cddr form)))
+
+(defun strip-camera-from (form history previous)
+  "The camera SHOW-CAMERA gives FORM's strip plan for HISTORY from the camera
+at PREVIOUS."
+  (plan-camera (show-camera (strip-plan form history) (camera-at previous))))
+
+(defun shown-as-edge-follow (form history previous)
+  "Check that FORM's camera for HISTORY from PREVIOUS is the one FORM gives
+without centring."
+  (let ((plain (with-root-params form :centre :never :centre-fitting nil)))
+    (is (equalp (strip-camera-from plain history previous)
+                (strip-camera-from form history previous))
+        "~S, history ~S from ~D" (second form) history previous)))
+
+(test show-camera-always-centres-the-focused-column-past-the-strips-ends
+  ;; e's column 660..980 is centred at 820: camera 320, e's window 667 shown
+  ;; at 347. a's 20..340 needs -320, before the strip's start; f's 1300..1620
+  ;; needs 960, past the 640 its end allows edge-following.
+  (let ((form (with-root-params *strip* :centre :always)))
+    (dolist (row '(((e) 0 320) ((e) 700 320) ((a) 0 -320) ((f) 0 960)))
+      (destructuring-bind (history previous expected) row
+        (is (equalp (camera-at expected) (strip-camera-from form history previous))
+            "history ~S from ~D" history previous)))
+    (is (equal '(347 17 306 566)
+               (window-form (show-camera (strip-plan form '(e)) (camera-at 0)) 'e)))))
+
+(test show-camera-always-centres-the-column-not-the-window-in-it
+  ;; the tab group's column 980..1300, centred at 1140, whichever tab leads
+  (let ((form (with-root-params *strip* :centre :always)))
+    (dolist (history '((c) (d) (d c) (c d)))
+      (is (equalp (camera-at 640) (strip-camera-from form history 0))
+          "history ~S" history))))
+
+(test show-camera-always-follows-a-column-wider-than-the-viewport
+  ;; *mixed-strip*'s e is 1200 wide and f 1920: each is edge-followed and kept
+  ;; within the strip, as without centring
+  (let ((form (with-root-params *mixed-strip* :centre :always)))
+    (dolist (history '((e) (f)))
+      (dolist (previous '(0 3680))
+        (shown-as-edge-follow form history previous)))))
+
+(test show-camera-on-overflow-keeps-the-column-focus-came-from-beside-it
+  ;; the pair fits (640 of 960), so the camera follows it as one rect, a
+  ;; margin of 16 inside the edge it crossed, and is kept within the strip.
+  ;; From a, b is e's neighbour: pair 340..980, from 700 shown at -360, so
+  ;; camera 340 - 20 - 16 = 304. From f, the tab group: pair 660..1300, from 0
+  ;; it crosses 980, so camera 1300 - 964 = 336. Edge-following e alone would
+  ;; give 631 and 0.
+  (let ((form (with-root-params *strip* :centre :on-overflow)))
+    (dolist (row '(((e a) 700 304) ((e f) 0 336) ((e b) 0 0)))
+      (destructuring-bind (history previous expected) row
+        (is (equalp (camera-at expected) (strip-camera-from form history previous))
+            "history ~S from ~D" history previous)))))
+
+(test show-camera-on-overflow-centres-a-column-that-cannot-share-the-viewport
+  ;; columns of 3/5 are 576 wide: a 20..596, b 596..1172, c 1172..1748. b and
+  ;; either neighbour are 1152 wide, more than 960, so b is centred at 884:
+  ;; camera 384. From c, a is no neighbour of b's on that side.
+  (let ((form '(run-h (:width 3/5 :margin 16 :centre :on-overflow) a b c)))
+    (dolist (history '((b a) (b c) (b c a)))
+      (is (equalp (camera-at 384) (strip-camera-from form history 0))
+          "history ~S" history))))
+
+(test show-camera-on-overflow-edge-follows-without-a-column-focus-came-from
+  ;; no other window, or none in another column: d and c share the tab group
+  (let ((form (with-root-params *strip* :centre :on-overflow)))
+    (dolist (history '((e) (d c) (c d z)))
+      (dolist (previous '(0 700))
+        (shown-as-edge-follow form history previous)))))
+
+(test show-camera-centres-a-strip-that-fits-under-centre-fitting
+  ;; two columns of 1/3 are 20..660, centred at 340: camera -160 whatever the
+  ;; focus and the camera before, and whatever :centre says
+  (dolist (centre '(:never :always :on-overflow))
+    (let ((form `(run-h (:width 1/3 :margin 16 :centre-fitting t :centre ,centre) a b)))
+      (dolist (history '((a) (b) (b a) ()))
+        (dolist (previous '(-25 0 400))
+          (is (equalp (camera-at -160) (strip-camera-from form history previous))
+              "~S, history ~S from ~D" centre history previous))))))
+
+(test show-camera-centre-fitting-leaves-a-strip-wider-than-the-viewport
+  (let ((form (with-root-params *strip* :centre-fitting t)))
+    (dolist (history '((a) (e) (f)))
+      (shown-as-edge-follow form history 0))))
+
+(test show-camera-reads-an-unknown-centre-as-never
+  (let ((form (with-root-params *strip* :centre :middle)))
+    (dolist (history '((a) (e a) (f)))
+      (shown-as-edge-follow form history 700))))
+
 (test a-mixed-strip-is-shown-by-the-viewport-it-is-evaluated-in
   (let* ((form '(run-h (:width 1/4) (a 1 1/3) (b 1 2/3) (c 1 3) d))
          (tree (stamped form))

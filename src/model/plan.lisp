@@ -1039,34 +1039,70 @@ it records the camera its tiles are seen from. PLAN itself at offset 0."
       plan
       (moved-plan plan (offset-camera offset))))
 
+(defun column-index (root window)
+  "The position among ROOT's children of the column, the root's child, holding
+WINDOW; nil when ROOT does not hold it."
+  (position (first (last (lineage root window) 2)) (container-children root)
+            :key #'child-item :test #'eq))
+
+(defun came-from-column (root history column)
+  "The column of ROOT the focus came to COLUMN from: that of the most recent
+window of HISTORY in a column of ROOT's other than COLUMN; nil when there is
+none."
+  (loop for window in history
+        for index = (column-index root window)
+        when (and index (/= index column))
+          return index))
+
+(defun strip-camera (plan previous)
+  "The camera PLAN, a rule plan of a strip in canvas coordinates, is shown from,
+having been shown from PREVIOUS; in the padded area, by the root's params under
+the params its rule was called with. The camera follows the recent tile of PLAN's
+history (CAMERA-FOLLOWING, with the root's RUN-MARGIN) and stops at the strip's
+ends (CAMERA-WITHIN the RUN-EXTENT), so a strip that fits never scrolls; it is
+PREVIOUS, kept within, when the tree holds no window of the history. Its
+RUN-CENTRE changes that for a focused column that fits the viewport: :always
+centres it (CAMERA-CENTRING); :on-overflow follows it and its neighbour on the
+side the focus came from (CAME-FROM-COLUMN) as one rect when the two fit, and
+centres it when they do not. A centred column may show space beyond the strip's
+ends. With RUN-CENTRE-FITTING, a strip that fits is centred whatever the focus."
+  (let* ((root (plan-tree plan))
+         (params (rule-call-params root (plan-style plan)))
+         (viewport (padded-area (plan-area plan) (plan-style plan)))
+         (children (container-children root))
+         (extent (run-extent children params viewport))
+         (history (plan-history plan))
+         (recent (recent-tile history root)))
+    (flet ((fits-p (rect) (<= (rect-width rect) (rect-width viewport)))
+           (centred (rect) (camera-centring rect viewport))
+           (followed (rect)
+             (camera-within (camera-following previous rect viewport (run-margin params))
+                            extent viewport)))
+      (if (and (run-centre-fitting params) (fits-p extent))
+          (centred extent)
+          (let* ((focused (and recent (column-index root recent)))
+                 (columns (run-columns children params viewport))
+                 (column (and focused (nth focused columns)))
+                 (from (and focused (came-from-column root history focused)))
+                 (tile (and recent (placement-rect (plan-placement plan recent)))))
+            (cond ((null column) (camera-within previous extent viewport))
+                  ((not (fits-p column)) (followed tile))
+                  ((eq :always (run-centre params)) (centred column))
+                  ((and from (eq :on-overflow (run-centre params)))
+                   (let ((pair (rect-union column
+                                           (nth (if (< from focused) (1- focused) (1+ focused))
+                                                columns))))
+                     (if (fits-p pair) (followed pair) (centred column))))
+                  (t (followed tile))))))))
+
 (defun show-camera (plan previous)
   "PLAN, a rule plan in canvas coordinates, with its tiles and container
 entries moved by its camera, and the camera recorded. On a root whose rule is
-root-only, a strip, the camera follows the recent tile of PLAN's history from
-PREVIOUS (CAMERA-FOLLOWING, in the padded area, with the root's RUN-MARGIN),
-and is PREVIOUS when the tree holds no window of the history; either way it
-then stops at the strip's ends (CAMERA-WITHIN the RUN-EXTENT of the root's
-children under the params its rule was called with), so a strip that fits never
-scrolls. On any other root it is the
-origin camera, and no entry moves."
-  (let* ((root (plan-tree plan))
-         (strip-p (rule-root-only-p (container-rule root)))
-         (recent (and strip-p (recent-tile (plan-history plan) root))))
-    (if (null strip-p)
-        (plan-with plan :camera (origin-camera))
-        (let ((viewport (padded-area (plan-area plan) (plan-style plan)))
-              (params (rule-call-params root (plan-style plan))))
-          (moved-plan plan
-                      (camera-within
-                       (if recent
-                           (camera-following
-                            previous
-                            (placement-rect (plan-placement plan recent))
-                            viewport
-                            (run-margin params))
-                           previous)
-                       (run-extent (container-children root) params viewport)
-                       viewport))))))
+root-only, a strip, the camera is its STRIP-CAMERA from PREVIOUS. On any other
+root it is the origin camera, and no entry moves."
+  (if (rule-root-only-p (container-rule (plan-tree plan)))
+      (moved-plan plan (strip-camera plan previous))
+      (plan-with plan :camera (origin-camera))))
 
 ;;; Floating: a box placed as a tile
 

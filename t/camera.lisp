@@ -102,6 +102,18 @@ that it shows RECT with its left edge at EXPECTED-LEFT, as integer pixels."
     ;; a rect inside the rounded edges stays
     (follows-to 0 '(1 0 200 100) 32 0 1 :viewport viewport)))
 
+(test a-centring-camera-shows-a-rects-centre-at-the-viewports
+  ;; viewport 0..1000, centre 500: a rect centred at 200 needs the camera at
+  ;; -300; a viewport 20..980 has the same centre. A half-pixel centre rounds
+  ;; to a whole camera.
+  (dolist (row '(((100 0 200 100) (0 0 1000 800) -300)
+                 ((660 0 320 100) (20 0 960 800) 320)
+                 ((0 0 301 100) (0 0 1000 800) -350)))
+    (destructuring-bind (rect viewport expected) row
+      (let ((camera (camera-centring (apply #'rect rect) (apply #'rect viewport))))
+        (is (equalp (camera-at expected) camera) "~S in ~S" rect viewport)
+        (is (integerp (rect-x (camera-rect camera (apply #'rect rect)))))))))
+
 (defun kept-within (from extent expected-x &key (viewport *viewport*))
   "Check that the camera at X = FROM, kept within EXTENT (a canvas rect, given
 as (x y width height)) in VIEWPORT, is the camera at EXPECTED-X."
