@@ -1094,7 +1094,10 @@ followed in place of the recent tile whatever RUN-CENTRE says (IMP-175)."
     (flet ((fits-p (rect) (<= (rect-width rect) (rect-width viewport)))
            (centred (rect) (camera-centring rect viewport))
            (followed (rect)
-             (camera-within (camera-following previous rect viewport (run-margin params))
+             ;; a column's or a container's rect may be fractional; the camera
+             ;; is whole (DEC-218)
+             (camera-within (camera-following previous (round-rect rect) viewport
+                                              (run-margin params))
                             extent viewport)))
       (cond
         ((and (run-centre-fitting params) (fits-p extent)) (centred extent))

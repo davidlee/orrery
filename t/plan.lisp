@@ -4001,6 +4001,18 @@ without centring."
                                  (lambda (tree)
                                    (child-item (fourth (container-children tree))))))))
 
+(test show-camera-follows-a-fractional-rect-to-a-whole-pixel
+  ;; columns of 2/7 of the 960 viewport are 274 2/7 wide, so a container's
+  ;; tile and a pair of columns have fractional edges; the camera stays whole
+  ;; (DEC-218), or no tile can be sent
+  (let ((form '(run-h (:width 2/7 :margin 16) a b c (share-v () d e) f g)))
+    (dolist (camera (list (strip-camera-from form '(a) 0
+                                             (lambda (tree)
+                                               (child-item (fourth (container-children tree)))))
+                          (strip-camera-from (with-root-params form :centre :on-overflow)
+                                             '(f d) 0)))
+      (is (integerp (camera-slide camera)) "camera ~S" camera))))
+
 (test show-camera-ignores-a-followed-item-it-cannot-show
   ;; *mixed-strip*'s e is wider than the viewport, the root is the whole strip,
   ;; and z is not in it: the camera is the one the focus alone gives
