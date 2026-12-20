@@ -3,7 +3,7 @@
 RFC-008 step 4. Group A is the 20 keys of the author's config that run a command
 orrery ships and the default root keymap does not bind.
 
-## Proposal (2026-12-20, not yet agreed)
+## Keys (agreed by the user, 2026-12-20)
 
 | key | command |
 |---|---|
@@ -17,20 +17,21 @@ orrery ships and the default root keymap does not bind.
 | `Super+q` | `close-window`, in place of `Super+Shift+q` |
 | `Super+p` | `shape-mode`, in place of `Super+o` |
 
-To decide:
+Decided with them:
 
-- **`Super+o`:** move `shape-mode` to `Super+p` and leave `Super+o` unbound until
-  `layout-rule-mode` is promoted (RFC-008 step 6).
-- **`Super+Shift+q`:** drop it, as the config does, or keep it as a second key.
-- **`stop`** (`Super+Ctrl+Shift+r` in the config): proposed to have no default
-  key. Without the restart loop of `docs/session.md` it leaves river with no
-  window manager, and no key works.
+- **`Super+o`** is unbound until `layout-rule-mode` is promoted (RFC-008 step 6).
+- **`Super+Shift+q`** is dropped; `Super+q` alone closes a window.
+- **`stop`** has no default key. Without the restart loop of `docs/session.md` it
+  leaves river with no window manager, and no key works.
 
-## Work
+## Done (2026-12-20)
 
-- The rows in `*root-keymap*` (`src/commands/commands.lisp`).
-- `docs/keys.md` and `docs/contexts.md`, and the statements that these commands
-  are unbound: `src/commands/tiers.lisp`, `src/commands/minimise.lisp`, SPEC-003.
-- Check with `.doctrine/state/rfc-008/dump.sh`. No test reads the shipped keymap
-  (STD-001). The author's config defines its whole root keymap, so it does not
-  change.
+- 19 keys added, 2 removed: the shipped keymaps went from 176 to 193 lines in
+  `.doctrine/state/rfc-008/dump.sh`, with no other difference. The author's config
+  dumps the same as before.
+- The shipped keymaps moved from `commands.lisp` to `src/commands/keymaps.lisp`,
+  loaded last. `*root-keymap*` now names commands of `tiers.lisp` and
+  `minimise.lisp`, and `defkeymap` warns of a target that is not defined yet.
+- README, `docs/`, SPEC-003, SPEC-005 and SPEC-006 follow.
+- Unit, Luau, lint, integration and the default-perturbation run are green. No key
+  has been pressed in a live session.

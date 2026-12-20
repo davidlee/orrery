@@ -300,7 +300,7 @@ They take a tier's name and not a `tier` value, which is one layer of one
 cell. Any other name is an error.
 
 The flag is saved across a restart (SPEC-004). `src/commands/tiers.lisp`
-holds the commands, all unbound:
+holds the commands; `*root-keymap*` binds `toggle-show-tier` for each tier, and `pin`:
 
 - `show-tier`, `hide-tier` and `toggle-show-tier` take a tier name and
   answer whether the tier is then shown. `hide-tier` of a hidden tier does
@@ -424,7 +424,7 @@ subject. This section states the rules that depend on the display.
   used suppressed window, with `restore-item` on that context's occurrence
   alone. `detach-minimised` detaches every suppressed window of the current
   context, closing no client. All three are in `src/commands/minimise.lisp` and
-  unbound.
+  have default keys.
 - **A client's request.** `minimize_requested` (`client-minimises`) marks
   the occurrence in the cell that `showing-cell` answers, and nothing else.
   For a window not yet adopted it sets `minimize-requested-p`, and the

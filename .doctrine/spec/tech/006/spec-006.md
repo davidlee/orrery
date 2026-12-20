@@ -544,8 +544,8 @@ back to root. `src/session/keymaps.lisp` (L4) holds the keymap writers.
 This spec cites other files without governing them. `src/river/river.lisp`
 (SPEC-001) holds the event handlers. `src/wm/wm.lisp` (SPEC-001) sets the
 order of the manage steps. `src/commands/commands.lisp` holds the focus,
-mode, switcher and drag commands and the shipped keymaps. The shipped
-bindings are defaults, not part of this contract.
+mode, switcher and drag commands, and `src/commands/keymaps.lisp` the shipped
+keymaps. The shipped bindings are defaults, not part of this contract.
 
 | What to check | Evidence |
 |---|---|

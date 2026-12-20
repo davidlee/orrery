@@ -223,8 +223,7 @@ did returns an outcome, as `move-to-context` does (`:moved`, `:detached`,
 shape is IMP-130's. Intended (IMP-104): a REPL listing of
 the table with origin and mark, beside the socket's `commands` query.
 
-Three commands minimise and restore, with no keys bound in `src` (PRD-003,
-SL-036): `minimise` marks what the selection covers, `restore-last` opens the most
+Three commands minimise and restore, with default root keys (SL-036, IMP-191): `minimise` marks what the selection covers, `restore-last` opens the most
 recently used suppressed window of the current context, and `detach-minimised`
 takes every suppressed window of the current context out of it. There is no
 toggle, because a minimised window never has the focus.
