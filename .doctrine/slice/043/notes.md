@@ -193,14 +193,51 @@ argument and reads `shown-suppressed-windows`, so an embed's windows count. All 
 `just perturb` passed on the merge, `a886be70`, which is `main` and `stable`. The running
 orrery loads it at its next restart.
 
+## The trial, first day (2026-12-20)
+
+What the user met, and what it says:
+
+| Met | Cause | State |
+|---|---|---|
+| `paste-embed` from the picker did nothing | `Super+c` copies the focused window unless the root is selected, so no context was copied. The refusal says so, but `pick-command` drops what the CLI prints | open |
+| An embed of `agents` in `orrery` would show nothing | the host holds all the home's windows itself, so the embed is stored and takes no space, without a word | open; seen in the saved state, not tried |
+| Nothing marks an embed | `:embed-border` was not set | step 4b |
+| With it set, too faint and in the wrong place | a 1px line inside the windows' outer borders | step 4b |
+
+Proposed, not agreed: a picker that embeds a named context in the current one, with no copy
+step.
+
+## Step 4b: an embed is told at a glance
+
+- **The frame.** `:embed-border` is now a border, as `:inner-border` is, and no longer a pair
+  of colours. `framed-tile` lays out what the embed shows clear of it, and of the rings drawn
+  outside a box. It does not need `:container-border`.
+- **The bar.** `ordinary-title-request` gives an embed a title whatever `:title-bars` says. A
+  tab or strip from the host wins, and carries the name instead. `embedded` holds its
+  context's id, and `item-caption` finds the name when drawing, so a rename shows at once.
+- `nested-line` replaces `container-border-width` and `container-border-colour`.
+
+Deliberate:
+
+| Case | Now |
+|---|---|
+| A minimised embed's bar | the style's minimised colours, as any other |
+| A tab of an embed | the tab colours, not the frame's |
+| The outline of a whole embed selected | round what it shows, inside the frame |
+| The user's config | holds the old pair, which the released code needs; change it on promotion |
+
+Checked: unit, Luau, lint, integration and `just perturb` pass. Seen in screenshots of a
+headless river in the user's style: unfocused, focused, selected, and in a tabbed host. The
+unit suite is over its 5 s budget (10.9 s), and was before this step (10.8 s).
+
 ## Harvest
 
-fresh-as-of: step 4 done (2026-12-20)
+fresh-as-of: step 4b built (2026-12-20)
 
 - **Produced:** the embed item, the shown tree, the sorting of readers, and `holding-cell`.
   `RFC-003` §2.7 carries the amended ruling (a whole context is named by its id).
 - **Learned:** the bets of `design.md` § 2 and § 3 held for drawing, focus, selection and
   edits. No decision record yet; they wait for the trial (step 6).
-- **Open:** whether a tile moved onto an embed should enter it, as §2.7 rules; the look of
-  its edges (the user has not judged it); whether a container target comes before the trial (step 5); whether
+- **Open:** whether a tile moved onto an embed should enter it, as §2.7 rules; the look
+  of step 4b (the user has not judged it); whether a container target comes before the trial (step 5); whether
   the first embed is the right one to show a window that two hold.

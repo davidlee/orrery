@@ -57,6 +57,15 @@ question with a no, and the design needs another look.
 **Done when** a host and its home survive a restart in a nested session. Then ask the user
 before promoting to the live one.
 
+## Step 4b. An embed is told at a glance (built 2026-12-20, not promoted)
+
+Asked for by the user on the first day of the trial, and the sketch agreed.
+
+- `:embed-border` becomes a border, a frame outside the borders of what the embed shows.
+- A bar with the home's name, or the name on the tab or strip the host already gives it.
+
+**Done when** the user has judged screenshots in their own style. Then ask before promoting.
+
 ## Step 5. A container as the target
 
 `design.md` § 7. Comes before the trial only if the user wants it there.
