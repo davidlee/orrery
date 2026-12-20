@@ -4,6 +4,49 @@
 ;;;; § Drag resize. This file is pure: it names no WM, seat, cell, session or
 ;;;; river symbol; a drag is a value the WM holds and replaces.
 
+;;; The trees a drag resizes
+
+(defstruct (drag-edge (:copier nil))
+  "One edge a resize moves: EDGE, :left, :right, :top or :bottom, its OWNER, the
+container of the grab's plan that moves it, and the EXTENT of OWNER's content along
+that edge's axis, fixed at the grab."
+  (edge nil :read-only t)
+  (owner nil :read-only t)
+  (extent 0 :read-only t))
+
+(defstruct (grip (:copier nil)
+                 (:constructor make-grip (&key cell item tree (last tree) edges)))
+  "One stored tree whose edges a drag moves: ITEM, held in a tree of CELL, the TREE it was
+at the grab, the one the drag LAST wrote, and the DRAG-EDGEs of ITEM that tree moves. CELL
+is compared with EQ only. One drag has several when a corner joins edges that two cells
+store, as an embed's and its home's."
+  (cell nil :read-only t)
+  (item nil :read-only t)
+  (tree nil :read-only t)
+  (last nil :read-only t)
+  (edges '() :read-only t))
+
+(defun grip-wrote (grip tree)
+  "GRIP after writing TREE."
+  (make-grip :cell (grip-cell grip) :item (grip-item grip) :tree (grip-tree grip)
+             :last tree :edges (grip-edges grip)))
+
+(defun grip-resized (grip dx dy)
+  "GRIP's tree with each of its edges moved by the total delta DX DY."
+  (reduce (lambda (tree edge)
+            (tree-move-edge tree (grip-item grip) (drag-edge-edge edge)
+                            (edge-fraction edge dx dy)))
+          (grip-edges grip)
+          :initial-value (grip-tree grip)))
+
+(defun plan-grips (kind cell window plan edges)
+  "The grips of a drag of KIND on WINDOW when CELL stores the tree PLAN shows it in: one, of
+the DRAG-EDGEs among EDGES. A :resize has it whatever its edges, since it lives by its tree."
+  (let ((edges (remove-if-not #'drag-edge-p edges)))
+    (when (or edges (eq :resize kind))
+      (list (make-grip :cell cell :item window :edges edges
+                       :tree (plan-holding-tree plan window))))))
+
 ;;; The drag and its proposal
 
 (defstruct (proposal (:copier nil)
@@ -25,7 +68,7 @@ dependency, and NIL for :float and :box."
 (defstruct (drag (:copier nil)
                  (:constructor make-drag
                      (&key kind cell window start plan edges
-                           (last-tree (plan-holding-tree plan window)) (point start)
+                           (grips (plan-grips kind cell window plan edges)) (point start)
                            (past-threshold-p t) shade-changed-p
                            item floating-p proposal hint)))
   "One pointer drag. KIND is :resize, :move or :grow; CELL is the cell it
@@ -33,8 +76,8 @@ acts on, compared with EQ only; WINDOW is the grabbed window; START is where the
 button went down, (x . y); PLAN is the plan of the state the grab leaves: the one
 it found, re-evaluated after the press took the focus the drag must survive;
 EDGES are the resize edges (see RESIZE-EDGES), or, for a :grow, those GROW-EDGES
-gives: drag-edges inside the float and plain SIDE keywords of its box; LAST-TREE is
-the tree that holds WINDOW as the drag last wrote it, initially the plan's; POINT is
+gives: drag-edges inside the float and plain SIDE keywords of its box; GRIPS are
+the stored trees those edges are written to; POINT is
 START plus the latest delta; PAST-THRESHOLD-P, true but for a drag begun on a bar, says whether the motion
 has made it a drag (PASSES-THRESHOLD-P): until then it moves nothing, and its release
 is a click. SHADE-CHANGED-P says whether its float was opened or minimised since the
@@ -47,7 +90,7 @@ HINT are the last frame's proposal and its box."
   (start nil :read-only t)
   (plan nil :read-only t)
   (edges '() :read-only t)
-  (last-tree nil :read-only t)
+  (grips '() :read-only t)
   (point nil :read-only t)
   (past-threshold-p t :read-only t)
   (shade-changed-p nil :read-only t)
@@ -56,26 +99,20 @@ HINT are the last frame's proposal and its box."
   (proposal nil :read-only t)
   (hint nil :read-only t))
 
-(defstruct (drag-edge (:copier nil))
-  "One edge a resize moves: EDGE, :left, :right, :top or :bottom, and the
-EXTENT of its owner's content along that edge's axis, fixed at the grab."
-  (edge nil :read-only t)
-  (extent 0 :read-only t))
-
 (defun drag-updated (drag &key (point (drag-point drag))
-                                (last-tree (drag-last-tree drag))
+                                (grips (drag-grips drag))
                                 (past-threshold-p (drag-past-threshold-p drag))
                                 (shade-changed-p (drag-shade-changed-p drag))
                                 (item (drag-item drag))
                                 (floating-p (drag-floating-p drag))
                                 (proposal (drag-proposal drag))
                                 (hint (drag-hint drag)))
-  "DRAG with POINT, LAST-TREE, PAST-THRESHOLD-P, SHADE-CHANGED-P, ITEM,
+  "DRAG with POINT, GRIPS, PAST-THRESHOLD-P, SHADE-CHANGED-P, ITEM,
 FLOATING-P, PROPOSAL and HINT replaced; every other slot is shared."
   (make-drag :kind (drag-kind drag) :cell (drag-cell drag)
              :window (drag-window drag) :start (drag-start drag)
              :plan (drag-plan drag) :edges (drag-edges drag)
-             :point point :last-tree last-tree
+             :point point :grips grips
              :past-threshold-p past-threshold-p
              :shade-changed-p shade-changed-p
              :item item :floating-p floating-p
@@ -90,9 +127,9 @@ is its start plus that delta."
                 :past-threshold-p (or (drag-past-threshold-p drag)
                                       (passes-threshold-p dx dy))))
 
-(defun drag-wrote (drag tree)
-  "DRAG after writing TREE: a new drag whose last tree is TREE."
-  (drag-updated drag :last-tree tree))
+(defun drag-wrote (drag trees)
+  "DRAG after writing TREES, one for each of its grips, in their order."
+  (drag-updated drag :grips (mapcar #'grip-wrote (drag-grips drag) trees)))
 
 (defun drag-flipped (drag)
   "DRAG with its destination FLOATING-P inverted."
@@ -141,10 +178,6 @@ with FLOATING-P true and Alt up."
       (logior (modifier-bits "Alt") (modifier-bits "Shift"))
       0))
 
-(defun drag-tree-edges (drag)
-  "The DRAG-EDGEs among DRAG's edges: those a container moves."
-  (remove-if-not #'drag-edge-p (drag-edges drag)))
-
 (defun drag-box-sides (drag)
   "The sides of its float's box DRAG moves: the plain SIDE keywords among its edges."
   (remove-if-not #'keywordp (drag-edges drag)))
@@ -171,7 +204,7 @@ minimised in the current occurrence exactly as in the grab plan's."
            (eq (shadedp tree floating item)
                (shadedp (plan-tree plan) (plan-floating plan) item))))))
 
-(defun drag-live-p (drag &key cell owned tree floating area history style
+(defun drag-live-p (drag &key cell owned tree floating held area history style
                                  drawn-layers locked-p window-closed-p)
   "True when DRAG may still act: CELL is DRAG's cell, the WM is not LOCKED-P and
 its window is not WINDOW-CLOSED-P and is in OWNED, the windows the cell owns on
@@ -180,28 +213,26 @@ still an entry's item in FLOATING with :floating drawn, or any other item not an
 entry's own and its layer (:tiled in TREE, :floating in a floating container)
 drawn among DRAWN-LAYERS; below its threshold its shade must also be kept
 (SHADE-KEPT-P). A :grow's premise is its float entry, whose box it rewrites, and
-the tree of FLOATING that holds its window EQ the one it last wrote when it moves
-inner edges. A :resize's is the plan it was evaluated with: TREE is EQ the tree it
-last wrote and holds its window; FLOATING, AREA and STYLE equal the plan's; and HISTORY
+its float's tree EQ the one it last wrote when it moves
+inner edges. A :resize's is the plan it was evaluated with: TREE, the one the cell shows,
+holds its window, and the trees it moves are those it last wrote; FLOATING, AREA and STYLE equal the plan's; and HISTORY
 names the tiles of TREE in the plan's order, whatever floats are among them, nor
-does it matter how those are stacked, nor where the camera is."
+does it matter how those are stacked, nor where the camera is. HELD are the trees stored now for DRAG's
+grips, in their order."
   (and (not locked-p)
        (not window-closed-p)
        (eq cell (drag-cell drag))
        (member (drag-window drag) owned :test #'eq)
+       (every #'eq (mapcar #'grip-last (drag-grips drag)) held)
        (ecase (drag-kind drag)
          (:move (and (member (carry-layer drag tree floating) drawn-layers)
                      (or (drag-past-threshold-p drag)
                          (shade-kept-p drag tree floating))))
-         (:grow (and (holding-entry floating (drag-window drag))
-                     (or (null (drag-tree-edges drag))
-                         (eq (holding-tree tree floating (drag-window drag))
-                             (drag-last-tree drag)))))
+         (:grow (holding-entry floating (drag-window drag)))
          (:resize
           (let ((plan (drag-plan drag))
                 (tiles (tree-windows tree)))
-            (and (eq tree (drag-last-tree drag))
-                 (equal (owned-only (plan-history plan) tiles)
+            (and (equal (owned-only (plan-history plan) tiles)
                         (owned-only history tiles))
                  (plan-current-p plan (plan-tree plan) floating area
                                  (plan-history plan) style
@@ -281,7 +312,7 @@ holds WINDOW owns for it; NIL when none owns one or its extent is nothing."
     (when owner
       (let ((extent (owner-extent plan owner child owned)))
         (when (and extent (plusp extent))
-          (make-drag-edge :edge owned :extent extent))))))
+          (make-drag-edge :edge owned :owner owner :extent extent))))))
 
 (defun window-grid-edges (plan window point)
   "The edges GRID-EDGES picks at POINT over WINDOW's rect in PLAN; NIL when
@@ -316,11 +347,7 @@ DY; positive grows the window."
        (:top (- dy)))
      (drag-edge-extent drag-edge)))
 
-(defun resize-tree (drag dx dy)
-  "The tree of DRAG-PLAN that holds DRAG's window with each of DRAG's drag-edges
-moved by the total delta DX DY; the sides of a float's box are not its to move."
-  (reduce (lambda (tree edge)
-            (tree-move-edge tree (drag-window drag) (drag-edge-edge edge)
-                            (edge-fraction edge dx dy)))
-          (drag-tree-edges drag)
-          :initial-value (plan-holding-tree (drag-plan drag) (drag-window drag))))
+(defun resized-trees (drag dx dy)
+  "The trees of DRAG's grips, in their order, after the total delta DX DY; the sides of a
+float's box are not theirs to move."
+  (mapcar (lambda (grip) (grip-resized grip dx dy)) (drag-grips drag)))

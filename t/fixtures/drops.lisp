@@ -10,6 +10,13 @@
 
 ;;; The drop proposal (SL-040 PHASE-03)
 
+(defun dropped-hint (drag tree floating plan-inputs proposal)
+  "The HINT-BOX of DRAG's item DROPPED by PROPOSAL into TREE and FLOATING, or NIL when that
+is refused."
+  (multiple-value-bind (tree floating applied-p)
+      (dropped tree floating (drag-item drag) proposal)
+    (and applied-p (hint-box drag tree floating plan-inputs proposal))))
+
 (defun drop-drag (item point plan &key (start point) floating-p)
   "A placing drag of ITEM at POINT, (x . y), in PLAN, started at START."
   (move-drag item plan :start start :point point :floating-p floating-p))

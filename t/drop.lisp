@@ -966,7 +966,7 @@
                         shown (placed-bars shown) item)))
         (is-true expected "fixture: the dropped A shows")
         (is (equal (rect-form expected)
-                   (rect-form (hint-box drag tree floating inputs proposal))))))))
+                   (rect-form (dropped-hint drag tree floating inputs proposal))))))))
 
 (test hint-box-answers-the-joined-groups-rect-for-a-hidden-tab
   ;; (share-h a b c) titled with history (b a): A joins onto B's title, (500 . 18), and
@@ -989,7 +989,7 @@
                    shown (placed-bars shown)
                    (resolved-item tree* floating* 'a))
                   "fixture: A lands as a hidden tab")))
-    (let ((hint (hint-box drag tree floating inputs proposal)))
+    (let ((hint (dropped-hint drag tree floating inputs proposal)))
       (is-true hint)
       (when hint
         (is (equal '(0 0 500 600) (rect-form hint))
@@ -1005,7 +1005,7 @@
          (proposal (proposal :beside :target 'missing :where :left)))
     (is-false (nth-value 2 (dropped tree floating 'a proposal))
               "fixture: the missing target refuses the drop")
-    (is-false (hint-box drag tree floating inputs proposal)
+    (is-false (dropped-hint drag tree floating inputs proposal)
               "a refused drop has no hint box")))
 
 (test float-proposal-box-keeps-the-grab-offset-clamped-and-moves-in-the-area-clamp
@@ -1064,7 +1064,7 @@
                                    :requested-p (requesting '(a . :maximized))
                                    :output-rect *output-rect*)))
     (is-proposal proposal :beside 'b :left 'b)
-    (let ((hint (hint-box drag tree floating inputs proposal)))
+    (let ((hint (dropped-hint drag tree floating inputs proposal)))
       (is-true hint "a maximised ITEM has a hint")
       (when hint
         (is (equal '(16 10 972 576) (rect-form hint)) "A's zoomed rect")
@@ -1095,7 +1095,7 @@
                    shown (placed-bars shown)
                    (resolved-item tree* floating* 'c))
                   "fixture: the fullscreen A hides C's landing")))
-    (is-false (hint-box drag tree floating inputs proposal)
+    (is-false (dropped-hint drag tree floating inputs proposal)
               "a landing a fullscreen tile hides has no hint")))
 
 (test hint-box-answers-a-folded-tiled-containers-strip-box-and-dropped-lands-it-beside
@@ -1117,7 +1117,7 @@
       (declare (ignore floating*))
       (is-true applied-p)
       (is-tree '(share-h () (:minimised (share-v () b c)) a) tree*))
-    (let ((hint (hint-box drag tree floating inputs proposal)))
+    (let ((hint (dropped-hint drag tree floating inputs proposal)))
       (is-true hint)
       (when hint
         (is (equal '(8 8 20 584) (rect-form hint))

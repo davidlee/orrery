@@ -22,6 +22,14 @@ them as (edge extent) specs."
                             ((eq kind :resize)
                              (resize-edges plan window point))))))
 
+(defun resized-tree (drag dx dy)
+  "The tree of DRAG's one grip after the total motion DX DY."
+  (first (resized-trees drag dx dy)))
+
+(defun last-tree (drag)
+  "The tree DRAG's one grip last wrote."
+  (grip-last (first (drag-grips drag))))
+
 (defun total-motion-to (drag point)
   "(values DX DY): the total motion since DRAG's grab that puts the pointer at
 POINT, (x . y)."
@@ -46,7 +54,7 @@ the step, and holding the tree its resize gave."
   (reduce (lambda (current step)
             (destructuring-bind (dx dy) step
               (drag-wrote (drag-moved current dx dy)
-                          (resize-tree current dx dy))))
+                          (resized-trees current dx dy))))
           steps :initial-value drag))
 
 (defun move-drag (item plan &key (window (if (container-p item)
@@ -62,18 +70,25 @@ PAST-THRESHOLD-P and SHADE-CHANGED-P."
              :past-threshold-p past-threshold-p
              :shade-changed-p shade-changed-p))
 
-(defun drag-live-under (drag &rest premises)
+(defun drag-live-under (drag &rest premises &key (floating (plan-floating (drag-plan drag)))
+                                                  (tree (if (drag-grips drag)
+                                                            (last-tree drag)
+                                                            (plan-tree (drag-plan drag))))
+                             &allow-other-keys)
   "DRAG-LIVE-P of DRAG under the premises it was made in (its cell, that owns its
 plan's windows, its last tree, and its plan's floating list, area, history and
 style, drawn layers :tiled and :floating, WM unlocked, window open) except
-PREMISES, keywords of DRAG-LIVE-P that replace them."
+PREMISES, keywords of DRAG-LIVE-P that replace them. The trees of its grips are those TREE
+and FLOATING hold."
   (let ((plan (drag-plan drag)))
     (apply #'drag-live-p drag
            (append premises
                    (list :cell (drag-cell drag)
                          :owned (mapcar #'car (plan-windows plan))
-                         :tree (drag-last-tree drag)
-                         :floating (plan-floating plan)
+                         :tree tree
+                         :floating floating
+                         :held (loop for grip in (drag-grips drag)
+                                     collect (holding-tree tree floating (grip-item grip)))
                          :area (plan-area plan) :history (plan-history plan)
                          :style (plan-style plan)
                          :drawn-layers '(:tiled :floating)

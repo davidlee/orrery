@@ -64,6 +64,15 @@ You can't drop on a gap, on the thing you are dragging, on a folded strip or min
 bar, on a pad or a pinned window, or on another screen. A tile can still be floated
 over a folded strip.
 
+### Drags and embeds
+
+A window that an [embed](keys.md) shows can be placed, swapped and resized among the
+others in that embed. The change is made in the context it comes from, so every context
+that embeds it shows it. Drag the embed by its name to move it whole. To put a tile beside
+an embed, let go within 24 pixels of the embed's edge.
+
+A drag can't take a window into or out of an embed yet, nor float one: no outline shows.
+
 ### When a drag doesn't start
 
 - A drag from a bar starts once the pointer has gone more than 8 pixels. Until then

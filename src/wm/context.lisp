@@ -285,6 +285,16 @@ its context is gone or is CELL's own."
         (or (and home (context-name home)) ""))
       (window-label item)))
 
+(defun composed-tree (wm cell forest-of)
+  "The tree CELL would show (SHOWN-TREE), were each cell's forest what FOREST-OF answers
+for it."
+  (destructuring-bind (tree . floating) (funcall forest-of cell)
+    (shown-tree tree
+                (append (tree-windows tree) (floating-windows floating))
+                (lambda (embed)
+                  (let ((home (embed-home wm cell embed)))
+                    (and home (car (funcall forest-of home))))))))
+
 (defun shown-forest (wm cell)
   "CELL's forest as WM shows it, what a plan of CELL is evaluated from: (tree .
 floating), the tree with each embed replaced by what it shows of its home (SHOWN-TREE).
@@ -297,14 +307,20 @@ The same tree, EQ, until CELL's tree, its windows or a home's tree changes
              (let ((home (embed-home wm cell embed)))
                (and home (cell-tree home)))))
       (cons (if embeds
-                (let ((owned (cell-windows cell)))
-                  (remembered-tree cell
-                                   (list* tree
-                                          (append (mapcar #'target embeds)
-                                                  (floating-windows floating)))
-                                   (lambda () (shown-tree tree owned #'target))))
+                (remembered-tree cell
+                                 (list* tree
+                                        (append (mapcar #'target embeds)
+                                                (floating-windows floating)))
+                                 (lambda () (composed-tree wm cell #'cell-forest)))
                 tree)
             floating))))
+
+(defun shown-forest-after (wm cell edited tree floating)
+  "CELL's SHOWN-FOREST as it would be with TREE and FLOATING stored in the cell EDITED."
+  (flet ((forest-of (each)
+           (if (eq each edited) (cons tree floating) (cell-forest each))))
+    (cons (composed-tree wm cell #'forest-of)
+          (cdr (forest-of cell)))))
 
 (defun showing-embed (cell item &optional (wm *wm*))
   "The embed of CELL that shows ITEM, a window or container, or NIL for one CELL holds

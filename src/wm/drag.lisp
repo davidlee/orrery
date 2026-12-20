@@ -7,6 +7,15 @@
 ;;; pointer-operation requests. See design § The drag session.
 
 ;;; What the session reads
+;;;
+;;; A drag's cell is the one whose plan was grabbed. What it carries or resizes may be
+;;; stored in another, as an embed's windows are in its home, so each edit asks for the
+;;; cell of what it changes: ITEM-PLACE for a :move, the drag's grips for a resize.
+
+(defun held-trees (wm drag)
+  "The trees stored now for DRAG's grips, in their order."
+  (mapcar (lambda (grip) (cell-holding-tree (grip-cell grip) (grip-item grip) wm))
+          (drag-grips drag)))
 
 (defun drawn-layers (wm cell)
   "The layers of CELL drawn now, bottom to top: the TIER-LAYERs of WM-TIERS'
@@ -23,12 +32,15 @@ premise holds (DRAG-LIVE-P), read with the PLAN-INPUTS of the drag's own cell an
 not the presented one, its DRAWN-LAYERS the layers of that cell drawn now."
   (let ((cell (drag-cell drag)))
     (and (member cell (shown-cells wm) :test #'eq)
-         (multiple-value-bind (area history style) (plan-inputs wm cell)
+         (multiple-value-bind (area history style camera stacking forest)
+             (plan-inputs wm cell)
+           (declare (ignore camera stacking))
            (drag-live-p drag
                         :cell cell
                         :owned (owned-windows wm cell)
-                        :tree (cell-tree cell)
-                        :floating (cell-floating cell)
+                        :tree (car forest)
+                        :floating (cdr forest)
+                        :held (held-trees wm drag)
                         :area area
                         :history history
                         :style style
@@ -140,6 +152,19 @@ no drag under a zoom); or when no tile is under the pointer."
 
 ;;; Starting
 
+(defun edge-grips (wm cell window edges)
+  "The grips of a resize of WINDOW, which CELL shows, by EDGES: one for each cell that
+stores an owner of the DRAG-EDGEs among them. What moves is WINDOW where it is held, and,
+by an edge the host of an embed moves, the embed."
+  (flet ((edge-cell (edge) (holding-cell cell (drag-edge-owner edge) wm)))
+    (loop with edges = (remove-if-not #'drag-edge-p edges)
+          for holder in (remove-duplicates (mapcar #'edge-cell edges))
+          for item = (or (and (eq holder cell) (showing-embed cell window wm)) window)
+          collect (make-grip :cell holder :item item
+                             :tree (cell-holding-tree holder item wm)
+                             :edges (remove holder edges :key #'edge-cell
+                                                         :test-not #'eq)))))
+
 (defun site-drag (plan window position request moving-p)
   "The drag a REQUEST, :resize or :move, makes at the site of WINDOW, grabbed at
 POSITION in PLAN: (values kind edges item floating-p), or NIL when the site has
@@ -181,22 +206,22 @@ press began, from a key or the control socket, can never start one: it is refuse
               drag)))
       (refuse "orrery: a ~(~A~) drag starts only from a button binding." request)))
 
-(defun install-drag (wm seat held kind cell window &rest slots)
+(defun install-drag (wm seat held kind cell window &rest slots &key edges &allow-other-keys)
   "Start a drag of KIND on WINDOW in CELL for SEAT, whose press has just given
 WINDOW the focus: make it at SEAT's pointer with SLOTS, MAKE-DRAG's other
 keywords, put it in SEAT's slot, latch WM-TILE-DRAG-SINCE-RENDER-P when it is a
 tile drag with HELD, the modifier bits held at the grab, send river
 op_start_pointer and answer it. NIL, and nothing sent, when that focus makes CELL
-show a zoom: none starts under one (QUE-009); and when an embed shows WINDOW, since a
-drag reads and writes CELL's own trees (SL-043)."
-  (unless (or (not (eq cell (holding-cell cell window wm)))
-              (plan-zooms (display-plan wm cell)))
+show a zoom: none starts under one (QUE-009)."
+  (unless (plan-zooms (display-plan wm cell))
     ;; The press took the focus, so the rendered plan is stale in the way this
     ;; grab made it: the drag holds a fresh plan of the state it leaves, which
     ;; ARRANGE stores later in this sequence.
     (let ((drag (apply #'make-drag :kind kind :cell cell :window window
                                    :start (seat-pointer-position seat)
-                                   :plan (fresh-plan wm cell) slots)))
+                                   :plan (fresh-plan wm cell)
+                                   :grips (edge-grips wm cell window edges)
+                                   slots)))
       (setf (seat-drag seat) drag)
       (when (tile-drag-p (drag-as-held drag held)
                          (logtest (modifier-bits "Alt") held))
@@ -254,9 +279,9 @@ and sends river op_start_pointer (INSTALL-DRAG, NIL when the focus zooms it)."
 
 (defun drag-step-live (seat drag dx dy)
   "SEAT's DRAG after a live step by DX DY, the total motion since the grab: a
-resize writes RESIZE-TREE where the tree that holds its window is stored unless
-that tree equals the one the drag last wrote, and records the tree stored; a
-:grow writes its box's sides, if it has any, then its tree, as a resize does, so
+resize writes each of RESIZED-TREES where its grip's tree is stored, unless it equals
+the one the drag last wrote there, and records the trees stored; a
+:grow writes its box's sides, if it has any, then its trees, as a resize does, so
 that each is a function of the total motion; a :move writes no collection (the
 frame writes its float box in WRITE-CARRIED-BOXES); then the drag's point moves,
 for every kind. A step that changes nothing leaves the tree EQ, so the drag stays
@@ -266,17 +291,19 @@ for a double-click (CLICKS-DRAGGED)."
            (write-float-box *wm* (drag-cell drag) (drag-window drag)
                             (plan-box (drag-plan drag) (drag-window drag))
                             function))
-         (write-tree ()
-           (let ((tree (resize-tree drag dx dy)))
-             (unless (tree-equal-p tree (drag-last-tree drag))
-               (setf drag (drag-wrote drag (edit-holding-tree (drag-cell drag)
-                                                              (drag-window drag)
-                                                              (constantly tree))))))))
+         (write-trees ()
+           (flet ((written (grip tree)
+                    (if (tree-equal-p tree (grip-last grip))
+                        (grip-last grip)
+                        (edit-holding-tree (grip-cell grip) (grip-item grip)
+                                           (constantly tree)))))
+             (setf drag (drag-wrote drag (mapcar #'written (drag-grips drag)
+                                                 (resized-trees drag dx dy)))))))
     (setf drag (drag-moved drag dx dy))
     (when (drag-past-threshold-p drag)
       (setf (seat-clicks seat) (clicks-dragged (seat-clicks seat)))
       (ecase (drag-kind drag)
-        (:resize (write-tree))
+        (:resize (write-trees))
         (:move nil)
         (:grow
          (when (drag-box-sides drag)
@@ -285,7 +312,7 @@ for a double-click (CLICKS-DRAGGED)."
                                                               (drag-window drag))
                                            box area style
                                            (drag-box-sides drag) dx dy))))
-         (write-tree)))))
+         (write-trees)))))
   (setf (seat-drag seat) drag))
 
 (defun drag-step (seat dx dy)
@@ -347,6 +374,44 @@ live (DRAG-LIVE-IN-P): its entry's box before ARRANGE draws it."
                  (drag-live-in-p wm drag))
         (write-carried-box wm seat drag)))))
 
+;;; Where a drop lands
+
+(defun landing-place (wm cell proposal)
+  "Where PROPOSAL, made on what CELL shows, lands: (values CELL PROPOSAL), the cell that
+stores its target, or the tab it joins beside, and the proposal as that cell has them
+\(ITEM-PLACE). A target CELL itself gives, as a float's box does, lands in CELL."
+  (let* ((target (proposal-target proposal))
+         (where (proposal-where proposal))
+         (tab (and (consp where) (second where))))
+    (if (null target)
+        (values cell proposal)
+        (multiple-value-bind (holder item) (item-place cell (or tab target) wm)
+          (values holder (if tab
+                             (proposal-onto proposal target (list (first where) item))
+                             (proposal-onto proposal item)))))))
+
+(defun drop-outcome (wm drag proposal)
+  "What dropping DRAG's item by PROPOSAL stores: (values CELL TREE FLOATING), the one cell
+it edits and its collections then; NIL when it may not be dropped so. The release and the
+hint both read it. Refused, besides what DROPPED refuses: an item and a landing place that
+two cells store, as across the edge of an embed; tabs of a tile and a whole embed, made on
+the embed's title; and an embed in a float, which shows none (SL-043)."
+  (let ((cell (drag-cell drag)))
+    (multiple-value-bind (holder item) (item-place cell (drag-item drag) wm)
+      (multiple-value-bind (landing proposal) (landing-place wm cell proposal)
+        (when (and item
+                   (eq holder landing)
+                   (not (and (eq :join (proposal-operation proposal))
+                             (embed-p (proposal-target proposal)))))
+          (multiple-value-bind (tree floating applied-p)
+              (dropped (cell-tree holder) (cell-floating holder) item proposal)
+            (when (and applied-p
+                       (notany (lambda (entry)
+                                 (let ((item (child-item entry)))
+                                   (or (embed-p item) (item-embeds item))))
+                               floating))
+              (values holder tree floating))))))))
+
 ;;; Ending
 
 (defun end-drag (seat)
@@ -366,9 +431,9 @@ live, as the release may come in one drain with what ends it."
 (defun release-windows-open-p (drag proposal)
   "True when no window PROPOSAL depends on, nor any window ITEM currently holds,
 has closed (WINDOW-CLOSED-P)."
-  (let* ((cell (drag-cell drag))
-         (resolved (resolved-item (cell-tree cell) (cell-floating cell)
-                                  (drag-item drag))))
+  (let ((resolved (destructuring-bind (tree . floating)
+                      (shown-forest *wm* (drag-cell drag))
+                    (resolved-item tree floating (drag-item drag)))))
     (notany #'window-closed-p
             (append (proposal-windows proposal)
                     (and resolved (item-windows resolved))))))
@@ -378,12 +443,10 @@ has closed (WINDOW-CLOSED-P)."
 drag still a click (CLICK-OF-DRAG-P) acts as one first (FINISH-CLICK), but not
 without an INSTANT. Past its threshold a :move is decided by its stored
 proposal: NIL ends; :box writes its whole float's box from the total motion when
-it is still the live box and live; a placing proposal applies DROPPED to the
-cell's tree and floating list with ITEM and the stored proposal when the release
-guards hold (DISPLAY-AS-RENDERED-P, CELL-PLAN-CURRENT-P of the drag's cell,
+it is still the live box and live; a placing proposal stores its DROP-OUTCOME when the
+release guards hold (DISPLAY-AS-RENDERED-P, CELL-PLAN-CURRENT-P of the drag's cell,
 DRAG-LIVE-IN-P, and no closed window among the proposal's dependency windows or
-ITEM's current windows), storing both collections with STORE-COLLECTIONS when
-applied. A drop leaves the focus, focus history and selection where they were.
+ITEM's current windows). A drop leaves the focus, focus history and selection where they were.
 Every path retires the seat's recorded chrome press and ends the drag, sending
 op_end."
   (setf (seat-chrome-press seat) nil)
@@ -404,11 +467,10 @@ op_end."
                   (cell-plan-current-p *wm* cell)
                   (drag-live-in-p *wm* drag)
                   (release-windows-open-p drag proposal))
-             (multiple-value-bind (tree floating applied-p)
-                 (dropped (cell-tree cell) (cell-floating cell)
-                          (drag-item drag) proposal)
-               (when applied-p
-                 (store-collections cell tree floating)))))))
+             (multiple-value-bind (holder tree floating)
+                 (drop-outcome *wm* drag proposal)
+               (when holder
+                 (store-collections holder tree floating)))))))
       (end-drag seat))))
 
 (defun settle-drags (wm)
@@ -436,11 +498,27 @@ not among DRAWN, the cell's drawn layers."
                             (loop for tier in above append (tier-windows tier)))))
     (if (rest drawn) plan (layer-plan plan (first drawn)))))
 
+(defun outcome-hint (wm drag proposal)
+  "The HINT-BOX of the DROP-OUTCOME of DRAG's item by PROPOSAL, in the cell of DRAG as it
+would then be shown, or NIL without one."
+  (let ((cell (drag-cell drag)))
+    (multiple-value-bind (holder tree floating) (drop-outcome wm drag proposal)
+      (when holder
+        (multiple-value-bind (area history style camera stacking forest zoom owned)
+            (shown-plan-inputs wm cell)
+          (declare (ignore forest))
+          (destructuring-bind (tree . floating)
+              (shown-forest-after wm cell holder tree floating)
+            (hint-box drag tree floating
+                      (list* area history style camera stacking
+                             (zoom-arguments zoom owned))
+                      proposal)))))))
+
 (defun placing-proposal (wm drag alt-p)
   "(values proposal hint) of DRAG, a placing :move past its threshold, with Alt
 ALT-P: DROP-PROPOSAL over DROP-PLAN, with ABOVE the tiers over the cell's topmost
-drawn layer, then HINT-BOX over the collections and inputs SHOWN-PLAN-INPUTS
-gathers; NIL NIL when either is NIL, and for a drop on what an embed shows (SL-043)."
+drawn layer, then HINT-BOX over what CELL would show after its DROP-OUTCOME and the inputs
+SHOWN-PLAN-INPUTS gathers; NIL NIL when any of the three is NIL."
   (let* ((cell (drag-cell drag))
          (drawn (drawn-layers wm cell))
          (above (tiers-above (pointer-tiers wm) cell (car (last drawn))))
@@ -448,16 +526,7 @@ gathers; NIL NIL when either is NIL, and for a drop on what an embed shows (SL-0
                                   :remembered (window-remembered-box
                                                (drag-window drag))
                                   :floating-drawn-p (and (member :floating drawn) t)))
-         (hint (and proposal
-                    (notany (lambda (window) (showing-embed cell window wm))
-                            (proposal-windows proposal))
-                    (multiple-value-bind (area history style camera stacking forest
-                                          zoom owned)
-                        (shown-plan-inputs wm cell)
-                      (hint-box drag (car forest) (cdr forest)
-                                (list* area history style camera stacking
-                                       (zoom-arguments zoom owned))
-                                proposal)))))
+         (hint (and proposal (outcome-hint wm drag proposal))))
     (if hint (values proposal hint) (values nil nil))))
 
 (defun frame-proposal (wm drag alt-p)

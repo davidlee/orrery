@@ -171,16 +171,17 @@ caller-owned memory, shared memory, and statx."))
    #:clicks-dragged #:passes-threshold-p
    ;; the drag
    #:drag #:drag-p #:make-drag #:tile-drag-p #:drag-kind #:drag-cell #:drag-window #:drag-start
-   #:drag-plan #:drag-edges #:drag-last-tree #:drag-point #:drag-past-threshold-p
+   #:drag-plan #:drag-edges #:drag-grips #:drag-point #:drag-past-threshold-p
    #:drag-item #:drag-floating-p #:drag-proposal #:drag-hint
    #:drag-flipped #:drag-as-held #:drag-proposed #:placing-p #:carries-whole-float-p #:carry-layer #:drag-watched-modifiers
-   #:drag-edge #:make-drag-edge #:drag-edge-p #:drag-edge-edge #:drag-edge-extent
-   #:drag-live-p #:drag-updated #:drag-moved #:drag-wrote #:resize-edges #:resize-tree
+   #:drag-edge #:make-drag-edge #:drag-edge-p #:drag-edge-edge #:drag-edge-owner #:drag-edge-extent
+   #:make-grip #:grip-cell #:grip-item #:grip-last
+   #:drag-live-p #:drag-updated #:drag-moved #:drag-wrote #:resize-edges #:resized-trees
    #:grow-edges #:drag-box-sides
    #:grid-edges #:nearest-edge
    ;; the drop proposal and its pure applier
    #:proposal #:proposal-operation #:proposal-target #:proposal-where
-   #:proposal-box #:proposal-window #:proposal-windows
+   #:proposal-box #:proposal-window #:proposal-windows #:proposal-onto
    #:carried-item #:bar-carried-item #:dropped
    #:drop-proposal #:drop-site #:layer-shows-p #:*drop-band-width* #:hint-box
    ;; desired chrome

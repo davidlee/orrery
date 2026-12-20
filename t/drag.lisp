@@ -144,7 +144,7 @@ high.")
   "The tree form of the resize of WINDOW in the tree of RULE-FORM, with EDGES
 \(edge extent specs), by the total delta DX DY, under the test's minimum share."
   (with-minimum-share
-    (tree-form (resize-tree (grabbed-drag :resize rule-form window '(500 . 300)
+    (tree-form (resized-tree (grabbed-drag :resize rule-form window '(500 . 300)
                                           :edges edges)
                             dx dy))))
 
@@ -186,7 +186,7 @@ high.")
 grabbed at POINT, by the total delta DX DY."
   (let ((drag (grabbed-drag :resize tree-form window point :area area)))
     (with-minimum-share
-      (evaluate (resize-tree drag dx dy) area nil (make-style)))))
+      (evaluate (resized-tree drag dx dy) area nil (make-style)))))
 
 (test a-drag-of-n-pixels-moves-the-divider-n-pixels-in-an-owner-with-a-reserve
   ;; a's tile is 100-400 and b's 400-700 under a 100-pixel reserve
@@ -244,8 +244,8 @@ AFTER, the open windows on either side of some bars in FORM, by as many pixels."
              (drag (grabbed-drag :resize (plan-tree plan) grabbed point
                                  :area area :style style))
              (moved (if (eq axis :horizontal)
-                        (resize-tree drag pixels 0)
-                        (resize-tree drag 0 pixels))))
+                        (resized-tree drag pixels 0)
+                        (resized-tree drag 0 pixels))))
         (is (equal (mapcar (lambda (side) (+ side pixels)) (boundary plan))
                    (boundary (evaluated-plan moved :area area :style style)))
             "~S, ~S grabbed, ~S pixels" form grabbed pixels)))))
@@ -318,7 +318,7 @@ AFTER, the open windows on either side of some bars in FORM, by as many pixels."
 (defun steps-tree-form (drag steps)
   "The form of the tree DRAG holds after STEPS, under the test's minimum share."
   (with-minimum-share
-    (tree-form (drag-last-tree (drag-through drag steps)))))
+    (tree-form (last-tree (drag-through drag steps)))))
 
 (test the-same-total-delta-gives-the-same-tree-from-any-sequence-of-steps
   (let* ((drag (row-drag))
@@ -338,7 +338,7 @@ AFTER, the open windows on either side of some bars in FORM, by as many pixels."
                (steps-tree-form drag '((900 0) (100 0)))))
     (is (equal (tree-form start) (steps-tree-form drag '((900 0) (0 0)))))
     (is (equal (id-form start)
-               (id-form (drag-last-tree (drag-through drag '((900 0) (0 0)))))))))
+               (id-form (last-tree (drag-through drag '((900 0) (0 0)))))))))
 
 ;;; A pointer drag resizes a strip's columns
 
@@ -382,10 +382,10 @@ tile in PLAN."
            (drag (grabbed-drag :resize start 'b (grid-point plan 'b 2 1))))
       (is (equal '((:right 1000)) (drag-edge-forms (drag-edges drag))))
       (is-tree '(run-h (:width 1/3) (a 1 1/4) (b 1 59/150) (c 1 1/5))
-               (resize-tree drag 60 0))
+               (resized-tree drag 60 0))
       (is-tree '(run-h (:width 1/3) (a 1 1/4) (b 1 1/10) (c 1 1/5))
-               (resize-tree drag -300 0))
-      (is (eq start (resize-tree drag 0 0)) "zero delta changed the tree"))))
+               (resized-tree drag -300 0))
+      (is (eq start (resized-tree drag 0 0)) "zero delta changed the tree"))))
 
 (test a-strip-columns-left-edge-trades-width-with-the-column-before
   ;; 60 of 1000 pixels moves between a's 1/4 and b's 1/3, both staying above
@@ -396,7 +396,7 @@ tile in PLAN."
                     (plan (evaluated-plan start :area *wide-area*))
                     (drag (grabbed-drag :resize start 'b (grid-point plan 'b 0 1))))
                (is (equal '((:left 1000)) (drag-edge-forms (drag-edges drag))))
-               (resize-tree drag dx 0))))
+               (resized-tree drag dx 0))))
       (is-tree '(run-h (:width 1/3) (a 1 19/100) (b 1 59/150) (c 1 1/5))
                (traded -60))
       (is-tree '(run-h (:width 1/3) (a 1 31/100) (b 1 41/150) (c 1 1/5))
@@ -408,15 +408,15 @@ tile in PLAN."
          (plan (evaluated-plan start :area *wide-area*))
          (drag (grabbed-drag :resize start 'a (grid-point plan 'a 0 1))))
     (is (equal '((:left 1000)) (drag-edge-forms (drag-edges drag))))
-    (is (eq start (resize-tree drag -60 0)))
-    (is (eq start (resize-tree drag 60 0)))))
+    (is (eq start (resized-tree drag -60 0)))
+    (is (eq start (resized-tree drag 60 0)))))
 
 (test a-strip-column-drag-is-a-function-of-the-total-delta
   (with-minimum-share
     (let* ((start (stamped *strip-form*))
            (plan (evaluated-plan start :area *wide-area*))
            (drag (grabbed-drag :resize start 'b (grid-point plan 'b 2 1)))
-           (direct (tree-form (resize-tree drag 60 0))))
+           (direct (tree-form (resized-tree drag 60 0))))
       (is (equal direct (steps-tree-form drag '((60 0)))))
       (is (equal direct (steps-tree-form drag '((250 0) (60 0)))))
       (is (equal (tree-form start) (steps-tree-form drag '((60 0) (0 0))))))))
@@ -436,14 +436,14 @@ tile in PLAN."
          (plan (evaluated-plan start :area *wide-area*)))
     (with-minimum-share
       (let* ((drag (grabbed-drag :resize start 'b (grid-point plan 'b 1 2)))
-             (moved (resize-tree drag 60 60)))
+             (moved (resized-tree drag 60 60)))
         (is-tree *split-strip-resized* moved)
         (is (eql (container-id start) (container-id moved)))
         (dolist (window '(a d))
           (is (eq (tree-child start window) (tree-child moved window))
               "the column of ~A was rebuilt" window))
-        (is (eq start (resize-tree drag 60 0)) "dx moved something")
-        (is (eq start (resize-tree drag 0 -60)) "b shrank below the floor")))))
+        (is (eq start (resized-tree drag 60 0)) "dx moved something")
+        (is (eq start (resized-tree drag 0 -60)) "b shrank below the floor")))))
 
 (test a-corner-of-a-split-column-drag-moves-the-split-and-the-column
   ;; the split column's right edge grows it by 60 of 1000 pixels: 1/2 to 14/25
@@ -454,7 +454,7 @@ tile in PLAN."
       (is-tree '(run-h (:width 1/3) (a 1 1/4)
                        ((share-v () (b 2) (c 8)) 1 14/25)
                        (d 2 1/5))
-               (resize-tree drag 60 60)))))
+               (resized-tree drag 60 60)))))
 
 (test a-row-in-a-column-of-a-strip-keeps-the-edges-it-faces
   ;; the row's divider is the row's; the column's sides are the strip's, and
@@ -480,12 +480,12 @@ tile in PLAN."
             "the bottom edge divides by the content under the reserve")
         (with-minimum-share
           ;; zero delta is the start tree exactly
-          (is (equal (tree-form start) (tree-form (resize-tree drag 0 0))))
-          (is (equal (id-form start) (id-form (resize-tree drag 0 0))))
+          (is (equal (tree-form start) (tree-form (resized-tree drag 0 0))))
+          (is (equal (id-form start) (id-form (resized-tree drag 0 0))))
           ;; a function of the start tree and the total delta alone
-          (let ((direct (tree-form (resize-tree drag 100 40))))
+          (let ((direct (tree-form (resized-tree drag 100 40))))
             (is (not (equal direct (tree-form start))))
-            (is (equal direct (tree-form (resize-tree (grab) 100 40))))
+            (is (equal direct (tree-form (resized-tree (grab) 100 40))))
             (is (equal direct (steps-tree-form drag '((60 10) (100 40)))))
             (is (equal direct (steps-tree-form drag '((100 40) (250 -20) (100 40)))))
             (is (equal (tree-form start)
@@ -509,7 +509,7 @@ tile in PLAN."
 (test a-drag-is-not-live-once-another-edit-replaced-the-tree
   (let ((drag (row-drag-of :resize)))
     (is-false (drag-live-under drag :tree (stamped '(share-h () a b))))
-    (is-true (drag-live-under (drag-wrote drag (stamped '(share-h () a b))))
+    (is-true (drag-live-under (drag-wrote drag (list (stamped '(share-h () a b)))))
              "the tree the drag itself wrote is live")))
 
 (test a-drag-is-not-live-when-the-area-or-style-changed
@@ -530,7 +530,7 @@ tile in PLAN."
     (is-false (drag-live-under drag :window-closed-p t))))
 
 (test a-drag-is-not-live-when-its-window-left-the-tree
-  (let ((drag (drag-wrote (row-drag-of :resize) (stamped '(share-h () b c)))))
+  (let ((drag (drag-wrote (row-drag-of :resize) (list (stamped '(share-h () b c))))))
     (is-false (drag-live-under drag))))
 
 (test a-carry-lives-when-the-focus-history-reveals-another-tab
@@ -811,7 +811,7 @@ moves: an (edge extent) spec for an inner edge, a bare side for the box's."
          (drag (make-drag :kind :grow :cell :cell :window 'f :start '(450 . 300)
                           :plan plan :edges (grow-edges plan 'f '(450 . 300))))
          (other (boxed-floating-list '(((share-h () f g h) (1/4 1/4 1/2 1/2))))))
-    (is (eq (child-item (first (plan-floating plan))) (drag-last-tree drag))
+    (is (eq (child-item (first (plan-floating plan))) (last-tree drag))
         "a grow starts from its float's tree")
     (is-true (drag-live-under drag))
     (is-false (drag-live-under drag :floating other :owned '(f g h))
@@ -879,7 +879,7 @@ float's move and its grow are the same either way."
 
 (test a-drag-starts-with-the-plan-s-tree-as-its-last-and-the-start-as-its-point
   (let ((drag (row-drag-of :resize)))
-    (is (eq (plan-tree (drag-plan drag)) (drag-last-tree drag)))
+    (is (eq (plan-tree (drag-plan drag)) (last-tree drag)))
     (is (equal (drag-start drag) (drag-point drag)))
     (is (eq :resize (drag-kind drag)))
     (is (eq :cell (drag-cell drag)))
@@ -888,9 +888,9 @@ float's move and its grow are the same either way."
 (test writing-a-tree-records-it-as-the-last-without-changing-the-original
   (let* ((drag (row-drag-of :resize))
          (tree (stamped '(share-h () a (b 2))))
-         (wrote (drag-wrote drag tree)))
-    (is (eq tree (drag-last-tree wrote)))
-    (is (eq (plan-tree (drag-plan drag)) (drag-last-tree drag)))
+         (wrote (drag-wrote drag (list tree))))
+    (is (eq tree (last-tree wrote)))
+    (is (eq (plan-tree (drag-plan drag)) (last-tree drag)))
     (is (eq (drag-plan drag) (drag-plan wrote)))
     (is (equal (drag-edges drag) (drag-edges wrote)))))
 

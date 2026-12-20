@@ -238,6 +238,12 @@ in WHERE. :box and :float depend on none."
                          (second where)
                          (item-windows (second where)))))))
 
+(defun proposal-onto (proposal target &optional (where (proposal-where proposal)))
+  "PROPOSAL with TARGET and WHERE for its own."
+  (proposal (proposal-operation proposal)
+            :target target :where where
+            :box (proposal-box proposal) :window (proposal-window proposal)))
+
 ;;; Applying a drop
 
 (defun settle-floating (floating)
@@ -358,19 +364,16 @@ tree, or NIL."
                           resolved)))))
 
 (defun hint-box (drag tree floating plan-inputs proposal)
-  "Where DRAG's item lands when PROPOSAL drops it into TREE and FLOATING: its
-rect in the plan SHOWN-PLAN evaluates from the dropped collections and
-PLAN-INPUTS, SHOWN-PLAN's arguments after the collections. A :join whose item
-lands as a hidden tab answers the group's visible rect. NIL when DROPPED
-refuses, the evaluation signals, or no landing rect of positive area shows."
-  (let ((item (drag-item drag)))
-    (multiple-value-bind (tree* floating* applied-p)
-        (dropped tree floating item proposal)
-      (let ((plan (and applied-p
-                       (handler-case (apply #'shown-plan tree* floating* plan-inputs)
-                         (error () nil)))))
-        (and plan
-             (or (landing-rect plan item)
-                 (and (eq :join (proposal-operation proposal))
-                      (let ((group (joined-group plan item)))
-                        (and group (landing-rect plan group))))))))))
+  "Where DRAG's item lands when PROPOSAL has dropped it, TREE and FLOATING being what is
+shown then: its rect in the plan SHOWN-PLAN evaluates from them and PLAN-INPUTS,
+SHOWN-PLAN's arguments after the collections. A :join whose item lands as a hidden tab
+answers the group's visible rect. NIL when the evaluation signals, or no landing rect of
+positive area shows."
+  (let ((item (drag-item drag))
+        (plan (handler-case (apply #'shown-plan tree floating plan-inputs)
+                (error () nil))))
+    (and plan
+         (or (landing-rect plan item)
+             (and (eq :join (proposal-operation proposal))
+                  (let ((group (joined-group plan item)))
+                    (and group (landing-rect plan group))))))))

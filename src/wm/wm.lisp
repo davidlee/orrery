@@ -917,9 +917,9 @@ KEYBOARD-FOCUS answers."
                                    :drag (and carry
                                               (eq (drag-cell carry) that-cell)
                                               (eq (tier-layer tier)
-                                                  (carry-layer
-                                                   carry (cell-tree that-cell)
-                                                   (cell-floating that-cell)))
+                                                  (destructuring-bind (tree . floating)
+                                                      (shown-forest wm that-cell)
+                                                    (carry-layer carry tree floating)))
                                               carry)))
                            (dim (and (eq that-cell pad-cell)
                                      (pad-dim-chrome plan output))))

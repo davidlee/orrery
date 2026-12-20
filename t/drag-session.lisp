@@ -209,7 +209,7 @@
 ;;; Steps and release
 
 (test a-live-step-writes-the-resized-tree-through-the-cell
-  ;; EX-3: resize-tree is stored with edit-tree and recorded with drag-wrote.
+  ;; EX-3: the resized tree is stored with edit-tree and recorded with drag-wrote.
   (with-drag-session
     (let* ((wm (grab-ready-wm))
            (seat (first (wm-seats wm)))
@@ -220,7 +220,7 @@
         (is (not (eq before (cell-tree cell))))
         (is (= 600 (a-width wm)) "the divider did not follow the pointer")
         (is (drag-p (seat-drag seat)))
-        (is (eq (cell-tree cell) (drag-last-tree (seat-drag seat))))
+        (is (eq (cell-tree cell) (last-tree (seat-drag seat))))
         (is (equal '(550 . 300) (drag-point (seat-drag seat))))
         (is (null (calls-named :op-end sent)) "the drag ended")))))
 

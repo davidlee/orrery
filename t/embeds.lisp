@@ -350,19 +350,6 @@ run under WITH-DRAG-SESSION."
       (is (equal '(x) (keyboards wm)))
       (is (null (cell-suppressed-windows (home-cell wm)))))))
 
-(test a-drag-of-a-window-in-an-embed-does-not-start
-  "Until drags know the home: a drag writes the host's tree (SL-043 step 3)."
-  (with-titled-drag-session
-    (let* ((wm (drawn-host-wm :home '(share-v () x y)))
-           (seat (wm-seat wm))
-           (trees (list (cell-tree (presented-cell wm)) (cell-tree (home-cell wm)))))
-      (dolist (command (list #'drag-resize #'drag-under-pointer))
-        (manage-after-posting wm (pressing seat '(790 . 290) command))
-        (is (equal '(x) (keyboards wm)) "the press still focuses")
-        (is (null (seat-drag seat))))
-      (is (equal trees (list (cell-tree (presented-cell wm))
-                             (cell-tree (home-cell wm))))))))
-
 ;;; The selection, inside and no further than the target's root
 
 (test the-selection-climbs-an-embed-to-its-root-and-comes-back
@@ -730,17 +717,146 @@ run under WITH-DRAG-SESSION."
       (is (equal '(share-h () a :embed) (host-form wm)))
       (is (equal '(tabbed () (:minimised y)) (home-form wm)) "x was shown here, y was not"))))
 
-(test a-tile-dropped-on-an-embed-changes-nothing
+;;; Drags. With an embed of (share-v () x y), DRAWN-HOST-WM's a, b and embed are thirds
+;;; that meet at x 267 and 533. In the last, the name bar ends at y 20, and x and y, under
+;;; titles of their own, meet at y 310.
+
+(defun stacked-embed-wm (&rest options)
+  (apply #'drawn-host-wm :home '(share-v () x y) options))
+
+(defun embed-dragged (wm from to &key (command #'drag-under-pointer) alt-p)
+  "What a drag leaves in WM, (host home operation): the forms of its host and home after its
+seat presses at FROM, (x . y), to run COMMAND, goes to TO, with Alt held when ALT-P, and
+lets go there, and the operation that was proposed."
+  (let ((seat (wm-seat wm))
+        (operation nil))
+    (manage-after-posting wm (pressing seat from command))
+    (when alt-p (holding-alt seat))
+    (manage-after-posting wm (drag-step-to seat to))
+    (let ((drag (seat-drag seat)))
+      (when (and (drag-p drag) (drag-proposal drag))
+        (is (drag-hint drag) "a proposal has an outline")
+        (setf operation (proposal-operation (drag-proposal drag)))))
+    (manage-after-posting wm (lambda () (drag-finish seat)))
+    (list (host-form wm) (home-form wm) operation)))
+
+(defparameter *on-embedded-x* '(700 . 200))
+
+(test a-window-dropped-within-its-embed-moves-in-the-home
   (with-titled-drag-session
-    (let* ((wm (drawn-host-wm :home '(share-v () x y)))
-           (seat (wm-seat wm))
-           (before (list (host-form wm) (home-form wm))))
-      (manage-after-posting wm (pressing seat '(50 . 290)))
-      (is (not (null (seat-drag seat))))
-      (manage-after-posting wm (drag-step-to seat '(700 . 200)))
-      (is (null (drag-proposal (seat-drag seat))) "nothing is offered")
-      (manage-after-posting wm (lambda () (drag-finish seat)))
-      (is (equal before (list (host-form wm) (home-form wm)))))))
+    (loop for (to alt-p home operation) in '(((640 . 570) nil (share-v () y x) :beside)
+                                             ((640 . 450) t (share-v () y x) :swap)
+                                             ((540 . 450) t (share-v () y x) :swap)
+                                             ((640 . 320) nil (share-v () (tabbed () y x)) :join))
+          do (is (equal (list '(share-h () a b :embed) home operation)
+                        (embed-dragged (stacked-embed-wm) *on-embedded-x* to :alt-p alt-p))
+                 "~S" to))))
+
+(test a-drop-within-an-embed-lands-where-its-outline-was
+  (with-titled-drag-session
+    (let* ((wm (stacked-embed-wm))
+           (seat (wm-seat wm)))
+      (manage-after-posting wm (pressing seat *on-embedded-x*))
+      (manage-after-posting wm (drag-step-to seat '(640 . 570)))
+      (let ((hint (drag-hint (seat-drag seat))))
+        (manage-after-posting wm (lambda () (drag-finish seat)))
+        (let ((plan (cell-plan (presented-cell wm))))
+          (is (equal (rect-form hint)
+                     (rect-form (orrery.model::shown-item-rect
+                                 plan (placed-bars plan) (called wm 'x))))))))))
+
+(test a-drop-across-the-edge-of-an-embed-changes-nothing
+  "Until the source is told to keep its window, or to give it up (SL-043, RFC-003)."
+  (with-titled-drag-session
+    (loop for (from to alt-p) in `((,*on-embedded-x* (50 . 290) nil)
+                                   (,*on-embedded-x* (50 . 290) t)
+                                   (,*on-embedded-x* (640 . 590) nil)
+                                   ((50 . 290) (640 . 450) nil)
+                                   ((50 . 290) (640 . 450) t)
+                                   ((50 . 290) (640 . 10) nil))
+          do (is (equal '((share-h () a b :embed) (share-v () x y) nil)
+                        (embed-dragged (stacked-embed-wm) from to :alt-p alt-p))
+                 "~S to ~S" from to))))
+
+(test nothing-of-an-embed-floats-by-a-drag
+  "Neither a window an embed shows nor the embed."
+  (with-titled-drag-session
+    (loop for (wm point) in (list (list (stacked-embed-wm) *on-embedded-x*)
+                                  (list (stacked-embed-wm) '(700 . 10)))
+          for seat = (wm-seat wm)
+          do (if (< 20 (cdr point))
+                 (manage-after-posting wm (pressing seat point))
+                 (grab-embed-bar wm))
+             (setf (seat-drag seat) (drag-flipped (seat-drag seat)))
+             (manage-after-posting wm (drag-step-to seat '(300 . 300)))
+             (is (null (drag-proposal (seat-drag seat))))
+             (manage-after-posting wm (lambda () (drag-finish seat)))
+             (is (null (floating-proxies wm)))
+             (is (equal '(share-h () a b :embed) (host-form wm))))))
+
+(defun grab-embed-bar (wm)
+  "Press the name bar of WM's embed; return the drag that starts."
+  (let* ((plan (cell-plan (presented-cell wm)))
+         (shown (find-if #'embedded-p (mapcar #'container-entry-container
+                                              (plan-containers plan)))))
+    (press-bar wm shown 1000)
+    (seat-drag (wm-seat wm))))
+
+(test an-embed-dragged-by-its-name-moves-in-the-host
+  (with-titled-drag-session
+    (loop for (to alt-p host) in '(((20 . 290) nil (share-h () :embed a b))
+                                   ((130 . 290) t (share-h () :embed b a)))
+          do (let* ((wm (stacked-embed-wm))
+                    (seat (wm-seat wm)))
+               (is (drag-p (grab-embed-bar wm)))
+               (when alt-p (holding-alt seat))
+               (manage-after-posting wm (drag-step-to seat to))
+               (manage-after-posting wm (lambda () (drag-finish seat)))
+               (is (equal host (host-form wm)) "~S" to)
+               (is (equal '(share-v () x y) (home-form wm)))))))
+
+(test a-tile-dropped-at-the-edge-of-an-embed-lands-beside-it
+  (with-titled-drag-session
+    (is (equal '((share-h () b :embed a) (share-v () x y) :band)
+               (embed-dragged (stacked-embed-wm) '(50 . 290) '(795 . 450))))))
+
+(test a-resize-drag-writes-the-tree-whose-container-moves
+  (with-titled-drag-session
+    (with-minimum-share
+      (loop for (from to host-p home-p) in '(((640 . 340) (640 . 400) nil t)
+                                             ((540 . 450) (500 . 450) t nil)
+                                             ((540 . 340) (500 . 400) t t)
+                                             ((240 . 290) (300 . 290) t nil))
+            do (let* ((wm (stacked-embed-wm))
+                      (host (cell-tree (presented-cell wm)))
+                      (home (cell-tree (home-cell wm)))
+                      (seat (wm-seat wm)))
+                 (manage-after-posting wm (pressing seat from #'drag-resize))
+                 (dotimes (step 2)
+                   (manage-after-posting wm (drag-step-to seat to))
+                   (is (drag-p (seat-drag seat)) "~S still runs" from))
+                 (is (eq host-p (not (eq host (cell-tree (presented-cell wm))))) "~S" from)
+                 (is (eq home-p (not (eq home (cell-tree (home-cell wm))))) "~S" from)
+                 (is (equal '(share-h a b :embed)
+                            (remove nil (mapcar (lambda (part) (if (consp part) (first part) part))
+                                                (host-form wm))))))))))
+
+(test a-resize-in-an-embed-ends-when-the-home-is-edited
+  (with-titled-drag-session
+    (let* ((wm (stacked-embed-wm))
+           (seat (wm-seat wm)))
+      (manage-after-posting wm (pressing seat '(640 . 340) #'drag-resize))
+      (is (drag-p (seat-drag seat)))
+      (manage-after-posting wm (lambda () (edit-tree (home-cell wm) #'container-mirrored)))
+      (is (not (drag-p (seat-drag seat)))))))
+
+(test a-click-on-the-name-of-an-embed-is-no-drag
+  (with-titled-drag-session
+    (let ((wm (stacked-embed-wm)))
+      (grab-embed-bar wm)
+      (manage-after-posting wm (lambda () (drag-finish (wm-seat wm) 1010)))
+      (is (equal '(share-h () a b :embed) (host-form wm)))
+      (is (member (first (keyboards wm)) '(x y))))))
 
 ;;; Making one
 
