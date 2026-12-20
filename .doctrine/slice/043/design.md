@@ -153,3 +153,30 @@ As ruled in `rfc-003-command-targets.md`. How:
   tiers would be drawn.
 - **Attaching each agent to each task by hand.** It works today, but a new agent joins only
   the context it was opened in.
+
+## 10. Drags (step 1 proposed, 2026-12-20; not agreed)
+
+Today a drag has one `cell`, which answers three questions: whose plan was grabbed, whose
+tree holds what is carried, and whose tree takes the drop. In an embed the first differs
+from the others. With several outputs (`IMP-004`) all three can differ, as the user pointed
+out, so no slot for "the home" is added beside `cell`.
+
+**A place** is a cell and an item stored in it, what `item-place` already answers.
+
+- **A move** has the place it was taken from, and the place it would land at. The second is
+  read afresh each frame, from what is under the pointer.
+- **A resize** has a place for each edge, the cell whose container owns that edge. A corner
+  can so write two cells: the home for the inner edge, the host for the embed's own.
+- **The plan** stays the one that was grabbed or is pointed at, and is only read.
+
+**A drop is one pure function** from the cells' collections to their new collections. The
+release stores what it answers. The hint evaluates the shown tree of the same answer, so
+the outline cannot differ from the drop. In step 1 both places must be in one cell;
+otherwise nothing is proposed. Steps 2 and 3, and a drop on another output, then differ only
+in whether the source keeps its window.
+
+**Liveness:** a resize lives while each tree it writes is the one it last wrote.
+
+Found by a probe: in a host with an embed, a resize by drag of the host's *own* tile ends
+at once, since the drag holds the shown tree and compares it with the stored one. The
+places put this right.

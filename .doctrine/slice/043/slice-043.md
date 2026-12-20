@@ -24,10 +24,18 @@ What an embed is, and what each command does in one, is ruled in `RFC-003` §2.7
 Make an embed, draw it, focus and edit through it, open new windows in it, remove it, and
 keep it across a restart.
 
+Widened by the user, 2026-12-20, during the trial: drags and moves across an embed's edge,
+which were a non-goal. In three steps, each tried before the next:
+
+1. place, Alt-swap and resize within one embed;
+2. drag a window out: attached in the host, kept by the home (`RFC-003` §2.7);
+3. drag a window in: it enters the embed (§2.7), and `move-*` enters too.
+
 ## Non-Goals
 
 - one target twice in one host (`RFC-004` T4)
 - an embed inside an embed: the inner one is not shown
 - an embed in a float, a pad or the pins
-- drags that start in an embed or end in one, and `group-*` across its edge
+- an Alt-swap across an embed's edge, and `group-*` across it
+- a container as an embed's target, rather than a whole context
 - a scrolling strip inside an embed: it is laid out as `share-h`

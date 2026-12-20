@@ -317,3 +317,13 @@ fresh-as-of: the trial, refusals shown and the embed picker promoted, `84968c33`
   refused only "at first"; `RFC-003` §2.7 rules what a move in and a move out do.
 - **Open, work:** `SPEC-002`, `SPEC-004` and `SPEC-005` do not mention
   `:embed-border`, an embed's bar or format 11, nor `SPEC-001` the `embeds` field of `contexts`.
+
+## Drags and moves across an edge (from 2026-12-20)
+
+Scope widened by the user: see `slice-043.md`. Sketch of step 1: `design.md` § 10.
+
+- The user: a drag's one cell will not hold with several monitors. So the sketch gives what
+  is carried and where it lands a cell each.
+- Probe, run in the test image: in `(share-h () a b :embed)`, a `drag-resize` of `a` ends in
+  the sequence that starts it, and changes nothing. A drop of `a` beside `b` there works.
+  The handover did not know of the first.
