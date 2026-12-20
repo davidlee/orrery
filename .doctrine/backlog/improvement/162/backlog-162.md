@@ -101,3 +101,12 @@ Keys: Super+Ctrl+arrows are synonyms for Super+Shift+Alt+arrows (user).
 
 **If adopted:** a DEC for the move/join rule (it supersedes ISS-036's
 accordion-only scope), and one for tab entry and tab walking.
+
+**Plain move inside tabs (user, 2026-12-21).** Super+Shift+Up inside tabs
+moved the window one tab left: tabbed's step (`default-step`, no axis) walks
+tab order in every direction. The prototype gives `tabbed` a step,
+`tabbed-step`, that walks only along the bar (`:left`, `:right`). Up and down
+answer nil, so the climb takes over. Move and join inside tabs are now the same
+rule, and join's tab special case is gone. In a `tabbed` *root*, move up or down
+falls through to the root wrap (DEC-175 as revised: a no-axis root wraps on every
+side), so it takes the window out above or below the tabs.
