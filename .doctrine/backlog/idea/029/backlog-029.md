@@ -154,3 +154,17 @@ panel shows `λ` with no summary. SBCL keeps no source form or useful name for
 them (`function-lambda-expression` gives NIL). The user chose to leave it;
 IMP-019 (targets that carry arguments) is the real fix, and this is its third
 trigger.
+
+## Prototype: calls, and `Super+o` (2026-12-20)
+
+In the user's config, after IMP-019:
+
+- `layout-rule-mode` (`Super+o`) has the panel too.
+- A bind to a call is named with its arguments, `apply-rule tabbed`
+  (`key-help-name`, over `target-call`). A function still shows as λ.
+- Binds in one mode that differ only in their command's arguments get no summary,
+  since the docstring would repeat on each row. The alternative, not taken, is a
+  description per argument, such as one per rule.
+
+Not yet seen on screen: whether the 170 px command column fits
+`apply-rule master-stack`.
