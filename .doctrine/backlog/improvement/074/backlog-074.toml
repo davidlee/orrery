@@ -5,10 +5,10 @@ id = 74
 slug = "move-focused-to-context"
 title = "Move the focused window to a context named by designator, without passing the window"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "started"
+resolution = ""
 created = "2026-12-06"
-updated = "2026-12-06"
+updated = "2026-12-20"
 tags = ["area:contexts", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
