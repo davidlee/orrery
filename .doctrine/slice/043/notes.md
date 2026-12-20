@@ -289,14 +289,13 @@ Both sketched and agreed with the user, then built in `src/` and `contrib/`.
 
 Checked: unit (25,800 checks), Luau, lint, integration and `just perturb` pass. The unit
 test runs each picker's shell line against stand-ins for orrery and noctalia. The live
-noctalia accepted a notification sent by the same shell text. **Not tried:** the panel's
-`embed` kind, and its notification, which comes after the panel has closed. noctalia's
-source keeps the script running then. noctalia loads the plugin from the `stable` worktree,
-so both wait for a promotion.
+noctalia accepted a notification sent by the same shell text. The user has tried the
+panel's `embed` kind. **Not confirmed:** the panel's own notification of a refusal, which
+comes after the panel has closed; noctalia's source keeps the script running then.
 
 ## Harvest
 
-fresh-as-of: the trial's first three reports fixed and promoted, `880a67c9` (2026-12-20)
+fresh-as-of: the trial, refusals shown and the embed picker promoted, `84968c33` (2026-12-20)
 
 - **Produced:** the embed item, the shown tree, the sorting of readers, and `holding-cell`.
   `RFC-003` §2.7 carries the amended ruling (a whole context is named by its id).
@@ -310,7 +309,11 @@ fresh-as-of: the trial's first three reports fixed and promoted, `880a67c9` (202
   whether the first embed is the right one to show a window that two hold; whether a new
   window in a context that shows only an embed should join the home, as it now does.
 - **Asked for by the user, done:** refusals from the pickers are shown; a picker embeds a
-  named context, and greys one embedded already. The first two are promoted (`43a11eff`);
-  the greyed row's darker look waits for the next promotion.
+  named context, and greys one embedded already. The user has used the picker and embedded
+  a context that has embeds itself: no trouble.
+- **Asked for by the user, next:** drags that touch an embed, refused both ways today, and
+  how things move across its edge. This slice's scope lists such drags as a non-goal, so
+  the scope is to be settled with the user first. `rfc-003-command-targets.md` has them
+  refused only "at first"; `RFC-003` §2.7 rules what a move in and a move out do.
 - **Open, work:** `SPEC-002`, `SPEC-004` and `SPEC-005` do not mention
   `:embed-border`, an embed's bar or format 11, nor `SPEC-001` the `embeds` field of `contexts`.
