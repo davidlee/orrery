@@ -104,3 +104,32 @@ delta because a jj range cannot exclude the doctrine-only commit between them.
   `overlay` (DEC-039)"; tab stepping stays a separate action.
 - ADR-004 §2: no change. It states the default handlers, and `accordion-step`
   is the precedent.
+
+## Reconciliation Outcome
+
+### Direct edits applied
+- None. The brief listed no per-slice edits; F-3 was aligned.
+
+### REVs completed
+- REV-049 (`reconcile-sl-044`): done. One `modify SPEC-002` row, landed by
+  hand. Its three edits: § Rule traits and handlers (the default step handler
+  paragraph, with tabbed's handlers as the exception); the `tabbed` row's
+  placement cell (axis cell unchanged); and the § Tree edits **Directional
+  movement** paragraph on the bar axis. Covers F-1. Before/after text is in
+  revision-049.md.
+
+### Record notes (F-2)
+- DEC-039: amendment appended (traits, separate tab stepping).
+- DEC-024: dated note appended (tabbed is no longer under its no-axis answers).
+- ISS-036: dated note (its tabbed statements and the non-accordion constraint
+  are superseded for tabbed).
+- IMP-162: note (the tabbed part is promoted, `cross-rule` reads `rule-axis`,
+  D2 stays open).
+- IMP-032: note (DEC-039 sentence superseded; the commands are still wanted).
+- ADR-004 §2: unchanged, as the design states.
+
+### Withdrawn / tolerated
+- F-4: tolerated. The post-phase refactor lies outside the recorded delta; the
+  rationale is in the finding's disposition.
+
+Reconcile pass complete: handoff to /close.

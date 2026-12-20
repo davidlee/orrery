@@ -7,7 +7,7 @@ title = "tabbed is its own rule: overlay's placement function plus a reserve tra
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-04"
-updated = "2026-12-04"
+updated = "2026-12-20"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

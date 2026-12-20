@@ -184,8 +184,12 @@ Default handlers use the rule's axis. Along it, a step goes to a
 neighbour, a beside answer gives a container position relative to the
 child, and entry uses the near end. Across it, entry can use the most
 recent child or the last child, depending on the caller's entry policy.
-Without an axis, the step handler uses child order and the beside and edge
-handlers have no answer. Directional handlers accept additional keyword
+Without an axis, the default step handler uses child order and the beside and
+edge handlers have no answer. `tabbed` names its own step and entry handlers,
+`tabbed-step` and `tabbed-entry`: the default handlers run along its tab bar's
+axis, `+tab-bar-axis+` (horizontal), so a step goes to the neighbouring tab on
+the left or right and has no answer above or below, and a newcomer from the
+side enters at the near end of the bar (DEC-392). Directional handlers accept additional keyword
 inputs. `entry-predecessor` interprets the supplied focus history and entry
 policy (the `:history` and `:entry-policy` inputs). Its most recent child
 comes from `recent-child`, the same derivation the evaluator uses for the
@@ -197,7 +201,7 @@ active child.
 | `share-v` | Top to bottom, with heights by weight | Vertical, transparent |
 | `master-stack` | Three columns: a left stack, the master, a right stack. `:left-max` (default 0) caps how many stack children sit left of the master; `:all` puts all of them there. The master takes `:ratio` of the width (default 1/2); the side columns share the rest equally, and each shares its height by weight. A lone child fills the rect. | No single axis, transparent |
 | `overlay` | All children get the full rect. Only the active child is visible. | No axis, keeps one child |
-| `tabbed` | Same visibility as `overlay`, in the rect below a reserve for its tab bar | No axis, keeps one child |
+| `tabbed` | Same visibility as `overlay`, in the rect below a reserve for its tab bar. Its step and entry handlers run along the tab bar (`tabbed-step`, `tabbed-entry`; DEC-392). | No axis, keeps one child |
 | `accordion` | The active child takes the remaining height. A bar for each child retains tree order above and below the open content. | Vertical, keeps one child |
 | `run-h` | Columns left to right from the rect's left edge, each with the rect's full height; weights are ignored. A column is as wide as its own width, else the root's `:width` (default 1/2), times the rect's width, and is shown at most 2 rects wide. The cap changes no stored width. The strip may run past the rect's right edge. The camera step follows the focus and keeps the view within the strip, whose extent is the sum of the widths shown. It also reads three params that the rule does not: `:margin` (default 32 px); `:centre`, when the focused column is centred: `:never` (the default, and for any other value), `:always`, or `:on-overflow`, when it and its neighbour on the side the focus came from cannot share the viewport; and `:centre-fitting`, which centres a strip that fits (default nil). Where the root gives no `:centre` or `:centre-fitting`, the style's `:strip-centre` and `:strip-centre-fitting` stand (`run-params`; shipped `:never` and nil). A centred column may show space beyond the strip's ends; a column wider than the viewport is always followed (IMP-163). While a seat is selecting, the camera instead follows its run's far end, whatever `:centre` says, unless that item is wider than the viewport or a strip that fits is centred (IMP-175). Render's motion step reads two more that the rule does not: `:duration`, in milliseconds (default 180; 0 turns the slide off), and `:easing`, `:cubic-out` (the default) or `:linear`. With any other value the strip moves at once, with one warning for that scroll (DEC-330, DEC-342). | Horizontal, keeps one child, root only |
 
@@ -332,6 +336,16 @@ unless the side runs along the root rule's axis, the rule is root-only
 (`run-h`), or no other window remains; then the tree is returned unchanged. A
 rule with no axis (`master-stack`, `tabbed`, `overlay`) wraps on every side, and
 a transparent one left with one window collapses (DEC-175 as revised, IMP-120).
+
+Inside `tabbed`, a move follows the tab bar, which is drawn across (DEC-392).
+Left and right step between tabs and leave the tabs at the bar's ends; up and
+down leave the tabs, above or below, through the climb or the root wrap. A
+newcomer travelling left enters as the last tab, travelling right as the
+first, and from above or below after the recent tab. A step onto a tab that
+holds a container enters it. Only tabbed's handlers and `reach-step` (DEC-391)
+read the bar's axis, `+tab-bar-axis+`. `rule-axis` of `tabbed` stays nil, so
+placement, beside, edge moves and the wrap are unchanged, and a tabbed root
+still wraps on every side. `overlay` keeps child order on every side.
 Directional movement edits the tree and leaves each seat's focus history as
 it was.
 

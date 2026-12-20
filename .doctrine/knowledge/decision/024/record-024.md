@@ -66,3 +66,10 @@ unchanged.
 ## Note (2026-12-08, SL-019 reconcile, REV-024; user reply "approved")
 
 The step answer vocabulary gains `(:replace CHILDREN ENTRY)` (DEC-205). The master-stack line above ("stays flat, one master, no new params") is superseded: master-stack has three columns and a `:left-max` param; SL-019 design § Handlers holds its handler tables.
+
+
+## Note (2026-12-21, DEC-392; SL-044 reconcile, RV-269 F-2)
+
+The built-in answers given here for "overlay, and any rule with neither axis
+nor handler" no longer cover `tabbed`. Tabbed declares its own step and entry
+handlers along its tab bar; DEC-392 states their answers.

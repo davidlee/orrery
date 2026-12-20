@@ -198,3 +198,10 @@ Shape: the tab-bar slice now; after the trial, one slice, phases (1) mode in
 `take-step` + accordion collapse + stops, (2) `cross-rule` + column rule,
 (3) command shell + bindings, (4) spec/DEC reconcile. If D5 grows, the column
 rule becomes its own card.
+
+## Note (2026-12-21, SL-044 reconcile, RV-269 F-2)
+
+SL-044 promoted the tabbed part of the trial (DEC-392), and the `tabbed-step`
+and `tabbed-entry` prototype is gone from `join.lisp`. `+tab-bar-axis+` does
+not make tabbed an axis rule: the `cross-rule` sketch reads `rule-axis`, which
+stays nil for tabbed. D2 (overlay) stays open here.

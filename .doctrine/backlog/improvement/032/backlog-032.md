@@ -16,3 +16,9 @@ Wanted: two commands that change the active child of the nearest `tabbed` or
 `overlay` ancestor of the focused window, wrapping, and focus that child's
 active descendant. Not in SL-005, which draws chrome and adds no tree or focus
 commands.
+
+## Note (2026-12-21, SL-044 reconcile, RV-269 F-2)
+
+DEC-392 supersedes "stay the same for `tabbed` as for `overlay` (DEC-039)".
+Super+Shift+arrows now follow tabbed's tab bar. Stepping the active tab is
+still a separate action, and these commands are still wanted.
