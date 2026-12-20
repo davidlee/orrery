@@ -197,6 +197,12 @@ item at the end opposite ANCHOR, which is the run's last when it reads forwards
 and its first when it reads backwards."
   (if (eq anchor (first run)) (first (last run)) (first run)))
 
+(defun selection-far-end (selection tree focus history)
+  "The far end (RUN-END) of the run SELECTION stands for in TREE, given FOCUS and
+HISTORY: the item that moves as the run is extended. Nil without an item."
+  (multiple-value-bind (anchor run) (resolved-run selection tree focus history)
+    (and anchor (run-end anchor run))))
+
 (defun extended-selection (selection tree focus history direction)
   "SELECTION with its run's far end moved one sibling DIRECTION (:next or
 :previous) in TREE, given FOCUS and HISTORY; a void selection starts from

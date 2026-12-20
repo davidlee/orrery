@@ -84,6 +84,16 @@ sibling order."
     (is (equal '(a (share-v () b c)) (wm-run wm)) "back towards the anchor")
     (is (eq 'selection-mode (seat-keymap seat)) "and the mode is still up")))
 
+(test the-camera-follows-the-far-end-only-while-the-mode-is-up
+  ;; the plan's inputs name the item the camera keeps in view (IMP-175)
+  (let ((wm (started (history-wm '(share-h () a b c) 'a))))
+    (flet ((followed () (plan-inputs-follow (plan-inputs wm))))
+      (is (eq 'a (item-form (followed))) "a run of one ends at its anchor")
+      (run-command wm #'span-forward)
+      (is (eq 'b (item-form (followed))))
+      (run-command wm #'leave-keymap)
+      (is (null (followed)) "out of the mode, the camera follows the focus again"))))
+
 (test the-run-stops-at-the-end-of-its-container
   (let* ((wm (started (history-wm *sibling-form* 'd)))
          (seat (wm-seat wm)))

@@ -323,6 +323,14 @@ SEAT all but the tree are NIL."
     (apply function (seat-selection seat) (cell-holding-tree cell focus) focus
            (seat-stored-history seat) arguments)))
 
+(defun selecting-far-end (seat cell &optional (wm *wm*))
+  "The far end of SEAT's run (SELECTION-FAR-END) while SEAT is selecting and CELL
+has its keyboard (KEYBOARD-FOCUS), where its selection is made; else NIL. What
+CELL's camera follows in place of the focus (IMP-175)."
+  (when (and (seat-selecting-p seat)
+             (eq cell (nth-value 1 (keyboard-focus seat wm))))
+    (call-with-selection #'selection-far-end seat cell)))
+
 (defun previous-window (seat cell)
   "The window SEAT had in focus in CELL before its focus, or NIL."
   (second (seat-focus-history seat cell)))

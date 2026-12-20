@@ -68,6 +68,15 @@ anchor, covers in TREE under HISTORY."
                   tree 'a '()))
           "and away from it, widens again"))))
 
+(test the-far-end-is-the-end-of-the-run-away-from-its-anchor
+  (with-band (tree)
+    (is (eq 'd (selection-far-end (selection-at 'a 0 tree '() 3) tree 'a '())))
+    (is (eq 'b (selection-far-end (selection-at 'c 0 tree '() -1) tree 'c '()))
+        "a run grown backwards ends before its anchor")
+    (is (eq 'a (selection-far-end (selection-at 'a 0 tree '()) tree 'a '()))
+        "a run of one ends at its anchor")
+    (is (null (selection-far-end nil tree nil '())) "no focus, no far end")))
+
 (test extending-stops-at-the-end-of-its-container
   (with-band (tree)
     (let ((last (selection-at 'a 0 tree '() 3))

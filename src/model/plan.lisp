@@ -46,7 +46,8 @@ HISTORY may leave out; nil in a rule plan from EVALUATE. ZOOMS: an alist
 tiles' first, or nil when it shows none; a rule plan from EVALUATE always has
 nil, a shown plan names each window that shows a zoom. CAMERA: the camera its
 tiles and container entries are shown from, nil in a rule plan from EVALUATE
-and in the empty plan. `(make-plan)` is the empty plan: no entries, no tree,
+and in the empty plan. FOLLOW: the item its camera was asked to keep in view in
+place of the recent tile (SHOW-CAMERA), or nil. `(make-plan)` is the empty plan: no entries, no tree,
 no floating list, no style, no area and no history, so it is current for no
 real layout. Readers return the stored values, which are shared with the
 plan and must not be modified. A slot added here is added to PLAN-WITH too,
@@ -61,7 +62,8 @@ or a shown plan loses it."
   (history nil :read-only t)
   (stacking '() :read-only t)
   (zooms '() :read-only t)
-  (camera nil :read-only t))
+  (camera nil :read-only t)
+  (follow nil :read-only t))
 
 (defun plan-with (plan &rest changes)
   "A plan like PLAN with the slots named in the keyword plist CHANGES replaced.
@@ -78,7 +80,8 @@ The one place, with PLAN, that names the plan's slots for a copy."
                        :history (plan-history plan)
                        :stacking (plan-stacking plan)
                        :zooms (plan-zooms plan)
-                       :camera (plan-camera plan)))))
+                       :camera (plan-camera plan)
+                       :follow (plan-follow plan)))))
 
 ;;; What a plan is evaluated from
 
@@ -99,8 +102,10 @@ floating list laid out. AREA: the rect they are laid out in, or NIL while there 
 none. HISTORY: the focus history, most recent first, that picks each container's
 active child. STYLE: the style. CAMERA: the camera the tiles are shown from (see
 SHOW-CAMERA). STACKING: the windows the floats are stacked by, most recent first
-\(see SHOW-FLOATING). ZOOM: a ZOOM-INPUTS, or NIL for a plan that shows no zoom. A
-slot added here is added to PLAN-INPUTS-WITH too."
+\(see SHOW-FLOATING). ZOOM: a ZOOM-INPUTS, or NIL for a plan that shows no zoom.
+FOLLOW: the item the camera keeps in view in place of the recent tile, as a
+selection's far end while it is extended, or NIL (see STRIP-CAMERA). A slot added
+here is added to PLAN-INPUTS-WITH too."
   (tree nil :read-only t)
   (floating '() :read-only t)
   (area nil :read-only t)
@@ -108,7 +113,8 @@ slot added here is added to PLAN-INPUTS-WITH too."
   (style nil :read-only t)
   (camera (origin-camera) :read-only t)
   (stacking '() :read-only t)
-  (zoom nil :read-only t))
+  (zoom nil :read-only t)
+  (follow nil :read-only t))
 
 (defun plan-inputs-with (inputs &rest changes)
   "Plan inputs like INPUTS with the slots named in the keyword plist CHANGES
@@ -122,7 +128,8 @@ replaced. The one place, with PLAN-INPUTS, that names the slots for a copy."
                        :style (plan-inputs-style inputs)
                        :camera (plan-inputs-camera inputs)
                        :stacking (plan-inputs-stacking inputs)
-                       :zoom (plan-inputs-zoom inputs)))))
+                       :zoom (plan-inputs-zoom inputs)
+                       :follow (plan-inputs-follow inputs)))))
 
 ;;; The bars a plan publishes
 
@@ -1054,7 +1061,15 @@ none."
         when (and index (/= index column))
           return index))
 
-(defun strip-camera (plan previous)
+(defun plan-item-rect (plan item)
+  "The rect of ITEM, a window or a container, in PLAN: a window's placement rect,
+else a container's entry rect; nil when PLAN has neither."
+  (let ((placement (plan-placement plan item))
+        (entry (plan-container-entry plan item)))
+    (cond (placement (placement-rect placement))
+          (entry (container-entry-rect entry)))))
+
+(defun strip-camera (plan previous &optional follow)
   "The camera PLAN, a rule plan of a strip in canvas coordinates, is shown from,
 having been shown from PREVIOUS; in the padded area, by the root's params under
 the params its rule was called with. The camera follows the recent tile of PLAN's
@@ -1065,44 +1080,50 @@ RUN-CENTRE changes that for a focused column that fits the viewport: :always
 centres it (CAMERA-CENTRING); :on-overflow follows it and its neighbour on the
 side the focus came from (CAME-FROM-COLUMN) as one rect when the two fit, and
 centres it when they do not. A centred column may show space beyond the strip's
-ends. With RUN-CENTRE-FITTING, a strip that fits is centred whatever the focus."
+ends. With RUN-CENTRE-FITTING, a strip that fits is centred whatever the focus.
+Otherwise FOLLOW, an item below the root whose rect fits the viewport, is
+followed in place of the recent tile whatever RUN-CENTRE says (IMP-175)."
   (let* ((root (plan-tree plan))
          (params (rule-call-params root (plan-style plan)))
          (viewport (padded-area (plan-area plan) (plan-style plan)))
          (children (container-children root))
          (extent (run-extent children params viewport))
          (history (plan-history plan))
-         (recent (recent-tile history root)))
+         (recent (recent-tile history root))
+         (far (and follow (not (eq follow root)) (plan-item-rect plan follow))))
     (flet ((fits-p (rect) (<= (rect-width rect) (rect-width viewport)))
            (centred (rect) (camera-centring rect viewport))
            (followed (rect)
              (camera-within (camera-following previous rect viewport (run-margin params))
                             extent viewport)))
-      (if (and (run-centre-fitting params) (fits-p extent))
-          (centred extent)
-          (let* ((focused (and recent (column-index root recent)))
-                 (columns (run-columns children params viewport))
-                 (column (and focused (nth focused columns)))
-                 (from (and focused (came-from-column root history focused)))
-                 (tile (and recent (placement-rect (plan-placement plan recent)))))
-            (cond ((null column) (camera-within previous extent viewport))
-                  ((not (fits-p column)) (followed tile))
-                  ((eq :always (run-centre params)) (centred column))
-                  ((and from (eq :on-overflow (run-centre params)))
-                   (let ((pair (rect-union column
-                                           (nth (if (< from focused) (1- focused) (1+ focused))
-                                                columns))))
-                     (if (fits-p pair) (followed pair) (centred column))))
-                  (t (followed tile))))))))
+      (cond
+        ((and (run-centre-fitting params) (fits-p extent)) (centred extent))
+        ((and far (fits-p far)) (followed far))
+        (t
+         (let* ((focused (and recent (column-index root recent)))
+                (columns (run-columns children params viewport))
+                (column (and focused (nth focused columns)))
+                (from (and focused (came-from-column root history focused)))
+                (tile (and recent (placement-rect (plan-placement plan recent)))))
+           (cond ((null column) (camera-within previous extent viewport))
+                 ((not (fits-p column)) (followed tile))
+                 ((eq :always (run-centre params)) (centred column))
+                 ((and from (eq :on-overflow (run-centre params)))
+                  (let ((pair (rect-union column
+                                          (nth (if (< from focused) (1- focused) (1+ focused))
+                                               columns))))
+                    (if (fits-p pair) (followed pair) (centred column))))
+                 (t (followed tile)))))))))
 
-(defun show-camera (plan previous)
+(defun show-camera (plan previous &optional follow)
   "PLAN, a rule plan in canvas coordinates, with its tiles and container
-entries moved by its camera, and the camera recorded. On a root whose rule is
-root-only, a strip, the camera is its STRIP-CAMERA from PREVIOUS. On any other
-root it is the origin camera, and no entry moves."
-  (if (rule-root-only-p (container-rule (plan-tree plan)))
-      (moved-plan plan (strip-camera plan previous))
-      (plan-with plan :camera (origin-camera))))
+entries moved by its camera, and the camera and FOLLOW recorded. On a root whose
+rule is root-only, a strip, the camera is its STRIP-CAMERA from PREVIOUS,
+following FOLLOW. On any other root it is the origin camera, and no entry moves."
+  (plan-with (if (rule-root-only-p (container-rule (plan-tree plan)))
+                 (moved-plan plan (strip-camera plan previous follow))
+                 (plan-with plan :camera (origin-camera)))
+             :follow follow))
 
 ;;; Floating: a box placed as a tile
 
@@ -1505,7 +1526,8 @@ SHOW-CAMERA of EVALUATE."
                                         (plan-inputs-area inputs)
                                         (plan-inputs-history inputs)
                                         (plan-inputs-style inputs))
-                              (plan-inputs-camera inputs))
+                              (plan-inputs-camera inputs)
+                              (plan-inputs-follow inputs))
                  (plan-inputs-floating inputs)
                  (plan-inputs-stacking inputs)))
 
@@ -1554,8 +1576,8 @@ the same children as FLOATING (SAME-MEMBERS-P), their boxes with them."
 (defun plan-current-p (plan inputs)
   "True when PLAN was evaluated and shown from INPUTS, a PLAN-INPUTS, whose zoom is
 not compared: its setting is theirs (PLAN-SETTING-CURRENT-P), PLAN-TREE is EQ their
-tree, PLAN-HISTORY and PLAN-STACKING are EQUAL to their history and stacking, and
-PLAN-CAMERA is EQUALP their camera."
+tree, PLAN-HISTORY and PLAN-STACKING are EQUAL to their history and stacking,
+PLAN-CAMERA is EQUALP their camera, and PLAN-FOLLOW is EQ the item they follow."
   (and (plan-setting-current-p plan
                                (plan-inputs-floating inputs)
                                (plan-inputs-area inputs)
@@ -1563,7 +1585,8 @@ PLAN-CAMERA is EQUALP their camera."
        (eq (plan-tree plan) (plan-inputs-tree inputs))
        (equal (plan-history plan) (plan-inputs-history inputs))
        (equal (plan-stacking plan) (plan-inputs-stacking inputs))
-       (equalp (plan-camera plan) (plan-inputs-camera inputs))))
+       (equalp (plan-camera plan) (plan-inputs-camera inputs))
+       (eq (plan-follow plan) (plan-inputs-follow inputs))))
 
 ;;; Tiles: what the pointer reads
 

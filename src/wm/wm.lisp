@@ -645,7 +645,8 @@ which reads CELL's SHOWN-FOREST and the stored history (SEAT-STORED-HISTORY). Th
 stacking is that history's windows CELL owns, suppressed ones too
 \(SEAT-OWNED-HISTORY): a shaded float keeps its place among the floats. The focus
 history is that less the windows the forest suppresses (SEAT-FOCUS-HISTORY). The
-only place they are chosen."
+camera follows the far end of the seat's run while it is selecting
+\(SELECTING-FAR-END). The only place they are chosen."
   (let* ((seat (primary-seat wm))
          (forest (if preview (previewed-forest seat cell wm) (shown-forest wm cell)))
          (history (if preview (seat-history seat wm) (seat-stored-history seat))))
@@ -655,7 +656,8 @@ only place they are chosen."
                       :history (seat-focus-history seat cell wm history forest)
                       :style (cell-style wm cell)
                       :camera (cell-camera cell)
-                      :stacking (seat-owned-history seat cell wm history))))
+                      :stacking (seat-owned-history seat cell wm history)
+                      :follow (selecting-far-end seat cell wm))))
 
 (defun write-float-box (wm cell item box function)
   "Set ITEM's float box in CELL to (FUNCTION BOX AREA STYLE): BOX is the box

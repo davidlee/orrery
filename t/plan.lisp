@@ -3862,10 +3862,15 @@ as forms."
   "FORM, a strip literal, with PARAMS ahead of its root's own."
   (list* (first form) (append params (second form)) (cddr form)))
 
-(defun strip-camera-from (form history previous)
+(defun strip-camera-from (form history previous &optional follow)
   "The camera SHOW-CAMERA gives FORM's strip plan for HISTORY from the camera
-at PREVIOUS."
-  (plan-camera (show-camera (strip-plan form history) (camera-at previous))))
+at PREVIOUS, following FOLLOW: an item, or a function of the plan's tree that
+answers one."
+  (let ((plan (strip-plan form history)))
+    (plan-camera (show-camera plan (camera-at previous)
+                              (if (functionp follow)
+                                  (funcall follow (plan-tree plan))
+                                  follow)))))
 
 (defun shown-as-edge-follow (form history previous)
   "Check that FORM's camera for HISTORY from PREVIOUS is the one FORM gives
@@ -3967,6 +3972,62 @@ without centring."
   (let ((form (with-root-params *strip* :centre :middle)))
     (dolist (history '((a) (e a) (f)))
       (shown-as-edge-follow form history 700))))
+
+;;; Following the selection (IMP-175): FOLLOW, the selection's far end, is
+;;; edge-followed in place of the recent tile, whatever :centre says.
+
+(test show-camera-edge-follows-the-item-it-follows-whatever-the-centre
+  ;; the focus on a, the far end f off screen: shown as f focused is without
+  ;; centring
+  (let ((plain (with-root-params *strip* :centre :never)))
+    (dolist (centre '(:never :always :on-overflow))
+      (dolist (previous '(0 300))
+        (is (equalp (strip-camera-from plain '(f) previous)
+                    (strip-camera-from (with-root-params *strip* :centre centre)
+                                       '(a) previous 'f))
+            "~S from ~D" centre previous)))))
+
+(test show-camera-keeps-still-for-a-followed-item-in-view
+  ;; from 640, e's tile 660..980 shows at 20..340: in view, so the camera
+  ;; stays, where centring e, focused, would move it to 320
+  (let ((form (with-root-params *strip* :centre :always)))
+    (is (equalp (camera-at 640) (strip-camera-from form '(f) 640 'e)))))
+
+(test show-camera-follows-a-container-by-its-tile
+  ;; the tab group's tile 980..1300 crosses 980, so it lands a margin of 16
+  ;; inside: camera 1300 - 964 = 336, where its window c, inset 7, gives 329
+  (is (equalp (camera-at 336)
+              (strip-camera-from *strip* '(a) 0
+                                 (lambda (tree)
+                                   (child-item (fourth (container-children tree))))))))
+
+(test show-camera-ignores-a-followed-item-it-cannot-show
+  ;; *mixed-strip*'s e is wider than the viewport, the root is the whole strip,
+  ;; and z is not in it: the camera is the one the focus alone gives
+  (let ((form (with-root-params *mixed-strip* :centre :always)))
+    (dolist (follow (list 'e #'identity 'z nil))
+      (dolist (previous '(0 3680))
+        (is (equalp (strip-camera-from form '(g) previous)
+                    (strip-camera-from form '(g) previous follow))
+            "following ~S from ~D" follow previous)))))
+
+(test show-camera-centres-a-strip-that-fits-whatever-it-follows
+  (let ((form '(run-h (:width 1/3 :margin 16 :centre-fitting t) a b)))
+    (is (equalp (camera-at -160) (strip-camera-from form '(a) 0 'b)))))
+
+(test plan-current-p-is-true-only-for-the-item-the-plan-follows
+  ;; b is in view from the camera at 0, so following it moves no camera
+  (let* ((style (strip-style))
+         (history '(a))
+         (tree (plan-tree (strip-plan *strip* history style)))
+         (inputs (make-plan-inputs :tree tree :area *strip-area* :history history
+                                   :style style :camera (camera-at 0)))
+         (following (plan-inputs-with inputs :follow 'b)))
+    (is-true (plan-current-p (shown-plan following) following))
+    (is-false (plan-current-p (shown-plan inputs) following)
+              "current though it follows nothing")
+    (is-false (plan-current-p (shown-plan following) inputs)
+              "current though it follows b")))
 
 (test a-mixed-strip-is-shown-by-the-viewport-it-is-evaluated-in
   (let* ((form '(run-h (:width 1/4) (a 1 1/3) (b 1 2/3) (c 1 3) d))

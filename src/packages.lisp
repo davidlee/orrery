@@ -108,7 +108,7 @@ caller-owned memory, shared memory, and statx."))
    #:edit-through-selection #:selection-in-tree #:outlined-container
    #:unwrap-selection #:selected-item #:selected-items #:selected-windows
    #:item-windows #:selected-unit
-   #:edit-run #:extended-selection
+   #:edit-run #:extended-selection #:selection-far-end
    #:selection-of #:group-selection #:arrived-selection #:sibling-step
    ;; built-in rules
    #:share-h #:share-v #:master-stack #:overlay #:tabbed #:tab-reserve
@@ -141,7 +141,7 @@ caller-owned memory, shared memory, and statx."))
    #:bar-request-kind #:bar-request-height #:bar-request-orientation
    #:plan-inputs #:make-plan-inputs #:plan-inputs-with
    #:plan-inputs-tree #:plan-inputs-floating #:plan-inputs-area #:plan-inputs-history
-   #:plan-inputs-style #:plan-inputs-camera #:plan-inputs-stacking
+   #:plan-inputs-style #:plan-inputs-camera #:plan-inputs-stacking #:plan-inputs-follow
    #:make-zoom-inputs
    #:plan-current-p #:origin-camera #:camera-rect #:camera-following #:camera-centring
    #:camera-within #:camera-x
