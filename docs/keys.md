@@ -29,7 +29,7 @@ are the same ones the [control socket](control-socket.md) uses.
 | i | `select-parent` | select the container of the selection (or of the focused window); its outline shows it |
 | Shift+i | `select-child` | select one level back down, towards the focused window |
 | Tab | `switch-window` | hold Super: Tab steps back through the focus history, Shift+Tab forward, release commits. A tap toggles to the previous window |
-| Shift+v, Alt+v | `focus-other-layer` | focus the most recent window of the other layer (tiles or floats) |
+| Shift+l, Alt+l | `focus-other-layer` | focus the most recent window of the other layer (tiles or floats) |
 
 ### Moving and arranging
 
@@ -41,11 +41,12 @@ are the same ones the [control socket](control-socket.md) uses.
 | z / Shift+z | `promote` / `demote` | the selection to first / last place |
 | w | `cycle-rule` | the rule of the selection's container, through `orrery:*rules*` |
 | Shift+w | `cycle-root-rule` | the same, for the root container |
-| v | `toggle-floating` | float what is selected, or tile it again. One window floats where its tile was, or where it last floated; a container or a run floats as one, its windows sharing a box |
+| l | `toggle-floating` | float what is selected, or tile it again. One window floats where its tile was, or where it last floated; a container or a run floats as one, its windows sharing a box |
 | f | `toggle-fullscreen` | |
 | m | `toggle-maximized` | |
-| MouseLeft | `drag-under-pointer` | drag a floating window, or a tiled one onto the window to swap with |
-| MouseRight | `drag-resize` | resize the window under the pointer |
+| MouseLeft | `drag-under-pointer` | move a float, or place a tile where you drop it: see [pointer](pointer.md) |
+| Alt+MouseLeft | `drag-under-pointer` | swap with what you drop it on |
+| MouseRight | `drag-resize` | resize the window under the pointer; during a drag, switch between placing and floating |
 
 ### Wheel
 
@@ -128,7 +129,7 @@ Next and Prior are Page Down and Page Up. See [contexts](contexts.md).
 | Shift+q | `close-window` | every window selected; nothing with the root selected |
 | x | `pick-command` | choose a command in noctalia's picker |
 | b | `toggle-bar` | hide or show noctalia's bar; hidden, it gives up its reserved space |
-| Alt+l | `lock-session` | |
+| Ctrl+Shift+l | `lock-session` | |
 | Ctrl+p | `toggle-display-power` | |
 
 Without Super: the media and brightness keys, Print (`screenshot-area`) and
@@ -159,7 +160,7 @@ Starts a run from the selected item; grow it, then group it or act on it.
 | h v m o t a | groups the run into a new container, one letter per rule (`share-h`, `share-v`, `master-stack`, `overlay`, `tabbed`, `accordion`), selects it and leaves; with one container selected, sets its rule |
 | Super+i | raises the selection to the container holding the run |
 | Super+Shift+i | lowers it, shrinking a run to its anchor |
-| Super+v | floats the run as one and leaves: `toggle-floating` |
+| Super+l | floats the run as one and leaves: `toggle-floating` |
 | space | leaves, keeping the run |
 | Escape, Ctrl+g | leaves, shrinking the run to its anchor |
 
@@ -188,7 +189,7 @@ Rearranges the children of the selection's container. Space leaves.
 | u | `unwrap` | dissolves the selected containers; their children take their place |
 | o | `pick-orphan` | leave the mode, choose a window in no context in noctalia's picker and attach it to this one |
 | Super+i / Super+Shift+i | `select-parent` / `select-child` | as at root |
-| Super+v | `toggle-floating` | as at root |
+| Super+l | `toggle-floating` | as at root |
 | Super+`.` / Super+`,` | `focus-next-sibling` / `focus-previous-sibling` | as at root |
 
 Other keys do nothing.

@@ -63,20 +63,8 @@ open child. With every child minimised the bars lie at the start of the space an
 the rest is empty.
 
 Three commands do it, none with a key by default (see [keys](keys.md#minimising)).
-With the pointer:
-
-| on | click | double-click | drag |
-|---|---|---|---|
-| the title of a tile | focuses it | minimises it | nothing |
-| the title of a floating window | focuses it | minimises it | moves it |
-| the bar or tab of a minimised window | opens and focuses it | the same | nothing |
-| the bar of a shaded window | opens and focuses it | the same | moves it, still shaded |
-| the bar or tab of a minimised container | opens it, and focuses the window in it you used last, of those not minimised | the same | nothing |
-
-After a click has opened something, clicks on bars do nothing for
-`orrery:*double-click-interval*` milliseconds (300), as another bar may have come under
-the pointer. That is also the longest time between the two clicks of a double-click. A floating window held by its bar moves once the pointer has
-gone more than 8 pixels.
+With the pointer, double-click a title to minimise, and click a minimised bar to open
+it: see [pointer](pointer.md#clicks-on-bars).
 
 A client can ask to be minimised, with its own button for one. orrery minimises it in
 the context or pad that shows it, and ignores the request when none does. Moved to

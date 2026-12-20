@@ -166,6 +166,7 @@ most new features begin life in my configuration before being eventually migrate
 | | |
 |---|---|
 | [Keys and bindings](docs/keys.md) | every default key, the modes, and how to bind your own |
+| [Pointer](docs/pointer.md) | dragging windows to move, place, swap, tab or float them; clicks on bars |
 | [Layout rules](docs/layout.md) | the built-in layouts, where new windows go, writing a rule |
 | [Contexts](docs/contexts.md) | task-named workspaces, and windows that are in several |
 | [Style](docs/configuration.md) | gaps, borders, tab bars, colours |
