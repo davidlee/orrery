@@ -23,14 +23,18 @@ depend on the move/join trial (IMP-162 § Promotion sketch).
 
 ## Scope & Objectives
 
-- `tabbed` gets a step handler: `default-step` along the bar (`:left`,
+- `tabbed` gets a step handler: the default step along the bar (`:left`,
   `:right`); nil on `:top` and `:bottom`, so the climb and then the root wrap
   answer (DEC-175 as revised: a no-axis root wraps on every side).
 - `tabbed` gets an entry handler: travelling `:left`, the last tab; `:right`,
   the first; `:top` and `:bottom`, `default-entry` (after the recent tab).
-- A DEC records the ruling: the tab bar is tabbed's axis for step and entry,
-  not for layout (`rule-axis` stays nil, so wrap and beside are unchanged).
-- SPEC-002 § Directional movement states it.
+- A DEC records the ruling (DEC-392): the tab bar is tabbed's axis for step
+  and entry, not for layout (`rule-axis` stays nil, so wrap and beside are
+  unchanged). One constant, `+tab-bar-axis+`, states the bar's axis for these
+  handlers and for `reach-step`.
+- SPEC-002 § Directional movement states it, and § Rule traits and handlers'
+  `tabbed` row names the handlers. DEC-039 is amended; ISS-036 and IMP-032 are
+  annotated; ADR-004 §2 is unchanged (design § Records and follow-ups).
 - Tests: pure `tree-move` tables. Existing rows that flip: `t/direction.lisp`
   "a rule with no axis steps by order" (`b :top` in `(tabbed a b c)`).
 
@@ -46,7 +50,7 @@ depend on the move/join trial (IMP-162 § Promotion sketch).
 
 ## Summary
 
-Two built-in handlers on `tabbed`'s traits, one DEC, a SPEC-002 paragraph,
+Two built-in handlers on `tabbed`'s traits, one DEC (DEC-392), SPEC-002 edits,
 flipped and new direction tests. Once it lands, the config drops its copies.
 Research (`research/research.md`) adds: one named fact for the tab bar's axis,
 shared with `reach-step` (DEC-391), and the handlers as the default ones

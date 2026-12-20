@@ -1,0 +1,323 @@
+id    = 268
+slug  = "design-review-of-sl-044"
+title = "design review of SL-044"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Two pi reviewers (deepseek-flash, judgement profile, read-only): code correctness (traced every test row through tree-move, reach-step substitution, entry-along extraction, handler callers, edge cases) and governance coherence (DEC-018/022/024/039/175/391, ADR-004, SPEC-002, ISS-036, IMP-032, IMP-162, scope). 10 findings, all verified by Claude against code or records; 9 fixed, F-8 rejected."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Re-concluded after attaching routes to F-1..F-3; content unchanged."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-044"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Section 1 states entry by side inverted"
+detail = "Section 1's figure says 'entering from the left -> the last tab; from the right -> the first'. DEC-392, entry-along ((:next :first) (:previous :last)) and the worked rows say travelling :right lands first, travelling :left lands last (near end). Both pi reviewers (code, governance). Verified against side.lisp:7-14."
+disposition = "fix-now"
+response = "Fix as previously recorded; route review (text fix confirmed by review of design.md / DEC-392)."
+route = "review"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-1 figure now reads: travelling left -> the last tab, travelling right -> the first, travelling up/down -> after the recent tab; plus 'Entry lands at the near end of the bar'."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by grep of the materialised design.md (rev 38), DEC-392 and slice-044.md; F-8 rejection accepted on the side-direction argument."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only to attach a route for the design gate; fix stands."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Fix as previously recorded; route review (text fix confirmed by review of design.md / DEC-392)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route attached; fix re-checked."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "A step along the bar onto a container tab enters it; undocumented and untested"
+detail = "take-step (direction.lisp:264-278) enters a non-minimised container sibling that a step names. tabbed-step names container tabs, so (tabbed () a (share-v () k1 k2)) a :right puts a inside the share-v rather than past it. Same as today and as the prototype, but section 1 ('follows the tab bar') and tabbed-step's docstring omit it, and no row pins it. accordion-step takes the slot instead (ISS-036). pi code reviewer; verified."
+disposition = "fix-now"
+response = "Fix as previously recorded; route demonstrate (the new container-tab row in t/direction.lisp demonstrates it)."
+route = "demonstrate"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "User ruled option A (keep entering). sec-1 states it with the accordion contrast; tabbed-step's docstring says TREE-MOVE enters a container tab; sec-4 adds the row (tabbed () a (share-v () k1 k2)), a :right, (:history (k1)) -> (tabbed () (share-v () k1 a k2)); DEC-392 choice amended."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by grep of the materialised design.md (rev 38), DEC-392 and slice-044.md; F-8 rejection accepted on the side-direction argument."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only to attach a route for the design gate; fix stands."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "demonstrate"
+response = "Fix as previously recorded; route demonstrate (the new container-tab row in t/direction.lisp demonstrates it)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route attached; fix re-checked."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "DEC-392 should name rule-axis as the sole predicate for every non-handler reader"
+detail = "DEC-392 lists placement, beside, move-edge, wrap as unchanged. IMP-162's cross-rule sketch ('axis rule -> share rule across it; no axis -> side-rule') could read 'tabbed's axis' as an axis rule. Tighten: +tab-bar-axis+ is read only by tabbed's step/entry handlers and reach-step; rule-axis (nil for tabbed) stays the predicate for placement, beside, move-edge, wrap and cross-rule. Note on IMP-162. pi governance reviewer."
+disposition = "fix-now"
+response = "Fix as previously recorded; route review (text fix confirmed by review of design.md / DEC-392)."
+route = "review"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "DEC-392 choice edited: +tab-bar-axis+ is read only by tabbed's step/entry handlers and reach-step; rule-axis stays nil and remains what placement, beside, move-edge, the root wrap and any axis-rule test (IMP-162 cross-rule) read. Constant docstring in sec-2 says the same; IMP-162 note added to the reconcile table in sec-5."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by grep of the materialised design.md (rev 38), DEC-392 and slice-044.md; F-8 rejection accepted on the side-direction argument."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only to attach a route for the design gate; fix stands."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Fix as previously recorded; route review (text fix confirmed by review of design.md / DEC-392)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route attached; fix re-checked."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "DEC-024's built-in answers lose tabbed; add to the reconcile table"
+detail = "DEC-024 'overlay, and any rule with neither axis nor handler ... entry is by the entry policy' no longer covers tabbed. Add a dated note on DEC-024 recording tabbed's bar answers (as SL-019 did for master-stack). pi governance reviewer."
+disposition = "fix-now"
+response = "sec-5 reconcile table gains DEC-024: dated note that its built-in answers for no-axis/no-handler rules no longer cover tabbed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-5 reconcile table gains DEC-024: dated note that its built-in answers for no-axis/no-handler rules no longer cover tabbed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by grep of the materialised design.md (rev 38), DEC-392 and slice-044.md; F-8 rejection accepted on the side-direction argument."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "DEC-039 amendment note should cover the traits claim"
+detail = "DEC-039: 'tabbed is overlay's function and traits plus :reserve' and 'tabbed and monocle differ in exactly one trait' both become false. The note should say tabbed's traits are overlay's plus :reserve, :step and :entry. pi governance reviewer."
+disposition = "fix-now"
+response = "sec-5 DEC-039 row now covers the traits claim: tabbed's traits are overlay's plus :reserve, :step and :entry."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-5 DEC-039 row now covers the traits claim: tabbed's traits are overlay's plus :reserve, :step and :entry."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by grep of the materialised design.md (rev 38), DEC-392 and slice-044.md; F-8 rejection accepted on the side-direction argument."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "SPEC-002: qualify 'Without an axis, the step handler'; keep the axis column"
+detail = "SPEC-002 'Without an axis, the step handler uses child order' reads as universal. Qualify to 'the default step handler' with tabbed's handlers as the stated exception, and keep the table's 'Axis and transparency' cell as 'No axis, keeps one child' (handlers belong in prose, not in an axis column). pi governance reviewer."
+disposition = "fix-now"
+response = "sec-5 SPEC-002 row: 'the default step handler' with tabbed's handlers as the exception; the tabbed row's axis cell stays 'No axis, keeps one child'."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-5 SPEC-002 row: 'the default step handler' with tabbed's handlers as the exception; the tabbed row's axis cell stays 'No axis, keeps one child'."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by grep of the materialised design.md (rev 38), DEC-392 and slice-044.md; F-8 rejection accepted on the side-direction argument."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "Flipped row's 'unchanged' cell is ambiguous with the :unchanged marker"
+detail = "Section Verification's table writes 'unchanged' for b :left, meaning the same expected literal (tabbed () b a c), but move-chain's :unchanged marker means tree eq. Write the literal. pi code reviewer."
+disposition = "fix-now"
+response = "sec-4 flipped-row table writes the literal (tabbed () b a c) (same)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-4 flipped-row table writes the literal (tabbed () b a c) (same)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by grep of the materialised design.md (rev 38), DEC-392 and slice-044.md; F-8 rejection accepted on the side-direction argument."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "Factor a step-along shared with default-step"
+detail = "DEC-392 rationale claims no parallel implementation; entry is factored into entry-along but tabbed-step is a one-off step-toward call. Proposed (step-along children child axis side). pi governance reviewer."
+disposition = "aligned"
+response = "Rejected: default-step reads side-direction, whose no-axis branch walks child order (overlay), so a step-along would have tabbed as its only caller. step-toward is already the shared core; tabbed-step is one call to it with (axis-step +tab-bar-axis+ side). No parallel implementation."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "Rejected: default-step reads side-direction, whose no-axis branch walks child order (overlay), so a step-along would have tabbed as its only caller. step-toward is already the shared core; tabbed-step is one call to it with (axis-step +tab-bar-axis+ side). No parallel implementation."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by grep of the materialised design.md (rev 38), DEC-392 and slice-044.md; F-8 rejection accepted on the side-direction argument."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "Docstring says 'a reach step within a strip'; strip also means a run-h root"
+detail = "+tab-bar-axis+ docstring: say 'a reach step from a tab along its bar (DEC-391)'. pi governance reviewer."
+disposition = "fix-now"
+response = "Docstring now: 'by a reach step from a tab along its bar (DEC-391); nothing else'."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Docstring now: 'by a reach step from a tab along its bar (DEC-391); nothing else'."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by grep of the materialised design.md (rev 38), DEC-392 and slice-044.md; F-8 rejection accepted on the side-direction argument."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "Scope and citation wording"
+detail = "slice-044.md says 'default-step along the bar' (design: tabbed-step over step-toward; default-step unchanged); Summary says 'a SPEC-002 paragraph'. ISS-036 note should also cover its 'No non-accordion movement may change' constraint line. Stale line cites: t/direction.lisp tabbed rows :678-680, :711-716, :717-719; reach-step starts at neighbour.lisp:145. Both pi reviewers."
+disposition = "fix-now"
+response = "slice-044.md: 'the default step along the bar'; Summary 'SPEC-002 edits' and DEC-392 named. sec-5 ISS-036 row covers its 'No non-accordion movement may change' constraint. sec-2/sec-4 citations corrected (neighbour.lisp:145, :168-171; t/direction.lisp :678-680, :711-716, :717-719)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "slice-044.md: 'the default step along the bar'; Summary 'SPEC-002 edits' and DEC-392 named. sec-5 ISS-036 row covers its 'No non-accordion movement may change' constraint. sec-2/sec-4 citations corrected (neighbour.lisp:145, :168-171; t/direction.lisp :678-680, :711-716, :717-719)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by grep of the materialised design.md (rev 38), DEC-392 and slice-044.md; F-8 rejection accepted on the side-direction argument."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

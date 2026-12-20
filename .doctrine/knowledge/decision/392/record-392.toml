@@ -1,0 +1,45 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 392
+slug = "tab-bar-is-tabbeds-axis-for-move-and-entry"
+title = "The tab bar is tabbed's axis for directional move and entry; rule-axis stays nil; amends DEC-039"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-20"
+updated = "2026-12-20"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "tabbed has no axis, so it took default-step and default-entry: a step walks tab order on every side (Up moves one tab left) and a newcomer from any side lands after the recent tab. Found by the user in the IMP-162 trial; the config prototype (join.lisp tabbed-step, tabbed-entry) has been in use since. DEC-039 said tabbed keeps overlay's default handlers."
+choice = "tabbed declares step and entry handlers: the default handlers along +tab-bar-axis+ (horizontal). Step: the neighbouring tab towards :left or :right; nil on :top and :bottom, so the climb and then the root wrap answer. A step onto a tab that holds a container enters it, as any step that names a container does (DEC-024; user, RV-268 F-2). Entry: travelling :left, the last tab; :right, the first; :top and :bottom, after the entry predecessor (entry policy). +tab-bar-axis+ is the one named fact, read only by tabbed's step and entry handlers and by reach-step (DEC-391). It does not make tabbed an axis rule: rule-axis stays nil and remains what placement, beside, move-edge, the root wrap and any axis-rule test (such as IMP-162's cross-rule) read, so a tabbed root wraps on every side and a climb passes over a tabbed ancestor."
+alternatives = ["Declare :axis :horizontal on tabbed (changes beside, wrap and edge resize)", "Keep overlay's order on every side (the status quo)", "A :bar-axis rule trait (generality for a fixed fact)"]
+rationale = "The bar shows the order across, so a move should follow what is drawn; the default handlers already express 'along an axis', so tabbed's are those handlers along the bar, with no parallel implementation. Keeping rule-axis nil confines the change to move and entry."
+consequences = ["DEC-039 amended: tabbed no longer keeps overlay's default direction handlers; stepping between tabs stays a separate bindable action", "overlay unchanged (IMP-162 D2)", "SPEC-002 tabbed row and Directional movement gain the bar axis (REV at reconcile)", "ADR-004 s2 unchanged", "ISS-036 and IMP-032 statements about tabbed's order walk superseded (annotated)", "reach-step reads +tab-bar-axis+ in place of a literal side test"]
+decided_by = "user"
+decided_on = "2026-12-21"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "amends: tabbed no longer keeps overlay's default direction handlers"
+target = "DEC-039"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "shares the bar-axis fact +tab-bar-axis+ with reach-step"
+target = "DEC-391"
+
+[[relation]]
+label = "shapes"
+target = "SL-044"

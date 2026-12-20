@@ -1,7 +1,7 @@
 id = 44
 slug = "tab-bar-axis"
 title = "Tab bar as tabbed's axis: move and entry along the bar"
-status = "design"
+status = "plan"
 created = "2026-12-20"
 updated = "2026-12-20"
 tags = []
@@ -12,15 +12,15 @@ after = []                      # slice→work soft sequence: { to, rank }
 
 [[selector]]
 selector = "src/model/builtin-rules.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/direction.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/direction.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = ".doctrine/spec/tech/002*/**"
@@ -28,7 +28,7 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/model/neighbour.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/side.lisp"
@@ -37,6 +37,10 @@ intent = "scope-relevant"
 [[selector]]
 selector = "src/packages.lisp"
 intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/chrome.lisp"
+intent = "design-target"
 
 [[relation]]
 label = "references"
