@@ -417,8 +417,9 @@ the value.
 A `:move` carries an **item**: a window, a folded container or a whole float. It is
 either *live*, when a whole float follows the pointer, or *placing*, when nothing moves
 until the release. Super+MouseRight flips the destination between tiled and floating.
-Alt, read from the seat and never stored, makes any carry a swap of places (DEC-371,
-DEC-379).
+Shift and Alt are read from the seat and never stored. Shift inverts the destination
+while it is held, and Alt makes any carry a swap of places, Shift held or not (DEC-371,
+DEC-379; IMP-188).
 
 **Proposal and hint.** After `arrange`, `propose-drops` stores in each running `:move`
 what a release would do now (`drop-proposal`), and the box the item would land in
@@ -491,7 +492,7 @@ so does showing a higher tier that holds the window (DEC-321). Beyond that:
 
 **Ending.** `op_release` ends a drag. A placing carry first applies its stored
 proposal, if the display is as last drawn, the cell's plan is current, the carry is
-still live and no window the proposal depends on has closed. Motion or an Alt change in
+still live and no window the proposal depends on has closed. Motion, or a change of Shift or Alt, in
 the release's own sequence does not change the drop. A live float takes the final motion
 (DEC-387). `settle-drags` runs right after `arrange` and ends any drag whose premise
 broke in that sequence. It also ends a resize while a fullscreen or maximised float is

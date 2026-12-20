@@ -14,7 +14,7 @@ the kind of place that thing has. A plain float's title moves it (the user agree
 
 **Change**, agreed by the user: Shift held during a `:move` inverts the destination,
 read live as Alt is. Whole float: placed. Tile, or a window of a floating container:
-floated. Alt still swaps, and wins when both are held (proposed, not ruled).
+floated. Alt still swaps, and wins when both are held (agreed by the user, 2026-12-20).
 
 Sketch:
 
@@ -31,3 +31,14 @@ Sketch:
 `Super+Shift+MouseLeft`, which calls `drag-under-pointer` then `drag-resize` (the
 flip). Exported names only. It covers the start of a drag, not Shift pressed during
 one. Retire it when this lands.
+
+## Built 2026-12-20
+
+As sketched, but the one reader is outside the model's predicates: `drag-as-held` gives
+the drag as the held modifiers make it, and the WM asks `placing-p`, `tile-drag-p` and
+`frame-proposal` of that (`held-drag`). Their signatures are unchanged, and the stored
+drag never holds the inversion.
+
+**Retire the prototype with the promotion, not later.** `drag-to-other-layer` starts with
+the flip made, and Shift, still held from `Super+Shift+MouseLeft`, now inverts it back:
+the two cancel, and the drag behaves as `Super+MouseLeft` until Shift is let go.
