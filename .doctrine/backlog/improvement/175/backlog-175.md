@@ -101,3 +101,15 @@ the shown one (the far end is not found in the plan; the normal rule applies).
   selection command brings a new plan, as any command does. A river test would
   show only that common path.
 - DEC-218 amended; SPEC-002's `run-h` row notes the rule.
+
+## Regression after promotion (2026-12-21)
+
+The first promotion broke the live session: every manage sequence failed
+`sendable-rect` (a tile at x -4148/5). Cause: a container's entry rect, like
+a `run-h` column, has fractional edges (only leaf placements are rounded), and
+`camera-following` keeps a fractional camera for a fractional rect. The unit
+tests used `*strip*`, whose columns of 1/3 of 960 are whole. Fixed in
+`strip-camera`'s `followed`, which now rounds the rect (`round-rect`); this also
+covers IMP-163's `:on-overflow` pair. Test:
+`show-camera-follows-a-fractional-rect-to-a-whole-pixel`. Promoted, and
+restarted cleanly.
