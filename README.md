@@ -230,6 +230,7 @@ doctrine knowledge list   # smaller decisions, evidence, open questions
 - [RFC-005 — Patching river: how orrery relates to its compositor's source](.doctrine/rfc/005/rfc-005.md) — `resolved`
 - [RFC-006 — Scrolling layout: programme of work for a decent scrolling layout](.doctrine/rfc/006/rfc-006.md) — `open`
 - [RFC-007 — Pointer drags: move, swap, drop targets and feedback](.doctrine/rfc/007/rfc-007.md) — `resolved`
+- [RFC-008 — Config into core: defaults, keymap and promotion programme](.doctrine/rfc/008/rfc-008.md) — `open`
 
 ### Architecture Decision Records
 
