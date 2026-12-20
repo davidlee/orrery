@@ -147,19 +147,34 @@ as in PARSE-KEY. Anything else signals INVALID-EXIT-RULE."
                                       (refuse))))))
           (t (refuse)))))
 
-(defun keymap-with-cancel-keys (keymap cancel-keys target)
-  "The keymap a mode actually binds: KEYMAP with each of CANCEL-KEYS bound to
-TARGET, appended after its own keys. Each cancel key, a key or a button, has
-the keymap's held modifiers ORed in, because river matches modifiers exactly
-(DEC-054). A designator KEYMAP binds already is kept. KEYMAP itself when its
+(defun injected-cancel-keys (keymap cancel-keys)
+  "The keys that leave KEYMAP, as a mode, beside its own binds: each of CANCEL-KEYS,
+a key or a button, with the keymap's held modifiers ORed in, because river matches
+modifiers exactly (DEC-054). One KEYMAP binds itself is left out. None when its
 CANCEL-P is false."
-  (if (keymap-cancel-p keymap)
-      (let ((held (keymap-held keymap)))
-        (dolist (cancel cancel-keys keymap)
-          (let ((designator (designator-with-modifiers cancel held)))
-            (unless (assoc designator (keymap-entries keymap) :test #'equalp)
-              (setf keymap (keymap-bind keymap designator target))))))
-      keymap))
+  (when (keymap-cancel-p keymap)
+    (only-in (mapcar (lambda (cancel)
+                       (designator-with-modifiers cancel (keymap-held keymap)))
+                     cancel-keys)
+             (keymap-keys keymap)
+             :test #'equalp)))
+
+(defun keymap-with-cancel-keys (keymap cancel-keys target)
+  "The keymap a mode actually binds: KEYMAP with each of its INJECTED-CANCEL-KEYS
+bound to TARGET, appended after its own keys. KEYMAP itself when there are none."
+  (reduce (lambda (keymap key) (keymap-bind keymap key target))
+          (injected-cancel-keys keymap cancel-keys)
+          :initial-value keymap))
+
+(defun keymap-fact (name &key mode cancel-keys documentation)
+  "The keymap fact for the keymap variable NAME, NIL without a seat: (:name NAME
+:exit EXIT-or-NIL :cancel STRINGS :doc DOCUMENTATION). MODE is the keymap when it is
+up as a mode, and NIL at root, where a keymap's mode options mean nothing: EXIT and
+the cancel keys, those of CANCEL-KEYS injected in MODE, come from it."
+  (list :name name
+        :exit (and mode (keymap-exit mode))
+        :cancel (and mode (mapcar #'key-string (injected-cancel-keys mode cancel-keys)))
+        :doc documentation))
 
 (defun keymap-target-p (target)
   "Whether TARGET names a keymap value, which makes it a keymap target rather

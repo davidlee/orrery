@@ -63,13 +63,14 @@ FOCUS, ((context-id . window) ...) most recent first; PAD, the current pad
 as the file holds it, (:id ID :shown BOOLEAN :keyboard BOOLEAN), :KEYBOARD true
 when the primary seat's keyboard was in it, or NIL when no pad is current;
 KEYBOARD, NIL or the primary seat's keyboard plist (:window WINDOW-or-NIL
-:context ID-or-NIL :layer BOOLEAN :locked BOOLEAN); and RUN, NIL or
-\(:started TIME :restored BOOLEAN :config-loaded TIME-or-NIL)."
+:context ID-or-NIL :layer BOOLEAN :locked BOOLEAN); KEYMAP, NIL or the primary
+seat's active keymap (see KEYMAP-FACT); and RUN, NIL or \(:started TIME :restored BOOLEAN :config-loaded TIME-or-NIL)."
   (contexts nil :read-only t)
   (windows nil :read-only t)
   (focus nil :read-only t)
   (pad nil :read-only t)
   (keyboard nil :read-only t)
+  (keymap nil :read-only t)
   (run nil :read-only t))
 
 (defstruct (live-context (:include context-facts) (:copier nil))
@@ -1102,10 +1103,11 @@ the same title and app id, strings compared case-sensitively."
 (defun snapshot-equal (left right)
   "True when snapshots LEFT and RIGHT are the same saved state and hold the
 same live facts: the same title and app id for each window, in the same order,
-and the same keyboard and run, plists compared with EQUAL. Strings compare
-case-sensitively."
+and the same keyboard, keymap and run, plists compared with EQUAL. Strings
+compare case-sensitively."
   (and (same-saved-state-p left right)
        (pairwise-equal-p #'window-entry-live-equal-p
                         (snapshot-windows left) (snapshot-windows right))
        (equal (snapshot-keyboard left) (snapshot-keyboard right))
+       (equal (snapshot-keymap left) (snapshot-keymap right))
        (equal (snapshot-run left) (snapshot-run right))))

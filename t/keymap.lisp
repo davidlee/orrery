@@ -209,6 +209,15 @@ TARGET). EXIT is an exit-rule designator."
     (is (null (lookup out "F12")) "plain F12 injected into a held-Super mode")
     (is (eq 'next (lookup out "Super+Tab")))))
 
+(test the-injected-cancel-keys-are-those-the-mode-does-not-bind
+  (flet ((injected (&rest options)
+           (mapcar #'key-string
+                   (injected-cancel-keys (apply #'option-keymap options)
+                                         (test-cancel-keys)))))
+    (is (equal '("Ctrl+F12") (injected :bindings '(("F12" own)))))
+    (is (equal '("Super+F12" "Super+Ctrl+F12") (injected :exit '(:release "Super"))))
+    (is (equal '() (injected :cancel-p nil)))))
+
 (test cancel-keys-keep-mode-binding
   (let ((out (keymap-with-cancel-keys
               (option-keymap :bindings '(("F12" own)))

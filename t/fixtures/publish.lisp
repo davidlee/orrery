@@ -104,3 +104,7 @@ SAVED-WM-KEYS, under the configuration a manage sequence reads."
 (defun published-keyboard (calls)
   "The keyboard plist of the last snapshot the recorder behind CALLS published."
   (snapshot-keyboard (last-published calls)))
+
+(defun published-keymap (calls)
+  "The keymap plist of the last snapshot the recorder behind CALLS published."
+  (snapshot-keymap (last-published calls)))

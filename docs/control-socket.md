@@ -75,7 +75,7 @@ With `--json`, each item has these fields:
 | `arguments` | an array of the call's arguments, each as a string |
 | `doc`, `summary` | the command's documentation and its first line, null when it has none |
 
-A mode's cancel keys, Escape and Ctrl+g by default, aren't listed. A keymap goes by
+A mode's cancel keys, Escape and Ctrl+g by default, aren't listed; the [`keymap` event](#the-events) has them. A keymap goes by
 the name of its variable, asterisks included, as in
 `orrery keymap '*switcher-keymap*'`.
 
@@ -266,6 +266,7 @@ is one JSON object. The snapshot is broken up here to fit the page:
              {"id":"5rk7b3c","name":null,"position":null,"role":"pinned"}],
  "windows":[{"id":"zeq54ms","app_id":"foot","title":"~","contexts":["sprry58"],"minimised":[],"attributes":{}}],
  "current":{"id":"sprry58","name":"web","position":1,"role":"sequence"},
+ "keymap":{"name":"*root-keymap*","exit":null,"cancel":[],"doc":"The keymap a seat uses at root (DEC-005). defkeymap fills it."},
  "focus":{"window":{"id":"zeq54ms","app_id":"foot","title":"~","contexts":["sprry58"],"minimised":[],"attributes":{}},
           "context":{"id":"sprry58","name":"web","position":1,"role":"sequence"},
           "layer":false,"locked":false}}
@@ -318,7 +319,7 @@ slightly different times for the same change.
 
 | event | sent when | fields |
 |---|---|---|
-| `snapshot` | you subscribe | `started`, `restored`, `config_loaded`, `contexts`, `windows`, `current`, `focus` |
+| `snapshot` | you subscribe | `started`, `restored`, `config_loaded`, `contexts`, `windows`, `current`, `keymap`, `focus` |
 | `config_loaded` | the init file has loaded again, completely | `config_loaded` |
 | `context_opened` | a context appears | `context` |
 | `context_closed` | a context goes | `context` |
@@ -334,6 +335,7 @@ slightly different times for the same change.
 | `window_restored` | it is no longer minimised there | `window`, `context` |
 | `layout_changed` | containers of a context are new, or changed in their rule, its parameters, their children, or the children's weights or column widths | `context`, `containers`: the new and changed ones |
 | `context_switched` | another context becomes current | `context` |
+| `keymap` | a mode is entered or left, or any of these fields changes | `name`, `exit`, `cancel`, `doc` |
 | `focus` | the keyboard goes to another window, or any of these fields changes | `window`, `context`, `layer`, `locked` |
 | `stopping` | orrery, or its control socket, stops | none |
 
@@ -354,6 +356,7 @@ In the snapshot:
 | `contexts` | every context: the sequence in order, then the pinned context and the pads |
 | `windows` | every window |
 | `current` | the current context |
+| `keymap` | an object with the four fields of a `keymap` event |
 | `focus` | an object with the four fields of a `focus` event |
 
 A **context**. The pinned context's windows stay in view whichever context is
@@ -381,6 +384,15 @@ A **window**:
 A **container**, in `layout_changed`, has its `id` and its `rule`, the name of its
 layout rule, such as `tabbed`.
 
+In **`keymap`**, which describes the keymap your keys go to:
+
+| field | value |
+|---|---|
+| `name` | the keymap's name, as [the `keymap` query](#listing-keys) takes it: `*root-keymap*` outside any mode; null if river has announced no seat yet |
+| `exit` | how the mode ends: `one-shot`, after one key; `sticky`, only when it is left; `release`, when the keys held for it are let go; null for the root keymap |
+| `cancel` | the keys that leave the mode, beside those it binds itself; an empty array if there are none, as for the root keymap |
+| `doc` | the keymap's documentation; null if it has none |
+
 In **`focus`**:
 
 | field | value |
@@ -399,7 +411,7 @@ The events of one change come in this order: `config_loaded`, `context_opened`,
 `window_opened`, `context_renamed`, `contexts_reordered`, `window_title`,
 `window_changed`, `window_attached`, `window_detached`, `window_minimised`,
 `window_restored`, `layout_changed`, `window_closed`, `context_closed`,
-`context_switched`, `focus`. So whatever `focus` names has been described by the
+`context_switched`, `keymap`, `focus`. So whatever `focus` names has been described by the
 time it arrives.
 
 orrery keeps one blank context at the end of the sequence. Using it opens the next
@@ -415,6 +427,7 @@ No event is sent for:
 - a pad exchanged for another;
 - a context's policy for new windows, and whether you have visited it;
 - a floating window moved, resized or restacked;
+- a key bound or unbound;
 - the order in which windows and contexts were last used, unless the focus or the
   current context changes.
 

@@ -19,6 +19,20 @@ nil: at an end, unless WRAP goes round; when ITEM is not in LIST."
   "The elements of LIST, in its order, that OTHERS does not hold."
   (remove-if (lambda (item) (member item others :test #'eq)) list))
 
+(defun also-in (items others &key (key #'identity) (test #'equal))
+  "The items of ITEMS whose KEY is also the KEY of some item of OTHERS."
+  (let ((keys (mapcar key others)))
+    (remove-if-not (lambda (item)
+                     (member (funcall key item) keys :test test))
+                   items)))
+
+(defun only-in (items others &key (key #'identity) (test #'equal))
+  "The items of ITEMS whose KEY is not the KEY of any item of OTHERS."
+  (let ((keys (mapcar key others)))
+    (remove-if (lambda (item)
+                 (member (funcall key item) keys :test test))
+               items)))
+
 (defun cycle-after (list item)
   "The element of LIST after ITEM, wrapping; the first when ITEM is not in LIST."
   (or (neighbour list item :next :wrap t) (first list)))

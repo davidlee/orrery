@@ -59,6 +59,12 @@ keyboard."
 ctxa, with no layer surface and unlocked."
   (literal-with '(:window a :context "ctxa" :layer nil :locked nil) overrides))
 
+(defun keymap-literal (&rest overrides)
+  "A keymap fact as a snapshot holds it: by default a sticky mode with one cancel
+key."
+  (literal-with '(:name test-mode :exit :sticky :cancel ("F12") :doc "A test mode.")
+                overrides))
+
 (defun run-literal (&rest overrides)
   "A run fact as a snapshot holds it: by default started at an instant in
 milliseconds since the Unix epoch, restored, with a later config load time."
@@ -243,7 +249,7 @@ valid minted id, which c1 would not be. :floats-shown-p defaults to T."
                                         weight marks nil (apply #'rect box)))))))
 
 (defun snapshot-of (&key (contexts (list ())) windows without-facts focus pad
-                       keyboard run)
+                       keyboard keymap run)
   "A snapshot from literals; windows are symbols.
 CONTEXTS: context literals, most recent first (see LIVE-CONTEXT-OF), each
 role :SEQUENCE unless it says otherwise; the default is one empty context. Containers are stamped with an ALPHABET-MINTER
@@ -255,8 +261,8 @@ WITHOUT-FACTS: windows that have none, as when river gave them no identifier,
 or they closed and were not yet reaped.
 FOCUS: (context-index . window), most recent first, the index 0-based.
 PAD: the current pad as a file holds it (PAD-LITERAL), or NIL.
-KEYBOARD and RUN: the snapshot's keyboard and run plists (KEYBOARD-LITERAL,
-RUN-LITERAL), or NIL."
+KEYBOARD, KEYMAP and RUN: the snapshot's keyboard, keymap and run plists
+(KEYBOARD-LITERAL, KEYMAP-LITERAL, RUN-LITERAL), or NIL."
   (let* ((mint (alphabet-minter))
          (live (loop for literal in contexts
                      for ordinal from 1
@@ -278,7 +284,7 @@ RUN-LITERAL), or NIL."
                                    window (rest (assoc window windows)))))
      :focus (loop for (index . window) in focus
                   collect (cons (live-context-id (nth index live)) window))
-     :pad pad :keyboard keyboard :run run)))
+     :pad pad :keyboard keyboard :keymap keymap :run run)))
 
 ;;; Round trips
 
@@ -444,10 +450,11 @@ of each kind, and focus in more than one context."
                                  (focus (snapshot-focus snapshot))
                                  (pad (snapshot-pad snapshot))
                                  (keyboard (snapshot-keyboard snapshot))
+                                 (keymap (snapshot-keymap snapshot))
                                  (run (snapshot-run snapshot)))
   "A new snapshot like SNAPSHOT with the given parts replaced."
   (make-snapshot :contexts contexts :windows windows :focus focus :pad pad
-                 :keyboard keyboard :run run))
+                 :keyboard keyboard :keymap keymap :run run))
 
 (defun with-first-context (snapshot &rest overrides)
   "SNAPSHOT with its first context changed by OVERRIDES (see CONTEXT-WITH)."
@@ -499,14 +506,15 @@ keyboard."
                                      (and context (copy-seq context)))
                           :layer (getf keyboard :layer)
                           :locked (getf keyboard :locked))))
+   :keymap (copy-tree (snapshot-keymap snapshot))
    :run (copy-list (snapshot-run snapshot))))
 
 ;;; Comparing snapshots
 
 (defun comparison-snapshot ()
   "A snapshot with two sequence contexts, a pad context and current pad, a
-floating window, attributes, a keyboard and a run: every part SNAPSHOT-EQUAL
-and SAME-SAVED-STATE-P compare has something to compare. The first context is
+floating window, attributes, a keyboard, a keymap and a run: every part
+SNAPSHOT-EQUAL and SAME-SAVED-STATE-P compare has something to compare. The first context is
 unfocused, so changing or dropping it alters one fact; the second hides its
 floats."
   (snapshot-of
@@ -518,6 +526,7 @@ floats."
    :focus '((1 . a) (1 . b))
    :pad (pad-literal)
    :keyboard (keyboard-literal :context "ctxb")
+   :keymap (keymap-literal)
    :run (run-literal)))
 
 (defun copied-tree (tree)
@@ -656,6 +665,11 @@ not keep, changed one at a time."
            (snapshot-with base :keyboard
                                (keyboard-literal :context "ctxb" :locked t)))
      (list "no keyboard" (snapshot-with base :keyboard nil))
+     (list "keymap name"
+           (snapshot-with base :keymap (keymap-literal :name 'other-mode)))
+     (list "keymap cancel keys"
+           (snapshot-with base :keymap (keymap-literal :cancel '("F12" "F11"))))
+     (list "no keymap" (snapshot-with base :keymap nil))
      (list "run started"
            (snapshot-with base :run (run-literal :started 1796629000001)))
      (list "run restored"

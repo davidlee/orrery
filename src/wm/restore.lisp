@@ -389,6 +389,15 @@ current one if it does, or NIL."
             (setf (getf fact :context) (and holding (context-id holding)))))
         fact))))
 
+(defun state-keymap (wm)
+  "The keymap WM's primary seat is in, as KEYMAP-FACT gives it."
+  (let* ((seat (primary-seat wm))
+         (name (and seat (seat-keymap seat))))
+    (keymap-fact name
+                 :mode (and seat (seat-mode-keymap seat))
+                 :cancel-keys *cancel-keys*
+                 :documentation (and name (documentation name 'variable)))))
+
 (defun state-run (wm)
   "The run fact of WM: (:started INSTANT :restored BOOLEAN :config-loaded
 INSTANT-or-NIL)."
@@ -404,7 +413,8 @@ each window river has identified and not closed, with its title and app id, a
 window still marked new being saved only when a cell holds it; the primary
 seat's stored history, each occurrence's cell replaced by its context's id;
 and the current pad, shown or not, with whether that seat's keyboard is in it;
-the keyboard fact of the primary seat among those windows; and the run fact.
+the keyboard fact of the primary seat among those windows, and its keymap fact;
+and the run fact.
 It walks lists, and no data by recursion: it runs in PUBLISH-STATE (design § The
 publish point)."
   (let ((windows (state-windows wm)))
@@ -436,6 +446,7 @@ publish point)."
                        :keyboard (eq (context-cell pad)
                                      (seat-stored-cell (primary-seat wm))))))
      :keyboard (state-keyboard wm windows)
+     :keymap (state-keymap wm)
      :run (state-run wm))))
 
 (defun publish-state (wm)

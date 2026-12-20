@@ -216,7 +216,8 @@ caller-owned memory, shared memory, and statx."))
    #:keymap-triggers #:target-kind #:keymap-target-p
    #:target-call #:accepts-argument-count-p
    #:keymap-exit #:keymap-held #:keymap-cancel-p #:keymap-eats-p
-   #:parse-exit-rule #:keymap-with-cancel-keys
+   #:parse-exit-rule #:injected-cancel-keys #:keymap-with-cancel-keys
+   #:keymap-fact
    #:invalid-exit-rule #:invalid-exit-rule-designator
    ;; focus history
    #:occurrence #:occurrence-cell #:occurrence-window
@@ -294,7 +295,7 @@ caller-owned memory, shared memory, and statx."))
    #:window-facts-maximize-requested-p
    #:snapshot #:make-snapshot #:snapshot-p
    #:snapshot-contexts #:snapshot-windows #:snapshot-focus #:snapshot-pad
-   #:snapshot-keyboard #:snapshot-run #:keyboard-fact
+   #:snapshot-keyboard #:snapshot-keymap #:snapshot-run #:keyboard-fact
    #:live-context #:make-live-context #:live-context-p
    #:live-context-id #:live-context-role #:live-context-ordinal
    #:live-context-name

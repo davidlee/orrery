@@ -10,8 +10,8 @@
 (defun event-snapshot ()
   "The base snapshot: three sequence contexts with ordinals 4, 2 and 7, then a
 pinned and a pad context, a tree, floating windows, a window in no context, a
-saved focus apart from the keyboard, a pad whose one window is minimised and a
-run."
+saved focus apart from the keyboard, a pad whose one window is minimised, a mode
+and a run."
   (snapshot-of
    :contexts
    (list (list :id "ctxa" :name "mail" :ordinal 4
@@ -29,6 +29,7 @@ run."
    :focus '((0 . d) (0 . f))
    :pad (pad-literal)
    :keyboard (keyboard-literal)
+   :keymap (keymap-literal)
    :run (run-literal)))
 
 ;;; The written context and window plists
@@ -217,8 +218,8 @@ container id, in the context of ID: in its tree, or on its float."
         (:integer (or (null value) (integerp value)))
         (:boolean (member value '(t nil)))
         (:time (or (null value) (integerp value)))
-        (:symbol (and value (symbolp value)))
-        (:ids (and (listp value) (every #'stringp value)))
+        (:symbol (symbolp value))
+        ((:ids :strings) (and (listp value) (every #'stringp value)))
         (:attributes (or (null value) (attribute-record-p value))))))
 
 (defun item-holds-p (fields item)
@@ -316,6 +317,14 @@ event table, each snapshot differing from BASE in that one fact."
      (list "context-switched"
            (snapshot-with base :contexts (list b a c d e))
            (list :context-switched :context (context-said "ctxb")))
+     (list "keymap: another mode"
+           (snapshot-with base :keymap (keymap-literal :name 'other-mode))
+           (list :keymap :name 'other-mode :exit :sticky :cancel '("F12")
+                         :doc "A test mode."))
+     (list "keymap: root"
+           (snapshot-with base :keymap (keymap-literal :name '*root-keymap* :exit nil
+                                                       :cancel '() :doc nil))
+           (list :keymap :name '*root-keymap* :exit nil :cancel '() :doc nil))
      (list "focus: window"
            (snapshot-with base :keyboard (keyboard-literal :window 'b))
            (list :focus

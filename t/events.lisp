@@ -64,6 +64,7 @@
                                 (window-said 'h) (window-said 'g) (window-said 'p)
                                 (window-said 'o))
                  :current (context-said "ctxa")
+                 :keymap (keymap-literal)
                  :focus (list :window (window-said 'a)
                               :context (context-said "ctxa")
                               :layer nil :locked nil)))
@@ -336,6 +337,7 @@
                :contexts (list ctxb ctxa ctxz ctxw ctxd base-e)
                :windows new-windows
                :keyboard (keyboard-literal :window 'e :context "ctxb")
+               :keymap (keymap-literal :name 'other-mode)
                :run (run-literal :config-loaded 1796629200000)))
          (events (change-events base new))
          (expected-events
@@ -377,6 +379,7 @@
             (list :context-closed :context (context-said "ctxc"))
             (list :context-switched
                   :context (context-said "ctxb" :name "chat" :position 2))
+            (cons :keymap (keymap-literal :name 'other-mode))
             (list :focus
                   :window (window-said 'e)
                   :context (context-said "ctxb" :name "chat" :position 2)
@@ -850,6 +853,18 @@ WIDTH, HEIGHT, CONTEXTS, ATTRIBUTES and MINIMISED."
                                           "[{\"id\":\"225\",\"rule\":\"share-h\"}]")))
             (cons "context-switched"
                   (event-json "context_switched" (field-json "context" ctxb-json)))
+            (cons "keymap: another mode"
+                  (event-json "keymap"
+                              (field-json "name" "\"other-mode\"")
+                              (field-json "exit" "\"sticky\"")
+                              (field-json "cancel" "[\"F12\"]")
+                              (field-json "doc" "\"A test mode.\"")))
+            (cons "keymap: root"
+                  (event-json "keymap"
+                              (field-json "name" "\"*root-keymap*\"")
+                              (field-json "exit" "null")
+                              (field-json "cancel" "[]")
+                              (field-json "doc" "null")))
             (cons "focus: window"
                   (event-json "focus"
                               (field-json "window"
@@ -946,6 +961,12 @@ a window with no title or app id; a snapshot of nothing is exact too."
                          (window-json "wb" "null" "null" "\"b\"" "0" "0"
                                       "[\"ctxa\"]" "{}")))
             (field-json "current" ctxa-json)
+            (field-json "keymap"
+                        (json-object-of
+                         (field-json "name" "\"test-mode\"")
+                         (field-json "exit" "\"sticky\"")
+                         (field-json "cancel" "[\"F12\"]")
+                         (field-json "doc" "\"A test mode.\"")))
             (field-json "focus"
                         (json-object-of
                          (field-json "window" a-json)
@@ -968,6 +989,7 @@ a window with no title or app id; a snapshot of nothing is exact too."
             (field-json "contexts" "[]")
             (field-json "windows" "[]")
             (field-json "current" "null")
+            (field-json "keymap" "null")
             (field-json "focus"
                         (json-object-of
                          (field-json "window" "null")
@@ -1126,6 +1148,7 @@ a window with no title or app id; a snapshot of nothing is exact too."
             (field-json "contexts" "[]")
             (field-json "windows" "[]")
             (field-json "current" "null")
+            (field-json "keymap" "null")
             (field-json "focus"
                         (json-object-of
                          (field-json "window" "null")
@@ -1142,7 +1165,7 @@ a window with no title or app id; a snapshot of nothing is exact too."
                  "window_opened" "window_closed" "window_title"
                  "window_changed" "window_attached" "window_detached"
                  "window_minimised" "window_restored"
-                 "layout_changed" "context_switched" "focus" "stopping")))
+                 "layout_changed" "context_switched" "keymap" "focus" "stopping")))
     (is (= (length *event-table*) (length names)))
     (is (null (unknown-event nil)))
     (dolist (name names)

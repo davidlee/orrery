@@ -11,6 +11,7 @@
                          (:identifier :string) (:width :integer)
                          (:height :integer) (:contexts :ids) (:minimised :ids)
                          (:attributes :attributes)))
+         (keymap '((:name :symbol) (:exit :symbol) (:cancel :strings) (:doc :string)))
          (container '((:id :id) (:rule :symbol)))
          (focus `((:window ,window)
                   (:context ,context)
@@ -23,6 +24,7 @@
        (:contexts (:items ,@(rest context)))
        (:windows (:items ,@(rest window)))
        (:current ,context)
+       (:keymap (:item ,@keymap))
        (:focus (:item ,@focus)))
       (:config-loaded (:config-loaded :time))
       (:context-opened (:context ,context))
@@ -40,6 +42,7 @@
       (:layout-changed (:context ,context)
                        (:containers (:items ,@container)))
       (:context-switched (:context ,context))
+      (:keymap ,@keymap)
       (:focus ,@focus)
       (:stopping)))
   "The event vocabulary: each row is an event name and its fields, each a field
@@ -158,23 +161,10 @@ items, or NIL, and the layer and locked flags."
           :windows (mapcar (lambda (entry) (window-fact snapshot (car entry)))
                            (snapshot-windows snapshot))
           :current (context-fact snapshot current)
+          :keymap (snapshot-keymap snapshot)
           :focus (focus-fact snapshot))))
 
 ;;; Comparing snapshots
-
-(defun also-in (items others &key (key #'identity) (test #'equal))
-  "The items of ITEMS whose KEY is also the KEY of some item of OTHERS."
-  (let ((keys (mapcar key others)))
-    (remove-if-not (lambda (item)
-                     (member (funcall key item) keys :test test))
-                   items)))
-
-(defun only-in (items others &key (key #'identity) (test #'equal))
-  "The items of ITEMS whose KEY is not the KEY of any item of OTHERS."
-  (let ((keys (mapcar key others)))
-    (remove-if (lambda (item)
-                 (member (funcall key item) keys :test test))
-               items)))
 
 (defun contexts-in-both (old new)
   "The contexts both OLD and NEW hold, in NEW's display order."
@@ -352,6 +342,11 @@ changed containers, in NEW's display order."
       (list (list :context-switched
                   :context (context-fact new after))))))
 
+(defun keymap-events (old new)
+  "The keymap event when the keymap facts of OLD and NEW differ."
+  (unless (equal (snapshot-keymap old) (snapshot-keymap new))
+    (list (cons :keymap (snapshot-keymap new)))))
+
 (defun focus-events (old new)
   "The focus event when the keyboards of OLD and NEW differ."
   (unless (equal (snapshot-keyboard old) (snapshot-keyboard new))
@@ -383,6 +378,7 @@ name and a plist of facts; with NIL OLD, one snapshot event."
        (window-events :window-closed old (windows-only-in old new))
        (context-events :context-closed old (contexts-only-in old new))
        (context-switched-events old new)
+       (keymap-events old new)
        (focus-events old new))))
 
 ;;; The wire
