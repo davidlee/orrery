@@ -35,7 +35,7 @@ no edit leaves it current; a host with no embed gets its own tree back, `eq`.
 **Stop and report** if commands need cases of their own here. That answers the run's first
 question with a no, and the design needs another look.
 
-## Step 3. It is edited
+## Step 3. It is edited (done 2026-12-20)
 
 - `edit-holding-tree` writes to the home. *(The write landed in step 2. Each command that
   edits still needs its test in an embed.)*

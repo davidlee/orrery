@@ -102,14 +102,63 @@ user's normal cache was written outside `nix develop`, with the right dates.
 Fix: `suite-env` in the `justfile` sets `XDG_DATA_HOME=/var/empty`. Store fonts keep a date
 of 1, which the stamp matches.
 
+## Step 3: it is edited
+
+**The run's first question, answered for edits: a command that acts inside an embed needs
+no case of its own.** Those go through `edit-holding-tree`, and passed their tests at once.
+What needed code is the other side: an item placed in the host, and the edge between.
+
+Three questions carry it, in `src/commands/commands.lisp`:
+
+| Function | Answers | Used by |
+|---|---|---|
+| `focused-embed` | which embed shows the focused window | `move`, `grow-*`, `cycle-column-width`, `toggle-floating` |
+| `selected-embed` | which embed is selected as a whole | `swap-*`, `promote`, `demote`, `move`, `group`, `detach-window` |
+| `holding-context` | which context a window is taken from | detach, move, carry, pin, pads |
+
+`showing-embed` (`src/wm/context.lisp`) is beneath them, and `holding-cell` now asks it.
+`holding-context` was `showing-context`.
+
+What each does in an embed, beyond the table in `rfc-003-command-targets.md`:
+
+- `move-*` at the edge attaches the window beside the embed, on that side. Across the
+  host's axis the two are grouped there, so the host's root is not wrapped. A container
+  or run arrives as loose windows, since its ids belong to the home.
+- A new window, and `split-*`, act in the home. The home's own policy says where.
+- `detach-minimised` takes each window from the context that holds it.
+- `paste-embed` follows `copy-windows` with a context's root, or a whole embed, selected.
+  `cut-windows` then `paste-embed` moves an embed. It has no key: the user's to choose.
+
+Fixed on the way:
+
+- `tree-move` would not move an embed round another when the host held no window.
+- `group` compared a folded container by `eq` (listed under step 2).
+- A drop on an embed's window was proposed and drawn, then not applied. Now not proposed.
+
+Deliberate, or not done:
+
+| Case | Now | Why |
+|---|---|---|
+| A host's tile moved onto an embed | steps past it | §2.7 rules that it enters; the plan for this step does not have it |
+| Drags that touch an embed | refused | as planned |
+| A whole embed moved to another context | nothing, as with a root | `cut-windows`, `paste-embed` |
+| A whole embed, or a container with one, floated | refused | a float shows no embed |
+| Several windows of an embed floated | refused | R4 is about one window |
+| A container moved to another context | leaves its embeds behind | the target may hold or be the home |
+| `focus-*-sibling` to or from a whole embed | passes over it | not tried |
+
+Checked: every "In an embed" row in scope has a test in `t/embeds.lisp`, but for the sibling
+row above. Unit (25,681 checks), integration (1,318 checks), the Luau tests and lint pass,
+and so does `just perturb`, its first run on this slice. Not seen on a screen.
+
 ## Harvest
 
-fresh-as-of: step 2 done, code at `0abf5a66` (2026-12-20)
+fresh-as-of: step 3 done (2026-12-20)
 
 - **Produced:** the embed item, the shown tree, the sorting of readers, and `holding-cell`.
   `RFC-003` §2.7 carries the amended ruling (a whole context is named by its id).
-- **Learned:** the bets of `design.md` § 2 and § 3 held for drawing, focus and selection.
-  No decision record yet; they wait for step 3, which tries the edits.
-- **Open:** whether edits work in an embed with no case of their own (step 3); the look of
+- **Learned:** the bets of `design.md` § 2 and § 3 held for drawing, focus, selection and
+  edits. No decision record yet; they wait for the trial (step 6).
+- **Open:** whether a tile moved onto an embed should enter it, as §2.7 rules; the look of
   its edges (step 4); whether a container target comes before the trial (step 5); whether
   the first embed is the right one to show a window that two hold.

@@ -84,14 +84,16 @@ The home must have a name: an unnamed context is dropped when it empties.
 
 ## 5. Making and removing one
 
-`copy-windows` also remembers what was selected, and where. A new command,
-`paste-embed`, puts an embed of it in the current context, where a pasted window would go.
+`copy-windows` also remembers the context, when its root or a whole embed of it was
+selected. A new command, `paste-embed`, puts an embed of it in the current context, where a pasted window would go.
 
 | Selected at the copy | `paste-embed` gives |
 |---|---|
 | the root | an embed of the context |
 | a container | an embed of the container (§ 7) |
 | a window | a refusal: `paste-windows` already attaches one |
+
+*As built in step 3:* a container is refused too, until § 7. Without a name, so is a context.
 
 Also refused: a context in itself, a target the host already embeds, and a target in a pad
 or the pins.
@@ -110,8 +112,8 @@ As ruled in `rfc-003-command-targets.md`. How:
   leaf in the host's tree, and one that arranges children acts inside.
 - **A new window** opens beside the focus, in the home (R2). This is how an agent joins the
   stack from any task.
-- **At the edge:** `move-*` out of an embed attaches the window in the host (§2.7). The
-  target's root is never wrapped from a host.
+- **At the edge:** `move-*` out of an embed attaches the window in the host (§2.7), beside
+  the embed. The target's root is never wrapped from a host.
 - **One window closed, detached or minimised** acts on the home (R5).
 
 ## 7. A container as the target
