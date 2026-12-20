@@ -249,8 +249,10 @@ unit suite is over its 5 s budget (10.9 s), and was before this step (10.8 s).
    Checked: unit (25,765 checks), Luau, lint, integration and `just perturb` pass. Not yet
    tried in a live session.
 
-   Open beside it: the switcher leaves out an embed's windows until each has been focused
-   in that host (`switch-occurrences` reads the stored history).
+   Beside it, **also fixed at the user's yes:** the switcher left out an embed's windows
+   until each had been focused in that host. They now come after the windows the host
+   remembers, in their home's order (`remembered-occurrences`). `focus-last` reads the same
+   list, so it can reach one too.
 
 ## Harvest
 
