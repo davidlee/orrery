@@ -5,10 +5,10 @@ id = 163
 slug = "camera-placement-centre-the-focused-column-with-auto-centre-as-a-policy"
 title = "Camera placement: centre the focused column, with auto-centre as a policy"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "started"
+resolution = ""
 created = "2026-12-15"
-updated = "2026-12-15"
+updated = "2026-12-20"
 tags = ["area:camera", "area:plan"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
