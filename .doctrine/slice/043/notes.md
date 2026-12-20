@@ -342,7 +342,6 @@ on a screen.
 
 | Deliberate, or not done | Now |
 |---|---|
-| a drop on an embed's title | refused: tabs with the embed, or entering it, is step 3's |
 | a resize beside a window the host holds itself, so hidden in the embed | the hidden window takes part of the space. Probe, `x z y` with `z` hidden: an edge dragged 60 px moved 53 |
 
 ### Step 2 built: out of an embed (2026-12-20)
@@ -356,4 +355,24 @@ within the band at its own embed's edge is out, beside the embed. Tests: `t/embe
   window itself there is no drop. So an embed's only window leaves by a drop on a host tile.
 - **Open:** a container dragged out is refused. `move-*` sends one out as loose windows, which
   one outline cannot show. A copy with new ids in the host would keep its layout.
-- **Next, step 3:** into an embed. It writes two cells, so `drop-outcome` must answer several.
+
+### Step 3, by drag: into an embed (2026-12-20)
+
+A tile dropped on a window an embed shows joins the home there and leaves the host, as §2.7
+rules; a container goes whole, with its ids, since one minter makes them all. Ruled by the
+user, 2026-12-20: on the embed's name bar, a drop makes tabs with the whole embed. Tests:
+`t/embeds.lisp`, "Drags". All suites, lint and `just perturb` pass. Not seen on a screen.
+
+- `drop-edits` (was `drop-outcome`) answers an edit for each cell a drop changes.
+- The home tiles the window already: §2.7 says the host's tile goes and the window shows in
+  the embed. A drop also moves it there to where the outline was. Chosen here, not ruled.
+- A container is refused when the home holds any window of it, or when it holds an embed.
+
+**Open, for the user: `move-*` into an embed.** Agreed as part of step 3, not built. In then
+out again leaves the window in the home, as out attaches: a tile moved *past* an embed
+would join that context on the way.
+
+**Side quest, asked for by the user: a drag from one embed to another.** Refused now. By the
+rulings, out attaches and in attaches, so both homes would hold the window; the host shows it
+in the first embed in tree order, so a drop on a later embed would seem to do nothing.
+To be ruled: the source's home gives it up, or the embed dropped on shows it.

@@ -171,11 +171,10 @@ out, so no slot for "the home" is added beside `cell`.
 
 **A drop is one pure function** from the cells' collections to their new collections. The
 release stores what it answers. The hint evaluates the shown tree of the same answer, so
-the outline cannot differ from the drop. In step 1 both places must be in one cell;
-otherwise nothing is proposed. Steps 2 and 3, and a drop on another output, then differ only
-in whether the source keeps its window.
+the outline cannot differ from the drop. Within a cell the item moves; out of an embed the
+source keeps it; into one the source gives it up. A drop on another output would be the last.
 
-**In the code:** `drop-outcome` (`src/wm/drag.lisp`) is the one function, and `landing-place`
+**In the code:** `drop-edits` (`src/wm/drag.lisp`) is the one function, and `landing-place`
 finds where a proposal lands. `drag-cell` stays, as the cell whose plan was grabbed; a drop
 on another output still has to choose the plan it is proposed on, which is `drop-plan`'s.
 
