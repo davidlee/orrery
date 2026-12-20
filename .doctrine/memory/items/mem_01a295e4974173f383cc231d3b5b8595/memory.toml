@@ -1,0 +1,42 @@
+memory_uid = "mem_01a295e4974173f383cc231d3b5b8595"
+memory_key = "mem.fact.doctrine.post-phase-commit-outside-delta"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "Post-phase source commits fall outside the recorded delta"
+summary = "A source commit made after the phase-completed doctrine commit falls outside the recorded delta; no clean range covers it"
+created = "2026-12-20"
+updated = "2026-12-20"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["doctrine", "conformance"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "b6462bdb83fbc3a355cdceeffacbfcfec64378b0"
+ref_name = ""
+checkout_state_id = "a08a75b269013363b76f22b8d7c891b331e6f18f800d074e4baec4a2140ca91e"
+base_commit = "7a870d2fe7e4751e88950b329ff2480bcfafe5eb"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+

@@ -1,0 +1,42 @@
+memory_uid = "mem_01a295e497107601a9610fbd956df63a"
+memory_key = "mem.pattern.orrery.check-config-file-compiles"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "Check a config file compiles in a fresh image"
+summary = "Check a ~/.config/orrery file compiles without the live session: load orrery, define orrery-user, compile-file"
+created = "2026-12-20"
+updated = "2026-12-20"
+
+[scope]
+paths = ["src/packages.lisp"]
+globs = []
+commands = []
+tags = ["orrery", "config"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "b6462bdb83fbc3a355cdceeffacbfcfec64378b0"
+ref_name = ""
+checkout_state_id = "5b87bc6636f42a1bd010e589bd8c84aa0d145e17d634763ec0c8b0525a3d0314"
+base_commit = "7a870d2fe7e4751e88950b329ff2480bcfafe5eb"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+

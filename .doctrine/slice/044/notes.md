@@ -52,7 +52,7 @@ Single-phase plan (no commitment ledger). PHASE-01 done in-tree, TDD:
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-21 · audit done (RV-269) · sluwqqly
+fresh-as-of: 2026-12-21 · closed · npntqzmw
 
 ### Produced
 - Design locked — run dr-01a295ba, design.md sec-1..sec-5; review RV-268 (two pi reviewers, F-1..F-10)
@@ -63,11 +63,14 @@ fresh-as-of: 2026-12-21 · audit done (RV-269) · sluwqqly
 - code: ztrrmslr feat(SL-044) — chrome, direction, builtin-rules, neighbour, t/direction
 - config: ~/.config/orrery/join.lisp tabbed prototype retired
 - audit: RV-269 concluded, F-1..F-4 terminal; Reconciliation Brief written
+- reconcile: REV-049 done (SPEC-002); notes on DEC-039, DEC-024, ISS-036, IMP-162, IMP-032
 
 ### Learned
+- mem.pattern.orrery.check-config-file-compiles
+- mem.fact.doctrine.post-phase-commit-outside-delta
 - mem.fact.jj.bookmark-revert-relands — moving bookmarks back does not revert a change that later work builds on
 
 ### Open
 - done: accordion-step moved to its own section in direction.lisp (refactor, no behaviour change)
 - ISS-060 — accordion: slot or enter; needs the user's ruling (outside SL-044)
-- reconcile owes: RV-269 ## Reconciliation Brief (SPEC-002 REV; DEC-039, DEC-024, ISS-036, IMP-162, IMP-032 notes)
+- IMP-162 (origin) stays started: SL-044 promoted only its tabbed part; D2 (overlay) and move/join remain
