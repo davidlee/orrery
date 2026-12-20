@@ -34,4 +34,13 @@ function M.apply(view, items, ctx)
   return out
 end
 
+-- The first active item of ITEMS from INDEX on, by STEP (1 down, -1 up): its
+-- index, or nil when there is none that way.
+function M.active(items, index, step)
+  while items[index] and items[index].inactive do
+    index += step
+  end
+  return items[index] and index or nil
+end
+
 return M

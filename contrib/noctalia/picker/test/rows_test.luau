@@ -250,4 +250,29 @@ check.test("only-a-named-context-other-than-the-current-one-can-be-embedded", fu
   check.eq(rows.embeddable({current = false}), false, "unnamed")
 end)
 
+check.test("a-context-the-current-one-embeds-is-inactive", function()
+  local items = rows.embedChoices({
+    {id = "c1", name = "web", current = false, embeds = {"c3"}},
+    {id = "c2", name = "here", current = true, embeds = {"c1"}},
+    {id = "c3", name = "mail", current = false, embeds = {}},
+  })
+  check.eq(items[1].inactive, true, "embedded here")
+  check.eq(items[3].inactive, false, "embedded elsewhere")
+end)
+
+check.test("with-no-embeds-field-every-context-is-active", function()
+  local items = rows.embedChoices({{id = "c1", name = "web"}, {id = "c2", current = true}})
+  check.eq(items[1].inactive, false, "an older orrery")
+end)
+
+check.test("an-inactive-context-row-is-greyed-and-says-why", function()
+  local r = rows.embedRow({id = "c1", position = 1, name = "web", windows = {}, inactive = true})
+  check.eq(r.muted, true, "muted")
+  check.eq(r.inactive, true, "inactive")
+  check.eq(r.badge, "1  embedded", "badge")
+  local active = rows.embedRow({id = "c1", position = 1, name = "web", windows = {}, inactive = false})
+  check.eq(active.badge, "1", "an active one has a context's badge")
+  check.eq(active.muted ~= true, true, "and is not muted")
+end)
+
 check.done("rows_test")

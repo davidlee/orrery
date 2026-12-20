@@ -34,9 +34,23 @@ function M.minimisedHere(w, ctx)
   return type(w.minimised) == "table" and table.find(w.minimised, ctx.current) ~= nil
 end
 
--- Whether the context can be embedded in the current one, as far as its item says.
+-- Whether the context is offered for embedding in the current one.
 function M.embeddable(c)
   return str(c.name) ~= nil and c.current ~= true
+end
+
+-- CONTEXTS, each marked inactive when the current one embeds it already.
+function M.embedChoices(contexts)
+  local embedded = {}
+  for _, c in contexts do
+    if c.current == true and type(c.embeds) == "table" then
+      embedded = c.embeds
+    end
+  end
+  for _, c in contexts do
+    c.inactive = table.find(embedded, c.id) ~= nil
+  end
+  return contexts
 end
 
 -- A number as compact text with up to two decimals.
@@ -141,6 +155,16 @@ function M.contextRow(c)
     subtitle = tostring(n) .. " windows",
     badge = badge,
   }
+end
+
+-- A row for a context to embed.
+function M.embedRow(c)
+  local row = M.contextRow(c)
+  if c.inactive then
+    row.inactive, row.muted = true, true
+    row.badge = row.badge .. "  embedded"
+  end
+  return row
 end
 
 -- A row for a tree item (container or window).

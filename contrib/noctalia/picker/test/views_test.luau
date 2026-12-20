@@ -109,4 +109,14 @@ check.test("minimised-keeps-only-windows-minimised-in-the-current-context", func
   check.eq(itemIds(kept), {"w1"})
 end)
 
+check.test("stepping-passes-over-inactive-items", function()
+  local items = {{inactive = true}, {}, {inactive = true}, {inactive = true}, {}}
+  check.eq(views.active(items, 1, 1), 2, "down from the top")
+  check.eq(views.active(items, 3, 1), 5, "down over two")
+  check.eq(views.active(items, 4, -1), 2, "up over two")
+  check.eq(views.active(items, 5, 1), 5, "an active one stays")
+  check.eq(views.active(items, 1, -1), nil, "none above")
+  check.eq(views.active(items, 6, 1), nil, "past the end")
+end)
+
 check.done("views_test")

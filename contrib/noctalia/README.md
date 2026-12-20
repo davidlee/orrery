@@ -16,7 +16,8 @@ It has four kinds:
   context already holds it.
 - **context**: switch context. Tab cycles views; the recent view preselects the
   context used before the current one.
-- **embed**: show a named context in the current one, as one tile.
+- **embed**: show a named context in the current one, as one tile. One embedded there
+  already is greyed and can't be chosen.
 - **tree**: focus a window in the current context's tree; Delete detaches it.
 
 Minimised and orphaned windows are marked. Each kind can show a preview of the

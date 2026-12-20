@@ -158,6 +158,8 @@ end
 -- handlers by chord for the selected item. A handler returns the item to
 -- select after it, or nil when the key does nothing there (then Enter picks,
 -- Tab cycles the view and Delete runs the request's DELETE, as for every kind).
+--
+-- An item may be INACTIVE: the cursor passes over it, and it cannot be picked.
 local kinds = {
   window = {
     lookup = {
@@ -278,8 +280,11 @@ local kinds = {
   },
 }
 
--- The contexts again, less those that cannot be embedded here.
+-- The contexts again, less the unnamed and the current. One embedded here already
+-- is inactive: greyed, passed over by the cursor, and not to be picked.
 kinds.embed = table.clone(kinds.context)
+kinds.embed.load = Rows.embedChoices
+kinds.embed.row = Rows.embedRow
 kinds.embed.views = {
   { name = "sequence", label = "In sequence", field = "position", keep = Rows.embeddable },
   { name = "recent", label = "Most recent", field = "recency", keep = Rows.embeddable },
@@ -400,7 +405,7 @@ end
 
 local function choose()
   local item = shown[selected]
-  if not item then
+  if not item or item.inactive then
     return
   end
   act(request.action, item)
@@ -440,7 +445,7 @@ local function rowView(item, index)
   table.insert(cells, r.icon and ui.image({ path = r.icon, width = ICON_PX, height = ICON_PX, fit = "contain", opacity = leadOpacity })
     or ui.glyph({ name = r.glyph, size = 22, color = "on_surface_variant", opacity = leadOpacity }))
   table.insert(cells, ui.column({ gap = 2, flexGrow = 1 }, {
-    ui.label({ text = r.title, maxLines = 1, color = on and "primary" or "on_surface" }),
+    ui.label({ text = r.title, maxLines = 1, color = r.inactive and "on_surface_variant" or on and "primary" or "on_surface" }),
     r.subtitle and ui.label({ text = r.subtitle, maxLines = 1, fontSize = 11, color = "on_surface_variant" }) or nil,
   }))
   table.insert(cells, ui.label({ text = r.badge, maxLines = 1, fontSize = 11, color = r.badgeColor or "on_surface_variant" }))
@@ -453,10 +458,10 @@ local function rowView(item, index)
     paddingV = 6,
     radius = 8,
     fill = on and "primary/0.25" or nil,
-    onClick = function()
+    onClick = not r.inactive and function()
       selected = index
       press("enter")
-    end,
+    end or nil,
   }, cells)
 end
 
@@ -540,6 +545,7 @@ render = function()
   shown = visibleItems()
   local limit = math.min(#shown, MAX_ROWS)
   selected = math.clamp(selected, math.min(1, limit), limit)
+  selected = Views.active(shown, selected, 1) or Views.active(shown, selected, -1) or selected
   local rows = {}
   for index = 1, limit do
     table.insert(rows, rowView(shown[index], index))
@@ -650,7 +656,7 @@ function onKey(chord, pressed)
     return
   end
   if moves[chord] then
-    selected += moves[chord]
+    selected = Views.active(shown, selected + moves[chord], moves[chord]) or selected
     render()
   else
     press(chord)

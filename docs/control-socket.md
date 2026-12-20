@@ -124,7 +124,8 @@ Each item of `orrery windows` and `orrery orphans` has these fields:
 | `attributes` | an object of the window's attributes, each a string or an array of strings; `{}` when it has none |
 
 Each item of `orrery contexts` has `recency`, its 1-based rank by recent use, 1
-for the current context; provisional, may change without notice.
+for the current context, and `embeds`, the ids of the contexts embedded in it;
+both provisional, may change without notice.
 
 ### Tree fields
 
@@ -517,10 +518,10 @@ the focused window, moved within the current context."
 (defquery contexts ()
   "Every context of the WM, in sequence order, with its 1-based position, its
 recency rank by recent use (1 for the current context), its name (null when it
-has none), whether it is current, and the ids of the windows in its cell: the
-tree's, then the floats."
+has none), whether it is current, the ids of the windows in its cell, the
+tree's, then the floats, and the ids of the contexts it embeds."
   (:fields (id :id) (position :integer) (recency :integer) (name :string)
-           (current :boolean) (windows :ids))
+           (current :boolean) (windows :ids) (embeds :ids))
   (:line name position id)              ; a picker line, designator last
   (let ((recent (recent-contexts *wm*)))
     (loop for context in (context-sequence *wm*)

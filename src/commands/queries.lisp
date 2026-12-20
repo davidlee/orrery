@@ -8,22 +8,25 @@
 (defun context-item (context position recency)
   "CONTEXT as a plist for the CONTEXTS query, at its 1-based POSITION in the
 sequence and its 1-based RECENCY rank by recent use, 1 for the current context,
-with the ids of the windows in its cell: the tree's then the floats."
+with the ids of the windows in its cell, the tree's then the floats, and of the
+contexts its tree embeds."
   (list :id (context-id context)
         :position position
         :recency recency
         :name (context-name context)
         :current (eq context (current-context))
         :windows (mapcar #'window-id
-                         (cell-windows (context-cell context)))))
+                         (cell-windows (context-cell context)))
+        :embeds (mapcar #'embed-context-id
+                        (tree-embeds (cell-tree (context-cell context))))))
 
 (defquery contexts ()
   "Every context of the WM, in sequence order, with its 1-based position, its
 recency rank by recent use (1 for the current context), its name (null when it
-has none), whether it is current, and the ids of the windows in its cell: the
-tree's, then the floats."
+has none), whether it is current, the ids of the windows in its cell, the
+tree's, then the floats, and the ids of the contexts it embeds."
   (:fields (id :id) (position :integer) (recency :integer) (name :string)
-           (current :boolean) (windows :ids))
+           (current :boolean) (windows :ids) (embeds :ids))
   (:line name position id)               ; the designator last (DEC-178)
   (let ((recent (recent-contexts *wm*)))
     (loop for context in (context-sequence *wm*)

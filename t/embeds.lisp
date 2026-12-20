@@ -822,6 +822,15 @@ run under WITH-DRAG-SESSION."
     (is-told '(share-h () a b) "the host holds every window")
     (is-told '(share-h ()) "the home is empty")))
 
+(test the-contexts-query-says-what-each-context-embeds
+  (let* ((wm (query-world))
+         (home (first (context-sequence wm))))
+    (place-embed wm home)
+    (let ((items (served-items wm "contexts")))
+      (flet ((embeds-of (context) (field-of items (context-id context) "embeds")))
+        (is (equalp (vector (context-id home)) (embeds-of (current-context wm))))
+        (is (equalp #() (embeds-of home)) "none is an empty array, not null")))))
+
 ;;; Lasting (SL-043 step 4): a restart, and the end of a home
 
 (defun saved-embed-state (&key (home '("cxh" "home")) (windows '("a" "x" "y")))
