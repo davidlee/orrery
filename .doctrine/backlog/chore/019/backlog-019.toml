@@ -5,10 +5,10 @@ id = 19
 slug = "default-perturbation-run-has-no-rows-for-split-mode-and-group-mode"
 title = "Default-perturbation run has no rows for split-mode and group-mode"
 kind = "chore"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "done"
 created = "2026-12-06"
-updated = "2026-12-06"
+updated = "2026-12-20"
 tags = ["area:process", "scope:infra"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

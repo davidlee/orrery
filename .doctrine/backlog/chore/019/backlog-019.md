@@ -15,3 +15,9 @@ Check whether the omission was deliberate (e.g. one-shot modes judged covered)
 before adding.
 
 Related: POL-002, SL-014 (adds a `shape-mode` row).
+
+## Done, 2026-12-20
+
+Both rows added with IMP-198, beside `layout-rule-mode` and `shell-mode`. The run passes,
+so no test depended on them. `root-keys-mode` has none: it binds nothing, so emptying it
+changes nothing.

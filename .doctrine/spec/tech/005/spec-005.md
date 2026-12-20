@@ -98,7 +98,7 @@ include the defining forms and defaults `define-pad`, `pad-definition`,
 `define-shell-commands`, `*pads*`, `*default-pad-box*`, `*entry-policy*`,
 `*resize-step*`, `*column-width-presets*`, `*switcher-keymap*`,
 `*passthrough-keymap*` and the mode
-keymaps, and the functions `set-rule`, `set-style`, `pin-window`,
+keymaps, and the functions `set-rule`, `group-span`, `apply-rule`, `set-style`, `pin-window`,
 `transfer-window` and `toggle-selection-floating`. The commands
 themselves are listed by the command table, not here.
 
