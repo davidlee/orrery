@@ -22,3 +22,26 @@ export. Found in CHR-030, when the config moved to its own package.
 - Decide whether `raise-or-run`, which also takes an app id, should match the same way.
 - A `:match` predicate written in config still needs a window's app id and title.
   Consider exporting `window-app-id` and its title's reader from `orrery`.
+
+## Sketch (agreed 2026-12-21)
+
+- One predicate, `window-of-app-p` in `src/wm/wm.lisp`: a window's app id is the string
+  given, or one of the list given, ignoring case. A window without an app id never
+  matches (DEC-287). IMP-033's window rules can use it.
+- `define-pad`'s `:app-id` takes a string or a list, and matches by the predicate.
+- `raise-or-run` matches by it too, so it ignores case. It still takes one app id: its
+  socket parameter is a string.
+- `orrery` exports `window-app-id` and `window-title`, for a `:match` written in config.
+
+## Progress (2026-12-21)
+
+Built as sketched. Unit tests, Luau tests, lint, integration and perturb pass. SPEC-003
+§ Definitions, SPEC-005's table of exported names and `docs/contexts.md` follow.
+
+Left: once this is promoted, replace `define-app-pad` and its seven calls in the user's
+`init.lisp` with plain `define-pad`. The list is quoted, since `define-pad` evaluates it:
+
+```lisp
+(define-pad "passwords" :app-id '("1password" "com.onepassword.OnePassword")
+  :command "1password" :box '(1/4 1/6 1/2 2/3))
+```

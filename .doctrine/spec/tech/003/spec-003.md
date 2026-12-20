@@ -526,6 +526,8 @@ in `orrery.commands` (DEC-289):
   predicate, float box, spawn function) in `*pads*`, replacing any
   definition of the same name. A definition needs both a match (`:match`,
   or `:app-id` for the common case) and a spawn (`:spawn`, or `:command`).
+  `:app-id` is a string or a list of them, compared ignoring case by
+  `window-of-app-p`, which `raise-or-run` uses too.
   It signals, and changes nothing, when either is missing. `*default-pad-box*` is the box when a
   definition gives none: `(1/5 1/5 3/5 3/5)` of the padded area. The user's
   config holds `define-pad` calls and key bindings, and orrery binds none

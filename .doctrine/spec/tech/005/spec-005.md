@@ -90,7 +90,7 @@ The curated list, by group, as `src/packages.lisp` has it.
 | Reading a rule's children and a plan | `child-item` `child-weight` `container-rule` `container-children` `container-params` `placement-rect` `placement-visible-p` `plan-placement` `clamp-transfer` `trade-weight` |
 | The cell | `presented-cell` `showing-cell` `cell-tree` `cell-plan` `edit-tree` `*rules*` `*new-window-policy*` `*double-click-interval*` |
 | Tree edits | `container` `child` `tree-windows` `tree-set-rule` `tree-set-param` |
-| WM state, read-only | `wm-windows` `wm-area` `window-width` `window-height` |
+| WM state, read-only | `wm-windows` `wm-area` `window-width` `window-height` `window-app-id` `window-title` |
 | Contexts, pads, claims | `current-context` `find-context` `context-new-window-policy` `pinned-context` `ensure-pad` `summon-pad` `pad-shown-p` `shown-pad` `tier-shown-p` `reveal-float` `add-window-claim` `window-claim-pending-p` `remove-window-claim` |
 
 The commands layer's exports join the facade whole. Beside its commands they
