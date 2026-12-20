@@ -73,7 +73,7 @@ has no name and no documentation to give."
 command or mode under each heading, with its keys, its arguments, its documentation
 and the documentation's first line as its summary. The items of a heading come
 together, those with none last. A bind to a function has no command. A mode's cancel
-keys are not listed."
+keys, and the root keys it falls through to, are not listed."
   (:fields (heading :string) (keys :strings) (command :symbol) (arguments :strings)
            (doc :string) (summary :string))
   (:line heading keys command arguments summary)

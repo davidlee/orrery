@@ -216,8 +216,9 @@ caller-owned memory, shared memory, and statx."))
    #:keymap-lookup #:keymap-heading #:keymap-keys #:keymap-targets #:keymap-rows
    #:keymap-triggers #:target-kind #:keymap-target-p
    #:target-call #:accepts-argument-count-p
-   #:keymap-exit #:keymap-held #:keymap-cancel-p #:keymap-eats-p
+   #:keymap-exit #:keymap-held #:keymap-cancel-p #:keymap-eats-p #:keymap-through-p
    #:parse-exit-rule #:injected-cancel-keys #:keymap-with-cancel-keys
+   #:keymap-with-fallthrough
    #:keymap-fact
    #:invalid-exit-rule #:invalid-exit-rule-designator
    ;; focus history

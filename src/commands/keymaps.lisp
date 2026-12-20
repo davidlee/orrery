@@ -23,7 +23,6 @@
   ("Super+Escape" leave-keymap))
 
 (defkeymap (split-mode :documentation "Split towards a side.")
-  ("space" leave-keymap)
   ;; Super may still be held from the prefix
   ("Left" "Super+Left" split-left)
   ("Down" "Super+Down" split-down)
@@ -31,7 +30,6 @@
   ("Right" "Super+Right" split-right))
 
 (defkeymap (group-mode :documentation "Group with the neighbour on a side.")
-  ("space" leave-keymap)
   ;; Super may still be held from the prefix
   ("Left" "Super+Left" group-left)
   ("Down" "Super+Down" group-down)
@@ -39,9 +37,8 @@
   ("Right" "Super+Right" group-right))
 
 (defkeymap (resize-mode
-            :exit :sticky :eat nil
+            :exit :sticky :eat nil :through t
             :documentation "Grow or shrink the selection by its edges.")
-  ("space" leave-keymap)
   ("Left" grow-left)
   ("Down" grow-down)
   ("Up" grow-up)
@@ -50,23 +47,11 @@
   ("Shift+Left" shrink-left)
   ("Shift+Down" shrink-down)
   ("Shift+Up" shrink-up)
-  ("Shift+Right" shrink-right)
-
-  ;; hax - allow basic navigation
-  ;; ideally we'd support 'transparency' for bind layers
-  ("Super+Left" focus-left)
-  ("Super+Right" focus-right)
-  ("Super+Up" focus-up)
-  ("Super+Down" focus-down)
-  ("Super+Shift+Left" move-left)
-  ("Super+Shift+Right" move-right)
-  ("Super+Shift+Up" move-up)
-  ("Super+Shift+Down" move-down))
+  ("Shift+Right" shrink-right))
 
 (defkeymap (shape-mode
-            :exit :sticky
+            :exit :sticky :through t
             :documentation "Reshape the selection's container: rotate, mirror, equalise, unwrap.")
-  ("space" leave-keymap)
   ;; Super may still be held from the prefix
   ("Right" "Down" "Super+Right" "Super+Down" rotate-next)
   ("Left" "Up" "Super+Left" "Super+Up" rotate-previous)
@@ -74,19 +59,12 @@
   ("e" equalise)
   ("o" pick-orphan)
   ("u" unwrap)
-  ;; a mode's keys are not looked up in the root keymap
-  ("Super+i" select-parent)
-  ("Super+Shift+i" select-child)
-  ("Super+l" toggle-floating)
   ("period" (adjust-left-max 1))
-  ("comma" (adjust-left-max -1))
-  ("Super+period" focus-next-sibling)
-  ("Super+comma" focus-previous-sibling))
+  ("comma" (adjust-left-max -1)))
 
 (defkeymap (selection-mode
-            :exit :sticky
+            :exit :sticky :through t
             :documentation "Extend the selection over its siblings, then group them under a rule.")
-  ("space" leave-keymap)
   ("Escape" "Ctrl+g" cancel-span)
   ;; one letter per rule that is not root-only
   ("m" (group-span master-stack))
@@ -97,14 +75,10 @@
   ("a" (group-span accordion))
   ;; Super may still be held from the prefix
   ("Right" "Down" "Super+Right" "Super+Down" span-forward)
-  ("Left" "Up" "Super+Left" "Super+Up" span-backward)
-  ("Super+i" select-parent)
-  ("Super+Shift+i" select-child)
-  ("Super+l" toggle-floating))
+  ("Left" "Up" "Super+Left" "Super+Up" span-backward))
 
 (defkeymap (layout-rule-mode
             :documentation "Set the container's layout rule, or group a selected run under it.")
-  ("space" leave-keymap)
   ;; selection-mode's letters
   ("m" (apply-rule master-stack))
   ("h" (apply-rule share-h))
@@ -116,7 +90,6 @@
   ("s" strip))
 
 (defkeymap (shell-mode :documentation "One shell toggle, then back to root.")
-  ("space" leave-keymap)
   ;; Super may still be held from the prefix
   ("o" "Super+o" toggle-control-center)
   ("u" "Super+u" toggle-notifications)

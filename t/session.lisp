@@ -238,15 +238,16 @@ fails at expansion."
       (is (equal "Focus" (heading map "a"))))))
 
 (test defkeymap-option-rows
-  (dolist (row `((()                                          (:one-shot 0 t t))
-                 ((:exit :sticky)                             (:sticky 0 t t))
-                 ((:exit (:release "Super"))                  (:release ,*super* t t))
-                 ((:exit :sticky :cancel nil :eat nil)        (:sticky 0 nil nil))))
+  (dolist (row `((()                                          (:one-shot 0 t t nil))
+                 ((:exit :sticky)                             (:sticky 0 t t nil))
+                 ((:exit (:release "Super"))                  (:release ,*super* t t nil))
+                 ((:exit :sticky :cancel nil :eat nil)        (:sticky 0 nil nil nil))
+                 ((:exit :sticky :through t)                  (:sticky 0 t t t))))
     (destructuring-bind (options expected) row
       (let ((name (make-symbol "TEST-DEFKEYMAP-OPTIONS")))
         (eval (defkeymap-form (cons name options) '("Super+a" foo)))
         (is (equal expected (keymap-options (symbol-value name)))
-            "defkeymap options ~S gave (exit held cancel-p eats-p) ~S, expected ~S"
+            "defkeymap options ~S gave (exit held cancel-p eats-p through-p) ~S, expected ~S"
             options (keymap-options (symbol-value name)) expected)
         (is (eq 'foo (lookup (symbol-value name) "Super+a"))
             "defkeymap options ~S lost the bindings" options)))))
@@ -272,7 +273,7 @@ fails at expansion."
 (test defkeymap-bare-name-defaults
   (let ((name (make-symbol "TEST-DEFKEYMAP-BARE")))
     (eval (defkeymap-form name '("Super+a" foo)))
-    (is (equal '(:one-shot 0 t t) (keymap-options (symbol-value name)))
+    (is (equal '(:one-shot 0 t t nil) (keymap-options (symbol-value name)))
         "a bare name gave options ~S" (keymap-options (symbol-value name)))))
 
 (test defkeymap-invalid-exit-changes-nothing
@@ -321,7 +322,7 @@ fails at expansion."
   (let ((name (make-symbol "TEST-BIND-KEYS-OPTIONS")))
     (eval (defkeymap-form (list name :exit :sticky :eat nil) '("Super+a" foo)))
     (eval `(bind-keys ,name ("Super+b" foo)))
-    (is (equal '(:sticky 0 t nil) (keymap-options (symbol-value name))))))
+    (is (equal '(:sticky 0 t nil nil) (keymap-options (symbol-value name))))))
 
 (test bind-keys-invalid-key-changes-nothing
   (with-fresh-test-keymap

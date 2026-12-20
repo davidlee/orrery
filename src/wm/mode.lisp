@@ -5,7 +5,7 @@
 ;;; seat's KEYMAP slot (DEC-053); every way out goes through LEAVE-MODE, which
 ;;; ends the gesture (DEC-058). See design § Mode transitions.
 
-(defvar *cancel-keys* (list (parse-key "Escape") (parse-key "Ctrl+g"))
+(defvar *cancel-keys* (mapcar #'parse-key '("Escape" "Ctrl+g" "space"))
   "Keys and buttons injected into every mode that does not opt out; each leaves
 the mode.")
 
@@ -16,10 +16,12 @@ the mode.")
 
 (defun seat-active-keymap (seat)
   "The keymap SEAT's keys are looked up in now: the root keymap at root, the
-mode keymap with cancel keys injected in a mode, the empty keymap once
-removed."
+mode keymap with cancel keys injected in a mode, then the root keymap's other keys
+when the mode falls through, and the empty keymap once removed."
   (let ((mode (seat-mode-keymap seat)))
-    (cond (mode (keymap-with-cancel-keys mode *cancel-keys* 'leave-keymap))
+    (cond (mode (keymap-with-fallthrough
+                 (keymap-with-cancel-keys mode *cancel-keys* 'leave-keymap)
+                 *root-keymap*))
           ((seat-keymap seat) *root-keymap*)
           (t (empty-keymap)))))
 

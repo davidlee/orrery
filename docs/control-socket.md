@@ -75,7 +75,8 @@ With `--json`, each item has these fields:
 | `arguments` | an array of the call's arguments, each as a string |
 | `doc`, `summary` | the command's documentation and its first line, null when it has none |
 
-A mode's cancel keys, Escape and Ctrl+g by default, aren't listed; the [`keymap` event](#the-events) has them. A keymap goes by
+A mode's cancel keys, space, Escape and Ctrl+g by default, aren't listed; the [`keymap` event](#the-events) has them. Nor are the
+root keys that work in a mode defined with `:through t`. A keymap goes by
 the name of its variable, asterisks included, as in
 `orrery keymap '*switcher-keymap*'`.
 

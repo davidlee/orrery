@@ -9,7 +9,7 @@
 
 (defstruct (keymap (:constructor %make-keymap
                        (entries &key (exit :one-shot) (held 0)
-                                     (cancel-p t) (eats-p t))))
+                                     (cancel-p t) (eats-p t) through-p)))
   "Keys, buttons and wheels with their targets, as a list of (KEY TARGET HEADING) in
 insertion order, HEADING the string KEY is listed under or NIL, with the options that
 say how the keymap behaves as a mode (DEC-054, DEC-056): ignored
@@ -18,21 +18,23 @@ at root.
 EXIT is :one-shot, :sticky or :release; HELD the modifier bits whose release
 ends an :release mode (nonzero only then; see PARSE-EXIT-RULE); CANCEL-P says
 cancel keys are injected (see KEYMAP-WITH-CANCEL-KEYS); EATS-P that unbound
-keys are eaten."
+keys are eaten; THROUGH-P that keys it does not bind are looked up in the keymap
+below it (see KEYMAP-WITH-FALLTHROUGH)."
   (entries '() :type list :read-only t)
   (exit :one-shot :type (member :one-shot :sticky :release) :read-only t)
   (held 0 :type (unsigned-byte 32) :read-only t)
   (cancel-p t :read-only t)
-  (eats-p t :read-only t))
+  (eats-p t :read-only t)
+  (through-p nil :read-only t))
 
-(defun empty-keymap (&key (exit :one-shot) (cancel-p t) (eats-p t))
+(defun empty-keymap (&key (exit :one-shot) (cancel-p t) (eats-p t) through-p)
   "A keymap with no bindings and the given mode options. EXIT is an exit-rule
 designator, as for PARSE-EXIT-RULE (which also gives the held modifiers); by
-default the keymap is one-shot, has cancel keys injected and eats unbound
-keys. Signals INVALID-EXIT-RULE for a bad EXIT."
+default the keymap is one-shot, has cancel keys injected, eats unbound keys and
+does not fall through. Signals INVALID-EXIT-RULE for a bad EXIT."
   (multiple-value-bind (exit held) (parse-exit-rule exit)
     (%make-keymap '() :exit exit :held held
-                      :cancel-p cancel-p :eats-p eats-p)))
+                      :cancel-p cancel-p :eats-p eats-p :through-p through-p)))
 
 (defun command-call-p (object)
   "True when OBJECT has the shape of a call: a list of a command's name and its
@@ -50,7 +52,8 @@ whose value is a keymap is a keymap target; any other target is a command."
   (%make-keymap entries
                 :exit (keymap-exit keymap) :held (keymap-held keymap)
                 :cancel-p (keymap-cancel-p keymap)
-                :eats-p (keymap-eats-p keymap)))
+                :eats-p (keymap-eats-p keymap)
+                :through-p (keymap-through-p keymap)))
 
 (defun keymap-lookup (keymap key)
   "The target KEY is bound to in KEYMAP, or NIL."
@@ -165,6 +168,17 @@ bound to TARGET, appended after its own keys. KEYMAP itself when there are none.
   (reduce (lambda (keymap key) (keymap-bind keymap key target))
           (injected-cancel-keys keymap cancel-keys)
           :initial-value keymap))
+
+(defun keymap-with-fallthrough (keymap below)
+  "KEYMAP with each binding of the keymap BELOW for a key KEYMAP does not bind,
+appended after its own. KEYMAP itself when its THROUGH-P is false."
+  (if (keymap-through-p keymap)
+      (let ((entries (keymap-entries keymap)))
+        (keymap-with-entries
+         keymap
+         (append entries
+                 (only-in (keymap-entries below) entries :key #'first :test #'equalp))))
+      keymap))
 
 (defun keymap-fact (name &key mode cancel-keys documentation)
   "The keymap fact for the keymap variable NAME, NIL without a seat: (:name NAME

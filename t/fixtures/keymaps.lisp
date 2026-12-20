@@ -27,9 +27,9 @@
   (keymap-lookup keymap (parse-key string)))
 
 (defun keymap-options (keymap)
-  "KEYMAP's mode options as a list (EXIT HELD CANCEL-P EATS-P)."
+  "KEYMAP's mode options as a list (EXIT HELD CANCEL-P EATS-P THROUGH-P)."
   (list (keymap-exit keymap) (keymap-held keymap)
-        (keymap-cancel-p keymap) (keymap-eats-p keymap)))
+        (keymap-cancel-p keymap) (keymap-eats-p keymap) (keymap-through-p keymap)))
 
 (defun test-keymap (&rest key-target-pairs)
   "A keymap binding each KEY-STRING to its TARGET in KEY-TARGET-PAIRS."

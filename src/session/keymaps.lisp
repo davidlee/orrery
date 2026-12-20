@@ -150,18 +150,19 @@ form stays bound when the form is evaluated again: see UNBIND."
   "Define the keymap variable NAME, and set it to exactly the bindings of ROWS, as
 for BIND-KEYS. Return NAME.
 
-NAME is a symbol, or (SYMBOL &key EXIT CANCEL EAT DOCUMENTATION) to set the keymap's
-mode options (see KEYMAP). EXIT is parsed with PARSE-EXIT-RULE (default :one-shot): a
+NAME is a symbol, or (SYMBOL &key EXIT CANCEL EAT THROUGH DOCUMENTATION) to set
+the keymap's mode options (see KEYMAP). EXIT is parsed with PARSE-EXIT-RULE (default :one-shot): a
 (:release NAME...) list is taken literally, any other form is evaluated;
-CANCEL and EAT are evaluated (default true). DOCUMENTATION, evaluated, becomes the
-variable's documentation, which a description of the keymap shows; without it the
-variable keeps what it has.
+CANCEL and EAT are evaluated (default true). THROUGH, evaluated (default false), says
+that a key the mode does not bind does what it does at root now.
+DOCUMENTATION, evaluated, becomes the variable's documentation, which a description
+of the keymap shows; without it the variable keeps what it has.
 
 Like DEFPARAMETER, re-evaluating resets the keymap, dropping keys bound at the
 REPL. All keys and options are parsed when the form is evaluated, before
 anything changes: an invalid key signals INVALID-KEY, an invalid EXIT
 INVALID-EXIT-RULE, and either leaves an existing NAME as it was."
-  (destructuring-bind (name &key (exit :one-shot) (cancel t) (eat t)
+  (destructuring-bind (name &key (exit :one-shot) (cancel t) (eat t) through
                               (documentation nil documentation-p))
       (if (listp name) name (list name))
     (let ((keymap (gensym "KEYMAP"))
@@ -172,7 +173,8 @@ INVALID-EXIT-RULE, and either leaves an existing NAME as it was."
          (defvar ,name (empty-keymap))
          (let ((,keymap (funcall (binds-adder ,(binds-form rows))
                                  (empty-keymap :exit ,exit-form
-                                               :cancel-p ,cancel :eats-p ,eat))))
+                                               :cancel-p ,cancel :eats-p ,eat
+                                               :through-p ,through))))
            ,@(when documentation-p
                `((setf (documentation ',name 'variable) ,documentation)))
            (update-keymap ',name (constantly ,keymap)))

@@ -434,6 +434,16 @@ work, NIL when the key had none."
         (is (null (seat-mode-keymap removed)))
         (is (null (keymap-keys (seat-active-keymap removed))))))))
 
+(test a-through-mode-reads-the-root-keymap-live
+  (with-test-root ((test-keymap "Super+x" 'focus-next "F12" 'focus-next))
+    (let ((*test-keymap* (empty-keymap :exit :sticky :through-p t))
+          (seat (seat-in-mode '*test-keymap*)))
+      (flet ((active (key) (lookup (seat-active-keymap seat) key)))
+        (is (eq 'focus-next (active "Super+x")))
+        (is (eq 'leave-keymap (active "F12")) "a root key took a cancel key's place")
+        (setf *root-keymap* (test-keymap "Super+x" 'focus-previous))
+        (is (eq 'focus-previous (active "Super+x")) "a root rebind did not reach the mode")))))
+
 (test keymap-target-enters-mode
   (with-test-cancel-keys
     (let* ((log (make-log))

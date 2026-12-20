@@ -122,6 +122,14 @@ with the switcher passes minimised windows over.
 With that plugin, a mode shows its own keys while it's up. Without it,
 `orrery keymap` and `orrery keymap resize-mode` [list the same](control-socket.md#listing-keys).
 
+Space, Escape and Ctrl+g leave any mode but passthrough (selection-mode's Escape and
+Ctrl+g also shrink the run). In a mode entered by holding Super, such as the window
+switcher, press them with Super still held. They are `orrery:*cancel-keys*`.
+
+In selection-mode, resize-mode and shape-mode every root key the mode doesn't bind
+works as it does at root, so you can change context or focus, or turn the volume
+down, and carry on. A root key that enters another mode leaves this one.
+
 ### Contexts
 
 Next and Prior are Page Down and Page Up. See [contexts](contexts.md).
@@ -185,9 +193,9 @@ Starts a run from the selected item; grow it, then group it or act on it.
 |---|---|
 | arrow, with or without Super | moves the run's far end one sibling on (Right, Down) or back (Left, Up): `span-forward`, `span-backward` |
 | h v m o t a | groups the run into a new container, one letter per rule (`share-h`, `share-v`, `master-stack`, `overlay`, `tabbed`, `accordion`), selects it and leaves; with one container selected, sets its rule |
-| Super+i | raises the selection to the container holding the run |
-| Super+Shift+i | lowers it, shrinking a run to its anchor |
-| Super+l | floats the run as one and leaves: `toggle-floating` |
+| Super+i, at root too | raises the selection to the container holding the run |
+| Super+Shift+i, at root too | lowers it, shrinking a run to its anchor |
+| Super+l, at root too | floats the run as one and leaves: `toggle-floating` |
 | space | leaves, keeping the run |
 | Escape, Ctrl+g | leaves, shrinking the run to its anchor |
 
@@ -229,8 +237,9 @@ works with Super still held too, but `m` and `p` then need Ctrl as well.
 
 Space leaves. Each step is `orrery:*resize-step*` (default 1/20) of the
 container whose edge moves, or of the screen area for a column of a
-[scrolling strip](layout.md#scrolling-strips). Super+arrow and Super+Shift+arrow still focus and
-move, so you can resize several things in one visit.
+[scrolling strip](layout.md#scrolling-strips). Root keys still work, so you can
+focus and move with Super+arrow and Super+Shift+arrow and resize several things in
+one visit.
 
 ### shape-mode
 
@@ -244,11 +253,9 @@ Rearranges the children of the selection's container. Space leaves.
 | e | `equalise` | every child's weight 1 |
 | u | `unwrap` | dissolves the selected containers; their children take their place |
 | o | `pick-orphan` | leave the mode, choose a window in no context in noctalia's picker and attach it to this one |
-| Super+i / Super+Shift+i | `select-parent` / `select-child` | as at root |
-| Super+l | `toggle-floating` | as at root |
-| Super+`.` / Super+`,` | `focus-next-sibling` / `focus-previous-sibling` | as at root |
 
-Other keys do nothing.
+Other root keys work as at root, such as Super+i to select the parent. The rest do
+nothing.
 
 ## Binding keys
 
@@ -300,11 +307,17 @@ You can define modes of your own:
 
 ```lisp
 (orrery:defkeymap (my-mode :exit :sticky)
-  ("space" orrery:leave-keymap)
   ("Right" "Super+Right" orrery:focus-next)
   ("Left" "Super+Left" orrery:focus-previous)
   ("1" (orrery:switch-context 1)))
 (orrery:bind "Super+a" 'my-mode)
+```
+
+With `:through t`, a key the mode doesn't bind does whatever it does at root now:
+
+```lisp
+(orrery:defkeymap (my-mode :exit :sticky :through t)
+  ...)
 ```
 
 A string between the rows is a heading for the rows after it, and `bind` takes one

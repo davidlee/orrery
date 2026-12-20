@@ -132,26 +132,27 @@
 
 ;;;; Mode options: exit rule, held modifiers, cancel injection, eating.
 
-(defun option-keymap (&key (exit :one-shot) (cancel-p t) (eats-p t) bindings)
+(defun option-keymap (&key (exit :one-shot) (cancel-p t) (eats-p t) through-p bindings)
   "A keymap with the given mode options and BINDINGS, a list of (KEY-STRING
 TARGET). EXIT is an exit-rule designator."
-  (let ((keymap (empty-keymap :exit exit :cancel-p cancel-p :eats-p eats-p)))
+  (let ((keymap (empty-keymap :exit exit :cancel-p cancel-p :eats-p eats-p
+                              :through-p through-p)))
     (dolist (binding bindings keymap)
       (setf keymap (keymap-bind keymap (parse-key (first binding))
                                 (second binding))))))
 
 (test keymap-defaults
-  (is (equal '(:one-shot 0 t t) (keymap-options (empty-keymap)))
-      "empty-keymap options (exit held cancel-p eats-p) were ~S"
+  (is (equal '(:one-shot 0 t t nil) (keymap-options (empty-keymap)))
+      "empty-keymap options (exit held cancel-p eats-p through-p) were ~S"
       (keymap-options (empty-keymap))))
 
 (test bind-and-unbind-keep-options
   (let* ((km (option-keymap :exit '(:release "Super") :cancel-p nil :eats-p nil
-                            :bindings '(("Super+a" one))))
+                            :through-p t :bindings '(("Super+a" one))))
          (bound (keymap-bind km (parse-key "Super+b") 'two))
          (rebound (keymap-bind km (parse-key "Super+a") 'three))
          (unbound (keymap-unbind km (parse-key "Super+a")))
-         (expected '(:release 64 nil nil)))
+         (expected '(:release 64 nil nil t)))
     (is (equal expected (keymap-options km))
         "fixture: option keymap read back ~S" (keymap-options km))
     (is (equal expected (keymap-options bound))
@@ -245,6 +246,27 @@ TARGET). EXIT is an exit-rule designator."
     (is (equal (keymap-options km) (keymap-options out))
         "injection changed the options: ~S -> ~S"
         (keymap-options km) (keymap-options out))))
+
+;;;; Falling through to another keymap (IMP-044).
+
+(test a-mode-falls-through-for-the-keys-it-does-not-bind
+  (let ((out (keymap-with-fallthrough
+              (option-keymap :through-p t :bindings '(("Left" own) ("Super+a" own)))
+              (test-keymap "Super+a" 'under "Super+b" 'under))))
+    (is (eq 'own (lookup out "Left")))
+    (is (eq 'own (lookup out "Super+a")) "the mode's own binding gave way")
+    (is (eq 'under (lookup out "Super+b")) "Super+b did not fall through")
+    (is (= 3 (length (keymap-keys out))) "a key is listed twice")))
+
+(test a-mode-without-through-is-left-as-it-is
+  (let ((mode (option-keymap :bindings '(("Left" own)))))
+    (is (eq mode (keymap-with-fallthrough mode (test-keymap "Super+b" 'under))))))
+
+(test falling-through-keeps-the-modes-options
+  (let ((mode (option-keymap :exit :sticky :eats-p nil :through-p t)))
+    (is (equal (keymap-options mode)
+               (keymap-options
+                (keymap-with-fallthrough mode (test-keymap "Super+b" 'under)))))))
 
 (test empty-keymap-options-from-designator
   (let ((km (empty-keymap :exit '(:release "Super" "Alt")))
