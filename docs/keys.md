@@ -109,6 +109,8 @@ with the switcher passes minimised windows over.
 | slash | [selection-mode](#selection-mode) (`start-span`) | space |
 | r | [resize-mode](#resize-mode) | space |
 | p | [shape-mode](#shape-mode) | space |
+| o | [layout-rule-mode](#layout-rule-mode) | one key |
+| Shift+comma | [shell-mode](#shell-mode) | one key |
 | Escape | passthrough: every key reaches the window | Super+Escape |
 | Shift+slash | root-keys-mode: shows every key bound at root, with noctalia's [key help](../contrib/noctalia/README.md#key-help) | any key, which does nothing else |
 
@@ -176,6 +178,34 @@ Starts a run from the selected item; grow it, then group it or act on it.
 | space | leaves, keeping the run |
 | Escape, Ctrl+g | leaves, shrinking the run to its anchor |
 
+### layout-rule-mode
+
+One key sets the rule of the selection's container, or groups a selected run under
+that rule, with `apply-rule`. Space backs out.
+
+| key | rule |
+|---|---|
+| h v m o t a | as in [selection-mode](#selection-mode) |
+| s | `run-h`, a [scrolling strip](layout.md#scrolling-strips); refused below the root |
+
+### shell-mode
+
+One key drives noctalia or the session, then the mode exits. Space backs out. A key
+works with Super still held too, but `m` and `p` then need Ctrl as well.
+
+| key | command | does |
+|---|---|---|
+| o | `toggle-control-center` | show or hide the control centre |
+| u | `toggle-notifications` | show or hide the notifications |
+| Shift+u | `toggle-dnd` | turn do-not-disturb on or off |
+| c | `toggle-clipboard` | show or hide the clipboard history |
+| comma | `toggle-settings` | show or hide noctalia's settings |
+| y | `toggle-wallpaper` | show or hide the wallpaper panel |
+| b | `toggle-bar` | as at root |
+| m | `reset-mic-volume` | set the microphone volume to 100% |
+| l | `lock-session` | as Super+Ctrl+Shift+l at root |
+| p | `toggle-display-power` | as at root |
+
 ### resize-mode
 
 | key | command | does |
@@ -234,7 +264,8 @@ it defines later.
 Some commands have no key by default, such as `unpin`.
 
 To bind inside a mode, pass `:keymap` with the mode's name (`split-mode`,
-`group-mode`, `resize-mode`, `shape-mode` or `selection-mode`). You'll often
+`group-mode`, `resize-mode`, `shape-mode`, `selection-mode`, `layout-rule-mode` or
+`shell-mode`). You'll often
 still be holding Super from the key that entered the mode, so bind the
 `Super+` form too if you want both to work.
 
@@ -319,6 +350,7 @@ wrappers over one function per family that takes a side: `:left`, `:right`,
 | `(orrery:split side)` | hint where the next new window goes. The next adopted window takes the hint, and it applies only if the hinted window still has the primary seat's focus then |
 | `(orrery:group side [rule])` | group the selection with the neighbour on that side; `rule` defaults to `share-h` for `:left`/`:right`, `share-v` for `:top`/`:bottom` |
 | `(orrery:group-span rule)` | group the selection's run under that rule, or set one container's rule (selection-mode's rule keys) |
+| `(orrery:apply-rule rule)` | the same for a run; for anything less, set the rule of the container the selection stands for (layout-rule-mode's keys) |
 
 ```lisp
 (orrery:call-in-wm (lambda () (orrery:group :right 'orrery:overlay)))

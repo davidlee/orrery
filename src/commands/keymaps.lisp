@@ -102,6 +102,32 @@
   ("Super+Shift+i" select-child)
   ("Super+l" toggle-floating))
 
+(defkeymap (layout-rule-mode
+            :documentation "Set the container's layout rule, or group a selected run under it.")
+  ("space" leave-keymap)
+  ;; selection-mode's letters, and the root-only rule
+  ("m" (apply-rule master-stack))
+  ("h" (apply-rule share-h))
+  ("v" (apply-rule share-v))
+  ("o" (apply-rule overlay))
+  ("t" (apply-rule tabbed))
+  ("a" (apply-rule accordion))
+  ("s" (apply-rule run-h)))
+
+(defkeymap (shell-mode :documentation "One shell toggle, then back to root.")
+  ("space" leave-keymap)
+  ;; Super may still be held from the prefix
+  ("o" "Super+o" toggle-control-center)
+  ("u" "Super+u" toggle-notifications)
+  ("Shift+u" "Super+Shift+u" toggle-dnd)
+  ("c" "Super+c" toggle-clipboard)
+  ("comma" "Super+comma" toggle-settings)
+  ("y" "Super+y" toggle-wallpaper)
+  ("b" "Super+b" toggle-bar)
+  ("m" "Ctrl+m" "Super+Ctrl+m" reset-mic-volume)
+  ("l" "Super+l" "Super+Alt+l" lock-session)
+  ("p" "Super+Ctrl+p" toggle-display-power))
+
 ;; Binds nothing: the next key leaves it, and does nothing else. noctalia's
 ;; orrery/keys plugin shows the root keymap's help while it is up.
 (defkeymap (root-keys-mode
@@ -140,6 +166,8 @@
   ("Super+slash" start-span)
   ("Super+r" resize-mode)
   ("Super+p" shape-mode)
+  ("Super+o" layout-rule-mode)
+  ("Super+Shift+comma" shell-mode)
   ("Super+Shift+slash" root-keys-mode)
   ("Super+Escape" *passthrough-keymap*)
 

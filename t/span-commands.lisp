@@ -467,6 +467,24 @@ sibling order."
     (is (equal '((share-v () b c)) (wm-run wm)) "the run stays")
     (is (eq 'selection-mode (seat-keymap seat)) "and so does the mode")))
 
+;;; apply-rule (IMP-198): group-span for a run, set-rule for anything less.
+
+(test apply-rule-groups-a-run-of-several
+  (let ((wm (started (history-wm *sibling-form* 'a))))
+    (run-command wm #'span-forward)
+    (run-command wm #'apply-rule 'share-v)
+    (is (equal '(share-h () ((share-v () a (share-v () b c)) 2) d) (cell-form wm)))))
+
+(test apply-rule-with-one-window-sets-the-rule-of-the-container-holding-it
+  (let ((wm (history-wm *sibling-form* 'b)))
+    (run-command wm #'apply-rule 'tabbed)
+    (is (equal '(share-h () a (tabbed () b c) d) (cell-form wm)))))
+
+(test apply-rule-refuses-a-root-only-rule-below-the-root
+  (let ((wm (history-wm *sibling-form* 'b)))
+    (is (= 1 (length (command-warnings wm #'apply-rule 'run-h))))
+    (is (equal *sibling-form* (cell-form wm)))))
+
 ;;; Every window selected (IMP-141): close-window and toggle-floating take the
 ;;; run's windows. These need windows river could name, so they are adopted, and
 ;;; close requests are recorded rather than sent.

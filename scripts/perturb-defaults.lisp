@@ -56,11 +56,16 @@ options kept.")
     ("switcher" "orrery.commands::*switcher-keymap*")
     ("reach" "orrery.commands::*reach-keymap*")
     ("passthrough" "orrery.commands::*passthrough-keymap*")
+    ("split-mode" "orrery.commands::split-mode")
+    ("group-mode" "orrery.commands::group-mode")
     ("resize-mode" "orrery.commands::resize-mode")
     ("shape-mode" "orrery.commands::shape-mode")
-    ("selection-mode" "orrery.commands::selection-mode"))
-  "(NAME VARIABLE) of every keymap the shipped config defines: the commands
-file's defkeymaps, whose root keymap variable lives in src/wm/seat.lisp.")
+    ("selection-mode" "orrery.commands::selection-mode")
+    ("layout-rule-mode" "orrery.commands::layout-rule-mode")
+    ("shell-mode" "orrery.commands::shell-mode"))
+  "(NAME VARIABLE) of every keymap the shipped config binds keys in: the commands
+layer's defkeymaps, whose root keymap variable lives in src/wm/seat.lisp. Not
+root-keys-mode, which is empty already.")
 
 (defparameter *perturbations*
   `(("rules" "orrery.wm::*rules*" "(reverse old)")

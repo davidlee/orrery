@@ -565,13 +565,15 @@ mailbox and gate locks."))
    #:toggle-mic-mute #:toggle-playback #:previous-track #:next-track
    #:raise-brightness #:lower-brightness #:lock-session #:toggle-display-power
    #:screenshot-area #:screenshot
+   #:toggle-control-center #:toggle-notifications #:toggle-dnd #:toggle-clipboard
+   #:toggle-settings #:toggle-wallpaper #:reset-mic-volume
    ;; focus
    #:focus-last #:focus-next #:focus-previous
    ;; the switcher and passthrough
    #:switch-window #:switch-next #:switch-previous
    #:*switcher-keymap* #:*passthrough-keymap*
    #:split-mode #:group-mode #:resize-mode #:shape-mode #:selection-mode
-   #:root-keys-mode
+   #:layout-rule-mode #:shell-mode #:root-keys-mode
    #:focus #:focus-left #:focus-right #:focus-up #:focus-down
    ;; reach (SL-041)
    #:reach #:reach-left #:reach-right #:reach-up #:reach-down #:*reach-keymap*
@@ -587,7 +589,8 @@ mailbox and gate locks."))
    #:*entry-policy* #:move #:move-left #:move-right #:move-up #:move-down
    #:split #:split-left #:split-right #:split-up #:split-down
    #:group #:group-left #:group-right #:group-up #:group-down
-   #:start-span #:span-forward #:span-backward #:group-span #:cancel-span
+   #:start-span #:span-forward #:span-backward #:group-span #:apply-rule
+   #:cancel-span
    ;; resizing
    #:*resize-step* #:move-edge #:grow-left #:grow-right #:grow-up #:grow-down
    #:shrink-left #:shrink-right #:shrink-up #:shrink-down

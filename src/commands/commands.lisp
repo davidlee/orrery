@@ -216,7 +216,21 @@ reserved space, and windows take it.")
 wakes them (IDE-018).")
   (screenshot-area "grim -g \"$(slurp)\""
                    "Capture a region chosen with the pointer, with grim.")
-  (screenshot "grim" "Capture every output, with grim."))
+  (screenshot "grim" "Capture every output, with grim.")
+  (toggle-control-center "noctalia msg panel-toggle control-center"
+                         "Show noctalia's control centre, or hide it.")
+  (toggle-notifications "noctalia msg panel-toggle control-center notifications"
+                        "Show noctalia's notifications, or hide them.")
+  (toggle-dnd "noctalia msg notification-dnd-toggle"
+              "Turn noctalia's do-not-disturb on, or off.")
+  (toggle-clipboard "noctalia msg panel-toggle clipboard"
+                    "Show noctalia's clipboard history, or hide it.")
+  (toggle-settings "noctalia msg settings-toggle"
+                   "Show noctalia's settings, or hide them.")
+  (toggle-wallpaper "noctalia msg panel-toggle wallpaper"
+                    "Show noctalia's wallpaper panel, or hide it.")
+  (reset-mic-volume "noctalia msg mic-volume-set 100"
+                    "Set the microphone volume to 100%."))
 
 (defcommand exit-session ()
   "End the Wayland session: river exits, and every client with it. The protocol
@@ -866,6 +880,14 @@ run stay."
                (lambda (selection tree focus history)
                  (group-selection selection tree focus history rule))))
           (end-gesture seat))))))
+
+(defun apply-rule (rule)
+  "Give the selection RULE: group its run under RULE when it spans several items, as
+GROUP-SPAN does, else set the rule of the container it stands for, as SET-RULE
+does."
+  (if (rest (selected-run))
+      (group-span rule)
+      (set-rule rule)))
 
 (defcommand drag-resize ()
   "Resize the window under the pointer by dragging, when a button press began this
