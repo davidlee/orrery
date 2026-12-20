@@ -3946,6 +3946,23 @@ without centring."
     (dolist (history '((a) (e) (f)))
       (shown-as-edge-follow form history 0))))
 
+(test show-camera-takes-centring-from-the-style-under-the-roots-own-params
+  ;; the style's :strip-centre :always centres *STRIP*'s e at 320, unless the
+  ;; root's own :centre :never wins; its :strip-centre-fitting centres two
+  ;; columns of 1/3 at -160, unless the root's own :centre-fitting nil wins
+  (flet ((camera (form history &rest style-changes)
+           (plan-camera (show-camera (strip-plan form history
+                                                 (apply #'style-with (strip-style)
+                                                        style-changes))
+                                     (camera-at 0)))))
+    (let ((two '(run-h (:width 1/3 :margin 16) a b)))
+      (is (equalp (camera-at 320) (camera *strip* '(e) :strip-centre :always)))
+      (is (equalp (camera-at 0) (camera (with-root-params *strip* :centre :never) '(e)
+                                        :strip-centre :always)))
+      (is (equalp (camera-at -160) (camera two '(b) :strip-centre-fitting t)))
+      (is (equalp (camera-at 0) (camera (with-root-params two :centre-fitting nil) '(b)
+                                        :strip-centre-fitting t))))))
+
 (test show-camera-reads-an-unknown-centre-as-never
   (let ((form (with-root-params *strip* :centre :middle)))
     (dolist (history '((a) (e a) (f)))

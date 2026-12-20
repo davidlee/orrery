@@ -40,7 +40,8 @@
                  :pad-dim \"#ff00ff66\"
                  :font-family \"DejaVu Sans\" :font-size 17
                  :float-offset (list 9 -5) :float-margin 11
-                 :float-shadow (list (list 2 4) \"#ff000080\"))))
+                 :float-shadow (list (list 2 4) \"#ff000080\")
+                 :strip-centre :always :strip-centre-fitting t)))
         (orrery.wm:default-style))"
   "A form, evaluated in the child, whose value is a style unlike the shipped
 one; it also redefines default-style to answer it.")

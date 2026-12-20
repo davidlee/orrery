@@ -244,6 +244,13 @@ it from its left edge, :centre-fitting in PARAMS; nil when unset. Read by the
 camera step, not by the rule."
   (getf params :centre-fitting))
 
+(defun run-params (style)
+  "What a run derives from STYLE: BAR-PARAMS, and the camera's :centre and
+:centre-fitting. A root's own params win over these key by key."
+  (list* :centre (style-strip-centre style)
+         :centre-fitting (style-strip-centre-fitting style)
+         (bar-params style)))
+
 (defun run-duration (params)
   "How long a run's strip slides when its camera moves, in milliseconds,
 :duration in PARAMS; 180 when unset. 0 turns the slide off."
@@ -534,5 +541,5 @@ layout, so it passes."
                         :child-insets 'accordion-child-insets)
       (rule-traits 'run-h)
       (make-rule-traits :axis :horizontal :root-only-p t :collapses t
-                        :style-params 'bar-params
+                        :style-params 'run-params
                         :move-edge 'run-move-edge :run-edge 'outer-item))

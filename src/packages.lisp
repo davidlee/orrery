@@ -53,7 +53,7 @@ caller-owned memory, shared memory, and statx."))
    #:colour #:premultiplied-rgba #:gap-shares #:reserved-width #:rings-width #:style-with
    #:style-inner-border #:style-outer-border #:style-container-border
    #:style-embed-border
-   #:style-nested-gap
+   #:style-nested-gap #:style-strip-centre #:style-strip-centre-fitting
    #:gaps-shown-p #:+context-style-keys+ #:toggled-gaps #:toggled-title-bars
    ;; rule form
    #:placement #:placement-rect #:placement-visible-p #:placement-request
@@ -116,7 +116,7 @@ caller-owned memory, shared memory, and statx."))
    #:bar-extent #:bar-params
    #:master-columns #:master-stack-columns #:with-master #:left-count
    #:left-max-adjusted #:run-h #:run-width #:run-margin #:run-extent
-   #:run-duration #:run-easing #:invalid-motion-params
+   #:run-duration #:run-easing #:invalid-motion-params #:run-params
    ;; resize
    #:clamp-transfer #:trade-weight #:weight-sharers #:tree-move-edge
    #:resize-selection
@@ -692,7 +692,7 @@ mailbox and gate locks."))
    #:style-float-offset #:style-float-margin #:style-float-shadow
    #:style-inner-border #:style-outer-border #:style-container-border
    #:style-embed-border
-   #:style-nested-gap #:style-with
+   #:style-nested-gap #:style-strip-centre #:style-strip-centre-fitting #:style-with
    ;; reading a rule's children and a plan, and moving edges
    #:child-item #:child-weight #:container-rule #:container-children
    #:container-params #:placement-rect #:placement-visible-p #:plan-placement
@@ -752,10 +752,13 @@ Where the camera rests is two more params of the root. :centre is :never (when
 unset) for following the focus to the edge it crossed, :always for centring the
 focused column, or :on-overflow for centring it only when it and its neighbour on
 the side the focus came from cannot share the viewport. :centre-fitting t centres
-a strip that fits. Centring may show space beyond the strip's ends:
+a strip that fits. Centring may show space beyond the strip's ends. Every strip
+takes the two from the style's :strip-centre and :strip-centre-fitting unless its
+root sets its own:
 
+  (set-style :strip-centre :on-overflow :strip-centre-fitting t)
   (edit-tree (presented-cell)
-             (lambda (tree) (tree-set-param tree :root :centre :on-overflow)))
+             (lambda (tree) (tree-set-param tree :root :centre :always)))
 
 When the strip scrolls to follow the focus, it slides. Two more params of the root,
 set the same way, say how: :duration, in milliseconds (180 when unset, 0 for no

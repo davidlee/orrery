@@ -261,6 +261,22 @@
     (is (equal '(1 2) (style-float-offset style)))
     (is (equal '((3 6) 1) (style-float-shadow style)))))
 
+(test a-styles-strip-centring-is-off-by-default-checked-and-kept-by-style-with
+  (let ((zero (make-style)))
+    (is (eq :never (style-strip-centre zero)))
+    (is (null (style-strip-centre-fitting zero))))
+  (let ((style (style-with (make-style) :strip-centre :on-overflow
+                                        :strip-centre-fitting t)))
+    (is (eq :on-overflow (style-strip-centre style)))
+    (is (eq t (style-strip-centre-fitting style)))
+    (is (eq :on-overflow (style-strip-centre (style-with style :inner-gap 2))))
+    (is (eq t (style-strip-centre-fitting (style-with style :inner-gap 2)))))
+  (dolist (centre '(:always :never))
+    (is (eq centre (style-strip-centre (make-style :strip-centre centre)))))
+  (signals error (make-style :strip-centre :middle))
+  (signals error (make-style :strip-centre nil))
+  (signals error (make-style :strip-centre-fitting 1)))
+
 (test make-style-rejects-bad-font-family
   (let ((symbol 'monospace) (number 12) (list '("Mono")))
     (signals error (make-style :font-family symbol))

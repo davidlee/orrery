@@ -1824,7 +1824,7 @@ ORIENTATION NIL when the placement asks for no bar."
   (with-rules ((ruled :collapses t))
     (is-true (rule-collapses-p ruled) "a made rule with :collapses"))
   (loop for (rule params) in '((share-h bar-params) (share-v bar-params)
-                               (run-h bar-params) (accordion accordion-params)
+                               (run-h run-params) (accordion accordion-params)
                                (master-stack bar-params) (tabbed nil) (overlay nil))
         do (is (eq params (rule-style-params rule))
                "~S style params" rule)))

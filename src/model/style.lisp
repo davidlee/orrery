@@ -25,7 +25,8 @@
                        selection-colour split-width split-colour
                        pad-dim float-offset float-margin
                        float-shadow inner-border outer-border
-                       container-border embed-border nested-gap))
+                       container-border embed-border nested-gap
+                       strip-centre strip-centre-fitting))
                   (:copier nil))
   "Chrome sizes, colours and fonts. Immutable: make one with `make-style`
 or `style-with`. Readers return the stored values, which are shared with
@@ -57,7 +58,9 @@ the style and must not be modified."
   (outer-border nil :read-only t)
   (container-border 0 :read-only t)
   (embed-border nil :read-only t)
-  (nested-gap nil :read-only t))
+  (nested-gap nil :read-only t)
+  (strip-centre :never :read-only t)
+  (strip-centre-fitting nil :read-only t))
 
 ;;; Checks. Each returns the value to store, or signals an error naming
 ;;; the slot and the value.
@@ -210,7 +213,8 @@ window. Signals an error on an invalid value."
                      (pad-dim #x00000033)
                      (float-offset '(16 16))
                      (float-margin 32) (float-shadow '((3 6) "#00000014"))
-                     inner-border outer-border container-border embed-border nested-gap)
+                     inner-border outer-border container-border embed-border nested-gap
+                     (strip-centre :never) strip-centre-fitting)
   "A style; with no arguments, the zero style: no gap, padding, rings or
 chrome, and the float values and the pad dim at their defaults. PADDING is (top right bottom
 left); RINGS are `ring`s, innermost first, reserved before unreserved; each
@@ -237,7 +241,10 @@ or nil or 0 for none. It is in INNER-BORDER's colours, focused when the
 container holds the focus, so there is none without one. EMBED-BORDER is nil or a
 border, given as INNER-BORDER is, that frames an embed in that line's place: the bands
 of what it shows are drawn clear inside it, and its bar is of the same colour.
-NESTED-GAP is the inner gap between the children of a nested container, or nil for INNER-GAP. Lists and strings are copied. Signals an error on an invalid
+NESTED-GAP is the inner gap between the children of a nested container, or nil for INNER-GAP.
+STRIP-CENTRE and STRIP-CENTRE-FITTING are a scrolling strip's :centre and
+:centre-fitting where its root gives none (RUN-CENTRE, RUN-CENTRE-FITTING): :never,
+:always or :on-overflow, and t or nil. Lists and strings are copied. Signals an error on an invalid
 value."
   (%make-style (checked-count :inner-gap inner-gap)
                (checked-padding padding)
@@ -266,7 +273,11 @@ value."
                (checked-border :outer-border outer-border)
                (checked-container-border container-border)
                (checked-border :embed-border embed-border)
-               (and nested-gap (checked-count :nested-gap nested-gap))))
+               (and nested-gap (checked-count :nested-gap nested-gap))
+               (if (member strip-centre '(:never :always :on-overflow))
+                   strip-centre
+                   (bad-value :strip-centre strip-centre ":never, :always or :on-overflow"))
+               (checked-boolean :strip-centre-fitting strip-centre-fitting)))
 
 (defun style-with (style &rest changes)
   "A style like STYLE with the slots named in the keyword plist CHANGES
@@ -300,7 +311,9 @@ replaced. Checked as by `make-style`; an unknown keyword signals an error."
                        :outer-border (style-outer-border style)
                        :container-border (style-container-border style)
                        :embed-border (style-embed-border style)
-                       :nested-gap (style-nested-gap style)))))
+                       :nested-gap (style-nested-gap style)
+                       :strip-centre (style-strip-centre style)
+                       :strip-centre-fitting (style-strip-centre-fitting style)))))
 
 ;;; Derived values
 
