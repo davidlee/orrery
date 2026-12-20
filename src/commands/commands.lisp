@@ -198,6 +198,12 @@ from any thread."
                         ,docstring
                         (spawn ,command-line)))))
 
+(defun picker-panel-line (kind)
+  "The shell line that opens orrery's noctalia picker, with its preview, on KIND:
+\"window\", \"context\" or \"tree\"."
+  (format nil "noctalia msg panel-open orrery/picker:pick-preview '{\"kind\":\"~a\",\"preview\":true}'"
+          kind))
+
 ;;; The default shell commands drive noctalia, the shell the default keymap is
 ;;; written for, and a few Wayland tools (IMP-070).
 (define-shell-commands
@@ -235,10 +241,21 @@ wakes them (IDE-018).")
                     "Show noctalia's wallpaper panel, or hide it.")
   (reset-mic-volume "noctalia msg mic-volume-set 100"
                     "Set the microphone volume to 100%.")
-  (pick-window-panel "noctalia msg panel-open orrery/picker:pick-preview '{\"kind\":\"window\",\"preview\":true}'"
+  (toggle-launcher "noctalia msg panel-toggle launcher"
+                   "Show noctalia's launcher, or hide it.")
+  (open-session-panel "noctalia msg panel-open session"
+                      "Open noctalia's session panel.")
+  (pick-window-panel (picker-panel-line "window")
                      "Choose a window in orrery's noctalia picker.
 It is attached to the current context, or just focused when the context already
-holds it. Needs the orrery/picker plugin (contrib/noctalia)."))
+holds it. Needs the orrery/picker plugin (contrib/noctalia).")
+  (pick-context-panel (picker-panel-line "context")
+                      "Choose a context in orrery's noctalia picker, and switch to it.
+Needs the orrery/picker plugin (contrib/noctalia).")
+  (pick-tree-panel (picker-panel-line "tree")
+                   "Show the current context's tree in orrery's noctalia picker.
+Choose a window to focus it, or press Delete to detach it from the context.
+Needs the orrery/picker plugin (contrib/noctalia)."))
 
 (defcommand exit-session ()
   "End the Wayland session: river exits, and every client with it. The protocol

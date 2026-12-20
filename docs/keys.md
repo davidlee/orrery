@@ -151,12 +151,16 @@ Next and Prior are Page Down and Page Up. See [contexts](contexts.md).
 | Return | `spawn-terminal` | foot |
 | q | `close-window` | every window selected; nothing with the root selected |
 | x | `pick-command` | choose a command in noctalia's picker |
+| j | `pick-context-panel` | choose a context in [orrery's noctalia picker](../contrib/noctalia/README.md) and switch to it |
+| Shift+t | `pick-tree-panel` | show this context's tree in the same picker: choose a window to focus it, or press Delete to detach it |
+| Alt+space | `toggle-launcher` | show or hide noctalia's launcher |
 | b | `toggle-bar` | hide or show noctalia's bar; hidden, it gives up its reserved space |
 | Ctrl+Shift+l | `lock-session` | |
 | Ctrl+p | `toggle-display-power` | |
 
 Without Super: the media and brightness keys, Print (`screenshot-area`) and
-Ctrl+Print (`screenshot`).
+Ctrl+Print (`screenshot`), and Ctrl+Alt+Delete (`open-session-panel`), noctalia's
+session panel.
 
 `focus-last` and `exit-session` have no key. The second ends
 the whole Wayland session, so if you bind it, put it somewhere you won't hit
@@ -262,6 +266,15 @@ once. A binding's target is one of:
 (orrery:unbind "Super+y")
 (orrery:bind '("Super+q" "Super+Shift+q") 'orrery:close-window)
 (orrery:unbind '("Super+Home" "Super+End"))
+```
+
+`orrery:define-shell-commands` names shell lines as commands, each
+`(name command-line docstring)`:
+
+```lisp
+(orrery:define-shell-commands
+  (start-firefox "firefox" "Start a browser, firefox."))
+(orrery:bind "Super+Shift+Return" 'start-firefox)
 ```
 
 A call's arguments are taken as written, not evaluated. To compute one, bind a

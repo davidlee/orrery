@@ -261,6 +261,9 @@
   "Shell"
   ("Super+Return" spawn-terminal)
   ("Super+x" pick-command)
+  ("Super+j" pick-context-panel)
+  ("Super+Shift+t" pick-tree-panel)
+  ("Super+Alt+space" toggle-launcher)
   ("Super+b" toggle-bar)
   ("Print" screenshot-area)
   ("Ctrl+Print" screenshot)
@@ -278,5 +281,6 @@
   ("XF86MonBrightnessDown" lower-brightness)
 
   "Session"
+  ("Ctrl+Alt+Delete" open-session-panel)
   ("Super+Ctrl+Shift+l" lock-session)
   ("Super+Ctrl+p" toggle-display-power))

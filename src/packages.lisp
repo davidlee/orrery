@@ -607,7 +607,9 @@ mailbox and gate locks."))
    #:carry-to-previous-context #:carry-to-next-context
    #:attach-to-previous-context #:attach-to-next-context
    #:last-context #:attach-orphans #:pick-orphan
-   #:copy-windows #:cut-windows #:paste-windows #:pick-window-panel
+   #:copy-windows #:cut-windows #:paste-windows
+   #:pick-window-panel #:pick-context-panel #:pick-tree-panel
+   #:toggle-launcher #:open-session-panel
    #:swap-context-next #:swap-context-previous #:prompt-rename-context
    #:pick-command
    #:set-window-attributes

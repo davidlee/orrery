@@ -76,7 +76,7 @@ integrations:
   - idle lock / greeter
   - media keys / OSD
 - external launchers (vicinae)
-- noctalia pickers (in my config, to be interned) with visual preview:
+- noctalia pickers with visual preview:
   - switch context
   - attach window
   - jump / current context tree view
