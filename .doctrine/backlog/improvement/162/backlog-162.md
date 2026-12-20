@@ -44,3 +44,16 @@ cases.
 - Rule traits cannot be changed from config except by replacing the
   `run-h` entry (`rule-traits-with … :step 'accordion-step`).
 - A root's params (`:column-rule`) cannot be set from config.
+
+**Master-stack columns (user, 2026-12-21).** Plain move swaps past a
+master-stack column. Joining one makes W the master from any side: the rule
+`master-stack-entry` already applies from above and below, extended to every
+side (`join-entry` in the prototype). Before this, a join made W the master
+only from a side with no stack column and otherwise put it at the top of that
+side's stack, so the result depended on `:left-max`. Plain move into a
+master-stack outside a strip is unchanged.
+
+**If kept:** a style key `:strip-column-rule` (named like `:strip-centre`),
+which a root's `:column-rule` overrides through `run-params`. That also closes
+the "root params cannot be set from config" gap. A second key,
+`:strip-move :swap | :enter`, only if the trial makes the old dive wanted.
