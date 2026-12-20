@@ -19,12 +19,12 @@ config built on exported names: nothing to promote.
 
 | config form | file | reaches (`::`) | owner | state |
 |---|---|---|---|---|
-| noctalia picker plugin: window, context and tree kinds, previews; `panel-picker` | `noctalia/picker/`, `init.lisp` | — (shell side) | SL-042 (IMP-139, IMP-147) | in design |
-| `windows-with-identifier` query | `init.lisp` | `window-item` | SL-042 (IMP-148) | in design |
-| `preview-boxes` query | `init.lisp` | `laid-out-output`, `output-rect` | SL-042 (IMP-148) | in design |
-| `contexts-with-recency` query | `init.lisp` | `context-item`, `wm-contexts` | SL-042 (IMP-148) | in design |
-| tree marks parsed from line text in the picker | `pick.luau` | — | SL-042 (IMP-146) | in design |
-| `*attach-and-focus*`: attach, then focus a held window | `init.lisp` | — | SL-042 (IMP-139) | in design |
+| noctalia picker plugin: window, context and tree kinds, previews; `panel-picker` | `noctalia/picker/`, `init.lisp` | — (shell side) | SL-042 (IMP-139, IMP-147) | done 2026-12-19 |
+| `windows-with-identifier` query | `init.lisp` | `window-item` | SL-042 (IMP-148) | done 2026-12-19 |
+| `preview-boxes` query | `init.lisp` | `laid-out-output`, `output-rect` | SL-042 (IMP-148) | done 2026-12-19 |
+| `contexts-with-recency` query | `init.lisp` | `context-item`, `wm-contexts` | SL-042 (IMP-148) | done 2026-12-19 |
+| tree marks parsed from line text in the picker | `pick.luau` | — | SL-042 (IMP-146) | done 2026-12-19 |
+| `*attach-and-focus*`: attach, then focus a held window | `init.lisp` | — | SL-042 (IMP-139) | done 2026-12-19 |
 | key help panel: `keys.luau`, mode wrappers | `init.lisp`, `noctalia/picker/` | `json-object`; wraps `enter-mode`/`leave-mode` | IDE-029 | started |
 | window clipboard: `copy-windows`, `paste-windows` | `init.lisp` | `selected-run-windows`, `focused-window` | IDE-036 | open |
 | move tail: `*move-tail*`, `move-then-tail`, `wrap-root-anyway` | `extend.lisp` | `tree-child`, `normalise`, `container`, `side-rule`, `side-ordered`, `fresh-child`, `child`, `tree-remove-windows`, `edit-focused-window` | IMP-120 (RFC-004 T9) | triaged |
@@ -33,10 +33,16 @@ config built on exported names: nothing to promote.
 | `float-shadow` | `commands.lisp` | `*shadow-offset*` | IMP-119 | started |
 | per-context title bars: `plan-inputs` wrapper, toggles | `commands.lisp` | none (missing extension point) | IMP-116 (SL-026 abandoned) | started |
 | `strip-width-cycle` | `commands.lisp` | — | IMP-018 | removed from config 2026-12-20; `cycle-column-width` (SL-034) replaces it |
-| keys bound to lambdas (raise-or-run, move tail, pads, contexts by number) | `bindings.lisp` | — | IMP-019 | open |
+| keys bound to lambdas (raise-or-run, move tail, pads, contexts by number) | `bindings.lisp` | — | IMP-019 | done 2026-12-20: rows |
+| `move-focused-window` (contexts by number) | `commands.lisp` | `focused-window` | RFC-008 group B | open |
+| `minimise-tier` | `commands.lisp` | `focused-window`, `focused-cell`, `find-by-wire-name` | RFC-008 group B | open |
+| `apply-rule`, `layout-rule-mode` | `commands.lisp`, `bindings.lisp` | `selected-run` | RFC-008 group B | open |
+| `drag-to-other-layer` | `init.lisp` | — | RFC-008 group B | open |
 | `fold`, `fold-root` | `commands.lisp` | — | IDE-021 (promoted by SL-024) | leftover copy removed 2026-12-20 |
 | style, shell commands, `define-app-pad`, `toggle-gaps`, `toggle-share`, `strip`, services | all | — | stays | — |
 
-The SL-042 rows go first: they hold most of the reaches. Once they are
-promoted, moving the config off `in-package orrery` leaves the extension rows
-(`extend.lisp`, title bars, shadow) as this chore's gaps.
+The SL-042 rows are promoted. Of the reaches left (2026-12-20), eleven names are
+in `extend.lisp`, for the move tail, the master-stack entry and `show-tree`. In
+the other files `focused-window` is the commonest, used by three commands:
+exporting it, `focused-cell`, `selected-run` and `selected-run-windows` would
+clear every reach into `orrery.commands` there.

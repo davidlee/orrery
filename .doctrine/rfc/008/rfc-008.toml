@@ -62,3 +62,15 @@ target = "DEC-382"
 label = "related"
 target = "SL-042"
 
+[[relation]]
+label = "related"
+target = "IMP-179"
+
+[[relation]]
+label = "related"
+target = "IMP-189"
+
+[[relation]]
+label = "related"
+target = "IMP-190"
+
