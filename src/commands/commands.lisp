@@ -1061,6 +1061,11 @@ longer does."
   "Copy every window selected, for PASTE-WINDOWS, replacing the last copy."
   (setf (wm-copied-windows *wm*) (selected-run-windows)))
 
+(defcommand cut-windows ()
+  "Copy every window selected and detach it from its context, for PASTE-WINDOWS."
+  (copy-windows)
+  (detach-window))
+
 (defcommand paste-windows ()
   "Attach the copied windows to the current context and focus the first.
 They arrive side by side, in the order they were copied, and the clipboard is then

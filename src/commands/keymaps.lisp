@@ -193,6 +193,7 @@
   ("Super+Alt+Shift+m" detach-minimised)
   ("Super+d" detach-window)
   ("Super+c" copy-windows)
+  ("Super+Shift+c" cut-windows)
   ("Super+v" paste-windows)
 
   "Layer"

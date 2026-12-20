@@ -167,8 +167,8 @@ hide. Written only by context.lisp and restore.")
 \(design § The claim). Written only by claims.lisp.")
    (copied-windows :initform '() :accessor wm-copied-windows
                    :documentation "The window clipboard: the windows COPY-WINDOWS
-took, in order, until PASTE-WINDOWS empties it. Some may have closed since. Only
-those two write it, and a restart does not keep it.")
+took, or CUT-WINDOWS, in order, until PASTE-WINDOWS empties it. Some may have closed
+since. Only those commands write it, and a restart does not keep it.")
    (seats :initform '() :accessor wm-seats
           :documentation "Seat records in arrival order: the first live one
 is the primary seat.")

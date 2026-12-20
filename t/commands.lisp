@@ -1618,6 +1618,20 @@ gave, as REQUESTS-SENT records them."
     (is (equal '(share-h () :x :d) (proxy-form wm)))
     (is (equal '(:d) (keyboards wm)))))
 
+(test cut-windows-takes-the-selection-out-for-a-paste-beside-another-window
+  ;; RFC-007 Q10: the keys' form of a drop on a window's side
+  (let ((wm (container-move-wm :source-tree '(share-h () :a (share-v () :b :c) :e)
+                               :source-focus '(:b))))
+    (run-command wm #'start-span)
+    (run-command wm #'span-forward)
+    (is (= 1 (length (command-warnings wm #'cut-windows))) "the orphan warning")
+    (is (equal '(share-h () :a :e) (proxy-form wm)))
+    (run-command wm #'focus-window (called wm :a))
+    (run-command wm #'split-down)
+    (is (null (pasted wm)))
+    (is (equal '(share-h () (share-v () :a :b :c) :e) (proxy-form wm)))
+    (is (equal '(:b) (keyboards wm)))))
+
 (test paste-windows-with-nothing-left-to-paste-opens-the-window-picker
   (let ((picker (requests-sent '((:spawn . spawn)) #'pick-window-panel)))
     (is (= 1 (length picker)))
