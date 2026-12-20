@@ -225,10 +225,10 @@ children of the container FORM, given INPUTS."
                 (:beside s1 :left nil) (:beside s1 :right nil)
                 (:beside s2 :left nil) (:beside s2 :right nil))))
 
-(test master-stack-entry-is-first-towards-the-right-and-last-otherwise
+(test master-stack-entry-is-after-the-master-towards-the-left-and-first-otherwise
   (is-answers '(master-stack () m s1 s2)
               '((:entry nil :right :first) (:entry nil :left (:after m))
-                (:entry nil :top :last) (:entry nil :bottom :last)))
+                (:entry nil :top :first) (:entry nil :bottom :first)))
   (is-answers '(master-stack () m s1 s2)
               '((:entry nil :right :first) (:entry nil :left (:after m)))
               :history '(s2) :entry-policy :last))
@@ -290,9 +290,9 @@ child items, in order, after x arrives from the master's left or its right.")
                (is (equal (entered-form form side) (beside-the-master-form form side))
                    "~S from the ~(~S~)" form side)))))
 
-(test master-stack-entry-from-above-or-below-is-last-in-every-layout
+(test master-stack-entry-from-above-or-below-makes-the-master-in-every-layout
   (dolist (form (mapcar #'second *entry-layouts*))
-    (is-answers form '((:entry nil :top :last) (:entry nil :bottom :last)))))
+    (is-answers form '((:entry nil :top :first) (:entry nil :bottom :first)))))
 
 (test master-stack-entry-of-an-empty-container-is-first-from-every-side
   (dolist (form '((master-stack ()) (master-stack (:left-max 1))
@@ -572,17 +572,14 @@ why nothing moved, nil when an outcome was taken."
   (is (equal '(:inadmissible :along-axis share-h)
              (move-stop (named-form :flat-row) 'c :right))))
 
-(test tree-move-across-a-root-with-no-axis-stops-with-no-axis
-  (is (equal '(:inadmissible :no-axis master-stack)
-             (move-stop '(master-stack () m w) 'w :right))))
-
 (test tree-move-at-the-edge-of-a-root-only-root-stops-with-root-only
   (is (equal '(:inadmissible :root-only run-h)
              (move-stop '(run-h () a w) 'w :top))))
 
 (test tree-move-that-takes-an-outcome-stops-with-nil
   (is (null (move-stop (named-form :flat-row) 'b :right)) "a step")
-  (is (null (move-stop (named-form :flat-row) 'b :top)) "a wrap"))
+  (is (null (move-stop (named-form :flat-row) 'b :top)) "a wrap")
+  (is (null (move-stop '(master-stack () m w) 'w :right)) "a wrap with no axis"))
 
 (test tree-move-of-nil-is-a-type-error
   (let ((window nil))
@@ -652,7 +649,7 @@ why nothing moved, nil when an outcome was taken."
     (is-true (overlay-kept-p '(share-h () a (share-h () b c) (overlay () e f))
                              'b :left))))
 
-;;; A move with no place wraps the root (DEC-175). See design § A move with no
+;;; A move with no place wraps the root (DEC-175, revised by IMP-120). See design § A move with no
 ;;; place.
 
 (defun move-chain (form presses)
@@ -692,18 +689,37 @@ it gave."
      (share-h () a)
      (((a :left :unchanged)) ((a :right :unchanged))
       ((a :top :unchanged)) ((a :bottom :unchanged))))
-    ("no axis: never wraps"
+    ("no axis: wraps on every side"
      (master-stack () m s1 s2)
-     (((m :left :unchanged)) ((s1 :top :unchanged)) ((s2 :right :unchanged))))
+     (((m :left (share-h () m (master-stack () s1 s2))))
+      ((s1 :top (share-v () s1 (master-stack () m s2))))
+      ((s2 :right (share-h () (master-stack () m s1) s2)))
+      ((s2 :bottom (share-v () (master-stack () m s1) s2)))))
+    ("no axis, two windows: the old root collapses"
+     (master-stack () m s)
+     (((s :right (share-h () m s))) ((s :bottom (share-v () m s)))))
+    ("a window goes round a master-stack, and comes back from above as the master"
+     (master-stack () m s1 s2)
+     (((s2 :right (share-h () (master-stack () m s1) s2))
+       (s2 :bottom (share-v () (master-stack () m s1) s2))
+       (s2 :left (share-h () s2 (master-stack () m s1)))
+       (s2 :top (share-v () s2 (master-stack () m s1)))
+       (s2 :bottom (share-v () (master-stack () s2 m s1))))))
     ("as today: the step handler answers, the master exchanges with a stack child"
      (master-stack () m s1 s2)
      (((m :right (master-stack () s1 m s2)))))
     ("a rule with no axis steps by order"
      (tabbed () a b c)
      (((b :left (tabbed () b a c))) ((b :top (tabbed () b a c)))))
-    ("first tab has no step; no axis, no wrap"
+    ("first tab has no step; no axis, so it wraps"
      (tabbed () a b c)
-     (((a :left :unchanged)))))
+     (((a :left (share-h () a (tabbed () b c))))))
+    ("an opaque old root is kept round its last window"
+     (tabbed () a b)
+     (((b :right (share-h () (tabbed () a) b)))))
+    ("the only window, no axis"
+     (master-stack () m)
+     (((m :left :unchanged)) ((m :top :unchanged)))))
   "The rows of design § A move with no place → The wrap: (NAME FORM SEQUENCES).
 Each sequence is a list of presses (WINDOW SIDE EXPECTED) made in turn on FORM,
 EXPECTED a literal or :UNCHANGED, the tree before the press.")
@@ -732,7 +748,8 @@ EXPECTED a literal or :UNCHANGED, the tree before the press.")
              (move-chain '(share-h () a b) '((b :top) (b :bottom))))))
 
 (test overlay-moves-by-order-as-tabbed-does
-  (is (equal '(:unchanged) (move-chain '(overlay () a b c) '((a :left)))))
+  (is (equal '((share-h () a (overlay () b c)))
+             (move-chain '(overlay () a b c) '((a :left)))))
   (is (equal '((overlay () b a c)) (move-chain '(overlay () a b c) '((b :left))))))
 
 (test a-second-press-along-the-new-roots-axis-at-its-end-changes-nothing
@@ -1086,9 +1103,10 @@ nothing."
      (master-stack (:left-max 1) (:minimised b) a (:minimised c)))
     ((master-stack () (:minimised b) a) a :top
      (master-stack () a (:minimised b)))
-    ((master-stack () a (:minimised b)) a :top :unchanged)
-    ((master-stack () a (:minimised b)) a :left :unchanged)
-    ((master-stack () a (:minimised b)) a :right :unchanged))
+    ;; no bar on that side to pass: the move wraps the root
+    ((master-stack () a (:minimised b)) a :top (share-v () a (:minimised b)))
+    ((master-stack () a (:minimised b)) a :left (share-h () a (:minimised b)))
+    ((master-stack () a (:minimised b)) a :right (share-h () (:minimised b) a)))
   "Passing bars: (FORM WINDOW SIDE EXPECTED).")
 
 (test a-window-passes-a-bar-in-a-column-of-a-master-stack
@@ -1109,13 +1127,15 @@ nothing."
      (master-stack () c a (:minimised d)))
     ((master-stack (:left-max 1) a c (:minimised b)) a :left ()
      (master-stack (:left-max 1) c a (:minimised b)))
-    ((master-stack (:left-max 1) a c (:minimised b)) a :right () :unchanged)
+    ;; no open window on that side: the move wraps the root
+    ((master-stack (:left-max 1) a c (:minimised b)) a :right ()
+     (share-h () (master-stack (:left-max 1) c (:minimised b)) a))
     ((master-stack (:left-max 2) (:minimised b) a c d e) d :top ()
      (master-stack (:left-max 3) a d (:minimised b) c e))
     ((master-stack (:left-max 2) (:minimised b) a c d e) e :bottom ()
      (master-stack (:left-max 3) (:minimised b) a c e d))
     ((master-stack (:left-max 1) a c d (:minimised e)) d :top ()
-     :unchanged))
+     (share-v () d (master-stack (:left-max 1) a c (:minimised e)))))
   "Master-stack steps: (FORM WINDOW SIDE INPUTS EXPECTED).")
 
 (test a-master-stack-step-chooses-among-the-open-windows
@@ -1124,10 +1144,7 @@ nothing."
                "~S ~S towards ~S with ~S" form window side inputs)))
 
 (test with-nothing-open-a-master-stack-takes-no-step
-  (dolist (window '(a b c))
-    (dolist (side *sides*)
-      (is (eq :unchanged
-              (move-outcome '(master-stack (:left-max 1) (:minimised a)
-                              (:minimised b) (:minimised c))
-                            window side))
-          "~S towards ~S" window side))))
+  (is-answers '(master-stack (:left-max 1) (:minimised a) (:minimised b) (:minimised c))
+              (loop for window in '(a b c)
+                    append (loop for side in *sides*
+                                 collect `(:step ,window ,side nil)))))

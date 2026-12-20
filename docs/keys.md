@@ -35,7 +35,7 @@ are the same ones the [control socket](control-socket.md) uses.
 
 | Super+ | command | does |
 |---|---|---|
-| Shift+arrow | `move-left` … | move the selection towards that side (see below) |
+| Shift+arrow | `move-left` … | move the selection towards that side. At the edge it goes beside the whole layout, which can take a master-stack apart; a [scrolling strip](layout.md#scrolling-strips) keeps it |
 | Shift+End / Shift+Home | `swap-next` / `swap-previous` | exchange the selection with its next / previous sibling; at the end of its container, it goes to the other end |
 | Shift+Tab | `swap-last` | swap the focused window with the previous one |
 | z / Shift+z | `promote` / `demote` | the selection to first / last place |

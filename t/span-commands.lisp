@@ -605,6 +605,14 @@ registered with river."
       (is (= 1 (count (container-id kept) ids :test #'equal))
           "no other container has it"))))
 
+(test a-run-moved-out-of-a-master-stack-root-goes-beside-it-and-stays-selected
+  (let ((wm (started (history-wm '(master-stack () m s1 s2 s3) 's2))))
+    (run-command wm #'span-forward)
+    (run-command wm #'move-right)
+    (is (equal '(share-h () (master-stack () m s1) (master-stack () s2 s3))
+               (cell-form wm)))
+    (is (equal '(s2 s3) (wm-run wm)))))
+
 (test a-run-leaving-a-master-stack-in-a-cell-restores-its-left-count
   (let ((wm (started (history-wm '(share-h () (master-stack (:left-max 2) a b c d e) x)
                                  'b))))

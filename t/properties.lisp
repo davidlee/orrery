@@ -4021,7 +4021,7 @@ child has one to itself when there are several. They are those COLUMNS-AS-READ."
           (is (null defects) "~S: reordered, or in other columns: ~S" form defects)))
       (is (plusp hard) "no resize changed a tree with a bar before the master"))))
 
-(test with-nothing-open-no-edit-changes-a-master-stack
+(test with-nothing-open-a-master-stack-neither-steps-resizes-nor-mirrors
   (with-fixed-random-state
     (let ((stacked 0))
       (for-all ((form (gen-master-stack-with-bars))
@@ -4038,9 +4038,9 @@ child has one to itself when there are several. They are those COLUMNS-AS-READ."
           (dolist (child children)
             (let ((window (child-item child)))
               (dolist (side *sides*)
-                (is (eq closed (tree-move closed window side :history history
-                                          :entry-policy policy))
-                    "~S: moving ~S ~S changed the tree" form window side))
+                (is (null (master-stack-step closed child side :history history
+                                             :entry-policy policy))
+                    "~S: ~S steps ~S" form window side))
               (dolist (edge *sides*)
                 (dolist (delta '(1/10 -1/10))
                   (is (eq closed (tree-move-edge closed window edge delta))

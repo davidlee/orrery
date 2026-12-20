@@ -1154,9 +1154,11 @@ the tree and the selection it was given."
                              'b 'c :bottom))
       "left to right, under e"))
 
-(test a-run-that-is-a-whole-column-of-a-master-stack-does-not-hop
-  (let ((form '(master-stack (:left-max 2) a b c d e)))
-    (is (equal form (moved-in-stack form 'b 'c :bottom)))))
+(test a-run-that-is-a-whole-column-of-a-master-stack-does-not-hop-but-wraps
+  (with-run ((tree history selection) '(master-stack (:left-max 2) a b c d e) 'b 'c
+             :stamped t)
+    (is (equal '(share-v () (master-stack (:left-max 2) a d e) (master-stack () b c))
+               (tree-form (move-selection selection tree 'b history :bottom))))))
 
 (test a-run-steps-within-its-column-of-a-master-stack
   (is (equal '(master-stack (:left-max 3) a d b c e f)

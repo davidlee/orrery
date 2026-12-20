@@ -216,14 +216,13 @@ bar there (MINIMISED-WITHOUT-P), it goes just after it, and is the master."
 (defun master-stack-entry (container side &rest inputs &key &allow-other-keys)
   "The entry handler of master-stack: a window travelling :right arrives on the
 master's left and one travelling :left on its right, at COLUMN-TOP of that
-side, else :first, so it becomes the master; :last travelling :top or :bottom;
-:first into an empty container."
+side. Else :first, so it becomes the master: with no such column, travelling :top
+or :bottom, and into an empty container."
   (declare (ignore inputs))
-  (let ((children (container-children container)))
-    (cond ((null children) :first)
-          ((member side '(:left :right))
-           (or (column-top container (opposite-side side)) :first))
-          (t :last))))
+  (or (and (container-children container)
+           (member side '(:left :right))
+           (column-top container (opposite-side side)))
+      :first))
 
 (defun master-stack-mirror (container)
   "CONTAINER, a master-stack, mirrored: the master stays the master, the whole
@@ -317,13 +316,10 @@ can decide the place."
 
 (defun wrap-constraint (rule side)
   "The constraint of RULE that refuses a wrap on SIDE, nil when its traits
-admit one: :no-axis when RULE has no axis to cross, else :along-axis when SIDE
-runs along the axis, else :root-only when a wrap would nest RULE (DEC-222). In
-that order, so a rule with more than one is named by the first."
-  (let ((axis (rule-axis rule)))
-    (cond ((null axis) :no-axis)
-          ((axis-step axis side) :along-axis)
-          ((rule-root-only-p rule) :root-only))))
+admit one, as those of a rule with no axis do on every side: :along-axis when SIDE
+runs along RULE's axis, else :root-only when a wrap would nest RULE (DEC-222)."
+  (cond ((axis-step (rule-axis rule) side) :along-axis)
+        ((rule-root-only-p rule) :root-only)))
 
 (defun wrap-root (lineage child side)
   "The root of LINEAGE, (P . above), with CHILD, a member of P, taken out and
