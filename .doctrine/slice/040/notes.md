@@ -103,7 +103,7 @@ amended in place (see each record's "Amended" sentence). For drafting, not quest
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-20 · reconciled (REV-048) · close next
+fresh-as-of: 2026-12-20 · closed · a4ab58d9
 
 ### Produced
 - RFC-007 (resolved) and `rfc-007-prior-art.md`

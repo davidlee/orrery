@@ -124,8 +124,8 @@ Left to do (SL-038 closed 2026-12-18):
   inside a floating container (DEC-352), and the folded-bar drag. Building R6 showed
   the drag model under it was in question; RFC-007 settles it on umbriel's model
   (Q1: `Super+Left` moves the whole float, a plain title drag moves one window; Q8:
-  the folded strip moves what it folds). `SL-040`, opened for R6, is parked behind it.
-- A test that presses a bar inside a float (RV-247 F-9): comes with RFC-007's build.
+  the folded strip moves what it folds). `SL-040` built it (closed 2026-12-20).
+- A test that presses a bar inside a float (RV-247 F-9): done in SL-040.
 - Never looked at: nested containers, accordions, a zoomed window of a float.
 - Seen, not changed: a root floated and tiled again comes back nested,
   `(master-stack (master-stack a b))`.

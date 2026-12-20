@@ -96,7 +96,10 @@ DEC-384, DEC-387, DEC-389, DEC-390.
 
 ## Summary
 
-To be written as the run goes (`notes.md`).
+Built as scoped, in eight phases. A drag carries a window or a whole float; the drop
+proposal computed after each ARRANGE is both what the hint draws and what the release
+applies. RV-266 is the audit, REV-048 the governance change. REQ-069 waits for its
+cursor criterion (IMP-066).
 
 ## Follow-Ups
 
