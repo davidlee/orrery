@@ -76,8 +76,11 @@ are in, and stays in its own context too. The embed shows it again once you deta
 here. Within 24 pixels of the embed's edge, on another of its windows, is out: beside the
 embed.
 
-A drag can't yet take a window into an embed, swap across its edge, or take a container
-out of it: no outline shows.
+Dragged into an embed, a tile joins the context it comes from and leaves the one you are in.
+On the embed's name, it makes tabs with the whole embed instead.
+
+A drag can't swap across an embed's edge, take a container out of one, or go from one embed
+to another: no outline shows. Nor can a tile go into an embed whose own context floats it.
 
 ### When a drag doesn't start
 

@@ -740,6 +740,14 @@ lets go there, and the operation that was proposed."
     (manage-after-posting wm (lambda () (drag-finish seat)))
     (list (host-form wm) (home-form wm) operation)))
 
+(defun grab-embed-bar (wm)
+  "Press the name bar of WM's embed; return the drag that starts."
+  (let ((plan (cell-plan (presented-cell wm))))
+    (press-bar wm (find-if #'embedded-p (mapcar #'container-entry-container
+                                                (plan-containers plan)))
+               1000)
+    (seat-drag (wm-seat wm))))
+
 (defparameter *on-embedded-x* '(700 . 200))
 
 (test a-window-dropped-within-its-embed-moves-in-the-home
@@ -815,24 +823,66 @@ by another of its windows, is out."
       (manage-after-posting wm (lambda () (drag-finish seat)))
       (is (equal '(share-h () a b :embed) (host-form wm))))))
 
-(test a-drop-into-an-embed-or-a-swap-across-its-edge-changes-nothing
-  (with-titled-drag-session
-    (loop for (from to alt-p) in `((,*on-embedded-x* (50 . 290) t)
-                                   (,*on-embedded-x* (640 . 10) nil)
-                                   ((50 . 290) (640 . 450) nil)
-                                   ((50 . 290) (640 . 450) t)
-                                   ((50 . 290) (640 . 10) nil))
-          do (is (equal '((share-h () a b :embed) (share-v () x y) nil)
-                        (embed-dragged (stacked-embed-wm) from to :alt-p alt-p))
-                 "~S to ~S" from to))))
+;; (640 . 570) is under the middle of y, clear of the band at the embed's edge.
 
-(defun grab-embed-bar (wm)
-  "Press the name bar of WM's embed; return the drag that starts."
-  (let* ((plan (cell-plan (presented-cell wm)))
-         (shown (find-if #'embedded-p (mapcar #'container-entry-container
-                                              (plan-containers plan)))))
-    (press-bar wm shown 1000)
-    (seat-drag (wm-seat wm))))
+(test a-tile-dropped-into-an-embed-joins-the-home-and-leaves-the-host
+  (with-titled-drag-session
+    (loop for (to home operation)
+            in '(((640 . 570) (share-v () x y a) :beside)
+                 ((640 . 30) (share-v () (tabbed () x a) y) :join))
+          do (let ((wm (stacked-embed-wm)))
+               (is (equal (list '(share-h () b :embed) home operation)
+                          (embed-dragged wm '(50 . 290) to))
+                   "~S" to)
+               (is (equal '(a) (keyboards wm)) "~S" to)))))
+
+(test a-tile-the-home-tiles-too-goes-where-it-is-dropped
+  "It shows there once the host gives up its own (RFC-003 section 2.7)."
+  (with-titled-drag-session
+    (is (equal '((share-h () b :embed) (share-v () x y a) :beside)
+               (embed-dragged (drawn-host-wm :home '(share-v () a x y))
+                              '(50 . 290) '(640 . 570))))))
+
+(test a-tile-the-home-floats-is-not-dropped-into-its-embed
+  "It would show nowhere in the host (RFC-003 section 2.7)."
+  (with-titled-drag-session
+    (let* ((wm (stacked-embed-wm))
+           (home (home-cell wm)))
+      (add-floating home (child (called wm 'a) 1 '() nil (rect 1/4 1/4 1/2 1/2)))
+      (is (equal '((share-h () a b :embed) (share-v () x y) nil)
+                 (embed-dragged wm '(50 . 290) '(640 . 570))))
+      (is (= 1 (length (cell-floating home)))))))
+
+(test a-container-dropped-into-an-embed-keeps-its-layout
+  (with-titled-drag-session
+    (flet ((after-dropping-the-tabs (home)
+             (let* ((wm (drawn-host-wm :tree '(share-h () (tabbed () (share-v () a z) b))
+                                       :home home :focus '(a)))
+                    (seat (wm-seat wm)))
+               (press-bar wm (group-of wm 'a) 1000)
+               (manage-after-posting wm (drag-step-to seat '(640 . 570)))
+               (manage-after-posting wm (lambda () (drag-finish seat)))
+               (list (host-form wm) (home-form wm)))))
+      (is (equal '((share-h () (tabbed () b) :embed) (share-v () x y (share-v () a z)))
+                 (after-dropping-the-tabs '(share-v () x y))))
+      (is (equal '((share-h () (tabbed () (share-v () a z) b) :embed) (share-v () x y z))
+                 (after-dropping-the-tabs '(share-v () x y z)))
+          "not with a window the home holds"))))
+
+(test a-drop-on-the-name-of-an-embed-makes-tabs-of-the-two
+  (with-titled-drag-session
+    (loop for (from host) in `(((50 . 290) (share-h () b (tabbed () :embed a)))
+                               (,*on-embedded-x* (share-h () a b (tabbed () :embed x))))
+          do (is (equal (list host '(share-v () x y) :join)
+                        (embed-dragged (stacked-embed-wm) from '(640 . 10)))
+                 "~S" from))))
+
+(test nothing-swaps-across-the-edge-of-an-embed
+  (with-titled-drag-session
+    (loop for (from to) in `((,*on-embedded-x* (50 . 290)) ((50 . 290) (640 . 450)))
+          do (is (equal '((share-h () a b :embed) (share-v () x y) nil)
+                        (embed-dragged (stacked-embed-wm) from to :alt-p t))
+                 "~S" from))))
 
 (test an-embed-does-not-float-by-a-drag
   (with-titled-drag-session

@@ -315,10 +315,10 @@ The same tree, EQ, until CELL's tree, its windows or a home's tree changes
                 tree)
             floating))))
 
-(defun shown-forest-after (wm cell edited tree floating)
-  "CELL's SHOWN-FOREST as it would be with TREE and FLOATING stored in the cell EDITED."
+(defun shown-forest-after (wm cell edits)
+  "CELL's SHOWN-FOREST as it would be with each of EDITS, (cell . forest), stored."
   (flet ((forest-of (each)
-           (if (eq each edited) (cons tree floating) (cell-forest each))))
+           (or (cdr (assoc each edits :test #'eq)) (cell-forest each))))
     (cons (composed-tree wm cell #'forest-of)
           (cdr (forest-of cell)))))
 

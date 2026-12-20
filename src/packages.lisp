@@ -182,7 +182,7 @@ caller-owned memory, shared memory, and statx."))
    ;; the drop proposal and its pure applier
    #:proposal #:proposal-operation #:proposal-target #:proposal-where
    #:proposal-box #:proposal-window #:proposal-windows #:proposal-onto
-   #:carried-item #:bar-carried-item #:dropped #:attached
+   #:carried-item #:bar-carried-item #:dropped #:attached #:detached
    #:drop-proposal #:drop-site #:layer-shows-p #:*drop-band-width* #:hint-box
    ;; desired chrome
    #:chrome-item #:chrome-item-key #:chrome-item-origin #:chrome-item-width

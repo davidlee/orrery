@@ -390,22 +390,6 @@ stores its target, or the tab it joins beside, and the proposal as that cell has
                              (proposal-onto proposal target (list (first where) item))
                              (proposal-onto proposal item)))))))
 
-(defun drop-edit (cell holder item landing proposal)
-  "The function that puts ITEM, stored in the cell HOLDER, by PROPOSAL in the cell LANDING,
-for a drag in CELL: DROPPED in the cell that stores it. A window an embed shows that lands
-in CELL, the host, is ATTACHED there, and its home keeps it (RFC-003 section 2.7). NIL for
-any other crossing of an embed's edge, and for tabs of a tile and a whole embed, made on the
-embed's title."
-  (let ((operation (proposal-operation proposal)))
-    (cond ((or (null item)
-               (and (eq :join operation) (embed-p (proposal-target proposal))))
-           nil)
-          ((eq holder landing) #'dropped)
-          ((and (eq cell landing)
-                (not (container-p item))
-                (not (eq :swap operation)))
-           #'attached))))
-
 (defun floats-embed-p (floating)
   "True when an entry of FLOATING is or holds an embed, which a float cannot show."
   (some (lambda (entry)
@@ -413,19 +397,50 @@ embed's title."
             (or (embed-p item) (item-embeds item))))
         floating))
 
-(defun drop-outcome (wm drag proposal)
-  "What dropping DRAG's item by PROPOSAL stores: (values CELL TREE FLOATING), the one cell
-it edits (DROP-EDIT) and its collections then; NIL when it may not be dropped so, as where
-an embed would float. The release and the hint both read it."
+(defun collections-edit (cell function &rest arguments)
+  "The edit of CELL that FUNCTION, as DROPPED, makes of its tree and floats with ARGUMENTS:
+\(cell . forest); NIL when it applies nothing or an embed would float."
+  (multiple-value-bind (tree floating applied-p)
+      (apply function (cell-tree cell) (cell-floating cell) arguments)
+    (and applied-p
+         (not (floats-embed-p floating))
+         (list* cell tree floating))))
+
+(defun entry-edits (host home item proposal)
+  "The edits that move ITEM, which HOST holds, into HOME, whose tiles an embed of HOST shows,
+by PROPOSAL, as HOME has it. One window HOME tiles already moves there instead. NIL, for what
+would then be missing from HOST's view, when HOME floats the window, or holds some window of
+a container, and for an ITEM with an embed, which an embed does not show (RFC-003
+section 2.7)."
+  (let ((arrival (cond ((or (embed-p item) (item-embeds item)) nil)
+                       ((notany (lambda (window) (cell-holds-window-p home window))
+                                (item-windows item))
+                        (collections-edit home #'attached
+                                          (occurrence-child (cell-tree host)
+                                                            (cell-floating host) item)
+                                          proposal))
+                       ((item-in-tree (cell-tree home) item)
+                        (collections-edit home #'dropped item proposal)))))
+    (and arrival (list arrival (collections-edit host #'detached item)))))
+
+(defun drop-edits (wm drag proposal)
+  "What dropping DRAG's item by PROPOSAL stores: the edits, each (cell . forest), or NIL when
+it may not be dropped so. The release and the hint both read them. An item that lands in the
+cell that stores it is DROPPED there. Out of an embed, a window is ATTACHED in the host, and
+its home keeps it; into one, ENTRY-EDITS (RFC-003 section 2.7). Refused: a swap across an
+embed's edge, a container out of one, and a drop from one embed into another."
   (let ((cell (drag-cell drag)))
     (multiple-value-bind (holder item) (item-place cell (drag-item drag) wm)
       (multiple-value-bind (landing proposal) (landing-place wm cell proposal)
-        (let ((edit (drop-edit cell holder item landing proposal)))
-          (when edit
-            (multiple-value-bind (tree floating applied-p)
-                (funcall edit (cell-tree landing) (cell-floating landing) item proposal)
-              (when (and applied-p (not (floats-embed-p floating)))
-                (values landing tree floating)))))))))
+        (remove nil
+                (cond ((null item) '())
+                      ((eq holder landing)
+                       (list (collections-edit landing #'dropped item proposal)))
+                      ((eq :swap (proposal-operation proposal)) '())
+                      ((eq cell holder) (entry-edits cell landing item proposal))
+                      ((and (eq cell landing) (not (container-p item)))
+                       (list (collections-edit cell #'attached (child item)
+                                               proposal)))))))))
 
 ;;; Ending
 
@@ -458,7 +473,7 @@ has closed (WINDOW-CLOSED-P)."
 drag still a click (CLICK-OF-DRAG-P) acts as one first (FINISH-CLICK), but not
 without an INSTANT. Past its threshold a :move is decided by its stored
 proposal: NIL ends; :box writes its whole float's box from the total motion when
-it is still the live box and live; a placing proposal stores its DROP-OUTCOME when the
+it is still the live box and live; a placing proposal stores its DROP-EDITS when the
 release guards hold (DISPLAY-AS-RENDERED-P, CELL-PLAN-CURRENT-P of the drag's cell,
 DRAG-LIVE-IN-P, and no closed window among the proposal's dependency windows or
 ITEM's current windows). A drop leaves the focus, focus history and selection where they were.
@@ -482,10 +497,8 @@ op_end."
                   (cell-plan-current-p *wm* cell)
                   (drag-live-in-p *wm* drag)
                   (release-windows-open-p drag proposal))
-             (multiple-value-bind (holder tree floating)
-                 (drop-outcome *wm* drag proposal)
-               (when holder
-                 (store-collections holder tree floating)))))))
+             (loop for (edited tree . floating) in (drop-edits *wm* drag proposal)
+                   do (store-collections edited tree floating))))))
       (end-drag seat))))
 
 (defun settle-drags (wm)
@@ -513,26 +526,25 @@ not among DRAWN, the cell's drawn layers."
                             (loop for tier in above append (tier-windows tier)))))
     (if (rest drawn) plan (layer-plan plan (first drawn)))))
 
-(defun outcome-hint (wm drag proposal)
-  "The HINT-BOX of the DROP-OUTCOME of DRAG's item by PROPOSAL, in the cell of DRAG as it
-would then be shown, or NIL without one."
-  (let ((cell (drag-cell drag)))
-    (multiple-value-bind (holder tree floating) (drop-outcome wm drag proposal)
-      (when holder
-        (multiple-value-bind (area history style camera stacking forest zoom owned)
-            (shown-plan-inputs wm cell)
-          (declare (ignore forest))
-          (destructuring-bind (tree . floating)
-              (shown-forest-after wm cell holder tree floating)
-            (hint-box drag tree floating
-                      (list* area history style camera stacking
-                             (zoom-arguments zoom owned))
-                      proposal)))))))
+(defun drop-hint (wm drag proposal)
+  "The HINT-BOX of DRAG's item dropped by PROPOSAL, in the cell of DRAG as it would be shown
+after the DROP-EDITS, or NIL without any."
+  (let ((cell (drag-cell drag))
+        (edits (drop-edits wm drag proposal)))
+    (when edits
+      (multiple-value-bind (area history style camera stacking forest zoom owned)
+          (shown-plan-inputs wm cell)
+        (declare (ignore forest))
+        (destructuring-bind (tree . floating) (shown-forest-after wm cell edits)
+          (hint-box drag tree floating
+                    (list* area history style camera stacking
+                           (zoom-arguments zoom owned))
+                    proposal))))))
 
 (defun placing-proposal (wm drag alt-p)
   "(values proposal hint) of DRAG, a placing :move past its threshold, with Alt
 ALT-P: DROP-PROPOSAL over DROP-PLAN, with ABOVE the tiers over the cell's topmost
-drawn layer, then HINT-BOX over what CELL would show after its DROP-OUTCOME and the inputs
+drawn layer, then HINT-BOX over what CELL would show after its DROP-EDITS and the inputs
 SHOWN-PLAN-INPUTS gathers; NIL NIL when any of the three is NIL."
   (let* ((cell (drag-cell drag))
          (drawn (drawn-layers wm cell))
@@ -541,7 +553,7 @@ SHOWN-PLAN-INPUTS gathers; NIL NIL when any of the three is NIL."
                                   :remembered (window-remembered-box
                                                (drag-window drag))
                                   :floating-drawn-p (and (member :floating drawn) t)))
-         (hint (and proposal (outcome-hint wm drag proposal))))
+         (hint (and proposal (drop-hint wm drag proposal))))
     (if hint (values proposal hint) (values nil nil))))
 
 (defun frame-proposal (wm drag alt-p)
