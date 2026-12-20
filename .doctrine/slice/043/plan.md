@@ -48,7 +48,7 @@ question with a no, and the design needs another look.
 "In an embed" row of `rfc-003-command-targets.md` that is in scope has a test or a line in
 `notes.md` saying why not.
 
-## Step 4. It lasts (done 2026-12-20, not promoted)
+## Step 4. It lasts (done and promoted 2026-12-20)
 
 - Restart-state format 11, reading 8 to 10. A saved embed whose target is gone is dropped.
 - Closing a home removes its embeds.

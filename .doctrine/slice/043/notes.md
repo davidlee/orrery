@@ -1,6 +1,6 @@
 # Notes: SL-043, embeds
 
-Workspace: `.worktrees/sl-043`. Not promoted: that needs the user's yes.
+Workspace: `.worktrees/sl-043`. Promoted at step 4, at `a886be70` (2026-12-20).
 
 ## Step 1: an embed is drawn
 
@@ -184,6 +184,14 @@ Checked: unit (25,717 checks), integration (1,318 checks), the Luau tests, lint 
 perturb` pass. `the-arrangement-survives-a-restart` now has an embed in it. A host and its
 home were also restarted on a headless river in a copy of the user's style: the pictures
 before and after look the same. Not tried in a nested session by hand.
+
+### Promotion
+
+The user said yes on 2026-12-20. `main` had gained IMP-200 (`restore-last` over every shown
+layer), so it was merged first. `restorable-windows` conflicted: it keeps IMP-200's cell
+argument and reads `shown-suppressed-windows`, so an embed's windows count. All suites and
+`just perturb` passed on the merge, `a886be70`, which is `main` and `stable`. The running
+orrery loads it at its next restart.
 
 ## Harvest
 
