@@ -89,7 +89,7 @@ fault, but step 1's code was not seen to fail it. Cause not looked for.
 
 ## Harvest
 
-fresh-as-of: step 2 done (2026-12-20)
+fresh-as-of: step 2 done, code at `0abf5a66` (2026-12-20)
 
 - **Produced:** the embed item, the shown tree, the sorting of readers, and `holding-cell`.
   `RFC-003` §2.7 carries the amended ruling (a whole context is named by its id).
