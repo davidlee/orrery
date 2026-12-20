@@ -392,7 +392,8 @@ mailbox and gate locks."))
    ;; the callback a pad's launch registers
    #:add-window-claim #:window-claim-by-key #:window-claim-pending-p
    #:remove-window-claim #:pad-arrival
-   #:check-sequence-member #:sequence-context-p #:pad-context-p #:context-layers
+   #:check-sequence-member #:sequence-context-p #:pad-context-p #:wm-pads
+   #:context-layers
    ;; the display: the tiers the shown cells give, composed when read
    #:cell-layers #:cell-layer-windows #:cell-tiers #:held-windows #:owned-windows
    #:focusable-windows #:minimise-item #:restore-item #:client-minimises

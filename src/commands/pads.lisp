@@ -113,16 +113,8 @@ next show launches again (DEC-287)."
 (defun send-window-to-pad (window source pad)
   "SEND-TO-OVERLAY of WINDOW, which SOURCE shows, into PAD, reporting :MOVED and
 :DETACHED as `unpin` does. Answers the outcome."
-  (let ((outcome (send-to-overlay window source pad))
-        (pad-name (context-name pad)))
-    (case outcome
-      (:moved
-       (warn "send-to-pad: moved window ~A into pad ~S."
-             (window-id window) pad-name))
-      (:detached
-       (warn "send-to-pad: pad ~S already held window ~A; only detached it."
-             pad-name (window-id window))))
-    outcome))
+  (warn-move-outcome (send-to-overlay window source pad) "send-to-pad" window
+                     (format nil "pad ~S" (context-name pad)) "detached"))
 
 ;;; The commands. Each is unbound by default; a config binds a call:
 ;;; (bind "Super+t" '(toggle-show-pad "term")).
@@ -208,7 +200,7 @@ cell."
   (:fields (name :string) (id :id) (defined :boolean) (shown :boolean)
            (windows :ids))
   (:line name defined shown id)
-  (let ((made (remove :pad (wm-overlays *wm*) :key #'context-role :test-not #'eq)))
+  (let ((made (wm-pads *wm*)))
     (mapcar (lambda (name)
               (pad-item name (find name made :key #'context-name :test #'equal)))
             (remove-duplicates (append (mapcar #'pad-definition-name *pads*)

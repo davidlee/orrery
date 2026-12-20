@@ -197,6 +197,10 @@ context WM-CURRENT-PAD holds (design § The shown pad)."
   (and (member context (wm-overlays wm) :test #'eq)
        (eq :pad (context-role context))))
 
+(defun wm-pads (wm)
+  "WM's pads: its overlays of role :PAD, in the order WM-OVERLAYS holds them."
+  (remove :pad (wm-overlays wm) :key #'context-role :test-not #'eq))
+
 (defun check-pad-context (wm context)
   "Signal an error unless CONTEXT is one of WM's overlays of role :PAD: the
 shared precondition of every operation that shows or hides a pad. NIL, a

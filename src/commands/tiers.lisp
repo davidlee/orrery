@@ -87,6 +87,18 @@ refusal, or without a window, the pins stay as they were."
       (show-tier :pinned))
     outcome))
 
+(defun warn-move-outcome (outcome command window destination verb)
+  "Say what a move of WINDOW to DESTINATION, a phrase, did, as COMMAND: :MOVED,
+or :DETACHED when DESTINATION held it already and the move only VERB it, a past
+participle. Answers OUTCOME."
+  (case outcome
+    (:moved
+     (warn "~A: moved window ~A into ~A." command (window-id window) destination))
+    (:detached
+     (warn "~A: ~A already held window ~A; only ~A it."
+           command destination (window-id window) verb)))
+  outcome)
+
 (defcommand unpin ()
   "Move the focused window out of the pinned context into the current one, as
 MOVE-WINDOW does: the keyboard follows it, and a float is brought into view. Says
@@ -94,12 +106,5 @@ whether the window moved or the current context held it already, and answers wha
 MOVE-WINDOW did. Nothing without a focused window; one that is not pinned is
 refused. Unbound by default."
   (when-let ((window (focused-window)))
-    (let ((outcome (move-window window (current-context) (pinned-context *wm*))))
-      (case outcome
-        (:moved
-         (warn "unpin: moved window ~A into the current context."
-               (window-id window)))
-        (:detached
-         (warn "unpin: the current context already held window ~A; only unpinned it."
-               (window-id window))))
-      outcome)))
+    (warn-move-outcome (move-window window (current-context) (pinned-context *wm*))
+                       "unpin" window "the current context" "unpinned")))

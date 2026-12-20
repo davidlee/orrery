@@ -29,69 +29,6 @@ refusal leaves no unnamed pad behind."
           (name-context wm pad name)
           pad))))
 
-;;; Every pad operation is a departure (DEC-284): what follows is the one place
-;;; that settles seats after a write to what the display shows. A seat whose
-;;; focus left what the display draws drops its stored pointer, and a preview of
-;;; a window the write moved or hid is discarded. The writers below run inside
-;;; WITH-DEPARTURES, and MOVE-WINDOW-TO-CONTEXT runs it for a pad at either end.
-;;; LEAVE-MODE is defined in mode.lisp, after this file; declaring it here keeps
-;;; the calls below free of undefined-function warnings.
-(declaim (ftype (function (t &key (:commit t)) t) leave-mode))
-
-(defmacro with-departures ((wm) &body body)
-  "Run BODY, a write to what WM's display shows, then settle every live
-seat against the stack BODY left (DEC-284). Each seat's pending candidate, its
-window and the cell that window resolves to, is captured before BODY and
-compared after it."
-  (let ((w (gensym "WM"))
-        (captured (gensym "CAPTURED")))
-    `(let* ((,w ,wm)
-            (,captured (capture-departures ,w)))
-       (multiple-value-prog1 (progn ,@body)
-         (settle-departures ,w ,captured)))))
-
-(defun capture-departures (wm)
-  "What every live seat of WM previews now, for SETTLE-DEPARTURES to compare
-with what it previews once the display has been written: an alist of (SEAT
-CANDIDATE), CANDIDATE being its PENDING-CANDIDATE. A pending switch is captured
-even when its candidate does not resolve, NIL then, so that any write ends it; a
-step that does not resolve previews nothing and captures nothing, so a write
-leaves it pending (design § Discard and mid-gesture changes). A seat with no
-pending gesture captures nothing (DEC-284)."
-  (loop for seat in (live-seats wm)
-        for candidate = (pending-candidate seat wm)
-        when (or candidate (seat-switch seat))
-          collect (list seat candidate)))
-
-(defun departed-cell-p (wm seat cell)
-  "True when SEAT's stored pointer to CELL must go after a write to the display
-\(DEC-284): WM no longer shows CELL, or CELL is an overlay cell where none of the
-windows SEAT's stored history remembers may take the focus (FOCUSABLE-WINDOWS).
-Membership and marks only,
-read against no plan, so a fullscreen window drawn over an overlay leaves the
-pointer; the history is kept."
-  (or (not (member cell (shown-cells wm) :test #'eq))
-      (and (overlay-cell-p wm cell)
-           (not (intersection (history-windows (seat-stored-history seat) cell)
-                              (focusable-windows wm cell)
-                              :test #'eq)))))
-
-(defun settle-departures (wm captured)
-  "Settle every live seat of WM against the display a write left
-\(DEC-284). Each seat drops its stored pointer when DEPARTED-CELL-P holds of
-the cell it names: the pointer rule. A seat in CAPTURED, the alist
-CAPTURE-DEPARTURES returned, also ends its gesture uncommitted unless it previews
-the captured candidate still, the same window in the same cell: the preview rule.
-So a gesture gone, another window, another cell or none ends it, and a preview
-whose window survives where it was is kept. Returns NIL."
-  (dolist (seat (live-seats wm))
-    (forget-active-cell seat (lambda (cell) (departed-cell-p wm seat cell)))
-    (let ((preview (assoc seat captured)))
-      (when preview
-        (let ((before (second preview)))
-          (unless (and before (equal before (pending-candidate seat wm)))
-            (leave-mode seat)))))))
-
 ;;; Summoning a pad
 
 (defun summonable-p (wm cell window)
@@ -146,7 +83,7 @@ Signals an error, changing nothing, for a context that is not a pad of WM
           (and seat (multiple-value-call #'list seat (keyboard-focus seat wm)))))
   pad)
 
-;;; Showing and hiding a pad or a tier
+;;; Showing and hiding a pad
 
 (defun pad-shown-p (&optional (wm *wm*))
   "True when WM's current pad is in the display stack, empty or covered."
@@ -169,38 +106,7 @@ current pad is refused."
 reads."
   (and (pad-shown-p wm) (wm-current-pad wm)))
 
-(defun tier-shown-p (tier-name &optional (wm *wm*))
-  "True when WM shows the tier TIER-NAME names: :FLOATS, the current context's own
-floats, :PINNED, the pinned windows, or :PAD, the current pad (PAD-SHOWN-P). It
-takes a name, not a TIER value, which is one layer of one cell. Any other name is
-an error."
-  (ecase tier-name
-    (:floats (context-floats-shown-p (current-context wm)))
-    (:pinned (context-floats-shown-p (pinned-context wm)))
-    (:pad (pad-shown-p wm))))
-
-(defun (setf tier-shown-p) (shown-p tier-name &optional (wm *wm*))
-  "Show the tier TIER-NAME names, as TIER-SHOWN-P takes it and not a TIER value,
-when SHOWN-P is true, or hide it, and return the value stored, T or NIL. Its
-windows stay in their cell. The seats are settled whether or not the value changes
-\(WITH-DEPARTURES). :PAD is (SETF PAD-SHOWN-P): showing with no current pad is
-refused, returns NIL and changes nothing."
-  (flet ((show-floats (context)
-           (with-departures (wm)
-             (setf (context-floats-shown-p context) (and shown-p t)))))
-    (ecase tier-name
-      (:floats (show-floats (current-context wm)))
-      (:pinned (show-floats (pinned-context wm)))
-      (:pad (setf (pad-shown-p wm) shown-p)))))
-
-(defun reveal-float (window &optional (wm *wm*))
-  "Show the current context's floats when one of them holds WINDOW, whatever
-other cell shows it. Write nothing when they are shown. Answer T when the
-context floats WINDOW, else NIL."
-  (when (holding-entry (cell-floating (presented-cell wm)) window)
-    (unless (tier-shown-p :floats wm)
-      (setf (tier-shown-p :floats wm) t))
-    t))
+;;; A window arriving in a pad
 
 (defun pad-arrival (pad window &optional (wm *wm*))
   "Settle WINDOW's arrival in PAD as a pad operation (WITH-DEPARTURES): when
