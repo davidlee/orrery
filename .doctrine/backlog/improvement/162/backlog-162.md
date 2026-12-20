@@ -13,3 +13,34 @@ Grouping, insertion and tab behaviour within a column are manual today.
   DEC-025's insertion hint.
 - How the stack presents inside a scrolling strip (tab bar or titles; see
   IMP-032 tab stepping).
+
+## Config prototype (2026-12-21)
+
+The user's direction: prototype in config, and trial "plain move swaps whole
+columns" (the ISS-036 accordion rule, applied to `run-h`).
+`~/.config/orrery/columns.lisp`, loaded from `init.lisp`; keys in
+`bindings.lisp`. In a strip:
+
+| key | W in a column | W alone, next to a column | W alone, next to a window |
+|---|---|---|---|
+| Super+Shift+Left/Right (move) | leaves it (unchanged) | swaps columns (**was: enters it**) | swaps |
+| Super+Ctrl+Left/Right (`join-or-leave`) | leaves it, own column on SIDE | enters it (entry policy) | groups the two under the column rule |
+
+Across the strip (Up/Down in `run-h`), `join-or-leave` is plain move: in a
+future `run-v`, Up/Down would join and leave. The column rule is the root's
+`:column-rule` param, else the config's `*column-rule*` (`share-v`). A split
+across the strip (Super+s Down) makes a column of that rule, not `share-v`.
+
+Leaving a `tabbed` column with two tabs leaves a one-tab `tabbed` (DEC-026's
+opaque-rule lifecycle), not a lone window. The order when grouping with a lone
+window follows `side-ordered` (from the right, W goes on top); joining an
+existing column follows its entry policy. Niri appends at the bottom in both
+cases.
+
+**Gaps it marks (promotion candidates):**
+- `side-rule` sees only the side. One seam, `(beside-rule container side)`,
+  would serve split, group and the root wrap; the prototype redefines
+  `insert-beside` to get it.
+- Rule traits cannot be changed from config except by replacing the
+  `run-h` entry (`rule-traits-with … :step 'accordion-step`).
+- A root's params (`:column-rule`) cannot be set from config.
