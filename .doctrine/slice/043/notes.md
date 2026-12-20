@@ -153,7 +153,7 @@ and so does `just perturb`, its first run on this slice. Not seen on a screen.
 
 ## Harvest
 
-fresh-as-of: step 3 done (2026-12-20)
+fresh-as-of: step 3 done, code at `d73bae59` (2026-12-20)
 
 - **Produced:** the embed item, the shown tree, the sorting of readers, and `holding-cell`.
   `RFC-003` §2.7 carries the amended ruling (a whole context is named by its id).
