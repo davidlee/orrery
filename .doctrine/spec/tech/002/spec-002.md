@@ -392,7 +392,7 @@ The two 50 px tiles still meet at their shared edge.
 | Window entries | One placement per window in tree order, with an integer window rect, a visibility flag and the widths of the container lines on its edges. |
 | Container entries | One entry per non-empty container, parent before children. Each records the container, its rounded rect, its visibility, its active child, the rect its children are laid out in and the outline its border follows. |
 | Bars | Ordered shared tabs, titles and folded strips. Each records its subject, bounds and reserve rect. The bounds are the inset box the bar shares with what it titles. A bar appears ahead of bars from its descendants. |
-| Stacking | The owned focus history before suppressed windows are dropped. Floats stack by it, so a shaded float keeps its place. `plan-inputs` answers it as its fifth value (SL-036). |
+| Stacking | The owned focus history before suppressed windows are dropped. Floats stack by it, so a shaded float keeps its place. It is the `stacking` of the `plan-inputs` record (SL-036, CHR-048). |
 | Style | The style used for the evaluation. Render uses it to derive chrome from this plan. |
 
 A container entry refers to a container in that plan's tree. A consumer
