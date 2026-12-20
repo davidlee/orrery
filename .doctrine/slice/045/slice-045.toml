@@ -1,7 +1,7 @@
 id = 45
 slug = "floating-container-moves"
 title = "Move a floating container to another context; send a run to a pad as one"
-status = "proposed"
+status = "design"
 created = "2026-12-20"
 updated = "2026-12-20"
 tags = []
