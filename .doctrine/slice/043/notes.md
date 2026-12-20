@@ -343,5 +343,17 @@ on a screen.
 | Deliberate, or not done | Now |
 |---|---|
 | a drop on an embed's title | refused: tabs with the embed, or entering it, is step 3's |
-| `x` dropped in the band at its own embed's edge | refused: it would leave the embed (step 2) |
 | a resize beside a window the host holds itself, so hidden in the embed | the hidden window takes part of the space. Probe, `x z y` with `z` hidden: an edge dragged 60 px moved 53 |
+
+### Step 2 built: out of an embed (2026-12-20)
+
+A window dropped on the host, or floated, is attached there (`attached`,
+`src/model/drop.lisp`), and the home's tree is not touched. Ruled by the user, 2026-12-20:
+within the band at its own embed's edge is out, beside the embed. Tests: `t/embeds.lisp`,
+"Drags". All suites, lint and `just perturb` pass. Not seen on a screen.
+
+- The band is read on another window of the embed, as for any container: over the carried
+  window itself there is no drop. So an embed's only window leaves by a drop on a host tile.
+- **Open:** a container dragged out is refused. `move-*` sends one out as loose windows, which
+  one outline cannot show. A copy with new ids in the host would keep its layout.
+- **Next, step 3:** into an embed. It writes two cells, so `drop-outcome` must answer several.
