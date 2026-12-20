@@ -103,7 +103,7 @@ amended in place (see each record's "Amended" sentence). For drafting, not quest
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-19 · ready (plan 8 phases, reviews RV-263/RV-264 done) · 5b8263de
+fresh-as-of: 2026-12-20 · audit under way (RV-266 open) · all 8 phases done
 
 ### Produced
 - RFC-007 (resolved) and `rfc-007-prior-art.md`
@@ -120,7 +120,13 @@ fresh-as-of: 2026-12-19 · ready (plan 8 phases, reviews RV-263/RV-264 done) · 
   (sequencing, Codex gpt-6.2-sol) concluded, all findings verified
 - minted: ISS-056 — `hit-tile` may miss a folded container strip outside the tiled path
 
+- RV-266 (audit, open); IMP-188 (Shift flips the destination; prototype in the
+  user's init.lisp); IDE-037 (right click and double-click on bars)
+- `docs/pointer.md`
+
 ### Learned
+- a container in a test literal has no id, so a rebuilt one is not found again: use
+  `stamped` (t/drop.lisp)
 - river: `modifiers_update` reaches the WM mid-op; a matching pointer binding fires
   during an op; the WM sets the cursor during an op (RFC-007 Q2, Q6, Q9b)
 - river: input is queued while a manage sequence is pending (RSK-012 body, DEC-376)
@@ -268,3 +274,14 @@ before `/audit`.
 - PHASE-08 T1b, pi `implement`, $0.13: refusal test (locked, seat drag, :ending slot, stale plan, zoom, moving strip), negative control on the zoom line; hit the request ceiling before answering, tree verified intact by me; left an unused variable (2 lint style warnings), fixed by me.
 - PHASE-08 T2, pi `implement`, $0.06: VT-2 river tests, green in the sandbox; setup duplicated, refactored by me into `with-titled-float-session`.
 - PHASE-08 gate (host): 24971 checks, 0 failed; lint 0 warnings. Integration: 196 tests, 1318 checks, 0 failed. `just perturb` (full): `all: pass`. VA-1: perturb rows for `*drop-band-width*`, `*drag-threshold*`, `*drop-hint-colours*`, `*drop-grabbed-colour*`, `*drop-outline-width*`, `binding-super-alt-mouse-left` present; `drag-start-site` and `grab-bar` both call `drag-start-guards-p` and `tiers-current-to-p`. Commit `65046e80`. VH-1 (the user drags in their live session) awaits the user; not marked.
+
+## Live check and audit start (2026-12-20)
+
+- **PHASE-08/VH-1: passed**, the user, on `stable` at `75dfd8ac`: "The rest pass i
+  think. will test w wacom some other time". The pen row is **not tested**. "The rest"
+  excludes two things reported first: Alt slow to register (the user's keyboard
+  firmware, not orrery) and the float title (works as designed; IMP-188).
+- That build had RV-266 F-1..F-3, found afterwards. The fixes have not had a live
+  check, and are not promoted.
+- `send-to-pad` and `pin` move one window of a selected float: RFC-003's command
+  table and IMP-093 hold it, not this slice.

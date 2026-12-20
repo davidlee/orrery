@@ -1,0 +1,233 @@
+id    = 266
+slug  = "sl-040-audit-conformance-of-pointer-drags"
+title = "SL-040 audit: conformance of pointer drags"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-040"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "A tab of a tabbed group joins the drop; when the group was a root or a float's item, it was always refused"
+detail = """
+Design "The drop proposal" and "dropped": a tab gives :join before/after it. Observed: DROP-TARGET refused any target that is the root of its holding tree, so no tab of a tabbed floating container or tabbed root took a drop, and its tabs could not be reordered. Found by the source review (pi), reproduced red by dropped-joins-a-tab-of-a-tabbed-root-and-of-a-tabbed-float.
+"""
+disposition = "fix-now"
+response = "Fixed in b82f9318, test first; gate 25096 checks and 0 lint warnings, integration 196 tests, 0 failed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in b82f9318, test first; gate 25096 checks and 0 lint warnings, integration 196 tests, 0 failed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "A window out of a floating container becomes its own float when flipped; it was refused"
+detail = """
+Design: FLOATING-P true gives a :float for any item. Observed: FLOAT-BOX read the tiled layer only, where a window of a floating container has no placement, so the drop was refused unless the window remembered a box. Red: drop-proposal-floats-a-window-out-of-a-floating-container-at-its-size.
+"""
+disposition = "fix-now"
+response = "Fixed in b82f9318, test first; gate 25096 checks and 0 lint warnings, integration 196 tests, 0 failed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in b82f9318, test first; gate 25096 checks and 0 lint warnings, integration 196 tests, 0 failed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "A drop acts on the topmost float under the pointer; a covered float's title won"
+detail = """
+Design "What is under the pointer": the topmost drawn surface wins. Observed: DROP-SITE read every bar of the floating layer before any body, so a drop on float G's body over float F's hidden title joined F. Accepted as rare in the PHASE-03 autonomy log; the fix is small. Red: drop-proposal-a-float-covers-the-title-of-the-float-beneath.
+"""
+disposition = "fix-now"
+response = "Fixed in b82f9318, test first; gate 25096 checks and 0 lint warnings, integration 196 tests, 0 failed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in b82f9318, test first; gate 25096 checks and 0 lint warnings, integration 196 tests, 0 failed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Shipped docs describe the drags; keys.md, layout.md and DRAG-UNDER-POINTER's docstring described the retired swap"
+detail = """
+docs/keys.md said a tile drag swaps, docs/layout.md said bars of tiles do not drag. Raised by the user on 2026-12-20, who asked for a summary of these behaviours.
+"""
+disposition = "fix-now"
+response = "Fixed in 6f84d230: docs/pointer.md, linked from README; keys.md, layout.md and the docstring corrected."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 6f84d230: docs/pointer.md, linked from README; keys.md, layout.md and the docstring corrected."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "open"
+severity = "minor"
+title = "No drag under a zoom; a press on an unfocused maximised float's title holds, then zooms it, and the drag moves its box unseen"
+detail = """
+GRAB-BAR (src/wm/drag.lisp:219) and GRAB-SITE check the stored plan's zoom before CLICK-FOCUS. Probed: *MIDDLE-FLOAT* with (:maximized :on) unfocused, title press then motion (100 50): the drag runs, the float is drawn maximised, its stored box moves from (1/4 1/4) to (7/20 1/3). The run left this to the audit (PHASE-08 autonomy log). DEC-389 lets a float move run on under a zoom; QUE-009 says none starts under one. No test covers it.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "open"
+severity = "minor"
+title = "A hold finished early ends at the release's instant; the press's instant is passed"
+detail = """
+DRAG-STEP's docstring (src/wm/drag.lisp) says "at that release's instant", but passes CHROME-PRESS-INSTANT, the press's. Effect, by reading: after a restore, bars ignore presses for a shorter time, by the length of the hold. River's input queue makes the path unreachable for a mouse today (design, "Defensive release").
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "open"
+severity = "nit"
+title = "Two docstrings say something false: DRAG-LIVE-P and SHADE-KEPT-P on :grow, DROP-OUTLINES on a refused carry"
+detail = """
+From the source review, not re-checked by hand. src/model/drag.lisp: a :grow starts past its threshold and has no ITEM, so its shade premise never runs. src/model/chrome.lisp DROP-OUTLINES: says nothing is drawn for other states, but a refused carry draws the grabbed outline, as design "The hint" wants.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "open"
+severity = "minor"
+title = "Cases named by the plan's VT rows have no test"
+detail = """
+From the test review (pi; 158 of 168 cases covered), not re-checked by hand:
+- PHASE-08/VT-1: Right held, Left pressed, then a touch; Alt known up/down at the first frame of Super+MouseLeft and Super+Alt+MouseLeft.
+- PHASE-05/VT-1: a carry in a pinned or pad cell ends when a lower tier goes fullscreen (only :resize is tested).
+- PHASE-07/VT-1: chrome-buttons and chrome-press cleared when the seat goes.
+- PHASE-05/VT-2: a strip easing under a title hold below the threshold (only the flag is asserted).
+- PHASE-02/VT-2: DROPPED's swap of a tile with an item in a floating container, and between two floating containers.
+- t/chrome.lisp outline-operations-raise-drop-keys-and-selection-in-desired-order cannot fail for a wrongly admitted kind.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "open"
+severity = "minor"
+title = "STD-001: drag tests read shipped *drag-threshold*, *drop-band-width* and the hint parameters without binding them"
+detail = """
+From the test review, not re-checked by hand. a-tremor-within-the-threshold-leaves-a-click-a-click (t/drag-session.lisp) reads *drag-threshold*; WITH-DRAG-SESSION (t/fixtures/drags.lisp) does not bind *drop-band-width* or the hint colours and width. `just perturb` passes, so no outcome depends on them today.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "open"
+severity = "minor"
+title = "Ten touched paths are in no design-target selector"
+detail = """
+`doctrine slice conformance SL-040`: src/wm/mode.lisp (ALT-HELD-P, which design "Alt and the modifier mask" describes) and t/{chrome-applier,commands,headless,motion,seat,session,tier-visibility,tree,zoom}.lisp. Undelivered: none. The audit's own edits add README.md and docs/{pointer,keys,layout}.md.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-11"
+status = "withdrawn"
+severity = "nit"
+title = " fails two rows on a keyword that sits in another test file"
+detail = """
+PHASE-05/VT-1: *drag-threshold* absent from t/drag.lisp. PHASE-08/VT-1: bar-carried-item absent from t/drag-session.lisp; it is tested in t/drop.lisp (bar-carried-item-carries-the-subject-or-its-whole-float).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "withdraw"
+role = "raiser"
+note = "Title mangled by shell quoting; raised again as the next finding."
+
+[[finding]]
+id = "F-12"
+status = "open"
+severity = "nit"
+title = "verify-vt fails two rows on a keyword that sits in another test file"
+detail = """
+`doctrine slice verify-vt SL-040`. PHASE-05/VT-1: *drag-threshold* absent from t/drag.lisp. PHASE-08/VT-1: bar-carried-item absent from t/drag-session.lisp; it is tested in t/drop.lisp (bar-carried-item-carries-the-subject-or-its-whole-float).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

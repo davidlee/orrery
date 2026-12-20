@@ -1,9 +1,9 @@
 id = 40
 slug = "float-swap-drag-prototype"
 title = "Pointer drags on umbriel's model (RFC-007): the drop model"
-status = "started"
+status = "audit"
 created = "2026-12-18"
-updated = "2026-12-19"
+updated = "2026-12-20"
 tags = []
 
 [relationships]
