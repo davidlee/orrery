@@ -34,7 +34,7 @@ config built on exported names: nothing to promote.
 | per-context title bars: `plan-inputs` wrapper, toggles | `commands.lisp` | none (missing extension point) | IMP-116 (SL-026 abandoned) | started |
 | `strip-width-cycle` | `commands.lisp` | — | IMP-018 | removed from config 2026-12-20; `cycle-column-width` (SL-034) replaces it |
 | keys bound to lambdas (raise-or-run, move tail, pads, contexts by number) | `bindings.lisp` | — | IMP-019 | done 2026-12-20: rows |
-| `move-focused-window` (contexts by number) | `commands.lisp` | `focused-window` | RFC-008 group B | open |
+| `move-focused-window` (contexts by number) | `commands.lisp` | `focused-window` | IMP-074 | retired 2026-12-20; `move-to-context` replaces it |
 | `minimise-tier` | `commands.lisp` | `focused-window`, `focused-cell`, `find-by-wire-name` | RFC-008 group B | open |
 | `apply-rule`, `layout-rule-mode` | `commands.lisp`, `bindings.lisp` | `selected-run` | IMP-198 | retired 2026-12-20 |
 | `drag-to-other-layer` | `init.lisp` | — | RFC-008 group B | open |
@@ -43,6 +43,6 @@ config built on exported names: nothing to promote.
 
 The SL-042 rows are promoted. Of the reaches left (2026-12-20), eleven names are
 in `extend.lisp`, for the move tail, the master-stack entry and `show-tree`. In
-the other files `focused-window` is the commonest, used by three commands:
+the other files `focused-window` is the commonest, used by two commands:
 exporting it, `focused-cell`, `selected-run` and `selected-run-windows` would
 clear every reach into `orrery.commands` there.

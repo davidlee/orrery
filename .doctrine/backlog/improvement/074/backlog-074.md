@@ -60,4 +60,5 @@ the destination, and one window answers `:unchanged`. A container of a float doe
 The check compares with the context the keyboard is in, so with a pin focused the
 current context's number unpins it there.
 
-Still to do, once promoted: the config rows above and CHR-030's inventory row.
+Promoted the same day. The config rows and `move-focused-window` are gone, and
+CHR-030's inventory row is retired.
