@@ -11,7 +11,7 @@ kind = "functional"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "In every manage sequence that runs its ordinary steps, each seat's live river binding objects are brought to exactly the keys and buttons of its active keymap: those missing are created and enabled, and those no longer bound are destroyed. The active keymap is the root keymap at root, the mode's keymap with its cancel keys in a mode, and empty once the seat is removed. The target is read from the keymap at the press, never stored with the binding (DEC-003, DEC-006, DEC-007, DEC-052, DEC-114)."
+description = "In every manage sequence that runs its ordinary steps, each seat's live river binding objects are brought to exactly the keys and buttons of its active keymap: those missing are created and enabled, and those no longer bound are destroyed. The active keymap is the root keymap at root, the mode's keymap with its cancel keys in a mode, followed by the root keymap's other bindings when the mode falls through, and empty once the seat is removed. The target is read from the keymap at the press, never stored with the binding (DEC-003, DEC-006, DEC-007, DEC-052, DEC-114)."
 tags = []
 acceptance_criteria = [
   "Binding, unbinding or redefining a keymap while orrery runs takes effect in the next ordinary manage sequence, without a restart.",

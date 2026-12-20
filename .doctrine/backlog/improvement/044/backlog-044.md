@@ -57,3 +57,26 @@ package and no internals:
 Tried outside the session: `split-mode`, `group-mode` and `resize-mode` built
 with them have the same bindings as the shipped ones. No keymap in the config
 uses them yet.
+
+## Agreed and built (2026-12-20)
+
+The user agreed to try it for a few days:
+
+- `:through` is a flag, false by default. A mode with it passes every root key it does
+  not bind, those that enter another keymap included. There is no key list, and no
+  falling through to another named keymap: nothing shipped needs either, and the flag
+  can be widened to take one.
+- Order: the mode's bindings, its cancel keys, then root, composed at each lookup
+  (`keymap-with-fallthrough`), so a root rebind reaches the mode.
+- `resize-mode`, `shape-mode` and `selection-mode` use it. Their 16 copied rows are
+  gone. The switcher, reach, passthrough and the one-shot modes do not.
+- Space is a default cancel key (DEC-054's note); seven `space` rows are gone.
+- `watched-modifiers` needed no change: it reads the composed keymap.
+
+To watch in the trial:
+
+- A letter pressed with Super still held from the prefix was eaten in `shape-mode` and
+  `selection-mode`. It now runs its root command: Super+m maximises in either, and
+  Super+v pastes in `selection-mode`.
+- `orrery keymap MODE` and the key help list the mode's own keys only, and nothing in
+  them says that root's keys work too.

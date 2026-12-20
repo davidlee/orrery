@@ -61,7 +61,7 @@ libxkbcommon translates keysym names and numbers, and nothing more
 ## Keymaps
 
 A **keymap** is an immutable value: designators and their targets in
-insertion order, and four options that apply when it serves as a mode.
+insertion order, and five options that apply when it serves as a mode.
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -69,6 +69,7 @@ insertion order, and four options that apply when it serves as a mode.
 | `held` | 0 | The modifier bits whose release ends a `:release` mode |
 | `cancel-p` | true | Cancel keys are added |
 | `eats-p` | true | Unbound keys are eaten |
+| `through-p` | false | Keys the mode does not bind are looked up in the root keymap (IMP-044) |
 
 A target is a non-nil symbol, a function or a **call**: a list of a command's
 name and its arguments, such as `(switch-context 1)`. A symbol whose value is a
@@ -121,7 +122,8 @@ runs in every ordinary manage sequence and brings that table to the keys of
 the seat's **active keymap** (REQ-064):
 
 - at root, `*root-keymap*`;
-- in a mode, the mode's keymap with its cancel keys;
+- in a mode, the mode's keymap with its cancel keys, then, when it falls through,
+  the root keymap's bindings for every other key;
 - once the seat is removed, an empty keymap.
 
 `binding-operations` is the pure decision: destroy what is no longer bound,
@@ -184,8 +186,11 @@ case.
 
 A seat is at root or in one **mode**. The mode is the keymap symbol in the
 seat's `keymap` slot. There is no stack: entering a mode leaves the one
-that was up (DEC-053). Keys are looked up in the mode's keymap alone, and
-never fall through to the root keymap.
+that was up (DEC-053). Keys are looked up in the mode's keymap alone,
+unless it falls through (`through-p`). Then a key that neither the mode nor its
+cancel keys bind has its root binding, read at each lookup, so a rebind at root
+reaches the mode. A root key that enters a keymap replaces the mode, as any
+does. Selection-mode, resize-mode and shape-mode fall through.
 
 The exit rule says what ends a mode (DEC-054):
 
@@ -195,7 +200,7 @@ The exit rule says what ends a mode (DEC-054):
 | `:sticky` | stays | stays | stays |
 | `(:release NAME...)` | stays | stays | leaves and commits |
 
-`*cancel-keys*` (Escape and Ctrl+g by default) are bound to `leave-keymap`
+`*cancel-keys*` (Escape, Ctrl+g and space by default) are bound to `leave-keymap`
 in every mode that does not opt out. A mode's own binding for the same key
 wins. An on-release mode's held modifiers are added to its cancel keys,
 because river matches modifiers exactly.
