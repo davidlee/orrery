@@ -260,11 +260,13 @@ unit suite is over its 5 s budget (10.9 s), and was before this step (10.8 s).
    embed shows is one frame width shorter.
 
 3. **An embed in a tabbed container had a tab in the ordinary colours**, orange over its
-   own frame. **Fixed, not promoted:** the open tab is filled with the frame's colour,
+   own frame. **Fixed, promoted 2026-12-20:** the open tab is filled with the frame's colour,
    focused or not; a tab that is not open keeps its fill and has its name in the frame's
    unfocused colour (`tab-colours`).
-   Seen beside it, open: with the whole embed selected, the outline covers the bottom 3px
-   of the tab row, names included.
+   Beside it, the outline of a whole embed selected covered the bottom 3px of the tab row,
+   names included. **Fixed at the user's yes, not promoted:** where a bar lies against the
+   frame, a tab row or an accordion's strips, the outline covers the frame there instead
+   (`rect-short-of`).
 
 ## Harvest
 
