@@ -58,7 +58,7 @@ for any key to dismiss it).
 |---|---|
 | `root-keys.lisp` | `define-headed-keymap`, the sketched syntax over `defkeymap`; grouping, key labels, JSON |
 | `bindings.lisp` | the root keymap uses it: its comment headings became strings |
-| `noctalia/keys/root.luau`, `plugin.toml` | a second panel, `root`: 4 columns, 2000 px wide, a group never split |
+| `noctalia/keys/root.luau`, `plugin.toml` | a second panel, `root`: 4 columns, 2000 px wide, a group never split, wide groups below the last two |
 | `init.lisp` | loads the file; `noctalia-msg`, shared with the mode panel; `show-key-help` opens and closes both |
 
 - It reads the live keymap. A rebound key shows its new command under the old
@@ -77,17 +77,23 @@ for any key to dismiss it).
 
 Findings: a fixed `width` on a noctalia column beats `flexGrow`; a new `[[panel]]`
 needs the plugin disabled and enabled again, `plugins update` is not enough;
-`raise-or-run` rows are cut off, and would read better with a label of their own.
+`raise-or-run` rows were cut off (fixed below).
 
-### Next: sections too wide for a column (the user, 2026-12-20)
+### Sections too wide for a column (2026-12-20)
 
-The user is happy with the overlay. Their thought: when a section has rows that
-would be cut off, it could take an extra column's width, or go below the others where
-there is more room. Today that is Applications, for its `raise-or-run` rows.
+The user's thought: a section whose rows would be cut off could take an extra
+column's width, or go below the others where there is more room. Built as both at
+once, in `noctalia/keys/root.luau`: a wide section goes below the last two columns,
+as wide as the two together, and the others are balanced around it. Today that is
+only Applications, for its `raise-or-run` rows.
 
-`columns` in `noctalia/keys/root.luau` places whole groups by line count and knows
-nothing of width, so it needs an estimate of each row's width. A shorter label for
-`raise-or-run` rows would help too, but is a separate fix.
+- A plugin cannot measure text, so a section counts as wide when a command is
+  longer than the column at 7.8 px a character (27 characters). The longest command
+  now in a narrow section has 26 and fits.
+- Seen on screen at 3840x2160 with the config's real JSON: nothing is cut off. The
+  panel is about 1260 px high, of its 1300 px limit, so a few more rows need a
+  fifth column or a higher limit.
+- `raise-or-run` rows would still read better with a label of their own.
 
 ## Bears on
 
