@@ -38,6 +38,10 @@ intent = "scope-relevant"
 selector = "t/**"
 intent = "scope-relevant"
 
+[[selector]]
+selector = "src/wm/pads.lisp"
+intent = "scope-relevant"
+
 [[relation]]
 label = "governed_by"
 target = "ADR-004"

@@ -67,3 +67,26 @@ One REV, written at reconcile:
   flag" stays: DEC-393.
 - SPEC-003: `send-to-pad`, `send-to-overlay`, `pin`, `unpin`,
   `carry-to-context`, `move-items-to-context`: DEC-393..397.
+
+## Sufficiency review (orrery.61, design rev 19) → inq-9..12 (rev 22)
+
+Four findings, all verified against source and accepted (user "yes"):
+
+- inq-9: carry to a pad is `carry-to-pad NAME` (keeps the destination kind
+  for the picker's "Create pad" row; checks before `ensure-pad`);
+  `carry-to-context` refuses an overlay. DEC-395 amended.
+- inq-10: float first only when some window will arrive; all-overlap
+  detaches with no box. DEC-397 amended.
+- inq-11: summons reach windows inside open floating containers; `summon-pad`
+  takes an explicit target from `carry-to-pad`. DEC-398.
+- inq-12: the whole-entry mover opens held destination occurrences for one
+  window and for a group. DEC-399. Tiled-container difference: ISS-061.
+
+Drafting note from the review: `unpin` of a group keeps today's behaviour:
+reveal the destination float and follow it with the keyboard, also when the
+current context's float tier starts hidden (`src/commands/tiers.lisp` unpin).
+
+Revisions owed, added to the reconcile REV: DEC-283 (summon wording: grouped
+floats, explicit target), SPEC-003 § Move (`move-window-to-context`'s overlap
+contract now via `move-float-to-context`), DEC-395/397 amendments are in
+place.

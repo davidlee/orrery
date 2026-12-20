@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 398
+slug = "a-summon-reaches-a-grouped-float-and-takes-a-carry-target"
+title = "A summon may focus a window inside an open floating container, and takes an explicit target from carry-to-pad"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-21"
+updated = "2026-12-21"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-045 inq-11 (review by orrery.61 at design rev 19). summonable-p admits only a window that floats alone (floating-entry), and front-float hands a container entry's item to attachable-p, so a pad holding only a grouped float summons with no focus. carry-to-pad must focus a definite window, and summon-pad records WM-PAD-SUMMONER for a pending claim (DEC-283), so a summon followed by a separate focus would record the wrong keyboard."
+choice = "summonable-p admits an open window of an open floating entry of the pad's cell, alone or inside a floating container (holding-entry; neither the entry nor the window minimised; attachable). front-float takes the top entry by the plan's stacking, and from a container entry its first summonable window in tree order. summon-pad takes an optional target window; carry-to-pad passes the carried window, and summon-pad focuses it and records the summoner from it. Without a target the rule is unchanged: the seat's stored history in the pad first, else the front float."
+alternatives = ["summon, then focus the carried window in a second step (rejected: WM-PAD-SUMMONER would record the summon's own target, and a pending claim would follow the wrong keyboard)"]
+rationale = "Grouped pads exist only from SL-045 on, so the summon must reach their windows; one summon with a target keeps DEC-283's record true."
+consequences = ["DEC-283's summon wording is part of the reconcile REV"]
+decided_by = "user"
+decided_on = "2026-12-21"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-045"

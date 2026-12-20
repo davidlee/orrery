@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 399
+slug = "a-whole-entry-move-opens-held-destination-occurrences"
+title = "A whole-entry move opens the destination's occurrences of the windows it already holds, as the one-window move does"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-21"
+updated = "2026-12-21"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-045 inq-12 (review by orrery.61 at design rev 19). The one-window move answers :detached when the destination already holds the window and opens a minimised destination occurrence with restore-item (ISS-054, SPEC-003). DEC-210 keeps the destination's marks for a tiled container. DEC-394's shared mover carries the one-window case."
+choice = "move-float-to-context opens with restore-item every destination occurrence of a window the destination already holds, whether the entry is one window or a container: the one-window :detached contract is kept, and a group's overlapping windows inherit it. DEC-210's partition (overlaps stay where they are in the destination, the rest arrive with the structure, all-overlap is :detached) otherwise applies."
+alternatives = ["keep the destination marks for a group, as DEC-210 does for a tiled container (rejected: two rules inside one mover, and a move arrives open, DEC-326)"]
+rationale = "One rule for every whole-entry move, matching the one-window precedent and DEC-326."
+consequences = ["tiled-container moves (move-items-to-context) still keep destination marks; the difference from one-window moves is filed as backlog, not widened here"]
+decided_by = "user"
+decided_on = "2026-12-21"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-045"

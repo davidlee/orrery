@@ -7,12 +7,12 @@ title = "A send checks the whole selection before anything moves, and its warnin
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-20"
-updated = "2026-12-20"
+updated = "2026-12-21"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
 context = "SL-045 inq-6. check-sendable checks one window before anything changes (RV-164 F-4): attachable; when it must float first, not suppressed and a box can be lifted. toggle-floating-in-context refuses a root-only root and an item holding an embed, and passes over a wholly minimised item. movable-run gives no items for a cell's root."
-choice = "A send to an overlay (pin, send-to-pad, carry-to-context to a pad) checks the whole selection before anything moves and refuses it whole for: a window that cannot be attached; a tiled item holding an embed; a tiled item wholly minimised (floating would pass it over and leave it behind); no box liftable for the run; some but not all of a floating container's windows (DEC-394). A cell's root sends nothing, as for moves (movable-run). A destination holding every window is not refused: :detached (DEC-210). warn-move-outcome names the one floating entry that moved: 'window X', or 'container Y (N windows)'; unpin uses the same helper."
+choice = "A send to an overlay (pin, send-to-pad, carry-to-pad) checks the whole selection before anything moves. It floats first only when some window will arrive (the destination does not hold every window); when the destination holds every window it detaches directly, needs no box, and answers :detached (DEC-210, DEC-399). Otherwise it refuses the selection whole for: a window that cannot be attached; a tiled item holding an embed; a tiled item wholly minimised (floating would pass it over and leave it behind); no box liftable for the run; some but not all of a floating container's windows (DEC-394). A cell's root sends nothing, as for moves (movable-run). warn-move-outcome names the one floating entry that moved: 'window X', or 'container Y (N windows)'; unpin uses the same helper."
 alternatives = ["float what can be floated and send that (rejected: a half-done send, against RV-164 F-4)"]
 rationale = "After floating first, what moves is always one floating entry, so one check up front and one name in the warning cover every case."
 consequences = ["check-sendable takes the selection's items, not one window", "the existing one-window warning texts are unchanged"]

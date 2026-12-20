@@ -42,14 +42,18 @@ Originates from IMP-209, split off IMP-208 (the send picker) on 2026-12-21.
 Added by the design inquiry (2026-12-21):
 
 5. `pin` and `unpin` act on the selection too (DEC-393).
-6. A carry keeps the moved floating container selected (DEC-395).
-   `carry-to-context` naming a pad sends, summons and focuses the carried
-   window; the picker's Shift+Enter on a pad row uses it (DEC-395). This
-   replaces an error a carry to a pad meets today.
+6. A carry keeps the moved floating container selected (DEC-395). A new
+   `carry-to-pad NAME` sends, summons and focuses the carried window; the
+   picker's Shift+Enter on a pad row (existing or "Create pad") uses it.
+   `carry-to-context` naming a pin or pad refuses before anything moves,
+   replacing an error it meets today (DEC-395).
+8. Summons reach windows inside floating containers; `summon-pad` takes an
+   explicit target (DEC-398).
+9. The whole-entry move opens held destination occurrences (DEC-399).
 7. A send checks the whole selection first; the warning names the moved entry
    (DEC-397).
 
-Decisions: DEC-393..397, DEC-210 (adopted). Revisions owed at reconcile:
+Decisions: DEC-393..399, DEC-210 (adopted). Revisions owed at reconcile:
 `notes.md` § Revisions owed at reconcile.
 
 ## Non-Goals
@@ -66,7 +70,9 @@ Decisions: DEC-393..397, DEC-210 (adopted). Revisions owed at reconcile:
   `detach-from-context`, `place-in-context`, `lift-box`.
 - `src/commands/commands.lisp`: `move-items`, `carry-items`, `run-to-context`.
 - `src/commands/tiers.lisp`: `send-to-overlay`, `check-sendable`.
-- `src/commands/pads.lisp`: `send-to-pad`, `send-window-to-pad`.
+- `src/commands/pads.lisp`: `send-to-pad`, `send-window-to-pad`, new
+  `carry-to-pad`.
+- `src/wm/pads.lisp`: `summonable-p`, `front-float`, `summon-pad`.
 - Model: floating entries and boxes (`src/model/`), as membership needs.
 - Picker: `contrib/noctalia/picker/lib/destinations.luau` (pad carry row), and
   the send hint in `pick.luau`.

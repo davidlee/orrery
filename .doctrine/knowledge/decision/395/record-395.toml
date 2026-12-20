@@ -3,16 +3,16 @@ version = 1
 
 id = 395
 slug = "carry-follows-a-floating-container-and-reaches-a-pad"
-title = "Carry follows a floating container and keeps it selected; carry to a pad sends, summons and focuses the carried window"
+title = "Carry follows a floating container and keeps it selected; carry-to-pad sends, summons and focuses the carried window"
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-20"
-updated = "2026-12-20"
+updated = "2026-12-21"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
 context = "SL-045 inq-4. DEC-214 keeps a carried container outlined 'in the destination tree'; a floating container arrives in the floating list. carry-to-context naming a pad resolves (find-context reads pad names) but focus-in-context then calls switch-to-context, which signals an error for a non-sequence context (check-sequence-member, by reading, not run). The picker's pad carry is send-to-pad then show-pad, and a summon focuses the first summonable window of the seat's stored history in the pad, while a send appends arrivals to the back of it (remember-window; DEC-216 order), so it can land on a window the pad held before."
-choice = "After a carry the seat's selection is the moved container in the destination, its tree or its float (MOVED-CONTAINER-SELECTION), with DEC-214's exceptions (no outline when the arrival is not an outlinable container or the focused window is not in it). carry-to-context naming a pad sends the selection there as one float (DEC-393, DEC-394), summons the pad, and focuses the window that had the focus when it was sent, else the first sent window in DEC-216's order; the selection stays on the moved container. The picker's Shift+Enter on a pad row runs carry-to-context NAME, as a context row does; Enter stays send-to-pad NAME. show-pad and summon are unchanged (the last window used in the pad)."
+choice = "After a carry the seat's selection is the moved container in the destination, its tree or its float (MOVED-CONTAINER-SELECTION), with DEC-214's exceptions (no outline when the arrival is not an outlinable container or the focused window is not in it). A new command, carry-to-pad NAME, checks everything before ensure-pad makes a pad, sends the selection there as one float (DEC-393, DEC-394), and summons the pad with an explicit target (DEC-398): the window that had the focus when it was sent, else the first sent window in DEC-216's order; the selection stays on the moved container. carry-to-context naming a pin or a pad refuses before anything moves, pointing to carry-to-pad. The picker's Shift+Enter on a pad row, existing or 'Create pad', runs carry-to-pad NAME; Enter stays send-to-pad NAME. show-pad is unchanged (the last window used in the pad first)."
 alternatives = ["refuse carry-to-context to an overlay and keep the picker's send-then-show (rejected: show-pad's summon can focus an older pad window, not the sent one)", "make show-pad focus the newest arrival (rejected: summon is 'open my pad', not 'follow what I sent')"]
 rationale = "One carry verb for every destination, with a definite focus; it also removes the error a carry to a pad meets today."
 consequences = ["DEC-214's 'in the destination tree' is amended to 'in the destination, its tree or its float' (inq-8)", "the pins have no name, so carry-to-context does not reach them; nothing changes there", "destinations.luau loses its pad special case for carry"]
