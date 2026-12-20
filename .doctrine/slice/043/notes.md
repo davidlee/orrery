@@ -280,7 +280,9 @@ Both sketched and agreed with the user, then built in `src/` and `contrib/`.
   to the log.
 - **By name.** `embed-context` takes a context, and `pick-embed-panel` (`Super+Alt+v`, the
   user's choice) opens the panel on a new kind, `embed`: the contexts, less the unnamed and
-  the current. One embedded already is listed, as `contexts` does not say so, and is refused.
+  the current. One embedded here already is greyed, passed over by the cursor and not to be picked
+  (the user's request after promotion): `contexts` has a new field, `embeds`, and a picker
+  item may be `inactive`.
 - **An embed that shows nothing** is kept, with a warning (`embed-shows-p`), whichever command
   makes it: the host holds every window of the home, or the home has none.
 
@@ -307,6 +309,7 @@ fresh-as-of: the trial's first three reports fixed and promoted, `880a67c9` (202
   whether the first embed is the right one to show a window that two hold; whether a new
   window in a context that shows only an embed should join the home, as it now does.
 - **Asked for by the user, done:** refusals from the pickers are shown; a picker embeds a
-  named context. Not promoted yet, and the panel not tried live.
+  named context. Promoted at `f63b97ee`; the greying of contexts embedded already came
+  after, and waits for the next promotion.
 - **Open, work:** `SPEC-002`, `SPEC-004` and `SPEC-005` do not mention
-  `:embed-border`, an embed's bar or format 11.
+  `:embed-border`, an embed's bar or format 11, nor `SPEC-001` the `embeds` field of `contexts`.
