@@ -373,8 +373,10 @@ on the way. This answers the first open question of the Harvest. By keyboard, th
 to cut or copy, then paste.
 
 Probe: that works in the home itself. With the focus on a window of an embed, `paste-windows`
-puts the window in the *host*, where a newly opened window would join the home. **Open, for
-the user:** whether a paste there should join the home too.
+put the window in the *host*, where a newly opened window would join the home. Ruled by the
+user, 2026-12-20, and built: a paste there joins the home too. Only an embed is followed: a
+paste with the focus in a floating container still goes to the tiles, unlike a new window.
+A window the home floats already is not pasted, and the focus goes to it there.
 
 **Side quest, asked for by the user: a drag from one embed to another.** Refused now. By the
 rulings, out attaches and in attaches, so both homes would hold the window; the host shows it
