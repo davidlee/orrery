@@ -260,7 +260,7 @@ caller-owned memory, shared memory, and statx."))
    #:table-entry-list #:text-before
    #:*serving-table*
    #:parse-context-designator #:parse-window-designator #:parse-string-argument
-   #:*tier-names* #:parse-tier-name
+   #:*tier-names* #:parse-tier-name #:*pad-modes* #:parse-pad-mode
    #:request #:make-request #:request-p #:request-command #:request-arguments
    #:request-lines-p
    #:subscription #:make-subscription #:subscription-p #:subscription-events
@@ -370,7 +370,7 @@ mailbox and gate locks."))
    ;; the callback a pad's launch registers
    #:add-window-claim #:window-claim-by-key #:window-claim-pending-p
    #:remove-window-claim #:pad-arrival
-   #:check-sequence-member #:sequence-context-p #:context-layers
+   #:check-sequence-member #:sequence-context-p #:pad-context-p #:context-layers
    ;; the display: the tiers the shown cells give, composed when read
    #:cell-layers #:cell-layer-windows #:cell-tiers #:held-windows #:owned-windows
    #:focusable-windows #:minimise-item #:restore-item #:client-minimises

@@ -57,8 +57,8 @@ A command that puts a window in view shows its tier too. `pin` shows the pins.
 `toggle-floating`, `move-window`, `unpin` and the commands that carry a window
 to another context show the floats of the context it floats in.
 `focus-window` and `raise-or-run` show the tier they find the window in, except
-a pad. `send-to-pad` shows nothing, nor does moving a window to a context you
-aren't in.
+a pad, which `raise-or-run` shows only when told to. `send-to-pad` shows
+nothing, nor does moving a window to a context you aren't in.
 
 To do the same and leave the tier hidden, bind the first half of the command:
 
@@ -86,7 +86,7 @@ arguments, for use at the REPL or in a lambda binding:
 | `(orrery:detach-window [window context])` | take it out of a context |
 | `(orrery:move-window [window destination source])` | move it from one context to another |
 | `(orrery:focus-window window)` | focus it, switching to the most recently used context that holds it if it isn't in the current one. An orphan is refused |
-| `(orrery:raise-or-run app-id command)` | focus the next window with that app id, wherever it is, or run the shell command if there isn't one |
+| `(orrery:raise-or-run app-id command [pads])` | focus the next window with that app id, or run the shell command if there isn't one. Windows in a hidden pad are passed over, unless `pads` is `:show`: then the pad is shown for its window, and hidden again when you cycle on to a window outside it |
 
 A context argument can be the context itself, its name as a string, or its
 position in the sequence, counting from 1. Left out, it's the current context,
@@ -101,6 +101,8 @@ nothing.
 
 (orrery:bind "Super+semicolon"
              (lambda () (orrery:raise-or-run "kitty" "kitty")))
+(orrery:bind "Super+Shift+semicolon"                           ; hidden pads too
+             (lambda () (orrery:raise-or-run "kitty" "kitty" :show)))
 ```
 
 A new name goes to the blank context at the end of the sequence, which you

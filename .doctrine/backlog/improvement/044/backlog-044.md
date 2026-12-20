@@ -42,3 +42,18 @@ read root live.
   This is an inference; check `watched-modifiers`.
 
 Raised 2026-12-05 during SL-006 VH-1.
+
+## Config prototype (2026-12-19)
+
+The user's `extend.lisp` has two helpers, over names visible in the `orrery`
+package and no internals:
+
+- `(include-keymap from into)` copies one keymap's bindings into another. It is
+  still a snapshot, taken when called, so it removes the repetition and not the
+  staleness this item is about.
+- `(bind-arrows prefixes family &key keymap)` binds each arrow to a command
+  family's command for that side, as `split` gives `split-left` and the rest.
+
+Tried outside the session: `split-mode`, `group-mode` and `resize-mode` built
+with them have the same bindings as the shipped ones. No keymap in the config
+uses them yet.
