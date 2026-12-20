@@ -50,3 +50,15 @@ retired in the same step as the promotion.
 
 **Limits.** A blank, unnamed context that is dropped loses its settings. Floats
 have no gaps; the pinned windows' and pads' titles follow the global style.
+
+## Built (2026-12-20)
+
+Agreed by the user the same day: title bars come along; the prototype's global
+toggle is dropped, since `set-style` covers it; `Super+Shift+g` and
+`Super+Ctrl+b` are default keys. Built as sketched, with `context-style` and
+`cell-style` in `src/wm/context.lisp`.
+
+Left: after the promotion, retire the config's copies. Until then the config's
+`toggle-gaps` and `plan-inputs` replace the shipped ones. The edit is ready in
+`.doctrine/state/imp-192-config.patch` of the main checkout (not committed). It
+also retires IMP-116's prototype.
