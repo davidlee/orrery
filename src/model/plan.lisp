@@ -732,190 +732,236 @@ NESTED-STYLE when the container around it is nested, and the FLOATING-STYLE in a
   "Whether RECT starts on RESERVE's lower edge."
   (= (rect-y rect) (+ (rect-y reserve) (rect-height reserve))))
 
-(defun requested-bar (request subject bounds reserve active-p minimised-p)
-  "The bar that REQUEST publishes for SUBJECT; the rest are the BAR's own slots."
-  (bar (bar-request-kind request) subject bounds reserve active-p
-       :orientation (bar-request-orientation request) :minimised-p minimised-p))
+;;; The walk: what each item of a tree contributes to a plan
+
+(defstruct (allotment
+            (:constructor allotment
+                (item rect style
+                 &key around around-lines visible-p active-p minimised-p request titled-p
+                 &aux (tile (round-rect rect))
+                      (box (inset-tile tile style))
+                      (nested-p (and around t))
+                      (lines (if around
+                                 (lines-within around-lines around box)
+                                 '(0 0 0 0)))))
+            (:copier nil) (:predicate nil))
+  "What a layout gives one ITEM: its RECT, and that rounded, its TILE; its BOX, the
+tile inset by STYLE; LINES, how far the borders around the box reach into it, a width an
+edge; NESTED-P, whether a container is around it; VISIBLE-P, ACTIVE-P, its layout's
+active child, and MINIMISED-P; REQUEST, the bar asked for it, or NIL; and TITLED-P,
+whether the tab row above already titles it."
+  (item nil :read-only t)
+  (rect nil :read-only t)
+  (tile nil :read-only t)
+  (box nil :read-only t)
+  (style nil :read-only t)
+  (lines nil :read-only t)
+  (nested-p nil :read-only t)
+  (visible-p nil :read-only t)
+  (active-p nil :read-only t)
+  (minimised-p nil :read-only t)
+  (request nil :read-only t)
+  (titled-p nil :read-only t))
+
+(defun allotment-bar (allotment reserve)
+  "The bar ALLOTMENT's request publishes in RESERVE, what it cut; NIL when it cut
+nothing, or the item is not visible."
+  (let ((request (allotment-request allotment)))
+    (and (allotment-visible-p allotment)
+         reserve
+         (bar (bar-request-kind request) (allotment-item allotment)
+              (allotment-box allotment) reserve (allotment-active-p allotment)
+              :orientation (bar-request-orientation request)
+              :minimised-p (allotment-minimised-p allotment)))))
+
+(defun window-entry (allotment suppressed)
+  "What a window contributes: (values entry bar), (window . PLACEMENT), its rect through
+the leaf step below the title its request cuts, and the bar of that request. The
+placement of a window of SUPPRESSED is marked so (PLACEMENT-SUPPRESSED-P). A title, its
+own or a tab row's, takes the place of the top inset and of the line above."
+  (let ((window (allotment-item allotment))
+        (request (allotment-request allotment))
+        (style (allotment-style allotment))
+        (lines (allotment-lines allotment)))
+    (multiple-value-bind (reserve content)
+        (request-reserve request (allotment-tile allotment) style)
+      (let ((titled-p (or reserve (allotment-titled-p allotment))))
+        (values (cons window
+                      (leaf-placement
+                       (or content (allotment-rect allotment))
+                       (content-visible-p (allotment-visible-p allotment) request)
+                       style
+                       :suppressed-p (and (member window suppressed :test #'eq) t)
+                       :top (not (or titled-p (strip-request-p request)))
+                       :lines (if titled-p (cons 0 (rest lines)) lines)))
+                (allotment-bar allotment reserve))))))
+
+(defstruct (interior (:copier nil) (:predicate nil))
+  "What CONTAINER leaves for its children. STYLE is the one they are inset by, and LINES
+the borders inside the container's box, its own among them; OUTLINE is the box its own
+line is drawn round, or NIL. TITLE is what its own bar cut, or NIL. RECT is the rounded
+rect left for its rule, TAB-ROW what the rule's reserve takes of that, NIL for nothing
+with an area, and CONTENT what remains. ACTIVE is its active child, and VISIBLE-P whether
+its children can show."
+  (container nil :read-only t)
+  (style nil :read-only t)
+  (lines nil :read-only t)
+  (outline nil :read-only t)
+  (title nil :read-only t)
+  (rect nil :read-only t)
+  (tab-row nil :read-only t)
+  (content nil :read-only t)
+  (active nil :read-only t)
+  (visible-p nil :read-only t))
+
+(defun untitled-tile (allotment child-style outline lines)
+  "The tile the container of ALLOTMENT leaves its rule, to be inset by CHILD-STYLE, and
+what its own bar cut first: (values tile title). A title leaves the remainder, inside an
+embed's frame, which LINES and OUTLINE place (FRAMED-TILE); a strip leaves nothing."
+  (let* ((request (allotment-request allotment))
+         (style (allotment-style allotment))
+         (tile (allotment-tile allotment))
+         (frame (and (allotment-nested-p allotment)
+                     (embedded-p (allotment-item allotment))
+                     (not (strip-request-p request))
+                     (embed-frame style))))
+    (multiple-value-bind (title below)
+        (request-reserve request (if frame (apply #'inset-rect tile lines) tile) style)
+      (values (if frame
+                  (framed-tile outline frame title child-style)
+                  (content-tile (allotment-rect allotment) (allotment-box allotment)
+                                title below style child-style))
+              title))))
+
+(defun container-interior (allotment history nested-style)
+  "The INTERIOR of the container of ALLOTMENT, its active child picked by HISTORY. The
+children of a nested container are inset by NESTED-STYLE, those of any other by the
+container's own style."
+  (let* ((container (allotment-item allotment))
+         (style (allotment-style allotment))
+         (nested-p (allotment-nested-p allotment))
+         (child-style (if nested-p nested-style style))
+         (line (and nested-p (nested-line container style)))
+         (around (allotment-lines allotment))
+         (outline (and line (apply #'inset-rect (allotment-box allotment) around)))
+         (lines (if line
+                    (mapcar (lambda (width) (+ width (ring-width line))) around)
+                    around)))
+    (multiple-value-bind (tile title)
+        (untitled-tile allotment child-style outline lines)
+      (let ((rounded (round-rect tile)))
+        (multiple-value-bind (reserve content)
+            (container-reserve container rounded child-style)
+          (make-interior :container container
+                         :style child-style
+                         :lines lines
+                         :outline outline
+                         :title title
+                         :rect rounded
+                         :tab-row (and reserve (has-area-p reserve) reserve)
+                         :content (or content tile)
+                         :active (active-child container history)
+                         :visible-p (content-visible-p (allotment-visible-p allotment)
+                                                       (allotment-request allotment))))))))
+
+(defun interior-entry (interior)
+  "The CONTAINER-ENTRY of INTERIOR's container."
+  (make-container-entry :container (interior-container interior)
+                        :rect (interior-rect interior)
+                        :content (interior-content interior)
+                        :visible-p (interior-visible-p interior)
+                        :active (interior-active interior)
+                        :outline (interior-outline interior)))
+
+(defun shared-title-p (interior)
+  "True when INTERIOR's tab row shows, and so titles the active child."
+  (and (interior-visible-p interior) (interior-tab-row interior) t))
+
+(defun child-allotments (allotment interior)
+  "What the rule of INTERIOR's container gives each child, in child order, as
+ALLOTMENTs; ALLOTMENT is the container's own. A child's request is its placement's, else
+an ordinary title (ORDINARY-TITLE-REQUEST). A window that fills the room below a tab row
+has the row for its title."
+  (let* ((container (interior-container interior))
+         (style (interior-style interior))
+         (active (interior-active interior))
+         (content (interior-content interior))
+         (row (interior-tab-row interior))
+         (below-p (and row (rect-below-reserve-p (round-rect content) (round-rect row))))
+         (room (if below-p (tile-below content style) content))
+         (rounded-room (round-rect room)))
+    (loop for child in (container-children container)
+          for placed in (rule-placements container room active style)
+          for item = (child-item child)
+          for rect = (placement-rect placed)
+          for active-p = (eq child active)
+          for visible-p = (and (interior-visible-p interior) (placement-visible-p placed))
+          for request = (or (placement-request placed)
+                            (ordinary-title-request
+                             item placed visible-p
+                             (and active-p (shared-title-p interior))
+                             (allotment-style allotment)))
+          for titled-p = (and below-p
+                              (not (container-p item))
+                              (null request)
+                              (equalp rounded-room (round-rect rect)))
+          collect (allotment item (if titled-p content rect) style
+                             :visible-p visible-p :active-p active-p
+                             :minimised-p (minimised-p child)
+                             :request request :titled-p titled-p
+                             :around (allotment-box allotment)
+                             :around-lines (interior-lines interior)))))
+
+(defun container-bars (interior active-p child-bars inside-bars)
+  "The bars inside INTERIOR's container, itself its layout's active child when ACTIVE-P:
+its tab row, then CHILD-BARS, the bars its children asked for, then INSIDE-BARS, a list
+for each child of the bars inside it."
+  (append (when (shared-title-p interior)
+            (list (bar :tab (interior-container interior)
+                       (inset-tile (interior-rect interior) (interior-style interior))
+                       (interior-tab-row interior) active-p)))
+          child-bars
+          (loop for bars in inside-bars append bars)))
 
 (defun item-entries (item rect visible-p history style
                      &key request suppressed minimised-p)
-  "The plan entries ITEM contributes when laid out in RECT. Answers (values
-WINDOW-ENTRIES CONTAINER-ENTRIES BARS). REQUEST is the bar ITEM itself asks
-for, if any; its bar comes first, and says whether ITEM is MINIMISED-P. A window
-gives one entry, (item . PLACEMENT), RECT through the leaf step; an empty
-container gives none; a container with children gives its own entry then its
-children's, in tree pre-order and tree order, exactly as EVALUATE's visit does.
-VISIBLE-P is inherited by a container's children and combined with each
-placement's own visibility. When STYLE's :title-bars is on, every visible tiled
-window whose placement asks for no bar of its own is given an ordinary title
-before the leaf step, except where a shared tab row already supplies its title; a
-nested layout's leaves are titled at their own level, not from above. HISTORY
-picks each container's active child; a rule's reserve leaves the content its
-children are laid out in. BARS is the one flat list the plan publishes: a
-container's shared tab bar, then the bar each child's placement requests, in child
-order, then each nested container's own bars in child order, each contributing the
-same shape in turn. A request rides a placement, so a container child carries one
-too: a title carves a top reserve before the nested rule runs, and the rule lays
-out the remainder; a folded strip hides the child's own content, leaf or
-container, and leaves it zero-height content, keeping its entries. Nothing that
-would paint nothing is published, and nothing inside a container that is not
-visible: the bars of a container's children are published only while the container
-itself is. The placement of each window of SUPPRESSED is marked so
-(PLACEMENT-SUPPRESSED-P). Signals invalid-placements when a rule's or a reserve's
-result cannot be used."
+  "The plan entries ITEM contributes when laid out in RECT under STYLE. Answers (values
+WINDOW-ENTRIES CONTAINER-ENTRIES BARS), the windows in tree order and the containers in
+tree pre-order. A window gives one entry (WINDOW-ENTRY), an empty container none, and a
+container with children its own (INTERIOR-ENTRY) and then theirs. BARS is the one flat
+list the plan publishes: the bar of REQUEST, what ITEM itself asks for, if any, which
+says whether ITEM is MINIMISED-P, then the bars inside ITEM (CONTAINER-BARS).
+VISIBLE-P is inherited by a container's children and combined with each placement's own.
+A hidden item keeps its entries and publishes no bar. HISTORY picks each container's
+active child, and SUPPRESSED lists the windows marked so. Signals invalid-placements when
+a rule's or a reserve's result cannot be used."
   (let ((windows '())
         (containers '())
         (nested-style (nested-style style)))
-    (labels ((visit (item rect style visible-p active-p minimised-p request
-                     parent-box parent-lines &optional shared-title)
-               ;; (values the bar ITEM's placement asks for, the bars inside it).
-               ;; STYLE is the one ITEM's tile is inset by. PARENT-LINES are the container borders inside PARENT-BOX, the
-               ;; box of the container around ITEM; nil and nil for the tree's
-               (let* ((tile (round-rect rect))
-                      (box (inset-tile tile style))
-                      (lines (if parent-box
-                                 (lines-within parent-lines parent-box box)
-                                 '(0 0 0 0))))
-                 (if (container-p item)
-                     (visit-container item rect tile box style visible-p
-                                      active-p minimised-p request lines)
-                     (visit-window item rect tile box style visible-p active-p
-                                   minimised-p request lines shared-title))))
-             (visit-window (window rect tile box style visible-p active-p
-                            minimised-p request lines shared-title)
-               ;; the window's entry, and the bar its placement asks for;
-               ;; SHARED-TITLE says a shared tab bar directly titles the window
-               (let ((strip (strip-request-p request)))
-                 (multiple-value-bind (reserve content)
-                     (request-reserve request tile style)
-                   (push (cons window
-                               (leaf-placement (or content rect)
-                                               (content-visible-p visible-p
-                                                                  request)
-                                               style
-                                               :suppressed-p
-                                               (and (member window suppressed
-                                                            :test #'eq)
-                                                    t)
-                                               :top (not (or strip reserve
-                                                              shared-title))
-                                               :lines (if (or reserve
-                                                              shared-title)
-                                                          (cons 0 (rest lines))
-                                                          lines)))
-                         windows)
-                   (values (and visible-p reserve
-                                (requested-bar request window box reserve
-                                               active-p minimised-p))
-                           '()))))
-             (visit-container (container rect tile box style visible-p active-p
-                               minimised-p request lines)
-               (if (null (container-children container))
-                   (values nil '())
-                   (let* ((nested-p (not (eq container item)))
-                          (child-style (if nested-p nested-style style))
-                          (line (and nested-p (nested-line container style)))
-                          (outline (and line (apply #'inset-rect box lines)))
-                          (frame (and nested-p (embedded-p container)
-                                      (embed-frame style)))
-                          (inner-lines
-                            (if line
-                                (mapcar (lambda (outer) (+ outer (ring-width line)))
-                                        lines)
-                                lines)))
-                     ;; a request on the container's own placement carves before
-                     ;; its rule runs: a strip hides it, a title leaves it the
-                     ;; remainder, and lies inside an embed's frame
-                     (multiple-value-bind (carved carved-content)
-                         (request-reserve request
-                                          (if (and frame (not (strip-request-p request)))
-                                              (apply #'inset-rect tile inner-lines)
-                                              tile)
-                                          style)
-                       (let* ((inner-visible (content-visible-p visible-p request))
-                              (content-rect
-                                (if (and frame (not (strip-request-p request)))
-                                    (framed-tile outline frame carved child-style)
-                                    (content-tile rect box carved carved-content
-                                                  style child-style)))
-                              (rounded (round-rect content-rect))
-                              (active (active-child container history)))
-                         (multiple-value-bind (reserve content)
-                             (container-reserve container rounded child-style)
-                           (push (make-container-entry :container container
-                                                       :rect rounded
-                                                       :content (or content
-                                                                    content-rect)
-                                                       :visible-p inner-visible
-                                                       :active active
-                                                       :outline outline)
-                                 containers)
-                           (let* (;; a shared tab row titles its active child
-                                  (shared-p (and inner-visible reserve
-                                                 (has-area-p reserve)))
-                                  (below-p
-                                    (and reserve (has-area-p reserve)
-                                         (rect-below-reserve-p
-                                          (round-rect content)
-                                          (round-rect reserve))))
-                                  (layout-rect
-                                    (cond (below-p
-                                           (tile-below content child-style))
-                                          (content)
-                                          (t content-rect)))
-                                  (rounded-layout (round-rect layout-rect))
-                                  (child-bars '())
-                                  (inside-bars '()))
-                             (loop for child in (container-children container)
-                                   for placed in (rule-placements container
-                                                                  layout-rect
-                                                                  active
-                                                                  child-style)
-                                   for child-visible = (and inner-visible
-                                                            (placement-visible-p
-                                                             placed))
-                                   for child-request = (or (placement-request placed)
-                                                           (ordinary-title-request
-                                                            (child-item child)
-                                                            placed child-visible
-                                                            (and shared-p
-                                                                 (eq child active))
-                                                            style))
-                                   ;; a window that fills the room below a tab
-                                   ;; bar has it for a title
-                                   for titled-p = (and below-p
-                                                       (not (container-p
-                                                             (child-item child)))
-                                                       (null child-request)
-                                                       (equalp rounded-layout
-                                                               (round-rect
-                                                                (placement-rect placed))))
-                                   do (multiple-value-bind (child-bar inside)
-                                          (visit (child-item child)
-                                                 (if titled-p
-                                                     content
-                                                     (placement-rect placed))
-                                                 child-style
-                                                 child-visible (eq child active)
-                                                 (minimised-p child)
-                                                 child-request
-                                                 box inner-lines titled-p)
-                                        (when child-bar (push child-bar child-bars))
-                                        (push inside inside-bars)))
-                             (values
-                              (and visible-p carved
-                                   (requested-bar request container box carved
-                                                  active-p minimised-p))
-                              (append
-                               (when shared-p
-                                 (list (bar :tab container
-                                            (inset-tile rounded child-style)
-                                            reserve active-p)))
-                               (nreverse child-bars)
-                               (loop for bars in (nreverse inside-bars)
-                                     append bars)))))))))))
+    ;; each answers (values the bar the item asks for, the bars inside it)
+    (labels ((visit (allotment)
+               (let ((item (allotment-item allotment)))
+                 (cond ((not (container-p item))
+                        (multiple-value-bind (entry bar) (window-entry allotment suppressed)
+                          (push entry windows)
+                          (values bar '())))
+                       ((container-children item) (visit-container allotment))
+                       (t (values nil '())))))
+             (visit-container (allotment)
+               (let ((interior (container-interior allotment history nested-style))
+                     (child-bars '())
+                     (inside-bars '()))
+                 (push (interior-entry interior) containers)
+                 (dolist (child (child-allotments allotment interior))
+                   (multiple-value-bind (bar inside) (visit child)
+                     (when bar (push bar child-bars))
+                     (push inside inside-bars)))
+                 (values (allotment-bar allotment (interior-title interior))
+                         (container-bars interior (allotment-active-p allotment)
+                                         (nreverse child-bars) (nreverse inside-bars))))))
       (multiple-value-bind (own inside)
-          (visit item rect style visible-p nil minimised-p request nil nil)
+          (visit (allotment item rect style :visible-p visible-p :request request
+                                            :minimised-p minimised-p))
         (values (nreverse windows) (nreverse containers)
                 (if own (cons own inside) inside))))))
 
