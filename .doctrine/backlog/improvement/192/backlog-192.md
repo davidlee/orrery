@@ -19,3 +19,34 @@ shown should belong to a context, and survive a config reload and a restart.
 - Saved in the state file with the context, as whether its floats are shown is
   (SL-035). That changes the file's format.
 - Whether title bars come along is inferred, not asked for.
+
+## Sketch (2026-12-20, awaiting the user's agreement)
+
+**State.** A context gains one slot, `style-changes`: a plist of its own values
+for `:inner-gap`, `:nested-gap` and `:title-bars`, empty by default. A setting it
+does not name follows `*style*`.
+
+**Reading.** `context-style` answers `*style*` itself when there are no changes,
+else `(style-with *style* ...)`. `plan-inputs`, the only reader of `*style*`,
+calls it for the cell's context. Plans and drags compare styles by `eq`, so the
+derived style is kept until `*style*` or the changes are replaced.
+
+**Commands.** Both act on the current context.
+
+- `toggle-gaps`: with gaps showing, set both gaps to 0; otherwise drop the two
+  changes, so the style's own gaps return. Padding stays. When the style itself
+  has no inner gap there is nothing to open.
+- `toggle-title-bars`: set `:title-bars` to the opposite of what shows now. It
+  then holds whatever the global setting becomes, as the prototype's pin does.
+
+**Saving.** A context's form gains an optional `:style`, checked as `make-style`
+checks it and limited to the three keys. The format goes from 9 to 10; 8 and 9
+still read, with no changes. `context-facts-equal-p` compares it, so a toggle is
+saved.
+
+**Config.** `init.lisp` is in package `orrery`, so its copies would redefine the
+shipped commands, and its `plan-inputs` would hide the context's style. They are
+retired in the same step as the promotion.
+
+**Limits.** A blank, unnamed context that is dropped loses its settings. Floats
+have no gaps; the pinned windows' and pads' titles follow the global style.
