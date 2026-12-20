@@ -96,3 +96,26 @@ become commands. `move-window` takes the window before the destination, so
 
 Out of scope, possible follow-ups: removing the per-tier commands (third
 trigger) and the `grow-*`, `focus-*` families; the arrow row (RFC-008, step 4).
+
+## Built (2026-12-20)
+
+As sketched; the user agreed the argument check. Settled while building:
+
+- **Check.** Counts the arguments against the function's own parameter list
+  (`sb-introspect`), not the command table: `group-span`, `cycle-rule` and a
+  config's plain functions are not in the table. A bare name is checked as a call
+  of no arguments. Types are not checked, nor is a key rechecked when its command
+  is redefined.
+- **Defined later.** A call of an undefined name warns and binds, as a symbol does.
+- **`target-kind`.** A call is a `:command`; `target-call` gives the command and
+  arguments of any command target, and `run-target` applies them.
+- **Evaluated targets.** `defkeymap` evaluates a form headed by a macro or a
+  special operator, and takes any other literally.
+- **Failure warning.** It prints the call as Lisp, `(SWITCH-CONTEXT 1)`.
+
+Evidence: unit and integration suites green, lint clean. The user's config of
+this date, loaded up to its START call in a throwaway image, gave no warnings.
+
+Left: the config's lambdas become rows once `stable` has this (RFC-008, step 3),
+with its key-help panel, which names only symbol targets. The per-tier and
+per-direction commands are IMP-189.

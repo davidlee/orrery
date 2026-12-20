@@ -306,8 +306,8 @@ holds the commands, all unbound:
   answer whether the tier is then shown. `hide-tier` of a hidden tier does
   nothing.
 - `toggle-show-floats`, `toggle-show-pinned` and `toggle-show-pad-tier`
-  each name one tier. They stand in until a key can bind a command with
-  its arguments (DEC-320, IMP-019).
+  each name one tier. They date from before a key could bind a command with
+  its arguments, and are to be removed (DEC-320, IMP-189).
 - `pin` and `unpin` (§ Attach, detach and move; DEC-318).
 
 ### Ownership

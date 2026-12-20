@@ -15,3 +15,8 @@ Note 2026-12-05 (SL-006 reconcile, DEC-060): the exit behaviour of a keymap
 target, left open here, is settled by DEC-054: each keymap has one exit rule
 (one-shot, sticky, or on release of named modifiers), and cancel keys are
 injected into every mode that has them on.
+
+Note 2026-12-20 (IMP-019): the planned extension, a target that carries literal
+arguments, is built. `defkeymap` takes `(switch-context 1)` as such a call, and
+evaluates only a form headed by a macro or a special operator. Binding a call or
+a name warns when the command does not accept that number of arguments.

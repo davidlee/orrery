@@ -69,10 +69,12 @@ insertion order, and four options that apply when it serves as a mode.
 | `cancel-p` | true | Cancel keys are added |
 | `eats-p` | true | Unbound keys are eaten |
 
-A target is a non-nil symbol or a function. A symbol whose value is a keymap is a
-**keymap target**, and pressing its key enters that keymap. Any other
-target is a command, called with no arguments. A symbol is resolved at each
-press, so redefining a command needs no rebinding (DEC-004).
+A target is a non-nil symbol, a function or a **call**: a list of a command's
+name and its arguments, such as `(switch-context 1)`. A symbol whose value is a
+keymap is a **keymap target**, and pressing its key enters that keymap. Any other
+target is a command. A call passes its arguments as written, not evaluated; a
+symbol or a function is called with none. A symbol is resolved at each press, so
+redefining a command needs no rebinding (DEC-004).
 
 A keymap is named by a special variable. `update-keymap` is the one function
 that changes such a variable after it is defined. `bind`, `unbind` and
@@ -84,10 +86,14 @@ lock. Three rules hold for every writer (DEC-006, DEC-013; REQ-063):
   leaves an existing keymap unchanged. A new `defkeymap` that fails leaves
   its variable holding an empty keymap.
 - A list of keys lands in one update.
-- A symbol target that names nothing yet warns, and is bound all the same.
-  A config may bind a command that it defines later.
+- A symbol or a call that names nothing yet warns, and is bound all the same.
+  A config may bind a command that it defines later. So does one whose number
+  of arguments the command does not accept. Argument types are not checked, nor
+  is a binding checked again when its command is redefined.
 
-`defkeymap` sets a keymap to exactly the bindings it lists. Evaluating it
+`defkeymap` sets a keymap to exactly the bindings it lists. It takes a target
+literally, unless it is a form headed by a macro or a special operator, such as
+`(lambda () ...)`, which it evaluates. Evaluating it
 again drops any key bound since.
 
 ## Bindings
@@ -608,6 +614,4 @@ SPEC-002.
   through the control socket, do so only when they cross cells.
 - **Keys that pass through a mode (IMP-044).** Modes repeat the root keys
   they want to keep.
-- **Targets with arguments (IMP-019).** Such a target is a lambda today,
-  which has no name to print or list.
 - **Key repeat (IMP-072).** Opting in would amend DEC-010.
