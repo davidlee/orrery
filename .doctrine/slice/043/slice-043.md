@@ -29,7 +29,8 @@ which were a non-goal. In three steps, each tried before the next:
 
 1. place, Alt-swap and resize within one embed;
 2. drag a window out: attached in the host, kept by the home (`RFC-003` §2.7);
-3. drag a window in: it enters the embed (§2.7), and `move-*` enters too.
+3. drag a window in: it enters the embed (§2.7). `move-*` steps past one, as before: the user,
+   2026-12-20, once it was seen that a tile moved past an embed would stay in its home.
 
 ## Non-Goals
 

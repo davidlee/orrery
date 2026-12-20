@@ -304,8 +304,7 @@ fresh-as-of: the trial, refusals shown and the embed picker promoted, `84968c33`
 - **Learned in the trial's first day:** copying a context by selecting its root is easy to miss;
   an embed needs a frame and a name to be seen at all. What a host remembers is not enough to
   choose its focus or fill its switcher: both now read the home's memory too.
-- **Open, for the user:** whether a tile moved onto an embed should enter it, as §2.7 rules;
-  whether the glow may tint an embed's frame; whether a container target is wanted (step 5);
+- **Open, for the user:** whether the glow may tint an embed's frame; whether a container target is wanted (step 5);
   whether the first embed is the right one to show a window that two hold; whether a new
   window in a context that shows only an embed should join the home, as it now does.
 - **Asked for by the user, done:** refusals from the pickers are shown; a picker embeds a
@@ -368,9 +367,14 @@ user, 2026-12-20: on the embed's name bar, a drop makes tabs with the whole embe
   the embed. A drop also moves it there to where the outline was. Chosen here, not ruled.
 - A container is refused when the home holds any window of it, or when it holds an embed.
 
-**Open, for the user: `move-*` into an embed.** Agreed as part of step 3, not built. In then
-out again leaves the window in the home, as out attaches: a tile moved *past* an embed
-would join that context on the way.
+**Ruled by the user, 2026-12-20: `move-*` steps past an embed.** In then out again leaves the
+window in the home, as out attaches, so a tile moved *past* an embed would join that context
+on the way. This answers the first open question of the Harvest. By keyboard, the way in is
+to cut or copy, then paste.
+
+Probe: that works in the home itself. With the focus on a window of an embed, `paste-windows`
+puts the window in the *host*, where a newly opened window would join the home. **Open, for
+the user:** whether a paste there should join the home too.
 
 **Side quest, asked for by the user: a drag from one embed to another.** Refused now. By the
 rulings, out attaches and in attaches, so both homes would hold the window; the host shows it
