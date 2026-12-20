@@ -65,6 +65,14 @@ entry."
       (documentation 'container-children 'function)
       "The children of CONTAINER: shared with the tree, never to be modified.")
 
+;;; Embeds: the third kind of item, beside containers and windows
+
+(defstruct (embed (:copier nil) (:constructor embed (context-id)))
+  "An embed: a leaf that stands for the tiles of the context whose id is CONTEXT-ID,
+its home, in a tree of another context, its host. Only the host's stored tree holds
+it; a plan is evaluated from the host's shown tree (SHOWN-TREE), which has none."
+  (context-id nil :read-only t))
+
 ;;; Marks: what the user asked for one occurrence of an item, per zoom, and
 ;;; whether it is minimised
 
@@ -100,7 +108,7 @@ most once. '() is no marks."
 
 (defstruct (child (:copier nil)
                   (:constructor child (item &optional (weight 1) marks width box)))
-  "A membership: ITEM (a container or a window) with a positive rational WEIGHT,
+  "A membership: ITEM (a container, a window or an embed) with a positive rational WEIGHT,
 MARKS, what the user asked of this occurrence of ITEM (see MARKS-P), WIDTH,
 nil or a positive rational fraction of the padded viewport, the child's explicit
 width as a column of a run-h root; nil follows the root's default, and BOX, where
@@ -285,8 +293,8 @@ nil."
 
 ;;; Queries
 
-(defun tree-windows (tree &key (unless (constantly nil)))
-  "The windows of TREE, depth first, in order, passing over each child that
+(defun tree-leaves (tree &key (unless (constantly nil)))
+  "The windows and embeds of TREE, depth first, in order, passing over each child that
 answers true to UNLESS, with all it holds. The children still to visit are an
 explicit list, and nothing here recurses: it runs in PUBLISH-STATE, in
 MANAGE's cleanup, where a second deep recursion after the stack was exhausted
@@ -298,6 +306,18 @@ would be fatal."
           if (container-p (child-item child))
             do (setf pending (append (container-children (child-item child)) pending))
           else collect (child-item child)))
+
+(defun tree-windows (tree &key (unless (constantly nil)))
+  "The windows of TREE, as TREE-LEAVES finds them."
+  (remove-if #'embed-p (tree-leaves tree :unless unless)))
+
+(defun tree-embeds (tree)
+  "The embeds of TREE, as TREE-LEAVES finds them."
+  (remove-if-not #'embed-p (tree-leaves tree)))
+
+(defun item-embeds (item)
+  "The embeds in ITEM, in tree order: those of a container; NIL for any other item."
+  (and (container-p item) (tree-embeds item)))
 
 (defun tree-containers (tree)
   "The containers of TREE, root first, depth first, children in order."
@@ -312,8 +332,10 @@ would be fatal."
 
 (defun item-windows (item)
   "The windows ITEM stands for: itself when it is a window, its tree's when it
-is a container."
-  (if (container-p item) (tree-windows item) (list item)))
+is a container. An embed has none: they are its home's."
+  (cond ((container-p item) (tree-windows item))
+        ((embed-p item) '())
+        (t (list item))))
 
 (defun open-windows (item)
   "The windows of ITEM, in tree order, that are neither minimised nor inside a
@@ -321,7 +343,7 @@ minimised container within it. ITEM's own mark is on the child that holds it,
 so it does not count."
   (if (container-p item)
       (tree-windows item :unless #'marked-minimised-p)
-      (list item)))
+      (item-windows item)))
 
 (defun opening-lineage (tree floating item)
   "What opening ITEM, a window or a container of TREE or FLOATING, clears the
@@ -1337,6 +1359,59 @@ back EQ, and so does a float. A container may be left for SETTLED-ENTRY to settl
                             else unless (member item windows :test #'eq)
                                    collect entry)))
             (if (same-members-p kept floating) floating kept))))
+
+;;; The shown tree: a host's tree with each embed replaced by what it shows
+
+(defstruct (embedded (:include container)
+                     (:copier nil)
+                     (:constructor embedded (id rule params children)))
+  "A container of a shown tree that stands in an embed's place: its target's root, as
+shown there. Never stored.")
+
+(defun embedded-tree (target owned)
+  "What an embed of TARGET, its home's tree, shows in a host that holds the windows
+OWNED, as an EMBEDDED container: TARGET without them and without embeds of its own, so
+no cycle can arise, or NIL
+when that leaves nothing. A root-only rule gives way to the one RUN-RULE keeps its
+children by. The container stays when one window is left: it says where the embed is."
+  (let* ((out (append (intersection (tree-windows target) owned :test #'eq)
+                      (tree-embeds target)))
+         (left (if out (tree-remove-windows target out) target))
+         (children (container-children left)))
+    (when children
+      (embedded (container-id left) (run-rule left (mapcar #'child-item children))
+                (container-params left) children))))
+
+(defun with-embedded (tree shown)
+  "TREE with each embed replaced by its tree in SHOWN, an alist from embed to
+container, at the embed's weight, width and minimised mark."
+  (flet ((filled (child)
+           (let ((item (child-item child)))
+             (cond ((embed-p item)
+                    (reitem child (cdr (assoc item shown :test #'eq))))
+                   ((container-p item) (reitem child (with-embedded item shown)))
+                   (t child)))))
+    (replace-children tree (mapcar #'filled (container-children tree)))))
+
+(defun shown-tree (tree owned target-of)
+  "TREE, a host's, as it is laid out: each embed replaced by the EMBEDDED-TREE of its
+home's tree, which TARGET-OF answers for the embed, or NIL for none. OWNED
+are the windows the host holds itself, tiled or floating, which no embed shows there; one
+that two embeds would show is the first's. An embed with nothing to show takes no space. TREE itself when it has no embeds. Never
+stored."
+  (let ((embeds (tree-embeds tree)))
+    (if (null embeds)
+        tree
+        (let* ((shown (loop with taken = owned
+                            for embed in embeds
+                            for target = (funcall target-of embed)
+                            for tree = (and target (embedded-tree target taken))
+                            collect (cons embed tree)
+                            when tree
+                              do (setf taken (append (tree-windows tree) taken))))
+               (bare (mapcar #'car (remove-if #'cdr shown))))
+          (with-embedded (if bare (tree-remove-windows tree bare) tree)
+                         shown)))))
 
 ;;; Normalise
 

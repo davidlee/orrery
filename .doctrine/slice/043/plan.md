@@ -12,7 +12,7 @@ The user agreed `design.md` on 2026-12-20: whole contexts first, named by id.
   what landed and what the code corrected. Correct `design.md` where it was wrong.
 - A name ending in `?` is proposed. Find functions by name; line numbers move.
 
-## Step 1. An embed is drawn
+## Step 1. An embed is drawn (done 2026-12-20)
 
 - The `embed?` item in `src/model/tree.lisp`, passed over by the window queries.
 - `resolved-tree?`: pure, from a tree, the host's own windows and a lookup of targets.
@@ -25,7 +25,7 @@ The user agreed `design.md` on 2026-12-20: whole contexts first, named by id.
 empty or missing target takes no space; a home edit makes the host's stored plan stale, and
 no edit leaves it current; a host with no embed gets its own tree back, `eq`.
 
-## Step 2. It takes the focus
+## Step 2. It takes the focus (done 2026-12-20)
 
 - Focus by direction, by order, by switcher and by click, across the edge.
 - `cell-holding-tree` answers the target. Selection works inside, and stops at its root.
@@ -35,9 +35,10 @@ no edit leaves it current; a host with no embed gets its own tree back, `eq`.
 **Stop and report** if commands need cases of their own here. That answers the run's first
 question with a no, and the design needs another look.
 
-## Step 3. It is edited
+## Step 3. It is edited (done 2026-12-20)
 
-- `edit-holding-tree` writes to the home.
+- `edit-holding-tree` writes to the home. *(The write landed in step 2. Each command that
+  edits still needs its test in an embed.)*
 - The whole embed selected: place, resize and detach act on the leaf.
 - New windows follow the focus into the home. Close, detach and minimise act there.
 - `move-*` at the edge attaches in the host. Drags that touch an embed are refused.
@@ -47,7 +48,7 @@ question with a no, and the design needs another look.
 "In an embed" row of `rfc-003-command-targets.md` that is in scope has a test or a line in
 `notes.md` saying why not.
 
-## Step 4. It lasts
+## Step 4. It lasts (done 2026-12-20, not promoted)
 
 - Restart-state format 11, reading 8 to 10. A saved embed whose target is gone is dropped.
 - Closing a home removes its embeds.

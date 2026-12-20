@@ -104,7 +104,9 @@ a tree with a new group mints an id and destroys and creates a tab bar."
   (floating '())
   plan
   (camera (origin-camera))
-  (hint nil))
+  (hint nil)
+  ;; the last shown tree and what it was made from; only REMEMBERED-TREE uses it
+  (shown nil))
 
 (defun cell-tree (cell)
   "The tree of CELL."
@@ -120,6 +122,17 @@ shared with the cell, never to be modified."
 REPLAN stored that had one, the origin camera until then. Only REPLAN writes
 it."
   (cell-%camera cell))
+
+(defun remembered-tree (cell sources make)
+  "The shown tree CELL last made, when it was made from SOURCES, a list compared item by
+item with EQ; else the result of calling MAKE, remembered with SOURCES. So the same
+sources answer the same tree, which is how PLAN-CURRENT-P knows a plan."
+  (destructuring-bind (&optional old-sources . tree) (cell-%shown cell)
+    (if (and tree (same-members-p sources old-sources))
+        tree
+        (let ((tree (funcall make)))
+          (setf (cell-%shown cell) (cons sources tree))
+          tree))))
 
 (defun edited-tree (cell function)
   "The tree EDIT-TREE would store: FUNCTION of CELL's tree, stamped with
@@ -158,22 +171,6 @@ box it had \(REMEMBER-BOX). The only writer of the floating list."
         (unless (or (container-p item) (floating-entry new item))
           (remember-box item (child-box entry)))))))
 
-(defun cell-holding-tree (cell item)
-  "The tree of CELL that holds ITEM (HOLDING-TREE): its float's item, a container or
-ITEM itself, else CELL's tree, as for an ITEM of NIL."
-  (holding-tree (cell-tree cell) (cell-%floating cell) item))
-
-(defun edit-holding-tree (cell item function)
-  "Replace the tree of CELL that holds ITEM (CELL-HOLDING-TREE) with the result of
-calling FUNCTION on it, where it is stored; return the tree that holds ITEM then."
-  (if (holding-entry (cell-%floating cell) item)
-      (edit-floating cell (lambda (floating)
-                            (with-entry floating item
-                              (lambda (entry)
-                                (reitem entry (funcall function (child-item entry)))))))
-      (edit-tree cell function))
-  (cell-holding-tree cell item))
-
 (defun cell-remove-floats (cell)
   "Empty CELL's floating list: what its windows remember of it is their boxes."
   (edit-floating cell (constantly '())))
@@ -202,7 +199,7 @@ float there: a float is made with its box (FLOAT-ITEM, ADD-FLOATING)."
 
 (defun cell-windows (cell)
   "The windows of CELL: the tree's windows in tree order, then the floating
-windows in stored order."
+windows in stored order. Those an embed shows are its home's, not CELL's."
   (append (tree-windows (cell-tree cell))
           (floating-windows (cell-%floating cell))))
 
@@ -257,8 +254,8 @@ never to be modified."
   (cell-%floating cell))
 
 (defun cell-forest (cell)
-  "CELL's forest, what a plan of it is evaluated from: the pair (tree . floating)
-of its tree and floating list (UNSUPPRESSING answers one previewed)."
+  "CELL's forest as it is stored: the pair (tree . floating) of its tree and floating
+list. A plan is evaluated from SHOWN-FOREST."
   (cons (cell-tree cell) (cell-%floating cell)))
 
 (defun cell-hint (cell)

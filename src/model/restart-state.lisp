@@ -8,12 +8,13 @@
 
 ;;; Bounds and the format number
 
-(defconstant +restart-state-format+ 10
-  "The format number a restart-state header carries: 10 since a context may have its
-own style. Every change to the saved shapes bumps it.")
+(defconstant +restart-state-format+ 11
+  "The format number a restart-state header carries: 11 since a tree may hold an
+embed. Every change to the saved shapes bumps it.")
 
 (defun restart-format-readable-p (format)
-  "True when the decoder reads a body of FORMAT: the one the encoder writes; 9, whose
+  "True when the decoder reads a body of FORMAT: the one the encoder writes; 10, whose
+every body is one of format 11 with no embed; 9, whose
 every body is one of format 10 whose contexts leave out their style; or 8, whose every
 body is one of format 9 that floats no container."
   (<= 8 format +restart-state-format+))
@@ -266,14 +267,30 @@ and reading it with GETF signals."
                  for problem = (params-entry-problem rule-key entry)
                  when problem return problem))))
 
+(defun saved-container-p (item)
+  "True when ITEM, a saved item, is a container: (:container id rule params children)."
+  (and (consp item) (eq (first item) :container)))
+
+(defun saved-embed-p (item)
+  "True when ITEM, a saved item, is an embed: (:embed context-id)."
+  (and (consp item) (eq (first item) :embed)))
+
+(defun embed-problem (embed)
+  "A problem string when EMBED is not (:embed context-id); nil when it is. The id is a
+reference, so it is not checked against the file's: a restore drops an embed whose home
+is gone."
+  (or (parts-problem embed 2 "embed")
+      (unless (valid-id-p (second embed))
+        (format nil "the embedded context id ~S is not a minted id" (second embed)))))
+
 (defun item-problem (item ids depth)
-  "A problem string when ITEM is neither a window identifier, :GONE, nor a
-saved container at DEPTH; nil when it is. Container ids go into IDS."
+  "A problem string when ITEM is neither a window identifier, :GONE, a saved embed, nor
+a saved container at DEPTH; nil when it is. Container ids go into IDS."
   (cond ((stringp item) nil)
         ((eq item :gone) nil)
-        ((and (consp item) (eq (first item) :container))
-         (saved-tree-problem item ids depth))
-        (t "a tree item is neither a window, :gone nor a container")))
+        ((saved-embed-p item) (embed-problem item))
+        ((saved-container-p item) (saved-tree-problem item ids depth))
+        (t "a tree item is neither a window, :gone, an embed nor a container")))
 
 (defun saved-child (weight marks place item)
   "The saved form of a child: (weight marks place item). PLACE is the width of a tree
@@ -339,15 +356,16 @@ as one, with every id registered in IDS; nil when it is."
 
 (defun floating-entry-problem (entry ids)
   "A problem string when ENTRY is not (weight marks box item), its item a window
-identifier or a saved container, a tree of its own; nil when it is. Container ids go
-into IDS."
+identifier or a saved container, a tree of its own, with no embed; nil when it is.
+Container ids go into IDS."
   (or (parts-problem entry 4 "floating entry")
       (multiple-value-bind (weight marks box item) (saved-child-fields entry)
         (cond ((weight-and-marks-problem weight marks "floating entry"))
               ((null box) "a floating entry has no box")
               ((box-problem box))
               ((eq item :gone) "a floating entry holds nothing")
-              ((item-problem item ids 1))))))
+              ((item-problem item ids 1))
+              ((holds-saved-embed-p item) "a floating entry holds an embed")))))
 
 (defun floating-problem (floating ids)
   "A problem string when FLOATING is not a list of well-formed floating entries; nil
@@ -360,7 +378,13 @@ when it is. Container ids go into IDS."
 
 (defun saved-container-children (item)
   "The saved children of ITEM, a saved item; nil when it is no container."
-  (and (consp item) (fifth item)))
+  (and (saved-container-p item) (fifth item)))
+
+(defun holds-saved-embed-p (item)
+  "True when ITEM, a well-formed saved item, is an embed or a container with one in it."
+  (or (saved-embed-p item)
+      (some (lambda (child) (holds-saved-embed-p (saved-child-item child)))
+            (saved-container-children item))))
 
 (defun item-identifiers (item)
   "The identifier strings ITEM, a saved item, holds, in depth-first order."
@@ -715,7 +739,7 @@ nothing is repaired."
 
 (defun item-container-ids (item)
   "The ids of the containers in ITEM, a saved item, its own first, depth first."
-  (and (consp item)
+  (and (saved-container-p item)
        (cons (second item)
              (loop for child in (saved-container-children item)
                    append (item-container-ids (saved-child-item child))))))
@@ -837,11 +861,11 @@ the rest of the entry is kept."
     (values kept (nreverse notes))))
 
 (defun encode-saved-item (item facts)
-  "ITEM, a window or a container, as a saved item: (values form notes). A window without
-facts is written as :gone."
-  (if (container-p item)
-      (encode-tree item facts)
-      (values (or (window-identifier item facts) :gone) '())))
+  "ITEM, a window, an embed or a container, as a saved item: (values form notes). A
+window without facts is written as :gone."
+  (cond ((container-p item) (encode-tree item facts))
+        ((embed-p item) (values (list :embed (embed-context-id item)) '()))
+        (t (values (or (window-identifier item facts) :gone) '()))))
 
 (defun encode-children (children facts place)
   "CHILDREN, a list of child, as saved children: (values forms notes). PLACE is a
@@ -977,11 +1001,11 @@ default rule ~A"
 (defun item-from-saved (item resolve-rule resolve-window)
   "What ITEM, a saved item, describes: (values item notes changed-p). Nil for a window
 that resolves to nothing and for :gone: a closed window is dropped, which is a change
-but is not noted."
-  (if (consp item)
-      (tree-from-saved item resolve-rule resolve-window)
-      (let ((window (and (stringp item) (funcall resolve-window item))))
-        (values window '() (null window)))))
+but is not noted. An embed is rebuilt whether or not its home is there."
+  (cond ((saved-container-p item) (tree-from-saved item resolve-rule resolve-window))
+        ((saved-embed-p item) (values (embed (second item)) '() nil))
+        (t (let ((window (and (stringp item) (funcall resolve-window item))))
+             (values window '() (null window))))))
 
 (defun children-from-saved (saved-children make-child resolve-rule resolve-window)
   "The children SAVED-CHILDREN describe, less those whose item is gone: (values children

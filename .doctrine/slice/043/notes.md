@@ -1,0 +1,198 @@
+# Notes: SL-043, embeds
+
+Workspace: `.worktrees/sl-043`. Not promoted: that needs the user's yes.
+
+## Step 1: an embed is drawn
+
+Nothing makes an embed yet; the tests put one in a tree by hand.
+
+- `embed` is a third kind of item in `src/model/tree.lisp`. `tree-leaves` walks windows and
+  embeds, and `tree-windows` and `tree-embeds` are its two halves, so every caller of
+  `tree-windows` passes over embeds with no change.
+- `shown-tree` is the pure step (`resolve` in the design). An embed with nothing to show is
+  removed first and the host normalised, so it leaves no container of one behind. A target
+  left with one window keeps its container, which marks the embed's place.
+- A scrolling root is laid out by `run-rule`, the rule a run of its children already gets
+  below a root, so no new fallback was needed.
+- `shown-forest` is what a cell shows, beside `cell-forest`, what it stores. The last shown
+  tree is kept on the cell (`remembered-tree`), and `plan-current-p` did not change, as
+  `design.md` § 3 expected.
+- `showing-cell` did not change and answers the host, as § 2 expected. `owned-windows`,
+  `held-windows` and focus history followed.
+- The `tree` query lists an embed as an item of kind `embed`, with its home's id.
+
+### The readers of a cell's trees, sorted
+
+| Question | Readers |
+|---|---|
+| Shown, moved in this step | `cell-tiers`, `cell-layer-windows`, `plan-inputs`, `previewed-forest`, `seat-focus-history`, `suppressed-in-p`, `focusable-windows` |
+| Shown, still to move (step 2) | `neighbour-on`'s default windows; `step-resolution`; the bar presses in `seat.lisp` (`folded-away-p`, `occurrence-child`); `restorable-windows` |
+| Edited (steps 2 and 3) | `cell-holding-tree`, `edit-holding-tree`, `minimise-item`, `restore-item`, `edit-marks`, `entry-position`, `toggle-floating-in-context`, `detach-from-context`, the moves between contexts |
+| Stored, stay as they are | `cell-windows`, `cell-holds-window-p`, `window-cells`, `context-blank-p`, the `tree` and window queries, saving, the state snapshot |
+| Drags, refused in an embed (step 3) | `drag.lisp`, and the carried preview in `wm.lisp` |
+
+Checked at `e324ed07`: unit 25,510 checks, integration 1,318 checks, lint with no warnings.
+Not yet seen on a screen, and `just perturb` has not run.
+
+## Step 2: it takes the focus
+
+**The run's first question, answered for focus and selection: no command needed a case of
+its own.** The stop rule did not fire. Edits are still to be tried (step 3).
+
+- `holding-cell` is the one answer to "which cell stores this item": the home of the embed
+  that shows it, else the cell. `cell-holding-tree` and `edit-holding-tree` ask it, and
+  moved from `cell.lisp` to `context.lisp`, since finding a home needs the WM.
+- `item-place` says where an item's minimised mark is. `shade-item` asks it, so minimise
+  and restore act at home, or on the leaf for the whole embed. This was listed for step 3;
+  switching to a minimised window needs it.
+- Moved to `shown-forest`: `step-resolution`, `press-region-holds-p`, `press-bar-region`,
+  `restore-item`, `restorable-windows`.
+- The outline is found again by id in the plan's tree (`outlined-items`), because the
+  selection is made in the home's tree and the plan may hold a copy.
+- `fellow-windows`, what a cell shows of the tree that holds an item, keeps
+  `focus-*-sibling` and `group-*` off a home's window that the host holds itself.
+
+Fixed on the way:
+
+- A window in two embedded homes was laid out twice. The first embed now shows it.
+- `close-window` with a whole embed selected would have closed every window of the home. It
+  now does nothing, as with a context's root (R5 in `rfc-003-command-targets.md`).
+
+Deliberate, until step 3:
+
+- No drag starts on a window in an embed (`install-drag`). The press still focuses it. A
+  drag would have written the host's tree over the home's.
+- A new window opened with the focus in an embed joins the host's tiles.
+- `detach-minimised` passes over a window minimised in an embed.
+
+Known gap: where the host holds all but one window of a home's nested container, the shown
+tree has no such container, so selecting it draws no outline. The selection is still made.
+
+To try in step 3: `group-partner` compares a folded container by `eq`, and in an embed it
+is given the plan's copy with the home's tree.
+
+Checked: unit (25,552 checks) and the Luau tests pass; lint has no warnings. Most of the new
+tests were also seen to fail on step 1's code. Not run: `just perturb`. Not seen on a screen.
+
+**Integration failed here in five full runs, and in two of three on step 1's code.** The
+cause was neither step, and is fixed: see "Why integration failed" below.
+
+## Why integration failed (found and fixed before step 3)
+
+The suite's `foot` windows read the user's own fonts (`~/.local/share/fonts`, 2,202 files),
+because fontconfig's `fonts.conf` in the dev shell includes `$XDG_DATA_HOME/fonts`.
+
+1. `nix develop` sets `SOURCE_DATE_EPOCH` to 1980. Fontconfig stamps its cache with that,
+   so the cache of a directory with a real date is never accepted.
+2. Every process then scans all the fonts and rewrites the cache, one at a time. Twelve
+   started at once ended at 0.8, 1.5, ... 8.9 s. The suite starts up to 18.
+3. `spawn-windows` waits 10 s.
+
+It showed only with an `XDG_CACHE_HOME` of its own, which the last handover advised: the
+user's normal cache was written outside `nix develop`, with the right dates.
+
+| Suite, same code | Time | Result |
+|---|---|---|
+| normal cache | 11.6 s | passed |
+| private cache | 53 to 60 s | 1 passed, 5 failed at step 2 |
+| private, `SOURCE_DATE_EPOCH` unset, stale cache | 17.7 s | failed |
+| private, no user fonts, stale cache (twice) | 12.1, 11.5 s | passed |
+| private, no user fonts, empty cache | 12.0 s | passed |
+
+Fix: `suite-env` in the `justfile` sets `XDG_DATA_HOME=/var/empty`. Store fonts keep a date
+of 1, which the stamp matches.
+
+## Step 3: it is edited
+
+**The run's first question, answered for edits: a command that acts inside an embed needs
+no case of its own.** Those go through `edit-holding-tree`, and passed their tests at once.
+What needed code is the other side: an item placed in the host, and the edge between.
+
+Three questions carry it, in `src/commands/commands.lisp`:
+
+| Function | Answers | Used by |
+|---|---|---|
+| `focused-embed` | which embed shows the focused window | `move`, `grow-*`, `cycle-column-width`, `toggle-floating` |
+| `selected-embed` | which embed is selected as a whole | `swap-*`, `promote`, `demote`, `move`, `group`, `detach-window` |
+| `holding-context` | which context a window is taken from | detach, move, carry, pin, pads |
+
+`showing-embed` (`src/wm/context.lisp`) is beneath them, and `holding-cell` now asks it.
+`holding-context` was `showing-context`.
+
+What each does in an embed, beyond the table in `rfc-003-command-targets.md`:
+
+- `move-*` at the edge attaches the window beside the embed, on that side. Across the
+  host's axis the two are grouped there, so the host's root is not wrapped. A container
+  or run arrives as loose windows, since its ids belong to the home.
+- A new window, and `split-*`, act in the home. The home's own policy says where.
+- `detach-minimised` takes each window from the context that holds it.
+- `paste-embed` follows `copy-windows` with a context's root, or a whole embed, selected.
+  `cut-windows` then `paste-embed` moves an embed. It has no key: the user's to choose.
+
+Fixed on the way:
+
+- `tree-move` would not move an embed round another when the host held no window.
+- `group` compared a folded container by `eq` (listed under step 2).
+- A drop on an embed's window was proposed and drawn, then not applied. Now not proposed.
+
+Deliberate, or not done:
+
+| Case | Now | Why |
+|---|---|---|
+| A host's tile moved onto an embed | steps past it | §2.7 rules that it enters; the plan for this step does not have it |
+| Drags that touch an embed | refused | as planned |
+| A whole embed moved to another context | nothing, as with a root | `cut-windows`, `paste-embed` |
+| A whole embed, or a container with one, floated | refused | a float shows no embed |
+| Several windows of an embed floated | refused | R4 is about one window |
+| A container moved to another context | leaves its embeds behind | the target may hold or be the home |
+| `focus-*-sibling` to or from a whole embed | passes over it | not tried |
+
+Checked: every "In an embed" row in scope has a test in `t/embeds.lisp`, but for the sibling
+row above. Unit (25,681 checks), integration (1,318 checks), the Luau tests and lint pass,
+and so does `just perturb`, its first run on this slice. Not seen on a screen.
+
+## Step 4: it lasts
+
+- **Saving.** Restart-state format 11, reading 8 to 10. A saved embed is `(:embed
+  context-id)`, with the weight, width and mark of any child. The id is a reference, so a
+  missing home does not condemn the file; an embed inside a float does, since no command
+  makes one.
+- **A home that goes takes its embeds.** `drop-homeless-embeds` does it for both cases: in
+  `tidy-contexts` while running, and in `build-restore` for a saved embed whose home is gone.
+  `tidy-contexts` repeats until nothing more goes, since a host left blank goes too. This
+  also covers the home that lost its name and then emptied, which step 3 left open.
+- **The look.** The style has `:embed-border`, `(focused unfocused)` colours for the line
+  `:container-border` draws. An embed's container in a shown tree is an `embedded`, a kind
+  of container, which is how the chrome knows it. Default `nil`: the same colours as any
+  nested container. With no `:container-border` there is no line at all.
+
+Fixed on the way, both from step 3, the first seen in a screenshot:
+
+- Closing a home whose window had the focus left the keyboard on that window, now in no
+  context and not drawn. `forget-departed` drops such a window from every cell's history.
+- `detach-window` on a window of an embed did the same.
+
+Deliberate, or not done:
+
+| Case | Now |
+|---|---|
+| The user's config | not touched: `:embed-border` is theirs to set |
+| `SPEC-002`, `SPEC-004`, `SPEC-005` | do not mention `:embed-border` or format 11; for the harvest |
+| Going back to an older orrery after promotion | it refuses a format 11 file and starts fresh, without the arrangement |
+
+Checked: unit (25,717 checks), integration (1,318 checks), the Luau tests, lint and `just
+perturb` pass. `the-arrangement-survives-a-restart` now has an embed in it. A host and its
+home were also restarted on a headless river in a copy of the user's style: the pictures
+before and after look the same. Not tried in a nested session by hand.
+
+## Harvest
+
+fresh-as-of: step 4 done (2026-12-20)
+
+- **Produced:** the embed item, the shown tree, the sorting of readers, and `holding-cell`.
+  `RFC-003` §2.7 carries the amended ruling (a whole context is named by its id).
+- **Learned:** the bets of `design.md` § 2 and § 3 held for drawing, focus, selection and
+  edits. No decision record yet; they wait for the trial (step 6).
+- **Open:** whether a tile moved onto an embed should enter it, as §2.7 rules; the look of
+  its edges (the user has not judged it); whether a container target comes before the trial (step 5); whether
+  the first embed is the right one to show a window that two hold.

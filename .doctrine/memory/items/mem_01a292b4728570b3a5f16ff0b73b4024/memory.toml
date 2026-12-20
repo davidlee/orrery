@@ -1,0 +1,42 @@
+memory_uid = "mem_01a292b4728570b3a5f16ff0b73b4024"
+memory_key = "mem.fact.testing.fontconfig-cache-under-nix-develop"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "Under nix develop a private XDG_CACHE_HOME makes every foot rescan the user's fonts"
+summary = "Under nix develop, fontconfig never accepts its cache of the user's own fonts, so clients start slowly, one at a time"
+created = "2026-12-20"
+updated = "2026-12-20"
+
+[scope]
+paths = ["justfile"]
+globs = []
+commands = ["just integration", "just perturb"]
+tags = ["testing"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "commit"
+commit = "351a4849ce03e748093bfdf3975397dd7d254126"
+tree = "466c44a356ed3d1a795cf36e8c93ee276dcf2e9c"
+ref_name = ""
+checkout_state_id = ""
+base_commit = "351a4849ce03e748093bfdf3975397dd7d254126"
+verified_sha = ""
+normalizer = ""
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+

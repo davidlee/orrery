@@ -31,11 +31,11 @@ it too, and the keyboard falls to the next open window."
         (minimise-item *wm* cell each)))))
 
 (defun restorable-windows (cell)
-  "CELL's windows that are minimised, or in a minimised container, and that river
-has not closed (ATTACHABLE-P): tiles, then floats. Those of a hidden layer count in
-the current context's cell alone."
+  "The windows CELL shows minimised, or in a minimised container, an embed's among
+them, and that river has not closed (ATTACHABLE-P): tiles, then floats. Those of a
+hidden layer count in the current context's cell alone."
   (let ((windows (remove-if-not (lambda (window) (attachable-p *wm* window))
-                                (cell-suppressed-windows cell))))
+                                (shown-suppressed-windows *wm* cell))))
     (if (eq cell (presented-cell))
         windows
         (owned-only windows (held-windows *wm* cell)))))
@@ -67,7 +67,15 @@ mark there stays."
 
 (defcommand detach-minimised ()
   "Take every minimised window out of the current context, whatever is selected,
-those in a minimised container included. No client is closed, and the pins, the pads
-and other contexts keep theirs."
-  (when-let ((windows (restorable-windows (presented-cell))))
-    (detach-from-context *wm* windows (current-context))))
+those in a minimised container included; one minimised in an embed leaves the embed's
+home. No client is closed, and the pins, the pads and other contexts keep theirs."
+  ;; Every holder is read before the first detach: out of this context, a window
+  ;; that an embed's home holds too would show through the embed.
+  (loop with cell = (presented-cell)
+        with held = (mapcar (lambda (window) (cons (holding-cell cell window) window))
+                            (restorable-windows cell))
+        for holder in (remove-duplicates (mapcar #'car held))
+        do (detach-from-context *wm*
+                                (loop for (cell . window) in held
+                                      when (eq cell holder) collect window)
+                                (cell-context *wm* holder))))

@@ -169,6 +169,9 @@ hide. Written only by context.lisp and restore.")
                    :documentation "The window clipboard: the windows COPY-WINDOWS
 took, or CUT-WINDOWS, in order, until PASTE-WINDOWS empties it. Some may have closed
 since. Only those commands write it, and a restart does not keep it.")
+   (copied-context-id :initform nil :accessor wm-copied-context-id
+                      :documentation "The id of the context whose root, or an embed of
+which, was selected at the last COPY-WINDOWS, for PASTE-EMBED; else NIL.")
    (seats :initform '() :accessor wm-seats
           :documentation "Seat records in arrival order: the first live one
 is the primary seat.")
@@ -630,9 +633,9 @@ context included."
 (defun previewed-forest (seat cell wm)
   "CELL's forest as SEAT's pending gesture previews it: when SEAT's candidate
 \(PENDING-CANDIDATE) is in CELL, UNSUPPRESSING the gesture's subject
-\(PENDING-SUBJECT), so a suppressed candidate is shown open (DEC-357); CELL's own
-forest (CELL-FOREST) otherwise."
-  (let ((forest (cell-forest cell))
+\(PENDING-SUBJECT), so a suppressed candidate is shown open (DEC-357); CELL's forest
+as WM shows it (SHOWN-FOREST) otherwise."
+  (let ((forest (shown-forest wm cell))
         (candidate (pending-candidate seat wm)))
     (if (and candidate (eq cell (occurrence-cell candidate)))
         (multiple-value-call #'cons
@@ -644,12 +647,12 @@ forest (CELL-FOREST) otherwise."
 area focus-history style camera stacking forest), the style being its context's
 \(CELL-STYLE) and the camera CELL's (see CELL-CAMERA). The primary seat's gesture is
 previewed (PREVIEWED-FOREST, SEAT-HISTORY) unless PREVIEW is nil, which reads
-CELL's own forest and the stored history (SEAT-STORED-HISTORY). The stacking is
+CELL's SHOWN-FOREST and the stored history (SEAT-STORED-HISTORY). The stacking is
 that history's windows CELL owns, suppressed ones too (SEAT-OWNED-HISTORY): a
 shaded float keeps its place among the floats. The focus history is that less the
 windows the forest suppresses (SEAT-FOCUS-HISTORY). The only place they are chosen."
   (let* ((seat (primary-seat wm))
-         (forest (if preview (previewed-forest seat cell wm) (cell-forest cell)))
+         (forest (if preview (previewed-forest seat cell wm) (shown-forest wm cell)))
          (history (if preview (seat-history seat wm) (seat-stored-history seat))))
     (values (wm-area wm)
             (seat-focus-history seat cell wm history forest)
@@ -838,15 +841,29 @@ nothing."
 
 ;;; Render sequence: rendering state.
 
-(defun outlined-items (seat tree focus)
-  "The items of TREE outlined for SEAT, whose focus is FOCUS: the run its
-selection stands for, unless that is one window and the seat is not selecting."
-  (let ((items (selected-items (seat-selection seat) tree focus
-                               (seat-stored-history seat))))
+;; What a cell shows and where it is stored are defined in context.lisp, after this file.
+(declaim (ftype (function (t t) t) shown-forest)
+         (ftype (function (t t &optional t) t) cell-holding-tree))
+
+(defun outlined-items (wm seat plan cell focus)
+  "The items PLAN, of CELL, outlines for SEAT, whose focus is FOCUS: the run its
+selection stands for, unless that is one window and the seat is not selecting. The
+selection is read in the stored tree it was made in (CELL-HOLDING-TREE), an embed's home's
+as may be, while PLAN is of the trees CELL shows, and its items are found again in PLAN's."
+  (let* ((drawn (plan-holding-tree plan focus))
+         (shown (destructuring-bind (tree . floating) (shown-forest wm cell)
+                  (holding-tree tree floating focus)))
+         (items (selected-items (seat-selection seat)
+                                (if (eq drawn shown)
+                                    (cell-holding-tree cell focus wm)
+                                    drawn)
+                                focus (seat-stored-history seat))))
     (when (or (seat-selecting-p seat)
               (rest items)
               (container-p (first items)))
-      items)))
+      (loop for item in items
+            for found = (item-in-tree drawn item)
+            when found collect found))))
 
 (defun pad-dim-chrome (plan output)
   "The pad dim the shown pad's tier asks for, whose composed plan is PLAN, as a
@@ -893,8 +910,7 @@ KEYBOARD-FOCUS answers."
                                    plan #'window-size #'window-label
                                    focus
                                    (and focus
-                                        (outlined-items seat
-                                                        (plan-holding-tree plan focus)
+                                        (outlined-items wm seat plan that-cell
                                                         focus))
                                    :cell that-cell
                                    :drag (and carry

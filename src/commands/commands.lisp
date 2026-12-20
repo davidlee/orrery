@@ -41,15 +41,16 @@ seat: where the focus and the selection are (KEYBOARD-FOCUS)."
   (or (nth-value 1 (keyboard-focus (current-seat)))
       (presented-cell)))
 
-(defun showing-context (window)
-  "The context whose cell shows WINDOW, or NIL when no shown cell holds it: the
-source a command that moves WINDOW takes (SHOWING-CELL, CELL-CONTEXT)."
-  (cell-context *wm* (showing-cell window)))
+(defun holding-context (window)
+  "The context a command that moves WINDOW takes it from: the one whose cell shows it, or
+the home of the embed that does there (HOLDING-CELL). NIL when no shown cell shows it."
+  (when-let ((cell (showing-cell window)))
+    (cell-context *wm* (holding-cell cell window))))
 
 (defun focused-context ()
-  "The context of the cell the keyboard is in, where the focus and the selection
-are (FOCUSED-CELL, CELL-CONTEXT)."
-  (cell-context *wm* (focused-cell)))
+  "The context that holds the window the keyboard is on: that of the cell the keyboard is
+in, or the home of the embed that shows the window there (HOLDING-CELL)."
+  (cell-context *wm* (holding-cell (focused-cell) (focused-window))))
 
 (defun keyboard-on-overlay-p ()
   "True when the current seat's keyboard is in an overlay cell: the pinned
@@ -106,6 +107,34 @@ floating container. Reads the cell, never the plan."
 its focus alone selects, or a floating container."
   (whole-float-p cell (selected-unit-in cell)))
 
+(defun focused-embed ()
+  "The embed of the focused cell that shows the focused window, or NIL."
+  (showing-embed (focused-cell) (focused-window)))
+
+(defun focused-root ()
+  "The root of the cell that holds the focus: the focused cell's or, through an embed, its
+home's."
+  (cell-tree (holding-cell (focused-cell) (focused-window))))
+
+(defun root-selected-p ()
+  "True when the current seat's selection stands for the FOCUSED-ROOT, a whole context, as
+a run of all its items does."
+  (eq (focused-root) (selected-unit-in (focused-cell))))
+
+(defun selected-embed ()
+  "The embed of the focused cell that the current seat's selection stands for as a whole,
+or NIL: a command that places an item acts on it, in the focused cell's own tree
+\(RFC-003)."
+  (and (root-selected-p) (focused-embed)))
+
+(defun edit-with-embed (embed function &rest arguments)
+  "Edit the focused cell's own tiles to (FUNCTION tree EMBED . ARGUMENTS), and return
+FUNCTION's second value. The selection in what EMBED shows is untouched."
+  (multiple-value-bind (tree result)
+      (apply function (cell-tree (focused-cell)) embed arguments)
+    (edit-tree (focused-cell) (constantly tree))
+    result))
+
 (defun selected-run ()
   "The items the current seat's selection covers in the focused cell: its run,
 the outlined container or the focused window."
@@ -115,6 +144,10 @@ the outlined container or the focused window."
   "The windows of the items the current seat's selection covers in the focused
 cell (SELECTED-RUN)."
   (call-with-selection #'selected-windows (current-seat) (focused-cell)))
+
+(defun selected-shown-windows ()
+  "The SELECTED-RUN-WINDOWS, less, in an embed, those the focused cell holds itself."
+  (owned-only (selected-run-windows) (fellow-windows (focused-cell) (focused-window))))
 
 (defun edit-focused-window (function &rest arguments)
   "When a window is focused, edit the tree that holds it, in the cell that shows it, to
@@ -145,7 +178,7 @@ listed. Below the root (ROOT-P false), root-only rules are not offered."
 (defun windows-in-layer-of (window cell)
   "The windows CELL holds in the layer WINDOW, one of them, is in: its tiles, or its
 floats."
-  (cell-layer-windows cell (window-layer (cell-floating cell) window)))
+  (cell-layer-windows *wm* cell (window-layer (cell-floating cell) window)))
 
 (defun focus-in-layer-order (direction)
   "Focus the window DIRECTION (:next or :previous) of the focused one in its
@@ -362,8 +395,9 @@ Unbound by default."
 
 (defcommand close-window ()
   "Ask river to close every window selected in the focused cell. Nothing with
-that cell's root selected: that would close every window of the context."
-  (unless (eq (cell-tree (focused-cell)) (selected-unit-in (focused-cell)))
+the root of a cell selected, its own or an embed's: that would close every window of a
+context."
+  (unless (root-selected-p)
     (mapc #'request-close (selected-run-windows))))
 
 (defun toggle-zoom (zoom)
@@ -372,7 +406,7 @@ a tile or a float, or end it: one edit of the occurrence's marks, over what
 the window shows now. Nothing when no window is focused."
   (when-let* ((window (focused-window))
               (cell (showing-cell window)))
-    (edit-marks cell window
+    (edit-marks (holding-cell cell window) window
                 (lambda (marks)
                   (toggled-marks
                    marks
@@ -392,13 +426,19 @@ tile or its box."
 (defun toggle-selection-floating ()
   "Float what is selected as one, or tile it again, and show no tier: the first call
 of TOGGLE-FLOATING, to bind where the floats are to stay as they are. A change ends
-selection-mode. An overlay's press moves its window into the current context, open
+selection-mode. One window of an embed floats in the current context and stays in its
+home (FLOAT-FROM-EMBED); more than one is refused. An overlay's press moves its window into the current context, open
 there (MOVE-WINDOW-TO-CONTEXT), tiles it and focuses it (DEC-278): a pad's window as a pin's.
 A window another overlay also holds is refused, naming that overlay, and nothing
 changes (OTHER-OVERLAY-HOLDING). A refused move changes nothing else."
   (if (not (keyboard-on-overlay-p))
-      (let ((seat (current-seat)))
-        (when (toggle-floating-in-context *wm* seat (selected-run) (current-context))
+      (let ((seat (current-seat))
+            (items (selected-run)))
+        (when (cond ((not (focused-embed))
+                     (toggle-floating-in-context *wm* seat items (current-context)))
+                    ((one-window-p items)
+                     (float-from-embed *wm* seat (first items) (current-context)))
+                    (t (refuse "orrery: an embed's windows float one at a time; nothing changed.")))
           (when seat (end-gesture seat))
           t))
       (let* ((seat (current-seat))
@@ -408,7 +448,7 @@ changes (OTHER-OVERLAY-HOLDING). A refused move changes nothing else."
         (cond (also
                (refuse "orrery: window ~A is also in ~A; nothing changed."
                        (window-id window) (overlay-description also)))
-              ((transfer-window window current (showing-context window))
+              ((transfer-window window current (holding-context window))
                (when (floating-entry (cell-floating (context-cell current))
                                      window)
                  (toggle-floating-in-context *wm* seat (list window) current))
@@ -446,7 +486,7 @@ otherwise select one level below the selection, stopping at the focused window."
 (defun focus-sibling (direction)
   "Focus the DIRECTION sibling of the current seat's selected item in the focused
 cell and select it, passing over a sibling with no window that may take the focus
-there (FOCUSABLE-WINDOWS).
+there (FOCUSABLE-WINDOWS) as one of the same tree (FELLOW-WINDOWS).
 Nothing without a focus, at the root, or for an only child. Nothing while a
 float has the focus: that test comes before END-GESTURE, which otherwise goes
 first, as for CLICK-FOCUS.
@@ -455,7 +495,8 @@ SIBLING-STEP holds every decision."
     (when-let ((seat (current-seat))
                (cell (focused-cell)))
       (end-gesture seat)
-      (let* ((focusable (focusable-windows *wm* cell))
+      (let* ((focusable (owned-only (focusable-windows *wm* cell)
+                                    (fellow-windows cell (seat-focus seat cell))))
              (history (owned-only (seat-focus-history seat cell) focusable)))
         (multiple-value-bind (sibling window)
             (call-with-selection #'sibling-step seat cell history direction
@@ -505,11 +546,14 @@ Without a seat, edits the root."
 (defun edit-selected-item (function &rest arguments)
   "Edit the tree to (FUNCTION tree item . ARGUMENTS), ITEM being what the current
 seat's selection covers, a run as one item (EDIT-RUN), and keep the selection on
-it (DEC-158, DEC-176). Return FUNCTION's second value, or nil without an item."
-  (edit-through-seat-selection
-   (lambda (selection tree focus history)
-     (edit-run selection tree focus history
-               (lambda (tree item) (apply function tree item arguments))))))
+it (DEC-158, DEC-176); a whole embed is an item of the focused cell's tree
+\(SELECTED-EMBED). Return FUNCTION's second value, or nil without an item."
+  (if-let ((embed (selected-embed)))
+    (apply #'edit-with-embed embed function arguments)
+    (edit-through-seat-selection
+     (lambda (selection tree focus history)
+       (edit-run selection tree focus history
+                 (lambda (tree item) (apply function tree item arguments)))))))
 
 (defun edit-target-container (fn target)
   "Apply FN to the container TARGET names and whether it is that cell's root.
@@ -518,10 +562,11 @@ in the focused cell (EDIT-SELECTED-CONTAINER); or :root, for the presented
 cell's root, or a window, for the root-relative container EDIT-CONTAINER takes
 it to name (DEC-020) in the cell that shows the window, an edit that voids the
 selection. Nothing when no shown cell holds a window TARGET."
-  (let* ((cell (cond ((eq :selection target) (focused-cell))
+  (let* ((item (case target (:selection (focused-window)) (:root nil) (t target)))
+         (cell (cond ((eq :selection target) (focused-cell))
                      ((eq :root target) (presented-cell))
                      (t (showing-cell target))))
-         (root (and cell (cell-tree cell)))
+         (root (and cell (cell-tree (holding-cell cell item))))
          (edit (lambda (container) (funcall fn container (eq container root)))))
     (if (eq :selection target)
         (edit-selected-container edit)
@@ -633,13 +678,17 @@ float of the focused cell holds it."
 share of the extent of the container whose edge moves; positive grows the
 selection, a run as one item. In a float, where no container moves that edge, as none
 does for a whole float, it is the float's own: the box's EDGE moves out, and DELTA is a
-share of the float's extent."
+share of the float's extent. In an embed it is likewise the embed's, in the focused
+cell's tiles."
   (when (or (plain-float-focused-p)
+            (selected-embed)
             (eq :no-edge-moved
                 (edit-through-seat-selection
                  (lambda (selection tree focus history)
                    (resize-selection selection tree focus history edge delta)))))
-    (stretch-focused-float edge delta)))
+    (if-let ((embed (focused-embed)))
+      (edit-with-embed embed #'tree-move-edge edge delta)
+      (stretch-focused-float edge delta))))
 
 (define-command-family (direction (swap-next :next)
                                   (swap-previous :previous))
@@ -719,7 +768,7 @@ title bars are shown."
 ;;; The directional functions: each takes a side, :left, :right, :top or
 ;;; :bottom, and acts in the cell of the focus.
 
-(defun neighbour-on (side cell windows &optional (among (cell-windows cell)))
+(defun neighbour-on (side cell windows &optional (among (focusable-windows *wm* cell)))
   "The window on SIDE of WINDOWS, in their layer, in CELL's fresh plan less the
 windows that may not take the focus there (FOCUSABLE-WINDOWS) and those not AMONG the
 ones given, and the folded container it was reached through, if any (PLAN-NEIGHBOUR); NIL without WINDOWS,
@@ -743,6 +792,13 @@ the window a press on its strip would focus."
               (target (neighbour-on side cell (list window))))
     (take-focus (current-seat) target)))
 
+(defun move-out-of-embed (embed side)
+  "Attach the windows selected in EMBED to the focused cell's tiles, beside it on SIDE:
+their home keeps them (RFC-003 section 2.7). Those the cell holds already stay."
+  (let ((children (mapcar #'child (selected-shown-windows))))
+    (edit-with-embed embed (lambda (tree embed)
+                             (tree-insert-run tree children (list :beside embed side))))))
+
 (defun move (side)
   "Move the selection, a run as one item, towards SIDE in the tree: it steps
 among its siblings, or climbs to the nearest ancestor with a place beside the
@@ -750,22 +806,29 @@ subtree it left, or, with no place, wraps the root. A run that leaves its
 container stays together, under that container's rule (MOVE-SELECTION). An item
 carried into a container across its axis lands where *ENTRY-POLICY* says, judged by the invoking seat's
 focus history. A whole float has no tree to move in, so with one selected SIDE is the
-direction its box moves, by *RESIZE-STEP* of its own extent (NUDGE-FLOAT).
+direction its box moves, by *RESIZE-STEP* of its own extent (NUDGE-FLOAT). A whole
+embed moves in the focused cell's tiles; what is selected inside one moves there, and at
+its edge is attached beside it (MOVE-OUT-OF-EMBED).
 Return TREE-MOVE's stop: nil when an outcome was taken, else (:no-subject),
 \(:no-candidate) or (:inadmissible CONSTRAINT RULE). Only a root-only refusal
 says so, as a refusal; the others are silent, so a held key does not speak."
   (if (whole-float-selected-p)
       (progn (nudge-float (focused-window) side *resize-step*)
              nil)
-      (let ((stop (edit-through-seat-selection
-                   (lambda (selection tree focus history)
-                     (move-selection selection tree focus history side
-                                     :history (seat-focus-history (current-seat)
-                                                                  (focused-cell))
-                                     :entry-policy *entry-policy*)))))
-        (when (eq :root-only (second stop))
-          (refuse-root-only (third stop)))
-        stop)))
+      (let* ((inputs (list :history (seat-focus-history (current-seat) (focused-cell))
+                           :entry-policy *entry-policy*))
+             (embed (focused-embed))
+             (stop (if (selected-embed)
+                       (apply #'edit-with-embed embed #'tree-move side inputs)
+                       (edit-through-seat-selection
+                        (lambda (selection tree focus history)
+                          (apply #'move-selection selection tree focus history side
+                                 :wrap (null embed) inputs))))))
+        (case (first stop)
+          (:edge (move-out-of-embed embed side))
+          (t (when (eq :root-only (second stop))
+               (refuse-root-only (third stop)))
+             stop)))))
 
 (defun split (side)
   "Hint that the focused cell's next new window goes on SIDE of the focused
@@ -774,7 +837,7 @@ arrives. A float then holds both in its box. Nothing with the keyboard on an ove
 where no new window goes."
   (unless (keyboard-on-overlay-p)
     (when-let ((window (focused-window)))
-      (set-hint (focused-cell) window side))))
+      (set-hint (holding-cell (focused-cell) window) window side))))
 
 (defun group (side &optional (rule (side-rule side)))
   "Put the selection, a run as one item, and its neighbour on SIDE in the focused
@@ -787,10 +850,12 @@ with a warning, since the new container is never the root. Nothing changes
 without a neighbour, or when it is a folded container that holds the
 selection."
   (let* ((cell (focused-cell))
-         (windows (selected-run-windows))
-         (tree (cell-holding-tree cell (first windows))))
+         (windows (selected-shown-windows))
+         ;; a whole embed groups with the cell's own tiles
+         (inside (unless (selected-embed) (first windows)))
+         (tree (cell-holding-tree cell inside)))
     (multiple-value-bind (window folded)
-        (neighbour-on side cell windows (item-windows tree))
+        (neighbour-on side cell windows (append windows (fellow-windows cell inside)))
       (let ((partner (group-partner tree window folded windows)))
         (unless (or (null partner) (root-only-refused-p rule nil))
           (edit-selected-item
@@ -858,18 +923,21 @@ A float's box moves instead of an item among its siblings."
 (defcommand cycle-column-width ()
   "Step the focused tile's column of a strip to its next preset width: the root's
 :widths param, else *COLUMN-WIDTH-PRESETS*, in order and round again. The column
-is the root's child, however deep the focus and whatever is selected. Refuses a
+is the root's child, however deep the focus and whatever is selected; for a window in
+an embed, the one that holds the embed. Refuses a
 malformed list; does nothing outside a strip or without presets."
-  (edit-focused-window
-   (lambda (tree window)
-     (multiple-value-bind (new status)
-         (tree-cycle-column-width tree window *column-width-presets*)
-       (when (eq status :invalid-presets)
-         ;; the list is not shown: it may be circular
-         (refuse "orrery: the preset widths, the root's :widths or else ~
-                  *column-width-presets*, are not a list of distinct rationals ~
-                  above 0 and at most 2; nothing changed."))
-       new))))
+  (flet ((cycled (tree item)
+           (multiple-value-bind (new status)
+               (tree-cycle-column-width tree item *column-width-presets*)
+             (when (eq status :invalid-presets)
+               ;; the list is not shown: it may be circular
+               (refuse "orrery: the preset widths, the root's :widths or else ~
+                        *column-width-presets*, are not a list of distinct rationals ~
+                        above 0 and at most 2; nothing changed."))
+             new)))
+    (if-let ((embed (focused-embed)))
+      (edit-with-embed embed #'cycled)
+      (edit-focused-window #'cycled))))
 
 ;;; The selection's run: its siblings, extended and grouped under a rule.
 
@@ -907,8 +975,7 @@ run stay."
   (when-let ((seat (current-seat)))
     (destructuring-bind (&optional item &rest others) (selected-run)
       (let ((container (and (null others) (container-p item) item)))
-        (unless (root-only-refused-p rule (eq container
-                                              (cell-tree (focused-cell))))
+        (unless (root-only-refused-p rule (and container (root-selected-p)))
           (if container
               (set-rule rule)
               (edit-through-seat-selection
@@ -1061,22 +1128,29 @@ other than the current one that holds it is left alone."
 (defcommand detach-window (&optional (window window nil)
                                      (context context
                                               (or (if window
-                                                      (showing-context window)
+                                                      (holding-context window)
                                                       (focused-context))
                                                   (current-context))))
   "Remove WINDOW from the context CONTEXT: by default every window selected, from
 the context that shows it, or the one the keyboard is in for a selection, else
-from the current context. An overlay keeps the keyboard when it still shows the
+from the current context; for a window in an embed, from the embed's home. With a whole
+embed selected, remove the embed alone. An overlay keeps the keyboard when it still shows the
 window, and the keyboard follows the window out into the base when the overlay no
 longer does."
-  (when-let ((windows (if window (list window) (selected-run-windows))))
-    (with-contexts ((target context))
-      (with-overlay-focus
-        (detach-from-context *wm* windows target)))))
+  (if-let ((embed (and (null window) (selected-embed))))
+    (detach-embed *wm* (focused-cell) embed)
+    (when-let ((windows (if window (list window) (selected-run-windows))))
+      (with-contexts ((target context))
+        (with-overlay-focus
+          (detach-from-context *wm* windows target))))))
 
 (defcommand copy-windows ()
-  "Copy every window selected, for PASTE-WINDOWS, replacing the last copy."
-  (setf (wm-copied-windows *wm*) (selected-run-windows)))
+  "Copy every window selected, for PASTE-WINDOWS, replacing the last copy. With the root
+of a context selected, or a whole embed of one, the context is copied too, for
+PASTE-EMBED."
+  (setf (wm-copied-windows *wm*) (selected-run-windows)
+        (wm-copied-context-id *wm*) (and (root-selected-p)
+                                         (context-id (focused-context)))))
 
 (defcommand cut-windows ()
   "Copy every window selected and detach it from its context, for PASTE-WINDOWS."
@@ -1096,6 +1170,16 @@ the copy is dropped. With nothing to paste, runs PICK-WINDOW-PANEL."
            (focus-window (first windows)))
           (t (pick-window-panel)))))
 
+(defcommand paste-embed ()
+  "Show the tiles of the copied context in the current one, as one tile: an embed. Its
+windows stay in their own context, and an edit made through either shows in both. To copy
+a context, select its root (SELECT-PARENT) and COPY-WINDOWS. Refused with no context
+copied, and as ATTACH-EMBED says. Unbound by default."
+  (let ((home (context-by-id *wm* (wm-copied-context-id *wm*))))
+    (if home
+        (attach-embed *wm* (current-seat) home (current-context))
+        (refuse "orrery: no context is copied: select its root, then copy-windows."))))
+
 (defun transfer-window (window destination source)
   "Move WINDOW from the context SOURCE to the context DESTINATION and show no tier:
 the first call of MOVE-WINDOW. Answers what MOVE-WINDOW-TO-CONTEXT did. An overlay keeps
@@ -1107,7 +1191,7 @@ out into the base when the overlay no longer does."
 (defcommand move-window (&optional (window window (focused-window))
                                    (destination context (current-context))
                                    (source context
-                                           (or (showing-context window)
+                                           (or (holding-context window)
                                                (current-context))))
   "Move WINDOW from the context SOURCE to the context DESTINATION: by default
 the focused window, out of the context that shows it, into the current one; a
@@ -1213,7 +1297,7 @@ WINDOW-PLACE finds a place for, less the ones in a hidden pad when PADS, one of
 that it does not cover WINDOW."
   (let ((pad (shown-pad)))
     (when (and pad
-               (eq pad (showing-context (focused-window)))
+               (eq pad (holding-context (focused-window)))
                (not (cell-holds-window-p (context-cell pad) window)))
       (setf (pad-shown-p) nil))))
 
@@ -1262,9 +1346,10 @@ current one, if there is one."
 
 (defun movable-run ()
   "The items the current seat's selection covers in the focused cell
-(SELECTED-RUN), or NIL when that is the cell's root, which no context gives up."
+(SELECTED-RUN), or NIL when that is a root, which no context gives up: the cell's, or an
+embed's."
   (let ((items (selected-run)))
-    (unless (eq (first items) (cell-tree (focused-cell)))
+    (unless (eq (first items) (focused-root))
       items)))
 
 (defun run-to-adjacent (direction function)
@@ -1296,7 +1381,7 @@ float is refused."
 with the focus on the window that was focused, and keep a moved container or run
 selected (DEC-214)."
   (let* ((focus (focused-window))
-         (source-cell (focused-cell))
+         (source-cell (context-cell (focused-context)))
          (arrived (move-items items context)))
     (unless (cell-holds-window-p source-cell focus)
       (focus-in-context focus context)

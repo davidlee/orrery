@@ -75,7 +75,7 @@ first when it is a tile, and show no tier: the first call of PIN. Answers what
 SEND-TO-OVERLAY did, or NIL, silently, without a window or when no shown cell
 holds it."
   (when-let* ((window window)
-              (source (showing-context window)))
+              (source (holding-context window)))
     (send-to-overlay window source (pinned-context *wm*))))
 
 (defcommand pin ()

@@ -39,6 +39,11 @@ with no change of its own. Focus and focus history are then recorded in the host
 the third question leads to the home. Floating containers put that question in one place
 (`SL-038`), and commands already go through it.
 
+*Corrected at step 2:* the third question has two answers for the target's root. Its
+children are stored in the home (`holding-cell`), but its own mark is on the leaf, in the
+host (`item-place`). Reading and writing had to move to the home together, since a command
+writes back the tree it was given.
+
 Two consequences:
 
 - **Each host remembers its own active tab.** An active child is read from the host's
@@ -79,14 +84,16 @@ The home must have a name: an unnamed context is dropped when it empties.
 
 ## 5. Making and removing one
 
-`copy-windows` also remembers what was selected, and where. A new command,
-`paste-embed`, puts an embed of it in the current context, where a pasted window would go.
+`copy-windows` also remembers the context, when its root or a whole embed of it was
+selected. A new command, `paste-embed`, puts an embed of it in the current context, where a pasted window would go.
 
 | Selected at the copy | `paste-embed` gives |
 |---|---|
 | the root | an embed of the context |
 | a container | an embed of the container (§ 7) |
 | a window | a refusal: `paste-windows` already attaches one |
+
+*As built in step 3:* a container is refused too, until § 7. Without a name, so is a context.
 
 Also refused: a context in itself, a target the host already embeds, and a target in a pad
 or the pins.
@@ -105,8 +112,8 @@ As ruled in `rfc-003-command-targets.md`. How:
   leaf in the host's tree, and one that arranges children acts inside.
 - **A new window** opens beside the focus, in the home (R2). This is how an agent joins the
   stack from any task.
-- **At the edge:** `move-*` out of an embed attaches the window in the host (§2.7). The
-  target's root is never wrapped from a host.
+- **At the edge:** `move-*` out of an embed attaches the window in the host (§2.7), beside
+  the embed. The target's root is never wrapped from a host.
 - **One window closed, detached or minimised** acts on the home (R5).
 
 ## 7. A container as the target
@@ -117,18 +124,24 @@ As ruled in `rfc-003-command-targets.md`. How:
 
 ## 8. Other edges
 
+- **One window in two embeds of a host:** two homes may both hold it. The first embed in
+  tree order shows it. Chosen at step 2, not ruled by the user.
 - **Dangling:** a target that is gone resolves to nothing. Closing a home removes its
-  embeds from every host. A cycle cannot arise, since an embed inside a target is not
+  embeds from every host, and so does a home that lost its name and then emptied
+  (`tidy-contexts`, step 4). A cycle cannot arise, since an embed inside a target is not
   resolved.
 - **Blank contexts:** `context-blank-p` counts windows. A context that holds only an embed
   is not blank.
 - **A leaf is not a window:** code that takes any item that is not a container for a window
   must pass over embeds. `tree-windows` and `item-windows` are the first two; 43 lines of
   `tree.lisp` test `container-p`.
-- **Saving:** the restart-state format goes to 11 and still reads 8 to 10. Until then a
-  saved tree leaves embeds out, so the file stays readable.
-- **Look:** first try, the border line of a nested container in a colour of its own.
-  Judged on screen.
+- **Saving:** the restart-state format is 11 and still reads 8 to 10. An embed is saved
+  as `(:embed context-id)`. An older orrery refuses the file.
+- **Orphans:** a host's focus history remembers windows it never held. When one is left in
+  no context, the host must forget it too, or the keyboard stays on a window nobody sees
+  (found at step 4).
+- **Look:** first try, the border line of a nested container in a colour of its own, the
+  style's `:embed-border`. Not yet judged by the user.
 
 ## 9. Not chosen
 

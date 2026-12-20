@@ -24,7 +24,7 @@
                        font-family font-size selection-width
                        selection-colour pad-dim float-offset float-margin
                        float-shadow inner-border outer-border
-                       container-border nested-gap))
+                       container-border embed-border nested-gap))
                   (:copier nil))
   "Chrome sizes, colours and fonts. Immutable: make one with `make-style`
 or `style-with`. Readers return the stored values, which are shared with
@@ -53,6 +53,7 @@ the style and must not be modified."
   (inner-border nil :read-only t)
   (outer-border nil :read-only t)
   (container-border 0 :read-only t)
+  (embed-border nil :read-only t)
   (nested-gap nil :read-only t))
 
 ;;; Checks. Each returns the value to store, or signals an error naming
@@ -205,7 +206,7 @@ window. Signals an error on an invalid value."
                      (selection-colour 0) (pad-dim #x00000033)
                      (float-offset '(16 16))
                      (float-margin 32) (float-shadow '((3 6) "#00000014"))
-                     inner-border outer-border container-border nested-gap)
+                     inner-border outer-border container-border embed-border nested-gap)
   "A style; with no arguments, the zero style: no gap, padding, rings or
 chrome, and the float values and the pad dim at their defaults. PADDING is (top right bottom
 left); RINGS are `ring`s, innermost first, reserved before unreserved; each
@@ -228,7 +229,9 @@ hidden where it would cross another box. Each is a ring or a MAKE-RING plist.
 CONTAINER-BORDER is how wide a line runs inside the edge of each nested
 container, under its bars and in space its windows give up: a width, T for 1,
 or nil or 0 for none. It is in INNER-BORDER's colours, focused when the
-container holds the focus, so there is none without one. NESTED-GAP is the inner gap
+container holds the focus, so there is none without one. EMBED-BORDER is nil or the
+(focused unfocused) colours that line takes round an embed instead. NESTED-GAP is
+the inner gap
 between the children of a nested container, or nil for INNER-GAP. Lists and strings are copied. Signals an error on an invalid
 value."
   (%make-style (checked-count :inner-gap inner-gap)
@@ -255,6 +258,7 @@ value."
                (checked-border :inner-border inner-border)
                (checked-border :outer-border outer-border)
                (checked-container-border container-border)
+               (checked-colour-pair :embed-border embed-border)
                (and nested-gap (checked-count :nested-gap nested-gap))))
 
 (defun style-with (style &rest changes)
@@ -286,6 +290,7 @@ replaced. Checked as by `make-style`; an unknown keyword signals an error."
                        :inner-border (style-inner-border style)
                        :outer-border (style-outer-border style)
                        :container-border (style-container-border style)
+                       :embed-border (style-embed-border style)
                        :nested-gap (style-nested-gap style)))))
 
 ;;; Derived values
@@ -383,6 +388,16 @@ the two give now. It holds that value whatever STYLE becomes."
   "How wide a line STYLE draws around each nested container, 0 for none: it has
 none without an inner border, whose colours the line takes."
   (if (style-inner-border style) (style-container-border style) 0))
+
+(defun container-border-colour (style embedded-p focused-p)
+  "The colour of the line STYLE, which has one, draws around a nested container that
+holds the focus when FOCUSED-P: its inner border's, but for an embed, EMBEDDED-P, its
+:embed-border's when it has one."
+  (let ((ring (style-inner-border style)))
+    (destructuring-bind (focused unfocused)
+        (or (and embedded-p (style-embed-border style))
+            (list (ring-focused ring) (ring-unfocused ring)))
+      (if focused-p focused unfocused))))
 
 (defun bar-line-width (style)
   "How wide a bar's border and tab dividers are under STYLE: as wide as its

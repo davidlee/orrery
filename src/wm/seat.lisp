@@ -55,9 +55,9 @@
 
 (defun step-resolution (step seat wm)
   "(values subject window): STEP's subject as it stands in its cell of WM now,
-the window itself or the container its id names in the cell's tree or floats
-\(FOREST-CONTAINER), and that subject's window (SUBJECT-WINDOW) among those the
-cell owns (OWNED-WINDOWS) while WM shows it, chosen by SEAT's stored history:
+the window itself or the container its id names in the trees the cell shows
+\(FOREST-CONTAINER of SHOWN-FOREST), and that subject's window (SUBJECT-WINDOW) among
+those the cell owns (OWNED-WINDOWS) while WM shows it, chosen by SEAT's stored history:
 never SEAT-HISTORY, which reads PENDING-CANDIDATE. NIL when it does not resolve:
 the cell not shown, the window closed or covered, the container gone or with no
 such window. So hiding the step's cell ends a previewing step (DEC-284). Derived
@@ -68,7 +68,8 @@ at every read, nothing kept (DEC-364)."
                      (owned-windows wm cell)))
          (subject (if (window-p held)
                       (and (member held owned :test #'eq) held)
-                      (forest-container (cell-tree cell) (cell-floating cell) held)))
+                      (destructuring-bind (tree . floating) (shown-forest wm cell)
+                        (forest-container tree floating held))))
          (window (and subject
                       (subject-window subject owned
                                       (seat-owned-history seat cell wm
@@ -239,13 +240,13 @@ everything, so unpinning brings the old order back (design § Focus)."
 (defun seat-focus-history (seat cell &optional (wm *wm*) (history (seat-history seat wm))
                                                forest)
   "The windows SEAT may have in focus in CELL, most recent first: SEAT-OWNED-HISTORY
-of HISTORY less the windows FOREST, CELL's own when NIL (CELL-FOREST), suppresses,
+of HISTORY less the windows FOREST, CELL's as shown when NIL (SHOWN-FOREST), suppresses,
 so that none is ever CELL's focus, its fallback after a departure, or what its
 layout opens. The stored history keeps them, so a restored window takes its old
 place. Unfiltered where SEAT-OWNED-HISTORY is."
   (let ((windows (seat-owned-history seat cell wm history)))
     (if (and wm (cell-context wm cell))
-        (destructuring-bind (tree . floating) (or forest (cell-forest cell))
+        (destructuring-bind (tree . floating) (or forest (shown-forest wm cell))
           (items-without windows (suppressed-windows tree floating)))
         windows)))
 
@@ -295,7 +296,7 @@ candidate is previewed."
 
 (defun call-with-selection (function seat cell &rest arguments)
   "Call FUNCTION with what the model resolves a selection from, SEAT's in CELL:
-the selection, the tree of CELL that holds SEAT's focus there (CELL-HOLDING-TREE),
+the selection, the stored tree that holds SEAT's focus there (CELL-HOLDING-TREE),
 that focus and SEAT's stored history, then ARGUMENTS. Return its values. Without a
 SEAT all but the tree are NIL."
   (let ((focus (seat-focus seat cell)))
@@ -361,20 +362,18 @@ unmapped takes no press by name."
         when (eq role (chrome-surface-role chrome-surface))
           return chrome-surface))
 
-(defun press-region-holds-p (region)
-  "Whether REGION still holds in its cell: the window it names is its subject and
-the cell holds it, tiled or floating, or is inside its subject, a container still
-in the cell's tree or in a float; and no container around its subject is minimised. A window gone,
+(defun press-region-holds-p (wm region)
+  "Whether REGION still holds in what WM shows of its cell (SHOWN-FOREST): the window it
+names is its subject or is inside it, a container; the subject is still in the tree or
+in a float; and no container around its subject is minimised. A window gone,
 moved out of its subject or moved out of the cell leaves the region stale, and so
 does a bar folded away with the container it is in."
   (let ((window (press-region-window region))
-        (subject (press-region-subject region))
-        (cell (press-region-cell region)))
-    (and (if (eq subject window)
-             (cell-holds-window-p cell window)
-             (and (inside-p window subject)
-                  (lineage (cell-holding-tree cell subject) subject)))
-         (not (folded-away-p (cell-tree cell) (cell-floating cell) subject)))))
+        (subject (press-region-subject region)))
+    (destructuring-bind (tree . floating) (shown-forest wm (press-region-cell region))
+      (and (or (eq subject window) (inside-p window subject))
+           (lineage (holding-tree tree floating subject) subject)
+           (not (folded-away-p tree floating subject))))))
 
 (defstruct chrome-press
   "A left-button press on a chrome surface: its SURFACE and POSITION, the
@@ -431,7 +430,8 @@ one that can take no hold or whose release was already seen, ends its click
 here."
   (let* ((subject (press-region-subject region))
          (cell (press-region-cell region))
-         (child (occurrence-child (cell-tree cell) (cell-floating cell) subject))
+         (child (destructuring-bind (tree . floating) (shown-forest wm cell)
+                  (occurrence-child tree floating subject)))
          (press (make-press :subject subject :cell cell :time instant
                             :shaded-p (minimised-p child)
                             :title-p (press-region-title-p region))))
@@ -464,7 +464,7 @@ holds its window do nothing."
                (member (press-region-cell region) (shown-cells wm) :test #'eq)
                (member (press-region-window region)
                        (held-windows wm (press-region-cell region)) :test #'eq)
-               (press-region-holds-p region))
+               (press-region-holds-p wm region))
       (press-bar-region wm seat region instant (chrome-surface-surface chrome-surface)))))
 
 (defun act-on-presses (wm)

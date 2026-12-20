@@ -134,7 +134,7 @@ KEYBOARD-PLACE."
   "Make an arrangement every part of the restart state shows: five windows in
 the context \"mail\", the second moved to \"code\", the root's rule and a param
 set to non-default values, the third window floating, the last two floating as one
-container, and the oldest focused. Leaves \"mail\" current."
+container, an embed of \"code\", and the oldest focused. Leaves \"mail\" current."
   (spawn-windows 5)
   (in-wm
     (let* ((mail (current-context))
@@ -143,7 +143,8 @@ container, and the oldest focused. Leaves \"mail\" current."
       (switch-context "code")
       (let ((code (current-context)))
         (switch-to-context *wm* mail)
-        (move-window-to-context *wm* (current-seat) (second windows) code mail))
+        (move-window-to-context *wm* (current-seat) (second windows) code mail)
+        (attach-embed *wm* (current-seat) code mail))
       (set-rule 'share-v :root)
       (edit-tree (presented-cell)
                  (lambda (tree) (tree-set-param tree :root :ratio 2/3)))

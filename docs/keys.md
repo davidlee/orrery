@@ -148,6 +148,7 @@ Next and Prior are Page Down and Page Up. See [contexts](contexts.md).
 | d | `detach-window` | every window selected leaves this context (and is in no context, unless another one holds it) |
 | c | `copy-windows` | copy every window selected, to paste into another context |
 | Shift+c | `cut-windows` | the same, and take them out of this context, as `detach-window` does. To put them beside another window: focus it, split-mode (Super+s) and an arrow, then paste |
+| (none) | `paste-embed` | show the copied context here as one tile, an embed: select its root (`select-parent`) and copy first. Its windows stay in their own context, and an edit made in either shows in both. Closing that context removes it |
 | v | `paste-windows` | attach the copied windows to this context as well, and focus the first; with nothing copied, choose a window in [orrery's noctalia picker](../contrib/noctalia/README.md) (`pick-window-panel`) |
 | Ctrl+o | `attach-orphans` | attach every window in no context to this one |
 | Ctrl+Shift+q | `close-context` | remove this context; the windows only it held stay open, in no context |
