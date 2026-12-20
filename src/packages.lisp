@@ -568,6 +568,7 @@ mailbox and gate locks."))
    #:switch-window #:switch-next #:switch-previous
    #:*switcher-keymap* #:*passthrough-keymap*
    #:split-mode #:group-mode #:resize-mode #:shape-mode #:selection-mode
+   #:root-keys-mode
    #:focus #:focus-left #:focus-right #:focus-up #:focus-down
    ;; reach (SL-041)
    #:reach #:reach-left #:reach-right #:reach-up #:reach-down #:*reach-keymap*

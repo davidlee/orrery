@@ -1,0 +1,47 @@
+# orrery's key help, shipped in contrib/noctalia. Added to noctalia as a path
+# source pointing at the contrib/noctalia directory:
+#   noctalia msg plugins source add orrery path <checkout>/contrib/noctalia
+id          = "orrery/keys"
+name        = "orrery key help"
+version     = "0.1.0"
+plugin_api  = 57
+author      = "orrery"
+description = "The keys of orrery's modes, and of its root keymap."
+
+[[setting]]
+key             = "quiet_modes"
+type            = "string_list"
+label_key       = "settings.quiet_modes.label"
+description_key = "settings.quiet_modes.description"
+default         = ["*passthrough-keymap*", "*reach-keymap*", "*switcher-keymap*"]
+
+# Follows orrery's keymap event, and opens and closes the panels.
+[[service]]
+id    = "follow"
+entry = "follow.luau"
+
+# Neither panel takes the keyboard, so orrery keeps handling the keys.
+
+# The binds of the mode that is up.
+[[panel]]
+id                       = "mode"
+entry                    = "mode.luau"
+width                    = 960
+height                   = "content"
+max_height               = 900
+placement                = "floating"
+position                 = "bottom_center"
+keyboard_focus           = "none"
+dismiss_on_outside_click = false
+
+# Every key bound at root, in columns under headings, while root-keys-mode is up.
+[[panel]]
+id                       = "root"
+entry                    = "root.luau"
+width                    = 2000
+height                   = "content"
+max_height               = 1300
+placement                = "floating"
+position                 = "center"
+keyboard_focus           = "none"
+dismiss_on_outside_click = false

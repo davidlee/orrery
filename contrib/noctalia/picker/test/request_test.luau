@@ -1,4 +1,4 @@
-local check = require("./check")
+local check = require("../../check")
 local request = require("../lib/request")
 
 local defaults = {

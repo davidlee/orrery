@@ -1,4 +1,4 @@
-local check = require("./check")
+local check = require("../../check")
 local tree = require("../lib/tree")
 local rows = require("../lib/rows")
 

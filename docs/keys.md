@@ -108,6 +108,10 @@ with the switcher passes minimised windows over.
 | r | [resize-mode](#resize-mode) | space |
 | p | [shape-mode](#shape-mode) | space |
 | Escape | passthrough: every key reaches the window | Super+Escape |
+| Shift+slash | root-keys-mode: shows every key bound at root, with noctalia's [key help](../contrib/noctalia/README.md#key-help) | any key, which does nothing else |
+
+With that plugin, a mode shows its own keys while it's up. Without it,
+`orrery keymap` and `orrery keymap resize-mode` [list the same](control-socket.md#listing-keys).
 
 ### Contexts
 

@@ -96,7 +96,7 @@
         socat # orrery CLI: talks to the control socket (SL-011)
         jq # orrery CLI: formats replies (SL-011)
         shellcheck # just lint: checks bin/orrery (CHR-021)
-        luau # luau, luau-compile: the noctalia picker's tests and lint (SL-042)
+        luau # luau, luau-compile: the noctalia plugins' tests and lint (SL-042)
         jujutsu
 
         # agents want python
@@ -149,9 +149,9 @@
         exec ${orreryRun pkgs}/bin/orrery-run ${./bin/orrery} "$@"
       '';
 
-      # The noctalia pickers, for a Home Manager / Nix user to pin as a
-      # read-only path source. The wrapper prefixes PATH and keeps the inherited
-      # one: preview also runs `noctalia msg wallpaper-get`, and the panel runs
+      # The noctalia plugins, for a Home Manager / Nix user to pin as a
+      # read-only path source. The wrappers prefix PATH and keep the inherited
+      # one: preview also runs `noctalia msg wallpaper-get`, and the plugins run
       # orrery from noctalia's PATH (orrery-cli is deliberately not wrapped in,
       # DEC-383).
       noctalia-plugins = pkgs.runCommand "orrery-noctalia-plugins" {
@@ -161,6 +161,8 @@
         chmod -R u+w $out
         wrapProgram $out/picker/preview \
           --prefix PATH : ${pkgs.lib.makeBinPath (with pkgs; [grim imagemagick jq])}
+        wrapProgram $out/keys/follow \
+          --prefix PATH : ${pkgs.lib.makeBinPath [pkgs.socat]}
       '';
 
       # What dev-envs builds its jails, forms and shell from.

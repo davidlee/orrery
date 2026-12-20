@@ -1,4 +1,4 @@
-local check = require("./check")
+local check = require("../../check")
 local rows = require("../lib/rows")
 
 local function win(over)

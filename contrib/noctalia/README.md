@@ -1,6 +1,13 @@
 # orrery's noctalia plugins
 
-## What it is
+Two plugins, each enabled on its own:
+
+- `picker` (id `orrery/picker`): keyboard pickers for windows, contexts and the
+  tree.
+- `keys` (id `orrery/keys`): [key help](#key-help), the keys of the mode you're
+  in, or of the root keymap.
+
+## The picker
 
 `picker` (id `orrery/picker`) is a keyboard picker over orrery's JSON queries.
 It has three kinds:
@@ -20,23 +27,25 @@ or container composed over the wallpaper.
 ```sh
 noctalia msg plugins source add orrery path <checkout>/contrib/noctalia
 noctalia msg plugins enable orrery/picker
+noctalia msg plugins enable orrery/keys
 ```
 
-The panel then runs `orrery`, and its `preview` script `grim`, `magick`, `jq`
-and `noctalia`, from noctalia's own PATH.
+Both run `orrery` from noctalia's own PATH. So do the picker's `preview` script
+with `grim`, `magick`, `jq` and `noctalia`, and the key help's `follow` script
+with `socat`.
 
 ## Install, from the flake
 
 The flake output `packages.<system>.noctalia-plugins` (flake
 `github:davidlee/orrery`) is a copy of `contrib/noctalia` whose
-`picker/preview` is wrapped with grim, ImageMagick and jq on its PATH. The
-wrapper prefixes PATH and keeps the inherited one, so `noctalia` still
-resolves. Pin its store path as a read-only path source in noctalia's
-`config.toml`, and enable the plugin, for example:
+`picker/preview` is wrapped with grim, ImageMagick and jq on its PATH, and whose
+`keys/follow` with socat. The wrappers prefix PATH and keep the inherited one, so
+`noctalia` still resolves. Pin its store path as a read-only path source in noctalia's
+`config.toml`, and enable the plugins, for example:
 
 ```toml
 [plugins]
-enabled = ["orrery/picker"]
+enabled = ["orrery/picker", "orrery/keys"]
 
 [[plugins.source]]
 name     = "orrery"
@@ -47,13 +56,13 @@ enabled  = true
 
 In Nix, the location is `"${orrery.packages.${system}.noctalia-plugins}"`,
 where `orrery` is an orrery flake input. The package does not carry `orrery`
-itself: the picker runs the `orrery` on noctalia's PATH (`packages.orrery-cli`
-from the flake is one), so the panel and preview talk to the one orrery the
-session runs.
+itself: the plugins run the `orrery` on noctalia's PATH (`packages.orrery-cli`
+from the flake is one), so they talk to the one orrery the session
+runs.
 
-## Bindings
+## Binding the picker
 
-orrery ships no default binding. Each picker is one line in
+orrery ships no default binding for it. Each picker is one line in
 `define-shell-commands`, an orrery macro that takes `(NAME COMMAND-LINE
 DOCSTRING)` and defines a command that spawns the line, then a key bound to it
 with `orrery:bind`. All three kinds with a preview:
@@ -82,7 +91,7 @@ it on `pick`. A panel script is not told which panel opened it: noctalia passes
 only the request. A mismatched pair draws an image wider than `pick`, or leaves
 `pick-preview` half empty.
 
-## The request
+## The picker's request
 
 A request needs only `{"kind": …}`. It may override the kind's `prompt` (a
 string), `source`, `action` and `delete` (each an array of strings, an argv),
@@ -95,28 +104,57 @@ appended. A malformed request shows its problem in the panel and runs nothing.
 | `context` | Switch context | `orrery --json contexts` | `orrery switch-context` | — |
 | `tree` | Focus a window | `orrery --json tree` | `orrery focus-window` | `orrery detach-window` |
 
+## Key help
+
+While a mode is up, a panel at the bottom of the screen lists its keys, what each
+runs and a summary. It closes when the mode ends.
+
+`Super+Shift+slash` shows every key bound at root instead, in columns under their
+headings. The next key closes it and does nothing else. Keys that differ only in a
+side or a number share a row, such as `Super+1–9`. A key with no heading is under
+"Other": `bind` takes a [`:heading`](../../docs/keys.md#binding-keys).
+
+Both panels read the live keymaps, so they show your own binds. They need no
+binding and take no keyboard focus.
+
+One setting, `quiet_modes`, lists the modes that show no panel, by name. By
+default those are the switcher, reach and passthrough. Setting it replaces the list:
+
+```toml
+[plugin_settings."orrery/keys"]
+quiet_modes = ["*switcher-keymap*", "*reach-keymap*", "*passthrough-keymap*", "split-mode"]
+```
+
+The `follow` script listens to orrery's
+[`keymap` event](../../docs/control-socket.md#the-events), and connects again when
+orrery restarts. It finds the socket as the CLI does, from `ORRERY_SOCKET` or
+`WAYLAND_DISPLAY`.
+
 ## Dependencies
 
-- **noctalia v5.7.0 or later** (plugin API 57): the picker itself. v5.7.0 is
-  the version it was tested with.
+- **noctalia v5.7.0 or later** (plugin API 57): both plugins. The picker was
+  tested with v5.7.0, the key help with v5.8.0.
 - **grim, ImageMagick (`magick`), jq**: the preview only. Without them the
   preview pane shows no image and the picker still works.
-- **`orrery` on noctalia's PATH**: without it the picker lists nothing. A
+- **socat**: the key help only. Without it no panel opens.
+- **`orrery` on noctalia's PATH**: without it the picker lists nothing, and no key
+  help opens. A
   checkout's `bin/orrery` needs jq and socat on that PATH too; the flake's
   `orrery-cli` carries its own.
 
-## What it reads
+## What they read
 
-The plugin reads orrery's `windows`, `contexts`, `tree` and `plan` queries (see
+The picker reads orrery's `windows`, `contexts`, `tree` and `plan` queries, and the
+key help its `keymap` query and event (see
 [docs/control-socket.md](../../docs/control-socket.md)). Their fields are
-provisional (REQ-046) and may change with orrery, so update the plugin with
-orrery.
+provisional (REQ-046) and may change with orrery, so update the plugins
+with orrery.
 
-`preview` takes `preview window IDENTIFIER WIDTH HEIGHT OUT` and
+The picker's `preview` takes `preview window IDENTIFIER WIDTH HEIGHT OUT` and
 `preview box CONTEXT [CONTAINER] OUT`. `PREVIEW_PLAN` and `PREVIEW_WINDOWS`
 stand in for the replies when trying it.
 
 ## Tests
 
-The pure modules under `picker/lib` are tested with the `luau` CLI by the
+The pure modules under each plugin's `lib` are tested with the `luau` CLI by the
 `luau-test` recipe in `justfile`, which `just gate` includes.

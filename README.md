@@ -19,10 +19,10 @@ but not necessary.
 
 Optional dependencies, each for one feature:
 
-- noctalia: the keyboard pickers in `contrib/noctalia`, and the shell the default keymap drives
+- noctalia: the keyboard pickers and the key help in `contrib/noctalia`, and the shell the default keymap drives
 - grim, ImageMagick and jq: the pickers' preview images; jq is also needed by a checkout's `bin/orrery`, with socat
 
-See [the noctalia pickers](contrib/noctalia/README.md).
+See [the noctalia plugins](contrib/noctalia/README.md).
 
 ## Status
 
@@ -172,7 +172,7 @@ most new features begin life in my configuration before being eventually migrate
 | [Style](docs/configuration.md) | gaps, borders, tab bars, colours |
 | [Session](docs/session.md) | running as the session's window manager |
 | [Control socket and CLI](docs/control-socket.md) | scripting, pickers, the event stream, and adding commands |
-| [Noctalia pickers](contrib/noctalia/README.md) | keyboard pickers over orrery's queries, and their preview images |
+| [Noctalia plugins](contrib/noctalia/README.md) | keyboard pickers over orrery's queries, with preview images, and key help |
 | [Architecture](docs/architecture.md) | layers, threads, and a map of the source |
 
 ## AI Assistance
@@ -187,7 +187,7 @@ If you want to work with the code, Doctrine is highly recommended.
 just test         # unit tests, no compositor
 just integration  # headless river with real foot windows
 just lint         # full recompile; any warning in orrery's own code fails
-just gate         # test, luau-test (the noctalia picker's modules), lint
+just gate         # test, luau-test (the noctalia plugins' modules), lint
 ```
 
 Start with [architecture](docs/architecture.md) for how the code is laid out.

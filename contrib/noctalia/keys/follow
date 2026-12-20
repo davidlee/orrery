@@ -1,0 +1,16 @@
+#!/bin/sh
+# Print orrery's keymap events, one line of JSON each, for as long as it is
+# read. The first line of each connection is a snapshot. When one ends, however it
+# ended, print a stopping event and connect again.
+socket=${ORRERY_SOCKET:-${XDG_RUNTIME_DIR:-}/orrery-${WAYLAND_DISPLAY:-}.sock}
+# The blank line fails once noctalia has gone, and this ends with it.
+while printf '\n'; do
+  if [ -S "$socket" ]; then
+    # Without -t, socat quits soon after its own input ends.
+    printf '%s\n' '{"cmd":"subscribe","events":["keymap"]}' |
+      socat -t 999999999 - "UNIX-CONNECT:$socket"
+    # The last line can have been cut short: start a new one.
+    printf '\n%s\n' '{"event":"stopping"}'
+  fi
+  sleep 2
+done

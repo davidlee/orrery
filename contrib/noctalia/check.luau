@@ -1,4 +1,4 @@
--- Hand-rolled test helpers for the picker's pure modules.
+-- Hand-rolled test helpers for the plugins' pure modules.
 local M = {}
 
 local passed, failed = 0, 0

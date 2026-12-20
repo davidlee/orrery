@@ -1,4 +1,4 @@
-local check = require("./check")
+local check = require("../../check")
 local views = require("../lib/views")
 local rows = require("../lib/rows")
 

@@ -1,0 +1,4 @@
+{
+  "settings.quiet_modes.label": "Modes without help",
+  "settings.quiet_modes.description": "Keymaps, by name, that open no panel when they are entered."
+}

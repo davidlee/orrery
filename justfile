@@ -41,13 +41,13 @@ style-independence: (perturb "style")
 # bin/orrery directly, not via the package's build: the gate runs in jails with
 # no nix daemon (CHR-021).
 lint:
-    shellcheck bin/orrery contrib/noctalia/picker/preview
+    shellcheck bin/orrery contrib/noctalia/picker/preview contrib/noctalia/keys/follow
     find contrib -name '*.luau' -exec luau-compile --null {} + >/dev/null
     {{sbcl}} --load scripts/lint.lisp
 
-# The noctalia picker's pure Luau modules, tested by the luau CLI.
+# The noctalia plugins' pure Luau modules, tested by the luau CLI.
 luau-test:
-    luau contrib/noctalia/picker/test/*_test.luau
+    luau contrib/noctalia/*/test/*_test.luau
 
 # The end-of-phase gate (`doctrine check gate` runs it): unit tests, the Luau
 # tests and a zero-warning lint. `integration` needs river, so it stays outside.

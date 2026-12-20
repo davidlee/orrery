@@ -90,6 +90,10 @@
   ("Super+Shift+i" select-child)
   ("Super+l" toggle-floating))
 
+;; Binds nothing: the next key leaves it, and does nothing else. noctalia's
+;; orrery/keys plugin shows the root keymap's help while it is up.
+(defkeymap (root-keys-mode))
+
 (defkeymap *root-keymap*
   "Focus"
   ("Super+Left" focus-left)
@@ -123,6 +127,7 @@
   ("Super+slash" start-span)
   ("Super+r" resize-mode)
   ("Super+p" shape-mode)
+  ("Super+Shift+slash" root-keys-mode)
   ("Super+Escape" *passthrough-keymap*)
 
   "Layout"
