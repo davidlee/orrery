@@ -363,7 +363,8 @@ mailbox and gate locks."))
    #:store-edited-trees #:*rules*
    #:cell-windows #:cell-floating #:cell-holds-window-p #:cell-suppressed-windows
    #:floating-box #:edit-floating
-   #:cell-holding-tree #:edit-holding-tree
+   #:holding-cell #:cell-holding-tree #:edit-holding-tree #:fellow-windows
+   #:shown-suppressed-windows
    #:float-item #:unfloat-item #:add-floating #:edit-marks
    ;; contexts: the WM's most recently used list, its sequence, its overlays,
    ;; and its names

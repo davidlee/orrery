@@ -271,6 +271,13 @@ or :FLOATING alone for a cell no context of WM holds."
   (let ((context (cell-context wm cell)))
     (if context (context-shown-layers context) '(:floating))))
 
+(defun embed-home (wm cell embed)
+  "The home of EMBED, a leaf of CELL's tree: the cell of WM whose tree it shows. NIL when
+its context is gone or is CELL's own."
+  (let* ((context (context-by-id wm (embed-context-id embed)))
+         (home (and context (context-cell context))))
+    (and (not (eq home cell)) home)))
+
 (defun shown-forest (wm cell)
   "CELL's forest as WM shows it, what a plan of CELL is evaluated from: (tree .
 floating), the tree with each embed replaced by what it shows of its home (SHOWN-TREE).
@@ -279,21 +286,66 @@ The same tree, EQ, until CELL's tree, its windows or a home's tree changes
   (let* ((tree (cell-tree cell))
          (floating (cell-floating cell))
          (embeds (tree-embeds tree)))
-    (flet ((target (id)
-             (let* ((context (context-by-id wm id))
-                    (home (and context (context-cell context))))
-               (and home (not (eq home cell)) (cell-tree home)))))
+    (flet ((target (embed)
+             (let ((home (embed-home wm cell embed)))
+               (and home (cell-tree home)))))
       (cons (if embeds
                 (let ((owned (cell-windows cell)))
                   (remembered-tree cell
                                    (list* tree
-                                          (append (mapcar (lambda (embed)
-                                                            (target (embed-context-id embed)))
-                                                          embeds)
+                                          (append (mapcar #'target embeds)
                                                   (floating-windows floating)))
                                    (lambda () (shown-tree tree owned #'target))))
                 tree)
             floating))))
+
+(defun holding-cell (cell item &optional (wm *wm*))
+  "The cell of WM whose stored trees hold ITEM, a window or container CELL shows: the home
+of the embed that shows it, else CELL, as for an ITEM of NIL. A window CELL holds itself
+is CELL's, whatever its embeds hold."
+  (or (and item
+           (not (resolved-item (cell-tree cell) (cell-floating cell) item))
+           (loop for embed in (tree-embeds (cell-tree cell))
+                 for home = (embed-home wm cell embed)
+                 when (and home (item-in-tree (cell-tree home) item))
+                   return home))
+      cell))
+
+(defun item-place (cell item &optional (wm *wm*))
+  "Where the child that holds ITEM, an item CELL shows, is stored: (values cell item), the
+item as that cell has it. What an embed shows is in its home, but for the target's root,
+whose place is the embed's, in CELL."
+  (let* ((holder (holding-cell cell item wm))
+         (tree (cell-tree holder)))
+    (if (and (not (eq holder cell)) (same-item-p item tree))
+        (values cell (find holder (tree-embeds (cell-tree cell))
+                           :key (lambda (embed) (embed-home wm cell embed))))
+        (values holder (resolved-item tree (cell-floating holder) item)))))
+
+(defun cell-holding-tree (cell item &optional (wm *wm*))
+  "The stored tree that holds ITEM, which CELL shows (HOLDING-TREE): its float's item, a
+container or ITEM itself, else the tree of its HOLDING-CELL, as for an ITEM of NIL."
+  (let ((holder (holding-cell cell item wm)))
+    (holding-tree (cell-tree holder) (cell-floating holder) item)))
+
+(defun edit-holding-tree (cell item function &optional (wm *wm*))
+  "Replace the tree that holds ITEM, which CELL shows (CELL-HOLDING-TREE), with the result
+of calling FUNCTION on it, where it is stored; return the tree that holds ITEM then."
+  (let ((holder (holding-cell cell item wm)))
+    (if (holding-entry (cell-floating holder) item)
+        (edit-floating holder (lambda (floating)
+                                (with-entry floating item
+                                  (lambda (entry)
+                                    (reitem entry (funcall function (child-item entry)))))))
+        (edit-tree holder function))
+    (cell-holding-tree holder item wm)))
+
+(defun fellow-windows (cell item &optional (wm *wm*))
+  "The windows CELL shows of the tree that holds ITEM (CELL-HOLDING-TREE), ITEM's own
+among them: an embed's less those CELL holds itself."
+  (let ((holder (holding-cell cell item wm)))
+    (remove-if-not (lambda (window) (eq holder (holding-cell cell window wm)))
+                   (item-windows (cell-holding-tree cell item wm)))))
 
 (defun shown-suppressed-windows (wm cell)
   "The windows suppressed as CELL of WM shows them (SUPPRESSED-WINDOWS of
@@ -765,18 +817,19 @@ refused; CONTEXT's own name changes nothing."
 ;;; Minimising
 
 (defun shade-item (wm cell item mark)
-  "Set the minimised mark of ITEM's occurrence in CELL to MARK, :on or NIL. Where that
-changes it, the press that a seat of WM holds on ITEM's bar there is lost: its release
-is no click (DRAG-SHADE-CHANGED-P)."
-  (let ((child (occurrence-child (cell-tree cell) (cell-floating cell) item)))
-    (when (and child (not (eq (marked-minimised-p child) (eq :on mark))))
-      (edit-marks cell item (lambda (marks) (with-mark marks :minimised mark)))
-      (dolist (seat (wm-seats wm))
-        (let ((drag (seat-drag seat)))
-          (when (and (drag-p drag) (eq cell (drag-cell drag))
-                     (or (same-item-p item (drag-item drag))
-                         (eq item (drag-window drag))))
-            (setf (seat-drag seat) (drag-updated drag :shade-changed-p t))))))))
+  "Set the minimised mark of ITEM's occurrence, as CELL shows it, to MARK, :on or NIL,
+where it is stored (ITEM-PLACE). Where that changes it, the press that a seat of WM holds
+on ITEM's bar there is lost: its release is no click (DRAG-SHADE-CHANGED-P)."
+  (multiple-value-bind (holder held) (item-place cell item wm)
+    (let ((child (occurrence-child (cell-tree holder) (cell-floating holder) held)))
+      (when (and child (not (eq (marked-minimised-p child) (eq :on mark))))
+        (edit-marks holder held (lambda (marks) (with-mark marks :minimised mark)))
+        (dolist (seat (wm-seats wm))
+          (let ((drag (seat-drag seat)))
+            (when (and (drag-p drag) (eq cell (drag-cell drag))
+                       (or (same-item-p item (drag-item drag))
+                           (eq item (drag-window drag))))
+              (setf (seat-drag seat) (drag-updated drag :shade-changed-p t)))))))))
 
 (defun minimise-item (wm cell item)
   "Minimise ITEM, a window or a container, in CELL, and settle every live seat of
@@ -789,7 +842,7 @@ pinned does not take it. A pending switch keeps the windows this suppresses: a
 candidate stays, previewed restored (DEC-363). CELL's hint on a window that this
 suppresses lapses, and stays so when the window is restored."
   (shade-item wm cell item :on)
-  (let ((suppressed (cell-suppressed-windows cell)))
+  (let ((suppressed (shown-suppressed-windows wm cell)))
     (clear-hint cell suppressed)
     (dolist (seat (live-seats wm))
       (forget-active-cell seat (lambda (active)
@@ -801,8 +854,9 @@ suppresses lapses, and stays so when the window is restored."
 occurrence there and of each container above it. Other marks, its siblings' among
 them, are kept, no hidden layer is shown and no focus moves. The one operation
 every caller that restores goes through."
-  (dolist (each (opening-lineage (cell-tree cell) (cell-floating cell) item))
-    (shade-item wm cell each nil)))
+  (destructuring-bind (tree . floating) (shown-forest wm cell)
+    (dolist (each (opening-lineage tree floating item))
+      (shade-item wm cell each nil))))
 
 (defun client-minimises (wm window)
   "Act on the request of WINDOW's client to be minimised: minimise the occurrence

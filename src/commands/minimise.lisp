@@ -31,11 +31,11 @@ it too, and the keyboard falls to the next open window."
         (minimise-item *wm* cell each)))))
 
 (defun restorable-windows ()
-  "The current context's windows that are minimised, or in a minimised container,
-and that river has not closed (ATTACHABLE-P): tiles, then floats, those of a hidden
-layer included."
+  "The windows the current context shows minimised, or in a minimised container, an
+embed's among them, and that river has not closed (ATTACHABLE-P): tiles, then floats,
+those of a hidden layer included."
   (remove-if-not (lambda (window) (attachable-p *wm* window))
-                 (cell-suppressed-windows (presented-cell))))
+                 (shown-suppressed-windows *wm* (presented-cell))))
 
 (defcommand restore-last ()
   "Open the minimised window of the current context that was used last, with each

@@ -187,8 +187,10 @@ WINDOW the focus: make it at SEAT's pointer with SLOTS, MAKE-DRAG's other
 keywords, put it in SEAT's slot, latch WM-TILE-DRAG-SINCE-RENDER-P when it is a
 tile drag with HELD, the modifier bits held at the grab, send river
 op_start_pointer and answer it. NIL, and nothing sent, when that focus makes CELL
-show a zoom: none starts under one (QUE-009)."
-  (unless (plan-zooms (display-plan wm cell))
+show a zoom: none starts under one (QUE-009); and when an embed shows WINDOW, since a
+drag reads and writes CELL's own trees (SL-043)."
+  (unless (or (not (eq cell (holding-cell cell window wm)))
+              (plan-zooms (display-plan wm cell)))
     ;; The press took the focus, so the rendered plan is stale in the way this
     ;; grab made it: the drag holds a fresh plan of the state it leaves, which
     ;; ARRANGE stores later in this sequence.

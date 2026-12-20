@@ -838,15 +838,29 @@ nothing."
 
 ;;; Render sequence: rendering state.
 
-(defun outlined-items (seat tree focus)
-  "The items of TREE outlined for SEAT, whose focus is FOCUS: the run its
-selection stands for, unless that is one window and the seat is not selecting."
-  (let ((items (selected-items (seat-selection seat) tree focus
-                               (seat-stored-history seat))))
+;; What a cell shows and where it is stored are defined in context.lisp, after this file.
+(declaim (ftype (function (t t) t) shown-forest)
+         (ftype (function (t t &optional t) t) cell-holding-tree))
+
+(defun outlined-items (wm seat plan cell focus)
+  "The items PLAN, of CELL, outlines for SEAT, whose focus is FOCUS: the run its
+selection stands for, unless that is one window and the seat is not selecting. The
+selection is read in the stored tree it was made in (CELL-HOLDING-TREE), an embed's home's
+as may be, while PLAN is of the trees CELL shows, and its items are found again in PLAN's."
+  (let* ((drawn (plan-holding-tree plan focus))
+         (shown (destructuring-bind (tree . floating) (shown-forest wm cell)
+                  (holding-tree tree floating focus)))
+         (items (selected-items (seat-selection seat)
+                                (if (eq drawn shown)
+                                    (cell-holding-tree cell focus wm)
+                                    drawn)
+                                focus (seat-stored-history seat))))
     (when (or (seat-selecting-p seat)
               (rest items)
               (container-p (first items)))
-      items)))
+      (loop for item in items
+            for found = (item-in-tree drawn item)
+            when found collect found))))
 
 (defun pad-dim-chrome (plan output)
   "The pad dim the shown pad's tier asks for, whose composed plan is PLAN, as a
@@ -893,8 +907,7 @@ KEYBOARD-FOCUS answers."
                                    plan #'window-size #'window-label
                                    focus
                                    (and focus
-                                        (outlined-items seat
-                                                        (plan-holding-tree plan focus)
+                                        (outlined-items wm seat plan that-cell
                                                         focus))
                                    :cell that-cell
                                    :drag (and carry

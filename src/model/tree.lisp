@@ -1383,16 +1383,20 @@ container, at the embed's weight, width and minimised mark."
 
 (defun shown-tree (tree owned target-of)
   "TREE, a host's, as it is laid out: each embed replaced by the EMBEDDED-TREE of its
-home's tree, which TARGET-OF answers for the embed's context id, or NIL for none. OWNED
-are the windows the host holds itself, tiled or floating, which no embed shows there. An
-embed with nothing to show takes no space. TREE itself when it has no embeds. Never
+home's tree, which TARGET-OF answers for the embed, or NIL for none. OWNED
+are the windows the host holds itself, tiled or floating, which no embed shows there; one
+that two embeds would show is the first's. An embed with nothing to show takes no space. TREE itself when it has no embeds. Never
 stored."
   (let ((embeds (tree-embeds tree)))
     (if (null embeds)
         tree
-        (let* ((shown (loop for embed in embeds
-                            for target = (funcall target-of (embed-context-id embed))
-                            collect (cons embed (and target (embedded-tree target owned)))))
+        (let* ((shown (loop with taken = owned
+                            for embed in embeds
+                            for target = (funcall target-of embed)
+                            for tree = (and target (embedded-tree target taken))
+                            collect (cons embed tree)
+                            when tree
+                              do (setf taken (append (tree-windows tree) taken))))
                (bare (mapcar #'car (remove-if #'cdr shown))))
           (with-embedded (if bare (tree-remove-windows tree bare) tree)
                          shown)))))

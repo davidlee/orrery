@@ -362,8 +362,10 @@ Unbound by default."
 
 (defcommand close-window ()
   "Ask river to close every window selected in the focused cell. Nothing with
-that cell's root selected: that would close every window of the context."
-  (unless (eq (cell-tree (focused-cell)) (selected-unit-in (focused-cell)))
+the root of a cell selected, its own or an embed's: that would close every window of a
+context."
+  (unless (eq (cell-tree (holding-cell (focused-cell) (focused-window)))
+              (selected-unit-in (focused-cell)))
     (mapc #'request-close (selected-run-windows))))
 
 (defun toggle-zoom (zoom)
@@ -446,7 +448,7 @@ otherwise select one level below the selection, stopping at the focused window."
 (defun focus-sibling (direction)
   "Focus the DIRECTION sibling of the current seat's selected item in the focused
 cell and select it, passing over a sibling with no window that may take the focus
-there (FOCUSABLE-WINDOWS).
+there (FOCUSABLE-WINDOWS) as one of the same tree (FELLOW-WINDOWS).
 Nothing without a focus, at the root, or for an only child. Nothing while a
 float has the focus: that test comes before END-GESTURE, which otherwise goes
 first, as for CLICK-FOCUS.
@@ -455,7 +457,8 @@ SIBLING-STEP holds every decision."
     (when-let ((seat (current-seat))
                (cell (focused-cell)))
       (end-gesture seat)
-      (let* ((focusable (focusable-windows *wm* cell))
+      (let* ((focusable (owned-only (focusable-windows *wm* cell)
+                                    (fellow-windows cell (seat-focus seat cell))))
              (history (owned-only (seat-focus-history seat cell) focusable)))
         (multiple-value-bind (sibling window)
             (call-with-selection #'sibling-step seat cell history direction
@@ -719,7 +722,7 @@ title bars are shown."
 ;;; The directional functions: each takes a side, :left, :right, :top or
 ;;; :bottom, and acts in the cell of the focus.
 
-(defun neighbour-on (side cell windows &optional (among (cell-windows cell)))
+(defun neighbour-on (side cell windows &optional (among (focusable-windows *wm* cell)))
   "The window on SIDE of WINDOWS, in their layer, in CELL's fresh plan less the
 windows that may not take the focus there (FOCUSABLE-WINDOWS) and those not AMONG the
 ones given, and the folded container it was reached through, if any (PLAN-NEIGHBOUR); NIL without WINDOWS,
@@ -790,7 +793,7 @@ selection."
          (windows (selected-run-windows))
          (tree (cell-holding-tree cell (first windows))))
     (multiple-value-bind (window folded)
-        (neighbour-on side cell windows (item-windows tree))
+        (neighbour-on side cell windows (fellow-windows cell (first windows)))
       (let ((partner (group-partner tree window folded windows)))
         (unless (or (null partner) (root-only-refused-p rule nil))
           (edit-selected-item
