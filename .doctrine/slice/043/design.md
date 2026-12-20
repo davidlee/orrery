@@ -39,6 +39,11 @@ with no change of its own. Focus and focus history are then recorded in the host
 the third question leads to the home. Floating containers put that question in one place
 (`SL-038`), and commands already go through it.
 
+*Corrected at step 2:* the third question has two answers for the target's root. Its
+children are stored in the home (`holding-cell`), but its own mark is on the leaf, in the
+host (`item-place`). Reading and writing had to move to the home together, since a command
+writes back the tree it was given.
+
 Two consequences:
 
 - **Each host remembers its own active tab.** An active child is read from the host's
@@ -117,6 +122,8 @@ As ruled in `rfc-003-command-targets.md`. How:
 
 ## 8. Other edges
 
+- **One window in two embeds of a host:** two homes may both hold it. The first embed in
+  tree order shows it. Chosen at step 2, not ruled by the user.
 - **Dangling:** a target that is gone resolves to nothing. Closing a home removes its
   embeds from every host. A cycle cannot arise, since an embed inside a target is not
   resolved.

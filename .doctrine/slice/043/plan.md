@@ -25,7 +25,7 @@ The user agreed `design.md` on 2026-12-20: whole contexts first, named by id.
 empty or missing target takes no space; a home edit makes the host's stored plan stale, and
 no edit leaves it current; a host with no embed gets its own tree back, `eq`.
 
-## Step 2. It takes the focus
+## Step 2. It takes the focus (done 2026-12-20)
 
 - Focus by direction, by order, by switcher and by click, across the edge.
 - `cell-holding-tree` answers the target. Selection works inside, and stops at its root.
@@ -37,7 +37,8 @@ question with a no, and the design needs another look.
 
 ## Step 3. It is edited
 
-- `edit-holding-tree` writes to the home.
+- `edit-holding-tree` writes to the home. *(The write landed in step 2. Each command that
+  edits still needs its test in an embed.)*
 - The whole embed selected: place, resize and detach act on the leaf.
 - New windows follow the focus into the home. Close, detach and minimise act there.
 - `move-*` at the edge attaches in the host. Drags that touch an embed are refused.
