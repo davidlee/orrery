@@ -57,3 +57,26 @@ master-stack outside a strip is unchanged.
 which a root's `:column-rule` overrides through `run-params`. That also closes
 the "root params cannot be set from config" gap. A second key,
 `:strip-move :swap | :enter`, only if the trial makes the old dive wanted.
+
+## Prototype, generalised (2026-12-21)
+
+The user: "having one movement rule for when you're in a strip seems odd and
+inconsistent". So the strip-only `columns.lisp` is replaced by `join.lisp`,
+which applies one rule in every layout, and join moves to Super+Shift+Alt
+("hold Super+Shift; Alt is the alternate move"). For W in parent P:
+
+| | Super+Shift: move | Super+Shift+Alt: join |
+|---|---|---|
+| along P's axis, next to a window | swap | stack with it across P's axis: the column rule in a strip, else the cross share rule |
+| along P's axis, next to a container | **take its slot (swap)**; was: enter it | enter it; a master-stack takes W as master |
+| at P's end, or across P's axis | climb out (as shipped) | leave: climb out, past P's step handler |
+| P stacked (tabbed, overlay) | own step (as shipped) | leave |
+| P master-stack | own step (as shipped) | own step, but an entered master-stack takes W as master |
+
+Plain move no longer enters containers in `share-h`, `share-v` or `run-h`
+(the prototype gives them `accordion-step`). This replaces ISS-036's
+accordion-only rule and its "no other movement may change" constraint, for the
+trial. Join from inside a `share-v` column along its axis stacks the pair in a
+`share-h`: it follows from the rule, and the trial will show whether it is
+wanted. The stacked-P row refines the first sketch, which had tabbed fall
+through to its own step: tabs are not places, so join leaves.
