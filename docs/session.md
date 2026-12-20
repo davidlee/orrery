@@ -69,14 +69,16 @@ If the state file can't be read, or the restore fails, orrery starts fresh and
 moves the file aside to `.bad` at its next save. If a restore succeeds but
 leaves things in a mess, delete the state file and restart.
 
-The state file has a format number, and orrery reads only its own. A file of
-another format is reported and refused, and orrery starts fresh: your windows are
+The state file has a format number. orrery reads its own, 10, and the two before it.
+A file of any other format is reported and refused, and orrery starts fresh: your windows are
 there, but not their arrangement. Its next save writes the file in its own format.
 Format 6, which added whether a context's floating windows are shown, refuses a
 file of format 5, so the first start after that update is a fresh one. Format 7,
 which can hold a minimised window or container, refuses a file of format 6 in the same
 way. Minimised windows are minimised again after a restart. Format 8, in which each
 floating window has its own box in each context, refuses a file of format 7.
+Format 10, which keeps a context's own gaps and title bars, reads formats 8 and 9, but
+an older orrery refuses a file of format 10.
 
 A bare `(orrery:start)` from a REPL, as in a nested development session,
 neither restores nor saves.
