@@ -1,7 +1,7 @@
 id = 44
 slug = "tab-bar-axis"
 title = "Tab bar as tabbed's axis: move and entry along the bar"
-status = "started"
+status = "reconcile"
 created = "2026-12-20"
 updated = "2026-12-20"
 tags = []

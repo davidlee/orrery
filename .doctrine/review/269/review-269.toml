@@ -1,0 +1,146 @@
+id    = 269
+slug  = "reconciliation-review-of-sl-044"
+title = "reconciliation review of SL-044"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Conformance audit of SL-044 PHASE-01 (ec35f406) and the follow-up refactor (0843d9ea) against design.md sec-1..sec-5, DEC-392 and plan.toml EX-1..EX-7: slice conformance, verify-vt, just gate, doctrine check gate, integration, perturb, diff read of the five files, reader census of +tab-bar-axis+, SPEC-002 text check, config compile. Four findings, all terminal; brief written.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-044"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "SPEC-002 still states tabbed's moves by order; design § Records requires the bar axis"
+detail = """
+Expected (design § Records and follow-ups; DEC-392 consequences): SPEC-002 § Rule traits and handlers reads "the default step handler…", with tabbed's handlers as the exception and the tabbed row naming them (axis cell stays "No axis, keeps one child"); § Directional movement gains the bar-axis paragraph.
+Observed: .doctrine/spec/tech/002/spec-002.md:187 still "Without an axis, the step handler uses child order…"; :200 tabbed row unchanged; no bar-axis paragraph. The code (ec35f406) now gives tabbed step/entry along +tab-bar-axis+.
+"""
+disposition = "design-wrong"
+response = """
+Governance text lags the code by plan: SPEC-002 is reconcile's REV surface. Routed to RV-269 ## Reconciliation Brief, Governance/spec (REV): § Rule traits and handlers and § Directional movement.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Governance text lags the code by plan: SPEC-002 is reconcile's REV surface. Routed to RV-269 ## Reconciliation Brief, Governance/spec (REV): § Rule traits and handlers and § Directional movement.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "DEC-039, DEC-024, ISS-036, IMP-162, IMP-032 lack the notes design § Records names"
+detail = """
+Expected (design § Records and follow-ups): DEC-039 amendment note (tabbed's traits are overlay's plus :reserve, :step, :entry); DEC-024 dated note (its no-axis built-in answers no longer cover tabbed); ISS-036 dated note (tabbed order-walk statements and "No non-accordion movement may change" superseded for tabbed by DEC-392); IMP-162 note (+tab-bar-axis+ does not make tabbed an axis rule; cross-rule reads rule-axis); IMP-032 note ("same for tabbed as for overlay" superseded; tab stepping stays a separate action).
+Observed: none written yet (planned for reconcile). ADR-004 §2 confirmed unchanged by design, needs no edit.
+"""
+disposition = "design-wrong"
+response = """
+Owed records, by plan written at reconcile. Routed to RV-269 ## Reconciliation Brief, Governance/spec: one dated note each on DEC-039, DEC-024, ISS-036, IMP-162, IMP-032; ADR-004 §2 unchanged.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Owed records, by plan written at reconcile. Routed to RV-269 ## Reconciliation Brief, Governance/spec: one dated note each on DEC-039, DEC-024, ISS-036, IMP-162, IMP-032; ADR-004 §2 unchanged.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "nit"
+title = "tabbed handlers placed in their own section, not directly after accordion-step as sec-3 says"
+detail = """
+Expected (sec-3): handlers in "§ tabbed (after accordion-step)".
+Observed: in ec35f406 accordion-step sat inside the master-stack section, so the handlers got a `;;; tabbed` section before `;;; The edit`. After 0843d9ea (accordion-step moved to its own `;;; accordion` section, user request), `;;; tabbed` follows `;;; accordion` directly: tabbed-step is now the next definition after accordion-step.
+"""
+disposition = "aligned"
+response = """
+After 0843d9ea the layout matches sec-3: `;;; tabbed` follows `;;; accordion`, and tabbed-step is the next definition after accordion-step. No design or code change needed.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+After 0843d9ea the layout matches sec-3: `;;; tabbed` follows `;;; accordion`, and tabbed-step is the next definition after accordion-step. No design or code change needed.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "Refactor 0843d9ea lands after PHASE-01's recorded source delta"
+detail = """
+Expected: every SL-044 source change inside a recorded phase delta.
+Observed: PHASE-01 delta is ccfebe05..ec35f406; refactor 0843d9ea (accordion-step section move, src/model/direction.lisp) came after phase completion at the user's request. Extending --end to 0843d9ea pulls in fb4db4a3 (doctrine-only) and shows notes.md and slice-044.toml as undeclared (tried and reverted). Removed vs added line multisets of 0843d9ea differ only by ";;; accordion": a pure move. Gate green after it (26171 / 26172 checks, lint 0).
+"""
+disposition = "tolerated"
+response = """
+A behaviour-neutral move in a declared file, verified a pure move and gate-green. Widening the recorded range would misreport doctrine-only files as undeclared; jj commits cannot be excluded from a start..end range. Accepted: the registry covers PHASE-01's behaviour change; this commit is cited in notes.md and here.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+A behaviour-neutral move in a declared file, verified a pure move and gate-green. Widening the recorded range would misreport doctrine-only files as undeclared; jj commits cannot be excluded from a start..end range. Accepted: the registry covers PHASE-01's behaviour change; this commit is cited in notes.md and here.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -52,7 +52,7 @@ Single-phase plan (no commitment ledger). PHASE-01 done in-tree, TDD:
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-21 · PHASE-01 completed · ztrrmslr
+fresh-as-of: 2026-12-21 · audit done (RV-269) · sluwqqly
 
 ### Produced
 - Design locked — run dr-01a295ba, design.md sec-1..sec-5; review RV-268 (two pi reviewers, F-1..F-10)
@@ -62,6 +62,7 @@ fresh-as-of: 2026-12-21 · PHASE-01 completed · ztrrmslr
 - plan.toml/plan.md — single phase; PHASE-01 completed
 - code: ztrrmslr feat(SL-044) — chrome, direction, builtin-rules, neighbour, t/direction
 - config: ~/.config/orrery/join.lisp tabbed prototype retired
+- audit: RV-269 concluded, F-1..F-4 terminal; Reconciliation Brief written
 
 ### Learned
 - mem.fact.jj.bookmark-revert-relands — moving bookmarks back does not revert a change that later work builds on
@@ -69,4 +70,4 @@ fresh-as-of: 2026-12-21 · PHASE-01 completed · ztrrmslr
 ### Open
 - done: accordion-step moved to its own section in direction.lisp (refactor, no behaviour change)
 - ISS-060 — accordion: slot or enter; needs the user's ruling (outside SL-044)
-- reconcile owes: DEC-039, DEC-024, IMP-162, ISS-036, IMP-032 notes; SPEC-002 REV (design § Records and follow-ups)
+- reconcile owes: RV-269 ## Reconciliation Brief (SPEC-002 REV; DEC-039, DEC-024, ISS-036, IMP-162, IMP-032 notes)
