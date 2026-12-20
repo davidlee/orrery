@@ -23,3 +23,5 @@ section of `init.lisp` and `noctalia/keys` from the config.
   the switcher and passthrough. A plugin setting would do.
 - `noctalia.runStream` follows the event stream; `panel-open` takes a context but
   `togglePanel` does not.
+- `doc` in the keymap event is null for every shipped mode: `defkeymap` takes no
+  docstring. The config sets its modes' docs with `(setf documentation)`.

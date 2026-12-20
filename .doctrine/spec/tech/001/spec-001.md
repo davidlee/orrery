@@ -395,7 +395,8 @@ events: no eval, and no text run as code or passed to a shell.
   provisional: events and fields may be added at any time (DEC-304). An
   event's window carries the `windows` query's fields, `identifier`, `width`
   and `height` included; the size is the one at the last event, since a resize
-  alone sends no event.
+  alone sends no event. The `keymap` event tells the primary seat's active keymap
+  when a mode is entered or left; the saved state does not keep it.
 - **Subscribers.** Each has a thread and a bounded change queue (1024 changes),
   and there are at most 16. The WM thread only adds `(instant old new)` to each
   queue. A client that takes over 1 s to accept a line, or whose queue fills, is

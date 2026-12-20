@@ -100,7 +100,7 @@ only Applications, for its `raise-or-run` rows.
 | card | what | state |
 |---|---|---|
 | IMP-193 | headings in `defkeymap` and `bind`; `orrery keymap [NAME]` | done |
-| IMP-194 | a keymap event on the event stream, in place of a mode-change hook (DEC-223) | open |
+| IMP-194 | a keymap event on the event stream, in place of a mode-change hook (DEC-223) | done |
 | IMP-195 | the plugin `orrery/keys`, `root-keys-mode` on `Super+Shift+slash`, then retiring the config's copy | open |
 
 Marking which binds are shipped and which are the user's stays out for now.
