@@ -241,7 +241,7 @@ unit suite is over its 5 s budget (10.9 s), and was before this step (10.8 s).
    is focused in it. `focus-*` all start from the focused window, so they do nothing, and
    the switcher offers nothing. A click, or a new window, does give it the focus.
    A host whose own last window left lost its focus the same way.
-   **Fixed, agreed by the user, not promoted.** With no window of its own to focus, a host
+   **Fixed, agreed by the user, promoted 2026-12-20.** With no window of its own to focus, a host
    takes its embeds', by each home's own order (`embeds-focus-order`). One place,
    `seat-focus-history`, so it holds after a paste, a switch, a restart and a departure.
    It follows that a new window opened in such a host joins the home, as with any focus in
@@ -255,14 +255,16 @@ unit suite is over its 5 s budget (10.9 s), and was before this step (10.8 s).
    list, so it can reach one too.
 
 2. **The name bar of an embed lay on its frame**, so the bar's own thin line
-   (`:bar-border`) was outermost and the frame was missing along the top. **Fixed, not
-   promoted:** the frame runs all the way round and the bar lies inside it, so what an
+   (`:bar-border`) was outermost and the frame was missing along the top. **Fixed,
+   promoted 2026-12-20:** the frame runs all the way round and the bar lies inside it, so what an
    embed shows is one frame width shorter.
 
 3. **An embed in a tabbed container had a tab in the ordinary colours**, orange over its
    own frame. **Fixed, not promoted:** the open tab is filled with the frame's colour,
    focused or not; a tab that is not open keeps its fill and has its name in the frame's
    unfocused colour (`tab-colours`).
+   Seen beside it, open: with the whole embed selected, the outline covers the bottom 3px
+   of the tab row, names included.
 
 ## Harvest
 
