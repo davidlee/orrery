@@ -39,7 +39,8 @@ stop-saver ───────────────────────
 ## What is saved
 
 Per context: its id, role, ordinal, name, new-window policy, whether it has
-been visited, whether its floats are shown (SPEC-003 § Hidden tiers), and
+been visited, whether its floats are shown (SPEC-003 § Hidden tiers), its own
+style changes (SPEC-003 § Contexts), and
 its place in the most-recently-used order. The first
 sequence context is the current one. Per cell: the tree (each container's
 id, rule and params; each child's weight, marks and width; each leaf's window) and
@@ -55,7 +56,7 @@ is shown, and whether the primary seat's keyboard was in it (DEC-290).
 
 Not saved: anything derived (plans, geometry, chrome), anything river sends
 again (title, app id, size), anything the init file rebuilds (keymaps,
-style, rules, defaults), and transient state (modes, selection, drags, the
+the global style, rules, defaults), and transient state (modes, selection, drags, the
 insertion hint, the last focus and zoom sent to river). The camera is not
 saved (DEC-220). Nor is a second seat's history, the minter's issued set,
 the pad's summoner, or a window claim. Every list is bounded by live state,
@@ -77,12 +78,13 @@ Two forms, each on its own line (the body is wrapped here), under
 `$XDG_RUNTIME_DIR`:
 
 ```
-(:orrery-restart-state :format 9 :session (DEVICE INODE CTIME-S CTIME-NS))
+(:orrery-restart-state :format 10 :session (DEVICE INODE CTIME-S CTIME-NS))
 (:contexts (CONTEXT ...) :windows (WINDOW ...)
  :focus ((CONTEXT-ID . IDENTIFIER) ...) :pad PAD)
 
 PAD       (:id CONTEXT-ID :shown BOOLEAN :keyboard BOOLEAN) | nil
-CONTEXT   (:id :role :ordinal :name :policy :visited :floats-shown :tree :floating)
+CONTEXT   (:id :role :ordinal :name :policy :visited :floats-shown :style :tree :floating)
+          :style is a plist of :inner-gap, :nested-gap, :title-bars, any left out
 WINDOW    (:identifier :id :box :attributes :fullscreen-requested :maximize-requested)
 tree      (:container ID (PACKAGE-NAME SYMBOL-NAME) PARAMS (CHILD ...))
 CHILD     (WEIGHT MARKS WIDTH ITEM)      WIDTH: ratio | integer | nil
@@ -111,10 +113,11 @@ container as in a tree, and a plain floating or focus entry whose window has no
 facts is left out, without a note. The
 encoder neither prunes nor normalises.
 
-**Format.** `+restart-state-format+` is 9. Every change to a saved shape
-bumps it (DEC-194). A file of format 8 is read as it is, since each of its
-bodies is one of format 9 that floats no container (`restart-format-readable-p`,
-DEC-353). A file of any other format is reported, with both
+**Format.** `+restart-state-format+` is 10. Every change to a saved shape
+bumps it (DEC-194). Files of formats 8 and 9 are read as they are
+(`restart-format-readable-p`): a body of format 9 is one of format 10 whose
+contexts leave out `:style`, and a body of format 8 is one of format 9 that
+floats no container (DEC-353). A file of any other format is reported, with both
 numbers, and orrery starts fresh. No migration exists. If a change is ever
 worth carrying across, it is written as a pure function from format N to
 N+1. History: 1 at SL-017; 2 when params became one entry per rule and
@@ -123,10 +126,11 @@ gained its role (DEC-262); 4 when the body gained `:pad` (DEC-290); 5 when
 every tree child gained its width (DEC-306); 6 when a context gained
 `:floats-shown` (SL-035, DEC-317); 7 when a child's marks could say that it is
 minimised (SL-036, DEC-325); 8 when a floating entry gained its box (IMP-094); 9 when a floating entry could
-hold a container (SL-038, DEC-353).
+hold a container (SL-038, DEC-353); 10 when a context gained `:style` (IMP-192).
 A width above 2 is valid, since
-only its display is capped (SPEC-002). A floating entry has no width. The
-role is the only field a saved context may leave out; it reads as `:sequence`.
+only its display is capped (SPEC-002). A floating entry has no width. A
+saved context may leave out two fields: its role, read as `:sequence`, and its
+style, read as no changes.
 
 ## Reading at start
 
@@ -189,7 +193,8 @@ holds nothing; no context; two
 sequence contexts with one ordinal; two contexts with one name; a `:pad` that
 is neither `nil` nor exactly a minted id and two booleans (DEC-291); a
 `:floats-shown` that is not a boolean, or is false for a `:pad` context, whose
-flag is always true (SPEC-003). The
+flag is always true (SPEC-003); a `:style` that is not a plist of valid values
+for its three keys. The
 `:pad` id is a reference, so it does not count as a second use of its id.
 
 Repaired:

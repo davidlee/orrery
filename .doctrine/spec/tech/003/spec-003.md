@@ -36,11 +36,20 @@ display, bottom to top:
 
 A context is an L2 struct (DEC-091). It holds a read-only id from the WM's
 minter, an optional name, a new-window policy, a `visited-p` flag, a
-`floats-shown-p` flag (§ Hidden tiers), one
+`floats-shown-p` flag (§ Hidden tiers), its style changes, one
 cell, and a **role**: `:sequence`, `:pinned` or `:pad` (DEC-258). A sequence context also has an ordinal, set at creation and exchanged
 only by `swap-contexts` (DEC-099).
 `context-policy` answers the context's own policy, else
 `*new-window-policy*`.
+
+**Style changes** are a context's own values for any of `:inner-gap`,
+`:nested-gap` and `:title-bars` (`+context-style-keys+`). `context-style`
+answers `*style*` with them over it, or `*style*` itself when there are none. It
+answers the same object until either is replaced, because plans and drags compare
+styles by `eq`. `plan-inputs` reads it through `cell-style`, so a pin or a pad,
+which has no changes, follows `*style*`. `toggle-gaps` and `toggle-title-bars`
+edit the current context's. Opening the gaps drops the context's values, so the
+style's own return; a title choice stays whatever `*style*` becomes (IMP-192).
 
 ### The sequence
 

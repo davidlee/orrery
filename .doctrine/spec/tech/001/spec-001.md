@@ -123,7 +123,7 @@ clears it when removing closed windows.
 
 Both the stored plan and a command's fresh plan use `plan-inputs`. It
 supplies the first sized output's area, the primary seat's effective focus
-history and the current style. A command evaluates a fresh plan on demand
+history and the style of the cell's context (SPEC-003 § Contexts). A command evaluates a fresh plan on demand
 to see earlier edits in the same mailbox batch. That evaluation leaves the
 stored plan and river untouched (DEC-032). ADR-005 defines the future
 one-cell-per-context-and-output model (IMP-003, IMP-004).
