@@ -1118,13 +1118,13 @@ when the focus is not in it."
     (selection-of (if (lineage tree container) container tree)
                   tree focus (seat-stored-history seat))))
 
-(defun attach-to-context (wm seat windows context)
-  "Place WINDOWS in CONTEXT; refuse and change nothing when CONTEXT draws no
-tiles, or one is not attachable. Otherwise what PLACE-IN-CONTEXT returns."
+(defun attach-to-context (wm seat windows context &key follow)
+  "Place WINDOWS in CONTEXT, or where FOLLOW leads; refuse and change nothing when CONTEXT
+draws no tiles, or one is not attachable. Otherwise what PLACE-IN-CONTEXT returns."
   (check-context-member wm context)
   (when (and (check-tiles-drawn context)
              (every (lambda (window) (check-attachable wm window)) windows))
-    (place-in-context wm seat windows context)))
+    (place-in-context wm seat windows context :follow follow)))
 
 (defun orphaned-p (wm window)
   "True when no context of WM holds WINDOW."

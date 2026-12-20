@@ -582,6 +582,32 @@ run under WITH-DRAG-SESSION."
       (opened wm)
       (is (equal '(share-v () (share-h () x z) y) (home-form wm)) "where split-right says"))))
 
+(test a-window-pasted-in-an-embed-joins-its-home
+  "As a new window does: cut, it changes context, and copied, the host's own tile stays."
+  (with-drag-session
+    (loop for (take host shown-in) in `((,#'cut-windows (share-h () b :embed) :home)
+                                        (,#'copy-windows (share-h () a b :embed) :host))
+          do (let ((wm (drawn-host-wm :home '(share-v () x y)))
+                   (*new-window-policy* :after-focused))
+               (run-command wm #'focus-window (called wm 'a))
+               (command-warnings wm take)
+               (run-command wm #'focus-window (called wm 'x))
+               (is (null (command-warnings wm #'paste-windows)))
+               (is (equal '(share-v () x a y) (home-form wm)) "~S" shown-in)
+               (is (equal host (host-form wm)) "~S" shown-in)
+               (is (equal '(a) (keyboards wm)) "~S" shown-in)))))
+
+(test a-window-pasted-beside-an-embed-stays-in-the-host
+  (with-drag-session
+    (let ((wm (drawn-host-wm :home '(share-v () x y)))
+          (*new-window-policy* :after-focused))
+      (run-command wm #'focus-window (called wm 'a))
+      (command-warnings wm #'cut-windows)
+      (run-command wm #'focus-window (called wm 'b))
+      (run-command wm #'paste-windows)
+      (is (equal '(share-h () b a :embed) (host-form wm)))
+      (is (equal '(share-v () x y) (home-form wm))))))
+
 (test a-zoom-in-an-embed-is-marked-at-home
   (with-drag-session
     (let ((wm (drawn-host-wm :focus '(a y))))
