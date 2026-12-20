@@ -295,7 +295,7 @@ comes after the panel has closed; noctalia's source keeps the script running the
 
 ## Harvest
 
-fresh-as-of: the trial, refusals shown and the embed picker promoted, `84968c33` (2026-12-20)
+fresh-as-of: 2026-12-20 · the trial, drags across an edge but for embed to embed · `462cb923`
 
 - **Produced:** the embed item, the shown tree, the sorting of readers, and `holding-cell`.
   `RFC-003` §2.7 carries the amended ruling (a whole context is named by its id).
@@ -310,10 +310,14 @@ fresh-as-of: the trial, refusals shown and the embed picker promoted, `84968c33`
 - **Asked for by the user, done:** refusals from the pickers are shown; a picker embeds a
   named context, and greys one embedded already. The user has used the picker and embedded
   a context that has embeds itself: no trouble.
-- **Asked for by the user, next:** drags that touch an embed, refused both ways today, and
-  how things move across its edge. This slice's scope lists such drags as a non-goal, so
-  the scope is to be settled with the user first. `rfc-003-command-targets.md` has them
-  refused only "at first"; `RFC-003` §2.7 rules what a move in and a move out do.
+- **Produced, 2026-12-20:** drags within an embed, out of one and into one; a paste in an embed
+  joins its home; `move-*` steps past. Commits `cfb70571`, `fe2e4287`, `67591378`, `e52b0a35`.
+- **Learned from drags:** one function from stored trees to edits, read by outline and release
+  alike (`drop-edits`), took each crossing as one more case. A drag has no one cell.
+- **Asked for by the user, next:** a drag from one embed to another moves the window. Ruled,
+  not built: see "Side quest" below.
+- **Open, for the user:** whether a container dragged out of an embed keeps its layout, as a
+  copy with new ids; whether a paste with the focus in a floating container joins it.
 - **Open, work:** `SPEC-002`, `SPEC-004` and `SPEC-005` do not mention
   `:embed-border`, an embed's bar or format 11, nor `SPEC-001` the `embeds` field of `contexts`.
 
@@ -381,4 +385,6 @@ A window the home floats already is not pasted, and the focus goes to it there.
 **Side quest, asked for by the user: a drag from one embed to another.** Refused now. By the
 rulings, out attaches and in attaches, so both homes would hold the window; the host shows it
 in the first embed in tree order, so a drop on a later embed would seem to do nothing.
-To be ruled: the source's home gives it up, or the embed dropped on shows it.
+**Ruled by the user, 2026-12-20: it moves.** The source's home gives it up, so it goes from
+every context that embeds that home. Refused, as any drag in, when the target's home floats
+the window. Not built.

@@ -68,7 +68,7 @@ Grouped by the function the commands share, since that is where the change goes.
 | `detach-window`, `move-window`, `move-to-*-context`, `carry-to-*-context` | `detach-from-context`, `move-to-context`, `move-items-to-context` | act on its context | the same; a whole float arrives floating | **R5** |
 | `pin`, `send-to-pad` | `send-to-overlay` | move the focused window | move the selection, so a whole float makes a grouped pad | **R5** |
 | `attach-window`, `attach-to-*-context` | `attach-to-context` | attaches it | unchanged | unchanged |
-| `drag-under-pointer` | `site-drag`, `:swap` | moves the box | swaps within the container; moves the box by its tab bar, or with the whole float selected (**R6**) | swaps within one tree; refused across the boundary at first |
+| `drag-under-pointer` | `site-drag`, `:swap` | moves the box | swaps within the container; moves the box by its tab bar, or with the whole float selected (**R6**) | places and swaps in the home; across the boundary places, by `RFC-003` §2.7 as added to 2026-12-20, and refuses a swap |
 | `drag-resize` | `site-drag`, `:resize` | resizes the box | an inner edge resizes the children, an outer edge the box | as `grow`, by whose edge it is |
 
 **Not affected**, because they name a context, a tier or the session and not a
