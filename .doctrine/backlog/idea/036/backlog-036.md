@@ -37,14 +37,17 @@ The config's clipboard becomes shipped commands (RFC-008 step 6, group B).
 - **Docs:** docs/keys.md, and contrib/noctalia/README.md, whose example defines
   `pick-window-panel` itself.
 
-Not checked, for whoever builds it:
+Built 2026-12-20. The three points left unchecked, and what was found:
 
-- Where the clipboard lives: the prototype's global variable, or a slot of the WM
-  (ADR-002, the WM thread owns all state).
-- `selected-run-windows` is documented to fall back to the focused window, so the
-  prototype's own fallback looks redundant.
-- The prototype attaches window by window. `attach-to-context` takes a list, which may
-  place the windows in a different order.
+- Where the clipboard lives: a slot of the WM, `wm-copied-windows`, not a global
+  variable. ADR-002 gives state to the WM thread, and in the slot it ends with the
+  session that holds the windows. A restart does not keep it.
+- The prototype's fallback to the focused window was redundant:
+  `selected-run-windows` already answers it, a float included.
+- The order: pasting hands `attach-to-context` the whole list, which places one run in
+  the order copied. Window by window, the `:first` policy would reverse them. One
+  difference from the prototype: of several windows the context already holds
+  minimised, only the first is opened, since only it is focused.
 
 After the user promotes: the config's clipboard form, `pick-window-panel` and the
 `Super+c` and `Super+v` keys go, `Super+Alt+c` stays, and CHR-030's row is retired.
