@@ -166,7 +166,7 @@ a side along its bar's axis, the stops of that strip are chosen from first
                                        pool)
                             window))
              (strip (and origin-stop (focus-stop-strip origin-stop))))
-        (or (and strip (member side '(:left :right))
+        (or (and strip (axis-step +tab-bar-axis+ side)
                  (step-towards (remove-if-not (lambda (stop) (eq strip (focus-stop-strip stop)))
                                               candidates)
                                origin side style))

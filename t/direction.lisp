@@ -519,7 +519,25 @@ itself, else the literal of the result."
      (accordion () (tabbed () b c) (a 2)))
     ("accordion: a window inside a slot climbs out to a slot of its own"
      (accordion () (share-v () a b) c) b :bottom ()
-     (accordion () a b c)))
+     (accordion () a b c))
+    ("tabbed: up leaves the tabs, above"
+     (share-v () a (tabbed () b c d) e) c :top ()
+     (share-v () a c (tabbed () b d) e))
+    ("tabbed: down leaves the tabs, below"
+     (share-v () a (tabbed () b c d) e) c :bottom ()
+     (share-v () a (tabbed () b d) c e))
+    ("tabbed: entry travelling right lands first"
+     (share-h () a (tabbed () b c) d) a :right (:history (c))
+     (share-h () (tabbed () a b c) d))
+    ("tabbed: entry travelling left lands last"
+     (share-h () a (tabbed () b c) d) d :left (:history (b))
+     (share-h () a (tabbed () b c d)))
+    ("tabbed: entry from above lands after the recent tab"
+     (share-v () a (tabbed () b c) d) a :bottom (:history (b))
+     (share-v () (tabbed () b a c) d))
+    ("tabbed: a step along the bar onto a container tab enters it (RV-268 F-2)"
+     (tabbed () a (share-v () k1 k2)) a :right (:history (k1))
+     (tabbed () (share-v () k1 a k2))))
   "The worked cases of design § Directional move: (NAME FORM WINDOW SIDE INPUTS
 EXPECTED), EXPECTED a literal or :UNCHANGED.")
 
@@ -708,9 +726,9 @@ it gave."
     ("as today: the step handler answers, the master exchanges with a stack child"
      (master-stack () m s1 s2)
      (((m :right (master-stack () s1 m s2)))))
-    ("a rule with no axis steps by order"
+    ("tabbed steps along its bar, and leaves it up and down"
      (tabbed () a b c)
-     (((b :left (tabbed () b a c))) ((b :top (tabbed () b a c)))))
+     (((b :left (tabbed () b a c))) ((b :top (share-v () b (tabbed () a c))))))
     ("first tab has no step; no axis, so it wraps"
      (tabbed () a b c)
      (((a :left (share-h () a (tabbed () b c))))))
@@ -747,7 +765,7 @@ EXPECTED a literal or :UNCHANGED, the tree before the press.")
   (is (equal '((share-v () b a) (share-v () a b))
              (move-chain '(share-h () a b) '((b :top) (b :bottom))))))
 
-(test overlay-moves-by-order-as-tabbed-does
+(test overlay-moves-by-order-on-every-side
   (is (equal '((share-h () a (overlay () b c)))
              (move-chain '(overlay () a b c) '((a :left)))))
   (is (equal '((overlay () b a c)) (move-chain '(overlay () a b c) '((b :left))))))

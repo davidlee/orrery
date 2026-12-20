@@ -1,6 +1,6 @@
 (in-package #:orrery.model)
 
-;;;; Direction: the default and master-stack direction handlers, entry-predecessor
+;;;; Direction: the default and per-rule direction handlers, entry-predecessor
 ;;;; and tree-move. See design § Rules and direction, § Directional move.
 ;;;;
 ;;;; A handler answers for its own container only, with child structs (EQ): step
@@ -54,17 +54,21 @@ the rule's axis; nil across it, and on every side for a rule with no axis."
   (declare (ignore inputs))
   (toward (axis-step (rule-axis (container-rule container)) side) child))
 
+(defun entry-along (children side axis inputs)
+  "The entry position of a newcomer travelling SIDE into a container of
+CHILDREN laid along AXIS: along it the near end, :first travelling :next and
+:last travelling :previous; across it, and for a nil AXIS, after the
+ENTRY-PREDECESSOR of INPUTS (:last when no child is open)."
+  (case (axis-step axis side)
+    (:next :first)
+    (:previous :last)
+    (t (let ((predecessor (apply #'entry-predecessor children inputs)))
+         (if predecessor (list :after predecessor) :last)))))
+
 (defun default-entry (container side &rest inputs &key &allow-other-keys)
-  "The entry handler of a rule without its own: along the axis the near end,
-:first travelling :next and :last travelling :previous; across it, and for a
-rule with no axis, after the ENTRY-PREDECESSOR of INPUTS (:last when CONTAINER is
-empty)."
-  (let ((children (container-children container)))
-    (case (axis-step (rule-axis (container-rule container)) side)
-      (:next :first)
-      (:previous :last)
-      (t (let ((predecessor (apply #'entry-predecessor children inputs)))
-           (if predecessor (list :after predecessor) :last))))))
+  "The entry handler of a rule without its own: ENTRY-ALONG the rule's axis."
+  (entry-along (container-children container) side
+               (rule-axis (container-rule container)) inputs))
 
 ;;; master-stack
 
@@ -244,6 +248,21 @@ CONTAINER itself for a lone master, with no child open, and for no children."
                               ((null right) 0)
                               (t (length right)))))
           container))))
+
+;;; tabbed
+
+(defun tabbed-step (container child side &rest inputs &key &allow-other-keys)
+  "The step handler of tabbed: the neighbouring tab towards SIDE along the tab
+bar (+TAB-BAR-AXIS+), which TREE-MOVE enters when it holds a container; nil
+across the bar and at an end, leaving the climb and the root wrap to answer
+\(DEC-392)."
+  (declare (ignore inputs))
+  (step-toward (container-children container) child
+               (axis-step +tab-bar-axis+ side)))
+
+(defun tabbed-entry (container side &rest inputs &key &allow-other-keys)
+  "The entry handler of tabbed: ENTRY-ALONG the tab bar (DEC-392)."
+  (entry-along (container-children container) side +tab-bar-axis+ inputs))
 
 ;;; The edit
 

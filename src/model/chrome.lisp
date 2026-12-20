@@ -795,6 +795,12 @@ the bar below."
         collect (cons (floor (* k width) count)
                       (floor (* (1+ k) width) count))))
 
+(defconstant +tab-bar-axis+ :horizontal
+  "The axis a tab bar's tabs run along: TAB-SPANS shares the bar's width
+among them. Read by tabbed's step and entry handlers (DEC-392) and by a reach
+step from a tab along its bar (DEC-391); nothing else. RULE-AXIS, nil for
+tabbed, stays what placement, beside, move-edge and the wrap read.")
+
 (defun text-steps (label box colour style)
   "A list of the :text step of LABEL in BOX in COLOUR and STYLE's font; empty
 when BOX has no area, COLOUR is transparent or the font has no family or no

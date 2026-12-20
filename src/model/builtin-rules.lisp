@@ -532,7 +532,8 @@ layout, so it passes."
       (rule-traits 'overlay)
       (make-rule-traits :stacked-p t :collapses t)
       (rule-traits 'tabbed)
-      (make-rule-traits :stacked-p t :collapses t :reserve 'tab-reserve)
+      (make-rule-traits :stacked-p t :collapses t :reserve 'tab-reserve
+                        :step 'tabbed-step :entry 'tabbed-entry)
       (rule-traits 'accordion)
       (make-rule-traits :axis :vertical :collapses t
                         :step 'accordion-step
