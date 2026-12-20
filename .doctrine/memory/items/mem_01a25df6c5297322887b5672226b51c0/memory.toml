@@ -5,9 +5,9 @@ lifespan = "semantic"
 memory_type = "fact"
 status = "active"
 title = "A pin or pad transfer needs no new primitive: toggle-floating-in-context already floats into a named context"
-summary = "Moving a tiled window into a floating layer is two exported calls — toggle-floating-in-context (which takes a context and lifts a box from its rule plan) then move-to-context — so it belongs in config, not src/, unless it proves itself."
+summary = "Moving a tiled window into a floating layer is two exported calls — toggle-floating-in-context (which takes a context and lifts a box from its rule plan) then move-window-to-context — so it belongs in config, not src/, unless it proves itself."
 created = "2026-12-10"
-updated = "2026-12-10"
+updated = "2026-12-20"
 
 [scope]
 paths = ["src/wm/context.lisp", "src/wm/cell.lisp", "src/commands/commands.lisp"]

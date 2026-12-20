@@ -218,7 +218,7 @@ value. DEC-282 is the pad case: setters and `pad-shown-p`, with
 `toggle-floating-in-context`, `toggle-maximized` and `cycle-rule` are
 primitives today; each is a candidate for demotion, case by case (IMP-129 for
 the overlay commands, IMP-130 for the rest). A primitive that reports what it
-did returns an outcome, as `move-to-context` does (`:moved`, `:detached`,
+did returns an outcome, as `move-window-to-context` does (`:moved`, `:detached`,
 `:unchanged`, nil on refusal; DEC-269); whether that becomes the general
 shape is IMP-130's. Intended (IMP-104): a REPL listing of
 the table with origin and mark, beside the socket's `commands` query.
@@ -312,7 +312,7 @@ User documentation: `docs/session.md` (the init file), `docs/layout.md`
 - **Reaches are invisible today.** The user's config files are
   `(in-package #:orrery)`, so a reach past the facade needs no `::` and cannot
   be seen. The `pin` and `unpin` it had were such reaches: they called
-  `move-to-context`, `toggle-floating-in-context` and `current-seat`, which no
+  `move-window-to-context`, `toggle-floating-in-context` and `current-seat`, which no
   facade name covers. SL-035 moved both commands into `src` (IMP-155). CHR-030
   moves config into its own package and makes each reach that is left
   visible; IMP-129 is where the known ones are pushed down.

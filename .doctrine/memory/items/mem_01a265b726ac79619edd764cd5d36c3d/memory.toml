@@ -6,7 +6,7 @@ status = "active"
 title = "Effectful operations answer an outcome; only pure functions answer a stop"
 summary = "In src/model/ a pure function answers (values result stop): nil when it did the thing, else a reason. In src/wm/ operate effectfully and refuse by signalling: answer the outcome always, nil only for a refusal."
 created = "2026-12-11"
-updated = "2026-12-11"
+updated = "2026-12-20"
 
 [scope]
 paths = ["src/model/direction.lisp", "src/wm/context.lisp", "src/commands/commands.lisp"]

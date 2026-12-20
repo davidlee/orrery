@@ -173,7 +173,7 @@ There are three operations on one window (DEC-096):
 - **Detach** (`detach-from-context`) removes an occurrence, drops every
   seat's occurrences in that cell, and warns once with the count of
   windows it orphaned.
-- **Move** (`move-to-context`) carries the whole occurrence: its marks and
+- **Move** (`move-window-to-context`) carries the whole occurrence: its marks and
   whether it floats (DEC-187, DEC-153). It returns its outcome (DEC-269):
   - `:unchanged` when source and destination are the same context. This
     is tested first, before any other check.
@@ -459,7 +459,7 @@ subject. This section states the rules that depend on the display.
   against the resulting stack (DEC-284). The macro `with-departures`
   wraps the state change of each setter, and `pad-arrival`. It is
   `capture-departures` before the change and `settle-departures` after.
-  `move-to-context` captures and settles by hand, and only after a
+  `move-window-to-context` captures and settles by hand, and only after a
   `:moved` or `:detached` outcome. `summon-pad` settles before it focuses.
   - **Pointer rule** (`departed-cell-p`). Reset the seat's active-cell
     pointer when its cell left the shown cells, or when it is an overlay
@@ -542,7 +542,7 @@ in `orrery.commands` (DEC-289):
     otherwise shows it. A shown pad that is empty and defined, with no
     claim pending, is shown again, which relaunches it (DEC-287).
 
-A move with a pad at either end is a pad operation. `move-to-context`
+A move with a pad at either end is a pad operation. `move-window-to-context`
 runs the departure rules itself, after a `:moved` or `:detached`
 outcome.
 

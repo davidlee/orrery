@@ -50,3 +50,14 @@ The config's nine `Super+Shift+N` rows become defaults (RFC-008 step 6, group B)
 
 After the user promotes: the nine rows in the config's `bindings.lisp` and
 `move-focused-window` in its `commands.lisp` go, and CHR-030's inventory row is retired.
+
+## Outcome, 2026-12-20
+
+Shipped as sketched. `move-items-to-context` already does nothing when the source is
+the destination, and one window answers `:unchanged`. A container of a float does not:
+`move-items` refuses it before it compares contexts, so the command checks first.
+
+The check compares with the context the keyboard is in, so with a pin focused the
+current context's number unpins it there.
+
+Still to do, once promoted: the config rows above and CHR-030's inventory row.
