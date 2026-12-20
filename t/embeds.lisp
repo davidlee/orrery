@@ -835,32 +835,130 @@ minimised, and of HOME, (id name), which tiles x and y; with WINDOWS."
     (command-warnings wm #'close-context (find-context wm "home"))
     (is (not (member host (context-sequence wm))))))
 
-;;; The look: the line of a nested container, in a colour of its own
+;;; The look: a frame clear of every border inside it, and a bar that names the home
 
 (defparameter *embed-focused* #x112233ff)
 (defparameter *embed-unfocused* #x445566ff)
 
-(defun embedded-plan (&rest style)
-  "The plan of a beside a nested split and an embed of x and y, with container borders
-under STYLE."
+(defun embed-frame (width)
+  "An :embed-border WIDTH wide, in the colours above."
+  (list :width width :focused *embed-focused* :unfocused *embed-unfocused*))
+
+(defun embedded-plan (&key (host `(share-h () a (share-v () b c) ,(embed "k")))
+                           (home '(share-v () x y)) history (style '()))
+  "The plan of HOST, whose embed shows HOME, under BORDERED-STYLE with STYLE."
   (let ((mint (counting-minter)))
-    (bordered-plan (shown-tree (stamped `(share-h () a (share-v () b c) ,(embed "k")) mint)
-                               '(a b c) (constantly (stamped '(share-v () x y) mint)))
-                   (apply #'bordered-style :container-border 1 style))))
+    (barred-plan (shown-tree (stamped host mint) '(a b c)
+                             (constantly (stamped home mint)))
+                 :history history
+                 :style (apply #'bordered-style style))))
+
+(defun embed-entry (plan)
+  "The container entry of PLAN that stands for an embed."
+  (find-if #'embedded-p (plan-containers plan) :key #'container-entry-container))
+
+(defun label-in-embeds (item)
+  "TITLE-OF a window; of an embed, the id of its home."
+  (if (embedded-p item) (embedded-context-id item) (title-of item)))
+
+(defun bar-labels (plan)
+  "The texts on the bars of PLAN, in order."
+  (loop for bar in (chrome-of-kind :bar (chrome-of plan :label-of #'label-in-embeds))
+        append (loop for step in (chrome-item-picture bar)
+                     when (eq :text (first step)) collect (second step))))
 
 (defun line-colours (plan focused)
-  "The colours of the container lines of PLAN with FOCUSED focused, each once, the nested
-split's and the embed's."
+  "The colours of the container lines of PLAN with FOCUSED focused, each once."
   (remove-duplicates
    (mapcan (lambda (item) (step-colours (chrome-item-picture item)))
-           (chrome-of-kind :container (chrome-of plan :focused focused)))))
+           (chrome-of-kind :container (chrome-of plan :focused focused
+                                                      :label-of #'label-in-embeds)))))
 
-(test an-embed-is-edged-in-its-own-colour
-  (let ((plan (embedded-plan :embed-border (list *embed-focused* *embed-unfocused*))))
+(test an-embed-is-framed-in-its-own-colours
+  (let ((plan (embedded-plan :style (list :container-border 1 :embed-border (embed-frame 3)))))
     (loop for (focused . expected) in (list (list 'a *inner-unfocused* *embed-unfocused*)
                                             (list 'b *inner-focused* *embed-unfocused*)
                                             (list 'y *inner-unfocused* *embed-focused*))
           do (is (same-set-p expected (line-colours plan focused)) "~S focused" focused))))
 
-(test an-embed-without-a-colour-of-its-own-is-edged-as-any-container
-  (is (equal (list *inner-unfocused*) (line-colours (embedded-plan) 'a))))
+(test an-embed-is-framed-where-no-other-container-is
+  (is (equal (list *embed-unfocused*)
+             (line-colours (embedded-plan :style (list :container-border nil
+                                                       :embed-border (embed-frame 3)))
+                           'a))))
+
+(test an-embed-without-a-frame-is-edged-as-any-container
+  (dolist (border (list nil (embed-frame 0)))
+    (is (equal (list *inner-unfocused*)
+               (line-colours (embedded-plan :style (list :container-border 1
+                                                         :embed-border border))
+                             'a)))))
+
+(test a-frame-is-clear-of-the-borders-inside-it
+  "The boxes in it leave room for the frame and for the border drawn outside a box. The
+rings beyond that border may reach over the frame."
+  (let* ((plan (embedded-plan :home '(share-h () x y)
+                              :style (list :embed-border (embed-frame 3)
+                                           :outer-border '(:width 4 :reserved-p nil)
+                                           :rings (list (make-ring :width 5
+                                                                   :reserved-p nil)))))
+         (outline (container-entry-outline (embed-entry plan)))
+         (style (plan-style plan)))
+    (flet ((box (window) (orrery.model::client-box (plan-placement plan window) style)))
+      (destructuring-bind (top right bottom left) (orrery.model::rect-edges outline)
+        (is (= (+ left 7) (rect-x (box 'x))))
+        (is (= (+ top 20 4) (rect-y (box 'x))) "below the bar")
+        (is (= (- right 7) (second (orrery.model::rect-edges (box 'y)))))
+        (is (= (- bottom 7) (third (orrery.model::rect-edges (box 'y)))))))))
+
+(test the-outline-of-a-whole-embed-lies-round-its-frame
+  (let* ((plan (embedded-plan :host `(share-h () a ,(embed "k") b)
+                              :style (list :embed-border (embed-frame 3) :selection-width 2
+                                           :selection-colour #xffffffff
+                                           :inner-gap 10)))
+         (entry (embed-entry plan))
+         (items (orrery.model::selection-outline plan (placed-bars plan)
+                                                 (list (container-entry-container entry)))))
+    (is (equal (rect-form (orrery.model::grown-rect (container-entry-outline entry) 2))
+               (loop for item in items
+                     for (nil x y) = (chrome-item-origin item)
+                     minimize x into left
+                     minimize y into top
+                     maximize (+ x (chrome-item-width item)) into right
+                     maximize (+ y (chrome-item-height item)) into bottom
+                     finally (return (list left top (- right left) (- bottom top))))))))
+
+(test an-embed-has-a-bar-with-the-name-of-its-home
+  (dolist (border (list nil (embed-frame 3)))
+    (is (equal '("k") (bar-labels (embedded-plan :style (list :embed-border border)))))))
+
+(test a-bar-of-a-framed-embed-is-of-the-frames-colour
+  (let ((plan (embedded-plan :style (list :embed-border (embed-frame 3)))))
+    (loop for (focused fill) in `((a ,*embed-unfocused*) (x ,*embed-focused*))
+          for (bar) = (chrome-of-kind :bar (chrome-of plan :focused focused
+                                                           :label-of #'label-in-embeds))
+          do (is (= fill (first (step-colours (chrome-item-picture bar))))))))
+
+(test an-embed-with-a-bar-already-is-named-there-and-has-no-second
+  (dolist (rule '(tabbed accordion))
+    (is (equal '("k" "title of a")
+               (bar-labels (embedded-plan :host `(,rule () ,(embed "k") a)
+                                          :history '(x a)
+                                          :style (list :embed-border (embed-frame 3)))))
+        "~S" rule)))
+
+(test the-bar-of-an-embed-follows-the-name-of-its-home
+  (with-titled-drag-session
+    (let* ((*style* (barred-style))
+           (wm (drawn-host-wm))
+           (home (find-context wm "home")))
+      (flet ((named-p (name)
+               (loop for item in (desired-chrome-of wm)
+                       thereis (find name (chrome-item-picture item)
+                                     :test (lambda (name step)
+                                             (and (eq :text (first step))
+                                                  (equal name (second step))))))))
+        (is (named-p "home"))
+        (run-command wm #'orrery.wm::name-context wm home "agents")
+        (is (named-p "agents"))
+        (is (not (named-p "home")))))))

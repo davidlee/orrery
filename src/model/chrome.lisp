@@ -651,7 +651,7 @@ ITEMS and its BARS."
 (defun container-frames (plan focused bars)
   "The outer border around the box of each bar of BARS that titles a container,
 and so frames no window of PLAN. The rings and inner border are left to the
-windows inside."
+windows inside. A framed embed has none: its frame is the outermost line."
   (let ((style (plan-style plan)))
     (when (and style (style-outer-border style))
       (loop with items = (plan-item-frames plan bars)
@@ -660,6 +660,7 @@ windows inside."
             for placed in (set-difference bars (mapcar #'third items))
             for bar = (placed-bar-bar placed)
             for box = (bar-bounds bar)
+            unless (and (embedded-p (bar-subject bar)) (embed-frame style))
             append (window-ring-strips
                     (bar-item-key bar) box '(0 0 0 0) bare (bar-holds-p bar focused)
                     (giving-way-edge (bar-subject bar) (rect-y box)
@@ -899,6 +900,17 @@ answers to its subject's state."
     (:inactive (style-bar-inactive style))
     (:minimised (or (style-bar-minimised style) (style-bar-inactive style)))))
 
+(defun frame-colours (subject state style)
+  "The (fill text) pair of a bar of SUBJECT in STATE that continues the frame STYLE puts
+round an embed. NIL for any other subject, without a frame, and for a minimised embed,
+whose bar says so as any other's does."
+  (let ((frame (and (embedded-p subject)
+                    (not (eq :minimised state))
+                    (embed-frame style))))
+    (when frame
+      (let ((fill (ring-colour frame (eq :focused state))))
+        (list fill (legible-on fill))))))
+
 (defun lying-size (placed)
   "The (values width height) of the picture of PLACED, a bar: its box's, exchanged
 for a vertical bar, whose picture is composed lying down."
@@ -909,13 +921,14 @@ for a vertical bar, whose picture is composed lying down."
 
 (defun child-bar-steps (placed plan label-of state)
   "The face steps of PLACED, a title or folded strip of PLAN: its subject's label,
-inset as a tab's is, in STATE's pair."
-  (let ((style (plan-style plan)))
+inset as a tab's is, in STATE's pair, or a framed embed's (FRAME-COLOURS)."
+  (let ((style (plan-style plan))
+        (subject (bar-subject (placed-bar-bar placed))))
     (multiple-value-bind (width height) (lying-size placed)
-      (tab-face-steps (item-label (bar-subject (placed-bar-bar placed))
-                                  plan label-of)
+      (tab-face-steps (item-label subject plan label-of)
                       (list 0 0 width height)
-                      (state-colours state style)
+                      (or (frame-colours subject state style)
+                          (state-colours state style))
                       style))))
 
 (defun bar-personal-steps (placed plan label-of focused-p)
@@ -1026,9 +1039,21 @@ no area: the selection's rule, its frame needing room inside it."
                      :key #'container-entry-container :test #'eq)))
     (and entry (container-entry-rect entry))))
 
+(defun outlined-rect (plan bars item)
+  "The rect the selection outline of ITEM is drawn inside of: the one ITEM shows as
+\(SHOWN-ITEM-RECT), but for an embed that shows its tiles the room round its frame, as far
+as PLAN's area goes, so that the outline leaves the frame in view."
+  (let ((entry (and (embedded-p item)
+                    (find item (visible-entries plan) :key #'container-entry-container))))
+    (if (and entry (container-entry-outline entry))
+        (box-rect (box-overlap (rect-box (grown-rect (container-entry-outline entry)
+                                                     (style-selection-width (plan-style plan))))
+                               (rect-box (plan-area plan))))
+        (shown-item-rect plan bars item))))
+
 (defun selection-outline (plan bars items)
   "The selection outline of ITEMS, windows and containers, in PLAN, whose BARS
-are placed: round each, inside the rect it shows as (SHOWN-ITEM-RECT), four
+are placed: round each, inside its OUTLINED-RECT, four
 strips of the style's selection width and colour, keyed (SELECTION-KEY index
 edge). A box per item, so a run that does not fill one rectangle claims only the
 area it covers. None for an item PLAN does not show or with no room inside the
@@ -1037,7 +1062,7 @@ strips, nor when PLAN has no style or the width is 0."
     (when style
       (loop for item in items
             for index from 0
-            for rect = (shown-item-rect plan bars item)
+            for rect = (outlined-rect plan bars item)
             when rect
               append (rect-outline rect (style-selection-width style)
                                    (style-selection-colour style)
@@ -1046,20 +1071,20 @@ strips, nor when PLAN has no style or the width is 0."
 
 (defun container-borders (plan focused)
   "The border of each visible nested container of PLAN, as chrome items: inside
-the edge of its outline, which the bars on it cover, in the colour its style gives it
-\(CONTAINER-BORDER-COLOUR). Nested containers that share an edge show their lines side
+the edge of its outline, which the bars on it cover, the ring its style gives it
+\(NESTED-LINE). Nested containers that share an edge show their lines side
 by side, the outermost first. Those that hold FOCUSED, a window or nil, come last, so
 each wins the line it shares with a neighbour."
   (let ((style (plan-style plan)))
     (labels ((border (entry)
                (let* ((outline (container-entry-outline entry))
                       (container (container-entry-container entry))
+                      (line (nested-line container style))
                       (id (container-id container)))
                  (when (has-area-p outline)
                    (rect-outline outline
-                                 (container-border-width style)
-                                 (container-border-colour
-                                  style (embedded-p container) (focused-p entry))
+                                 (ring-width line)
+                                 (ring-colour line (focused-p entry))
                                  (lambda (edge) (container-border-key id edge))))))
              (focused-p (entry)
                (inside-p focused (container-entry-container entry))))
@@ -1106,10 +1131,12 @@ child through PLAN's container entries; nil when there is none."
 
 (defun item-label (item plan label-of)
   "The label of ITEM in PLAN's bar: the LABEL-OF of its BAR-CAPTION-WINDOW,
-followed by \" +N\" when it holds N other windows, or \"\" when it has none."
+followed by \" +N\" when it holds N other windows, or \"\" when it has none. An
+embed's is its own LABEL-OF."
   (let ((window (bar-caption-window item plan))
         (others (1- (length (item-windows item)))))
-    (cond ((null window) "")
+    (cond ((embedded-p item) (funcall label-of item))
+          ((null window) "")
           ((plusp others)
            (format nil "~A +~D" (funcall label-of window) others))
           (t (funcall label-of window)))))

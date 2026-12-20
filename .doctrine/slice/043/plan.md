@@ -48,7 +48,7 @@ question with a no, and the design needs another look.
 "In an embed" row of `rfc-003-command-targets.md` that is in scope has a test or a line in
 `notes.md` saying why not.
 
-## Step 4. It lasts (done 2026-12-20, not promoted)
+## Step 4. It lasts (done and promoted 2026-12-20)
 
 - Restart-state format 11, reading 8 to 10. A saved embed whose target is gone is dropped.
 - Closing a home removes its embeds.
@@ -56,6 +56,15 @@ question with a no, and the design needs another look.
 
 **Done when** a host and its home survive a restart in a nested session. Then ask the user
 before promoting to the live one.
+
+## Step 4b. An embed is told at a glance (built 2026-12-20, not promoted)
+
+Asked for by the user on the first day of the trial, and the sketch agreed.
+
+- `:embed-border` becomes a border, a frame outside the borders of what the embed shows.
+- A bar with the home's name, or the name on the tab or strip the host already gives it.
+
+**Done when** the user has judged screenshots in their own style. Then ask before promoting.
 
 ## Step 5. A container as the target
 

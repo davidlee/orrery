@@ -1,6 +1,6 @@
 # Notes: SL-043, embeds
 
-Workspace: `.worktrees/sl-043`. Not promoted: that needs the user's yes.
+Workspace: `.worktrees/sl-043`. Promoted at step 4, at `a886be70` (2026-12-20).
 
 ## Step 1: an embed is drawn
 
@@ -185,14 +185,62 @@ perturb` pass. `the-arrangement-survives-a-restart` now has an embed in it. A ho
 home were also restarted on a headless river in a copy of the user's style: the pictures
 before and after look the same. Not tried in a nested session by hand.
 
+### Promotion
+
+The user said yes on 2026-12-20. `main` had gained IMP-200 (`restore-last` over every shown
+layer), so it was merged first. `restorable-windows` conflicted: it keeps IMP-200's cell
+argument and reads `shown-suppressed-windows`, so an embed's windows count. All suites and
+`just perturb` passed on the merge, `a886be70`, which is `main` and `stable`. The running
+orrery loads it at its next restart.
+
+## The trial, first day (2026-12-20)
+
+What the user met, and what it says:
+
+| Met | Cause | State |
+|---|---|---|
+| `paste-embed` from the picker did nothing | `Super+c` copies the focused window unless the root is selected, so no context was copied. The refusal says so, but `pick-command` drops what the CLI prints | open |
+| An embed of `agents` in `orrery` would show nothing | the host holds all the home's windows itself, so the embed is stored and takes no space, without a word | open; seen in the saved state, not tried |
+| Nothing marks an embed | `:embed-border` was not set | step 4b |
+| With it set, too faint and in the wrong place | a 1px line inside the windows' outer borders | step 4b |
+
+Proposed, not agreed: a picker that embeds a named context in the current one, with no copy
+step.
+
+## Step 4b: an embed is told at a glance
+
+- **The frame.** `:embed-border` is now a border, as `:inner-border` is, and no longer a pair
+  of colours. `framed-tile` lays out what the embed shows clear of it, and of the outer
+  border drawn outside a box. It does not need `:container-border`.
+- **The bar.** `ordinary-title-request` gives an embed a title whatever `:title-bars` says. A
+  tab or strip from the host wins, and carries the name instead. `embedded` holds its
+  context's id, and `item-caption` finds the name when drawing, so a rename shows at once.
+- **After the user saw it** ("pretty good"): room for the glow too, 9px in their style, was too
+  much, so only the outer border's 3px is left; and the outline of a whole embed selected lies
+  round the frame (`outlined-rect`).
+- `nested-line` replaces `container-border-width` and `container-border-colour`.
+
+Deliberate:
+
+| Case | Now |
+|---|---|
+| A minimised embed's bar | the style's minimised colours, as any other |
+| A tab of an embed | the tab colours, not the frame's |
+| The focused window's glow | falls on the frame beside it, and tints it |
+| The user's config | holds the old pair, which the released code needs; change it on promotion |
+
+Checked: unit, Luau, lint, integration and `just perturb` pass. Seen in screenshots of a
+headless river in the user's style: unfocused, focused, selected, and in a tabbed host. The
+unit suite is over its 5 s budget (10.9 s), and was before this step (10.8 s).
+
 ## Harvest
 
-fresh-as-of: step 4 done (2026-12-20)
+fresh-as-of: step 4b built (2026-12-20)
 
 - **Produced:** the embed item, the shown tree, the sorting of readers, and `holding-cell`.
   `RFC-003` §2.7 carries the amended ruling (a whole context is named by its id).
 - **Learned:** the bets of `design.md` § 2 and § 3 held for drawing, focus, selection and
   edits. No decision record yet; they wait for the trial (step 6).
-- **Open:** whether a tile moved onto an embed should enter it, as §2.7 rules; the look of
-  its edges (the user has not judged it); whether a container target comes before the trial (step 5); whether
+- **Open:** whether a tile moved onto an embed should enter it, as §2.7 rules; whether
+  the glow may tint an embed's frame; whether a container target comes before the trial (step 5); whether
   the first embed is the right one to show a window that two hold.

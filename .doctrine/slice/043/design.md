@@ -140,8 +140,10 @@ As ruled in `rfc-003-command-targets.md`. How:
 - **Orphans:** a host's focus history remembers windows it never held. When one is left in
   no context, the host must forget it too, or the keyboard stays on a window nobody sees
   (found at step 4).
-- **Look:** first try, the border line of a nested container in a colour of its own, the
-  style's `:embed-border`. Not yet judged by the user.
+- **Look:** a frame and a bar. The style's `:embed-border` is a border, drawn at the edge of
+  the embed's tile and clear of every border inside it. The bar names the home and takes the
+  frame's colour. The first try, a nested container's line in a colour of its own, was
+  judged too faint and in the wrong place on the first day of the trial.
 
 ## 9. Not chosen
 

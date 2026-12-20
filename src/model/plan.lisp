@@ -606,12 +606,12 @@ bars."
 (defun ordinary-title-request (item placement visible-p titled-p style)
   "The bar PLACEMENT of ITEM asks for when STYLE's :title-bars gives every
 visible window, tiled or floating, an ordinary title: a title of the style's bar
-height. NIL when that height is nothing; for a container, whose own leaves are
+height. An embed has one whatever :title-bars says, for the name of its home. NIL
+when that height is nothing; for any other container, whose own leaves are
 titled at their own level; when the placement asks for a bar itself, which wins; when it is not shown (VISIBLE-P);
 or when TITLED-P says a shared tab row already supplies the title."
-  (when (and (style-title-bars style)
+  (when (and (if (container-p item) (embedded-p item) (style-title-bars style))
              (plusp (style-bar-height style))
-             (not (container-p item))
              visible-p
              (not titled-p)
              (null (placement-request placement)))
@@ -637,6 +637,26 @@ CARVED-CONTENT without area, and that is all there is."
                        child-style)))
         ((eq style child-style) tile)
         (t (box-outset box child-style))))
+
+(defun nested-line (container style)
+  "The ring STYLE draws round CONTAINER, a nested one: an embed's frame, else the line
+of any container. NIL for none."
+  (or (and (embedded-p container) (embed-frame style))
+      (container-line style)))
+
+(defun framed-tile (outline frame reserve style)
+  "The tile an embed lays its tiles out in: their boxes, inset by STYLE, and the bands
+drawn outside them lie clear inside FRAME, the ring in the edge of OUTLINE, and below
+RESERVE, the embed's own title, when it has one. The bands are the outer border: a ring
+beyond it is the focus's glow, and may fall on the frame."
+  (let* ((outer (style-outer-border style))
+         (bands (if (and outer (not (ring-reserved-p outer))) (ring-width outer) 0))
+         (side (+ (ring-width frame) bands))
+         (title (if reserve
+                    (- (third (rect-edges reserve)) (rect-y outline))
+                    0)))
+    (box-outset (inset-rect outline (+ bands (max title (ring-width frame))) side side side)
+                style)))
 
 (defun holding-style (plan tree)
   "The style a rule is called with at the top of TREE, a holding tree of PLAN:
@@ -750,10 +770,14 @@ result cannot be used."
                    (values nil '())
                    (let* ((nested-p (not (eq container item)))
                           (child-style (if nested-p nested-style style))
+                          (line (and nested-p (nested-line container style)))
+                          (outline (and line (apply #'inset-rect box lines)))
+                          (frame (and nested-p (embedded-p container)
+                                      (embed-frame style)))
                           (inner-lines
-                            (if nested-p
-                                (let ((line (container-border-width style)))
-                                  (mapcar (lambda (outer) (+ outer line)) lines))
+                            (if line
+                                (mapcar (lambda (outer) (+ outer (ring-width line)))
+                                        lines)
                                 lines)))
                      ;; a request on the container's own placement carves before
                      ;; its rule runs: a strip hides it, a title leaves it the
@@ -762,8 +786,10 @@ result cannot be used."
                          (request-reserve request tile style)
                        (let* ((inner-visible (content-visible-p visible-p request))
                               (content-rect
-                                (content-tile rect box carved carved-content
-                                              style child-style))
+                                (if (and frame (not (strip-request-p request)))
+                                    (framed-tile outline frame carved child-style)
+                                    (content-tile rect box carved carved-content
+                                                  style child-style)))
                               (rounded (round-rect content-rect))
                               (active (active-child container history)))
                          (multiple-value-bind (reserve content)
@@ -774,12 +800,7 @@ result cannot be used."
                                                                     content-rect)
                                                        :visible-p inner-visible
                                                        :active active
-                                                       :outline
-                                                       (and nested-p
-                                                            (plusp (container-border-width
-                                                                    style))
-                                                            (apply #'inset-rect
-                                                                   box lines)))
+                                                       :outline outline)
                                  containers)
                            (let* (;; a shared tab row titles its active child
                                   (shared-p (and inner-visible reserve
