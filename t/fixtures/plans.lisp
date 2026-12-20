@@ -32,6 +32,13 @@ stacked by STACKING, by default the HISTORY."
         (show-floating plan (boxed-floating-list floating) stacking)
         plan)))
 
+(defun cell-inputs (cell area &rest inputs)
+  "The plan inputs of CELL's own tree and floating list in AREA, under a zero style
+unless INPUTS, keywords of MAKE-PLAN-INPUTS that come first, say otherwise."
+  (apply #'make-plan-inputs
+         (append inputs (list :tree (cell-tree cell) :floating (cell-floating cell)
+                              :area area :style (make-style)))))
+
 (defun window-form (plan window)
   "The placement of WINDOW in PLAN as (x y width height [:hidden])."
   (placement-form (plan-placement plan window)))

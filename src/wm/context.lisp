@@ -608,7 +608,7 @@ stacking CELL's plan is built from (PLAN-INPUTS). NIL when there is none (design
   (loop for entry in (reverse (floating-order
                                (cell-floating cell)
                                (history-positions
-                                (nth-value 4 (plan-inputs wm cell)))))
+                                (plan-inputs-stacking (plan-inputs wm cell)))))
         for window = (child-item entry)
         when (summonable-p wm cell window)
           return window))

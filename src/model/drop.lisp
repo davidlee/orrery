@@ -370,14 +370,13 @@ tree, or NIL."
                                         resolved)
                           resolved)))))
 
-(defun hint-box (drag tree floating plan-inputs proposal)
-  "Where DRAG's item lands when PROPOSAL has dropped it, TREE and FLOATING being what is
-shown then: its rect in the plan SHOWN-PLAN evaluates from them and PLAN-INPUTS,
-SHOWN-PLAN's arguments after the collections. A :join whose item lands as a hidden tab
-answers the group's visible rect. NIL when the evaluation signals, or no landing rect of
-positive area shows."
+(defun hint-box (drag inputs proposal)
+  "Where DRAG's item lands when PROPOSAL has dropped it: its rect in the SHOWN-PLAN of
+INPUTS, a PLAN-INPUTS whose tree and floating list are what is shown then. A :join whose
+item lands as a hidden tab answers the group's visible rect. NIL when the evaluation
+signals, or no landing rect of positive area shows."
   (let ((item (drag-item drag))
-        (plan (handler-case (apply #'shown-plan tree floating plan-inputs)
+        (plan (handler-case (shown-plan inputs)
                 (error () nil))))
     (and plan
          (or (landing-rect plan item)

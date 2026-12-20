@@ -9,7 +9,7 @@
 
 (defun planned-settings (wm &optional (context (current-context wm)))
   "STYLE-SETTINGS of the style a plan of CONTEXT's cell in WM reads."
-  (style-settings (nth-value 2 (plan-inputs wm (context-cell context)))))
+  (style-settings (plan-inputs-style (plan-inputs wm (context-cell context)))))
 
 (defun gap-of-20-style (&rest changes)
   "A style with an inner gap of 20, none between nested children, and CHANGES."
@@ -22,14 +22,14 @@
 (test a-context-with-no-style-of-its-own-reads-the-global-one
   (let ((*style* (gap-of-20-style))
         (wm (two-context-wm)))
-    (is (eq *style* (nth-value 2 (plan-inputs wm))))))
+    (is (eq *style* (plan-inputs-style (plan-inputs wm))))))
 
 (test a-contexts-style-is-one-object-until-something-changes-it
   ;; plans and drags compare styles with EQ
   (let* ((*style* (gap-of-20-style))
          (wm (two-context-wm))
          (context (current-context wm)))
-    (flet ((planned () (nth-value 2 (plan-inputs wm))))
+    (flet ((planned () (plan-inputs-style (plan-inputs wm))))
       (setf (context-style-changes context) '(:title-bars t))
       (let ((first (planned)))
         (is (eq first (planned)) "a second reading made a new style")
@@ -62,7 +62,7 @@
   (let ((*style* (test-style))
         (wm (two-context-wm)))
     (is (eq nil (run-command wm #'toggle-gaps)))
-    (is (eq *style* (nth-value 2 (plan-inputs wm))))))
+    (is (eq *style* (plan-inputs-style (plan-inputs wm))))))
 
 (test toggle-title-bars-holds-whatever-the-global-style-becomes
   (dolist (global '(t nil))

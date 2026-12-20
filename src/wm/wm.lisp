@@ -643,23 +643,24 @@ as WM shows it (SHOWN-FOREST) otherwise."
         forest)))
 
 (defun plan-inputs (wm &optional (cell (presented-cell wm)) (preview t))
-  "What a plan of CELL, WM's current cell by default, is evaluated from: (values
-area focus-history style camera stacking forest), the style being its context's
-\(CELL-STYLE) and the camera CELL's (see CELL-CAMERA). The primary seat's gesture is
-previewed (PREVIEWED-FOREST, SEAT-HISTORY) unless PREVIEW is nil, which reads
-CELL's SHOWN-FOREST and the stored history (SEAT-STORED-HISTORY). The stacking is
-that history's windows CELL owns, suppressed ones too (SEAT-OWNED-HISTORY): a
-shaded float keeps its place among the floats. The focus history is that less the
-windows the forest suppresses (SEAT-FOCUS-HISTORY). The only place they are chosen."
+  "The PLAN-INPUTS of CELL, WM's current cell by default, with no zoom: the style is
+its context's (CELL-STYLE) and the camera CELL's (see CELL-CAMERA). The primary
+seat's gesture is previewed (PREVIEWED-FOREST, SEAT-HISTORY) unless PREVIEW is nil,
+which reads CELL's SHOWN-FOREST and the stored history (SEAT-STORED-HISTORY). The
+stacking is that history's windows CELL owns, suppressed ones too
+\(SEAT-OWNED-HISTORY): a shaded float keeps its place among the floats. The focus
+history is that less the windows the forest suppresses (SEAT-FOCUS-HISTORY). The
+only place they are chosen."
   (let* ((seat (primary-seat wm))
          (forest (if preview (previewed-forest seat cell wm) (shown-forest wm cell)))
          (history (if preview (seat-history seat wm) (seat-stored-history seat))))
-    (values (wm-area wm)
-            (seat-focus-history seat cell wm history forest)
-            (cell-style wm cell)
-            (cell-camera cell)
-            (seat-owned-history seat cell wm history)
-            forest)))
+    (make-plan-inputs :tree (car forest)
+                      :floating (cdr forest)
+                      :area (wm-area wm)
+                      :history (seat-focus-history seat cell wm history forest)
+                      :style (cell-style wm cell)
+                      :camera (cell-camera cell)
+                      :stacking (seat-owned-history seat cell wm history))))
 
 (defun write-float-box (wm cell item box function)
   "Set ITEM's float box in CELL to (FUNCTION BOX AREA STYLE): BOX is the box
@@ -669,21 +670,21 @@ no blind zone. ITEM is a whole float's item or a window inside one, found across
 versions (ENTRY-OF, else HOLDING-ENTRY). Writes through EDIT-FLOATING, and only
 when the box differs. The one writer both a moving and a resizing of a float's
 box go through."
-  (multiple-value-bind (area history style) (plan-inputs wm cell)
-    (declare (ignore history))
-    (flet ((entry-of-item (floating)
-             (or (entry-of floating item) (holding-entry floating item))))
-      (let* ((entry (entry-of-item (cell-floating cell)))
-             (new (and entry (funcall function box area (floating-style style)))))
-        (when (and entry (not (equalp new (child-box entry))))
-          (edit-floating cell
-                         (lambda (floating)
-                           (let ((entry (entry-of-item floating)))
-                             (if entry
-                                 (substitute (child-with entry :box new)
-                                             entry floating :test #'eq)
-                                 floating)))))
-        (or new box)))))
+  (flet ((entry-of-item (floating)
+           (or (entry-of floating item) (holding-entry floating item))))
+    (let* ((inputs (plan-inputs wm cell))
+           (entry (entry-of-item (cell-floating cell)))
+           (new (and entry (funcall function box (plan-inputs-area inputs)
+                                    (floating-style (plan-inputs-style inputs))))))
+      (when (and entry (not (equalp new (child-box entry))))
+        (edit-floating cell
+                       (lambda (floating)
+                         (let ((entry (entry-of-item floating)))
+                           (if entry
+                               (substitute (child-with entry :box new)
+                                           entry floating :test #'eq)
+                               floating)))))
+      (or new box))))
 
 ;;; A resize reads one thing no other box edit does: the least extent WINDOW's
 ;;; client will take. Both of the calls that resize -- a grow drag and the
@@ -722,13 +723,15 @@ STRETCHED-BOX, to the same floor RESIZED-FLOAT-BOX keeps."
   (let ((output (laid-out-output wm)))
     (when output (output-rect output))))
 
-(defun wm-zoom-inputs (wm)
-  "What a plan's zoom is resolved from in WM: a ZOOM-INPUTS of
-WINDOW-ZOOM-REQUESTED-P and the laid-out output's whole rect, or NIL while no
-output is laid out."
-  (let ((rect (laid-out-output-rect wm)))
+(defun wm-zoom-inputs (wm cell)
+  "What the zoom of CELL's plan is resolved from in WM: a ZOOM-INPUTS of
+WINDOW-ZOOM-REQUESTED-P, the laid-out output's whole rect and the windows CELL's
+tiers own (OWNED-WINDOWS), or NIL while no output is laid out."
+  (let ((rect (laid-out-output-rect wm))
+        (owned (owned-windows wm cell)))
     (when rect
-      (make-zoom-inputs #'window-zoom-requested-p rect))))
+      (make-zoom-inputs #'window-zoom-requested-p rect
+                        (lambda (window) (member window owned :test #'eq))))))
 
 (defun fresh-plan (&optional (wm *wm*) (cell (presented-cell wm)) (preview t))
   "The rule plan of CELL's tree and floating list as it is now, evaluated without
@@ -736,27 +739,18 @@ storing; CELL is the current cell unless one is given, as the toggle reads its
 context's cell, and the primary seat's gesture previewed unless PREVIEW is nil
 \(PLAN-INPUTS). On the WM thread only: without CELL, PRESENTED-CELL's guard runs
 before PLAN-INPUTS reads any WM state; a caller passing CELL is already on it."
-  (multiple-value-call #'evaluate-cell cell (plan-inputs wm cell preview)))
+  (evaluate-cell (plan-inputs wm cell preview)))
 
-(defun shown-plan-inputs (wm &optional (cell (presented-cell wm)) (preview t))
-  "What a shown plan of CELL, WM's current cell by default, is evaluated from:
-\(values area history style camera stacking forest zoom owned), from
-PLAN-INPUTS, WM-ZOOM-INPUTS and OWNED-WINDOWS (the windows CELL's tiers own).
-ZOOM is NIL while no output is laid out. The one gatherer of a cell's
-shown-plan inputs: REPLAN and DISPLAY-PLAN use it, and a drop hint will."
-  (multiple-value-bind (area history style camera stacking forest)
-      (plan-inputs wm cell preview)
-    (values area history style camera stacking forest
-            (wm-zoom-inputs wm)
-            (owned-windows wm cell))))
+(defun shown-plan-inputs (wm cell)
+  "The PLAN-INPUTS of CELL with its zoom (WM-ZOOM-INPUTS): what a plan shown on the
+display is evaluated from. The one gatherer of them, for ARRANGE, DISPLAY-PLAN and
+DROP-HINT."
+  (plan-inputs-with (plan-inputs wm cell) :zoom (wm-zoom-inputs wm cell)))
 
 (defun display-plan (&optional (wm *wm*) (cell (presented-cell wm)))
-  "The plan ARRANGE would show for CELL now, unstored: EVALUATE-CELL of the inputs
-SHOWN-PLAN-INPUTS gathers for it. On the WM thread only."
-  (multiple-value-bind (area history style camera stacking forest zoom owned)
-      (shown-plan-inputs wm cell)
-    (apply #'evaluate-cell cell area history style camera stacking forest
-           (zoom-arguments zoom owned))))
+  "The plan ARRANGE would show for CELL now, unstored: EVALUATE-CELL of its
+SHOWN-PLAN-INPUTS. On the WM thread only."
+  (evaluate-cell (shown-plan-inputs wm cell)))
 
 (defun arrange (wm)
   "Replan each shown cell in WM's area, showing the zoom its active window's
@@ -768,10 +762,7 @@ hidden since it arrived: river neither starts nor closes a window before.
 Every shown cell is replanned, an empty one too, so no stale plan is drawn."
   (let ((output (laid-out-output wm)))
     (dolist (cell (shown-cells wm))
-      (multiple-value-bind (area history style camera stacking forest zoom owned)
-          (shown-plan-inputs wm cell)
-        (replan cell area history style camera stacking forest
-                :zoom zoom :owned owned)))
+      (replan cell (shown-plan-inputs wm cell)))
     (dolist (tier (wm-tiers wm))
       (let ((plan (tier-plan tier)))
         (send-operations wm (arrange-operations plan))

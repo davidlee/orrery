@@ -1502,10 +1502,9 @@ third, the tile being (250 150 500 300)."
            (seat (first (wm-seats wm))))
       (is (null (cell-windows (pinned-cell wm))) "fixture: something is pinned")
       (is-true (plan-current-p (cell-plan (pinned-cell wm))
-                               (cell-tree (pinned-cell wm))
-                               (cell-floating (pinned-cell wm))
-                               (wm-area wm) '() *style*
-                               (cell-camera (pinned-cell wm)) '())
+                               (cell-inputs (pinned-cell wm) (wm-area wm)
+                                            :style *style*
+                                            :camera (cell-camera (pinned-cell wm))))
                "fixture: the empty pinned cell's stored plan is not current")
       (let ((drag (grabbed wm seat)))
         (is (drag-p drag) "an ordinary base drag did not start")

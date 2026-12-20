@@ -32,18 +32,16 @@ premise holds (DRAG-LIVE-P), read with the PLAN-INPUTS of the drag's own cell an
 not the presented one, its DRAWN-LAYERS the layers of that cell drawn now."
   (let ((cell (drag-cell drag)))
     (and (member cell (shown-cells wm) :test #'eq)
-         (multiple-value-bind (area history style camera stacking forest)
-             (plan-inputs wm cell)
-           (declare (ignore camera stacking))
+         (let ((inputs (plan-inputs wm cell)))
            (drag-live-p drag
                         :cell cell
                         :owned (owned-windows wm cell)
-                        :tree (car forest)
-                        :floating (cdr forest)
+                        :tree (plan-inputs-tree inputs)
+                        :floating (plan-inputs-floating inputs)
                         :held (held-trees wm drag)
-                        :area area
-                        :history history
-                        :style style
+                        :area (plan-inputs-area inputs)
+                        :history (plan-inputs-history inputs)
+                        :style (plan-inputs-style inputs)
                         :drawn-layers (drawn-layers wm cell)
                         :locked-p (wm-locked-p wm)
                         :window-closed-p (window-closed-p
@@ -82,12 +80,8 @@ HELD-DRAG)."
 
 (defun cell-plan-current-p (wm cell)
   "True when CELL's stored plan was evaluated and shown from CELL as it is now:
-its forest, area, focus history, style, camera and stacking, the inputs
-PLAN-INPUTS answers for CELL."
-  (multiple-value-bind (area history style camera stacking forest)
-      (plan-inputs wm cell)
-    (plan-current-p (cell-plan cell) (car forest) (cdr forest)
-                    area history style camera stacking)))
+the inputs PLAN-INPUTS answers for CELL."
+  (plan-current-p (cell-plan cell) (plan-inputs wm cell)))
 
 (defun display-as-rendered-p (wm)
   "True when the layers shown are those the last render drew: WM-RENDERED-LAYERS
@@ -547,14 +541,11 @@ after the DROP-EDITS, or NIL without any."
   (let ((cell (drag-cell drag))
         (edits (drop-edits wm drag proposal)))
     (when edits
-      (multiple-value-bind (area history style camera stacking forest zoom owned)
-          (shown-plan-inputs wm cell)
-        (declare (ignore forest))
-        (destructuring-bind (tree . floating) (shown-forest-after wm cell edits)
-          (hint-box drag tree floating
-                    (list* area history style camera stacking
-                           (zoom-arguments zoom owned))
-                    proposal))))))
+      (destructuring-bind (tree . floating) (shown-forest-after wm cell edits)
+        (hint-box drag
+                  (plan-inputs-with (shown-plan-inputs wm cell)
+                                    :tree tree :floating floating)
+                  proposal)))))
 
 (defun placing-proposal (wm drag alt-p)
   "(values proposal hint) of DRAG, a placing :move past its threshold, with Alt

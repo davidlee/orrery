@@ -119,7 +119,7 @@ keywords and the literals of their trees."
 (defun store-plans (wm)
   "Replan each shown cell of WM, as ARRANGE does but with no zoom, and send nothing."
   (dolist (cell (shown-cells wm))
-    (multiple-value-call #'replan cell (plan-inputs wm cell))))
+    (replan cell (plan-inputs wm cell))))
 
 (test a-host-lays-out-its-own-windows-and-its-homes
   (let ((wm (host-wm)))

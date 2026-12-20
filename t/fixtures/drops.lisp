@@ -10,12 +10,15 @@
 
 ;;; The drop proposal (SL-040 PHASE-03)
 
-(defun dropped-hint (drag tree floating plan-inputs proposal)
-  "The HINT-BOX of DRAG's item DROPPED by PROPOSAL into TREE and FLOATING, or NIL when that
-is refused."
+(defun dropped-hint (drag inputs proposal)
+  "The HINT-BOX of DRAG's item DROPPED by PROPOSAL into the tree and floating list of
+INPUTS, or NIL when that is refused."
   (multiple-value-bind (tree floating applied-p)
-      (dropped tree floating (drag-item drag) proposal)
-    (and applied-p (hint-box drag tree floating plan-inputs proposal))))
+      (dropped (plan-inputs-tree inputs) (plan-inputs-floating inputs)
+               (drag-item drag) proposal)
+    (and applied-p
+         (hint-box drag (plan-inputs-with inputs :tree tree :floating floating)
+                   proposal))))
 
 (defun drop-drag (item point plan &key (start point) floating-p)
   "A placing drag of ITEM at POINT, (x . y), in PLAN, started at START."
@@ -82,14 +85,12 @@ is (490 0 490 300) and its parent column's content (490 0 490 600)."
 
 ;;; The hint box (SL-040 PHASE-03, VT-3)
 
-(defun drop-plan-inputs (plan &key requested-p output-rect)
-  "The PLAN-INPUTS SHOWN-PLAN takes after TREE and FLOATING, read from PLAN, a
-rule plan: AREA HISTORY STYLE CAMERA STACKING, with the zoom inputs
-REQUESTED-P and OUTPUT-RECT when given."
-  (append (list (plan-area plan) (plan-history plan) (plan-style plan)
-                (plan-camera plan) (plan-stacking plan))
-          (and requested-p (list :requested-p requested-p))
-          (and output-rect (list :output-rect output-rect))))
+(defun recorded-inputs (plan &optional zoom)
+  "The plan inputs PLAN, a rule plan, records, with ZOOM, a ZOOM-INPUTS or NIL."
+  (make-plan-inputs :tree (plan-tree plan) :floating (plan-floating plan)
+                    :area (plan-area plan) :history (plan-history plan)
+                    :style (plan-style plan) :camera (plan-camera plan)
+                    :stacking (plan-stacking plan) :zoom zoom))
 
 (defun drop-box-tile (proposal plan)
   "The tile PROPOSAL's :float box names in PLAN, read with PLAN's float style,

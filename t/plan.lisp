@@ -1788,108 +1788,103 @@ WINDOWS-LITERAL and CONTAINER-ENTRY-FORM.")
 ;;; plan-current-p
 
 (defun plan-with-inputs ()
-  "(values PLAN TREE AREA HISTORY STYLE): a plan and the inputs it was
-evaluated from, each a fresh equal-valued copy of what the plan holds."
-  (let* ((tree (stamped '(share-h () a b)))
-         (style (test-style))
-         (plan (evaluate tree (rect 10 20 120 60) '(b a) style)))
-    (values plan tree (rect 10 20 120 60) (list 'b 'a) style)))
+  "(values PLAN INPUTS): a rule plan and the plan inputs it was evaluated from, whose
+area and history are fresh copies equal to what the plan holds. Their camera is nil, as
+a rule plan's is."
+  (let ((tree (stamped '(share-h () a b)))
+        (style (test-style)))
+    (values (evaluate tree (rect 10 20 120 60) '(b a) style)
+            (make-plan-inputs :tree tree :area (rect 10 20 120 60)
+                              :history (list 'b 'a) :style style :camera nil))))
 
 (test a-plan-is-current-for-the-inputs-it-was-evaluated-from
   ;; the area and history are fresh and equal, not the same objects
-  (multiple-value-bind (plan tree area history style) (plan-with-inputs)
-    (is-true (plan-current-p plan tree '() area history style nil '()))))
+  (multiple-value-bind (plan inputs) (plan-with-inputs)
+    (is-true (plan-current-p plan inputs))))
 
 (test a-plan-is-not-current-for-a-tree-equal-in-shape-but-not-the-same
-  (multiple-value-bind (plan tree area history style) (plan-with-inputs)
-    (declare (ignore tree))
-    (is-false (plan-current-p plan (stamped '(share-h () a b)) '() area history
-                              style nil '()))))
+  (multiple-value-bind (plan inputs) (plan-with-inputs)
+    (is-false (plan-current-p plan (plan-inputs-with
+                                    inputs :tree (stamped '(share-h () a b)))))))
 
 (test a-plan-is-not-current-for-another-area
-  (multiple-value-bind (plan tree area history style) (plan-with-inputs)
-    (declare (ignore area))
+  (multiple-value-bind (plan inputs) (plan-with-inputs)
     (dolist (other (list (rect 11 20 120 60) (rect 10 21 120 60)
                          (rect 10 20 121 60) (rect 10 20 120 61)))
-      (is-false (plan-current-p plan tree '() other history style nil '())
+      (is-false (plan-current-p plan (plan-inputs-with inputs :area other))
                 "current for ~S" other))))
 
 (test a-plan-is-not-current-for-another-focus-history
-  (multiple-value-bind (plan tree area history style) (plan-with-inputs)
-    (declare (ignore history))
-    (is-false (plan-current-p plan tree '() area '(a b) style nil '()))
-    (is-false (plan-current-p plan tree '() area '() style nil '()))
-    (is-false (plan-current-p plan tree '() area '(b) style nil '()) "a shorter tail")
-    (is-false (plan-current-p plan tree '() area '(b c) style nil '()) "another tail")))
+  (multiple-value-bind (plan inputs) (plan-with-inputs)
+    ;; (b) is a shorter tail, (b c) another tail
+    (dolist (other '((a b) () (b) (b c)))
+      (is-false (plan-current-p plan (plan-inputs-with inputs :history other))
+                "current for ~S" other))))
 
 (test a-plan-is-not-current-for-a-style-equal-in-value-but-not-the-same
-  (multiple-value-bind (plan tree area history style) (plan-with-inputs)
-    (declare (ignore style))
-    (is-false (plan-current-p plan tree '() area history (test-style) nil '()))))
+  (multiple-value-bind (plan inputs) (plan-with-inputs)
+    (is-false (plan-current-p plan (plan-inputs-with inputs :style (test-style))))))
 
 ;;; plan-current-p with a floating list
 
 (defun plan-with-floating ()
-  "(values PLAN TREE FLOATING AREA HISTORY STYLE): like PLAN-WITH-INPUTS, with
-the plan given a floating list of F and G; FLOATING is a fresh list of the same
-children."
-  (multiple-value-bind (plan tree area history style) (plan-with-inputs)
+  "(values PLAN INPUTS): like PLAN-WITH-INPUTS, with the plan given a floating list of F
+and G; that of INPUTS is a fresh list of the same children."
+  (multiple-value-bind (plan inputs) (plan-with-inputs)
     (let ((floating (boxed-floating-list '((f (1/4 1/4 1/2 1/2)) (g (0 0 1 1))))))
       (values (orrery.model::plan-with plan :floating floating)
-              tree (copy-list floating) area history style))))
+              (plan-inputs-with inputs :floating (copy-list floating))))))
+
+(defun current-for-floating-p (change)
+  "True when the plan of PLAN-WITH-FLOATING is current for its inputs with their floating
+list replaced by what CHANGE, a function, makes of it."
+  (multiple-value-bind (plan inputs) (plan-with-floating)
+    (plan-current-p plan (plan-inputs-with
+                          inputs :floating (funcall change (plan-inputs-floating inputs))))))
 
 (defun with-first-float (floating &rest changes)
   "FLOATING with CHANGES, keywords of CHILD-WITH, made to its first entry."
   (cons (apply #'child-with (first floating) changes) (rest floating)))
 
 (test a-plan-is-current-for-the-floating-list-it-was-given
-  (multiple-value-bind (plan tree floating area history style)
-      (plan-with-floating)
-    (is-true (plan-current-p plan tree floating area history style nil '()))
-    (is-true (plan-current-p plan tree
-                             (with-first-float floating :box (rect 1/4 1/4 1/2 1/2))
-                             area history style nil '())
-             "a float put in a fresh box equal to its own made the plan stale")))
+  (is-true (current-for-floating-p #'identity))
+  (is-true (current-for-floating-p
+            (lambda (floating)
+              (with-first-float floating :box (rect 1/4 1/4 1/2 1/2))))
+           "a float put in a fresh box equal to its own made the plan stale"))
 
 (test a-plan-is-not-current-for-another-box
-  (multiple-value-bind (plan tree floating area history style)
-      (plan-with-floating)
-    (let ((moved (with-first-float floating :box (rect 1/4 1/4 1/2 3/5))))
-      (is-false (plan-current-p plan tree moved area history style nil '())))))
+  (is-false (current-for-floating-p
+             (lambda (floating)
+               (with-first-float floating :box (rect 1/4 1/4 1/2 3/5))))))
 
 (test a-plan-is-not-current-for-a-new-child-of-the-same-window
   ;; a changed mark makes a new child: it is a different occurrence
-  (multiple-value-bind (plan tree floating area history style)
-      (plan-with-floating)
-    (let ((marked (with-first-float floating :marks '(:maximized :on))))
-      (is-false (plan-current-p plan tree marked area history style nil '())))))
+  (is-false (current-for-floating-p
+             (lambda (floating)
+               (with-first-float floating :marks '(:maximized :on))))))
 
 (test a-plan-is-not-current-for-an-equal-but-different-child
   ;; an occurrence is its child, not the child's contents
-  (multiple-value-bind (plan tree floating area history style)
-      (plan-with-floating)
-    (let ((rebuilt (cons (copy-structure (first floating)) (rest floating))))
-      (is-false (plan-current-p plan tree rebuilt area history style nil '())))))
+  (is-false (current-for-floating-p
+             (lambda (floating)
+               (cons (copy-structure (first floating)) (rest floating))))))
 
 (test a-plan-is-not-current-for-its-floating-list-reordered
-  (multiple-value-bind (plan tree floating area history style)
-      (plan-with-floating)
-    (is-false (plan-current-p plan tree (reverse floating)
-                              area history style nil '()))))
+  (is-false (current-for-floating-p #'reverse)))
 
 (test a-plan-is-not-current-when-a-floating-entry-is-added-or-removed
-  (multiple-value-bind (plan tree floating area history style)
-      (plan-with-floating)
-    (is-false (plan-current-p plan tree
-                              (append floating (boxed-floating-list '((h (0 0 1 1)))))
-                              area history style nil '()))
-    (is-false (plan-current-p plan tree (rest floating) area history style nil '()))
-    (is-false (plan-current-p plan tree '() area history style nil '()))))
+  (is-false (current-for-floating-p
+             (lambda (floating)
+               (append floating (boxed-floating-list '((h (0 0 1 1))))))))
+  (is-false (current-for-floating-p #'rest))
+  (is-false (current-for-floating-p (constantly '()))))
 
 (test a-plan-with-no-floating-list-is-not-current-for-one
-  (multiple-value-bind (plan tree area history style) (plan-with-inputs)
-    (is-false (plan-current-p plan tree (boxed-floating-list '((f (0 0 1 1))))
-                              area history style nil '()))))
+  (multiple-value-bind (plan inputs) (plan-with-inputs)
+    (is-false (plan-current-p plan (plan-inputs-with
+                                    inputs
+                                    :floating (boxed-floating-list '((f (0 0 1 1)))))))))
 
 (defun stacked-plan (stacking &key (history '(f a b)))
   "A plan of the tiles A and B and the floats F, G and H, whose floats are
@@ -1900,9 +1895,8 @@ stacked by STACKING while HISTORY picks the active children."
 (test a-plan-is-current-for-the-stacking-its-floats-were-stacked-by
   (let ((plan (stacked-plan '(f g a h b))))
     (flet ((current-p (stacking)
-             (plan-current-p plan (plan-tree plan) (plan-floating plan)
-                             (plan-area plan) (plan-history plan)
-                             (plan-style plan) nil stacking)))
+             (plan-current-p plan (plan-inputs-with (recorded-inputs plan)
+                                                    :stacking stacking))))
       (is-true (current-p (list 'f 'g 'a 'h 'b)))
       (dolist (other '(() (f a b) (g f a h b) (f g a h)))
         (is-false (current-p other) "current for ~S" other)))))
@@ -1924,9 +1918,9 @@ stacked by STACKING while HISTORY picks the active children."
              (is (equal stacking (plan-stacking copy)) "~A plan" name))))
 
 (test plan-with-keeps-the-tree-and-the-floating-list
-  (multiple-value-bind (plan tree) (plan-with-floating)
+  (multiple-value-bind (plan inputs) (plan-with-floating)
     (let ((zoomed (orrery.model::plan-with plan :zooms '((a . :maximized)))))
-      (is (eq tree (plan-tree zoomed)))
+      (is (eq (plan-inputs-tree inputs) (plan-tree zoomed)))
       (is (eq (plan-floating plan) (plan-floating zoomed)))
       (is (equal '(:zooms) (differing-slots plan zoomed))))
     (is (equal '(:floating) (differing-slots plan (orrery.model::plan-with plan :floating '()))))
@@ -2761,11 +2755,13 @@ active window, showing ZOOM."
          (area (rect 0 0 1000 600))
          (style (padded-style))
          (plan (evaluate tree area (list 'b) style))
-         (shown (show-in-output plan)))
+         (shown (show-in-output plan))
+         (inputs (make-plan-inputs :tree tree :area (rect 0 0 1000 600)
+                                   :history (list 'b) :style style :camera nil)))
     (is (eq :maximized (plan-zoom-of shown 'b)) "fixture: the plan shows a zoom")
-    (is-true (plan-current-p shown tree '() (rect 0 0 1000 600) (list 'b) style nil '()))
-    (is-false (plan-current-p shown tree '() area (list 'a) style nil '()))
-    (is-false (plan-current-p shown tree '() (rect 0 0 999 600) (list 'b) style nil '()))))
+    (is-true (plan-current-p shown inputs))
+    (is-false (plan-current-p shown (plan-inputs-with inputs :history (list 'a))))
+    (is-false (plan-current-p shown (plan-inputs-with inputs :area (rect 0 0 999 600))))))
 
 ;;; render-operations on a shown plan
 
@@ -3391,7 +3387,10 @@ SHARE of its own extent in AREA with STYLE, as (x y width height)."
          (shown (show-floating plan input history)))
     (is (equal '(a b g f) (mapcar #'car (plan-windows shown))) "fixture: stacked")
     (is (equal input (plan-floating shown)))
-    (is (plan-current-p shown tree input *wide-area* history style nil history))))
+    (is (plan-current-p shown (make-plan-inputs :tree tree :floating input
+                                                :area *wide-area* :history history
+                                                :style style :camera nil
+                                                :stacking history)))))
 
 (test floats-follow-the-tiles-ordered-by-recency-never-focused-first-in-stored-order
   ;; f1 f3 f5 f6 f7 were never focused (five equal keys between focused ones,
@@ -3772,15 +3771,13 @@ as forms."
          (tree (plan-tree canvas))
          (shown (show-camera canvas (origin-camera))))
     (is (equalp (camera-at 329) (plan-camera shown)))
-    (is-true (plan-current-p shown tree '() *strip-area* history style
-                             (camera-at 329) '())
-             "not current for the camera it records")
-    (is-false (plan-current-p shown tree '() *strip-area* history style
-                              (origin-camera) '())
-              "current for the origin camera")
-    (is-false (plan-current-p shown tree '() *strip-area* history style
-                              (camera-at 951) '())
-              "current for another camera")))
+    (flet ((current-p (camera)
+             (plan-current-p shown (make-plan-inputs :tree tree :area *strip-area*
+                                                     :history history :style style
+                                                     :camera camera))))
+      (is-true (current-p (camera-at 329)) "not current for the camera it records")
+      (is-false (current-p (origin-camera)) "current for the origin camera")
+      (is-false (current-p (camera-at 951)) "current for another camera"))))
 
 ;;; The camera stops at the strip's ends (RV-093 F-9). *STRIP-AREA*'s padded
 ;;; area is 20..980; columns of 1/2 are 480 wide, windows 7 inside their tiles.
@@ -4245,71 +4242,47 @@ rule without the collapses trait gives its children."
          (expected (show-floating
                     (show-camera (evaluate tree area history style) camera)
                     floating stacking))
-         (shown (evaluate-shown tree floating area history style camera stacking)))
+         (shown (evaluate-shown
+                 (make-plan-inputs :tree tree :floating floating :area area
+                                   :history history :style style :camera camera
+                                   :stacking stacking))))
     (is (equal (plan-literal expected) (plan-literal shown)))
     (is (eq style (plan-style shown)))
     (is (equalp area (plan-area shown)))
     (is (equal history (plan-history shown)))
     (is (equal stacking (plan-stacking shown)))))
 
-(test shown-plan-with-no-zoom-arguments-equals-evaluate-shown
-  (let* ((tree (stamped '(share-h () a b)))
-         (floating '())
-         (area (rect 0 0 100 50))
-         (history '(a))
-         (style (test-style))
-         (camera (origin-camera))
-         (stacking '(a b))
-         (evaluated (plan-literal
-                     (evaluate-shown tree floating area history style camera stacking))))
-    (is (equal evaluated
-               (plan-literal
-                (shown-plan tree floating area history style
-                                          camera stacking))))
-    (is (equal evaluated
-               (plan-literal
-                (shown-plan tree floating area history style
-                                          camera stacking
-                                          :requested-p nil))))))
+(test shown-plan-with-no-zoom-equals-evaluate-shown
+  (let ((inputs (make-plan-inputs :tree (stamped '(share-h () a b)) :area (rect 0 0 100 50)
+                                  :history '(a) :style (test-style) :stacking '(a b))))
+    (is (equal (plan-literal (evaluate-shown inputs))
+               (plan-literal (shown-plan inputs))))))
 
 (test shown-plan-with-a-requested-zoom-shows-it
-  (let* ((tree (stamped '(share-h () a b)))
-         (area *wide-area*)
-         (history '(a))
-         (style (padded-style))
-         (requested (requesting '(a . :maximized)))
-         (shown (shown-plan tree '() area history style
-                                          (origin-camera) '(a)
-                                          :requested-p requested
-                                          :output-rect *output-rect*)))
-    (is (eq :maximized (plan-zoom-of shown 'a)))
-    (is-true (placement-visible-p (plan-placement shown 'a)))
-    (is-false (placement-visible-p (plan-placement shown 'b)))
-    (let ((unowned (shown-plan
-                    tree '() area history style (origin-camera) '(a)
-                    :requested-p requested
-                    :output-rect *output-rect*
-                    :owns-p (lambda (window) (not (eq window 'a))))))
-      (is (null (plan-zooms unowned)) "a window not owned showed a zoom"))))
+  (flet ((shown (&rest owns-p)
+           (shown-plan (make-plan-inputs
+                        :tree (stamped '(share-h () a b)) :area *wide-area*
+                        :history '(a) :style (padded-style) :stacking '(a)
+                        :zoom (apply #'make-zoom-inputs (requesting '(a . :maximized))
+                                     *output-rect* owns-p)))))
+    (let ((shown (shown)))
+      (is (eq :maximized (plan-zoom-of shown 'a)))
+      (is-true (placement-visible-p (plan-placement shown 'a)))
+      (is-false (placement-visible-p (plan-placement shown 'b))))
+    (is (null (plan-zooms (shown (lambda (window) (not (eq window 'a))))))
+        "a window not owned showed a zoom")))
 
 (test shown-plan-of-a-cells-collections-equals-the-plan-replan-stores
   (let* ((cell (cell-with-floats '(share-h () a b)
                                  '((f (1/4 1/4 1/2 1/2)))))
-         (forest (cell-forest cell))
-         (tree (car forest))
-         (floating (cdr forest))
-         (area (rect 0 0 200 100))
-         (history '(a))
-         (style (test-style))
-         (camera (origin-camera))
-         (stacking '(a b f))
-         (expected (shown-plan tree floating area history style
-                                             camera stacking))
-         (stored (replan cell area history style camera stacking forest)))
+         (inputs (cell-inputs cell (rect 0 0 200 100) :history '(a) :style (test-style)
+                                                      :stacking '(a b f)))
+         (expected (shown-plan inputs))
+         (stored (replan cell inputs)))
     (is (eq stored (cell-plan cell)) "replan did not store what it answered")
     (is (equal (plan-literal expected) (plan-literal stored)))
     (is (equalp (plan-camera expected) (plan-camera stored)))
-    (is-true (plan-current-p stored tree floating area history style camera stacking)
+    (is-true (plan-current-p stored inputs)
              "the stored plan is not of the cell's collections")
     (is (equalp (plan-camera stored) (cell-camera cell)))))
 

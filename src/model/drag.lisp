@@ -234,10 +234,7 @@ grips, in their order."
                 (tiles (tree-windows tree)))
             (and (equal (owned-only (plan-history plan) tiles)
                         (owned-only history tiles))
-                 (plan-current-p plan (plan-tree plan) floating area
-                                 (plan-history plan) style
-                                 (plan-camera plan)
-                                 (plan-stacking plan))
+                 (plan-setting-current-p plan floating area style)
                  (lineage tree (drag-window drag))))))))
 
 ;;; Choosing the edges at the grab

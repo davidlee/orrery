@@ -80,6 +80,50 @@ The one place, with PLAN, that names the plan's slots for a copy."
                        :zooms (plan-zooms plan)
                        :camera (plan-camera plan)))))
 
+;;; What a plan is evaluated from
+
+(defstruct (zoom-inputs (:constructor make-zoom-inputs
+                            (requested-p output-rect &optional (owns-p (constantly t))))
+                        (:copier nil))
+  "What a plan's zoom is resolved from: REQUESTED-P answers whether a window's
+client requests a zoom, OUTPUT-RECT is the whole laid-out output, which a
+fullscreen window covers, and OWNS-P answers whether a window may show a zoom:
+every window by default."
+  (requested-p nil :read-only t)
+  (output-rect nil :read-only t)
+  (owns-p nil :read-only t))
+
+(defstruct (plan-inputs (:copier nil))
+  "What a shown plan is evaluated from. TREE and FLOATING: the tree and the
+floating list laid out. AREA: the rect they are laid out in, or NIL while there is
+none. HISTORY: the focus history, most recent first, that picks each container's
+active child. STYLE: the style. CAMERA: the camera the tiles are shown from (see
+SHOW-CAMERA). STACKING: the windows the floats are stacked by, most recent first
+\(see SHOW-FLOATING). ZOOM: a ZOOM-INPUTS, or NIL for a plan that shows no zoom. A
+slot added here is added to PLAN-INPUTS-WITH too."
+  (tree nil :read-only t)
+  (floating '() :read-only t)
+  (area nil :read-only t)
+  (history '() :read-only t)
+  (style nil :read-only t)
+  (camera (origin-camera) :read-only t)
+  (stacking '() :read-only t)
+  (zoom nil :read-only t))
+
+(defun plan-inputs-with (inputs &rest changes)
+  "Plan inputs like INPUTS with the slots named in the keyword plist CHANGES
+replaced. The one place, with PLAN-INPUTS, that names the slots for a copy."
+  (apply #'make-plan-inputs
+         (append changes
+                 (list :tree (plan-inputs-tree inputs)
+                       :floating (plan-inputs-floating inputs)
+                       :area (plan-inputs-area inputs)
+                       :history (plan-inputs-history inputs)
+                       :style (plan-inputs-style inputs)
+                       :camera (plan-inputs-camera inputs)
+                       :stacking (plan-inputs-stacking inputs)
+                       :zoom (plan-inputs-zoom inputs)))))
+
 ;;; The bars a plan publishes
 
 (defstruct (bar (:constructor bar (kind subject bounds reserve active-p
@@ -1372,12 +1416,16 @@ entry."
                  :floating floating
                  :stacking stacking))))
 
-(defun evaluate-shown (tree floating area history style camera stacking)
-  "The plan of TREE and FLOATING in AREA with STYLE and HISTORY, shown from
-CAMERA with the floats stacked by STACKING: SHOW-FLOATING of SHOW-CAMERA of
-EVALUATE. The pure body EVALUATE-CELL calls behind its failure handler."
-  (show-floating (show-camera (evaluate tree area history style) camera)
-                 floating stacking))
+(defun evaluate-shown (inputs)
+  "The rule plan of INPUTS, a PLAN-INPUTS, whose zoom is not read: SHOW-FLOATING of
+SHOW-CAMERA of EVALUATE."
+  (show-floating (show-camera (evaluate (plan-inputs-tree inputs)
+                                        (plan-inputs-area inputs)
+                                        (plan-inputs-history inputs)
+                                        (plan-inputs-style inputs))
+                              (plan-inputs-camera inputs))
+                 (plan-inputs-floating inputs)
+                 (plan-inputs-stacking inputs)))
 
 (defun plan-placement (plan window)
   "The placement of WINDOW in PLAN, or nil."
@@ -1413,20 +1461,27 @@ not place WINDOW with area, or its padded area is empty."
   "The container entry of CONTAINER in PLAN, or nil."
   (find container (plan-containers plan) :key #'container-entry-container :test #'eq))
 
-(defun plan-current-p (plan tree floating area history style camera stacking)
-  "True when PLAN was evaluated from TREE in AREA with HISTORY and STYLE, and
-shown from the camera CAMERA with the floating list FLOATING stacked by
-STACKING: PLAN-TREE is EQ TREE, PLAN-STYLE is EQ STYLE, PLAN-AREA is EQUALP
-AREA, PLAN-HISTORY and PLAN-STACKING are EQUAL to HISTORY and STACKING,
-PLAN-FLOATING holds the same children as FLOATING (SAME-MEMBERS-P), their boxes
-with them, and PLAN-CAMERA is EQUALP CAMERA."
-  (and (eq (plan-tree plan) tree)
-       (eq (plan-style plan) style)
+(defun plan-setting-current-p (plan floating area style)
+  "True when PLAN was evaluated in AREA with STYLE and shown with the floating list
+FLOATING: PLAN-STYLE is EQ STYLE, PLAN-AREA is EQUALP AREA, and PLAN-FLOATING holds
+the same children as FLOATING (SAME-MEMBERS-P), their boxes with them."
+  (and (eq (plan-style plan) style)
        (equalp (plan-area plan) area)
-       (equal (plan-history plan) history)
-       (equal (plan-stacking plan) stacking)
-       (same-members-p (plan-floating plan) floating)
-       (equalp (plan-camera plan) camera)))
+       (same-members-p (plan-floating plan) floating)))
+
+(defun plan-current-p (plan inputs)
+  "True when PLAN was evaluated and shown from INPUTS, a PLAN-INPUTS, whose zoom is
+not compared: its setting is theirs (PLAN-SETTING-CURRENT-P), PLAN-TREE is EQ their
+tree, PLAN-HISTORY and PLAN-STACKING are EQUAL to their history and stacking, and
+PLAN-CAMERA is EQUALP their camera."
+  (and (plan-setting-current-p plan
+                               (plan-inputs-floating inputs)
+                               (plan-inputs-area inputs)
+                               (plan-inputs-style inputs))
+       (eq (plan-tree plan) (plan-inputs-tree inputs))
+       (equal (plan-history plan) (plan-inputs-history inputs))
+       (equal (plan-stacking plan) (plan-inputs-stacking inputs))
+       (equalp (plan-camera plan) (plan-inputs-camera inputs))))
 
 ;;; Tiles: what the pointer reads
 
@@ -1650,16 +1705,15 @@ tile's zoom left them."
                          (zoom-subjects plan requested-p))
           :initial-value plan))
 
-(defun shown-plan (tree floating area history style camera stacking
-                   &key requested-p output-rect owns-p)
-  "EVALUATE-SHOWN of TREE and FLOATING in AREA with HISTORY, STYLE, CAMERA and
-STACKING, shown with SHOW-ZOOM when REQUESTED-P is true: REQUESTED-P answers
-whether a window's client requests a zoom, OUTPUT-RECT is the whole output, and
-OWNS-P admits the subjects shown (every window by default). The rule plan when
-REQUESTED-P is NIL."
-  (let ((plan (evaluate-shown tree floating area history style camera stacking)))
-    (if requested-p
-        (show-zoom plan requested-p output-rect (or owns-p (constantly t)))
+(defun shown-plan (inputs)
+  "The plan of INPUTS, a PLAN-INPUTS: EVALUATE-SHOWN of them, then SHOW-ZOOM by
+their zoom when they have one."
+  (let ((plan (evaluate-shown inputs))
+        (zoom (plan-inputs-zoom inputs)))
+    (if zoom
+        (show-zoom plan (zoom-inputs-requested-p zoom)
+                   (zoom-inputs-output-rect zoom)
+                   (zoom-inputs-owns-p zoom))
         plan)))
 
 ;;; Operations

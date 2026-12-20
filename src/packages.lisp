@@ -139,6 +139,10 @@ caller-owned memory, shared memory, and statx."))
    #:plan-bars #:bar-kind #:bar-subject #:bar-bounds #:bar-reserve #:bar-active-p
    #:bar-orientation #:bar-minimised-p #:bar-caption-window
    #:bar-request-kind #:bar-request-height #:bar-request-orientation
+   #:plan-inputs #:make-plan-inputs #:plan-inputs-with
+   #:plan-inputs-tree #:plan-inputs-floating #:plan-inputs-area #:plan-inputs-history
+   #:plan-inputs-style #:plan-inputs-camera #:plan-inputs-stacking
+   #:make-zoom-inputs
    #:plan-current-p #:origin-camera #:camera-rect #:camera-following #:camera-within #:camera-x
    #:camera-then #:offset-camera #:frame-plan
    ;; the motion layer

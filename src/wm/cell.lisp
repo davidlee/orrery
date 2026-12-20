@@ -284,56 +284,24 @@ tile, and WINDOWS have left the tiles."
     (when (and hint (member (hint-target hint) windows))
       (setf (cell-%hint cell) nil))))
 
-(defun evaluate-cell (cell area history style camera stacking forest &rest zoom)
-  "The plan of FOREST, a tree and floating list of CELL (CELL-FOREST), in AREA
-with STYLE, where HISTORY is the focus history, most recent first, CAMERA the
-camera it is shown from and STACKING the windows the floats are stacked by: the
-tiles, then the floats (see SHOW-CAMERA and SHOW-FLOATING). ZOOM is SHOWN-PLAN's
-zoom keywords (ZOOM-ARGUMENTS); without them the rule plan (EVALUATE-SHOWN).
-The empty plan without an AREA, or after warning when evaluation fails. Stores
-nothing. CELL names whose forest it is; the plan reads FOREST alone."
-  (declare (ignore cell))
-  (if area
-      (handler-case
-          (apply #'shown-plan (car forest) (cdr forest)
-                 area history style camera stacking zoom)
+(defun evaluate-cell (inputs)
+  "The SHOWN-PLAN of INPUTS, a cell's PLAN-INPUTS. The empty plan without an area,
+or after warning when evaluation fails. Stores nothing."
+  (if (plan-inputs-area inputs)
+      (handler-case (shown-plan inputs)
         (error (condition)
           (warn "orrery: evaluating the layout failed: ~A" condition)
           (make-plan)))
       (make-plan)))
 
-(defstruct (zoom-inputs (:constructor make-zoom-inputs (requested-p output-rect))
-                        (:copier nil))
-  "What a plan's zoom is resolved from: REQUESTED-P answers whether a window's
-client requests a zoom, and OUTPUT-RECT is the whole laid-out output, which a
-fullscreen window covers. The constructor takes both and neither changes."
-  (requested-p nil :read-only t)
-  (output-rect nil :read-only t))
-
-(defun zoom-arguments (zoom owned)
-  "SHOWN-PLAN's zoom keywords for ZOOM, a ZOOM-INPUTS, a subject outside OWNED (a
-list of windows, or T for any) showing no zoom; none without ZOOM."
-  (when zoom
-    (list :requested-p (zoom-inputs-requested-p zoom)
-          :output-rect (zoom-inputs-output-rect zoom)
-          :owns-p (if (eq owned t)
-                      (constantly t)
-                      (lambda (window) (member window owned :test #'eq))))))
-
-(defun replan (cell area history style camera stacking forest
-               &key zoom (owned nil owned-p))
-  "Store and return the shown plan of FOREST, CELL's tree and floating list, in
-AREA, as SHOWN-PLAN computes it from the focus history HISTORY, the camera
-CAMERA, the floats' STACKING and ZOOM, a ZOOM-INPUTS or NIL: its active
-window's marks and client requests resolve the zoom. When :OWNED is given, a
-list of the windows CELL's tiers own, no subject outside it shows a zoom. The
-stored plan is emptied first, so a condition that escapes evaluation leaves it
-empty. Then, when the plan has a camera, it is stored in the cell: a failed
-evaluation answers the empty plan, whose camera is nil, so the cell keeps the
-camera it had."
+(defun replan (cell inputs)
+  "Store in CELL and return the plan EVALUATE-CELL makes of INPUTS, CELL's
+PLAN-INPUTS. The stored plan is emptied first, so a condition that escapes
+evaluation leaves it empty. Then, when the plan has a camera, it is stored in the
+cell: a failed evaluation answers the empty plan, whose camera is nil, so the cell
+keeps the camera it had."
   (setf (cell-%plan cell) (make-plan))
-  (let* ((plan (apply #'evaluate-cell cell area history style camera stacking forest
-                     (zoom-arguments zoom (if owned-p owned t))))
+  (let* ((plan (evaluate-cell inputs))
          (shown-camera (plan-camera plan)))
     (when shown-camera
       (setf (cell-%camera cell) shown-camera))

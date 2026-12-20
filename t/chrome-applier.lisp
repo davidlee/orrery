@@ -1183,10 +1183,10 @@ asks for, as render does; return the calls recorded."
          (style (barred-style :selection-width 2 :selection-colour #x83a598ff))
          (outgoing-cell (first (context-cells wm)))
          (incoming-cell (second (context-cells wm))))
-    (replan outgoing-cell (rect 0 0 1000 600) (list b) style (origin-camera) (list b)
-            (cell-forest outgoing-cell))
-    (replan incoming-cell (rect 0 0 1000 600) (list c) style (origin-camera) (list c)
-            (cell-forest incoming-cell))
+    (replan outgoing-cell (cell-inputs outgoing-cell (rect 0 0 1000 600)
+                                       :history (list b) :style style :stacking (list b)))
+    (replan incoming-cell (cell-inputs incoming-cell (rect 0 0 1000 600)
+                                       :history (list c) :style style :stacking (list c)))
     (unwind-protect
          (progn
            (with-saved-style

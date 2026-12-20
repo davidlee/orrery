@@ -3606,9 +3606,9 @@ further apart, acted on at one time, are none."
            (g (called wm :g)))
       (start-switching seat base)
       (is (eq g (candidate-window seat)) "fixture: the candidate is g")
-      (is (equal (list f g) (nth-value 4 (orrery.wm::plan-inputs wm base nil)))
+      (is (equal (list f g) (plan-inputs-stacking (plan-inputs wm base nil)))
           "the preview-free stacking did not follow the stored history")
-      (is (eq g (first (nth-value 4 (orrery.wm::plan-inputs wm base))))
+      (is (eq g (first (plan-inputs-stacking (plan-inputs wm base))))
           "the preview did not raise the candidate"))))
 
 

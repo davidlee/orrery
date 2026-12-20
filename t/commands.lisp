@@ -828,7 +828,7 @@ bound to INVOKING, in a WM with SEATS."
   "Store a plan for WM's cell from its plan inputs, as arrange does but sending
 nothing; run each of COMMANDS in turn with *SEAT* bound to SEAT (NIL: the
 primary seat invokes); check the stored plan is the same object afterwards."
-  (let ((stored (multiple-value-call #'replan (presented-cell wm) (plan-inputs wm))))
+  (let ((stored (replan (presented-cell wm) (plan-inputs wm))))
     (dolist (command commands)
       (run-command-as wm seat command))
     (is (eq stored (cell-plan (presented-cell wm))) "~S replaced the stored plan"
