@@ -132,7 +132,7 @@ when the pad already held the window, as `unpin` does; never shows or hides a
 pad (DEC-282). Unbound by default: bind a call,
 \(bind \"Super+n\" '(send-to-pad \"notes\"))."
   (when-let ((window (focused-window)))
-    (let ((source (showing-context window)))
+    (let ((source (holding-context window)))
       ;; asked before ENSURE-PAD, so a refusal makes no pad
       (when (and (check-pad-name *wm* name)
                  (check-sendable window source (find-context *wm* name)))

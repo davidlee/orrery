@@ -364,3 +364,395 @@ run under WITH-DRAG-SESSION."
     (is (equal '(x) (closes-asked wm)))
     (run-command wm #'select-parent)
     (is (null (closes-asked wm)))))
+
+;;; Edits (SL-043 step 3): the "In an embed" column of rfc-003-command-targets.md
+
+(defun stored-form-by-name (cell)
+  "The literal of CELL's stored tree, each window by its name and each embed as :EMBED."
+  (labels ((named (form)
+             (cond ((embed-p form) :embed)
+                   ((consp form) (mapcar #'named form))
+                   ((typep form 'orrery.wm::window) (window-proxy form))
+                   (t form))))
+    (named (cell-tree-form cell))))
+
+(defun host-form (wm)
+  (stored-form-by-name (presented-cell wm)))
+
+(defun home-form (wm)
+  (stored-form-by-name (home-cell wm)))
+
+(defun whole-embed-selected (wm)
+  "WM, a HOST-WM with the focus in its embed's root, with the whole embed selected."
+  (select-up wm 1))
+
+(defun command-call (wm call)
+  "Run CALL, a list of a command and its arguments, on WM."
+  (apply #'run-command wm (first call) (rest call)))
+
+(test a-command-that-arranges-acts-in-the-home
+  "On the container of the focus, the host's tree as it was."
+  (loop for (call expected)
+          in `(((swap-next) (share-v () y x z))
+               ((demote) (share-v () y z x))
+               ((rotate-next) (share-v () z x y))
+               ((mirror) (share-v () z y x))
+               ((set-rule tabbed) (tabbed () x y z))
+               ((apply-rule tabbed) (tabbed () x y z))
+               ((move-down) (share-v () y x z))
+               ((group :bottom tabbed) (share-v () ((tabbed () x y) 2) z)))
+        do (let* ((wm (host-wm :home '(share-v () x y z) :focus '(a x)))
+                  (host (cell-tree (presented-cell wm))))
+             (command-call wm call)
+             (is (equal expected (home-form wm)) "~S" call)
+             (is (eq host (cell-tree (presented-cell wm))) "~S changed the host" call))))
+
+(test group-does-not-reach-across-the-edge-of-an-embed
+  (loop for (focus side) in '(((a x) :left) ((y b) :right))
+        do (let* ((wm (host-wm :home '(share-h () x y) :focus focus))
+                  (before (list (host-form wm) (home-form wm))))
+             (run-command wm #'group side 'tabbed)
+             (is (equal before (list (host-form wm) (home-form wm))) "~S" focus))))
+
+(test the-root-rule-is-the-hosts-wherever-the-focus-is
+  (let ((wm (host-wm :focus '(a x))))
+    (run-command wm #'set-rule 'share-v :root)
+    (is (equal '(share-v () a b :embed) (host-form wm)))
+    (is (equal '(tabbed () x y) (home-form wm)))))
+
+(test a-root-only-rule-is-taken-by-a-home-and-refused-inside-it
+  "The target is a root where it is stored; a container in it is none."
+  (let ((wm (whole-embed-selected (host-wm :focus '(a x)))))
+    (run-command wm #'set-rule 'run-h)
+    (is (equal '(run-h () x y) (home-form wm))))
+  (let ((wm (host-wm :home '(share-v () (tabbed () x y) z) :focus '(a x))))
+    (is (= 1 (length (command-warnings wm #'set-rule 'run-h))))
+    (is (equal '(share-v () (tabbed () x y) z) (home-form wm)))))
+
+(test an-edit-made-in-one-host-shows-in-another
+  (let ((wm (host-wm :home '(share-v () x y) :focus '(a x)
+                     :contexts '((:tree (share-h () c) :name "other" :focus (c))))))
+    (run-command wm #'swap-next)
+    (switch-to-context wm (find-context wm "other"))
+    (embed-context wm (find-context wm "home"))
+    (is (equal '(c y x) (shown-plan-windows wm)))))
+
+(test a-run-in-an-embed-is-grouped-at-home
+  (let ((wm (host-wm :home '(share-v () x y z) :focus '(a x))))
+    (run-command wm #'start-span)
+    (run-command wm #'span-forward)
+    (run-command wm #'group-span 'tabbed)
+    (is (equal '(share-v () ((tabbed () x y) 2) z) (home-form wm)))))
+
+(test a-command-that-places-acts-on-the-whole-embed-in-the-host
+  (loop for (call expected)
+          in `(((swap-previous) (share-h () a :embed b))
+               ((promote) (share-h () :embed a b))
+               ((move-left) (share-h () a :embed b))
+               ((move-up) (share-v () :embed (share-h () a b)))
+               ((group :left tabbed) (share-h () a ((tabbed () b :embed) 2))))
+        do (let* ((wm (whole-embed-selected (host-wm :focus '(a y))))
+                  (home (cell-tree (home-cell wm))))
+             (command-call wm call)
+             (is (equal expected (host-form wm)) "~S gave ~S" call (host-form wm))
+             (is (eq home (cell-tree (home-cell wm))) "~S changed the home" call)
+             (command-call wm '(swap-next))
+             (is (eq home (cell-tree (home-cell wm))) "~S lost the selection" call))))
+
+(test a-command-that-arranges-acts-inside-the-whole-embed-selected
+  (let ((wm (whole-embed-selected (host-wm :focus '(a y)))))
+    (run-command wm #'set-rule 'share-v)
+    (is (equal '(share-v () x y) (home-form wm)))
+    (is (equal '(share-h () a b :embed) (host-form wm)))))
+
+(test an-embed-moves-round-another-embed
+  "An embed is enough to move beside: a host need hold no window."
+  (let ((wm (whole-embed-selected
+             (host-wm :tree '(share-h ()) :focus '(x)
+                      :contexts '((:tree (share-h () z) :name "second"))))))
+    (embed-context wm (find-context wm "second"))
+    (run-command wm #'move-down)
+    (is (equal '(share-v () :embed :embed) (host-form wm)))))
+
+(test unwrap-is-refused-on-a-whole-embed
+  (let ((wm (whole-embed-selected (host-wm :focus '(a y)))))
+    (is (= 1 (length (command-warnings wm #'unwrap))))
+    (is (equal '(tabbed () x y) (home-form wm)))
+    (is (equal '(share-h () a b :embed) (host-form wm)))))
+
+(defun weight-in (cell item)
+  (child-weight (tree-child (cell-tree cell) item)))
+
+(test an-inner-edge-resizes-in-the-home-and-an-outer-edge-in-the-host
+  (with-minimum-share
+    (let* ((wm (host-wm :home '(share-v () x y) :focus '(a y)))
+           (host (presented-cell wm))
+           (leaf (first (tree-embeds (cell-tree host)))))
+      (run-command wm #'grow-up)
+      (is (< 1 (weight-in (home-cell wm) 'y)))
+      (is (= 1 (weight-in host leaf)))
+      (let ((home (cell-tree (home-cell wm))))
+        (run-command wm #'grow-left)
+        (is (< 1 (weight-in host leaf)) "from a window of the embed")
+        (run-command wm #'shrink-left)
+        (is (= 1 (weight-in host leaf)))
+        (whole-embed-selected wm)
+        (run-command wm #'grow-left)
+        (is (< 1 (weight-in host leaf)) "with the whole embed selected")
+        (is (eq home (cell-tree (home-cell wm))))))))
+
+(test cycle-column-width-steps-the-hosts-column-that-holds-the-embed
+  (let* ((orrery.commands::*column-width-presets* '(1/3 1/2))
+         (wm (host-wm :tree '(run-h () a b) :focus '(a y)))
+         (host (presented-cell wm))
+         (leaf (first (tree-embeds (cell-tree host)))))
+    (run-command wm #'cycle-column-width)
+    (is (member (child-width (tree-child (cell-tree host) leaf)) '(1/3 1/2)))))
+
+(test swap-last-stays-within-one-tree
+  (let ((wm (host-wm :focus '(a y))))
+    (run-command wm #'swap-last)
+    (is (equal '(tabbed () x y) (home-form wm)))
+    (is (equal '(share-h () a b :embed) (host-form wm)))))
+
+;;; Across the edge
+
+(test a-window-moved-past-the-edge-of-an-embed-is-attached-in-the-host
+  "Beside the embed, where the home keeps it (RFC-003 section 2.7)."
+  (loop for (command expected) in '((move-left (share-h () a b y :embed))
+                                    (move-right (share-h () a b :embed y))
+                                    (move-down (share-h () a b (share-v () :embed y))))
+        do (let* ((wm (host-wm :home '(share-v () x y) :focus '(a y)))
+                  (home (cell-tree (home-cell wm))))
+             (run-command wm command)
+             (is (equal expected (host-form wm)) "~S" command)
+             (is (eq home (cell-tree (home-cell wm))))
+             (is (eq 'y (keyboard-focus (wm-seat wm) wm))))))
+
+(test a-run-moved-past-the-edge-is-attached-without-what-the-host-holds
+  (let ((wm (host-wm :tree '(share-h () a y) :home '(share-v () (share-h () x y) z)
+                     :focus '(a x))))
+    (select-up wm 1)
+    (run-command wm #'move-up)
+    (is (equal '(share-h () a y (share-v () x :embed)) (host-form wm)))
+    (is (equal '(share-v () (share-h () x y) z) (home-form wm)))))
+
+(test a-new-window-joins-the-home-of-the-embed-the-focus-is-in
+  (flet ((opened (wm)
+           (run-command wm #'place-in-context wm (wm-seat wm) '(z) (current-context wm)
+                        :follow t)))
+    (let ((wm (host-wm :home '(share-v () x y) :focus '(a x)))
+          (*new-window-policy* :after-focused))
+      (opened wm)
+      (is (equal '(share-v () x z y) (home-form wm)))
+      (is (equal '(share-h () a b :embed) (host-form wm)))
+      (is (eq 'z (keyboard-focus (wm-seat wm) wm)) "and takes the focus, in the host"))
+    (let ((wm (host-wm :home '(share-v () x y) :focus '(a x))))
+      (run-command wm #'split-right)
+      (opened wm)
+      (is (equal '(share-v () (share-h () x z) y) (home-form wm)) "where split-right says"))))
+
+(test a-zoom-in-an-embed-is-marked-at-home
+  (with-drag-session
+    (let ((wm (drawn-host-wm :focus '(a y))))
+      (flet ((fullscreen-p ()
+               (getf (child-marks (tree-child (cell-tree (home-cell wm)) (called wm 'y)))
+                     :fullscreen)))
+        (run-command wm #'toggle-fullscreen)
+        (is (eq :on (fullscreen-p)))
+        (run-command wm #'toggle-fullscreen)
+        (is (not (eq :on (fullscreen-p))))))))
+
+(test a-window-of-an-embed-floats-in-the-host
+  "Attached there, and kept in the home (RFC-003, R4)."
+  (with-drag-session
+    (let ((wm (drawn-host-wm :focus '(a y))))
+      (run-command wm #'toggle-floating)
+      (is (equal '(y) (floating-proxies wm)))
+      (is (equal '(tabbed () x y) (home-form wm)))
+      (is (equal '(y) (keyboards wm))))))
+
+(test no-embed-floats
+  "Neither selected whole nor in a container: a float shows no embed."
+  (with-drag-session
+    (flet ((refused (wm)
+             (let ((before (list (host-form wm) (home-form wm))))
+               (is (= 1 (length (command-warnings wm #'toggle-floating))))
+               (is (null (floating-proxies wm)))
+               (is (equal before (list (host-form wm) (home-form wm)))))))
+      (refused (whole-embed-selected (drawn-host-wm :focus '(a y))))
+      (refused (select-up (drawn-host-wm :focus '(y a)) 1)))))
+
+;;; Leaving
+
+(test a-window-detached-in-an-embed-leaves-the-home
+  (with-drag-session
+    (let ((wm (drawn-host-wm :focus '(a y))))
+      (command-warnings wm #'detach-window)
+      (is (equal '(tabbed () x) (home-form wm)))
+      (is (equal '(share-h () a b :embed) (host-form wm))))))
+
+(test a-whole-embed-detached-leaves-the-host-alone
+  (with-drag-session
+    (let ((wm (whole-embed-selected (drawn-host-wm :focus '(a y)))))
+      (is (null (command-warnings wm #'detach-window)) "no window is left in no context")
+      (is (equal '(tabbed () x y) (home-form wm)))
+      (is (equal '(share-h () a b) (host-form wm))))))
+
+(test a-window-moved-to-a-context-from-an-embed-leaves-the-home
+  (with-drag-session
+    (let ((wm (drawn-host-wm :focus '(a y)))
+          (*new-window-policy* :first))
+      (run-command wm #'move-to-context (current-context wm))
+      (is (equal '(tabbed () x) (home-form wm)))
+      (is (equal '(share-h () y a b :embed) (host-form wm))))))
+
+(test a-container-moved-to-a-context-from-an-embed-leaves-the-home
+  (with-drag-session
+    (let ((wm (select-up (drawn-host-wm :home '(share-v () (tabbed () x y) z) :focus '(a y))
+                         1)))
+      (run-command wm #'move-to-context (current-context wm))
+      (is (equal '(share-v () z) (home-form wm)))
+      (is (equal '((tabbed () x y))
+                 (remove-if #'atom (cddr (host-form wm))))))))
+
+(test a-run-of-all-a-homes-items-changes-context
+  "Unlike the root that holds them: its first item is a container here."
+  (with-drag-session
+    (let ((wm (select-up (drawn-host-wm :home '(share-v () (tabbed () x y) z) :focus '(a y))
+                         1))
+          (*new-window-policy* :first))
+      (run-command wm #'start-span)
+      (run-command wm #'span-forward)
+      (run-command wm #'move-to-context (current-context wm))
+      (is (equal '(share-v ()) (home-form wm)))
+      (is (equal '(share-h () (tabbed () x y) z a b :embed) (host-form wm))))))
+
+(test a-window-carried-from-an-embed-leaves-the-home-and-keeps-the-focus
+  (with-drag-session
+    (let* ((wm (drawn-host-wm :focus '(a y)))
+           (host (current-context wm)))
+      (run-command wm #'swap-contexts wm host (find-context wm "home"))
+      (run-command wm #'carry-to-next-context)
+      (is (not (eq host (current-context wm))))
+      (is (equal '(y) (keyboards wm)))
+      (is (equal '(tabbed () x) (home-form wm)))
+      (is (equal '(share-h () a b :embed) (stored-form-by-name (context-cell host)))))))
+
+(test a-whole-embed-changes-no-context
+  "As a context's root does not."
+  (with-drag-session
+    (let ((wm (whole-embed-selected (drawn-host-wm :focus '(a y)))))
+      (run-command wm #'move-to-next-context)
+      (is (equal '(tabbed () x y) (home-form wm)))
+      (is (equal '(share-h () a b :embed) (host-form wm))))))
+
+(test a-container-that-changes-context-leaves-its-embed-behind
+  (with-drag-session
+    (let* ((wm (drawn-host-wm :tree '(share-h () z (share-v () a b)) :focus '(z a)))
+           (host (presented-cell wm))
+           (leaf (first (tree-embeds (cell-tree host)))))
+      (edit-tree host (lambda (tree)
+                        (tree-insert (tree-remove-windows tree (list leaf))
+                                     leaf (list :after (called wm 'b)))))
+      (select-up wm 1)
+      (run-command wm #'move-to-context (find-context wm "home"))
+      (is (equal '(share-h () z :embed) (host-form wm)))
+      (is (equal '(tabbed () x y (share-v () a b)) (home-form wm))))))
+
+(test a-pinned-window-of-an-embed-leaves-the-home
+  (with-drag-session
+    (let ((wm (drawn-host-wm :focus '(a y))))
+      (run-command wm #'pin)
+      (is (equal '(tabbed () x) (home-form wm)))
+      (is (equal '(share-h () a b :embed) (host-form wm))))))
+
+(test detach-minimised-takes-an-embeds-from-the-home
+  (with-drag-session
+    (let ((wm (drawn-host-wm :focus '(y x a))))
+      (dolist (name '(x b))
+        (run-command wm #'minimise-item wm (presented-cell wm) (called wm name)))
+      (is (= 2 (length (command-warnings wm #'detach-minimised))) "one for each context")
+      (is (equal '(tabbed () y) (home-form wm)))
+      (is (equal '(share-h () a :embed) (host-form wm))))))
+
+(test detach-minimised-leaves-the-home-a-window-the-host-held-itself
+  (with-drag-session
+    (let ((wm (drawn-host-wm :tree '(share-h () a y) :focus '(y a))))
+      (run-command wm #'minimise-item wm (home-cell wm) (called wm 'x))
+      (run-command wm #'minimise-item wm (home-cell wm) (called wm 'y))
+      (run-command wm #'minimise-item wm (presented-cell wm) (called wm 'y))
+      (command-warnings wm #'detach-minimised)
+      (is (equal '(share-h () a :embed) (host-form wm)))
+      (is (equal '(tabbed () (:minimised y)) (home-form wm)) "x was shown here, y was not"))))
+
+(test a-tile-dropped-on-an-embed-changes-nothing
+  (with-titled-drag-session
+    (let* ((wm (drawn-host-wm :home '(share-v () x y)))
+           (seat (wm-seat wm))
+           (before (list (host-form wm) (home-form wm))))
+      (manage-after-posting wm (pressing seat '(50 . 290)))
+      (is (not (null (seat-drag seat))))
+      (manage-after-posting wm (drag-step-to seat '(700 . 200)))
+      (is (null (drag-proposal (seat-drag seat))) "nothing is offered")
+      (manage-after-posting wm (lambda () (drag-finish seat)))
+      (is (equal before (list (host-form wm) (home-form wm)))))))
+
+;;; Making one
+
+(defun context-copied (wm)
+  "WM, whose current context's root SELECT-PARENT can reach in one, with it copied."
+  (select-up wm 1)
+  (run-command wm #'copy-windows)
+  wm)
+
+(defun copied-home-wm (&key (tree '(share-h () a b)) (name "home"))
+  "A WM that tiles TREE, where the context NAME, that tiles (tabbed () x y), is copied."
+  (let* ((wm (make-test-wm :tree tree :focus '(b a) :area '(0 0 800 600)
+                           :contexts (list (list :tree '(tabbed () x y) :name name
+                                                 :focus '(y x)))))
+         (host (current-context wm)))
+    (switch-to-context wm (second (context-sequence wm)))
+    (context-copied wm)
+    (switch-to-context wm host)
+    wm))
+
+(test paste-embed-shows-the-copied-context-where-a-pasted-window-goes
+  (let ((wm (copied-home-wm))
+        (*new-window-policy* :after-focused))
+    (is (null (command-warnings wm #'paste-embed)))
+    (is (equal '(share-h () a :embed b) (host-form wm)))
+    (is (equal '(a x y b) (shown-plan-windows wm)))
+    (is (equal '(tabbed () x y) (home-form wm)))))
+
+(test a-copied-embed-is-an-embed-of-the-same-home
+  (let ((wm (host-wm :focus '(a y) :contexts '((:tree (share-h () c) :name "other"
+                                                :focus (c))))))
+    (context-copied wm)
+    (switch-to-context wm (find-context wm "other"))
+    (run-command wm #'paste-embed)
+    (is (equal '(c x y) (shown-plan-windows wm)))))
+
+(test cut-windows-and-paste-embed-move-an-embed
+  (let ((wm (whole-embed-selected (host-wm :focus '(a y))))
+        (*new-window-policy* :first))
+    (run-command wm #'cut-windows)
+    (is (equal '(share-h () a b) (host-form wm)))
+    (run-command wm #'paste-embed)
+    (is (equal '(share-h () :embed a b) (host-form wm)))
+    (is (equal '(tabbed () x y) (home-form wm)))))
+
+(test paste-embed-refuses-what-cannot-be-shown
+  (flet ((refused (wm why)
+           (let ((before (host-form wm)))
+             (is (= 1 (length (command-warnings wm #'paste-embed))) "~A" why)
+             (is (equal before (host-form wm)) "~A" why))))
+    (refused (make-test-wm :tree '(share-h () a b) :focus '(a)) "nothing copied")
+    (let ((wm (make-test-wm :tree '(share-h () (share-v () a c) b) :focus '(a))))
+      (refused (context-copied wm) "a container, not a context"))
+    (refused (context-copied (make-test-wm :tree '(share-h () a b) :focus '(a)))
+             "the context itself")
+    (refused (copied-home-wm :name nil) "a context without a name")
+    (let ((wm (copied-home-wm)))
+      (run-command wm #'paste-embed)
+      (refused wm "one shown here already"))))

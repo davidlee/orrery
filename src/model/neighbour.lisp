@@ -183,7 +183,7 @@ holds any of WINDOWS."
     (unless (and folded (not (apart-p folded)))
       (or (find-if (lambda (item)
                      (and (container-p item)
-                          (or (eq item folded)
+                          (or (same-item-p item folded)
                               (rule-stacked-p (container-rule item)))
                           (apart-p item)))
                    (reverse (lineage tree window)))

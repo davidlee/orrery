@@ -55,7 +55,15 @@ covered here, and is focused there if it is open there; a mark there stays."
 
 (defcommand detach-minimised ()
   "Take every minimised window out of the current context, whatever is selected,
-those in a minimised container included. No client is closed, and other contexts
-keep theirs."
-  (when-let ((windows (restorable-windows)))
-    (detach-from-context *wm* windows (current-context))))
+those in a minimised container included; one minimised in an embed leaves the embed's
+home. No client is closed, and other contexts keep theirs."
+  ;; Every holder is read before the first detach: out of this context, a window
+  ;; that an embed's home holds too would show through the embed.
+  (loop with held = (mapcar (lambda (window)
+                              (cons (holding-cell (presented-cell) window) window))
+                            (restorable-windows))
+        for holder in (remove-duplicates (mapcar #'car held))
+        do (detach-from-context *wm*
+                                (loop for (cell . window) in held
+                                      when (eq cell holder) collect window)
+                                (cell-context *wm* holder))))

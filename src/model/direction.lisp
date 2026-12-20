@@ -331,25 +331,26 @@ its item placed beside the whole arrangement on SIDE: a new root of SIDE's
 side-rule holding the old root and the item, both at weight 1 with no width,
 the item first for :left and :top. P is the root or any container below it.
 Nil when WRAP-CONSTRAINT names a constraint or the old root without the item
-holds no window. Not normalised."
+holds no leaf. Not normalised."
   (let* ((root (car (last lineage)))
          (rule (container-rule root)))
     (unless (wrap-constraint rule side)
       (let ((old-root (vacate lineage child)))
-        (when (tree-windows old-root)
+        (when (tree-leaves old-root)
           (container (side-rule side)
                      :children (side-ordered side (fresh-child child)
                                              (child old-root))))))))
 
-(defun tree-move (tree window side &rest inputs &key &allow-other-keys)
+(defun tree-move (tree window side &rest inputs &key (wrap t) &allow-other-keys)
   "TREE with WINDOW moved one step towards SIDE (:left, :right, :top or
 :bottom), normalised once. Its container's step handler moves it among its
 siblings, into a sibling container, or, as (:replace CHILDREN ENTRY), with the
 parent's children and its rule's params entry rebuilt; with no step, it climbs
 to the nearest ancestor with a place beside the subtree it left; with neither,
-it wraps the root, a new root of SIDE's rule beside the whole arrangement.
-Return (values TREE STOP): STOP nil when an outcome was taken, else why not:
-\(:no-subject) when WINDOW is not in TREE, (:no-candidate) when no other window
+it wraps the root, a new root of SIDE's rule beside the whole arrangement, but not
+without WRAP. Return (values TREE STOP): STOP nil when an outcome was taken, else why not:
+\(:no-subject) when WINDOW is not in TREE, (:edge) where it would wrap the root without
+WRAP, (:no-candidate) when no other leaf
 would remain beside it (judged before the root's rule), and (:inadmissible
 CONSTRAINT RULE) when the root's RULE refuses the wrap, CONSTRAINT from
 WRAP-CONSTRAINT.
@@ -368,15 +369,16 @@ STOP when nothing has a place for WINDOW; a type error when WINDOW is nil or
                           (replant lineage
                                    (step-result parent child answer side inputs))
                           (climb-beside lineage child side inputs))))
-          (if moved
-              (values (normalise moved) nil)
-              (let ((wrapped (wrap-root lineage child side))
-                    (rule (container-rule (car (last lineage)))))
-                (cond (wrapped (values (normalise wrapped) nil))
-                      ((tree-windows (vacate lineage child))
-                       (values tree (list :inadmissible
-                                          (wrap-constraint rule side) rule)))
-                      (t (values tree '(:no-candidate))))))))))
+          (cond (moved (values (normalise moved) nil))
+                ((not wrap) (values tree '(:edge)))
+                (t
+                 (let ((wrapped (wrap-root lineage child side))
+                       (rule (container-rule (car (last lineage)))))
+                   (cond (wrapped (values (normalise wrapped) nil))
+                         ((tree-leaves (vacate lineage child))
+                          (values tree (list :inadmissible
+                                             (wrap-constraint rule side) rule)))
+                         (t (values tree '(:no-candidate)))))))))))
 
 (defun settle-run (tree container from)
   "TREE with CONTAINER, the temporary one a run that left FROM moved in,

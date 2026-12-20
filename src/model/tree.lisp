@@ -315,6 +315,10 @@ would be fatal."
   "The embeds of TREE, as TREE-LEAVES finds them."
   (remove-if-not #'embed-p (tree-leaves tree)))
 
+(defun item-embeds (item)
+  "The embeds in ITEM, in tree order: those of a container; NIL for any other item."
+  (and (container-p item) (tree-embeds item)))
+
 (defun tree-containers (tree)
   "The containers of TREE, root first, depth first, children in order."
   (loop with pending = (list tree)

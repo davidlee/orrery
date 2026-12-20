@@ -169,6 +169,9 @@ hide. Written only by context.lisp and restore.")
                    :documentation "The window clipboard: the windows COPY-WINDOWS
 took, or CUT-WINDOWS, in order, until PASTE-WINDOWS empties it. Some may have closed
 since. Only those commands write it, and a restart does not keep it.")
+   (copied-context-id :initform nil :accessor wm-copied-context-id
+                      :documentation "The id of the context whose root, or an embed of
+which, was selected at the last COPY-WINDOWS, for PASTE-EMBED; else NIL.")
    (seats :initform '() :accessor wm-seats
           :documentation "Seat records in arrival order: the first live one
 is the primary seat.")

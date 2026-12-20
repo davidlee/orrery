@@ -299,27 +299,31 @@ The same tree, EQ, until CELL's tree, its windows or a home's tree changes
                 tree)
             floating))))
 
+(defun showing-embed (cell item &optional (wm *wm*))
+  "The embed of CELL that shows ITEM, a window or container, or NIL for one CELL holds
+itself, whatever its embeds hold, and for an ITEM of NIL."
+  (and item
+       (not (resolved-item (cell-tree cell) (cell-floating cell) item))
+       (find-if (lambda (embed)
+                  (let ((home (embed-home wm cell embed)))
+                    (and home (item-in-tree (cell-tree home) item))))
+                (tree-embeds (cell-tree cell)))))
+
 (defun holding-cell (cell item &optional (wm *wm*))
   "The cell of WM whose stored trees hold ITEM, a window or container CELL shows: the home
-of the embed that shows it, else CELL, as for an ITEM of NIL. A window CELL holds itself
-is CELL's, whatever its embeds hold."
-  (or (and item
-           (not (resolved-item (cell-tree cell) (cell-floating cell) item))
-           (loop for embed in (tree-embeds (cell-tree cell))
-                 for home = (embed-home wm cell embed)
-                 when (and home (item-in-tree (cell-tree home) item))
-                   return home))
-      cell))
+of the embed that shows it (SHOWING-EMBED), else CELL."
+  (let ((embed (showing-embed cell item wm)))
+    (if embed (embed-home wm cell embed) cell)))
 
 (defun item-place (cell item &optional (wm *wm*))
   "Where the child that holds ITEM, an item CELL shows, is stored: (values cell item), the
 item as that cell has it. What an embed shows is in its home, but for the target's root,
 whose place is the embed's, in CELL."
-  (let* ((holder (holding-cell cell item wm))
+  (let* ((embed (showing-embed cell item wm))
+         (holder (if embed (embed-home wm cell embed) cell))
          (tree (cell-tree holder)))
-    (if (and (not (eq holder cell)) (same-item-p item tree))
-        (values cell (find holder (tree-embeds (cell-tree cell))
-                           :key (lambda (embed) (embed-home wm cell embed))))
+    (if (and embed (same-item-p item tree))
+        (values cell embed)
         (values holder (resolved-item tree (cell-floating holder) item)))))
 
 (defun cell-holding-tree (cell item &optional (wm *wm*))
@@ -843,7 +847,7 @@ candidate stays, previewed restored (DEC-363). CELL's hint on a window that this
 suppresses lapses, and stays so when the window is restored."
   (shade-item wm cell item :on)
   (let ((suppressed (shown-suppressed-windows wm cell)))
-    (clear-hint cell suppressed)
+    (clear-hint (holding-cell cell item wm) suppressed)
     (dolist (seat (live-seats wm))
       (forget-active-cell seat (lambda (active)
                                  (and (eq active cell)
@@ -886,11 +890,13 @@ otherwise refuse and return NIL, so the caller changes nothing."
 (defun entry-position (context cell seat &optional (wm *wm*) focus)
   "Where a window enters CELL on WM, as ENTRY-SITE's (values position site holder),
 by CONTEXT's policy, SEAT's focus history there and CELL's hint, which is taken.
-FOCUS is the window it follows, as adoption asks, or NIL to enter the tiles."
+FOCUS is the window it follows, as adoption asks, or NIL to enter the tiles. FOCUS is
+the most recent, also where SEAT took it in a host of CELL."
   (entry-site (cell-tree cell)
               (cell-floating cell)
               focus
-              (seat-focus-history seat cell wm)
+              (let ((history (seat-focus-history seat cell wm)))
+                (if focus (cons focus history) history))
               (context-policy context)
               (take-hint cell)))
 
@@ -918,7 +924,7 @@ is remembered, and last when each takes the focus, FOCUSED-P."
 (defun place-in-context (wm seat windows context &key (focus t) marks follow)
   "Put WINDOWS in CONTEXT's cell at one ENTRY-POSITION, in their order and as
 one run: in its tiles or, when FOLLOW, as adoption asks, in the tree SEAT's focus there
-leads to (ENTRY-SITE; RFC-003, R2). Then WINDOW-ARRIVED for each, in
+leads to (ENTRY-SITE; RFC-003, R2), in the home of the embed that shows that focus. Then WINDOW-ARRIVED for each, in
 ARRIVAL-ORDER, which takes the focus only when FOCUS is true: a quiet adoption places a
 window without disturbing the restored focus. Each enters with MARKS. A window the cell
 already holds is left alone. NIL when it holds them all:
@@ -926,13 +932,14 @@ nothing changes and the hint stays. The caller has checked eligibility
 \(ATTACH-TO-CONTEXT) or is adoption, which places a window no cell holds; true
 when it placed any."
   (check-context-member wm context)
-  (let* ((cell (context-cell context))
+  (let* ((host (context-cell context))
+         (followed (and follow (seat-focus seat host wm)))
+         (cell (holding-cell host followed wm))
          (entering (remove-if (lambda (window) (cell-holds-window-p cell window))
                               windows)))
     (when entering
       (multiple-value-bind (position site holder)
-          (entry-position context cell seat wm
-                          (and follow (seat-focus seat cell wm)))
+          (entry-position (cell-context wm cell) cell seat wm followed)
         (edit-holding-tree cell holder
                            (constantly
                             (tree-insert-run site
@@ -991,6 +998,8 @@ tile there is allowed. True when it changed the cell."
                    tiled)
              (refuse "orrery: a root of rule ~(~A~) cannot float; nothing changed."
                      (container-rule (cell-tree cell))))
+            ((some #'item-embeds tiled)
+             (refuse "orrery: a float shows no embed; nothing changed."))
             (tiled
              (let ((box (lift-box wm cell tiled))
                    (windows (mapcan #'item-windows tiled)))
@@ -1006,6 +1015,43 @@ tile there is allowed. True when it changed the cell."
                  (dolist (item floating)
                    (unfloat-item cell item (entry-position context cell seat wm)))
                  (changed (and (null (rest items)) (first items))))))))))
+
+(defun float-from-embed (wm seat window context)
+  "Float WINDOW, which an embed in CONTEXT's cell shows, in that cell, in its LIFT-BOX: it
+is attached there, and its home keeps it (RFC-003, R4). Clears SEAT's selection. True when
+a box could be made; otherwise nothing changes."
+  (let* ((cell (context-cell context))
+         (box (lift-box wm cell (list window))))
+    (when box
+      (add-floating cell (child window 1 '() nil box))
+      (when seat (setf (seat-selection seat) nil))
+      t)))
+
+(defun attach-embed (wm seat home context)
+  "Put an embed of the context HOME in CONTEXT's tiles, where a window attached there goes
+\(ENTRY-POSITION). True when it did. Refused, changing nothing, for HOME in itself, one
+that CONTEXT embeds already, and one without a name, which goes when it empties; and
+where either draws no tiles."
+  (let ((cell (context-cell context)))
+    (cond ((eq home context)
+           (refuse "orrery: a context cannot show itself; nothing changed."))
+          ((not (and (check-tiles-drawn home) (check-tiles-drawn context))) nil)
+          ((null (context-name home))
+           (refuse "orrery: only a context with a name can be embedded; nothing changed."))
+          ((find (context-id home) (tree-embeds (cell-tree cell))
+                 :key #'embed-context-id :test #'equal)
+           (refuse "orrery: context ~S is already shown here; nothing changed."
+                   (context-name home)))
+          (t
+           (let ((position (entry-position context cell seat wm)))
+             (edit-tree cell (lambda (tree)
+                               (tree-insert tree (embed (context-id home)) position))))
+           t))))
+
+(defun detach-embed (wm cell embed)
+  "Take EMBED out of CELL's tree. The windows it shows stay in their home."
+  (edit-tree cell (lambda (tree) (tree-remove-windows tree (list embed))))
+  (tidy-contexts wm))
 
 (defun moved-container-selection (seat cell container)
   "SEAT's selection of CONTAINER, which just floated or tiled in CELL: of CONTAINER where
@@ -1169,7 +1215,8 @@ return NIL, the last with a refusal."
                                     (member window held :test #'eq))
                                   windows))
              ;; the children SOURCE holds for ITEMS, less the windows
-             ;; DESTINATION keeps, opened: an OVERLAY, which NORMALISE keeps whole
+             ;; DESTINATION keeps and the embeds, which stay in SOURCE, opened: an
+             ;; OVERLAY, which NORMALISE keeps whole
              (children (container-children
                         (tree-remove-windows
                          (container 'overlay
@@ -1177,7 +1224,7 @@ return NIL, the last with a refusal."
                                                         (opened-child
                                                          (tree-child source-tree item)))
                                                       items))
-                         held)))
+                         (append held (mapcan #'item-embeds items)))))
              (ordered (recent-first arriving
                                     (seat-owned-history seat source-cell wm)))
              (departing (edited-tree

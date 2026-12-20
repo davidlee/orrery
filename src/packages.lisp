@@ -80,7 +80,7 @@ caller-owned memory, shared memory, and statx."))
    #:child #:child-item #:child-weight #:child-width #:child-marks #:child-box #:tree-child
    #:zoom #:zoom-mark #:mark-key #:marks #:with-mark #:tree-set-marks
    #:toggled-marks #:marked-minimised-p #:minimised-p #:open-windows #:suppressed-windows #:unsuppressing #:item-to-open #:opening-lineage #:folded-away-p
-   #:embed #:embed-p #:embed-context-id #:tree-embeds #:shown-tree
+   #:embed #:embed-p #:embed-context-id #:tree-embeds #:item-embeds #:shown-tree
    #:tree-windows #:strip-focus-window #:inside-p #:tree-container-of
    #:find-container #:forest-container #:same-item-p #:item-in-tree #:resolved-item #:stamp-ids
    #:policy-position #:entry-site #:lifted-entry #:new-window-policy #:recent-tile
@@ -363,7 +363,7 @@ mailbox and gate locks."))
    #:store-edited-trees #:*rules*
    #:cell-windows #:cell-floating #:cell-holds-window-p #:cell-suppressed-windows
    #:floating-box #:edit-floating
-   #:holding-cell #:cell-holding-tree #:edit-holding-tree #:fellow-windows
+   #:showing-embed #:holding-cell #:cell-holding-tree #:edit-holding-tree #:fellow-windows
    #:shown-suppressed-windows
    #:float-item #:unfloat-item #:add-floating #:edit-marks
    ;; contexts: the WM's most recently used list, its sequence, its overlays,
@@ -376,6 +376,7 @@ mailbox and gate locks."))
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
    #:check-pad-name #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad
    #:wm-current-pad #:wm-pad-shown-p #:wm-pad-summoner #:wm-copied-windows
+   #:wm-copied-context-id
    #:tier-shown-p #:reveal-float
    ;; a window claim: one-shot admission of the next matching new window, and
    ;; the callback a pad's launch registers
@@ -390,7 +391,8 @@ mailbox and gate locks."))
    #:window-contexts #:window-cells #:cell-context #:attachable-p #:orphans
    #:attach-to-context #:cell-tile-p
    #:detach-from-context #:move-window-to-context #:move-items-to-context
-   #:lift-box #:toggle-floating-in-context
+   #:lift-box #:toggle-floating-in-context #:float-from-embed
+   #:attach-embed #:detach-embed
    #:last-visited-context
    #:tidy-contexts #:switch-to-context #:name-context #:swap-contexts
    #:remove-context
@@ -560,7 +562,7 @@ mailbox and gate locks."))
         #:orrery.wm
         #:orrery.river
         #:orrery.session)
-  (:import-from #:alexandria #:when-let #:when-let*)
+  (:import-from #:alexandria #:if-let #:when-let #:when-let*)
   ;; the ORPHANS query, beside orrery.wm's function of that name
   (:shadow #:orphans)
   (:export
@@ -611,7 +613,7 @@ mailbox and gate locks."))
    #:carry-to-previous-context #:carry-to-next-context
    #:attach-to-previous-context #:attach-to-next-context
    #:last-context #:attach-orphans #:pick-orphan
-   #:copy-windows #:cut-windows #:paste-windows
+   #:copy-windows #:cut-windows #:paste-windows #:paste-embed
    #:pick-window-panel #:pick-context-panel #:pick-tree-panel
    #:toggle-launcher #:open-session-panel
    #:swap-context-next #:swap-context-previous #:prompt-rename-context

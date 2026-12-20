@@ -440,7 +440,7 @@ not among DRAWN, the cell's drawn layers."
   "(values proposal hint) of DRAG, a placing :move past its threshold, with Alt
 ALT-P: DROP-PROPOSAL over DROP-PLAN, with ABOVE the tiers over the cell's topmost
 drawn layer, then HINT-BOX over the collections and inputs SHOWN-PLAN-INPUTS
-gathers; NIL NIL when either is NIL."
+gathers; NIL NIL when either is NIL, and for a drop on what an embed shows (SL-043)."
   (let* ((cell (drag-cell drag))
          (drawn (drawn-layers wm cell))
          (above (tiers-above (pointer-tiers wm) cell (car (last drawn))))
@@ -449,6 +449,8 @@ gathers; NIL NIL when either is NIL."
                                                (drag-window drag))
                                   :floating-drawn-p (and (member :floating drawn) t)))
          (hint (and proposal
+                    (notany (lambda (window) (showing-embed cell window wm))
+                            (proposal-windows proposal))
                     (multiple-value-bind (area history style camera stacking forest
                                           zoom owned)
                         (shown-plan-inputs wm cell)
