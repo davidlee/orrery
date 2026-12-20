@@ -67,6 +67,6 @@ fresh-as-of: 2026-12-21 · PHASE-01 completed · ztrrmslr
 - mem.fact.jj.bookmark-revert-relands — moving bookmarks back does not revert a change that later work builds on
 
 ### Open
-- improvement candidate: accordion-step wants its own section in direction.lisp (now inside master-stack's)
+- done: accordion-step moved to its own section in direction.lisp (refactor, no behaviour change)
 - ISS-060 — accordion: slot or enter; needs the user's ruling (outside SL-044)
 - reconcile owes: DEC-039, DEC-024, IMP-162, ISS-036, IMP-032 notes; SPEC-002 REV (design § Records and follow-ups)
