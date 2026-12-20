@@ -16,5 +16,5 @@ with the user 2026-12-20.
   prototype looked for a tier.
 - **Left out:** `restore-last` reaching the pins and pads: IMP-200.
 
-After the user promotes: the config's two rows, `minimise-tier`, `focused-tier`,
-`*minimise-scopes*` and its parameter type go, and CHR-030's row is retired.
+Promoted the same day. The config's two rows, `minimise-tier`, `focused-tier`,
+`*minimise-scopes*` and its parameter type are gone, and CHR-030's row is retired.
