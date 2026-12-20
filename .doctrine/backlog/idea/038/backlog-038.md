@@ -95,6 +95,16 @@ only Applications, for its `raise-or-run` rows.
   fifth column or a higher limit.
 - `raise-or-run` rows would still read better with a label of their own.
 
+## Promotion (sketch agreed by the user, 2026-12-20)
+
+| card | what | state |
+|---|---|---|
+| IMP-193 | headings in `defkeymap` and `bind`; `orrery keymap [NAME]` | done |
+| IMP-194 | a keymap event on the event stream, in place of a mode-change hook (DEC-223) | open |
+| IMP-195 | the plugin `orrery/keys`, `root-keys-mode` on `Super+Shift+slash`, then retiring the config's copy | open |
+
+Marking which binds are shipped and which are the user's stays out for now.
+
 ## Bears on
 
 - RFC-008, OQ-4: when the config's keymap goes back to inheriting the defaults.
