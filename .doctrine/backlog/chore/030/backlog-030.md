@@ -40,7 +40,7 @@ config built on exported names: nothing to promote.
 | `drag-to-other-layer` | `init.lisp` | — | IMP-188 | retired 2026-12-20; Shift held during a drag replaces it |
 | `fold`, `fold-root` | `commands.lisp` | — | IDE-021 (promoted by SL-024) | leftover copy removed 2026-12-20 |
 | `toggle-share`, `strip` | `commands.lisp` | — | IMP-201 | retired 2026-12-20; orrery's own replace them |
-| `pick-context-panel`, `pick-tree-panel`, `toggle-launcher`, `open-session-panel` | `init.lisp`, `bindings.lisp` | — | IMP-203 | shipped 2026-12-20; the config copies retire after promotion |
+| `pick-context-panel`, `pick-tree-panel`, `toggle-launcher`, `open-session-panel` | `init.lisp`, `bindings.lisp` | — | IMP-203 | retired 2026-12-20; orrery's own replace them |
 | style, shell commands, `define-app-pad`, services | all | — | stays | — |
 
 The SL-042 rows are promoted. Of the reaches left (2026-12-20), eleven names are

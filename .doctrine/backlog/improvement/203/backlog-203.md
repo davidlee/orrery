@@ -25,3 +25,6 @@ Built 2026-12-20. `picker-panel-line` builds the pickers' shell line, shared wit
 `pick-window-panel`; the lines match the config's. No test was added: the commands are
 shell lines, and no test reads the shipped keymap (STD-001). Unit, integration,
 perturbation, Luau and lint runs are green. Not yet pressed in a live session.
+
+Promoted 2026-12-20, and the config's copies retired. The config's keymaps, dumped
+before and after, are identical.
