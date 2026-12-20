@@ -27,8 +27,8 @@ config built on exported names: nothing to promote.
 | `*attach-and-focus*`: attach, then focus a held window | `init.lisp` | — | SL-042 (IMP-139) | done 2026-12-19 |
 | key help panel: `keys.luau`, mode wrappers | `init.lisp`, `noctalia/picker/` | `json-object`; wraps `enter-mode`/`leave-mode` | IDE-029 | started |
 | window clipboard: `copy-windows`, `paste-windows` | `init.lisp` | `selected-run-windows`, `focused-window` | IDE-036 | retired 2026-12-20, with `pick-window-panel`; orrery's own replace them |
-| move tail: `*move-tail*`, `move-then-tail`, `wrap-root-anyway` | `extend.lisp` | `tree-child`, `normalise`, `container`, `side-rule`, `side-ordered`, `fresh-child`, `child`, `tree-remove-windows`, `edit-focused-window` | IMP-120 (RFC-004 T9) | built 2026-12-20; retire the copy after promotion |
-| master-stack entry from above or below makes the master | `extend.lisp` | `master-stack-entry` | IMP-120 | built 2026-12-20; retire the copy after promotion |
+| move tail: `*move-tail*`, `move-then-tail`, `wrap-root-anyway` | `extend.lisp` | `tree-child`, `normalise`, `container`, `side-rule`, `side-ordered`, `fresh-child`, `child`, `tree-remove-windows`, `edit-focused-window` | IMP-120 (RFC-004 T9) | retired 2026-12-20; plain `move` and orrery's own entry replace it |
+| master-stack entry from above or below makes the master | `extend.lisp` | `master-stack-entry` | IMP-120 | retired 2026-12-20; plain `move` and orrery's own entry replace it |
 | `show-tree` at the REPL | `extend.lisp` | `orrery.commands::tree` | IDE-009 | open |
 | `float-shadow` | `commands.lisp` | `*shadow-offset*` | IMP-119 | started |
 | per-context title bars: `plan-inputs` wrapper, toggles | `commands.lisp` | none (missing extension point) | IMP-116 (SL-026 abandoned) | started |
@@ -43,6 +43,6 @@ config built on exported names: nothing to promote.
 | `pick-context-panel`, `pick-tree-panel`, `toggle-launcher`, `open-session-panel` | `init.lisp`, `bindings.lisp` | — | IMP-203 | retired 2026-12-20; orrery's own replace them |
 | style, shell commands, `define-app-pad`, services | all | — | stays | — |
 
-The SL-042 rows are promoted. Of the reaches left (2026-12-20), eleven names are
-in `extend.lisp`, for the move tail, the master-stack entry and `show-tree`. The
+The SL-042 rows are promoted. Of the reaches left (2026-12-20), `extend.lisp` has
+one, `orrery.commands::tree` for `show-tree`. The
 other files no longer reach into `orrery.commands`.

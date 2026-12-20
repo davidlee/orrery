@@ -100,6 +100,6 @@ Consequences, seen in the tests:
   step, resize and mirror. The tests now ask the step handler, since `tree-move` can
   wrap there. No command reaches that case, as nothing has the focus.
 
-**After promotion**, the config's four `move-then-tail` rows in `bindings.lisp` and both
-prototypes in `extend.lisp` can go (CHR-030). Until then they do no harm: the tail never
-runs, and the entry handler gives the same answers.
+**Promoted and retired 2026-12-20.** The config's four `move-then-tail` rows in
+`bindings.lisp` and both prototypes in `extend.lisp` are gone (CHR-030). The config,
+less its start and services, loads in a scratch image without them.
