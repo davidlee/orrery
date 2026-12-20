@@ -1,0 +1,54 @@
+# Implementation plan for SL-044 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-044"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# One [[phase]] per ordered phase, in execution order — the authored array order
+# IS the order; never sort by id. Ids are PHASE-NN (zero-padded), immutable and
+# never reused once authored — edits append, they never renumber, so the id
+# sequence goes non-monotonic after a split and that is expected. Criterion ids
+# are local to their phase, bare, and equally immutable
+# (`lib:reference/glossary.md` § reference forms). The prefix is
+# the only mode marker; there is no mode field. Reference a criterion from
+# another phase phase-qualified (PHASE-03/EX-8) — bare EX-8 is ambiguous.
+[[phase]]
+id        = "PHASE-01"
+name      = "Tab bar as tabbed's axis"
+objective = "tabbed steps and enters along its tab bar: +tab-bar-axis+ beside tab-spans, entry-along shared by default-entry and tabbed-entry, tabbed-step, the traits naming them, reach-step reading the constant; the direction tests of design § Verification; the config prototype retired."
+entrance_criteria = [
+  { id = "EN-1", text = "SL-044 design locked (sec-1..sec-5) and RV-268 concluded; DEC-392 accepted." },
+  { id = "EN-2", text = "Unit suite green before the first edit (`nix develop -c just test`), so a red row is the slice's own. If it is red from CHR-050's in-flight edits in the shared working copy, /consult rather than fix them." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`+tab-bar-axis+` (:horizontal) is defined in `src/model/chrome.lisp` beside `tab-spans`, with the design sec-2 docstring naming its two readers; `reach-step` (`src/model/neighbour.lisp`) tests `(axis-step +tab-bar-axis+ side)` in place of the literal `(member side '(:left :right))`." },
+  { id = "EX-2", text = "`entry-along` (children side axis inputs) in `src/model/direction.lisp` § Default handlers holds default-entry's axis case; `default-entry` calls it with the rule's axis. `default-step`, `side-direction` and `default-beside` are unchanged." },
+  { id = "EX-3", text = "`tabbed-step` (step-toward along `(axis-step +tab-bar-axis+ side)`; nil on :top and :bottom) and `tabbed-entry` (entry-along `+tab-bar-axis+`) are defined in `src/model/direction.lisp`, and `tabbed`'s traits in `src/model/builtin-rules.lisp` gain `:step 'tabbed-step :entry 'tabbed-entry`. No handler tests a side; nothing is exported." },
+  { id = "EX-4", text = "`t/direction.lisp` per design sec-4: the *no-place-moves* row \"a rule with no axis steps by order\" is renamed \"tabbed steps along its bar, and leaves it up and down\" with `b :top` expecting `(share-v () b (tabbed () a c))` and `b :left` unchanged; *worked-moves* gains the six tabbed rows (up leaves above, down leaves below, entry right lands first, entry left lands last, entry from above lands after the recent tab, and a step along the bar onto a container tab enters it — RV-268 F-2), each row depending on the recent tab supplying :history; `overlay-moves-by-order-as-tabbed-does` is renamed `overlay-moves-by-order-on-every-side` with expectations unchanged. Red first: the flipped `b :top` press and the first four new rows fail before EX-1..EX-3; the fifth (entry across the bar) and sixth (container tab) pin today's behaviour and pass throughout. Any other test that fails is checked against DEC-392: flipped only if it encodes tabbed's superseded order walk or after-recent side entry, else /consult." },
+  { id = "EX-5", text = "`~/.config/orrery/join.lisp` no longer holds `tabbed-step`, `tabbed-entry`, their `set-rule-trait` line or the comment block introducing them; its other prototypes are untouched and the file still compiles without warnings in a fresh image with the new tree loaded. The live session (slynk :4008) is not reloaded." },
+  { id = "EX-6", text = "`just gate` green with zero warnings (POL-001); `just integration` green; `just perturb` green (POL-002); all in a fresh `nix develop`." },
+  { id = "EX-7", text = "Only the five files of design sec-5 change in the repo (plus the config file of EX-5); `orrery.asd`, `src/packages.lisp`, `src/commands/` and `src/wm/` untouched; committed by explicit path (CHR-050 shares the working copy)." },
+]
+verification = [
+  { id = "VT-1", expects = "the flipped no-place row, the six new tabbed worked moves (incl. the RV-268 F-2 container-tab row) and the overlay rename", test_file = "t/direction.lisp", keywords = ["tabbed steps along its bar, and leaves it up and down", "(share-v () b (tabbed () a c))", "(share-v () a c (tabbed () b d) e)", "(share-v () a (tabbed () b d) c e)", "(share-h () (tabbed () a b c) d)", "(share-h () a (tabbed () b c d))", "(share-v () (tabbed () b a c) d)", "(tabbed () (share-v () k1 a k2))", "overlay-moves-by-order-on-every-side"], waived = false },
+  { id = "VT-2", expects = "entry-along, default-entry calling it, and tabbed's two handlers reading the bar axis", test_file = "src/model/direction.lisp", keywords = ["(defun entry-along", "(defun tabbed-step", "(defun tabbed-entry", "+tab-bar-axis+"], patterns = ["^\\(defun entry-along \\(children side axis inputs\\)"], waived = false },
+  { id = "VT-3", expects = "reach-step reads the bar-axis fact; the DEC-391 reach tests stay green", test_file = "src/model/neighbour.lisp", keywords = ["(axis-step +tab-bar-axis+ side)"], waived = false },
+  { id = "VA-1", expects = "Diff read: the constant sits beside tab-spans with the sec-2 docstring; no handler tests a side; traits name both handlers; `rule-axis` of tabbed still nil; `jj diff --stat` limited per EX-7; `grep -n 'tabbed-step\\|tabbed-entry' ~/.config/orrery/join.lisp` empty and the file compiles (EX-5)." },
+  { id = "VA-2", expects = "`nix develop -c just gate`, `just integration` and `just perturb` output read: green, zero warnings (EX-6)." },
+]
+specs             = []
+requirements      = []
