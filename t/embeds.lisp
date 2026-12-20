@@ -257,6 +257,26 @@ keywords and the literals of their trees."
     (is (eq 'y (seat-focus seat (presented-cell wm) wm)))
     (is (eq 'x (seat-focus seat (home-cell wm) wm)))))
 
+(defun offered-windows (wm)
+  "The windows WM's switcher offers, in order."
+  (mapcar #'occurrence-window (switch-occurrences (wm-seat wm) wm)))
+
+(test the-switcher-offers-an-embeds-windows-never-focused-in-the-host
+  (let* ((wm (host-wm :home '(tabbed () x y z) :home-focus '(x z y)))
+         (host (presented-cell wm))
+         (seat (wm-seat wm)))
+    (is (equal '(a b y z x) (offered-windows wm)) "after the host's, as the home has them")
+    (run-command wm #'click-focus seat 'x wm)
+    (is (equal '(x a b y z) (offered-windows wm)) "each once")
+    (setf (seat-gesture seat)
+          (switch-step (start-switch (switch-occurrences seat wm)) :previous)
+          (seat-gesture seat) (switch-step (seat-gesture seat) :previous))
+    (run-command wm #'commit-pending seat wm)
+    (is (eq 'z (seat-focus seat host wm)) "a switch to one focuses it in the host")))
+
+(test the-switcher-offers-the-windows-of-a-sole-embed
+  (is (equal '(y x) (offered-windows (sole-embed-wm :home-focus '(x y))))))
+
 (test a-switch-to-a-minimised-window-of-an-embed-opens-it-at-home
   (let* ((wm (host-wm))
          (seat (wm-seat wm)))

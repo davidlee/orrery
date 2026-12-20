@@ -121,6 +121,19 @@ raised (DEC-058, DEC-264); writers keep writing the stored history."
   (and seat (effective-history (seat-%focus-history seat)
                                (pending-candidate seat wm))))
 
+(defun remembered-occurrences (seat wm)
+  "SEAT's history (SEAT-HISTORY), then, in each shown cell of WM, the windows of its embeds
+the history does not have there, as their homes remember them (EMBEDS-FOCUS-ORDER). NIL
+when SEAT is NIL."
+  (let ((history (seat-history seat wm)))
+    (and seat
+         (remove-duplicates
+          (append history
+                  (loop for cell in (shown-cells wm)
+                        append (loop for window in (embeds-focus-order wm cell history)
+                                     collect (occurrence cell window))))
+          :test #'equal :from-end t))))
+
 (defun switch-occurrences (seat &optional (wm *wm*))
   "The occurrences SEAT's switcher offers, most recent first: those whose cell is
 the one the display shows their window in, so the current cell, the pinned cell
@@ -131,7 +144,8 @@ stale window, one no cell of WM holds any more, in the cells it is remembered
 in, when the display shows one of them. A live window no shown cell can show,
 held only by a background context, by a hidden pad, or by the pinned cell in a
 layer it does not draw, is not offered. One suppressed in the cell that shows it
-is offered there, to be restored on commit (DEC-358). The seat's present
+is offered there, to be restored on commit (DEC-358). The windows of a shown cell's
+embeds that SEAT has not focused there yet come last (EMBEDS-FOCUS-ORDER). The seat's present
 KEYBOARD-FOCUS comes first, since after a fallback it may not be the most recent."
   (let* ((occurrences
            (remove-if-not (lambda (occurrence)
@@ -142,7 +156,7 @@ KEYBOARD-FOCUS comes first, since after a fallback it may not be the most recent
                                   (and (member (occurrence-cell occurrence)
                                                (shown-cells wm) :test #'eq)
                                        (null (window-cells wm window))))))
-                          (seat-history seat wm)))
+                          (remembered-occurrences seat wm)))
          (focus (keyboard-focus seat wm))
          (first (find focus occurrences :key #'occurrence-window :test #'eq)))
     (if first
