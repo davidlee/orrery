@@ -34,3 +34,13 @@ writers are unchanged: `set-hint` (split), `take-hint` (adopt) and
 ## Note, 2026-12-07 (SL-016 reconcile, RV-075)
 
 Widened by SL-016: the hint applies when its target is the cell's tiled anchor (its most recently focused tiled window), not only when it has the focus (DEC-190; ADR-004 § 4 amended by REV-021).
+
+
+## Note, 2026-12-20 (IMP-205): the hint is drawn, and the lifetime stands
+
+The revisit this record asked for is done. The user kept the hint one shot: a longer life would
+only let a strip reappear on a window split long ago. A hint already outlived a focus change and
+return; the strip now shows it coming back.
+
+"There is no cancel command" no longer holds: the same split command again cancels a hint that is
+active. The function `split` still always sets.
