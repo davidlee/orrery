@@ -127,16 +127,27 @@ every edit of them does (EDIT-FLOATING). Each of the rebuild's notes is reported
               (saved-context-style-changes saved-context))
         context))))
 
+(defun shown-among-p (window cell contexts)
+  "True when CELL, the cell of one of the built contexts CONTEXTS, holds WINDOW or has an
+embed of one of them that tiles it. SHOWING-EMBED reads the contexts of a WM, where these
+are not yet."
+  (or (cell-holds-window-p cell window)
+      (some (lambda (embed)
+              (let ((home (find (embed-context-id embed) contexts
+                                :key #'context-id :test #'equal)))
+                (and home (item-in-tree (cell-tree (context-cell home)) window))))
+            (tree-embeds (cell-tree cell)))))
+
 (defun built-focus (saved contexts resolve-window)
   "SAVED's focus, ((context-id . identifier) ...), as occurrences in the built
 contexts CONTEXTS: the sequence, the pin and the pads, in saved order. An entry
 naming a context that was not built, a window that did not match, or a window
-that context's cell does not hold is dropped."
+that context neither holds nor shows through an embed is dropped."
   (loop for (context-id . identifier) in (saved-state-focus saved)
         for context = (find context-id contexts :key #'context-id :test #'equal)
         for cell = (and context (context-cell context))
         for window = (funcall resolve-window identifier)
-        when (and cell window (cell-holds-window-p cell window))
+        when (and cell window (shown-among-p window cell contexts))
           collect (occurrence cell window)))
 
 (defun blank-sequence-context (wm)

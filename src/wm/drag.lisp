@@ -392,10 +392,7 @@ stores its target, or the tab it joins beside, and the proposal as that cell has
 
 (defun floats-embed-p (floating)
   "True when an entry of FLOATING is or holds an embed, which a float cannot show."
-  (some (lambda (entry)
-          (let ((item (child-item entry)))
-            (or (embed-p item) (item-embeds item))))
-        floating))
+  (some (lambda (entry) (item-embeds (child-item entry))) floating))
 
 (defun collections-edit (cell function &rest arguments)
   "The edit of CELL that FUNCTION, as DROPPED, makes of its tree and floats with ARGUMENTS:
@@ -413,7 +410,7 @@ same host. One window HOME tiles already moves there instead. NIL, for what woul
 missing from the host's view, when HOME floats the window, or holds some window of a
 container, and for an ITEM with an embed, which an embed does not show (RFC-003
 section 2.7)."
-  (let ((arrival (cond ((or (embed-p item) (item-embeds item)) nil)
+  (let ((arrival (cond ((item-embeds item) nil)
                        ((notany (lambda (window) (cell-holds-window-p home window))
                                 (item-windows item))
                         (collections-edit home #'attached

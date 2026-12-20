@@ -316,8 +316,10 @@ would be fatal."
   (remove-if-not #'embed-p (tree-leaves tree)))
 
 (defun item-embeds (item)
-  "The embeds in ITEM, in tree order: those of a container; NIL for any other item."
-  (and (container-p item) (tree-embeds item)))
+  "The embeds in ITEM, in tree order: itself when it is one, a container's; none for a
+window."
+  (cond ((container-p item) (tree-embeds item))
+        ((embed-p item) (list item))))
 
 (defun tree-containers (tree)
   "The containers of TREE, root first, depth first, children in order."

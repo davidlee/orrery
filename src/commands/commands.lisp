@@ -142,12 +142,10 @@ the outlined container or the focused window."
 
 (defun selected-run-windows ()
   "The windows of the items the current seat's selection covers in the focused
-cell (SELECTED-RUN)."
-  (call-with-selection #'selected-windows (current-seat) (focused-cell)))
-
-(defun selected-shown-windows ()
-  "The SELECTED-RUN-WINDOWS, less, in an embed, those the focused cell holds itself."
-  (owned-only (selected-run-windows) (fellow-windows (focused-cell) (focused-window))))
+cell (SELECTED-RUN), less, in an embed, those that cell holds itself, which the embed
+does not show."
+  (owned-only (call-with-selection #'selected-windows (current-seat) (focused-cell))
+              (fellow-windows (focused-cell) (focused-window))))
 
 (defun edit-focused-window (function &rest arguments)
   "When a window is focused, edit the tree that holds it, in the cell that shows it, to
@@ -798,7 +796,7 @@ the window a press on its strip would focus."
 (defun move-out-of-embed (embed side)
   "Attach the windows selected in EMBED to the focused cell's tiles, beside it on SIDE:
 their home keeps them (RFC-003 section 2.7). Those the cell holds already stay."
-  (let ((children (mapcar #'child (selected-shown-windows))))
+  (let ((children (mapcar #'child (selected-run-windows))))
     (edit-with-embed embed (lambda (tree embed)
                              (tree-insert-run tree children (list :beside embed side))))))
 
@@ -860,7 +858,7 @@ with a warning, since the new container is never the root. Nothing changes
 without a neighbour, or when it is a folded container that holds the
 selection."
   (let* ((cell (focused-cell))
-         (windows (selected-shown-windows))
+         (windows (selected-run-windows))
          ;; a whole embed groups with the cell's own tiles
          (inside (unless (selected-embed) (first windows)))
          (tree (cell-holding-tree cell inside)))

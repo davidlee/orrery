@@ -400,6 +400,28 @@ name, which tiles SECOND."
     (run-command wm #'select-parent)
     (is (null (closes-asked wm)))))
 
+(test a-command-on-the-windows-selected-in-an-embed-passes-over-the-hosts-own
+  "The host tiles x itself, so the container selected in the embed shows y and z there."
+  (with-drag-session
+    (flet ((selected ()
+             (select-up (drawn-host-wm :tree '(share-h () a x) :focus '(a y)
+                                       :home '(share-h () (tabbed () x y z) b))
+                        1)))
+      (is (equal '(y z) (closes-asked (selected))))
+      (let ((wm (selected)))
+        (run-command wm #'copy-windows)
+        (is (equal '(y z) (mapcar #'window-proxy (wm-copied-windows wm)))))
+      (dolist (command '(detach-window cut-windows))
+        (let ((wm (selected)))
+          (command-warnings wm command)
+          (is (equal '(share-h () (tabbed () x) b) (home-form wm)) "~S" command)
+          (is (equal '(share-h () a x :embed) (host-form wm)) "~S" command)))
+      (let ((wm (selected)))
+        (run-command wm #'swap-context-next)
+        (let ((next (first (last (context-sequence wm)))))
+          (run-command wm #'attach-to-next-context)
+          (is (equal '(share-h () y z) (stored-form-by-name (context-cell next)))))))))
+
 ;;; Edits (SL-043 step 3): the "In an embed" column of rfc-003-command-targets.md
 
 (defun stored-form-by-name (cell)
@@ -633,8 +655,15 @@ name, which tiles SECOND."
       (is (equal '(tabbed () x y) (home-form wm)))
       (is (equal '(y) (keyboards wm))))))
 
+(defun embed-in-run (wm)
+  "WM, a HOST-WM with the focus on the tile before its embed, with a run of the two
+selected."
+  (run-command wm #'start-span)
+  (run-command wm #'span-forward)
+  wm)
+
 (test no-embed-floats
-  "Neither selected whole nor in a container: a float shows no embed."
+  "Neither selected whole nor in a container or a run: a float shows no embed."
   (with-drag-session
     (flet ((refused (wm)
              (let ((before (list (host-form wm) (home-form wm))))
@@ -642,7 +671,8 @@ name, which tiles SECOND."
                (is (null (floating-proxies wm)))
                (is (equal before (list (host-form wm) (home-form wm)))))))
       (refused (whole-embed-selected (drawn-host-wm :focus '(a y))))
-      (refused (select-up (drawn-host-wm :focus '(y a)) 1)))))
+      (refused (select-up (drawn-host-wm :focus '(y a)) 1))
+      (refused (embed-in-run (drawn-host-wm :focus '(y b)))))))
 
 ;;; Leaving
 
@@ -721,6 +751,13 @@ name, which tiles SECOND."
       (run-command wm #'move-to-context (find-context wm "home"))
       (is (equal '(share-h () z :embed) (host-form wm)))
       (is (equal '(tabbed () x y (share-v () a b)) (home-form wm))))))
+
+(test a-run-that-changes-context-leaves-its-embed-behind
+  (with-drag-session
+    (let ((wm (embed-in-run (drawn-host-wm :focus '(y b) :second '(share-h () z)))))
+      (run-command wm #'move-to-context (find-context wm "second"))
+      (is (equal '(share-h () a :embed :embed) (host-form wm)))
+      (is (equal '(share-h () z b) (home-form wm "second"))))))
 
 (test a-pinned-window-of-an-embed-leaves-the-home
   (with-drag-session
@@ -1078,10 +1115,11 @@ by another of its windows, is out."
   (run-command wm #'copy-windows)
   wm)
 
-(defun copied-home-wm (&key (tree '(share-h () a b)) (name "home"))
-  "A WM that tiles TREE, where the context NAME, that tiles (tabbed () x y), is copied."
+(defun copied-home-wm (&key (tree '(share-h () a b)) (name "home") (home '(tabbed () x y)))
+  "A WM that tiles TREE, where the container of x and y in the context NAME, that tiles
+HOME, is copied: by default its root, and so the context."
   (let* ((wm (make-test-wm :tree tree :focus '(b a) :area '(0 0 800 600)
-                           :contexts (list (list :tree '(tabbed () x y) :name name
+                           :contexts (list (list :tree home :name name
                                                  :focus '(y x)))))
          (host (current-context wm)))
     (switch-to-context wm (second (context-sequence wm)))
@@ -1120,8 +1158,8 @@ by another of its windows, is out."
              (is (= 1 (length (command-warnings wm #'paste-embed))) "~A" why)
              (is (equal before (host-form wm)) "~A" why))))
     (refused (make-test-wm :tree '(share-h () a b) :focus '(a)) "nothing copied")
-    (let ((wm (make-test-wm :tree '(share-h () (share-v () a c) b) :focus '(a))))
-      (refused (context-copied wm) "a container, not a context"))
+    (refused (copied-home-wm :home '(share-h () (tabbed () x y) c))
+             "a container, not a context")
     (refused (context-copied (make-test-wm :tree '(share-h () a b) :focus '(a)))
              "the context itself")
     (refused (copied-home-wm :name nil) "a context without a name")
@@ -1161,18 +1199,20 @@ by another of its windows, is out."
 
 ;;; Lasting (SL-043 step 4): a restart, and the end of a home
 
-(defun saved-embed-state (&key (home '("cxh" "home")) (windows '("a" "x" "y")))
-  "A saved state of the context cxa, which tiles a beside an embed of cxh at weight 2,
-minimised, and of HOME, (id name), which tiles x and y; with WINDOWS."
+(defun saved-embed-state (&key (home '("cxh" "home")) (windows '("a" "x" "y"))
+                               (embedded "cxh") (marks '(:minimised :on)) focus)
+  "A saved state of the context cxa, which tiles a beside an embed of EMBEDDED at weight 2
+with MARKS, and of HOME, (id name), which tiles x and y; with WINDOWS and FOCUS, as
+SAVED-STATE-NAMED takes them."
   (destructuring-bind (id name) home
     (saved-state-named
      (list (context-literal :id "cxa" :ordinal 1
                             :tree (container-literal
-                                   "ka2" (list "a" (list '(:embed "cxh") :weight 2
-                                                         :marks '(:minimised :on)))))
+                                   "ka2" (list "a" (list (list :embed embedded) :weight 2
+                                                         :marks marks))))
            (context-literal :id id :ordinal 2 :name name
                             :tree (container-literal "kb2" '("x" "y"))))
-     windows)))
+     windows :focus focus)))
 
 (test an-embed-is-restored-with-its-place-in-the-host
   (let* ((wm (restored-wm (saved-embed-state) '("a" "x" "y")))
@@ -1190,6 +1230,21 @@ minimised, and of HOME, (id name), which tiles x and y; with WINDOWS."
   (let ((wm (restored-wm (saved-embed-state :home '("cxj" "other")) '("a" "x" "y"))))
     (is (null (tree-embeds (cell-tree (presented-cell wm)))))
     (is (= 1 (length (cell-windows (presented-cell wm)))) "and the rest stands")))
+
+(test a-saved-embed-of-the-context-itself-is-dropped
+  (let ((wm (restored-wm (saved-embed-state :embedded "cxa") '("a" "x" "y"))))
+    (is (null (tree-embeds (cell-tree (presented-cell wm)))))))
+
+(test the-focus-on-a-window-of-an-embed-is-restored
+  (let* ((focus '(("cxa" . "y") ("cxa" . "a") ("cxh" . "x")))
+         (wm (restored-wm (saved-embed-state :marks '() :focus focus) '("a" "x" "y"))))
+    (is (equal (apply #'focus-literal focus) (focus-pairs wm)))
+    (is (equal (list (identifier-named "y") "cxa") (keyboard-place (wm-seat wm) wm)))))
+
+(test the-focus-on-a-window-the-context-does-not-show-is-not-restored
+  (let ((wm (restored-wm (saved-embed-state :focus '(("cxh" . "a") ("cxh" . "x")))
+                         '("a" "x" "y"))))
+    (is (equal (focus-literal '("cxh" . "x")) (focus-pairs wm)))))
 
 (defun other-host-wm ()
   "A HOST-WM with a second host, the context \"other\", which is not current."
@@ -1241,6 +1296,16 @@ minimised, and of HOME, (id name), which tiles x and y; with WINDOWS."
     (is (member host (context-sequence wm)))
     (command-warnings wm #'close-context (find-context wm "home"))
     (is (not (member host (context-sequence wm))))))
+
+(test a-host-that-held-only-an-embed-goes-when-it-is-detached
+  (let* ((wm (host-wm :tree '(share-h ()) :focus '()
+                      :contexts '((:tree (share-h () c) :name "other" :focus (c)))))
+         (host (current-context wm))
+         (cell (context-cell host)))
+    (switch-to-context wm (find-context wm "other"))
+    (run-command wm #'detach-embed wm cell (first (tree-embeds (cell-tree cell))))
+    (is (not (member host (context-sequence wm))))
+    (is (equal '(tabbed () x y) (home-form wm)))))
 
 ;;; The look: a frame clear of every border inside it, and a bar that names the home
 

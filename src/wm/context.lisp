@@ -1054,8 +1054,8 @@ when none can be made. Nothing is written."
   "Float the tiled ones of ITEMS, siblings, windows and containers, in CONTEXT's cell as
 one float (FLOATED) in their LIFT-BOX, or tile every floating one when none of them is
 tiled. When no box can be made nothing changes. The cell's root leaves an empty one
-behind; one of a root-only rule, which no float may have, is refused. An item with no open window
-is passed over: out of the container that hides it it would open, and a bar's size is no
+behind; one of a root-only rule, which no float may have, is refused, and so is an embed or
+an item that holds one. Any other item with no open window is passed over: out of the container that hides it it would open, and a bar's size is no
 size for it. The items tile again at ENTRY-POSITION's place for SEAT. A window remembers
 its box, and each item keeps its marks, the focus and the context. Whenever the cell
 changed SEAT's selection is cleared, or stands for the container that moved when one did,
@@ -1066,7 +1066,8 @@ tile there is allowed. True when it changed the cell."
   (let* ((cell (context-cell context))
          (suppressed (cell-suppressed-windows cell))
          (items (remove-if (lambda (item)
-                             (subsetp (item-windows item) suppressed :test #'eq))
+                             (and (null (item-embeds item))
+                                  (subsetp (item-windows item) suppressed :test #'eq)))
                            items))
          (tiled (remove-if-not (lambda (item) (cell-tile-p cell item)) items)))
     (flet ((changed (moved)
