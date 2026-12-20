@@ -69,3 +69,27 @@ for bonus points, (re)name a context from the list.
 - A run or container sent to a pad: split off to IMP-209 (move a floating
   container between contexts). Until then a pad row sends the focused window,
   and the hint says so; IMP-209 switches it to the selection.
+
+## Progress (2026-12-21)
+
+Implemented in one commit ("IMP-208: send picker …"). Gate green (unit, Luau,
+lint 0 warnings); integration suite and perturbation run not run (no slice).
+
+- WM: `carry-to-context`; `context-named-or-new` shared by `switch-context`,
+  `move-to-context`, `carry-to-context` (`run-to-context` holds the move/carry
+  shape); `pads` query in `src/commands/pads.lisp`.
+- Picker: `lib/destinations.luau` (pure: designators, send choices, pad items,
+  create rows, commands, rename command) with tests; `Rows.padRow`,
+  `createRow`, `destinationRow` (and `choiceRow`, shared with `embedRow`).
+  `pick.luau`: `send` kind, `more`/`create` in `visibleItems`, `runAll` for
+  command sequences, rename mode, hint line, `refetch`. `plugin.toml` captures
+  `shift+enter` and `ctrl+r`.
+- `pick-send-panel` on `Super+Shift+j`. Docs: contrib README, docs/contexts,
+  docs/keys, docs/control-socket.
+
+Not verified: the panel's key flow in a running noctalia (send, carry, a new
+row, a pad row, Ctrl+R rename and return to the row). Glyph names `note` and
+`plus` assumed present in noctalia's icon set.
+
+Deviation from sketch: the `send` kind ignores the request's `action` (it
+runs its own commands); documented in the plugin header and README.
