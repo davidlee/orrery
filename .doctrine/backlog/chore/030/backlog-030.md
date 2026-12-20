@@ -32,9 +32,9 @@ config built on exported names: nothing to promote.
 | `show-tree` at the REPL | `extend.lisp` | `orrery.commands::tree` | IDE-009 | open |
 | `float-shadow` | `commands.lisp` | `*shadow-offset*` | IMP-119 | started |
 | per-context title bars: `plan-inputs` wrapper, toggles | `commands.lisp` | none (missing extension point) | IMP-116 (SL-026 abandoned) | started |
-| `strip-width-cycle` | `commands.lisp` | — | IMP-018 | open |
-| keys bound to lambdas (raise-or-run, move tail, pads, contexts by number) | `init.lisp` | — | IMP-019 | open |
-| `fold`, `fold-root` | `commands.lisp` | — | IDE-021 (promoted by SL-024) | check for a leftover copy |
+| `strip-width-cycle` | `commands.lisp` | — | IMP-018 | removed from config 2026-12-20; `cycle-column-width` (SL-034) replaces it |
+| keys bound to lambdas (raise-or-run, move tail, pads, contexts by number) | `bindings.lisp` | — | IMP-019 | open |
+| `fold`, `fold-root` | `commands.lisp` | — | IDE-021 (promoted by SL-024) | leftover copy removed 2026-12-20 |
 | style, shell commands, `define-app-pad`, `toggle-gaps`, `toggle-share`, `strip`, services | all | — | stays | — |
 
 The SL-042 rows go first: they hold most of the reaches. Once they are
