@@ -37,7 +37,7 @@ config built on exported names: nothing to promote.
 | `move-focused-window` (contexts by number) | `commands.lisp` | `focused-window` | IMP-074 | retired 2026-12-20; `move-to-context` replaces it |
 | `minimise-tier` | `commands.lisp` | `focused-window`, `focused-cell`, `find-by-wire-name` | IMP-199 | retired 2026-12-20; orrery's own replaces it |
 | `apply-rule`, `layout-rule-mode` | `commands.lisp`, `bindings.lisp` | `selected-run` | IMP-198 | retired 2026-12-20 |
-| `drag-to-other-layer` | `init.lisp` | — | IMP-188 | replaced 2026-12-20 by Shift held during a drag; the config copy goes with the promotion, since the two cancel |
+| `drag-to-other-layer` | `init.lisp` | — | IMP-188 | retired 2026-12-20; Shift held during a drag replaces it |
 | `fold`, `fold-root` | `commands.lisp` | — | IDE-021 (promoted by SL-024) | leftover copy removed 2026-12-20 |
 | `toggle-share`, `strip` | `commands.lisp` | — | IMP-201 | retired 2026-12-20; orrery's own replace them |
 | style, shell commands, `define-app-pad`, services | all | — | stays | — |

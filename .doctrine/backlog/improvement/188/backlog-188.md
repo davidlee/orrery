@@ -39,6 +39,6 @@ the drag as the held modifiers make it, and the WM asks `placing-p`, `tile-drag-
 `frame-proposal` of that (`held-drag`). Their signatures are unchanged, and the stored
 drag never holds the inversion.
 
-**Retire the prototype with the promotion, not later.** `drag-to-other-layer` starts with
-the flip made, and Shift, still held from `Super+Shift+MouseLeft`, now inverts it back:
-the two cancel, and the drag behaves as `Super+MouseLeft` until Shift is let go.
+Promoted 2026-12-20, and the config's `drag-to-other-layer` and its key retired with it:
+the prototype's flip and the held Shift would have cancelled. Left: the user's try with a
+real pointer.
