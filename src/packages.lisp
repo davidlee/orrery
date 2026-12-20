@@ -601,7 +601,6 @@ mailbox and gate locks."))
    #:set-window-attributes
    ;; tiers
    #:show-tier #:hide-tier #:toggle-show-tier
-   #:toggle-show-floats #:toggle-show-pinned #:toggle-show-pad-tier
    #:pin #:unpin #:pin-window
    ;; minimising
    #:minimise #:restore-last #:detach-minimised

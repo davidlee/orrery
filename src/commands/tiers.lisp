@@ -28,14 +28,6 @@ whether TIER is shown."
       (hide-tier tier)
       (show-tier tier)))
 
-;;; A stand-in from before a key could bind a call, such as (toggle-show-tier
-;;; :floats): to be removed (DEC-320, IMP-189).
-(define-command-family (tier (toggle-show-floats :floats)
-                             (toggle-show-pinned :pinned)
-                             (toggle-show-pad-tier :pad))
-                       "Hide the ~A tier, or show it when it is hidden."
-  (toggle-show-tier tier))
-
 ;;; Sending a window into an overlay, the pins or a pad, which draws no tiles.
 ;;; Nothing here shows a tier.
 

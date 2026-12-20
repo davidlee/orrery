@@ -760,44 +760,32 @@ ONE and TWO, names, most recent last; and the name of the second seat's keyboard
            (pad (find-context wm "pad")))
       (summon-pad pad (wm-seat wm) wm)
       (dolist (tier '(:floats :pinned :pad))
-        (let ((family (ecase tier
-                        (:floats #'toggle-show-floats)
-                        (:pinned #'toggle-show-pinned)
-                        (:pad #'toggle-show-pad-tier))))
-          (loop for (command . expected) in
-                (list (cons #'hide-tier nil)
-                      (cons #'hide-tier nil)
-                      (cons #'show-tier t)
-                      (cons #'show-tier t)
-                      (cons #'toggle-show-tier nil)
-                      (cons #'toggle-show-tier t)
-                      (cons family nil)
-                      (cons family t))
-                do (let ((answer (if (eq command family)
-                                     (run-command wm command)
-                                     (run-command wm command tier))))
-                     (is (eq answer expected) "~S ~A => ~S, not ~S"
-                         command tier answer expected)
-                     (is (eq expected (tier-shown-p tier wm))
-                         "~S ~A left ~A ~S" command tier tier
-                         (tier-shown-p tier wm))
-                     (dolist (other (remove tier '(:floats :pinned :pad)))
-                       (is-true (tier-shown-p other wm)
-                                "~S ~A hid ~A" command tier other)))))))))
+        (loop for (command . expected) in
+              (list (cons #'hide-tier nil)
+                    (cons #'hide-tier nil)
+                    (cons #'show-tier t)
+                    (cons #'show-tier t)
+                    (cons #'toggle-show-tier nil)
+                    (cons #'toggle-show-tier t))
+              do (let ((answer (run-command wm command tier)))
+                   (is (eq answer expected) "~S ~A => ~S, not ~S"
+                       command tier answer expected)
+                   (is (eq expected (tier-shown-p tier wm))
+                       "~S ~A left ~A ~S" command tier tier
+                       (tier-shown-p tier wm))
+                   (dolist (other (remove tier '(:floats :pinned :pad)))
+                     (is-true (tier-shown-p other wm)
+                              "~S ~A hid ~A" command tier other))))))))
 
 (test showing-the-pad-tier-with-no-current-pad-is-refused
   (let ((wm (make-pad-wm :pads '() :area '(0 0 100 100))))
-    (dolist (call (list (list #'show-tier :pad)
-                        (list #'toggle-show-tier :pad)
-                        (list #'toggle-show-pad-tier)))
-      (let ((function (first call))
-            (arguments (rest call))
-            (answer :unset))
-        (apply #'is-refused-unchanged wm "no pad is current"
-               (lambda (&rest received)
-                 (setf answer (apply function received)))
-               arguments)
-        (is (null answer) "~S answered ~S" function answer)))))
+    (dolist (command (list #'show-tier #'toggle-show-tier))
+      (let ((answer :unset))
+        (is-refused-unchanged wm "no pad is current"
+                              (lambda (tier)
+                                (setf answer (funcall command tier)))
+                              :pad)
+        (is (null answer) "~S answered ~S" command answer)))))
 
 (test hiding-a-hidden-tier-runs-no-departures
   (destructuring-bind (q r) (adopted-windows :q :r)

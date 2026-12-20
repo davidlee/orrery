@@ -38,14 +38,13 @@ whether its floats are shown. The tiles can't be hidden.
 | `(orrery:show-tier tier)` | show a tier: `:floats`, `:pinned` or `:pad` |
 | `(orrery:hide-tier tier)` | hide it |
 | `(orrery:toggle-show-tier tier)` | hide it, or show it when it's hidden |
-| `orrery:toggle-show-floats`, `orrery:toggle-show-pinned`, `orrery:toggle-show-pad-tier` | the same for one tier, with no argument, for a key |
 | `(orrery:pin)` | pin the focused window, floating it first if it's a tile, and show the pins |
 | `(orrery:unpin)` | move the focused window from the pins into the current context |
 
 None of them has a key to begin with:
 
 ```lisp
-(orrery:bind "Super+backslash" 'orrery:toggle-show-pinned)
+(orrery:bind "Super+backslash" '(orrery:toggle-show-tier :pinned))
 (orrery:bind "Super+Shift+p" 'orrery:pin)
 ```
 

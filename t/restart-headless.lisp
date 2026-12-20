@@ -320,6 +320,7 @@ in the directory RUNTIME."
             (labels ((named (identifier)
                        (in-wm (find identifier (wm-windows *wm*)
                                     :key #'window-identifier :test #'equal)))
+                     (toggle-pins () (toggle-show-tier :pinned))
                      (clicked-after (command)
                        ;; the identifier of the window the click lands on
                        (with-observer
@@ -342,9 +343,9 @@ in the directory RUNTIME."
                                                                (apply #'rect *float-box*))
                                       (pin))))
                         "the pin is not on screen")
-                    (is (equal tile (clicked-after #'toggle-show-pinned)) "not hidden")
-                    (is (equal pin (clicked-after #'toggle-show-pinned)) "not shown again")
-                    (is (equal tile (clicked-after #'toggle-show-pinned)) "not hidden again")))
+                    (is (equal tile (clicked-after #'toggle-pins)) "not hidden")
+                    (is (equal pin (clicked-after #'toggle-pins)) "not shown again")
+                    (is (equal tile (clicked-after #'toggle-pins)) "not hidden again")))
                 (is-true (await-file-state path (in-wm (state-snapshot wm)))
                          "the file never came to hold the hidden pins"))
               (with-restored-orrery ((wm saver) display path)
@@ -353,5 +354,5 @@ in the directory RUNTIME."
                                "the windows never came back")
                 (with-virtual-pointer (display)
                   (is (equal tile (clicked-after (constantly nil))) "the restart showed the pin")
-                  (is (equal pin (clicked-after #'toggle-show-pinned))
+                  (is (equal pin (clicked-after #'toggle-pins))
                       "the pin did not come back with its tier"))))))))))
