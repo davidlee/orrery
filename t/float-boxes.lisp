@@ -135,3 +135,41 @@ OTHER, named \"other\", tiles X, each with ARGUMENTS' share of the float F:
           (is (equal *moved-box*
                      (float-again after (named after "g") (find-context after 2)))
               "the window forgot its last box"))))))
+
+;;; What opens from a lone float (IMP-204)
+
+(defmacro with-gap-style ((gap) &body body)
+  "Run BODY with the global style all zero but for an inner gap of GAP."
+  `(with-zero-style
+     (setf *style* (make-style :inner-gap ,gap))
+     ,@body))
+
+(defun float-tiles (wm)
+  "The tile of each float of WM's current cell, in stored order, as (x y width height)."
+  (let ((cell (presented-cell wm)))
+    (mapcar (lambda (entry)
+              (rect-form (floating-tile (child-box entry) (wm-area wm)
+                                        (floating-style *style*))))
+            (cell-floating cell))))
+
+(test a-window-opened-from-a-float-has-its-size-and-the-contexts-gap-beside-it
+  (with-gap-style (10)
+    (let ((wm (float-tree-wm 'p '(p))))
+      (move-float wm (current-context wm) 'p '(1/8 1/4 1/4 1/4))
+      (adopted-into wm)
+      (is (equal '((100 150 200 150) (310 150 200 150)) (float-tiles wm))))))
+
+(test windows-pasted-from-a-plain-float-float-one-by-the-last
+  (with-gap-style (10)
+    (let* ((p (identified-window 'p))
+           (wm (float-tree-wm p (list p)))
+           (n (identified-window 'n))
+           (m (identified-window 'm)))
+      (move-float wm (current-context wm) p '(1/8 1/4 1/4 1/4))
+      (setf (orrery.wm::window-remembered-box m) (rect 0 0 1/8 1/8))
+      (pasted-from wm n m)
+      (is (equal `((,p) (,n) (,m)) (floats-form wm)))
+      (is (equal '((100 150 200 150) (310 150 200 150) (520 150 100 75)) (float-tiles wm))
+          "m by n, at the size it last floated at")
+      (is (equal '(share-h () x y) (cell-form wm)))
+      (is (eq n (primary-focus wm)) "the first has the focus"))))

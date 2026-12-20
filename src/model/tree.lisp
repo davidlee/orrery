@@ -619,7 +619,8 @@ child."
 (defstruct (hint (:constructor hint (target side)))
   "An insertion hint (DEC-025): the next new window goes on SIDE of TARGET if
 TARGET is still the recent tile when it arrives: the focused tile, or the tile
-focused before a float that has the focus (RECENT-TILE)."
+focused before a float that has the focus (RECENT-TILE). One that follows a plain float
+with no hint of its own floats, and the hint lapses (ENTRY-SITE)."
   (target nil :read-only t)
   (side nil :read-only t))
 
@@ -665,16 +666,19 @@ width."
 and FLOATING the cell's floats. FOCUS is the window the new one follows, or NIL
 when it follows none: the site is the container that holds FOCUS, the tiles' root
 or a float's, and a plain float HINT targets becomes a one-child share-h container
-of itself, with the marks of its occurrence; otherwise the site is the tiles.
-POSITION is POLICY-POSITION's from POLICY, the site's recent tile in HISTORY, most
-recent first, and HINT, which the caller has taken from the cell. HOLDER is the
-item EDIT-HOLDING-TREE finds a float's site by: FOCUS, or NIL for the tiles."
-  (let* ((held (and focus (holding-tree tree floating focus)))
-         (site (cond ((container-p held) held)
-                     ((and hint (eq focus (hint-target hint)))
-                      (child-item (lifted-entry tree floating focus)))
-                     (t tree))))
-    (values (policy-position policy (recent-tile history site) hint)
+of itself, with the marks of its occurrence. POSITION is POLICY-POSITION's from
+POLICY, the site's recent tile in HISTORY, most recent first, and HINT, which the
+caller has taken from the cell. From any other plain float the new window floats too
+\(IMP-204): POSITION is :float and there is no site. HOLDER is FOCUS when it floats, the
+item EDIT-HOLDING-TREE finds a float's site by, or NIL for the tiles."
+  (let ((site (cond ((null focus) tree)
+                    ((not (floating-entry floating focus))
+                     (holding-tree tree floating focus))
+                    ((and hint (eq focus (hint-target hint)))
+                     (child-item (lifted-entry tree floating focus))))))
+    (values (if site
+                (policy-position policy (recent-tile history site) hint)
+                :float)
             site
             (unless (eq site tree) focus))))
 

@@ -1162,16 +1162,16 @@ PASTE-EMBED."
 
 (defcommand paste-windows ()
   "Attach the copied windows to the current context, or, with the focus in an embed, to the
-one it shows, as a new window would be, and focus the first.
-They arrive side by side, in the order they were copied, and the clipboard is then
-empty. A window that context already holds stays where it is, and one closed since
+one it shows, where new windows would go, and focus the first. They arrive in the order
+they were copied, side by side, or from a lone float as a float each, and the clipboard
+is then empty. A window that context already holds stays where it is, and one closed since
 the copy is dropped. With nothing to paste, runs PICK-WINDOW-PANEL."
   (let ((windows (remove-if-not (lambda (window) (attachable-p *wm* window))
                                 (wm-copied-windows *wm*))))
     (setf (wm-copied-windows *wm*) '())
     (cond (windows
            (attach-to-context *wm* (current-seat) windows (current-context)
-                              :follow (focused-embed))
+                              :follow t)
            (focus-window (first windows)))
           (t (pick-window-panel)))))
 

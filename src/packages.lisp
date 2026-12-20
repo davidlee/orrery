@@ -145,6 +145,7 @@ caller-owned memory, shared memory, and statx."))
    #:strip-after #:drawn-strip-plan #:drawn-strip-motion #:drawn-strip-offset
    #:plan-tiles #:padded-area #:item-entries #:leaf-insets #:leaf-outset
    #:lifted-box #:lifted-run-box #:floated-box #:lift-placement #:floating-tile #:moved-box
+   #:opened-float-box
    #:resized-tile #:resized-box #:stretched-box #:nudged-box #:side-extent
    #:side-offset #:float-room #:float-min-tile #:+float-min-side+
    #:show-floating #:floating-order #:show-camera #:unsendable-float #:unsendable-float-window

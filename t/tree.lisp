@@ -563,14 +563,14 @@
         (is (equal '(p x) (tree-windows result)))
         (is (equal '(:maximized :on) (occurrence-marks result '() 'p)))))))
 
-(test entry-site-leaves-a-plain-float-out-of-the-tiles-without-a-hint-for-it
+(test entry-site-floats-what-follows-a-plain-float-without-a-hint-for-it
   (let* ((tree (tree-of '(share-h () a b)))
          (floating (floating-list-of '((p :maximized :on)))))
     (multiple-value-bind (position site holder)
-        (entry-site tree floating 'p '(p a) :after-focused nil)
-      (is (eq tree site) "a plain float has no tree of its own to enter")
-      (is (equal '(:after a) position))
-      (is (null holder) "the tiles need no holder"))))
+        (entry-site tree floating 'p '(p a) :after-focused (hint 'a :right))
+      (is (eq :float position) "a hint on a tile lapses")
+      (is (null site) "a plain float has no tree of its own to enter")
+      (is (eq 'p holder) "the float it is placed by"))))
 
 (test entry-site-enters-the-tiles-with-no-focus
   (let* ((tree (tree-of '(share-h () a b)))

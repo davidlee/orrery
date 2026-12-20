@@ -706,11 +706,38 @@ when MINIMISED-P, as (TREE-FORM FLOATS-FORM), n in them by its name."
     (run-command wm #'split-down)
     (is (equal '((share-h () x y) (((share-h () (share-v () a n) b)))) (adopted-into wm)))))
 
-(test a-new-window-joins-the-tiles-from-a-tile-and-from-a-plain-float
-  (dolist (focus '(x p))
-    (let ((wm (float-tree-wm '(share-h () a b) (list 'a 'x focus) :others '(p))))
-      (is (equal '((share-h () x n y) (((share-h () a b)) (p))) (adopted-into wm))
-          "from ~S" focus))))
+(test a-new-window-joins-the-tiles-from-a-tile-and-floats-from-a-plain-float
+  (loop for (focus . expected) in '((x (share-h () x n y) (((share-h () a b)) (p)))
+                                    (p (share-h () x y) (((share-h () a b)) (p) (n))))
+        do (let ((wm (float-tree-wm '(share-h () a b) (list 'a 'x focus) :others '(p))))
+             (is (equal expected (adopted-into wm)) "from ~S" focus)
+             (is (eq (first (wm-windows wm)) (primary-focus wm)) "from ~S" focus))))
+
+(test a-window-opened-with-the-keyboard-on-a-pin-floats-by-the-float-beneath
+  (let* ((wm (float-tree-wm 'p '(p)))
+         (pins (context-cell (pinned-context wm))))
+    (add-floating pins (child 'k 1 '() nil (apply #'rect *float-box*)))
+    (setf (seat-focus (wm-seat wm) pins) 'k)
+    (is (eq 'k (keyboard-focus (wm-seat wm) wm)) "fixture: the pin has the keyboard")
+    (is (equal '((share-h () x y) ((p) (n))) (adopted-into wm)))
+    (is (equal '(k) (cell-windows pins)))))
+
+(defun pasted-from (wm &rest windows)
+  "WM after it pastes WINDOWS, identified ones, which no context holds."
+  (apply #'register-windows wm windows)
+  (setf (wm-copied-windows wm) windows)
+  (run-command wm #'paste-windows)
+  wm)
+
+(test windows-pasted-from-a-floating-container-or-a-split-float-join-it
+  (let ((n (identified-window 'n))
+        (p (identified-window 'p)))
+    (is (equal `(((share-h () a ,n b)))
+               (let ((*new-window-policy* :after-focused))
+                 (floats-form (pasted-from (float-tree-wm '(share-h () a b) '(a)) n)))))
+    (let ((wm (float-tree-wm p (list p))))
+      (run-command wm #'split-right)
+      (is (equal `(((share-h () ,p ,n))) (floats-form (pasted-from wm n)))))))
 
 (test a-split-plain-float-takes-the-next-new-window-beside-it-in-its-box
   (loop for (command expected) in '((split-right (share-h () p n)) (split-left (share-h () n p))

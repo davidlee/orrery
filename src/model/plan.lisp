@@ -1249,6 +1249,89 @@ STYLE, and takes the place of the top inner border."
 where the float's bar lies while it is minimised."
   (box-outset (top-of-box (inset-tile tile style) (style-bar-height style)) style))
 
+(defun shown-float (child area style)
+  "The tile CHILD, a float, is shown in, in AREA under STYLE, the FLOATING-STYLE, and the
+title it wears or NIL, as (values tile title): FLOATING-TILE of its box, grown to hold
+the title (TILE-UNDER-TITLE), or the folded strip of a minimised one (SHADED-TILE)."
+  (let* ((bare (floating-tile (child-box child) area style))
+         (title (ordinary-title-request (child-item child) (placement bare) t nil style))
+         (open (tile-under-title bare title style)))
+    (values (if (minimised-p child) (shaded-tile open style) open)
+            title)))
+
+;;; Where a float that opens from another float goes (IMP-204)
+
+(defun rect-within-p (rect area)
+  "True when no part of RECT lies outside AREA."
+  (equalp area (rect-union rect area)))
+
+(defun rects-apart-p (a b gap)
+  "True when A and B are at least GAP apart on one axis."
+  (flet ((apart-p (start extent other-start other-extent)
+           (or (<= (+ start extent gap) other-start)
+               (<= (+ other-start other-extent gap) start))))
+    (or (apart-p (rect-x a) (rect-width a) (rect-x b) (rect-width b))
+        (apart-p (rect-y a) (rect-height a) (rect-y b) (rect-height b)))))
+
+(defun rects-beside (rect width height gap)
+  "The rects of WIDTH by HEIGHT that lie GAP from RECT, aligned with its left or top
+edge: right of it, below, left and above."
+  (let ((x (rect-x rect))
+        (y (rect-y rect)))
+    (list (rect (+ x (rect-width rect) gap) y width height)
+          (rect x (+ y (rect-height rect) gap) width height)
+          (rect (- x gap width) y width height)
+          (rect x (- y gap height) width height))))
+
+(defun stepped-rect (rect step taken-p within-p)
+  "RECT moved by the fewest STEPs in both x and y that leave it not TAKEN-P: down and
+right while it is WITHIN-P, then up and left. NIL when there are none."
+  (loop for each in (list step (- step))
+        thereis (loop for moved = (rect-moved rect each each)
+                        then (rect-moved moved each each)
+                      while (funcall within-p moved)
+                      unless (funcall taken-p moved) return moved)))
+
+(defun opened-float-box (entry floating area style &optional (size (child-box entry)))
+  "The box of a window that opens as a float from ENTRY, one of FLOATING, a floating
+list, in AREA under STYLE, the context's own: as large as SIZE, a box, and at the first of
+RECTS-BESIDE ENTRY that is in the padded area and STYLE's gap clear of every float. With
+none, a STEPPED-RECT from ENTRY by STYLE's bar height, titles or not, to a corner no float
+has: in the padded area, else wherever CLAMPED-TILE would not move it. A title counts as
+part of its float. SIZE itself when there is no area to measure in."
+  (let* ((gap (style-inner-gap style))
+         (style (floating-style style))
+         (padded (and area (padded-area area style))))
+    (if (and padded (has-area-p padded))
+        (let* ((shown (mapcar (lambda (child) (shown-float child area style)) floating))
+               (from (shown-float entry area style))
+               (title-height (- (rect-y (floating-tile (child-box entry) area style))
+                                (rect-y from)))
+               (tile (floating-tile size area style))
+               (width (rect-width tile))
+               (height (+ (rect-height tile) title-height))
+               (start (rect (rect-x from) (rect-y from) width height))
+               (step (max 1 (style-bar-height style))))
+          (labels ((bare (rect) (inset-rect rect title-height 0 0 0))
+                   (inside-p (rect) (rect-within-p rect padded))
+                   (clear-p (rect)
+                     (every (lambda (other) (rects-apart-p rect other gap)) shown))
+                   (unclamped-p (rect)
+                     (equalp (bare rect) (clamped-tile (bare rect) area style)))
+                   (taken-p (rect)
+                     (some (lambda (other)
+                             (and (= (rect-x rect) (rect-x other))
+                                  (= (rect-y rect) (rect-y other))))
+                           shown)))
+            (box-of-tile
+             (bare (or (find-if (lambda (rect) (and (inside-p rect) (clear-p rect)))
+                                (rects-beside from width height gap))
+                       (stepped-rect start step #'taken-p #'inside-p)
+                       (stepped-rect start step #'taken-p #'unclamped-p)
+                       (rect-moved start step step)))
+             area style)))
+        size)))
+
 (defun show-floating (plan floating stacking)
   "PLAN with the entries of each float of FLOATING, a floating list,
 appended after the tiles, bottom to top in the FLOATING-ORDER of STACKING,
@@ -1268,11 +1351,9 @@ entry."
         (bars '()))
     (loop for child in (floating-order floating (history-positions stacking))
           for item = (child-item child)
-          for bare = (floating-tile (child-box child) (plan-area plan) style)
-          for title = (ordinary-title-request item (placement bare) t nil style)
           for shaded-p = (minimised-p child)
-          for open = (tile-under-title bare title style)
-          for tile = (if shaded-p (shaded-tile open style) open)
+          for (tile title) = (multiple-value-list
+                              (shown-float child (plan-area plan) style))
           do (unless (sendable-rect-p tile)
                (error 'unsendable-float :window (first (item-windows item))))
              (multiple-value-bind (window-entries container-entries item-bars)

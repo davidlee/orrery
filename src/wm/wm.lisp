@@ -551,8 +551,8 @@ where the saved state put it."
 (defun adopt-new-windows (wm &key (now (get-internal-real-time)))
   "Adopt each window river announced and did not close since the last manage
 sequence: place it in the current context, in the floating container that holds the
-focus there if one does, or in the context and at the box of the window claim that
-names it, unless a cell already holds it, minimised when its client has asked for
+focus there if one does, as a float of its own by a lone float that has it, or in the
+context and at the box of the window claim that names it, unless a cell already holds it, minimised when its client has asked for
 that (ADOPTION-MARKS), and then not focused; then greet it,
 then clear its new mark, last. A placement that signals leaves the window marked
 new and in no cell, so the next sequence resumes the adoption and gives it one

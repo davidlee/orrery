@@ -936,8 +936,8 @@ otherwise refuse and return NIL, so the caller changes nothing."
 (defun entry-position (context cell seat &optional (wm *wm*) focus)
   "Where a window enters CELL on WM, as ENTRY-SITE's (values position site holder),
 by CONTEXT's policy, SEAT's focus history there and CELL's hint, which is taken.
-FOCUS is the window it follows, as adoption asks, or NIL to enter the tiles. FOCUS is
-the most recent, also where SEAT took it in a host of CELL."
+FOCUS is the window it follows, as adoption and a paste ask, or NIL to enter the tiles.
+FOCUS is the most recent, also where SEAT took it in a host of CELL."
   (entry-site (cell-tree cell)
               (cell-floating cell)
               focus
@@ -967,11 +967,24 @@ is remembered, and last when each takes the focus, FOCUSED-P."
                                :from-end t))))
     (if focused-p (reverse recent) recent)))
 
+(defun open-float (wm cell window from marks)
+  "Float WINDOW, new to CELL, with MARKS by FROM, which floats alone there, where
+OPENED-FLOAT-BOX puts it: as large as its last float, or as FROM when it remembers none."
+  (let* ((floating (cell-floating cell))
+         (entry (floating-entry floating from)))
+    (add-floating cell
+                  (child window 1 marks nil
+                         (opened-float-box entry floating (wm-area wm)
+                                           (cell-style wm cell)
+                                           (or (window-remembered-box window)
+                                               (child-box entry)))))))
+
 (defun place-in-context (wm seat windows context &key (focus t) marks follow)
   "Put WINDOWS in CONTEXT's cell at one ENTRY-POSITION, in their order and as
-one run: in its tiles or, when FOLLOW, as adoption asks, in the tree SEAT's focus there
-leads to (ENTRY-SITE; RFC-003, R2), in the home of the embed that shows that focus. Then WINDOW-ARRIVED for each, in
-ARRIVAL-ORDER, which takes the focus only when FOCUS is true: a quiet adoption places a
+one run: in its tiles or, when FOLLOW, as adoption and a paste ask, in the tree SEAT's
+focus there leads to (ENTRY-SITE; RFC-003, R2), in the home of the embed that shows that
+focus. From a lone float each floats too, by the one before (OPEN-FLOAT). Then
+WINDOW-ARRIVED for each, in ARRIVAL-ORDER, which takes the focus only when FOCUS is true: a quiet adoption places a
 window without disturbing the restored focus. Each enters with MARKS. A window the cell
 already holds is left alone. NIL when it holds them all:
 nothing changes and the hint stays. The caller has checked eligibility
@@ -986,13 +999,17 @@ when it placed any."
     (when entering
       (multiple-value-bind (position site holder)
           (entry-position (cell-context wm cell) cell seat wm followed)
-        (edit-holding-tree cell holder
-                           (constantly
-                            (tree-insert-run site
-                                             (mapcar (lambda (window)
-                                                       (child window 1 marks))
-                                                     entering)
-                                             position))))
+        (if (eq :float position)
+            (loop for from = holder then window
+                  for window in entering
+                  do (open-float wm cell window from marks))
+            (edit-holding-tree cell holder
+                               (constantly
+                                (tree-insert-run site
+                                                 (mapcar (lambda (window)
+                                                           (child window 1 marks))
+                                                         entering)
+                                                 position)))))
       (dolist (window (arrival-order seat entering
                                      (and focus (eq context (current-context wm)))))
         (window-arrived wm seat window context :focus focus))

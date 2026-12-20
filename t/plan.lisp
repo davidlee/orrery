@@ -2955,6 +2955,67 @@ zoom the plan shows it in, and the operations for A in order.")
                                              :area *worked-area* :style style)
                              'f)))))
 
+;;; Where a float opened from a float goes (IMP-204)
+
+(defun opened-float-tile (tiles &key size (style (test-style :inner-gap 10 :bar-height 20
+                                                             :float-margin 32)))
+  "The tile, as (x y width height), of a float opened in 800 by 600 under STYLE from the
+first of TILES, forms of the floats there, at SIZE, (width height), or that one's."
+  (let ((area (rect 0 0 800 600)))
+    (flet ((box (form) (rect-fraction (apply #'rect form) area)))
+      (let ((floating (loop for tile in tiles
+                            for name in '(f g h i j k l)
+                            collect (child name 1 '() nil (box tile)))))
+        (rect-form (floating-tile
+                    (if size
+                        (opened-float-box (first floating) floating area style
+                                          (box (list* 0 0 size)))
+                        (opened-float-box (first floating) floating area style))
+                    area (floating-style style)))))))
+
+(test a-float-opened-from-a-float-takes-the-first-free-side
+  (loop for (others expected) in '((() (510 200 200 150))
+                                   (((720 200 50 50)) (510 200 200 150))
+                                   (((715 200 50 50)) (300 360 200 150))
+                                   (((600 200 50 50) (300 500 50 50)) (90 200 200 150))
+                                   (((600 200 50 50) (300 500 50 50) (100 200 50 50))
+                                    (300 40 200 150)))
+        do (is (equal expected (opened-float-tile (cons '(300 200 200 150) others)))
+               "beside ~S" others)))
+
+(test a-float-opened-at-its-own-size-is-placed-by-that-size
+  (is (equal '(510 200 100 50) (opened-float-tile '((300 200 200 150)) :size '(100 50))))
+  (is (equal '(300 360 300 50) (opened-float-tile '((300 200 200 150)) :size '(300 50)))))
+
+(test a-floats-title-takes-room-from-a-float-opened-by-it
+  (let ((style (test-style :inner-gap 10 :bar-height 20 :title-bars t)))
+    (loop for (others expected) in '((() (510 200 200 150))
+                                     (((600 200 50 50)) (300 380 200 150))
+                                     (((600 200 50 50) (300 450 50 50) (100 200 50 50))
+                                      (300 20 200 150)))
+          do (is (equal expected (opened-float-tile (cons '(300 200 200 150) others)
+                                                    :style style))
+                 "beside ~S" others))))
+
+(test a-float-with-no-room-by-it-opens-a-title-bars-height-off-at-a-free-corner
+  (flet ((taken (&rest corners)
+           (opened-float-tile (loop for at in (cons 100 corners)
+                                    collect (list at at 600 400)))))
+    (is (equal '(120 120 600 400) (taken)))
+    (is (equal '(140 140 600 400) (taken 120)))
+    (is (equal '(120 120 600 400) (taken 140)) "a corner left free is used again")
+    (is (equal '(80 80 600 400) (taken 120 140 160 180 200))
+        "at the edge of the area it turns back")))
+
+(test floats-as-large-as-the-area-still-open-apart
+  (is (equal '(20 20 800 600) (opened-float-tile '((0 0 800 600)))))
+  (is (equal '(40 40 800 600) (opened-float-tile '((0 0 800 600) (20 20 800 600))))))
+
+(test a-float-opened-where-nothing-can-be-measured-takes-the-box-it-is-given
+  (let ((entry (child 'f 1 '() nil (apply #'rect *float-box*))))
+    (is (eq (child-box entry)
+            (opened-float-box entry (list entry) nil (test-style))))))
+
 ;;; A float's title (IMP-158): added above the box the float has without one, so
 ;;; switching titles on or off moves and resizes no client.
 

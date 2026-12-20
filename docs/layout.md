@@ -176,6 +176,12 @@ refuses, says so, and changes nothing.
 default), `:first` or `:last` in its container. A context can override it
 (see [contexts](contexts.md)).
 
+With the focus on a floating window, a new window floats too: the same size,
+beside it where there is room clear of other floats, else a title bar's height
+down and right of it. In a floating container it joins the container. Pasted
+windows (`paste-windows`) go where new ones would, each at the size it last
+floated at.
+
 For a one-off, use split-mode (Super+s, then an arrow): the next new window
 opens on that side of the focused one. The hint is dropped if focus has moved
 elsewhere by the time the window appears.
