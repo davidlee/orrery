@@ -2779,8 +2779,8 @@ lines of the windows in a minimised container."
               (pinned (pinned-cell wm)))
           (is (eq f (candidate-window seat))
               "fixture: the pending candidate is not the base float")
-          (is (eq :moved (move-to-context wm seat f (pinned-context wm)
-                                          (current-context wm)))
+          (is (eq :moved (move-window-to-context wm seat f (pinned-context wm)
+                                                 (current-context wm)))
               "fixture: the candidate did not move into the pinned context")
           (is-true (seat-switch seat)
                    "moving the candidate into the pinned cell ended the switch")
@@ -2814,8 +2814,8 @@ lines of the windows in a minimised container."
               (pinned (pinned-cell wm)))
           (is (eq f (candidate-window seat))
               "fixture: the pending candidate is not the base float")
-          (is (eq :moved (move-to-context wm seat f (pinned-context wm)
-                                          (current-context wm)))
+          (is (eq :moved (move-window-to-context wm seat f (pinned-context wm)
+                                                 (current-context wm)))
               "fixture: the candidate did not move into the pinned context")
           (multiple-value-bind (window cell) (keyboard-focus seat wm)
             (is (eq f window)
@@ -2879,8 +2879,8 @@ lines of the windows in a minimised container."
           (is (eq f (candidate-window seat))
               "fixture: the pending candidate is not the base float")
           (let ((before (switch-offerings seat)))
-            (is (eq :moved (move-to-context wm seat f (pinned-context wm)
-                                            (current-context wm)))
+            (is (eq :moved (move-window-to-context wm seat f (pinned-context wm)
+                                                   (current-context wm)))
                 "fixture: the candidate did not move into the pinned context")
             (is-true (seat-switch seat)
                      "moving a still shown candidate ended the switch")
@@ -3322,7 +3322,7 @@ lines of the windows in a minimised container."
       (is (eq pin (primary-focus wm)) "~A: the second press lost the focus" state))))
 
 (test toggle-floating-on-a-pin-whose-move-is-refused-changes-nothing-else
-  ;; MOVE-TO-CONTEXT refuses a window that is not attachable, and river's close
+  ;; MOVE-WINDOW-TO-CONTEXT refuses a window that is not attachable, and river's close
   ;; is the only way a command reaches that state: the stale window stands for
   ;; it, as in the reaped-window tests
   (let* ((wm (pin-next-wm))

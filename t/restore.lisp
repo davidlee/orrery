@@ -725,7 +725,7 @@ to WM's seat, in order. The seat gets a layer-shell seat when it has none."
    (list :what "B moves to 2, focus falls to A"
          :items (in-scene
                   (list (lambda ()
-                          (move-to-context wm (wm-seat wm) b other (current-context wm)))))
+                          (move-window-to-context wm (wm-seat wm) b other (current-context wm)))))
          :b-in '(:2) :complete '(:a :1) :early '(:b :2))
    (list :what "context 1 closes, 2 holds B too and focuses A"
          :setup (in-scene (other-holds wm (list a b) a))

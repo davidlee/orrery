@@ -456,7 +456,7 @@
              (base (current-context wm)))
         (arranged wm)
         (is-true (drawn-p (rendered wm) f) "fixture: the base float was not drawn")
-        (is (eq :moved (move-to-context wm seat f pad base))
+        (is (eq :moved (move-window-to-context wm seat f pad base))
             "fixture: the float did not move into the pad")
         (arranged wm)
         (let ((requests (rendered wm)))

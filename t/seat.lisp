@@ -3109,7 +3109,7 @@ a mode with a pending switch over that history: it previews b, and that is sent.
               "fixture: b does not resolve in the base")
           (is (eq base (and candidate (occurrence-cell candidate)))
               "fixture: b does not resolve in the base"))
-        (is (eq :moved (move-to-context wm seat b (pinned-context wm) background))
+        (is (eq :moved (move-window-to-context wm seat b (pinned-context wm) background))
             "fixture: the background occurrence did not move to the pins")
         (is (eq step (seat-pending seat)) "covering b ended the step")
         (is (null (orrery.wm::pending-candidate seat wm))

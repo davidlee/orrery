@@ -385,7 +385,7 @@ mailbox and gate locks."))
    #:shown-cells #:shown-layers #:display-cells #:wm-tiers
    #:window-contexts #:window-cells #:cell-context #:attachable-p #:orphans
    #:attach-to-context #:cell-tile-p
-   #:detach-from-context #:move-to-context #:move-items-to-context
+   #:detach-from-context #:move-window-to-context #:move-items-to-context
    #:lift-box #:toggle-floating-in-context
    #:last-visited-context
    #:tidy-contexts #:switch-to-context #:name-context #:swap-contexts

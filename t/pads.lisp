@@ -332,7 +332,7 @@
       (multiple-value-bind (window cell) (keyboard-focus two wm)
         (is (eq x window) "fixture: the second seat does not preview X")
         (is (eq base cell) "fixture: the preview is not in the base"))
-      (is (eq :moved (move-to-context wm one x pad source))
+      (is (eq :moved (move-window-to-context wm one x pad source))
           "fixture: X did not move into the hidden pad")
       (is (null (seat-switch two))
           "the send moved the switch on to the next window instead of discarding it")
@@ -493,7 +493,7 @@
         (is (not (null switch)) "fixture: no switch started")
         (is (null (orrery.wm::pending-candidate two wm))
             "fixture: the preview's window resolves to a shown cell")
-        (is (eq :unchanged (move-to-context wm one q pad pad))
+        (is (eq :unchanged (move-window-to-context wm one q pad pad))
             "fixture: moving a window within the pad is not :unchanged")
         (is (eq switch (seat-switch two))
             "an unchanged move into a pad ended a pending switch")
@@ -501,7 +501,7 @@
             "an unchanged move into a pad cleared a seat's pointer")
         (multiple-value-bind (warnings result)
             (warnings-from
-             (lambda () (move-to-context wm one p pad (current-context wm))))
+             (lambda () (move-window-to-context wm one p pad (current-context wm))))
           (is (= 1 (length warnings)) "fixture: the move was not refused")
           (is (null result) "fixture: the refused move answered a result"))
         (is (eq switch (seat-switch two))
@@ -517,12 +517,12 @@
            (pad (find-context wm "pad"))
            (seat (first (wm-seats wm)))
            (base (current-context wm)))
-      (is (eq :moved (move-to-context wm seat f pad base))
+      (is (eq :moved (move-window-to-context wm seat f pad base))
           "fixture: the float did not move into the hidden pad")
       (is (null (wm-current-pad wm)) "a move into a hidden pad made it current")
       (is-false (wm-pad-shown-p wm) "a move into a hidden pad showed it")
       (summon-pad pad seat wm)
-      (is (eq :moved (move-to-context wm seat g pad base))
+      (is (eq :moved (move-window-to-context wm seat g pad base))
           "fixture: the float did not move into the shown pad")
       (is (eq pad (wm-current-pad wm))
           "a move into the shown pad changed the current pad")
@@ -2245,7 +2245,7 @@ ARGUMENTS are further MAKE-PINNED-WM keywords. Return the WM and A."
                (is-false (tier-shown-p :pinned wm) "~A: pins shown" places)))))
 
 (test send-to-pad-refuses-a-window-closed-before-the-reap-and-changes-nothing
-  ;; RV-164 F-4: the lift would mutate the source cell before MOVE-TO-CONTEXT
+  ;; RV-164 F-4: the lift would mutate the source cell before MOVE-WINDOW-TO-CONTEXT
   ;; refused, so everything is checked first. Nothing is lifted, no pad is made.
   (with-zero-style
     (let ((*pads* '()) (wm (pad-command-wm)))

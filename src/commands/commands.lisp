@@ -368,7 +368,7 @@ tile or its box."
   "Float what is selected as one, or tile it again, and show no tier: the first call
 of TOGGLE-FLOATING, to bind where the floats are to stay as they are. A change ends
 selection-mode. An overlay's press moves its window into the current context, open
-there (MOVE-TO-CONTEXT), tiles it and focuses it (DEC-278): a pad's window as a pin's.
+there (MOVE-WINDOW-TO-CONTEXT), tiles it and focuses it (DEC-278): a pad's window as a pin's.
 A window another overlay also holds is refused, naming that overlay, and nothing
 changes (OTHER-OVERLAY-HOLDING). A refused move changes nothing else."
   (if (not (keyboard-on-overlay-p))
@@ -1041,11 +1041,11 @@ longer does."
 
 (defun transfer-window (window destination source)
   "Move WINDOW from the context SOURCE to the context DESTINATION and show no tier:
-the first call of MOVE-WINDOW. Answers what MOVE-TO-CONTEXT did. An overlay keeps
+the first call of MOVE-WINDOW. Answers what MOVE-WINDOW-TO-CONTEXT did. An overlay keeps
 the keyboard when it still shows the window, and the keyboard follows the window
 out into the base when the overlay no longer does."
   (with-overlay-focus
-    (move-to-context *wm* (current-seat) window destination source)))
+    (move-window-to-context *wm* (current-seat) window destination source)))
 
 (defcommand move-window (&optional (window window (focused-window))
                                    (destination context (current-context))

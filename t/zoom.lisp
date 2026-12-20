@@ -577,13 +577,13 @@ returns to a maximise still marked.")
       (setf (seat-focus (first (wm-seats wm)) (presented-cell wm)) a)
       (is (equal (fullscreen-start a :out) (zoom-calls (arranged wm)))))))
 
-;;; Marks through move-to-context (DEC-153)
+;;; Marks through move-window-to-context (DEC-153)
 
 (defun move-a-to-the-second-context (wm window)
   "Move WINDOW from WM's current context to its second, as the command does."
-  (move-to-context wm (current-seat wm) window (find-context wm 2) (current-context wm)))
+  (move-window-to-context wm (current-seat wm) window (find-context wm 2) (current-context wm)))
 
-(test move-to-context-carries-the-marks-to-a-new-occurrence
+(test move-window-to-context-carries-the-marks-to-a-new-occurrence
   (let* ((a (adopted-window :a :a-node))
          (wm (contexts-wm (list a (adopted-window :b :b-node))
                           (list :windows (list (adopted-window :c :c-node))))))
@@ -593,7 +593,7 @@ returns to a maximise still marked.")
     (is (equal '(:on) (marks-in-cells wm a :fullscreen)))
     (is (equal '(:off) (marks-in-cells wm a :maximized)))))
 
-(test move-to-context-leaves-an-existing-destination-occurrence-its-own-marks
+(test move-window-to-context-leaves-an-existing-destination-occurrence-its-own-marks
   (let* ((a (adopted-window :a :a-node))
          (wm (contexts-wm (list a (adopted-window :b :b-node))
                           (list :windows (list a (adopted-window :c :c-node))))))

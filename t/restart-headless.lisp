@@ -143,7 +143,7 @@ container, and the oldest focused. Leaves \"mail\" current."
       (switch-context "code")
       (let ((code (current-context)))
         (switch-to-context *wm* mail)
-        (move-to-context *wm* (current-seat) (second windows) code mail))
+        (move-window-to-context *wm* (current-seat) (second windows) code mail))
       (set-rule 'share-v :root)
       (edit-tree (presented-cell)
                  (lambda (tree) (tree-set-param tree :root :ratio 2/3)))

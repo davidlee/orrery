@@ -59,13 +59,13 @@ happens (RV-164 F-4)."
 (defun send-to-overlay (window source overlay)
   "Send WINDOW, which SOURCE shows, into OVERLAY, the pinned context or a pad, for
 the current seat: float it first when SEND-FLOAT-FIRST-P says so, then move it
-with the box it was lifted with. Answers MOVE-TO-CONTEXT's outcome, NIL after a
+with the box it was lifted with. Answers MOVE-WINDOW-TO-CONTEXT's outcome, NIL after a
 refusal, which changes nothing (CHECK-SENDABLE)."
   (when (check-sendable window source overlay)
     (let ((seat (current-seat)))
       (when (send-float-first-p window source overlay)
         (toggle-floating-in-context *wm* seat (list window) source))
-      (move-to-context *wm* seat window overlay source))))
+      (move-window-to-context *wm* seat window overlay source))))
 
 ;;; pin and unpin (DEC-318)
 

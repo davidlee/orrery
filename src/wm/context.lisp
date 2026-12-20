@@ -29,7 +29,7 @@
 ;;; nowhere. ATTACHABLE-P is the one test of whether a window may take part:
 ;;; adopted, open and one of the WM's windows. PLACE-IN-CONTEXT is the
 ;;; placement itself, without an eligibility check; ATTACH-TO-CONTEXT,
-;;; DETACH-FROM-CONTEXT and MOVE-TO-CONTEXT are what a command calls. See
+;;; DETACH-FROM-CONTEXT and MOVE-WINDOW-TO-CONTEXT are what a command calls. See
 ;;; design § Memberships.
 
 (defstruct (context (:constructor make-context (id ordinal cell &optional (role :sequence))))
@@ -411,7 +411,7 @@ refusal leaves no unnamed pad behind."
 ;;; that settles seats after a write to what the display shows. A seat whose
 ;;; focus left what the display draws drops its stored pointer, and a preview of
 ;;; a window the write moved or hid is discarded. The writers below run inside
-;;; WITH-DEPARTURES, and MOVE-TO-CONTEXT runs it for a pad at either end.
+;;; WITH-DEPARTURES, and MOVE-WINDOW-TO-CONTEXT runs it for a pad at either end.
 ;;; LEAVE-MODE is defined in mode.lisp, after this file; declaring it here keeps
 ;;; the calls below free of undefined-function warnings.
 (declaim (ftype (function (t &key (:commit t)) t) leave-mode))
@@ -967,7 +967,7 @@ over."
               (warn "orrery: ~D window~:P now in no context." orphaned)))
           (tidy-contexts wm))))))
 
-(defun move-to-context (wm seat window destination source)
+(defun move-window-to-context (wm seat window destination source)
   "Move WINDOW from SOURCE to DESTINATION carrying its whole occurrence: its
 zoom marks, whether it floats and the box it floats in. It lands open (OPENED-CHILD). When
 DESTINATION already holds WINDOW, only detach from SOURCE; that occurrence keeps its

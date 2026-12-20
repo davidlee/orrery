@@ -87,7 +87,7 @@ OTHER, named \"other\", tiles X, each with ARGUMENTS' share of the float F:
     (toggle-floating-in-context wm (current-seat wm) (list f) home)
     (float-again wm f home)
     (move-float wm home f)
-    (is (eq :moved (move-to-context wm (current-seat wm) f other home)))
+    (is (eq :moved (move-window-to-context wm (current-seat wm) f other home)))
     (is (equal *moved-box* (floating-box-form other f)))))
 
 (test a-float-keeps-its-box-when-pinned-and-when-unpinned
