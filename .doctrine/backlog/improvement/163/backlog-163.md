@@ -64,3 +64,13 @@ Left out:
 To check live: under `:always`, a press on a column off the centre focuses it,
 so it slides under the pointer. A super+drag press focuses first too, so the
 strip moves under a drag at its start (DEC-334, DEC-339).
+
+## Config options, 2026-12-21
+
+The config prototype (a `centred-strip` command that set the root's params
+after `strip`) missed strips made any other way: the user's Super+Shift+s
+still ran the shipped `strip`. The user asked for usable config options and
+chose style values: `:strip-centre` and `:strip-centre-fitting`, the defaults a
+root's `:centre` and `:centre-fitting` override (`run-params`; DEC-221
+amended). Global only: not a context style key. The perturbation run sets them
+to `:always` and t, and passes.
