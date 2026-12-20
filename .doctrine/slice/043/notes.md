@@ -259,6 +259,11 @@ unit suite is over its 5 s budget (10.9 s), and was before this step (10.8 s).
    promoted:** the frame runs all the way round and the bar lies inside it, so what an
    embed shows is one frame width shorter.
 
+3. **An embed in a tabbed container had a tab in the ordinary colours**, orange over its
+   own frame. **Fixed, not promoted:** the open tab is filled with the frame's colour,
+   focused or not; a tab that is not open keeps its fill and has its name in the frame's
+   unfocused colour (`tab-colours`).
+
 ## Harvest
 
 fresh-as-of: step 4b promoted (2026-12-20)
