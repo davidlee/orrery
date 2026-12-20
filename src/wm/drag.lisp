@@ -406,29 +406,30 @@ stores its target, or the tab it joins beside, and the proposal as that cell has
          (not (floats-embed-p floating))
          (list* cell tree floating))))
 
-(defun entry-edits (host home item proposal)
-  "The edits that move ITEM, which HOST holds, into HOME, whose tiles an embed of HOST shows,
-by PROPOSAL, as HOME has it. One window HOME tiles already moves there instead. NIL, for what
-would then be missing from HOST's view, when HOME floats the window, or holds some window of
-a container, and for an ITEM with an embed, which an embed does not show (RFC-003
+(defun entry-edits (holder home item proposal)
+  "The edits that move ITEM, which HOLDER stores, into HOME, whose tiles an embed shows, by
+PROPOSAL, as HOME has it. HOLDER is the host of that embed, or the home of another in the
+same host. One window HOME tiles already moves there instead. NIL, for what would then be
+missing from the host's view, when HOME floats the window, or holds some window of a
+container, and for an ITEM with an embed, which an embed does not show (RFC-003
 section 2.7)."
   (let ((arrival (cond ((or (embed-p item) (item-embeds item)) nil)
                        ((notany (lambda (window) (cell-holds-window-p home window))
                                 (item-windows item))
                         (collections-edit home #'attached
-                                          (occurrence-child (cell-tree host)
-                                                            (cell-floating host) item)
+                                          (occurrence-child (cell-tree holder)
+                                                            (cell-floating holder) item)
                                           proposal))
                        ((item-in-tree (cell-tree home) item)
                         (collections-edit home #'dropped item proposal)))))
-    (and arrival (list arrival (collections-edit host #'detached item)))))
+    (and arrival (list arrival (collections-edit holder #'detached item)))))
 
 (defun drop-edits (wm drag proposal)
   "What dropping DRAG's item by PROPOSAL stores: the edits, each (cell . forest), or NIL when
 it may not be dropped so. The release and the hint both read them. An item that lands in the
 cell that stores it is DROPPED there. Out of an embed, a window is ATTACHED in the host, and
-its home keeps it; into one, ENTRY-EDITS (RFC-003 section 2.7). Refused: a swap across an
-embed's edge, a container out of one, and a drop from one embed into another."
+its home keeps it; into one, from the host or from another embed, ENTRY-EDITS (RFC-003
+section 2.7). Refused: a swap across an embed's edge, and a container out of one."
   (let ((cell (drag-cell drag)))
     (multiple-value-bind (holder item) (item-place cell (drag-item drag) wm)
       (multiple-value-bind (landing proposal) (landing-place wm cell proposal)
@@ -437,10 +438,28 @@ embed's edge, a container out of one, and a drop from one embed into another."
                       ((eq holder landing)
                        (list (collections-edit landing #'dropped item proposal)))
                       ((eq :swap (proposal-operation proposal)) '())
-                      ((eq cell holder) (entry-edits cell landing item proposal))
-                      ((and (eq cell landing) (not (container-p item)))
-                       (list (collections-edit cell #'attached (child item)
-                                               proposal)))))))))
+                      ((and (not (eq cell holder)) (container-p item)) '())
+                      ((eq cell landing)
+                       (list (collections-edit cell #'attached (child item) proposal)))
+                      (t (entry-edits holder landing item proposal))))))))
+
+(defun store-drop (wm edits)
+  "Store EDITS, a drop's (DROP-EDITS). A window that leaves a cell takes its insertion hint
+along, and the seats' memory of it there unless an embed of that cell shows it still; a
+context it leaves blank is tidied away."
+  (let ((departures
+          (loop for (cell . forest) in edits
+                for leaving = (set-difference (cell-windows cell) (forest-windows forest)
+                                              :test #'eq)
+                when leaving
+                  do (expect-departure cell leaving)
+                  and collect (cons cell leaving)
+                do (store-collections cell (car forest) (cdr forest)))))
+    (loop for (cell . leaving) in departures
+          for gone = (set-difference leaving (forest-windows (shown-forest wm cell)) :test #'eq)
+          when gone
+            do (forget-cell-windows wm cell gone))
+    (when departures (tidy-contexts wm))))
 
 ;;; Ending
 
@@ -473,10 +492,10 @@ has closed (WINDOW-CLOSED-P)."
 drag still a click (CLICK-OF-DRAG-P) acts as one first (FINISH-CLICK), but not
 without an INSTANT. Past its threshold a :move is decided by its stored
 proposal: NIL ends; :box writes its whole float's box from the total motion when
-it is still the live box and live; a placing proposal stores its DROP-EDITS when the
+it is still the live box and live; a placing proposal stores its DROP-EDITS (STORE-DROP) when the
 release guards hold (DISPLAY-AS-RENDERED-P, CELL-PLAN-CURRENT-P of the drag's cell,
 DRAG-LIVE-IN-P, and no closed window among the proposal's dependency windows or
-ITEM's current windows). A drop leaves the focus, focus history and selection where they were.
+ITEM's current windows). A drop leaves the focus and selection where they were.
 Every path retires the seat's recorded chrome press and ends the drag, sending
 op_end."
   (setf (seat-chrome-press seat) nil)
@@ -497,8 +516,7 @@ op_end."
                   (cell-plan-current-p *wm* cell)
                   (drag-live-in-p *wm* drag)
                   (release-windows-open-p drag proposal))
-             (loop for (edited tree . floating) in (drop-edits *wm* drag proposal)
-                   do (store-collections edited tree floating))))))
+             (store-drop *wm* (drop-edits *wm* drag proposal))))))
       (end-drag seat))))
 
 (defun settle-drags (wm)

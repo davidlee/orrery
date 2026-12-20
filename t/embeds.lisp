@@ -105,8 +105,8 @@ keywords and the literals of their trees."
     (place-embed wm (find-context wm "home"))
     wm))
 
-(defun home-cell (wm)
-  (context-cell (find-context wm "home")))
+(defun home-cell (wm &optional (name "home"))
+  (context-cell (find-context wm name)))
 
 (defun shown-plan-windows (wm)
   "The windows WM's current cell would show now, visible or not, in plan order."
@@ -321,13 +321,18 @@ keywords and the literals of their trees."
 
 ;;; The pointer
 
-(defun drawn-host-wm (&key (tree '(share-h () a b)) (home '(tabbed () x y)) (focus '(b a)))
+(defun drawn-host-wm (&key (tree '(share-h () a b)) (home '(tabbed () x y)) (focus '(b a))
+                           second)
   "A HOST-WM of adopted windows named in TREE and HOME, its plan stored and drawn when
-run under WITH-DRAG-SESSION."
+run under WITH-DRAG-SESSION. With SECOND, a further embed, last, shows a context of that
+name, which tiles SECOND."
   (let* ((windows (windows-by-name 'a 'b 'x 'y 'z))
          (wm (host-wm :tree (sublis windows tree) :home (sublis windows home)
-                      :focus (sublis windows focus))))
+                      :focus (sublis windows focus)
+                      :contexts (and second
+                                     `((:tree ,(sublis windows second) :name "second"))))))
     (apply #'register-windows wm (mapcar #'cdr windows))
+    (when second (place-embed wm (find-context wm "second")))
     (let ((*wm* wm))
       (manage-sent wm)
       (rendered wm))
@@ -409,8 +414,8 @@ run under WITH-DRAG-SESSION."
 (defun host-form (wm)
   (stored-form-by-name (presented-cell wm)))
 
-(defun home-form (wm)
-  (stored-form-by-name (home-cell wm)))
+(defun home-form (wm &optional (name "home"))
+  (stored-form-by-name (home-cell wm name)))
 
 (defun whole-embed-selected (wm)
   "WM, a HOST-WM with the focus in its embed's root, with the whole embed selected."
@@ -909,6 +914,94 @@ by another of its windows, is out."
           do (is (equal '((share-h () a b :embed) (share-v () x y) nil)
                         (embed-dragged (stacked-embed-wm) from to :alt-p t))
                  "~S" from))))
+
+;; With a and two embeds, the thirds are a, "home" and "second": the first embed's middle is
+;; x 400, the second's 667.
+
+(defun two-embeds-wm (&rest options)
+  (apply #'drawn-host-wm
+         (append options '(:tree (share-h () a) :home (share-v () x y) :second (share-v () z)
+                           :focus (a)))))
+
+(defun dragged-between-embeds (wm from to)
+  "What EMBED-DRAGGED gives for WM, a TWO-EMBEDS-WM, with the form of its second home:
+\(host home second operation)."
+  (destructuring-bind (host home operation) (embed-dragged wm from to)
+    (list host home (home-form wm "second") operation)))
+
+(test a-window-dropped-in-another-embed-moves-to-its-home
+  "Where it is dropped, the first home giving it up, and the keyboard stays on it."
+  (with-titled-drag-session
+    (loop for (from to window home second operation)
+            in '(((400 . 200) (667 . 570) x (share-v () y) (share-v () z x) :beside)
+                 ((400 . 200) (667 . 30) x (share-v () y) (share-v () (tabbed () z x)) :join)
+                 ((667 . 300) (400 . 570) z (share-v () x y z) (share-v ()) :beside))
+          do (let ((wm (two-embeds-wm)))
+               (is (equal (list '(share-h () a :embed :embed) home second operation)
+                          (dragged-between-embeds wm from to))
+                   "~S" to)
+               (is (equal (list window) (keyboards wm)) "~S" to)
+               (is (member window (mapcar #'window-proxy (shown-plan-windows wm))) "~S" to)))))
+
+(test a-window-dropped-at-the-edge-of-another-embed-is-attached-in-the-host
+  (with-titled-drag-session
+    (is (equal '((share-h () a :embed :embed x) (share-v () x y) (share-v () z) :band)
+               (dragged-between-embeds (two-embeds-wm) '(400 . 200) '(795 . 450))))))
+
+(test a-window-both-homes-tile-goes-where-it-is-dropped
+  (with-titled-drag-session
+    (is (equal '((share-h () a :embed :embed) (share-v () y) (share-v () z x) :beside)
+               (dragged-between-embeds (two-embeds-wm :second '(share-v () x z))
+                                       '(400 . 200) '(667 . 570))))))
+
+(test a-window-the-second-home-floats-is-not-dropped-in-its-embed
+  "It would show nowhere in the host (RFC-003 section 2.7)."
+  (with-titled-drag-session
+    (let ((wm (two-embeds-wm)))
+      (add-floating (home-cell wm "second")
+                    (child (called wm 'x) 1 '() nil (rect 1/4 1/4 1/2 1/2)))
+      (is (equal '((share-h () a :embed :embed) (share-v () x y) (share-v () z) nil)
+                 (dragged-between-embeds wm '(400 . 200) '(667 . 570)))))))
+
+(test a-container-is-not-dragged-to-another-embed
+  (with-titled-drag-session
+    (let* ((wm (two-embeds-wm :home '(tabbed () (share-v () x y) z) :second '(share-v () b)))
+           (seat (wm-seat wm)))
+      (press-bar wm (child-item (first (container-children (cell-tree (home-cell wm))))) 1000)
+      (is (drag-p (seat-drag seat)))
+      (manage-after-posting wm (drag-step-to seat '(667 . 570)))
+      (is (null (drag-proposal (seat-drag seat)))))))
+
+(test a-window-dragged-away-is-forgotten-where-it-is-no-longer-shown
+  "Its insertion hint goes with it; the host, which shows it still, remembers it."
+  (with-titled-drag-session
+    (flet ((remembered-p (wm window cell)
+             (member window (orrery.wm::history-windows
+                             (orrery.wm::seat-stored-history (wm-seat wm)) cell))))
+      (let* ((wm (two-embeds-wm))
+             (x (called wm 'x))
+             (home (home-cell wm)))
+        (orrery.wm::remember-window (wm-seat wm) home x)
+        (set-hint home x :bottom)
+        (dragged-between-embeds wm '(400 . 200) '(667 . 570))
+        (is (null (cell-hint home)))
+        (is (not (remembered-p wm x home)))
+        (is (remembered-p wm x (presented-cell wm))))
+      (let* ((wm (two-embeds-wm))
+             (host (presented-cell wm)))
+        (set-hint host (called wm 'a) :bottom)
+        (dragged-between-embeds wm '(50 . 290) '(667 . 570))
+        (is (null (cell-hint host)) "dragged in from the host's own tiles")
+        (is (remembered-p wm (called wm 'a) host))))))
+
+(test an-unnamed-home-goes-with-its-last-window
+  "And its embed, as when the window is detached there."
+  (with-titled-drag-session
+    (let ((wm (two-embeds-wm)))
+      (name-context wm (find-context wm "second") nil)
+      (embed-dragged wm '(667 . 300) '(400 . 570))
+      (is (equal '(share-h () a :embed) (host-form wm)))
+      (is (equal '(share-v () x y z) (home-form wm))))))
 
 (test an-embed-does-not-float-by-a-drag
   (with-titled-drag-session

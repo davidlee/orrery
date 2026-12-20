@@ -79,8 +79,11 @@ embed.
 Dragged into an embed, a tile joins the context it comes from and leaves the one you are in.
 On the embed's name, it makes tabs with the whole embed instead.
 
-A drag can't swap across an embed's edge, take a container out of one, or go from one embed
-to another: no outline shows. Nor can a tile go into an embed whose own context floats it.
+Dragged from one embed to another, a window moves: it leaves the context of the first, and
+so every other context that embeds it, and joins that of the second.
+
+A drag can't swap across an embed's edge or take a container out of an embed: no outline
+shows. Nor can a window go into an embed whose own context floats it.
 
 ### When a drag doesn't start
 

@@ -197,11 +197,14 @@ float there: a float is made with its box (FLOAT-ITEM, ADD-FLOATING)."
                        (lambda (entry) (child-with entry :box box))))
   box)
 
+(defun forest-windows (forest)
+  "The windows of FOREST, (tree . floating): the tree's in tree order, then the floating
+windows in stored order."
+  (append (tree-windows (car forest)) (floating-windows (cdr forest))))
+
 (defun cell-windows (cell)
-  "The windows of CELL: the tree's windows in tree order, then the floating
-windows in stored order. Those an embed shows are its home's, not CELL's."
-  (append (tree-windows (cell-tree cell))
-          (floating-windows (cell-%floating cell))))
+  "The FOREST-WINDOWS CELL stores. Those an embed shows are its home's, not CELL's."
+  (forest-windows (cell-forest cell)))
 
 (defun cell-suppressed-windows (cell)
   "The windows of CELL that are minimised or inside a minimised container

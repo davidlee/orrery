@@ -288,9 +288,9 @@ its context is gone or is CELL's own."
 (defun composed-tree (wm cell forest-of)
   "The tree CELL would show (SHOWN-TREE), were each cell's forest what FOREST-OF answers
 for it."
-  (destructuring-bind (tree . floating) (funcall forest-of cell)
-    (shown-tree tree
-                (append (tree-windows tree) (floating-windows floating))
+  (let ((forest (funcall forest-of cell)))
+    (shown-tree (car forest)
+                (forest-windows forest)
                 (lambda (embed)
                   (let ((home (embed-home wm cell embed)))
                     (and home (car (funcall forest-of home))))))))
