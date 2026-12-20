@@ -319,7 +319,8 @@ fresh-as-of: 2026-12-20 · the trial, drags across an edge, embed to embed inclu
 - **Learned:** a drop that takes a window out of a cell is a departure, as a detach is
   (`store-drop`). The drag into an embed had left the host's insertion hint behind.
 - **Open, for the user:** whether a container dragged out of an embed keeps its layout, as a
-  copy with new ids; whether a paste with the focus in a floating container joins it.
+  copy with new ids.
+- **Moved to `IMP-204`:** whether a paste with the focus in a floating container joins it.
 - **Deferred by the user, 2026-12-20:** dragging a container from one embed to another. It stays
   refused; the user will see in the trial whether it is missed.
 - **Open, work:** `SPEC-002`, `SPEC-004` and `SPEC-005` do not mention
