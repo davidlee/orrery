@@ -51,4 +51,7 @@ Built 2026-12-20. The three points left unchecked, and what was found:
 
 Promoted 2026-12-20. The config's clipboard form, `pick-window-panel` and its `Super+c`
 and `Super+v` keys are gone, with the same keymaps before and after; `Super+Alt+c` stays.
-Copy and detach is all that is left here.
+
+Copy and detach built 2026-12-20 as **`cut-windows`**, `Super+Shift+c`: `copy-windows`,
+then `detach-window`. A test covers the whole gesture: cut, focus a target, split to a
+side, paste. Nothing is left here.
