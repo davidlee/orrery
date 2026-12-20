@@ -1049,6 +1049,17 @@ float's move and its grow are the same either way."
     (is (null (drag-proposal drag)) "the original is unchanged")
     (is (null (drag-hint drag)))))
 
+(test drag-as-held-inverts-the-destination-while-shift-is-held
+  (dolist (floating-p '(nil t))
+    (let ((drag (make-drag :kind :move :cell :cell :window 'a :start '(10 . 20)
+                           :plan (make-plan) :floating-p floating-p)))
+      (flet ((floats-p (&rest names)
+               (drag-floating-p
+                (drag-as-held drag (reduce #'logior names :key #'modifier-bits)))))
+        (is (eq floating-p (floats-p)) "nothing held")
+        (is (eq floating-p (floats-p "Super" "Alt")) "other modifiers held")
+        (is (eq (not floating-p) (floats-p "Super" "Shift")) "Shift held")))))
+
 (test placing-p-is-true-for-every-move-except-a-whole-float-live-box
   (let* ((plan (evaluated-plan '(share-h () a b)
                                :floating '((f (1/4 1/4 1/2 1/2)))))
@@ -1067,13 +1078,13 @@ float's move and its grow are the same either way."
       (is-false (placing :resize 'a nil nil) "a resize")
       (is-false (placing :resize 'f t nil) "a resize is never placing"))))
 
-(test drag-watched-modifiers-is-alts-bits-for-a-running-move-and-zero-otherwise
-  (let ((alt (modifier-bits "Alt"))
+(test drag-watched-modifiers-is-alt-and-shift-for-a-running-move-and-zero-otherwise
+  (let ((watched (logior (modifier-bits "Alt") (modifier-bits "Shift")))
         (move (make-drag :kind :move :cell :cell :window 'a :start '(0 . 0)
                          :plan (make-plan))))
-    (is (eql alt (drag-watched-modifiers move)) "a carried :move")
-    (is (eql alt (drag-watched-modifiers
-                  (drag-updated move :past-threshold-p nil)))
+    (is (eql watched (drag-watched-modifiers move)) "a carried :move")
+    (is (eql watched (drag-watched-modifiers
+                      (drag-updated move :past-threshold-p nil)))
         "a :move held below the threshold")
     (is (zerop (drag-watched-modifiers
                 (make-drag :kind :resize :cell :cell :window 'a :start '(0 . 0)

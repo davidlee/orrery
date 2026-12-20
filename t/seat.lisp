@@ -1007,31 +1007,31 @@ makes requests fail, as for REQUESTS-SENT."
             (is (eq '*root-keymap* (seat-keymap seat)))))))))
 
 (test drag-watched-modifiers-join-the-mask
-  (let ((alt (modifier-bits "Alt")))
+  (let ((watched (logior (modifier-bits "Alt") (modifier-bits "Shift"))))
     (with-test-root ((test-keymap))
       (let* ((seat (seat-in-mode '*test-release-keymap*))
              (move (make-drag :kind :move :cell :cell :window 'a :start '(0 . 0)
                               :plan (make-plan)))
              (wm (make-test-wm :seats (list seat))))
-        ;; the mode watches Super, the running :move adds Alt
+        ;; the mode watches Super, the running :move adds Alt and Shift
         (setf (seat-drag seat) move)
         (let ((sent (reconcile-sent wm)))
           (is (equal (list (list :watch-modifiers (seat-xkb-seat seat)
-                                 (logior *super* alt)))
+                                 (logior *super* watched)))
                      (calls-named :watch-modifiers sent))
-              "the drag's Alt did not join the mode's Super"))
-        ;; the drag ends to NIL: the next reconcile drops Alt, keeping Super
+              "the drag's Alt and Shift did not join the mode's Super"))
+        ;; the drag ends to NIL: the next reconcile drops them, keeping Super
         (setf (seat-drag seat) nil)
         (is (equal (list (list :watch-modifiers (seat-xkb-seat seat) *super*))
                    (calls-named :watch-modifiers (reconcile-sent wm)))
-            "Alt stayed watched after the drag ended")
+            "they stayed watched after the drag ended")
         ;; a slot holding :ending is not a running :move either
         (setf (seat-drag seat) move)
         (reconcile-sent wm)
         (setf (seat-drag seat) :ending)
         (is (equal (list (list :watch-modifiers (seat-xkb-seat seat) *super*))
                    (calls-named :watch-modifiers (reconcile-sent wm)))
-            "a slot holding :ending watched Alt")))))
+            "a slot holding :ending watched them")))))
 
 (test pressed-modifiers-seed-the-watch-within-the-mask
   (let* ((alt (modifier-bits "Alt"))

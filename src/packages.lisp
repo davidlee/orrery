@@ -170,7 +170,7 @@ caller-owned memory, shared memory, and statx."))
    #:drag #:drag-p #:make-drag #:tile-drag-p #:drag-kind #:drag-cell #:drag-window #:drag-start
    #:drag-plan #:drag-edges #:drag-last-tree #:drag-point #:drag-past-threshold-p
    #:drag-item #:drag-floating-p #:drag-proposal #:drag-hint
-   #:drag-flipped #:drag-proposed #:placing-p #:carries-whole-float-p #:carry-layer #:drag-watched-modifiers
+   #:drag-flipped #:drag-as-held #:drag-proposed #:placing-p #:carries-whole-float-p #:carry-layer #:drag-watched-modifiers
    #:drag-edge #:make-drag-edge #:drag-edge-p #:drag-edge-edge #:drag-edge-extent
    #:drag-live-p #:drag-updated #:drag-moved #:drag-wrote #:resize-edges #:resize-tree
    #:grow-edges #:drag-box-sides
@@ -423,7 +423,7 @@ mailbox and gate locks."))
    ;; modes: the effective keymap, transitions and the pending switch
    #:*cancel-keys* #:seat-mode-keymap #:seat-active-keymap
    #:enter-mode #:leave-mode #:end-gesture #:leave-every-mode #:unbound-key
-   #:modifiers-changed #:alt-held-p #:step-switch #:enter-keymap #:leave-keymap
+   #:modifiers-changed #:held-modifiers #:alt-held-p #:step-switch #:enter-keymap #:leave-keymap
    ;; binding presses
    #:press-binding #:scroll-binding #:stop-scroll
    #:*scroll-threshold* #:*scroll-cooldown* #:*double-click-interval*

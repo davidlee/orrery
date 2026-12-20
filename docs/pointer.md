@@ -24,11 +24,17 @@ layout is placed. A tab that holds a container drags the container.
 
 | | does |
 |---|---|
+| hold Shift | the other thing: place a float, or float what would be placed. Let go to go back |
 | hold Alt | swap with what is under the pointer, instead. Let go to stop swapping |
 | press Super+MouseRight | switch between placing and floating; press again to switch back. Super has to be held, even in a drag that began without it |
 
-So to put a floating window among the tiles, drag it and press Super+MouseRight. To
-float a tile, do the same. Super+Alt+MouseLeft starts a drag with Alt already held.
+So to put a floating window among the tiles, drag it with Shift held. To float a tile,
+do the same. Super+Shift+MouseLeft and Super+Alt+MouseLeft start a drag with the key
+already held. With both held, Alt wins. Super+MouseRight does as Shift does, without
+holding a key; Shift then reverses it.
+
+In a drag from a bar without Super, press Shift or Alt after the drag starts: one held
+since before isn't seen.
 
 Alt swaps places, whatever the two things are. A float swapped with a tile takes the
 tile's slot, and the tile floats in the float's box.

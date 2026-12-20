@@ -3260,6 +3260,73 @@ gives a the keyboard."
             "a :resize did not end under the zoomed float")
         (is (eq :ending (seat-drag seat)))))))
 
+(defun carried-to-b (&key floating flipped held)
+  "The operation of the proposal stored, then the tree and the names that float after
+the drop, when what is under *GRAB-POINT* is carried over b with the modifiers HELD, by
+name. FLOATING is as for GRAB-READY-WM; FLIPPED presses DRAG-RESIZE first."
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating floating))
+           (seat (wm-seat wm)))
+      (grabbed wm seat #'drag-under-pointer)
+      (when flipped
+        (manage-after-posting wm (press-work seat *grab-button* #'drag-resize)))
+      (dolist (name held) (holding seat name))
+      (moved-sent wm seat *over-b*)
+      (let ((proposal (drag-proposal (seat-drag seat))))
+        (drop-sent wm seat *over-b*)
+        (list (and proposal (proposal-operation proposal))
+              (proxy-form wm)
+              (mapcar #'window-proxy
+                      (floating-windows (cell-floating (presented-cell wm)))))))))
+
+(test shift-held-during-a-carry-inverts-its-destination
+  (is (equal '(:float (share-h () b) (a)) (carried-to-b :held '("Shift")))
+      "a tile did not float")
+  (is (equal '(:beside (share-h () a b f) ())
+             (carried-to-b :floating *middle-float* :held '("Shift")))
+      "a float was not placed")
+  (is (equal '(:beside (share-h () b a) ()) (carried-to-b :flipped t :held '("Shift")))
+      "Shift did not invert a destination Super+MouseRight had flipped"))
+
+(test alt-swaps-whether-or-not-shift-is-held
+  (dolist (floating (list '() *middle-float*))
+    (let ((swapped (carried-to-b :floating floating :held '("Alt"))))
+      (is (eq :swap (first swapped)) "fixture: Alt did not swap")
+      (is (equal swapped (carried-to-b :floating floating :held '("Alt" "Shift")))))))
+
+(test a-float-waits-where-it-was-while-shift-is-held-and-follows-again-after
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (wm-seat wm)))
+      (flet ((box () (rect-form (placement-rect (float-placement wm 'f)))))
+        (grabbed wm seat #'drag-under-pointer)
+        (moved-sent wm seat '(550 . 350))
+        (is (equal '(350 200 500 300) (box)) "fixture: the float did not follow")
+        (manage-after-posting wm (lambda () (holding seat "Shift")))
+        (is (equal '(250 150 500 300) (box)) "the float is not back where it was")
+        (manage-after-posting wm (lambda () (holding seat "Shift" nil)))
+        (is (equal '(350 200 500 300) (box)) "the float did not follow again")
+        (drop-sent wm seat '(550 . 350))
+        (is (equal '(350 200 500 300) (box)) "the drop did not keep the box")))))
+
+(test a-grab-with-shift-held-is-inverted-from-its-first-frame
+  ;; The strips rest from the grab itself only when the carry acts on the tiles.
+  (loop for (floating tile-drag-p) in `((() nil) (,*middle-float* t))
+        do (with-drag-session
+             (let* ((wm (grab-ready-wm :floating floating))
+                    (seat (wm-seat wm))
+                    (press (designator-with-modifiers (parse-key "Super+MouseLeft")
+                                                      (modifier-bits "Shift")))
+                    (at-grab nil))
+               (setf (wm-tile-drag-since-render-p wm) nil)
+               (manage-after-posting
+                wm
+                (press-work seat press #'drag-under-pointer)
+                (lambda () (setf at-grab (wm-tile-drag-since-render-p wm))))
+               (is (drag-p (seat-drag seat)) "fixture: no carry")
+               (is (eq tile-drag-p at-grab))
+               (is (eq tile-drag-p (and (orrery.wm::tile-drag-running-p wm) t)))))))
+
 (test drag-flipped-inverts-the-destination-without-a-second-op-start-pointer
   ;; EX-10. Carry whole float f of *MIDDLE-FLOAT* from *GRAB-POINT*: :move,
   ;; FLOATING-P true. A drag-resize press with Alt in its own press modifiers

@@ -241,6 +241,7 @@
 
   "Pointer"
   ("Super+MouseLeft" drag-under-pointer)
+  ("Super+Shift+MouseLeft" drag-under-pointer)
   ("Super+Alt+MouseLeft" drag-under-pointer)
   ("Super+MouseRight" drag-resize)
 

@@ -89,15 +89,19 @@ a grab here picks the :right edge, the divider between a and b.")
 (defparameter *grab-button* (parse-key "MouseRight")
   "The button the tests press to start a drag.")
 
-(defun holding-alt (seat &optional (down t))
-  "Make Alt known and down on SEAT when DOWN, else known and up, leaving any
-other modifier bits as they were."
-  (let ((alt (modifier-bits "Alt")))
-    (setf (seat-known seat) (logior (seat-known seat) alt)
+(defun holding (seat name &optional (down t))
+  "Make the modifier NAME known and down on SEAT when DOWN, else known and up,
+leaving any other modifier bits as they were."
+  (let ((bits (modifier-bits name)))
+    (setf (seat-known seat) (logior (seat-known seat) bits)
           (seat-modifiers seat) (if down
-                                    (logior (seat-modifiers seat) alt)
-                                    (logand (seat-modifiers seat) (lognot alt))))
+                                    (logior (seat-modifiers seat) bits)
+                                    (logand (seat-modifiers seat) (lognot bits))))
     seat))
+
+(defun holding-alt (seat &optional (down t))
+  "HOLDING for Alt."
+  (holding seat "Alt" down))
 
 (defparameter *middle-float* '((f (1/4 1/4 1/2 1/2)))
   "GRAB-READY-WM's :FLOATING for the float f over the middle of the cell, x 250

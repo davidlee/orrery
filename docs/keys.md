@@ -50,6 +50,7 @@ are the same ones the [control socket](control-socket.md) uses.
 | f | `toggle-fullscreen` | |
 | m | `toggle-maximized` | |
 | MouseLeft | `drag-under-pointer` | move a float, or place a tile where you drop it: see [pointer](pointer.md) |
+| Shift+MouseLeft | `drag-under-pointer` | place a float where you drop it, or float a tile |
 | Alt+MouseLeft | `drag-under-pointer` | swap with what you drop it on |
 | MouseRight | `drag-resize` | resize the window under the pointer; during a drag, switch between placing and floating |
 

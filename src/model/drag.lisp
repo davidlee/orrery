@@ -98,6 +98,13 @@ is its start plus that delta."
   "DRAG with its destination FLOATING-P inverted."
   (drag-updated drag :floating-p (not (drag-floating-p drag))))
 
+(defun drag-as-held (drag modifiers)
+  "DRAG as MODIFIERS, the bits held down, make it: DRAG-FLIPPED while Shift is among
+them. For a reader to act on; the drag stored is never this one."
+  (if (logtest (modifier-bits "Shift") modifiers)
+      (drag-flipped drag)
+      drag))
+
 (defun drag-proposed (drag proposal hint)
   "DRAG with PROPOSAL and HINT replaced together, as one frame's result."
   (drag-updated drag :proposal proposal :hint hint))
@@ -129,9 +136,9 @@ with FLOATING-P true and Alt up."
                  (carries-whole-float-p drag)))))
 
 (defun drag-watched-modifiers (drag)
-  "Alt's bits for a running :move, held or carried, else 0."
+  "Alt's and Shift's bits for a running :move, held or carried, else 0."
   (if (and (drag-p drag) (eq :move (drag-kind drag)))
-      (modifier-bits "Alt")
+      (logior (modifier-bits "Alt") (modifier-bits "Shift"))
       0))
 
 (defun drag-tree-edges (drag)

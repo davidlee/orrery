@@ -88,6 +88,8 @@ root-keys-mode, which is empty already.")
     ("drop-outline-width" "orrery.model:*drop-outline-width*" "5")
     ("drag-threshold" "orrery.model:*drag-threshold*" "13")
     ("cancel-keys" "orrery.wm::*cancel-keys*" "(list (orrery.model:parse-key \"F11\"))")
+    ("binding-super-shift-mouse-left" "orrery.wm::*root-keymap*"
+     "(orrery.model:keymap-unbind old (orrery.model:parse-key \"Super+Shift+MouseLeft\"))")
     ("binding-super-alt-mouse-left" "orrery.wm::*root-keymap*"
      "(orrery.model:keymap-unbind old (orrery.model:parse-key \"Super+Alt+MouseLeft\"))")
     ("scroll-threshold" "orrery.wm:*scroll-threshold*" "77")
