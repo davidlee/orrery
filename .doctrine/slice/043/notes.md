@@ -233,6 +233,25 @@ Checked: unit, Luau, lint, integration and `just perturb` pass. Seen in screensh
 headless river in the user's style: unfocused, focused, selected, and in a tabbed host. The
 unit suite is over its 5 s budget (10.9 s), and was before this step (10.8 s).
 
+## The trial, the user's reports (from 2026-12-20, 21:06)
+
+1. **A context that shows only an embed has no focus, and no key gives it one.** Reproduced
+   on the fixtures. A seat's focus in a cell is the first window it remembers *there*
+   (`seat-focus-history`), and nothing makes a host remember its embed's windows until one
+   is focused in it. `focus-*` all start from the focused window, so they do nothing, and
+   the switcher offers nothing. A click, or a new window, does give it the focus.
+   A host whose own last window left lost its focus the same way.
+   **Fixed, agreed by the user, not promoted.** With no window of its own to focus, a host
+   takes its embeds', by each home's own order (`embeds-focus-order`). One place,
+   `seat-focus-history`, so it holds after a paste, a switch, a restart and a departure.
+   It follows that a new window opened in such a host joins the home, as with any focus in
+   an embed; before, it joined the host.
+   Checked: unit (25,765 checks), Luau, lint, integration and `just perturb` pass. Not yet
+   tried in a live session.
+
+   Open beside it: the switcher leaves out an embed's windows until each has been focused
+   in that host (`switch-occurrences` reads the stored history).
+
 ## Harvest
 
 fresh-as-of: step 4b promoted (2026-12-20)
