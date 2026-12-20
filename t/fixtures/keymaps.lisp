@@ -18,6 +18,10 @@
   "A command for tests that signals: a binding that breaks when pressed."
   (error "orrery test: this command always fails"))
 
+(defun failing-call (rule delta &optional pads)
+  "A command for tests that takes two arguments or three, and signals."
+  (error "orrery test: called with ~{~S~^, ~}" (list rule delta pads)))
+
 (defun lookup (keymap string)
   "The target KEYMAP gives the key spelled STRING, or NIL."
   (keymap-lookup keymap (parse-key string)))

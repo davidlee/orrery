@@ -15,16 +15,42 @@ signals a TYPE-ERROR and leaves NAME as it was."
              (setf (symbol-value name) new))))
     (call-in-wm-if-running #'update)))
 
-(defun warn-unresolved-target (target)
-  "Warn when TARGET is a symbol naming neither a command nor a keymap: the
-binding points at nothing until that name is defined. A warning rather than an
-error, so a config may bind a command it defines later. Returns TARGET."
-  (when (and (symbolp target)
-             (not (fboundp target))
-             (not (keymap-target-p target)))
-    (warn "orrery: ~S names neither a command nor a keymap; the binding points ~
-at nothing." target))
-  target)
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (defun operator-name-p (name)
+    "True when the symbol NAME names a macro or a special operator, which no key
+can call."
+    (or (macro-function name) (special-operator-p name)))
+
+  (defun evaluated-target-p (form)
+    "True when DEFKEYMAP evaluates the target FORM, such as (lambda () ...) or
+#'function: one headed by a macro or a special operator. Any other is literal."
+    (and (consp form) (symbolp (first form)) (operator-name-p (first form)))))
+
+(defun target-problem (target)
+  "What is wrong with TARGET, a command's name, a call of one or a keymap's name,
+that would make every press fail, as a string; or NIL."
+  (multiple-value-bind (command arguments) (target-call target)
+    (cond ((keymap-target-p target) nil)
+          ((or (not (fboundp command)) (operator-name-p command))
+           (format nil "~S names no command~:[ and no keymap~;~]"
+                   command (consp target)))
+          (t
+           (multiple-value-bind (lambda-list unknown-p)
+               (sb-introspect:function-lambda-list command)
+             (unless (or unknown-p
+                         (accepts-argument-count-p lambda-list (length arguments)))
+               (format nil "~S takes the arguments ~:S, not ~D of them"
+                       command lambda-list (length arguments))))))))
+
+(defun warn-broken-target (target)
+  "Warn when TARGET cannot run as things stand: it names nothing, or it calls a
+command with too few or too many arguments. A warning rather than an error, so a
+config may bind a command it defines later. A function is not checked."
+  (let* ((*print-pretty* nil)           ; on one line
+         (problem (unless (functionp target) (target-problem target))))
+    (when problem
+      (warn "~A" (format nil "orrery: a key is bound to ~S, which will fail: ~A."
+                         target problem)))))
 
 (defun key-list (keys)
   "KEYS, a key or a list of them, as a list."
@@ -44,10 +70,14 @@ at nothing." target))
 KEYS is a key, a string such as \"Super+Return\" (see PARSE-KEY for the syntax),
 or a list of them. Every key of a list is parsed before anything changes, so an
 invalid one signals INVALID-KEY and leaves the keymap as it was; the list then
-lands in one update. A TARGET that names nothing yet warns and is bound all the
-same."
+lands in one update.
+
+TARGET is the name of a command or a keymap, a function, or a call, such as
+'(switch-context 1): a command's name and its arguments, which are not
+evaluated. A TARGET that names nothing yet, or has the wrong number of
+arguments, warns and is bound all the same."
   (let ((parsed (mapcar #'parse-key (key-list keys))))
-    (warn-unresolved-target target)
+    (warn-broken-target target)
     (update-keymap keymap (lambda (old) (bind-keys old parsed target)))))
 
 (defun unbind (keys &key (keymap '*root-keymap*))
@@ -76,13 +106,15 @@ CANCEL and EAT are evaluated (default true).
 
 Each binding is (KEY TARGET). KEY is evaluated: a key or a string such as
 \"Super+Return\" (see PARSE-KEY for the syntax). Several keys may share a target,
-\(KEY... TARGET), each then a string. TARGET is a symbol, taken
-literally, or any other form, which is evaluated, such as (lambda () ...) or
-#'function. A symbol target that names neither a command nor a keymap warns,
-and is bound all the same. Like DEFPARAMETER, re-evaluating resets the keymap,
-dropping keys bound at the REPL. All keys and options are parsed when the form
-is evaluated,
-before anything changes: an invalid key signals INVALID-KEY, an invalid EXIT
+\(KEY... TARGET), each then a string. TARGET is as for BIND, and taken
+literally: a symbol, or a call such as (switch-context 1). Only a form headed by
+a macro or a special operator is evaluated, such as (lambda () ...) or
+#'function. A literal target that names nothing, or has the wrong number of
+arguments, warns and is bound all the same.
+
+Like DEFPARAMETER, re-evaluating resets the keymap, dropping keys bound at the
+REPL. All keys and options are parsed when the form is evaluated, before
+anything changes: an invalid key signals INVALID-KEY, an invalid EXIT
 INVALID-EXIT-RULE, and either leaves an existing NAME as it was."
   (destructuring-bind (name &key (exit :one-shot) (cancel t) (eat t))
       (if (listp name) name (list name))
@@ -92,13 +124,13 @@ INVALID-EXIT-RULE, and either leaves an existing NAME as it was."
                          exit)))
       `(progn
          (defvar ,name (empty-keymap))
-         ;; A symbol target that names nothing warns here, in the caller's
+         ;; A literal target that cannot run warns here, in the caller's
          ;; thread, where the user evaluating the form will see it: UPDATE-KEYMAP
          ;; runs its function on the WM thread (DEC-013).
          ,@(loop for target in (mapcar (lambda (binding) (first (last binding)))
                                        bindings)
-                 when (symbolp target)
-                   collect `(warn-unresolved-target ',target))
+                 unless (evaluated-target-p target)
+                   collect `(warn-broken-target ',target))
          (update-keymap ',name
                         (constantly
                          (let ((,keymap (empty-keymap :exit ,exit-form
@@ -107,8 +139,8 @@ INVALID-EXIT-RULE, and either leaves an existing NAME as it was."
                                    collect `(setf ,keymap
                                                   (bind-keys
                                                    ,keymap (mapcar #'parse-key ',keys)
-                                                   ,(if (symbolp target)
-                                                        `',target
-                                                        target))))
+                                                   ,(if (evaluated-target-p target)
+                                                        target
+                                                        `',target))))
                            ,keymap)))
          ',name))))

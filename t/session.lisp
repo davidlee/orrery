@@ -124,6 +124,45 @@ at nothing yet, which is a warning, not an error."
     (is (eq 'no-such-command (lookup (symbol-value name) "Super+a"))
         "the binding was not made")))
 
+(test binding-a-call-keeps-it-as-data
+  "IMP-019: a call is stored as written, its arguments not evaluated."
+  (with-fresh-test-keymap
+    (is (null (warnings-from
+                (lambda () (bind "Super+a" '(failing-call tabbed 1)
+                                 :keymap '*test-keymap*)))))
+    (is (equal '(failing-call tabbed 1)
+               (lookup (symbol-value '*test-keymap*) "Super+a"))))
+  (let ((name (make-symbol "TEST-DEFKEYMAP-CALL")))
+    (is (null (warnings-from
+                (lambda ()
+                  (eval (defkeymap-form name '("Super+a" (failing-call tabbed 1))))))))
+    (is (equal '(failing-call tabbed 1) (lookup (symbol-value name) "Super+a")))))
+
+(test binding-a-target-that-cannot-run-warns-and-still-binds
+  "IMP-019: the arguments are counted when the key is bound, not on the press."
+  (loop for (target mention) in '(((failing-call tabbed) "FAILING-CALL")
+                                  ((failing-call tabbed 1 2 3) "FAILING-CALL")
+                                  (failing-call "FAILING-CALL")
+                                  ((foo 1) "FOO")
+                                  ((no-such-command 1) "NO-SUCH-COMMAND")
+                                  ((*test-keymap*) "*TEST-KEYMAP*")
+                                  ((when 1) "WHEN"))
+        do (with-fresh-test-keymap
+             (let ((texts (warnings-from
+                            (lambda () (bind "Super+a" target
+                                             :keymap '*test-keymap*)))))
+               (is (= 1 (length texts)) "~S gave the warnings ~S" target texts)
+               (is (search mention (first texts))
+                   "the warning does not name ~S: ~S" target texts)
+               (is (equal target (lookup (symbol-value '*test-keymap*) "Super+a")))))))
+
+(test defkeymap-counts-a-calls-arguments
+  (let* ((name (make-symbol "TEST-DEFKEYMAP-COUNT"))
+         (texts (warnings-from
+                  (lambda () (eval (defkeymap-form name '("Super+a" (foo 1))))))))
+    (is (= 1 (length texts)) "expected one warning, got ~S" texts)
+    (is (equal '(foo 1) (lookup (symbol-value name) "Super+a")))))
+
 (test defkeymap-invalid-key-changes-nothing
   (let ((name (make-symbol "TEST-DEFKEYMAP-INVALID")))
     (is (null *wm*) "fixture: a WM is running in a unit test")
@@ -147,14 +186,17 @@ WM. *WM* is bound to a non-WM, so any attempt to post fails differently."
         (eval (defkeymap-form (make-symbol "TEST-DEFKEYMAP-POSTING")
                               '("Super+Retrun" foo)))))))
 
-(test defkeymap-evaluates-non-symbol-targets
-  "A symbol target is taken literally; any other target form is evaluated."
+(test defkeymap-evaluates-macro-and-special-forms
+  "A symbol or a call is taken literally; a form headed by a macro or a special
+operator, which no key could call, is evaluated."
   (let ((name (make-symbol "TEST-DEFKEYMAP-TARGETS")))
-    (eval (defkeymap-form name '("Super+a" foo) '("Super+b" (lambda () :ran))))
+    (eval (defkeymap-form name '("Super+a" foo) '("Super+b" (lambda () :ran))
+                          '("Super+c" #'foo)))
     (let ((map (symbol-value name)))
       (is (eq 'foo (lookup map "Super+a")))
       (is (eq :ran (funcall (lookup map "Super+b")))
-          "the lambda target was not evaluated: ~S" (lookup map "Super+b")))))
+          "the lambda target was not evaluated: ~S" (lookup map "Super+b"))
+      (is (eq #'foo (lookup map "Super+c"))))))
 
 (test defkeymap-rejects-malformed-binding
   "A binding is (KEY... TARGET), more than one KEY being strings; anything else

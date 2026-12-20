@@ -45,12 +45,12 @@ on-release keymap without declaring the trait gets no early watch."
 
 (defun entered-release-keymap (target)
   "The on-release keymap a binding to TARGET enters, or NIL. A keymap target
-enters itself; a command enters what its trait names, when that symbol holds a
-keymap. A function enters nothing."
-  (let ((symbol (if (and (symbolp target) (eq :command (target-kind target)))
-                    (entered-keymap target)
-                    target)))
-    (when (and (symbolp symbol) symbol (eq :keymap (target-kind symbol)))
+enters itself; a command, called with arguments or without, enters what its trait
+names, when that symbol holds a keymap. A function enters nothing."
+  (let ((symbol (ecase (target-kind target)
+                  (:keymap target)
+                  (:command (entered-keymap (target-call target))))))
+    (when (keymap-target-p symbol)
       (let ((keymap (symbol-value symbol)))
         (and (exits-on-release-p keymap) keymap)))))
 

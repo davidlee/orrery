@@ -213,6 +213,7 @@ caller-owned memory, shared memory, and statx."))
    ;; keymaps
    #:keymap #:empty-keymap #:keymap-bind #:keymap-unbind
    #:keymap-lookup #:keymap-keys #:keymap-triggers #:target-kind #:keymap-target-p
+   #:target-call #:accepts-argument-count-p
    #:keymap-exit #:keymap-held #:keymap-cancel-p #:keymap-eats-p
    #:parse-exit-rule #:keymap-with-cancel-keys
    #:invalid-exit-rule #:invalid-exit-rule-designator

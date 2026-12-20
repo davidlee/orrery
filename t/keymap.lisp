@@ -89,13 +89,42 @@
     (is (not (boundp unbound)))
     ;; a symbol whose global value is not a keymap is a command
     (is (eq :command (target-kind '*print-circle*)))
-    ;; only symbols and functions are targets
+    ;; a call is a command, even when its head names a keymap
+    (is (eq :command (target-kind '(identity 1))))
+    (is (eq :command (target-kind '(*test-keymap*))))
+    ;; only symbols, functions and calls are targets
     (signals type-error
       (keymap-bind (empty-keymap) (parse-key "Super+a") "not-a-target"))
     (signals type-error
       (keymap-bind (empty-keymap) (parse-key "Super+a") 42))
     (signals type-error
-      (keymap-bind (empty-keymap) (parse-key "Super+a") (list 'identity)))))
+      (keymap-bind (empty-keymap) (parse-key "Super+a") '("identity" 1)))
+    (signals type-error
+      (keymap-bind (empty-keymap) (parse-key "Super+a") '(nil 1)))
+    (signals type-error
+      (keymap-bind (empty-keymap) (parse-key "Super+a") '(identity . 1)))))
+
+(test target-calls
+  (loop for (target . call) in `((identity identity ())
+                                 (,#'identity ,#'identity ())
+                                 ((identity) identity ())
+                                 ((list 1 :two tabbed) list (1 :two tabbed)))
+        do (is (equal call (multiple-value-list (target-call target)))
+               "~S calls ~S" target (multiple-value-list (target-call target)))))
+
+(test accepted-argument-counts
+  (loop for (lambda-list accepted refused)
+          in '((()                        (0)     (1))
+               ((a b)                     (2)     (1 3))
+               ((a &optional (b 1))       (1 2)   (0 3))
+               ((a &rest more)            (1 2 9) (0))
+               ((a &key b)                (1 3)   (0)))
+        do (dolist (count accepted)
+             (is (accepts-argument-count-p lambda-list count)
+                 "~S refused ~D" lambda-list count))
+           (dolist (count refused)
+             (is (not (accepts-argument-count-p lambda-list count))
+                 "~S accepted ~D" lambda-list count))))
 
 (test nil-target-rejected
   ;; NIL is a symbol, but names no command and no keymap.

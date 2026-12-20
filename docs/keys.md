@@ -197,16 +197,27 @@ Other keys do nothing.
 ## Binding keys
 
 Bind keys at the REPL to try them, and in your
-[init file](session.md#the-init-file) to keep them. A binding's target is a
-function or the name of one, and you can give several keys at once.
+[init file](session.md#the-init-file) to keep them. You can give several keys at
+once. A binding's target is one of:
+
+- the name of a command or a mode;
+- a call, which is a command's name and its arguments;
+- a function.
 
 ```lisp
 (orrery:bind "Super+t" 'orrery:spawn-terminal)
-(orrery:bind "Super+y" (lambda () (orrery:spawn "foot")))
+(orrery:bind "Super+y" '(orrery:spawn "foot"))
 (orrery:unbind "Super+y")
 (orrery:bind '("Super+q" "Super+Shift+q") 'orrery:close-window)
 (orrery:unbind '("Super+Home" "Super+End"))
 ```
+
+A call's arguments are taken as written, not evaluated. To compute one, bind a
+`lambda`.
+
+orrery warns when you bind a name that isn't defined, or a command with the wrong
+number of arguments. It binds the key anyway, so an init file can bind a command
+it defines later.
 
 Some commands have no key by default. One is `cycle-column-width`, which steps a
 column of a [scrolling strip](layout.md#scrolling-strips) through preset widths.
@@ -226,9 +237,13 @@ You can define modes of your own:
 (orrery:defkeymap (my-mode :exit :sticky)
   ("space" orrery:leave-keymap)
   ("Right" "Super+Right" orrery:focus-next)
-  ("Left" "Super+Left" orrery:focus-previous))
+  ("Left" "Super+Left" orrery:focus-previous)
+  ("1" (orrery:switch-context 1)))
 (orrery:bind "Super+a" 'my-mode)
 ```
+
+Targets in `defkeymap` need no quote. A `(lambda () ...)` or `#'name` is
+evaluated; so is any other form that starts with a macro or special operator.
 
 A key that doesn't parse is an error at the REPL, where you typed it, and
 changes nothing. Note that reloading orrery re-evaluates its `defkeymap`
@@ -246,7 +261,7 @@ that for you; from the REPL, wrap the call in `call-in-wm`:
 
 The directional commands (`focus-left`, `move-up` and so on) are thin
 wrappers over one function per family that takes a side: `:left`, `:right`,
-`:top` or `:bottom`. Use these in lambdas and at the REPL:
+`:top` or `:bottom`. Use these in bindings and at the REPL:
 
 | function | does |
 |---|---|

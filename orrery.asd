@@ -6,6 +6,7 @@
   :depends-on ("alexandria"
                "cffi"
                "sb-bsd-sockets"
+               "sb-introspect"
                "sb-posix"
                "com.inuoe.jzon"
                "com.andrewsoutar.cl-wayland-client"

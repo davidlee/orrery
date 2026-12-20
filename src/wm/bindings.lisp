@@ -144,7 +144,8 @@ becomes SEAT's mode."
       (leave-mode seat))
     (ecase (target-kind target)
       (:keymap (enter-mode seat target))
-      (:command (let ((*seat* seat) (*press* designator)) (funcall target))))))
+      (:command (let ((*seat* seat) (*press* designator))
+                  (multiple-value-call #'apply (target-call target)))))))
 
 ;;; The bindings-seat: one river_xkb_bindings_seat_v1 per live seat, which
 ;;; eats unbound keys in a mode and reports watched modifiers. See design

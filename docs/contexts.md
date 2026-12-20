@@ -75,7 +75,7 @@ To do the same and leave the tier hidden, bind the first half of the command:
 ## From Lisp
 
 Most context commands take no arguments and are bound to keys. These take
-arguments, for use at the REPL or in a lambda binding:
+arguments, for use at the REPL or in a [binding](keys.md#binding-keys):
 
 | function | does |
 |---|---|
@@ -100,9 +100,9 @@ nothing.
 (orrery:call-in-wm #'orrery:last-context)                      ; back again
 
 (orrery:bind "Super+semicolon"
-             (lambda () (orrery:raise-or-run "kitty" "kitty")))
+             '(orrery:raise-or-run "kitty" "kitty"))
 (orrery:bind "Super+Shift+semicolon"                           ; hidden pads too
-             (lambda () (orrery:raise-or-run "kitty" "kitty" :show)))
+             '(orrery:raise-or-run "kitty" "kitty" :show))
 ```
 
 A new name goes to the blank context at the end of the sequence, which you

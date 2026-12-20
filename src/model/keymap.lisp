@@ -33,6 +33,17 @@ keys. Signals INVALID-EXIT-RULE for a bad EXIT."
     (%make-keymap '() :exit exit :held held
                       :cancel-p cancel-p :eats-p eats-p)))
 
+(defun command-call-p (object)
+  "True when OBJECT has the shape of a call: a list of a command's name and its
+arguments, such as (switch-context 1)."
+  (and (consp object) (first object) (symbolp (first object))
+       (alexandria:proper-list-p object)))
+
+(deftype target ()
+  "What a key is bound to: a symbol, a function, or a call (DEC-004). A symbol
+whose value is a keymap is a keymap target; any other target is a command."
+  '(and (or symbol function (satisfies command-call-p)) (not null)))
+
 (defun keymap-with-entries (keymap entries)
   "A keymap with ENTRIES and the options of KEYMAP."
   (%make-keymap entries
@@ -59,9 +70,8 @@ insertion order."
 
 KEY's target is replaced in place when KEY is bound already; a new key is
 appended. KEYMAP itself is unchanged, and the new keymap keeps its options.
-TARGET must be a non-NIL symbol or a function (a symbol whose value is a
-keymap is a keymap target, any other target is a command; DEC-004)."
-  (check-type target (and (or symbol function) (not null)))
+TARGET must be of type TARGET."
+  (check-type target target)
   (let* ((entries (keymap-entries keymap))
          (bound (assoc key entries :test #'equalp)))
     (keymap-with-entries
@@ -128,3 +138,21 @@ than a command (DEC-004)."
 (defun target-kind (target)
   "What TARGET is: :keymap for a symbol whose value is a keymap, else :command."
   (if (keymap-target-p target) :keymap :command))
+
+(defun target-call (target)
+  "The call a press of a key bound to TARGET, a command, makes: the command, a
+symbol or a function, and the list of its arguments, which are data and not
+evaluated."
+  (if (consp target)
+      (values (first target) (rest target))
+      (values target '())))
+
+(defun accepts-argument-count-p (lambda-list count)
+  "True when a function of LAMBDA-LIST can be called with COUNT arguments. What
+follows &REST or &KEY is not checked."
+  (multiple-value-bind (required optional rest keys allow-other-keys-p aux keys-p)
+      (alexandria:parse-ordinary-lambda-list lambda-list)
+    (declare (ignore keys allow-other-keys-p aux))
+    (<= (length required)
+        count
+        (if (or rest keys-p) count (+ (length required) (length optional))))))

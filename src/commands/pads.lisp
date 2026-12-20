@@ -64,10 +64,9 @@ BOX, (x y width height) as fractions of the padded area, to *DEFAULT-PAD-BOX*
   (define-pad \"music\" :command \"spotify\" :app-id \"spotify\"
               :box '(1/8 1/8 3/4 3/4))
 
-The commands are unbound by default, and a key runs a function of no arguments,
-so a config binds one through a closure:
+The commands are unbound by default; a config binds a call:
 
-  (bind \"Super+t\" (lambda () (toggle-show-pad \"term\")))"
+  (bind \"Super+t\" '(toggle-show-pad \"term\"))"
   `(define-pad* ,name :app-id ,app-id :match ,match :box ,box
                       :command ,command :spawn ,spawn))
 
@@ -122,17 +121,16 @@ next show launches again (DEC-287)."
              pad-name (window-id window))))
     outcome))
 
-;;; The commands. Each is unbound by default, and a key runs a function of no
-;;; arguments, so a config binds one through a closure:
-;;; (bind "Super+t" (lambda () (toggle-show-pad "term"))).
+;;; The commands. Each is unbound by default; a config binds a call:
+;;; (bind "Super+t" '(toggle-show-pad "term")).
 
 (defcommand send-to-pad ((name string))
   "Send the focused window into the pad NAME, making the pad when there is none:
 float it first when it tiles in the context that shows it, then move it there
 with the box it was lifted with, as `pin` does. Answers :moved, or :detached
 when the pad already held the window, as `unpin` does; never shows or hides a
-pad (DEC-282). Unbound by default: bind a key through a closure,
-\(bind \"Super+n\" (lambda () (send-to-pad \"notes\")))."
+pad (DEC-282). Unbound by default: bind a call,
+\(bind \"Super+n\" '(send-to-pad \"notes\"))."
   (when-let ((window (focused-window)))
     (let ((source (showing-context window)))
       ;; asked before ENSURE-PAD, so a refusal makes no pad
@@ -146,8 +144,8 @@ pad (DEC-282). Unbound by default: bind a key through a closure,
 When the pad is empty and has a definition, also launch into it: its claim takes
 the next window the definition matches, at its box, and its spawn function
 starts the application. A definition whose box is not a box is refused before
-anything changes. Unbound by default: bind a key through a closure,
-\(bind \"Super+t\" (lambda () (show-pad \"term\")))."
+anything changes. Unbound by default: bind a call,
+\(bind \"Super+t\" '(show-pad \"term\"))."
   (let* ((definition (find-pad-definition name))
          (problem (and definition
                        (let ((box (pad-box definition)))
@@ -164,8 +162,7 @@ anything changes. Unbound by default: bind a key through a closure,
 
 (defcommand hide-pad ()
   "Hide the shown pad, keeping it current; send no close request, and close
-nothing. Nothing when no pad is shown. Unbound by default: bind a key through a
-closure, (bind \"Super+h\" (lambda () (hide-pad)))."
+nothing. Nothing when no pad is shown. Unbound by default."
   (hide-tier :pad))
 
 (defun pad-relaunchable-p (pad)
@@ -180,8 +177,8 @@ launch instead of hiding it."
   "Hide the shown pad when it is NAME, otherwise show the pad NAME, which
 replaces any other shown pad: shown if hidden, hidden if shown. When NAME is
 the shown pad, empty, defined and with no claim pending, show it instead of
-hiding it, retrying the launch (DEC-287). Unbound by default: bind a key
-through a closure, (bind \"Super+t\" (lambda () (toggle-show-pad \"term\")))."
+hiding it, retrying the launch (DEC-287). Unbound by default: bind a call,
+\(bind \"Super+t\" '(toggle-show-pad \"term\"))."
   (let ((shown (shown-pad)))
     (if (and shown
              (eq (find-context *wm* name) shown)

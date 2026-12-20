@@ -258,6 +258,18 @@ FORM, once the seat has focused each of FOCUSED in order."
                wm (lambda () (xkb-bindings:river-xkb-binding-v1-pressed stranger))))
         "an unbound proxy posted work")))
 
+(test a-press-runs-a-call-with-its-arguments
+  "IMP-019. The failing command's warning carries what it was called with."
+  (let* ((*root-keymap* (test-keymap "Super+x" '(failing-call tabbed 1)))
+         (proxy (fresh-binding-proxy))
+         (wm (make-test-wm :seats (list (seat-holding "Super+x" proxy))))
+         (texts (warnings-from (lambda () (run-press wm proxy)))))
+    (is (= 1 (length texts)) "expected one warning, got ~S" texts)
+    (is (search "(FAILING-CALL TABBED 1)" (first texts))
+        "the warning does not show the call: ~S" texts)
+    (is (search "called with TABBED, 1, NIL" (first texts))
+        "the command got other arguments: ~S" texts)))
+
 (test a-failing-command-warns-with-its-key-and-target
   "IMP-012: one broken binding reports itself and stops there. The warning
 names the key and the target, and the press does not escape its thunk."

@@ -71,7 +71,9 @@
       ;; commands declaring the trait
       (with-entered-keymap (entering '*test-alt-release-keymap*)
         (is (= *alt* (watched nil (test-keymap "Alt+Tab" entering)))
-            "a command declaring an on-release keymap adds its held bits"))
+            "a command declaring an on-release keymap adds its held bits")
+        (is (= *alt* (watched nil (test-keymap "Alt+Tab" (list entering 1))))
+            "a call of such a command adds them too"))
       (with-entered-keymap (sleepy '*test-sticky-keymap*)
         (is (= 0 (watched nil (test-keymap "Tab" sleepy)))
             "a command declaring a non-release keymap adds nothing"))

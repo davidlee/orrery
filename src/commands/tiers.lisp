@@ -28,9 +28,8 @@ whether TIER is shown."
       (hide-tier tier)
       (show-tier tier)))
 
-;;; A stand-in: remove these three when a key can bind a command with its
-;;; arguments (DEC-320, IMP-019). Until then a key binds one by name, so
-;;; on-screen help can say what the key does; of a closure it can say nothing.
+;;; A stand-in from before a key could bind a call, such as (toggle-show-tier
+;;; :floats): to be removed (DEC-320, IMP-189).
 (define-command-family (tier (toggle-show-floats :floats)
                              (toggle-show-pinned :pinned)
                              (toggle-show-pad-tier :pad))
