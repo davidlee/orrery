@@ -190,12 +190,13 @@ Starts a run from the selected item; grow it, then group it or act on it.
 ### layout-rule-mode
 
 One key sets the rule of the selection's container, or groups a selected run under
-that rule, with `apply-rule`. Space backs out.
+that rule, with `apply-rule`. `s` alone ignores the selection and acts on the root.
+Space backs out.
 
 | key | rule |
 |---|---|
 | h v m o t a | as in [selection-mode](#selection-mode) |
-| s | `run-h`, a [scrolling strip](layout.md#scrolling-strips); refused below the root |
+| s | `run-h`, a [scrolling strip](layout.md#scrolling-strips), on the root, with `strip` |
 
 ### shell-mode
 

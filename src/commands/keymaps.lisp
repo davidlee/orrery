@@ -105,14 +105,15 @@
 (defkeymap (layout-rule-mode
             :documentation "Set the container's layout rule, or group a selected run under it.")
   ("space" leave-keymap)
-  ;; selection-mode's letters, and the root-only rule
+  ;; selection-mode's letters
   ("m" (apply-rule master-stack))
   ("h" (apply-rule share-h))
   ("v" (apply-rule share-v))
   ("o" (apply-rule overlay))
   ("t" (apply-rule tabbed))
   ("a" (apply-rule accordion))
-  ("s" (apply-rule run-h)))
+  ;; run-h is allowed only at the root, so this acts there whatever is selected
+  ("s" strip))
 
 (defkeymap (shell-mode :documentation "One shell toggle, then back to root.")
   ("space" leave-keymap)
