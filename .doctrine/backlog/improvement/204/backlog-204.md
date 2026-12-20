@@ -13,16 +13,13 @@ floating windows, of which these are two. More may join them.
 `entry-site` (`src/model/tree.lisp`) decides it. A new window passes it the focus to follow
 (`place-in-context` with `:follow`); a paste follows only into an embed's home (`SL-043`).
 
-## Wanted (the user, 2026-12-20)
+## Ruled (the user, 2026-12-20)
 
 - With the focus on a float, what arrives floats too, or joins the floating container. A new
   window and a paste do the same. Always: no setting.
-- **Size and position**, the user's first instinct, open to ideas: the focused window's size;
+- **Size and position:** the focused window's size;
   the first space where it fits with the default gap; with none, offset from the focused float
   by the height of a title bar in x and y.
-
-## Proposed (agent, not agreed)
-
 - **"First" is nearest to the focused float**, so that the new one does not land in a far
   corner: try right, below, left, then above, aligned with the focused float's edge.
 - **Space is space clear of other floats.** Tiles do not count, or there would rarely be any.
@@ -32,9 +29,33 @@ floating windows, of which these are two. More may join them.
 - **A pasted window keeps the box size it last floated at**, if it has one
   (`window-remembered-box`), and takes the focused one's otherwise.
 
+After `split-*` on a lone float, the next window still joins it as a group (R2, as amended
+2026-12-18). Nothing ruled here changes that.
+
 To mind: `floating-style` takes the gaps out of a float's style, so the gap must come from the
 context's own style; and the offset needs a value when title bars are off.
 
 `RFC-003`'s rule R2 (`rfc-003-command-targets.md`) says where a new window goes in an inner
 tree; a lone float has none, so this adds to it. `IMP-091` has the placement of dialogs and
 parented windows, which float whatever has the focus.
+
+## Terrain (read in the code, nothing tried)
+
+- Both go through `place-in-context` (`src/wm/context.lisp`), which only inserts in a tree:
+  adoption by `src/wm/wm.lisp`, `paste-windows` by `attach-to-context`. `paste-windows` gives
+  `:follow (focused-embed)`, so it follows only into an embed; adoption always follows.
+- `entry-site` (`src/model/tree.lisp`) is where a lone float falls to the tiles.
+- The place of the new float can be one pure function beside `floating-tile`, `box-of-tile` and
+  `clamped-tile` (`src/model/plan.lisp`), from the focused box, the other floats' boxes, the
+  area and the style to a box. Kept apart from what decides that a window floats, so that
+  `IMP-091` can use it for dialogs.
+- `add-floating` (`src/wm/cell.lisp`) appends a child that has a box.
+- `attach-to-context` refuses a context that draws no tiles (a pad, the pins). A window that
+  will float need not be refused there. What a new window does with the focus on a float in a
+  pad or among the pins has not been looked at.
+
+## Open, for the sketch
+
+- Several windows pasted with the focus on a lone float: a float each, or one float that holds
+  them as a group?
+- The offset when title bars are off.

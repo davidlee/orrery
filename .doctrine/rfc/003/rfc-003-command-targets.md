@@ -97,6 +97,9 @@ Agreed by the user on 2026-12-17: R1 to R7. None is open.
   consequences are accepted: a window opened while a floating container in a
   pad has the focus joins that pad, and one opened in an embed belongs to the
   home only, so removing the embed takes it out of the host's view.
+  *Amended by the user, 2026-12-20 (`IMP-204`, not built):* with the focus on a plain float,
+  a new window opens as a float of its own, not a tile, and a paste goes where a new window
+  would.
 - **R3. `toggle-floating` on one window of a floating container.** It pops out
   as a float of its own, or it becomes a tile.
   *Agreed:* becomes a tile. The command keeps its meaning of crossing

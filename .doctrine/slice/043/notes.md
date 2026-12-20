@@ -295,7 +295,7 @@ comes after the panel has closed; noctalia's source keeps the script running the
 
 ## Harvest
 
-fresh-as-of: 2026-12-20 · the trial, drags across an edge, embed to embed included
+fresh-as-of: 2026-12-20 · the trial, drags across an edge, embed to embed included · `2d53e8de`
 
 - **Produced:** the embed item, the shown tree, the sorting of readers, and `holding-cell`.
   `RFC-003` §2.7 carries the amended ruling (a whole context is named by its id).
