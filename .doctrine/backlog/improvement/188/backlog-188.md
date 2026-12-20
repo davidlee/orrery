@@ -40,5 +40,5 @@ the drag as the held modifiers make it, and the WM asks `placing-p`, `tile-drag-
 drag never holds the inversion.
 
 Promoted 2026-12-20, and the config's `drag-to-other-layer` and its key retired with it:
-the prototype's flip and the held Shift would have cancelled. Left: the user's try with a
-real pointer.
+the prototype's flip and the held Shift would have cancelled. The user tried it with a
+real pointer the same day: it works.

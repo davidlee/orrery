@@ -9,6 +9,6 @@ on the selection, or on the focused window's container, with nothing to select f
 gives `run-h`, the scrolling strip, which is allowed only at a cell's root. So it is
 refused unless the root is selected first, and the selection then stays.
 
-Sketch, not agreed yet: bind `s` to `strip` (IMP-201, `Super+Shift+s`) instead of
+Sketch, agreed with the user 2026-12-20: bind `s` to `strip` (IMP-201, `Super+Shift+s`) instead of
 `(apply-rule run-h)`. `strip` makes the root a strip whatever is selected. One row in
 `src/commands/keymaps.lisp`, and its row in `docs/keys.md`.
