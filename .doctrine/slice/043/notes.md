@@ -254,6 +254,11 @@ unit suite is over its 5 s budget (10.9 s), and was before this step (10.8 s).
    remembers, in their home's order (`remembered-occurrences`). `focus-last` reads the same
    list, so it can reach one too.
 
+2. **The name bar of an embed lay on its frame**, so the bar's own thin line
+   (`:bar-border`) was outermost and the frame was missing along the top. **Fixed, not
+   promoted:** the frame runs all the way round and the bar lies inside it, so what an
+   embed shows is one frame width shorter.
+
 ## Harvest
 
 fresh-as-of: step 4b promoted (2026-12-20)
