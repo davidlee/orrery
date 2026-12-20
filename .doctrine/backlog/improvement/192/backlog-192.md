@@ -58,8 +58,7 @@ toggle is dropped, since `set-style` covers it; `Super+Shift+g` and
 `Super+Ctrl+b` are default keys. Built as sketched, with `context-style` and
 `cell-style` in `src/wm/context.lisp`.
 
-Left: retire the config's copies just before orrery restarts on the new build,
-without reloading the config in between. If they are there when it starts, they
-redefine the shipped `toggle-gaps` and `plan-inputs` until the next restart. The edit is ready in
-`.doctrine/state/imp-192-config.patch` of the main checkout (not committed). It
-also retires IMP-116's prototype.
+Promoted and restarted on 2026-12-20, the config's copies retired first: the
+`toggle-gaps` and title bar commands, both title tables, the `plan-inputs`
+override and `Super+Shift+b`. The restart read a format 9 file, and every context
+and window came back. IMP-116's prototype went with them.
