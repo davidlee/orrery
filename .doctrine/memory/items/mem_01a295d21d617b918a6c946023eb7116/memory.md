@@ -1,0 +1,3 @@
+ISS-036's accordion change (npvovvppntuw) was 'reverted from main and stable' on 2026-12-11 by moving the bookmarks back. The doctrine commit recording the revert (uqqtwqruqnwz) was itself a descendant of the change, and later work continued on top, so the change reached main again with them. Found 2026-12-21 (ISS-060).
+
+To revert in jj: make a backing-out commit (`jj backout`/`jj revert`), or abandon the change and rebase its descendants off it. After a revert, check: `jj log -r '::main & <change>'` should be empty.

@@ -1,0 +1,46 @@
+memory_uid = "mem_01a295d21d617b918a6c946023eb7116"
+memory_key = "mem.fact.jj.bookmark-revert-relands"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "A jj revert by moving bookmarks back does not remove a change that later work is built on"
+summary = "Moving main/stable back leaves the change in any descendant; the next commit made on top brings it back into main. Revert with a backing-out commit, or rebase descendants off it."
+created = "2026-12-20"
+updated = "2026-12-20"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["jj", "vcs"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "bea7394cd7fa768f5599ac94500ecf8ec2dc2530"
+ref_name = ""
+checkout_state_id = "7b9cda4ecf9dd7ae52665d991bd92a0e928cb55e06b9fcc2937267cf3a7211c0"
+base_commit = "90cae81fa0b83942081afe667c56c762e562dd5b"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
+[[source]]
+kind = "doc"
+ref = "ISS-060"
+
