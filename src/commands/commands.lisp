@@ -136,10 +136,10 @@ at is not a cell's root (ROOT-P false)."
     (refuse-root-only rule)
     t))
 
-(defun next-rule (rule root-p)
-  "The rule after RULE among *RULES*, wrapping; the first when RULE is not
+(defun next-rule (rule root-p rules)
+  "The rule after RULE among RULES, wrapping; the first when RULE is not
 listed. Below the root (ROOT-P false), root-only rules are not offered."
-  (cycle-after (if root-p *rules* (remove-if #'rule-root-only-p *rules*))
+  (cycle-after (if root-p rules (remove-if #'rule-root-only-p rules))
                rule))
 
 (defun windows-in-layer-of (window cell)
@@ -523,13 +523,13 @@ changes when TARGET is a window not in the tree."
          (container-with-rule container rule)))
    target))
 
-(defun cycle-rule (&optional (target :selection))
+(defun cycle-rule (&optional (target :selection) (rules *rules*))
   "Set the rule of the container TARGET names, as for SET-RULE, to the one after
-its rule in *RULES*. Below the root, root-only rules are skipped."
+its rule in RULES, by default *RULES*. Below the root, root-only rules are skipped."
   (edit-target-container
    (lambda (container root-p)
      (container-with-rule container
-                          (next-rule (container-rule container) root-p)))
+                          (next-rule (container-rule container) root-p rules)))
    target))
 
 (define-command-family (direction (rotate-next :next)
@@ -650,6 +650,16 @@ without a container selected. Refuses to unwrap the root container."
   "Set the root container's rule to the one after it in *RULES*. Reaches the
 root when it has no window child to focus."
   (cycle-rule :root))
+
+(defcommand toggle-share ()
+  "Turn the selection's container between side by side (share-h) and stacked
+(share-v). One under any other rule goes side by side."
+  (cycle-rule :selection '(share-h share-v)))
+
+(defcommand strip ()
+  "Make the root of the current context a scrolling strip (run-h), whatever is
+selected. Its columns keep the widths they last had as a strip."
+  (set-rule 'run-h :root))
 
 ;;; The style
 

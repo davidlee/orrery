@@ -176,6 +176,8 @@
   ("Super+Shift+z" demote)
   ("Super+w" cycle-rule)
   ("Super+Shift+w" cycle-root-rule)
+  ("Super+t" toggle-share)
+  ("Super+Shift+s" strip)
   ("Super+Shift+r" cycle-column-width)
   ("Super+Shift+g" toggle-gaps)
   ("Super+Ctrl+b" toggle-title-bars)

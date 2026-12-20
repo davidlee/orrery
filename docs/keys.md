@@ -41,6 +41,8 @@ are the same ones the [control socket](control-socket.md) uses.
 | z / Shift+z | `promote` / `demote` | the selection to first / last place |
 | w | `cycle-rule` | the rule of the selection's container, through `orrery:*rules*` |
 | Shift+w | `cycle-root-rule` | the same, for the root container |
+| t | `toggle-share` | turn the selection's container between side by side and stacked; from any other rule, side by side |
+| Shift+s | `strip` | make the root a [scrolling strip](layout.md#scrolling-strips), whatever is selected |
 | Shift+r | `cycle-column-width` | step a column of a [scrolling strip](layout.md#scrolling-strips) through preset widths |
 | Shift+g | `toggle-gaps` | close this context's gaps, or open them again: see [style](configuration.md#gaps-and-title-bars-in-one-context) |
 | Ctrl+b | `toggle-title-bars` | give this context's windows title bars, or take them away |
@@ -250,7 +252,7 @@ once. A binding's target is one of:
 - a function.
 
 ```lisp
-(orrery:bind "Super+t" 'orrery:spawn-terminal)
+(orrery:bind "Super+F8" 'orrery:spawn-terminal)
 (orrery:bind "Super+y" '(orrery:spawn "foot"))
 (orrery:unbind "Super+y")
 (orrery:bind '("Super+q" "Super+Shift+q") 'orrery:close-window)
@@ -296,7 +298,7 @@ as `:heading`. A key you rebind keeps its heading unless you give another:
   ("Right" orrery:focus-next)
   "Context"
   ("1" (orrery:switch-context 1)))
-(orrery:bind "Super+t" 'orrery:spawn-terminal :heading "Shell")
+(orrery:bind "Super+F8" 'orrery:spawn-terminal :heading "Shell")
 ```
 
 Headings change nothing about what a key does. `orrery keymap` lists the binds
@@ -316,7 +318,7 @@ It keeps everything else the keymap binds:
 ```lisp
 (orrery:bind-keys orrery:*root-keymap*
   "Shell"
-  ("Super+t" orrery:spawn-terminal)
+  ("Super+F8" orrery:spawn-terminal)
   "Context"
   ("Super+F7" (orrery:switch-context 7)))
 ```

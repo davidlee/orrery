@@ -146,9 +146,8 @@ test that cycles a rule supplies the order it steps through.")
   ;; first. The order the WM ships is config, not behaviour (STD-001): a test
   ;; supplies the order it steps through.
   (let ((*rules* (append *cycle-rules* '(accordion))))
-    (is (eq 'accordion (orrery.commands::next-rule 'tabbed t)))
-    (is (eq 'master-stack (orrery.commands::next-rule 'accordion t)))
-    (is (equal '(accordion () a b) (form-after '(tabbed () a b) 'a #'cycle-rule)))))
+    (is (equal '(accordion () a b) (form-after '(tabbed () a b) 'a #'cycle-rule)))
+    (is (equal '(master-stack () a b) (form-after '(accordion () a b) 'a #'cycle-rule)))))
 
 (test cycle-rule-from-an-unlisted-rule-goes-to-the-first
   (let ((*rules* *cycle-rules*))
@@ -283,6 +282,33 @@ leaves the cell's tree the very same object."
     (is (equal '(share-v () a (share-v () b c))
                (form-after '(run-h (:width 1/3) a (share-v () b c)) 'c
                            (lambda () (cycle-rule :root)))))))
+
+;;; toggle-share and strip. Neither reads *RULES*: run-h alone is none of their rules.
+
+(test toggle-share-turns-a-container-between-side-by-side-and-stacked
+  (let ((*rules* '(run-h)))
+    (is (equal '(share-v () a b) (form-after '(share-h () a b) 'a 'toggle-share)))
+    (is (equal '(share-h () a b) (form-after '(share-v () a b) 'a 'toggle-share)))
+    (is (equal '(share-h () a b) (form-after '(tabbed () a b) 'a 'toggle-share))
+        "any other rule goes to side by side first")))
+
+(test toggle-share-acts-on-the-selected-container
+  (let ((wm (select-up (history-wm '(share-h () a (share-v () b (tabbed () c d))) 'c) 2)))
+    (run-command wm #'toggle-share)
+    (is (equal '(share-h () a (share-h () b (tabbed () c d))) (cell-form wm)))))
+
+(test strip-makes-the-root-a-strip-whatever-is-focused-or-selected
+  (let ((*rules* '(share-h)))
+    (dolist (focus '(c nil :no-seat))
+      (is (equal '(run-h () a (share-v () b c))
+                 (form-after '(share-h () a (share-v () b c)) focus 'strip))))
+    (let ((wm (select-up (history-wm '(share-h () a (share-v () b c)) 'c) 1)))
+      (run-command wm #'strip)
+      (is (equal '(run-h () a (share-v () b c)) (cell-form wm)))
+      (is (null (selected-container wm)) "a container is still selected"))))
+
+(test strip-leaves-the-widths-of-a-strip-alone
+  (is-command-noop '(run-h (:width 1/3) a b) 'a 'strip))
 
 ;;; move-edge, grow-*, shrink-*
 

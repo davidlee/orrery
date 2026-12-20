@@ -584,7 +584,7 @@ mailbox and gate locks."))
    #:focus-other-layer #:toggle-pinned-focus
    ;; tree edits
    #:swap-next #:swap-previous #:promote #:demote #:unwrap #:cycle-rule #:set-rule
-   #:cycle-root-rule #:select-parent #:select-child
+   #:cycle-root-rule #:toggle-share #:strip #:select-parent #:select-child
    #:focus-next-sibling #:focus-previous-sibling
    #:rotate-next #:rotate-previous #:mirror #:equalise #:adjust-left-max
    #:*entry-policy* #:move #:move-left #:move-right #:move-up #:move-down
