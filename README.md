@@ -229,6 +229,7 @@ doctrine knowledge list   # smaller decisions, evidence, open questions
 - [RFC-004 — Learning from XMonad: what is settled, what is missing, and what to interrogate](.doctrine/rfc/004/rfc-004.md) — `open`
 - [RFC-005 — Patching river: how orrery relates to its compositor's source](.doctrine/rfc/005/rfc-005.md) — `resolved`
 - [RFC-006 — Scrolling layout: programme of work for a decent scrolling layout](.doctrine/rfc/006/rfc-006.md) — `open`
+- [RFC-007 — Pointer drags: move, swap, drop targets and feedback](.doctrine/rfc/007/rfc-007.md) — `resolved`
 
 ### Architecture Decision Records
 
@@ -236,5 +237,5 @@ doctrine knowledge list   # smaller decisions, evidence, open questions
 - [ADR-002 — WM thread owns all state; other threads reach it via mailbox and manage_dirty](.doctrine/adr/002/adr-002.md) — `accepted`
 - [ADR-003 — Layered source: pure decisions below, thin protocol appliers above](.doctrine/adr/003/adr-003.md) — `accepted`
 - [ADR-004 — Layout state is a stored tree of containers with rules; geometry is derived into a published plan](.doctrine/adr/004/adr-004.md) — `accepted`
-- [ADR-005 — Contexts × outputs: one layout tree per cell, windows attached to many cells](.doctrine/adr/005/adr-005.md) — `accepted`
+- [ADR-005 — Contexts × outputs: a layout per cell, windows attached to many cells](.doctrine/adr/005/adr-005.md) — `accepted`
 <!-- END:readme-index -->
