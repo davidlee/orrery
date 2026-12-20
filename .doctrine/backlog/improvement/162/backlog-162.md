@@ -118,3 +118,83 @@ wrap (`wrap-root`), and join no longer passes `:wrap nil`, so where nothing abov
 has a place, join wraps the root exactly where move does (DEC-175 as revised).
 For example, `(tabbed a b c)`, a joins left, gives `(share-h a (tabbed b c))`. A
 strip still refuses, and so does a wrap along an axis root's own axis.
+
+## Review of join.lisp (2026-12-21)
+
+Code-review posture, no ledger. "Probe" = verified headlessly over
+`tree-join`/`tree-move` (`.doctrine/state/imp-162/probe.lisp` style); "code" =
+read, not run.
+
+- F1 (high, probe): join groups W with a minimised neighbour:
+  `(share-h a (:minimised b) d)`, a joins right → `(share-v (:minimised b) a)`.
+  Move passes the bar. `join-along` tests `minimised-p` on the container branch
+  only.
+- F2 (med, code): inside an embed, join at the edge wraps the embed's tree;
+  move passes `:wrap nil` and attaches beside the embed (`move-out-of-embed`).
+- F3 (med, code): a run that joins out spreads (`edit-selected-item` →
+  `unwrap-run`); a run that moves keeps its arrangement (`settle-run`).
+- F4 (med): join returns no stop, so a strip's refusal is silent (probe:
+  `(run-h a b)`, a joins down); move says `refuse-root-only`. Nothing refuses a
+  root-only `*column-rule*` (code).
+- F5 (low, code): `join-along` recomputes the neighbour instead of asking P's
+  step handler; an axis rule with its own step would be bypassed.
+- F6 (low): `enter-neighbour` is `take-step` with `:join t`; `join` repeats
+  move's inputs assembly.
+- F7 (low): `(not (eq rule 'tabbed))` stands in for "a stacked rule whose step
+  answers along its bar".
+- F8 (low): `strip-p` tests `root-only-p`, a proxy for run-h.
+- F9 (low, code): `group` still uses `side-rule`; in a strip Group-down makes
+  `share-v`, split-down the column rule.
+- F10 (low, probe): `(share-v a (share-h b c))`, b joins right →
+  `(share-v a (share-v c b))`: same-rule nesting (the untried "join along a
+  column's own axis" case).
+- F11 (nit): banner's master-stack row is garbled; its overlay MOVE cell hides
+  that overlay's `default-step` walks order on every side (the defect fixed for
+  tabbed).
+
+## Promotion sketch (2026-12-21, proposal)
+
+Move and join differ only where the step names a sibling S, so one pipeline
+serves both, with a `:mode :move | :join` input read by `take-step`:
+
+    step handler ─names S─► take-step: move → swap/pass S
+         │                             join → open container: enter (:join t)
+         │                                    window: stack under cross-rule
+         │                                    minimised: pass (F1)
+         └─nil─► climb-beside ─nil─► wrap-root   (shared stops: F4)
+
+- Accordion takes `default-step`; `accordion-step` (ISS-036) and
+  `enter-neighbour` go. No-axis rules never stack: join takes their step as move.
+- One seam, `(cross-rule container side)`: strip → column rule; axis rule →
+  share rule across it; no axis → `side-rule`. Used by split
+  (`insert-beside`), `group`'s default, and join's stack (F9). `wrap-root` keeps
+  `side-rule`: it wraps the old root, whose column rule is beside the point.
+- Tab bar (`tabbed-step`, `tabbed-entry`) as built-in tabbed traits:
+  independent, promoted first (its own slice).
+- Column rule: style key `:strip-column-rule`, root `:column-rule` overrides.
+  Tree edits are pure and style-blind, so the command layer resolves it and
+  passes it in as with `*entry-policy*`; `tree-insert` (the split-hint path)
+  takes no inputs today, so it needs threading. The main design question.
+- One command shell for move and join: embed edge (F2), `settle-run` (F3),
+  root-only refusal (F4).
+
+Decisions owed (lean in brackets):
+- D1 Does plain move ever enter? The prototype leaves master-stack entering.
+  [never; join is the way in]
+- D2 Plain move in an overlay: walk order or leave? [leave]
+- D3 Join towards a minimised neighbour. [pass it]
+- D4 Stacking along a column's own axis (F10). [trial decides]
+- D5 Where the column rule is resolved. [command input; root param, then style]
+- D6 Ship default join bindings? [yes; no test reads them]
+
+Records: a DEC for move/join superseding DEC-024 and ending ISS-036's
+accordion-only scope; DEC-175 amended for join; DEC-222 applied to the column
+rule; a DEC for the tab bar as tabbed's axis; a DEC for the column rule.
+SPEC-002 § Directional movement rewritten; DEC-026 unchanged (one-tab tabbed on
+leave), stated. Tests flip in `t/direction.lisp` (e.g. `share-h a (share-v b
+c)`, a right no longer enters); new ones are pure `tree-move` tables.
+
+Shape: the tab-bar slice now; after the trial, one slice, phases (1) mode in
+`take-step` + accordion collapse + stops, (2) `cross-rule` + column rule,
+(3) command shell + bindings, (4) spec/DEC reconcile. If D5 grows, the column
+rule becomes its own card.
