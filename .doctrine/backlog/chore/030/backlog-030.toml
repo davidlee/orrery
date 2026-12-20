@@ -5,10 +5,10 @@ id = 30
 slug = "config-own-package"
 title = "Config in its own package: move init.lisp off in-package orrery; file each :: reach as a gap"
 kind = "chore"
-status = "triaged"
-resolution = ""
+status = "resolved"
+resolution = "done"
 created = "2026-12-08"
-updated = "2026-12-18"
+updated = "2026-12-20"
 tags = ["area:api", "area:config", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

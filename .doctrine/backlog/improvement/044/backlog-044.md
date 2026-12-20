@@ -58,6 +58,11 @@ Tried outside the session: `split-mode`, `group-mode` and `resize-mode` built
 with them have the same bindings as the shipped ones. No keymap in the config
 uses them yet.
 
+Correction (2026-12-21, CHR-030): `include-keymap` reads `keymap-keys` and
+`keymap-lookup`, which `orrery.model` exports and the `orrery` package does not. The
+config now names them with their package. `:through` covers root's keys only, so if
+sharing between other keymaps is still wanted, these are the names to export.
+
 ## Agreed and built (2026-12-20)
 
 The user agreed to try it for a few days:
