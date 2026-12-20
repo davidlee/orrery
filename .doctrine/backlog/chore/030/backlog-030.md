@@ -26,7 +26,7 @@ config built on exported names: nothing to promote.
 | tree marks parsed from line text in the picker | `pick.luau` | — | SL-042 (IMP-146) | done 2026-12-19 |
 | `*attach-and-focus*`: attach, then focus a held window | `init.lisp` | — | SL-042 (IMP-139) | done 2026-12-19 |
 | key help panel: `keys.luau`, mode wrappers | `init.lisp`, `noctalia/picker/` | `json-object`; wraps `enter-mode`/`leave-mode` | IDE-029 | started |
-| window clipboard: `copy-windows`, `paste-windows` | `init.lisp` | `selected-run-windows`, `focused-window` | IDE-036 | shipped 2026-12-20, with `pick-window-panel`; the config copies go once promoted |
+| window clipboard: `copy-windows`, `paste-windows` | `init.lisp` | `selected-run-windows`, `focused-window` | IDE-036 | retired 2026-12-20, with `pick-window-panel`; orrery's own replace them |
 | move tail: `*move-tail*`, `move-then-tail`, `wrap-root-anyway` | `extend.lisp` | `tree-child`, `normalise`, `container`, `side-rule`, `side-ordered`, `fresh-child`, `child`, `tree-remove-windows`, `edit-focused-window` | IMP-120 (RFC-004 T9) | triaged |
 | master-stack entry from above or below makes the master | `extend.lisp` | `master-stack-entry` | IMP-120 | triaged |
 | `show-tree` at the REPL | `extend.lisp` | `orrery.commands::tree` | IDE-009 | open |
@@ -43,6 +43,5 @@ config built on exported names: nothing to promote.
 | style, shell commands, `define-app-pad`, services | all | — | stays | — |
 
 The SL-042 rows are promoted. Of the reaches left (2026-12-20), eleven names are
-in `extend.lisp`, for the move tail, the master-stack entry and `show-tree`. In
-the other files only the window clipboard (IDE-036) reaches into
-`orrery.commands`, for `focused-window` and `selected-run-windows`.
+in `extend.lisp`, for the move tail, the master-stack entry and `show-tree`. The
+other files no longer reach into `orrery.commands`.

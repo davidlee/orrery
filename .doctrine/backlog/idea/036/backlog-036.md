@@ -49,5 +49,6 @@ Built 2026-12-20. The three points left unchecked, and what was found:
   difference from the prototype: of several windows the context already holds
   minimised, only the first is opened, since only it is focused.
 
-After the user promotes: the config's clipboard form, `pick-window-panel` and the
-`Super+c` and `Super+v` keys go, `Super+Alt+c` stays, and CHR-030's row is retired.
+Promoted 2026-12-20. The config's clipboard form, `pick-window-panel` and its `Super+c`
+and `Super+v` keys are gone, with the same keymaps before and after; `Super+Alt+c` stays.
+Copy and detach is all that is left here.
