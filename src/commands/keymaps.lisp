@@ -236,6 +236,7 @@
   ("Super+Return" spawn-terminal)
   ("Super+x" pick-command)
   ("Super+j" pick-context-panel)
+  ("Super+Shift+j" pick-send-panel)
   ("Super+Shift+t" pick-tree-panel)
   ("Super+Alt+space" toggle-launcher)
   ("Super+b" toggle-bar)

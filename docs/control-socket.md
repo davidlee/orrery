@@ -52,6 +52,12 @@ pad	false
 in `orrery toggle-show-tier pinned`. They take the name alone, not a whole line of
 the query.
 
+`orrery pads` lists the pads: first each one your config defines, in the order
+defined, then each one made without a definition (by `send-to-pad`, say). Each
+has its `name`, its `id` (null until the pad is made), whether it is `defined`,
+whether it is the `shown` pad, and the ids of its `windows`. The pad commands
+take the name, as in `orrery show-pad term`.
+
 ### Listing keys
 
 `orrery keymap` lists what the root keymap binds now, your init file's keys

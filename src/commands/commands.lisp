@@ -231,7 +231,7 @@ from any thread."
 
 (defun picker-panel-line (kind)
   "The shell line that opens orrery's noctalia picker, with its preview, on KIND:
-\"window\", \"context\", \"embed\" or \"tree\"."
+\"window\", \"context\", \"send\", \"embed\" or \"tree\"."
   (format nil "noctalia msg panel-open orrery/picker:pick-preview '{\"kind\":\"~a\",\"preview\":true}'"
           kind))
 
@@ -283,6 +283,12 @@ holds it. Needs the orrery/picker plugin (contrib/noctalia).")
   (pick-context-panel (picker-panel-line "context")
                       "Choose a context in orrery's noctalia picker, and switch to it.
 Needs the orrery/picker plugin (contrib/noctalia).")
+  (pick-send-panel (picker-panel-line "send")
+                   "Choose a context or a pad in orrery's noctalia picker, and send the
+selection there: Enter moves it and the user stays (MOVE-TO-CONTEXT), Shift+Enter
+carries it and the user follows (CARRY-TO-CONTEXT). A pad takes the focused
+window (SEND-TO-PAD). A name nothing has makes a context or a pad of it. Needs
+the orrery/picker plugin (contrib/noctalia).")
   (pick-embed-panel (picker-panel-line "embed")
                     "Choose a named context in orrery's noctalia picker, and embed it here.
 See EMBED-CONTEXT. Needs the orrery/picker plugin (contrib/noctalia).")
@@ -1064,6 +1070,16 @@ refusal (see STEPPABLE-CONTEXT)."
   (when-let ((context (resolve-context designator)))
     (steppable-context context)))
 
+(defun context-named-or-new (designator)
+  "The context of the current WM that DESIGNATOR names, or NIL after a refusal. A
+string no context has names the trailing context first, so a new name makes a
+new context; NAME-CONTEXT refuses the empty string."
+  (cond ((find-context *wm* designator))
+        ((stringp designator)
+         (name-context *wm* (trailing-context *wm*) designator)
+         (find-context *wm* designator))
+        (t (unresolved-context designator))))
+
 (defmacro with-resolved-contexts ((resolver &rest bindings) &body body)
   "Run BODY with each VARIABLE of BINDINGS bound to the context RESOLVER makes of
 its DESIGNATOR: each binding is (VARIABLE DESIGNATOR), and they are resolved in
@@ -1089,17 +1105,9 @@ DESIGNATOR names, refusing one outside the sequence (see WITH-RESOLVED-CONTEXTS)
 trailing context, then switches to it: so a new name makes a new context. A
 context outside the sequence, or any other designator that names no context,
 warns, and nothing changes."
-  (let ((context (find-context *wm* designator)))
-    (cond (context
-           (when (steppable-context context)
-             (switch-to-context *wm* context)))
-          ((not (stringp designator)) (unresolved-context designator))
-          (t
-           ;; NAME-CONTEXT refuses the name, an empty string.
-           (name-context *wm* (trailing-context *wm*) designator)
-           (let ((named (find-context *wm* designator)))
-             (when named
-               (switch-to-context *wm* named)))))))
+  (with-resolved-contexts (context-named-or-new (context designator))
+    (when (steppable-context context)
+      (switch-to-context *wm* context))))
 
 (defcommand rename-context ((name string)
                             &optional (context context (current-context)))
@@ -1421,16 +1429,32 @@ It is the run, else the outlined container, else the focused window. A pin
 unpins when it moves out."
   (run-to-adjacent direction #'move-items))
 
+(defun run-to-context (designator function)
+  "Call FUNCTION with the items of the MOVABLE-RUN and the context DESIGNATOR
+names, made when DESIGNATOR is a new name (CONTEXT-NAMED-OR-NEW), unless there
+are no items or the context is the focused one."
+  (with-resolved-contexts (context-named-or-new (destination designator))
+    (unless (eq destination (focused-context))
+      (when-let ((items (movable-run)))
+        (funcall function items destination)))))
+
 (defcommand move-to-context ((designator context))
-  "Move the selection to the context DESIGNATOR names; the user stays.
+  "Move the selection to the context DESIGNATOR names; the user stays. A string
+no context has makes a new context of that name, as SWITCH-CONTEXT does.
 
 It is the run, else the outlined container, else the focused window. A pin
 unpins when it moves out. Nothing happens when the selection is already there."
-  (with-contexts ((destination designator))
-    ;; MOVE-ITEMS refuses a container of a float wherever it goes.
-    (unless (eq destination (focused-context))
-      (when-let ((items (movable-run)))
-        (move-items items destination)))))
+  ;; MOVE-ITEMS refuses a container of a float wherever it goes.
+  (run-to-context designator #'move-items))
+
+(defcommand carry-to-context ((designator context))
+  "Move the selection to the context DESIGNATOR names; the user follows it there.
+A string no context has makes a new context of that name, as SWITCH-CONTEXT
+does.
+
+It is the run, else the outlined container, else the focused window. Nothing
+happens when the selection is already there."
+  (run-to-context designator #'carry-items))
 
 (define-command-family (direction (carry-to-previous-context :previous)
                                   (carry-to-next-context :next))

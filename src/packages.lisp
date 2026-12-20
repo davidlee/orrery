@@ -620,12 +620,12 @@ mailbox and gate locks."))
    #:focus-window
    #:raise-or-run
    #:previous-context #:next-context
-   #:move-to-context #:move-to-previous-context #:move-to-next-context
+   #:move-to-context #:move-to-previous-context #:move-to-next-context #:carry-to-context
    #:carry-to-previous-context #:carry-to-next-context
    #:attach-to-previous-context #:attach-to-next-context
    #:last-context #:attach-orphans #:pick-orphan
    #:copy-windows #:cut-windows #:paste-windows #:paste-embed #:embed-context
-   #:pick-window-panel #:pick-context-panel #:pick-embed-panel
+   #:pick-window-panel #:pick-context-panel #:pick-send-panel #:pick-embed-panel
    #:pick-tree-panel
    #:toggle-launcher #:open-session-panel
    #:swap-context-next #:swap-context-previous #:prompt-rename-context

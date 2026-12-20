@@ -163,6 +163,7 @@ Next and Prior are Page Down and Page Up. See [contexts](contexts.md).
 | q | `close-window` | every window selected; nothing with the root selected |
 | x | `pick-command` | choose a command in noctalia's picker |
 | j | `pick-context-panel` | choose a context in [orrery's noctalia picker](../contrib/noctalia/README.md) and switch to it |
+| Shift+j | `pick-send-panel` | choose a context or a pad in the same picker and send the selection there; Shift+Enter carries it and you follow |
 | Shift+t | `pick-tree-panel` | show this context's tree in the same picker: choose a window to focus it, or press Delete to detach it |
 | Alt+space | `toggle-launcher` | show or hide noctalia's launcher |
 | b | `toggle-bar` | hide or show noctalia's bar; hidden, it gives up its reserved space |

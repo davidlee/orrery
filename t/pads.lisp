@@ -120,6 +120,33 @@
       (is (not (member a (owned-windows wm (presented-cell wm))))
           "the presented cell owns a window the pin covers"))))
 
+;;; The pads query (IMP-208): what a picker offers as a pad to send to.
+
+(test the-pads-query-lists-defined-pads-then-made-ones-with-whether-each-is-shown
+  (destructuring-bind (a p) (adopted-windows :a :p)
+    (let* ((*pads* '())
+           (wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
+                            :pinned '() :pads (floats-in-box p)
+                            :area '(0 0 100 100)))
+           (pad (find-context wm "pad")))
+      (define-pad "term" :app-id "foot" :command "foot")
+      (define-pad "pad" :app-id "p" :command "p")
+      (ensure-pad "notes" wm)
+      (summon-pad pad (first (wm-seats wm)) wm)
+      (let ((items (served-items wm "pads")))
+        (is (equal '("term" "pad" "notes")
+                   (mapcar (lambda (item) (item-field item "name")) items))
+            "not the defined pads in order, then the pads made without a definition")
+        (destructuring-bind (term made notes) items
+          (is (eq 'null (item-field term "id")) "a pad not made yet has an id")
+          (is (equal (context-id pad) (item-field made "id")))
+          (is (equal (list t t nil)
+                     (mapcar (lambda (item) (item-field item "defined")) items)))
+          (is (equal (list nil t nil)
+                     (mapcar (lambda (item) (item-field item "shown")) items)))
+          (is (equal (list (window-id p)) (array-list (item-field made "windows"))))
+          (is (null (array-list (item-field notes "windows")))))))))
+
 ;;; The shown pad (design § The shown pad)
 
 (test summon-pad-makes-the-pad-current-and-shown-and-answers-it

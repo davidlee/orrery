@@ -160,14 +160,54 @@ function M.contextRow(c)
   }
 end
 
--- A row for a context to embed.
-function M.embedRow(c)
+-- C's context row, greyed and tagged TAG when C is inactive: it cannot be picked.
+local function choiceRow(c, tag)
   local row = M.contextRow(c)
   if c.inactive then
     row.inactive, row.muted = true, true
-    row.tag = "embedded"
+    row.tag = tag
   end
   return row
+end
+
+-- A row for a context to embed.
+function M.embedRow(c)
+  return choiceRow(c, "embedded")
+end
+
+-- A row for a pad: its windows, or that it is defined and not made yet, and
+-- whether it is shown.
+function M.padRow(p)
+  local subtitle = "pad · not made yet"
+  if str(p.id) then
+    subtitle = "pad · " .. tostring(type(p.windows) == "table" and #p.windows or 0) .. " windows"
+  end
+  return {
+    glyph = "note",
+    title = str(p.name) or "",
+    subtitle = subtitle,
+    badge = p.shown == true and "shown" or "",
+  }
+end
+
+-- A row that makes a new context or pad, named as typed.
+function M.createRow(item)
+  return {
+    glyph = "plus",
+    title = "New " .. item.create .. " ‘" .. item.name .. "’",
+    badge = "",
+  }
+end
+
+-- A row for any destination of the send picker: a new one, a pad, or a
+-- context, greyed when it is inactive (the current one).
+function M.destinationRow(item)
+  if item.create then
+    return M.createRow(item)
+  elseif item.pad then
+    return M.padRow(item)
+  end
+  return choiceRow(item, "here")
 end
 
 -- A row for a tree item (container or window).

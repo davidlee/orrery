@@ -10,15 +10,26 @@ Two plugins, each enabled on its own:
 ## The picker
 
 `picker` (id `orrery/picker`) is a keyboard picker over orrery's JSON queries.
-It has four kinds:
+It has five kinds:
 
 - **window**: attach a window to the current context, or focus it there if the
   context already holds it.
 - **context**: switch context. Tab cycles views; the recent view preselects the
-  context used before the current one.
+  context used before the current one. Type a name no context has, and a last
+  row makes a context of it.
+- **send**: send the selection (the run, else the outlined container, else the
+  focused window) to a context or a pad. The contexts come first, then the
+  pads; the current context is greyed. Enter sends it and you stay;
+  Shift+Enter carries it and you follow. A pad takes the focused window only,
+  floating, and carrying it shows the pad. A name nothing has adds rows that
+  make a context or a pad of it.
 - **embed**: show a named context in the current one, as one tile. One embedded there
   already is greyed and can't be chosen.
 - **tree**: focus a window in the current context's tree; Delete detaches it.
+
+In the kinds that list contexts (context, send, embed), Ctrl+R renames the
+selected context: type the name in place of the query and press Enter. Escape
+closes the panel. A line under the list says each kind's keys.
 
 Minimised and orphaned windows are marked. Each kind can show a preview of the
 selected item beside the list: a window's capture, or the windows of a context
@@ -64,12 +75,13 @@ runs.
 
 ## Binding the picker
 
-orrery ships all four pickers as commands, with a preview:
+orrery ships all five pickers as commands, with a preview:
 
 | command | default key |
 |---|---|
 | `pick-window-panel` | none; Super+v (`paste-windows`) opens it when no window has been copied |
 | `pick-context-panel` | Super+j |
+| `pick-send-panel` | Super+Shift+j |
 | `pick-embed-panel` | Super+Alt+v |
 | `pick-tree-panel` | Super+Shift+t |
 
@@ -79,11 +91,12 @@ To give the first a key of its own:
 (orrery:bind "Super+a" 'orrery:pick-window-panel)
 ```
 
-All four without a preview are shell lines:
+All five without a preview are shell lines:
 
 ```sh
 noctalia msg panel-open orrery/picker:pick '{"kind":"window"}'
 noctalia msg panel-open orrery/picker:pick '{"kind":"context"}'
+noctalia msg panel-open orrery/picker:pick '{"kind":"send"}'
 noctalia msg panel-open orrery/picker:pick '{"kind":"embed"}'
 noctalia msg panel-open orrery/picker:pick '{"kind":"tree"}'
 ```
@@ -98,13 +111,14 @@ only the request. A mismatched pair draws an image wider than `pick`, or leaves
 A request needs only `{"kind": …}`. It may override the kind's `prompt` (a
 string), `source`, `action` and `delete` (each an array of strings, an argv),
 and `preview` (a boolean). The action runs with the chosen item's `@id`
-appended; what it prints to stderr, such as orrery's refusal, is shown as a
+appended, or the name typed on a row that makes a context; what it prints to stderr, such as orrery's refusal, is shown as a
 notification. A malformed request shows its problem in the panel and runs nothing.
 
 | kind | prompt | source | action (Enter) | delete |
 |---|---|---|---|---|
 | `window` | Attach a window | `orrery --json windows` | `orrery attach-window` | — |
 | `context` | Switch context | `orrery --json contexts` | `orrery switch-context` | — |
+| `send` | Send to context | `orrery --json contexts`, then `orrery --json pads` | its own: `move-to-context`, `carry-to-context`, `send-to-pad`, `show-pad` (not the action) | — |
 | `embed` | Embed a context | `orrery --json contexts` | `orrery embed-context` | — |
 | `tree` | Focus a window | `orrery --json tree` | `orrery focus-window` | `orrery detach-window` |
 

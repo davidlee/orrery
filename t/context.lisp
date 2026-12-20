@@ -856,6 +856,41 @@ would report. Return the proposals and focus requests the manage sent, in order.
         (is (context-blank-p (trailing-context wm)))
         (is (not (eq web (trailing-context wm))))))))
 
+;;; A new name to the move commands makes a context, as switch-context does
+;;; (IMP-208).
+
+(test move-to-context-with-an-unknown-name-moves-into-a-new-context-and-the-user-stays
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let* ((wm (contexts-wm (list a b)))
+           (home (current-context wm))
+           (*new-window-policy* :last))
+      (is (null (command-warnings wm #'move-to-context "web")))
+      (let ((web (find-context wm "web")))
+        (is (not (null web)) "no context took the new name")
+        (is (equal (list web) (window-contexts wm a)) "the focused window did not move there")
+        (is (eq home (current-context wm)) "the user followed the window")
+        (is (context-blank-p (trailing-context wm)) "no blank context trails the sequence")))))
+
+(test carry-to-context-moves-the-focused-window-and-the-user-follows-it
+  (destructuring-bind (a b c) (adopted-windows :a :b :c)
+    (let* ((wm (contexts-wm (list a b) (list :windows (list c) :name "web")))
+           (web (find-context wm "web"))
+           (*new-window-policy* :last))
+      (is (null (command-warnings wm #'carry-to-context "web")))
+      (is (equal (list web) (window-contexts wm a)) "the window did not move to web alone")
+      (is (eq web (current-context wm)) "the user did not follow the window")
+      (is (eq a (primary-focus wm)) "the keyboard is not on the window carried"))))
+
+(test carry-to-context-with-an-unknown-name-carries-into-a-new-context
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let ((wm (contexts-wm (list a b)))
+          (*new-window-policy* :last))
+      (is (null (command-warnings wm #'carry-to-context "web")))
+      (let ((web (find-context wm "web")))
+        (is (not (null web)) "no context took the new name")
+        (is (equal (list web) (window-contexts wm a)) "the window did not move there")
+        (is (eq web (current-context wm)) "the user did not follow the window")))))
+
 (test two-switch-context-calls-with-new-names-in-one-mailbox-batch-make-two-contexts
   (with-test-root ((test-keymap))
     (destructuring-bind (a) (adopted-windows :a)

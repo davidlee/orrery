@@ -188,3 +188,29 @@ hiding it, retrying the launch (DEC-287). Unbound by default: bind a call,
              (not (pad-relaunchable-p shown)))
         (hide-pad)
         (show-pad name))))
+
+;;; The pads query (IMP-208): what a picker offers as a pad to send to.
+
+(defun pad-item (name pad)
+  "The pad NAME as a plist for the PADS query; PAD is its context, NIL until it is
+made."
+  (list :name name
+        :id (and pad (context-id pad))
+        :defined (and (find-pad-definition name) t)
+        :shown (and pad (eq pad (shown-pad)))
+        :windows (and pad (mapcar #'window-id (cell-windows (context-cell pad))))))
+
+(defquery pads ()
+  "Every pad: each one defined (DEFINE-PAD), in the order defined, then each one
+made without a definition. Its name, its id (null until it is made), whether it
+has a definition, whether it is the shown pad, and the ids of the windows in its
+cell."
+  (:fields (name :string) (id :id) (defined :boolean) (shown :boolean)
+           (windows :ids))
+  (:line name defined shown id)
+  (let ((made (remove :pad (wm-overlays *wm*) :key #'context-role :test-not #'eq)))
+    (mapcar (lambda (name)
+              (pad-item name (find name made :key #'context-name :test #'equal)))
+            (remove-duplicates (append (mapcar #'pad-definition-name *pads*)
+                                       (mapcar #'context-name made))
+                               :test #'equal :from-end t))))

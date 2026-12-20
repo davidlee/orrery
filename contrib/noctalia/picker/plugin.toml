@@ -17,7 +17,7 @@ max_height     = 1400
 placement      = "floating"
 position       = "center"
 keyboard_focus = "exclusive"
-capture_keys   = ["up", "down", "left", "right", "shift+left", "shift+right", "ctrl+p", "ctrl+n", "enter", "tab", "shift+tab", "delete"]
+capture_keys   = ["up", "down", "left", "right", "shift+left", "shift+right", "ctrl+p", "ctrl+n", "enter", "shift+enter", "ctrl+r", "tab", "shift+tab", "delete"]
 
 # The picker again, wide enough for a preview of the selected window beside
 # the list (orrery IMP-147). Same script; noctalia fixes a panel's width.
@@ -30,4 +30,4 @@ max_height     = 1400
 placement      = "floating"
 position       = "center"
 keyboard_focus = "exclusive"
-capture_keys   = ["up", "down", "left", "right", "shift+left", "shift+right", "ctrl+p", "ctrl+n", "enter", "tab", "shift+tab", "delete"]
+capture_keys   = ["up", "down", "left", "right", "shift+left", "shift+right", "ctrl+p", "ctrl+n", "enter", "shift+enter", "ctrl+r", "tab", "shift+tab", "delete"]

@@ -1,8 +1,8 @@
 -- orrery's picker, shipped in contrib/noctalia.
 --
--- A request needs only {"kind": "window" | "context" | "embed" | "tree"}; it may override
--- the kind's prompt, source, action, delete and preview. Opened with the request
--- as the panel context:
+-- A request needs only {"kind": "window" | "context" | "send" | "embed" | "tree"}; it
+-- may override the kind's prompt, source, action, delete and preview. Opened with the
+-- request as the panel context:
 --   noctalia msg panel-open orrery/picker:pick '{"kind":"window"}'
 --
 -- It runs SOURCE, shows its items as KIND says, and runs ACTION with the chosen
@@ -11,11 +11,22 @@
 -- runs the same way on Delete, and the panel stays open over SOURCE fetched again.
 -- With "preview":true, opened as orrery/picker:pick-preview (the wide panel), a
 -- kind that can shows the selected item's image beside the list.
+--
+-- The send kind (IMP-208) lists the contexts, then the pads, and runs its own
+-- commands (lib/destinations.luau), not ACTION: Enter sends the selection (the
+-- run, else the outlined container, else the focused window) there and the user
+-- stays; Shift+Enter carries it, and the user follows. A pad takes the focused
+-- window only (IMP-209 is the run as a container). In the send and context kinds,
+-- a query that names nothing adds a row that makes a context of that name (and,
+-- in send, a pad). Ctrl+R on a context, in every kind that lists contexts, asks
+-- for its new name in place of the query: Enter renames it, Escape closes the
+-- panel. A line under the list says the kind's keys.
 
 local Tree = require("./lib/tree.luau")
 local Rows = require("./lib/rows.luau")
 local Views = require("./lib/views.luau")
 local Request = require("./lib/request.luau")
+local Destinations = require("./lib/destinations.luau")
 
 local str = Rows.str
 
@@ -47,6 +58,11 @@ local DEFAULTS = {
     source = { "orrery", "--json", "contexts" },
     action = { "orrery", "switch-context" },
   },
+  send = {
+    prompt = "Send to context",
+    source = { "orrery", "--json", "contexts" },
+    action = { "orrery", "move-to-context" }, -- not run: the kind runs its own commands
+  },
   embed = {
     prompt = "Embed a context",
     source = { "orrery", "--json", "contexts" },
@@ -73,6 +89,10 @@ local captures = 0 -- counts capture requests; a later one supersedes the rest
 -- reload resets CAPTURES: names carry the time the script loaded.
 local LOADED = tostring(os.time())
 local treeContext -- the current context's id, from the tree's first item
+local pads = {} -- the send kind's pads, from its lookup
+local renaming, renameText -- the context Ctrl+R is renaming, and its new name so far
+local inputs = 0 -- counts the inputs shown; a new key gives an empty one
+local pendingId -- the id to select once the source arrives again
 
 local function iconFor(appId)
   if not appId then
@@ -157,6 +177,7 @@ end
 -- An item may be INACTIVE: the cursor passes over it, and it cannot be picked.
 local kinds = {
   window = {
+    hint = "Enter attach · Tab view",
     lookup = {
       argv = { "orrery", "--json", "contexts" },
       take = function(contexts)
@@ -186,14 +207,18 @@ local kinds = {
     },
   },
   context = {
+    hint = "Enter switch · Ctrl+R rename · Tab view · a new name makes a context",
+    create = { "context" },
+    rename = true,
     text = function(c)
       return str(c.name) or tostring(c.position)
     end,
     row = function(c)
-      return Rows.contextRow(c)
+      return c.create and Rows.createRow(c) or Rows.contextRow(c)
     end,
+    -- A context's windows, composed; a pad, or a row that makes one, has no plan.
     preview = function(c)
-      return boxTarget(c.id)
+      return (c.id and not c.pad) and boxTarget(c.id) or nil
     end,
     views = {
       { name = "sequence", label = "In sequence", field = "position" },
@@ -203,6 +228,7 @@ local kinds = {
   -- The current context's tree. Containers start expanded; a query opens the
   -- containers of every match. Enter on a window picks it.
   tree = {
+    hint = "Enter focus · Delete detach · ← → fold · Tab next container",
     lookup = {
       argv = { "orrery", "--json", "windows" },
       take = function(windows)
@@ -278,12 +304,32 @@ local kinds = {
 -- The contexts again, less the unnamed and the current. One embedded here already
 -- is inactive: greyed, passed over by the cursor, and not to be picked.
 kinds.embed = table.clone(kinds.context)
+kinds.embed.hint = "Enter embed · Ctrl+R rename · Tab view"
+kinds.embed.create = nil
 kinds.embed.load = Rows.embedChoices
 kinds.embed.row = Rows.embedRow
 kinds.embed.views = {
   { name = "sequence", label = "In sequence", field = "position", keep = Rows.embeddable },
   { name = "recent", label = "Most recent", field = "recency", keep = Rows.embeddable },
 }
+
+-- The contexts, then the pads, to send the selection to. The current context is
+-- inactive. A query that names nothing adds rows that make a context or a pad.
+kinds.send = table.clone(kinds.context)
+kinds.send.hint = "Enter send · Shift+Enter carry, and follow · Ctrl+R rename · Tab view · a pad takes the focused window"
+kinds.send.create = { "context", "pad" }
+kinds.send.load = Destinations.sendChoices
+kinds.send.row = Rows.destinationRow
+kinds.send.commands = Destinations.commands
+kinds.send.lookup = {
+  argv = { "orrery", "--json", "pads" },
+  take = function(value)
+    pads = Destinations.padItems(value)
+  end,
+}
+kinds.send.more = function()
+  return pads
+end
 
 local function kind()
   return request and kinds[request.kind]
@@ -349,8 +395,8 @@ local function resetSelection()
   selected = (first and first(kind().rows(items))) or (query == "" and view and view.start) or 1
 end
 
-local function matching()
-  local base = viewed()
+-- BASE ranked by the query, the best match first; all of it while there is none.
+local function ranked(base)
   if query == "" then
     return base
   end
@@ -374,36 +420,69 @@ local function matching()
   return out
 end
 
--- The rows to show: the kind's own, or its items as viewed and ranked.
+-- The rows to show: the kind's own, or its items as viewed and ranked; then
+-- its further items ranked (MORE), then the rows that make one (CREATE).
 local function visibleItems()
   local k = kind()
   if not k then
     return {}
   end
-  return k.rows and k.rows(items) or matching()
+  local out = k.rows and k.rows(items) or ranked(viewed())
+  local more = k.more and k.more() or {}
+  for _, item in ranked(more) do
+    table.insert(out, item)
+  end
+  if k.create then
+    for _, item in Destinations.creations(query, Destinations.names(items, more), k.create) do
+      table.insert(out, item)
+    end
+  end
+  return out
 end
 
--- Run ARGV on ITEM, show what orrery says against it, then call AFTER, if any.
-local function act(argv, item, after)
-  argv = table.clone(argv)
-  table.insert(argv, "@" .. item.id)
+-- Run each of ARGVS in turn, showing what orrery says; stop at one that fails.
+-- Then call AFTER, if any.
+local function runAll(argvs, after, index)
+  index = index or 1
+  local argv = argvs[index]
+  if not argv then
+    if after then
+      after()
+    end
+    return
+  end
   noctalia.runAsync(argv, function(result)
     local said = str(result.stderr)
     if said then
       noctalia.notifyError("orrery", said)
     end
-    if after then
+    if result.exitCode == 0 then
+      runAll(argvs, after, index + 1)
+    elseif after then
       after()
     end
   end)
 end
 
-local function choose()
-  local item = shown[selected]
-  if not item or item.inactive then
+-- Run ARGV on ITEM, its designator appended, then call AFTER, if any.
+local function act(argv, item, after)
+  argv = table.clone(argv)
+  table.insert(argv, Destinations.designator(item))
+  runAll({ argv }, after)
+end
+
+-- Pick the selected row: the kind's own commands, carrying when CARRY, else the
+-- request's action. Only a kind with its own commands carries.
+local function choose(carry)
+  local item, k = shown[selected], kind()
+  if not item or item.inactive or (carry and not k.commands) then
     return
   end
-  act(request.action, item)
+  if k.commands then
+    runAll(k.commands(item, carry))
+  else
+    act(request.action, item)
+  end
   panel.close()
 end
 
@@ -552,7 +631,7 @@ render = function()
   end
   panel.render(ui.column({ padding = 12, gap = 8, flexGrow = 1, align = "stretch" }, {
     ui.row({ gap = 8, align = "center" }, {
-      ui.label({ text = (request and str(request.prompt)) or "Pick", fontSize = 15, fontWeight = "bold" }),
+      ui.label({ text = renaming and ("Rename " .. kind().text(renaming)) or (request and str(request.prompt)) or "Pick", fontSize = 15, fontWeight = "bold" }),
       ui.label({
         text = (#servedViews() > 1 and currentView()) and (currentView().label .. "  ·  Tab") or "",
         fontSize = 11,
@@ -567,13 +646,18 @@ render = function()
         maxLines = 2,
       }),
     }),
+    -- A new key on each change of what the input is for, so it starts empty.
     ui.input({
-      key = "query-" .. opens,
+      key = (renaming and "rename-" or "query-") .. inputs,
       value = "",
-      placeholder = "Search",
+      placeholder = renaming and "New name" or "Search",
       focus = true,
       flexGrow = 0,
       onChange = function(text)
+        if renaming then
+          renameText = text
+          return
+        end
         query = text
         resetSelection()
         render()
@@ -583,6 +667,11 @@ render = function()
     body(ui.column({ height = previewing() and math.max(listPx or 0, PREVIEW_MIN_PX) or listPx, flexGrow = 1, align = "stretch" }, {
       ui.scroll({ key = "rows", flexGrow = 1, gap = ROW_GAP_PX, align = "stretch", revealKey = rowKey(selected) }, rows),
     })),
+    ui.label({
+      text = renaming and "Enter rename · Esc close" or (kind() and kind().hint) or "",
+      fontSize = 11,
+      color = "on_surface_variant",
+    }),
   }))
 end
 
@@ -615,6 +704,27 @@ end
 
 local moves = { up = -1, down = 1, ["ctrl+p"] = -1, ["ctrl+n"] = 1 }
 
+-- Fetch the kind's lookup and the source again, keeping the selection on its
+-- row, or moving it to the item PENDINGID names.
+local function refetch()
+  local lookup = kind().lookup
+  if lookup then
+    fetch(lookup.argv, lookup.take)
+  end
+  fetch(request.source, function(value)
+    loadItems(value)
+    if pendingId then
+      shown = visibleItems()
+      for index, item in ipairs(shown) do
+        if item.id == pendingId then
+          selected = index
+        end
+      end
+      pendingId = nil
+    end
+  end)
+end
+
 -- Delete: run the request's DELETE on the selected item, then fetch the
 -- source again. The panel stays open, and the selection stays on its row.
 local function deleteSelected()
@@ -622,14 +732,42 @@ local function deleteSelected()
   if not (item and request.delete) then
     return
   end
-  act(request.delete, item, function()
-    fetch(request.source, loadItems)
-  end)
+  act(request.delete, item, refetch)
+end
+
+-- Ctrl+R: ask for a new name for the selected context, in place of the query.
+local function startRename()
+  local item = shown[selected]
+  if not (kind().rename and item and Destinations.renamable(item)) then
+    return
+  end
+  renaming, renameText = item, ""
+  inputs += 1
+  render()
+end
+
+-- Enter while renaming: rename the context, then show the list again, the query
+-- cleared, on the context renamed. A blank name renames nothing.
+local function finishRename()
+  local item, command = renaming, Destinations.renameCommand(renaming, renameText)
+  renaming, renameText, query = nil, nil, ""
+  inputs += 1
+  if command then
+    pendingId = item.id
+    runAll({ command }, refetch)
+  end
+  render()
 end
 
 -- What a chord does when the kind's handler does not act.
 local defaults = {
-  enter = choose,
+  enter = function()
+    choose(false)
+  end,
+  ["shift+enter"] = function()
+    choose(true)
+  end,
+  ["ctrl+r"] = startRename,
   tab = function()
     cycleView()
     resetSelection()
@@ -655,7 +793,11 @@ function onKey(chord, pressed)
   if not pressed then
     return
   end
-  if moves[chord] then
+  if renaming then
+    if chord == "enter" then
+      finishRename()
+    end
+  elseif moves[chord] then
     selected = Views.active(shown, selected + moves[chord], moves[chord]) or selected
     render()
   else
@@ -670,6 +812,8 @@ function onOpen(context)
   windowsById, collapsed, listPx = {}, {}, nil
   ctx.names, ctx.current = {}, nil
   treeContext = nil
+  pads, renaming, renameText, pendingId = {}, nil, nil, nil
+  inputs += 1
   previewOf = nil
   setPreview(nil)
   local decoded, err = noctalia.json.decode(context or "")
