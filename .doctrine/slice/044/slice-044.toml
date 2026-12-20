@@ -26,6 +26,18 @@ intent = "scope-relevant"
 selector = ".doctrine/spec/tech/002*/**"
 intent = "scope-relevant"
 
+[[selector]]
+selector = "src/model/neighbour.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/side.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/packages.lisp"
+intent = "scope-relevant"
+
 [[relation]]
 label = "references"
 role = "originates_from"

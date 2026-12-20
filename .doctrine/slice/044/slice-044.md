@@ -46,11 +46,13 @@ depend on the move/join trial (IMP-162 § Promotion sketch).
 ## Summary
 
 Two built-in handlers on `tabbed`'s traits, one DEC, a SPEC-002 paragraph,
-flipped and new direction tests. Once it lands, the user's config drops its
-copies (the user's call).
+flipped and new direction tests. Once it lands, the config drops its copies.
+Research (`research/research.md`) adds: one named fact for the tab bar's axis,
+shared with `reach-step` (DEC-391), and the handlers as the default ones
+evaluated along that axis.
 
 ## Follow-Ups
 
 - Retire `tabbed-step`, `tabbed-entry` and their `set-rule-trait` line from
-  `join.lisp` (user's config; offer, don't edit).
+  `~/.config/orrery/join.lisp` (config is project-managed, user 2026-12-21).
 - IMP-162 D2 (overlay).
