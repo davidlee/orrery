@@ -32,3 +32,23 @@ part of the selection in view.
   must also bring a new plan. DEC-218 (the camera follows the focused tile)
   needs an amendment.
 - One "what the camera follows" input would also serve IMP-163 (centring).
+
+## Since IMP-163 (2026-12-21)
+
+Supersedes "Today" above where they differ. `show-camera` now delegates to
+`strip-camera` (`src/model/plan.lisp`), which picks what the camera shows from
+the plan alone: the recent tile, its column (`column-index`), and the column
+the focus came from (`came-from-column`), under the root's `:centre` and
+`:centre-fitting`, which default to the style's `:strip-centre` and
+`:strip-centre-fitting` (`run-params`; DEC-218 and DEC-221 amended). Following
+the selection means giving `strip-camera` another "item to show" than the
+recent tile. The selection is still not in the plan or `plan-inputs`.
+
+New open points:
+
+- Under `:always` or `:on-overflow`, whether the selection's far end is
+  centred like a focused column, or only kept in view (edge-follow).
+- `:centre-fitting` already shows a whole strip that fits, so the item only
+  matters for a strip wider than the viewport.
+- ISS-030 (a zero-width recent tile at the strip's far end) touches the same
+  step.
