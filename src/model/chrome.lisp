@@ -1044,16 +1044,38 @@ no area: the selection's rule, its frame needing room inside it."
                      :key #'container-entry-container :test #'eq)))
     (and entry (container-entry-rect entry))))
 
+(defun rect-short-of (rect bar)
+  "RECT stopped at BAR, a rect, on the side where that takes least of it; RECT itself when
+the two share no pixel."
+  (if (box-overlap (rect-box rect) (rect-box bar))
+      (destructuring-bind (top right bottom left) (rect-edges rect)
+        (destructuring-bind (bar-top bar-right bar-bottom bar-left) (rect-edges bar)
+          (let* ((cuts (list (- bar-bottom top) (- right bar-left)
+                             (- bottom bar-top) (- bar-right left)))
+                 (side (position (reduce #'min cuts) cuts)))
+            (apply #'inset-rect rect (loop for cut in cuts
+                                           for index from 0
+                                           collect (if (= index side) cut 0))))))
+      rect))
+
 (defun outlined-rect (plan bars item)
   "The rect the selection outline of ITEM is drawn inside of: the one ITEM shows as
 \(SHOWN-ITEM-RECT), but for an embed that shows its tiles the room round its frame, as far
-as PLAN's area goes, so that the outline leaves the frame in view."
-  (let ((entry (and (embedded-p item)
-                    (find item (visible-entries plan) :key #'container-entry-container))))
-    (if (and entry (container-entry-outline entry))
-        (box-rect (box-overlap (rect-box (grown-rect (container-entry-outline entry)
-                                                     (style-selection-width (plan-style plan))))
-                               (rect-box (plan-area plan))))
+as PLAN's area goes, so that the outline leaves the frame in view. Where a bar of BARS that
+is not of ITEM lies against the frame, the outline covers the frame there, and not the bar
+\(RECT-SHORT-OF)."
+  (let* ((entry (and (embedded-p item)
+                     (find item (visible-entries plan) :key #'container-entry-container)))
+         (frame (and entry (container-entry-outline entry))))
+    (if frame
+        (reduce #'rect-short-of
+                (loop for placed in bars
+                      unless (lineage item (bar-subject (placed-bar-bar placed)))
+                        collect (box-rect (placed-bar-box placed)))
+                :initial-value
+                (box-rect (box-overlap (rect-box (grown-rect frame (style-selection-width
+                                                                    (plan-style plan))))
+                                       (rect-box (plan-area plan)))))
         (shown-item-rect plan bars item))))
 
 (defun selection-outline (plan bars items)

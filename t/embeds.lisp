@@ -989,6 +989,27 @@ rings beyond that border may reach over the frame."
                      maximize (+ y (chrome-item-height item)) into bottom
                      finally (return (list left top (- right left) (- bottom top))))))))
 
+(test the-outline-of-a-whole-embed-covers-no-bar-beside-it
+  (dolist (host `((tabbed () a ,(embed "k") b)
+                  (accordion () a ,(embed "k") b)
+                  (share-h () a ,(embed "k") b)))
+    (let* ((plan (embedded-plan :host host :history '(x a b)
+                                :style (list :embed-border (embed-frame 3) :selection-width 2
+                                             :selection-colour #xffffffff)))
+           (embed (container-entry-container (embed-entry plan)))
+           (bars (placed-bars plan))
+           (outline (loop for item in (orrery.model::selection-outline
+                                       plan bars (list embed))
+                          for (nil x y) = (chrome-item-origin item)
+                          collect (list x y (chrome-item-width item)
+                                        (chrome-item-height item)))))
+      (is (= 4 (length outline)))
+      (dolist (bar bars)
+        (unless (lineage embed (bar-subject (placed-bar-bar bar)))
+          (is (notany (lambda (strip) (orrery.model::box-overlap strip (placed-bar-box bar)))
+                      outline)
+              "~S: the bar at ~S" (first host) (placed-bar-box bar)))))))
+
 (test an-embed-has-a-bar-with-the-name-of-its-home
   (dolist (border (list nil (embed-frame 3)))
     (is (equal '("k") (bar-labels (embedded-plan :style (list :embed-border border)))))))
