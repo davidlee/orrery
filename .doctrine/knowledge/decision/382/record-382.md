@@ -6,4 +6,6 @@
 
 Note 2026-12-20 (RFC-008, OQ-1 and OQ-3): the user revisited "no default key for a
 picker". Defaults may assume noctalia for something generic or for orrery's own
-plugin, so picker keys may ship. Which keys is open.
+plugin, so picker keys may ship. OQ-2 chose `Super+j` for
+contexts and `Super+Shift+t` for the tree (IMP-203). The window picker has no key of
+its own, since `paste-windows` opens it.
