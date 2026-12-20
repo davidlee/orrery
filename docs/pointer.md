@@ -71,7 +71,13 @@ others in that embed. The change is made in the context it comes from, so every 
 that embeds it shows it. Drag the embed by its name to move it whole. To put a tile beside
 an embed, let go within 24 pixels of the embed's edge.
 
-A drag can't take a window into or out of an embed yet, nor float one: no outline shows.
+Dragged out of the embed, or floated, a window becomes a tile or a float of the context you
+are in, and stays in its own context too. The embed shows it again once you detach it
+here. Within 24 pixels of the embed's edge, on another of its windows, is out: beside the
+embed.
+
+A drag can't yet take a window into an embed, swap across its edge, or take a container
+out of it: no outline shows.
 
 ### When a drag doesn't start
 

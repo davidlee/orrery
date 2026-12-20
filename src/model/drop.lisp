@@ -321,6 +321,16 @@ but for a tab's group, which is joined inside, and a plain float, which is lifte
                                (tree-joined held target child 'tabbed))))))
                   (values tree floating t))))))))
 
+(defun attached (tree floating window proposal)
+  "Put WINDOW, which neither TREE nor FLOATING holds, in them by PROPOSAL, any operation but
+:box and :swap: (values tree* floating* applied-p), as DROPPED. What it left is not its
+matter, so whoever holds WINDOW keeps it."
+  (multiple-value-bind (tree* floating* applied-p)
+      (put-dropped tree floating window (child window) proposal)
+    (if applied-p
+        (settle-dropped tree* floating*)
+        (values tree floating nil))))
+
 (defun dropped (tree floating item proposal)
   "Apply PROPOSAL to TREE and FLOATING carrying ITEM: (values tree* floating*
 applied-p). When APPLIED-P is NIL both collections come back unchanged.

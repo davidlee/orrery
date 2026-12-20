@@ -390,27 +390,42 @@ stores its target, or the tab it joins beside, and the proposal as that cell has
                              (proposal-onto proposal target (list (first where) item))
                              (proposal-onto proposal item)))))))
 
+(defun drop-edit (cell holder item landing proposal)
+  "The function that puts ITEM, stored in the cell HOLDER, by PROPOSAL in the cell LANDING,
+for a drag in CELL: DROPPED in the cell that stores it. A window an embed shows that lands
+in CELL, the host, is ATTACHED there, and its home keeps it (RFC-003 section 2.7). NIL for
+any other crossing of an embed's edge, and for tabs of a tile and a whole embed, made on the
+embed's title."
+  (let ((operation (proposal-operation proposal)))
+    (cond ((or (null item)
+               (and (eq :join operation) (embed-p (proposal-target proposal))))
+           nil)
+          ((eq holder landing) #'dropped)
+          ((and (eq cell landing)
+                (not (container-p item))
+                (not (eq :swap operation)))
+           #'attached))))
+
+(defun floats-embed-p (floating)
+  "True when an entry of FLOATING is or holds an embed, which a float cannot show."
+  (some (lambda (entry)
+          (let ((item (child-item entry)))
+            (or (embed-p item) (item-embeds item))))
+        floating))
+
 (defun drop-outcome (wm drag proposal)
   "What dropping DRAG's item by PROPOSAL stores: (values CELL TREE FLOATING), the one cell
-it edits and its collections then; NIL when it may not be dropped so. The release and the
-hint both read it. Refused, besides what DROPPED refuses: an item and a landing place that
-two cells store, as across the edge of an embed; tabs of a tile and a whole embed, made on
-the embed's title; and an embed in a float, which shows none (SL-043)."
+it edits (DROP-EDIT) and its collections then; NIL when it may not be dropped so, as where
+an embed would float. The release and the hint both read it."
   (let ((cell (drag-cell drag)))
     (multiple-value-bind (holder item) (item-place cell (drag-item drag) wm)
       (multiple-value-bind (landing proposal) (landing-place wm cell proposal)
-        (when (and item
-                   (eq holder landing)
-                   (not (and (eq :join (proposal-operation proposal))
-                             (embed-p (proposal-target proposal)))))
-          (multiple-value-bind (tree floating applied-p)
-              (dropped (cell-tree holder) (cell-floating holder) item proposal)
-            (when (and applied-p
-                       (notany (lambda (entry)
-                                 (let ((item (child-item entry)))
-                                   (or (embed-p item) (item-embeds item))))
-                               floating))
-              (values holder tree floating))))))))
+        (let ((edit (drop-edit cell holder item landing proposal)))
+          (when edit
+            (multiple-value-bind (tree floating applied-p)
+                (funcall edit (cell-tree landing) (cell-floating landing) item proposal)
+              (when (and applied-p (not (floats-embed-p floating)))
+                (values landing tree floating)))))))))
 
 ;;; Ending
 

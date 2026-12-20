@@ -765,34 +765,66 @@ lets go there, and the operation that was proposed."
                      (rect-form (orrery.model::shown-item-rect
                                  plan (placed-bars plan) (called wm 'x))))))))))
 
-(test a-drop-across-the-edge-of-an-embed-changes-nothing
-  "Until the source is told to keep its window, or to give it up (SL-043, RFC-003)."
+(test a-window-dropped-out-of-an-embed-is-attached-in-the-host
+  "Where it was dropped, and the home keeps it (RFC-003 section 2.7). The embed's own edge,
+by another of its windows, is out."
   (with-titled-drag-session
-    (loop for (from to alt-p) in `((,*on-embedded-x* (50 . 290) nil)
-                                   (,*on-embedded-x* (50 . 290) t)
-                                   (,*on-embedded-x* (640 . 590) nil)
+    (loop for (to host operation)
+            in '(((50 . 290) (share-h () x a b :embed) :beside)
+                 ((130 . 10) (share-h () (tabbed () a x) b :embed) :join)
+                 ((640 . 590) (share-h () a b (share-v () :embed x)) :band)
+                 ((540 . 450) (share-h () a b x :embed) :band))
+          do (let* ((wm (stacked-embed-wm))
+                    (home (cell-tree (home-cell wm))))
+               (is (equal (list host '(share-v () x y) operation)
+                          (embed-dragged wm *on-embedded-x* to))
+                   "~S" to)
+               (is (eq home (cell-tree (home-cell wm))) "~S" to)
+               (is (equal '(x) (keyboards wm)) "~S" to)))))
+
+(test the-last-window-of-an-embed-dropped-out-leaves-the-embed-in-place
+  (with-titled-drag-session
+    (is (equal '((share-h () x a b :embed) (share-v () x) :beside)
+               (embed-dragged (drawn-host-wm :home '(share-v () x)) *on-embedded-x*
+                              '(50 . 290))))))
+
+(test a-window-dragged-out-of-an-embed-to-float-is-attached-in-the-host
+  "As TOGGLE-FLOATING does (RFC-003, R4)."
+  (with-titled-drag-session
+    (let* ((wm (stacked-embed-wm))
+           (seat (wm-seat wm)))
+      (manage-after-posting wm (pressing seat *on-embedded-x*))
+      (setf (seat-drag seat) (drag-flipped (seat-drag seat)))
+      (manage-after-posting wm (drag-step-to seat '(300 . 300)))
+      (is (drag-hint (seat-drag seat)))
+      (manage-after-posting wm (lambda () (drag-finish seat)))
+      (is (equal '(x) (floating-proxies wm)))
+      (is (equal '(share-h () a b :embed) (host-form wm)))
+      (is (equal '(share-v () x y) (home-form wm))))))
+
+(test a-container-in-an-embed-is-not-dragged-out
+  "Its id is the home's."
+  (with-titled-drag-session
+    (let* ((wm (drawn-host-wm :home '(tabbed () (share-v () x y) z)))
+           (seat (wm-seat wm))
+           (inner (child-item (first (container-children (cell-tree (home-cell wm)))))))
+      (press-bar wm inner 1000)
+      (is (drag-p (seat-drag seat)))
+      (manage-after-posting wm (drag-step-to seat '(50 . 290)))
+      (is (null (drag-proposal (seat-drag seat))))
+      (manage-after-posting wm (lambda () (drag-finish seat)))
+      (is (equal '(share-h () a b :embed) (host-form wm))))))
+
+(test a-drop-into-an-embed-or-a-swap-across-its-edge-changes-nothing
+  (with-titled-drag-session
+    (loop for (from to alt-p) in `((,*on-embedded-x* (50 . 290) t)
+                                   (,*on-embedded-x* (640 . 10) nil)
                                    ((50 . 290) (640 . 450) nil)
                                    ((50 . 290) (640 . 450) t)
                                    ((50 . 290) (640 . 10) nil))
           do (is (equal '((share-h () a b :embed) (share-v () x y) nil)
                         (embed-dragged (stacked-embed-wm) from to :alt-p alt-p))
                  "~S to ~S" from to))))
-
-(test nothing-of-an-embed-floats-by-a-drag
-  "Neither a window an embed shows nor the embed."
-  (with-titled-drag-session
-    (loop for (wm point) in (list (list (stacked-embed-wm) *on-embedded-x*)
-                                  (list (stacked-embed-wm) '(700 . 10)))
-          for seat = (wm-seat wm)
-          do (if (< 20 (cdr point))
-                 (manage-after-posting wm (pressing seat point))
-                 (grab-embed-bar wm))
-             (setf (seat-drag seat) (drag-flipped (seat-drag seat)))
-             (manage-after-posting wm (drag-step-to seat '(300 . 300)))
-             (is (null (drag-proposal (seat-drag seat))))
-             (manage-after-posting wm (lambda () (drag-finish seat)))
-             (is (null (floating-proxies wm)))
-             (is (equal '(share-h () a b :embed) (host-form wm))))))
 
 (defun grab-embed-bar (wm)
   "Press the name bar of WM's embed; return the drag that starts."
@@ -801,6 +833,17 @@ lets go there, and the operation that was proposed."
                                               (plan-containers plan)))))
     (press-bar wm shown 1000)
     (seat-drag (wm-seat wm))))
+
+(test an-embed-does-not-float-by-a-drag
+  (with-titled-drag-session
+    (let* ((wm (stacked-embed-wm))
+           (seat (wm-seat wm)))
+      (setf (seat-drag seat) (drag-flipped (grab-embed-bar wm)))
+      (manage-after-posting wm (drag-step-to seat '(300 . 300)))
+      (is (null (drag-proposal (seat-drag seat))))
+      (manage-after-posting wm (lambda () (drag-finish seat)))
+      (is (null (floating-proxies wm)))
+      (is (equal '(share-h () a b :embed) (host-form wm))))))
 
 (test an-embed-dragged-by-its-name-moves-in-the-host
   (with-titled-drag-session
