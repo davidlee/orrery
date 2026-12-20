@@ -162,7 +162,7 @@ function M.embedRow(c)
   local row = M.contextRow(c)
   if c.inactive then
     row.inactive, row.muted = true, true
-    row.badge = row.badge .. "  embedded"
+    row.tag = "embedded"
   end
   return row
 end

@@ -441,14 +441,19 @@ local function rowView(item, index)
     table.insert(cells, r.caret and ui.glyph({ name = r.caret, size = CARET_PX, width = CARET_PX, color = "on_surface_variant" })
       or ui.box({ width = CARET_PX, height = 1 }))
   end
-  local leadOpacity = r.muted and 0.5 or 1 -- opacity keeps its last value, so always set
+  -- Opacity keeps its last value, so always set.
+  local leadOpacity = r.muted and 0.5 or 1
+  local textOpacity = r.inactive and 0.5 or 1
   table.insert(cells, r.icon and ui.image({ path = r.icon, width = ICON_PX, height = ICON_PX, fit = "contain", opacity = leadOpacity })
     or ui.glyph({ name = r.glyph, size = 22, color = "on_surface_variant", opacity = leadOpacity }))
-  table.insert(cells, ui.column({ gap = 2, flexGrow = 1 }, {
-    ui.label({ text = r.title, maxLines = 1, color = r.inactive and "on_surface_variant" or on and "primary" or "on_surface" }),
+  table.insert(cells, ui.column({ gap = 2, flexGrow = 1, opacity = textOpacity }, {
+    ui.label({ text = r.title, maxLines = 1, color = on and "primary" or "on_surface" }),
     r.subtitle and ui.label({ text = r.subtitle, maxLines = 1, fontSize = 11, color = "on_surface_variant" }) or nil,
   }))
-  table.insert(cells, ui.label({ text = r.badge, maxLines = 1, fontSize = 11, color = r.badgeColor or "on_surface_variant" }))
+  if r.tag then
+    table.insert(cells, ui.label({ text = r.tag, maxLines = 1, fontSize = 11, color = "tertiary" }))
+  end
+  table.insert(cells, ui.label({ text = r.badge, maxLines = 1, fontSize = 11, color = r.badgeColor or "on_surface_variant", opacity = textOpacity }))
   return ui.row({
     key = rowKey(index),
     height = rowHeight(r),
@@ -457,7 +462,7 @@ local function rowView(item, index)
     paddingH = 10,
     paddingV = 6,
     radius = 8,
-    fill = on and "primary/0.25" or nil,
+    fill = r.inactive and "shadow/0.35" or on and "primary/0.25" or nil,
     onClick = not r.inactive and function()
       selected = index
       press("enter")
