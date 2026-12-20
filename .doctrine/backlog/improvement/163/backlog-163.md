@@ -74,3 +74,11 @@ chose style values: `:strip-centre` and `:strip-centre-fitting`, the defaults a
 root's `:centre` and `:centre-fitting` override (`run-params`; DEC-221
 amended). Global only: not a context style key. The perturbation run sets them
 to `:always` and t, and passes.
+
+## Resolved 2026-12-21
+
+Promoted; the user confirmed the centring on screen ("yep"). The user's config
+sets `:strip-centre :on-overflow` and `:strip-centre-fitting t` in its
+`set-style`, and the `centred-strip` prototype is retired. Left open
+elsewhere: a one-shot centre command (above), per-context values, IMP-161,
+IMP-175.
