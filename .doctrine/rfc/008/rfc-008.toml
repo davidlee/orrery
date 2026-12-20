@@ -1,0 +1,64 @@
+schema = "doctrine.rfc"
+version = 1
+
+id = 8
+slug = "config-into-core"
+title = "Config into core: defaults, keymap and promotion programme"
+status = "open"
+created = "2026-12-20"
+updated = "2026-12-20"
+tags = []
+
+[relationships]
+# RFCs participate in the tier-1 `related` relation (AnyNumbered — links to any entity).
+# Author with `doctrine link RFC-NNN related <target>`. `doctrine inspect RFC-NNN` renders them.
+superseded_by = []   # reverse link is derived (REV→RFC originates_from)
+
+[[relation]]
+label = "related"
+target = "CHR-030"
+
+[[relation]]
+label = "related"
+target = "IMP-019"
+
+[[relation]]
+label = "related"
+target = "IMP-044"
+
+[[relation]]
+label = "related"
+target = "IMP-120"
+
+[[relation]]
+label = "related"
+target = "IMP-116"
+
+[[relation]]
+label = "related"
+target = "IMP-130"
+
+[[relation]]
+label = "related"
+target = "IDE-036"
+
+[[relation]]
+label = "related"
+target = "IDE-023"
+
+[[relation]]
+label = "related"
+target = "PRD-003"
+
+[[relation]]
+label = "related"
+target = "SPEC-005"
+
+[[relation]]
+label = "related"
+target = "DEC-382"
+
+[[relation]]
+label = "related"
+target = "SL-042"
+
