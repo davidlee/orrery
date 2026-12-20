@@ -229,9 +229,11 @@ layer-shell seat, in WM, a WM of that seat alone whose focus is already sent."
 ;;; The layer-shell output: one per output while the global is bound. Its
 ;;; non-exclusive area is where windows are laid out (REQ-019, IMP-031).
 
-(defun layer-outputs-sent (wm)
-  "The requests one RECONCILE-LAYER-OUTPUTS of WM sends, oldest first."
-  (requests-sent *layer-output-requests* (lambda () (reconcile-layer-outputs wm))))
+(defun layer-outputs-sent (wm &key signals)
+  "The requests one RECONCILE-LAYER-OUTPUTS of WM sends, oldest first, those
+SIGNALS names failing (REQUESTS-SENT)."
+  (requests-sent *layer-output-requests* (lambda () (reconcile-layer-outputs wm))
+                 :signals signals))
 
 (defun proxied-output (width height)
   "An output river has sized WIDTH by HEIGHT at (0 0), with a river-output-v1
@@ -254,6 +256,13 @@ object that is connected to nothing."
                  sent)))
     (is (typep (output-layer-output sized) 'layer-shell:river-layer-shell-output-v1))
     (is (null (layer-outputs-sent wm)) "a request was sent again")))
+
+(test failed-get-layer-output-not-resent
+  (let ((wm (make-test-wm :layer-shell :layer-shell)))
+    (setf (wm-outputs wm) (list (proxied-output 1000 800)))
+    (is (equal '(:get-layer-output :error)
+               (kinds (layer-outputs-sent wm :signals '(:get-layer-output)))))
+    (is (equal '(:set-default) (kinds (layer-outputs-sent wm))))))
 
 (test no-layer-output-without-the-global
   (let ((wm (make-test-wm :area '(0 0 1000 800))))

@@ -16,9 +16,11 @@
   "The river requests RECONCILE-WORKSPACES sends, by the keyword REQUESTS-SENT
 records them under.")
 
-(defun workspaces-sent (wm)
-  "The requests one RECONCILE-WORKSPACES of WM sends, oldest first."
-  (requests-sent *workspace-requests* (lambda () (reconcile-workspaces wm))))
+(defun workspaces-sent (wm &key signals)
+  "The requests one RECONCILE-WORKSPACES of WM sends, oldest first, those
+SIGNALS names failing (REQUESTS-SENT)."
+  (requests-sent *workspace-requests* (lambda () (reconcile-workspaces wm))
+                 :signals signals))
 
 (defun u32-value (octets)
   "The uint32 a one-element Wayland array of OCTETS holds, little-endian."
@@ -69,6 +71,12 @@ contexts are CONTEXTS (as MAKE-TEST-WM takes them)."
   (let ((wm (make-test-wm)))
     (setf (wm-outputs wm) (list (make-output :output)))
     (is (null (workspaces-sent wm)))))
+
+(test failed-create-group-not-resent
+  (let ((wm (published-wm)))
+    (is (equal '(:create-group :error)
+               (kinds (workspaces-sent wm :signals '(:create-group)))))
+    (is (not (member :create-group (kinds (workspaces-sent wm)))))))
 
 (test each-context-shows-in-sequence-by-name-or-position
   (let ((wm (published-wm '(:name "web"))))

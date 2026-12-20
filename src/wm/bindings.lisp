@@ -156,7 +156,8 @@ becomes SEAT's mode."
 the modifier mask its mode and running drag ask for, eating its mode asks for,
 and the seed of a press that started a drag."
   (dolist (seat (live-seats wm))
-    (ensure-seat-object (seat-xkb-seat seat) 'river-xkb-bindings-seat-v1 (xkb-seat)
+    (ensure-protocol-object (seat-xkb-seat seat)
+        (xkb-seat (make-instance 'river-xkb-bindings-seat-v1))
       (river-xkb-bindings-v1-get-seat (wm-xkb-bindings wm) xkb-seat (seat-proxy seat)))
     (let ((mode (seat-mode-keymap seat)))
       (apply-xkb-state seat

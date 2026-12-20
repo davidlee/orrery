@@ -49,18 +49,17 @@ workspaces to match the contexts. Each object is stored before its request is
 sent, so a failed send is not repeated."
   (let ((manager (wm-workspace-manager wm)))
     (when manager
-      (let ((group (or (wm-workspace-group wm) (create-workspace-group wm manager))))
+      (let ((group (ensure-workspace-group wm manager)))
         (add-group-outputs group (wm-outputs wm))
         (publish-workspaces group (desired-workspaces (context-sequence wm)
                                                       (current-context wm)))))))
 
-(defun create-workspace-group (wm manager)
-  "Make WM's workspace group through MANAGER, with no capabilities: a bar may
-not create workspaces. Return it."
-  (let ((group (make-workspace-group (make-instance 'river-workspace-group-v1))))
-    (setf (wm-workspace-group wm) group)
-    (river-workspace-manager-v1-create-workspace-group manager (workspace-group-proxy group) '())
-    group))
+(defun ensure-workspace-group (wm manager)
+  "WM's workspace group, made through MANAGER if there is none yet, with no
+capabilities: a bar may not create workspaces."
+  (ensure-protocol-object (wm-workspace-group wm)
+      (group (make-workspace-group (make-instance 'river-workspace-group-v1)))
+    (river-workspace-manager-v1-create-workspace-group manager (workspace-group-proxy group) '())))
 
 (defun add-group-outputs (group outputs)
   "Add to GROUP each of OUTPUTS it lacks, and forget those no longer in

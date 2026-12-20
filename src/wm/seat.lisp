@@ -662,20 +662,6 @@ reported that no layer surface holds the keyboard, so orrery's window takes it
 back. KEYBOARD-WINDOW stays: forgetting moves no keyboard."
   (setf (seat-sent-focus seat) nil))
 
-;;; The per-seat objects: one river_layer_shell_seat_v1 and one
-;;; river_xkb_bindings_seat_v1 per live seat, each made by a get_seat request.
-
-(defmacro ensure-seat-object (place class (object) &body get-seat)
-  "PLACE's object; when PLACE is NIL, a new object of CLASS, bound to OBJECT for
-GET-SEAT, which sends the get_seat request. The object is stored before
-get_seat is sent, so a failed send is never followed by a second get_seat on a
-live seat, a protocol error. PLACE's subforms are evaluated more than once."
-  `(or ,place
-       (let ((,object (make-instance ,class)))
-         (setf ,place ,object)
-         ,@get-seat
-         ,object)))
-
 ;;; The chrome pointer: one wl_pointer per seat while the seat has the pointer
 ;;; capability, and the chrome state its own events write.
 
@@ -732,7 +718,7 @@ slot. Answers true when it released one."
 wl_seat.get_pointer; the slot holds the pointer before the request is sent.
 Answers the pointer, or NIL without a wl_seat."
   (when (seat-wl-seat seat)
-    (ensure-seat-object (seat-wl-pointer seat) 'chrome-pointer (pointer)
+    (ensure-protocol-object (seat-wl-pointer seat) (pointer (make-instance 'chrome-pointer))
       (wl-seat-get-pointer (seat-wl-seat seat) pointer))))
 
 ;;; The layer-shell seat: one river_layer_shell_seat_v1 per live seat while the
@@ -745,7 +731,8 @@ layer-shell global."
   (let ((layer-shell (wm-layer-shell wm)))
     (when layer-shell
       (dolist (seat (live-seats wm))
-        (ensure-seat-object (seat-layer-seat seat) 'river-layer-shell-seat-v1 (layer-seat)
+        (ensure-protocol-object (seat-layer-seat seat)
+            (layer-seat (make-instance 'river-layer-shell-seat-v1))
           (river-layer-shell-v1-get-seat layer-shell layer-seat (seat-proxy seat)))))))
 
 (defun request-close (window)

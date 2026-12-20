@@ -64,7 +64,8 @@
                              (:file "events")))
                (:module "wm"
                 :serial t
-                :components ((:file "paint")
+                :components ((:file "proxies")
+                             (:file "paint")
                              (:file "cell")
                              (:file "wm")
                              (:file "chrome")

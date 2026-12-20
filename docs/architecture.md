@@ -142,6 +142,7 @@ new tree.
 | `model/handoff.lisp` | what one thread waits for from another: the newest snapshot, for the saver; whether a strip slides, for the ticker; and a subscriber's queue of changes |
 | `model/gate.lisp` | guards a resource one thread tears down while others use it |
 | **wm** (L2) | |
+| `wm/proxies.lisp` | making a protocol object at most once, and releasing one by its version |
 | `wm/cell.lisp` | the cell (tree and plan), `edit-tree`, `*rules*`, `*style*`, `*new-window-policy*` |
 | `wm/context.lisp` | contexts: the sequence, the overlays, and the operations on them |
 | `wm/embeds.lisp` | what an embed resolves to: what a cell shows, and where an item it shows is stored |

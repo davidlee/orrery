@@ -327,11 +327,9 @@ send is not repeated."
   (let ((layer-shell (wm-layer-shell wm)))
     (when layer-shell
       (dolist (output (wm-outputs wm))
-        (unless (output-layer-output output)
-          (let ((layer-output (make-instance 'river-layer-shell-output-v1)))
-            (setf (output-layer-output output) layer-output)
-            (river-layer-shell-v1-get-output layer-shell layer-output
-                                             (output-proxy output)))))
+        (ensure-protocol-object (output-layer-output output)
+            (layer-output (make-instance 'river-layer-shell-output-v1))
+          (river-layer-shell-v1-get-output layer-shell layer-output (output-proxy output))))
       (let* ((output (laid-out-output wm))
              (layer-output (and output (output-layer-output output))))
         (unless (or (null layer-output)
@@ -451,18 +449,6 @@ publishes the state it leaves to WM's state subscribers (see PUBLISH-STATE)."
 
 (defparameter *exit-session-since* 4
   "The version of river_window_manager_v1 that offers exit_session.")
-
-(defun version-at-least-p (proxy since)
-  "True when PROXY's interface is bound at SINCE or later: a request since that
-version can be marshalled, and one before it cannot."
-  (<= since (version proxy)))
-
-(defun release-proxy (proxy since release)
-  "Release PROXY by RELEASE when its interface is bound at SINCE or later; before
-SINCE, destroy it on the client side only."
-  (if (version-at-least-p proxy since)
-      (funcall release proxy)
-      (wayland-destroy proxy)))
 
 (defparameter *xcursor-theme-since* 2
   "The version of river_seat_v1 that offers set_xcursor_theme.")
