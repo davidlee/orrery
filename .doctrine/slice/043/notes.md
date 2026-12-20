@@ -327,3 +327,21 @@ Scope widened by the user: see `slice-043.md`. Sketch of step 1: `design.md` § 
 - Probe, run in the test image: in `(share-h () a b :embed)`, a `drag-resize` of `a` ends in
   the sequence that starts it, and changes nothing. A drop of `a` beside `b` there works.
   The handover did not know of the first.
+
+### Step 1 built (2026-12-20)
+
+Place, Alt-swap and resize within an embed; the whole embed dragged by its name; a tile
+dropped within the band at an embed's edge lands beside it; the host's own tiles resize
+again. Tests: `t/embeds.lisp`, "Drags". All suites, lint and `just perturb` pass. Not seen
+on a screen.
+
+- `hint-box` no longer drops: it takes what would be shown after the drop. So the outline is
+  of the stored trees, not of those a pending window switch previews.
+- A resize of an inner edge goes on when the host is edited meanwhile, and one of an outer
+  edge when the home is: only the trees it writes must be as it left them.
+
+| Deliberate, or not done | Now |
+|---|---|
+| a drop on an embed's title | refused: tabs with the embed, or entering it, is step 3's |
+| `x` dropped in the band at its own embed's edge | refused: it would leave the embed (step 2) |
+| a resize beside a window the host holds itself, so hidden in the embed | the hidden window takes part of the space. Probe, `x z y` with `z` hidden: an edge dragged 60 px moved 53 |
