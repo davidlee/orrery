@@ -288,9 +288,9 @@
 
 (test a-container-border-is-a-width-in-the-inner-borders-colours
   (flet ((width (value &optional (inner-border '(:width 1)))
-           (orrery.model::container-border-width
-            (style-with (make-style :container-border value
-                                    :inner-border inner-border)))))
+           (let ((line (orrery.model::container-line
+                        (make-style :container-border value :inner-border inner-border))))
+             (if line (ring-width line) 0))))
     (is (= 0 (width nil)))
     (is (= 1 (width t)))
     (is (= 3 (width 3)))

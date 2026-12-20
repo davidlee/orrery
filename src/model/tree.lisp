@@ -1364,12 +1364,13 @@ back EQ, and so does a float. A container may be left for SETTLED-ENTRY to settl
 
 (defstruct (embedded (:include container)
                      (:copier nil)
-                     (:constructor embedded (id rule params children)))
+                     (:constructor embedded (context-id id rule params children)))
   "A container of a shown tree that stands in an embed's place: its target's root, as
-shown there. Never stored.")
+shown there, and the CONTEXT-ID of the embed. Never stored."
+  (context-id nil :read-only t))
 
-(defun embedded-tree (target owned)
-  "What an embed of TARGET, its home's tree, shows in a host that holds the windows
+(defun embedded-tree (embed target owned)
+  "What EMBED, an embed of TARGET, its home's tree, shows in a host that holds the windows
 OWNED, as an EMBEDDED container: TARGET without them and without embeds of its own, so
 no cycle can arise, or NIL
 when that leaves nothing. A root-only rule gives way to the one RUN-RULE keeps its
@@ -1379,7 +1380,8 @@ children by. The container stays when one window is left: it says where the embe
          (left (if out (tree-remove-windows target out) target))
          (children (container-children left)))
     (when children
-      (embedded (container-id left) (run-rule left (mapcar #'child-item children))
+      (embedded (embed-context-id embed) (container-id left)
+                (run-rule left (mapcar #'child-item children))
                 (container-params left) children))))
 
 (defun with-embedded (tree shown)
@@ -1405,7 +1407,7 @@ stored."
         (let* ((shown (loop with taken = owned
                             for embed in embeds
                             for target = (funcall target-of embed)
-                            for tree = (and target (embedded-tree target taken))
+                            for tree = (and target (embedded-tree embed target taken))
                             collect (cons embed tree)
                             when tree
                               do (setf taken (append (tree-windows tree) taken))))

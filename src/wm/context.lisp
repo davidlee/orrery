@@ -278,6 +278,13 @@ its context is gone or is CELL's own."
          (home (and context (context-cell context))))
     (and (not (eq home cell)) home)))
 
+(defun item-caption (wm item)
+  "What WM calls ITEM on a bar: a window's label, or for an embed the name of its home."
+  (if (embedded-p item)
+      (let ((home (context-by-id wm (embedded-context-id item))))
+        (or (and home (context-name home)) ""))
+      (window-label item)))
+
 (defun shown-forest (wm cell)
   "CELL's forest as WM shows it, what a plan of CELL is evaluated from: (tree .
 floating), the tree with each embed replaced by what it shows of its home (SHOWN-TREE).

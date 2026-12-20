@@ -842,7 +842,7 @@ nothing."
 ;;; Render sequence: rendering state.
 
 ;; What a cell shows and where it is stored are defined in context.lisp, after this file.
-(declaim (ftype (function (t t) t) shown-forest)
+(declaim (ftype (function (t t) t) shown-forest item-caption)
          (ftype (function (t t &optional t) t) cell-holding-tree))
 
 (defun outlined-items (wm seat plan cell focus)
@@ -907,7 +907,8 @@ KEYBOARD-FOCUS answers."
                            (that-cell (tier-cell tier))
                            (focus (tier-focus tier window cell))
                            (parts (chrome-parts
-                                   plan #'window-size #'window-label
+                                   plan #'window-size
+                                   (lambda (item) (item-caption wm item))
                                    focus
                                    (and focus
                                         (outlined-items wm seat plan that-cell

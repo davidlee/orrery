@@ -229,10 +229,10 @@ hidden where it would cross another box. Each is a ring or a MAKE-RING plist.
 CONTAINER-BORDER is how wide a line runs inside the edge of each nested
 container, under its bars and in space its windows give up: a width, T for 1,
 or nil or 0 for none. It is in INNER-BORDER's colours, focused when the
-container holds the focus, so there is none without one. EMBED-BORDER is nil or the
-(focused unfocused) colours that line takes round an embed instead. NESTED-GAP is
-the inner gap
-between the children of a nested container, or nil for INNER-GAP. Lists and strings are copied. Signals an error on an invalid
+container holds the focus, so there is none without one. EMBED-BORDER is nil or a
+border, given as INNER-BORDER is, that frames an embed in that line's place: the bands
+of what it shows are drawn clear inside it, and its bar is of the same colour.
+NESTED-GAP is the inner gap between the children of a nested container, or nil for INNER-GAP. Lists and strings are copied. Signals an error on an invalid
 value."
   (%make-style (checked-count :inner-gap inner-gap)
                (checked-padding padding)
@@ -258,7 +258,7 @@ value."
                (checked-border :inner-border inner-border)
                (checked-border :outer-border outer-border)
                (checked-container-border container-border)
-               (checked-colour-pair :embed-border embed-border)
+               (checked-border :embed-border embed-border)
                (and nested-gap (checked-count :nested-gap nested-gap))))
 
 (defun style-with (style &rest changes)
@@ -384,20 +384,28 @@ the two give now. It holds that value whatever STYLE becomes."
   (list* :title-bars (not (style-title-bars (apply #'style-with style changes)))
          (alexandria:remove-from-plist changes :title-bars)))
 
-(defun container-border-width (style)
-  "How wide a line STYLE draws around each nested container, 0 for none: it has
-none without an inner border, whose colours the line takes."
-  (if (style-inner-border style) (style-container-border style) 0))
+(defun shown-ring (ring)
+  "RING, or NIL for one that is NIL or has no width."
+  (and ring (plusp (ring-width ring)) ring))
 
-(defun container-border-colour (style embedded-p focused-p)
-  "The colour of the line STYLE, which has one, draws around a nested container that
-holds the focus when FOCUSED-P: its inner border's, but for an embed, EMBEDDED-P, its
-:embed-border's when it has one."
-  (let ((ring (style-inner-border style)))
-    (destructuring-bind (focused unfocused)
-        (or (and embedded-p (style-embed-border style))
-            (list (ring-focused ring) (ring-unfocused ring)))
-      (if focused-p focused unfocused))))
+(defun embed-frame (style)
+  "The ring STYLE frames an embed with, or NIL for none."
+  (shown-ring (style-embed-border style)))
+
+(defun container-line (style)
+  "The ring STYLE draws inside the edge of a nested container, or NIL: there is none
+without an inner border, whose colours it takes."
+  (let ((inner (style-inner-border style)))
+    (and inner
+         (shown-ring (%make-ring (style-container-border style)
+                                 (ring-focused inner) (ring-unfocused inner) t)))))
+
+(defun legible-on (fill)
+  "Black or white, whichever reads better on the colour FILL."
+  (flet ((channel (offset) (ldb (byte 8 offset) fill)))
+    (if (< 128 (+ (* 0.299 (channel 24)) (* 0.587 (channel 16)) (* 0.114 (channel 8))))
+        #x000000ff
+        #xffffffff)))
 
 (defun bar-line-width (style)
   "How wide a bar's border and tab dividers are under STYLE: as wide as its

@@ -82,6 +82,7 @@ caller-owned memory, shared memory, and statx."))
    #:zoom #:zoom-mark #:mark-key #:marks #:with-mark #:tree-set-marks
    #:toggled-marks #:marked-minimised-p #:minimised-p #:open-windows #:suppressed-windows #:unsuppressing #:item-to-open #:opening-lineage #:folded-away-p
    #:embed #:embed-p #:embed-context-id #:tree-embeds #:item-embeds #:shown-tree
+   #:embedded-p #:embedded-context-id
    #:tree-windows #:strip-focus-window #:inside-p #:tree-container-of
    #:find-container #:forest-container #:same-item-p #:item-in-tree #:resolved-item #:stamp-ids
    #:policy-position #:entry-site #:lifted-entry #:new-window-policy #:recent-tile
@@ -160,7 +161,7 @@ caller-owned memory, shared memory, and statx."))
    #:tier-focus #:display-render-operations
    #:owned-tiers #:next-tier-window #:cell-window
    #:container-entry #:container-entry-container #:container-entry-rect
-   #:container-entry-content
+   #:container-entry-content #:container-entry-outline
    #:container-entry-visible-p
    #:container-entry-active #:hidden-entry
    ;; presses on bars
