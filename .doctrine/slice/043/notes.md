@@ -241,6 +241,12 @@ fresh-as-of: step 4b promoted (2026-12-20)
   `RFC-003` §2.7 carries the amended ruling (a whole context is named by its id).
 - **Learned:** the bets of `design.md` § 2 and § 3 held for drawing, focus, selection and
   edits. No decision record yet; they wait for the trial (step 6).
-- **Open:** whether a tile moved onto an embed should enter it, as §2.7 rules; whether
-  the glow may tint an embed's frame; whether a container target comes before the trial (step 5); whether
-  the first embed is the right one to show a window that two hold.
+- **Learned in the trial's first day:** copying a context by selecting its root is easy to miss;
+  an embed needs a frame and a name to be seen at all.
+- **Open, for the user:** whether a tile moved onto an embed should enter it, as §2.7 rules;
+  whether the glow may tint an embed's frame; whether a container target is wanted (step 5);
+  whether the first embed is the right one to show a window that two hold; a key for
+  `paste-embed`, or a picker that embeds a named context (proposed, not agreed).
+- **Open, work:** `pick-command` drops a refusal; `paste-embed` says nothing when the host
+  already holds every window of the home. `SPEC-002`, `SPEC-004` and `SPEC-005` do not mention
+  `:embed-border`, an embed's bar or format 11.
