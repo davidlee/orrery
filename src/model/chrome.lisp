@@ -348,17 +348,20 @@ it, and a bar with no area draws none."
 \(FLOAT . PICTURE), PICTURE a plan: the tiles first, under NIL, then each float, a window
 or a container, in the order drawn, each a picture of that float alone (FLOAT-PICTURE).
 PLAN alone, under NIL, when it floats no container."
-  (let ((floating (plan-floating plan)))
-    (if (notany #'container-p (mapcar #'child-item floating))
-        (list (cons nil plan))
-        (let ((drawn (remove-duplicates
-                      (loop for (window) in (plan-windows plan)
-                            for entry = (holding-entry floating window)
-                            when entry collect (child-item entry))
-                      :from-end t)))
-          (cons (cons nil (layer-plan plan :tiled))
-                (mapcar (lambda (float) (cons float (float-picture plan float)))
-                        drawn))))))
+  (if (notany #'container-p (mapcar #'child-item (plan-floating plan)))
+      (list (cons nil plan))
+      (cons (cons nil (layer-plan plan :tiled))
+            (mapcar (lambda (float) (cons float (float-picture plan float)))
+                    (drawn-floats plan)))))
+
+(defun drawn-floats (plan)
+  "The items of PLAN's floats, windows and containers, in the order drawn, the
+topmost last."
+  (remove-duplicates
+   (loop for (window) in (plan-windows plan)
+         for entry = (holding-entry (plan-floating plan) window)
+         when entry collect (child-item entry))
+   :from-end t))
 
 (defun float-picture (plan float)
   "The plan of FLOAT, a float's item in PLAN, alone: PLAN with the windows, containers and

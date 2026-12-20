@@ -817,6 +817,64 @@
                                 :band-width 24 :floating-drawn-p t)
                  :beside 'f :right 'f)))
 
+(test dropped-joins-a-tab-of-a-tabbed-root-and-of-a-tabbed-float
+  ;; The tabbed group is the root of its holding tree: the tiles' own root, or a
+  ;; float's item.
+  (let* ((mint (counting-minter))
+         (tree (stamped '(tabbed () a b) mint))
+         (group (stamped '(tabbed () c d) mint))
+         (floating (floating-entries (list group nil (rect 1/4 1/4 1/2 1/2)))))
+    (flet ((windows-after (item target anchor in)
+             (multiple-value-bind (tree* floating* applied-p)
+                 (dropped tree floating item
+                          (proposal :join :target target :where (list :after anchor)))
+               (is-true applied-p "~A after ~A was refused" item anchor)
+               (tree-windows (if (eq in :tiled) tree* (child-item (first floating*)))))))
+      (is (equal '(c a d) (windows-after 'a group 'c :floating)))
+      (is (equal '(a c b) (windows-after 'c tree 'a :tiled)))
+      (is (equal '(b a) (windows-after 'a tree 'b :tiled)) "a tab reordered"))))
+
+;; Floats f (250 150 500 300) and g (100 60 500 300), g focused and so on top: F's
+;; title, 20 high above its tile, lies partly under G's body.
+(defun overlapping-floats-plan (history)
+  "Tiles a b under the overlapping titled floats f and g, the first of HISTORY on top."
+  (evaluated-plan '(share-h () a b) :area *wide-area* :history history
+                  :style (barred-style :title-bars t)
+                  :floating '((f (1/4 1/4 1/2 1/2)) (g (1/10 1/10 1/2 1/2)))))
+
+(test drop-proposal-a-float-covers-the-title-of-the-float-beneath
+  (let* ((plan (overlapping-floats-plan '(g f a)))
+         (point (bar-press-point plan 'f :fraction 1/4))
+         (proposal (drop-proposal (drop-drag 'a point plan) plan nil nil
+                                  :band-width 24 :floating-drawn-p t)))
+    (is (eq 'g (hit-tile plan point)) "fixture: G is on top")
+    (is-true proposal)
+    (when proposal
+      (is (eq :beside (proposal-operation proposal)))
+      (is (eq 'g (proposal-target proposal)) "the drop went to the covered float")))
+  ;; F on top: the same point is F's title.
+  (let* ((plan (overlapping-floats-plan '(f g a)))
+         (point (bar-press-point plan 'f :fraction 1/4)))
+    (is-proposal (drop-proposal (drop-drag 'a point plan) plan nil nil
+                                :band-width 24 :floating-drawn-p t)
+                 :join 'f nil 'f)))
+
+(test drop-proposal-floats-a-window-out-of-a-floating-container-at-its-size
+  ;; (share-h c d) floats at (250 150 500 300): c and d are 250 by 300 each, and so
+  ;; is the float either becomes, with no box remembered.
+  (let ((plan (evaluated-plan '(share-h () a b) :area *wide-area* :history '(c a)
+                              :style (barred-style)
+                              :floating '(((share-h () c d) (1/4 1/4 1/2 1/2))))))
+    (dolist (item '(c d))
+      (let* ((proposal (drop-proposal (drop-drag item '(150 . 400) plan :floating-p t
+                                                 :start '(300 . 200))
+                                      plan nil nil :band-width 24 :floating-drawn-p t))
+             (tile (drop-box-tile proposal plan)))
+        (is-proposal proposal :float nil nil nil)
+        (when tile
+          (is (equal '(250 300) (cddr (rect-form tile)))
+              "~A floats at ~S" item (rect-form tile)))))))
+
 (test drop-proposal-plain-float-edge-is-beside-not-band
   ;; Same float tile (250 150 500 300): (740 . 300) is 10px inside its right edge, within BAND-WIDTH.
   (let* ((plan (evaluated-plan '(share-h () a b) :area *wide-area* :history '(a)

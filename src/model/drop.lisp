@@ -58,11 +58,12 @@ or NIL."
   "What PLAN shows under POINT, (x . y): (values window bar item). WINDOW is
 the window a drop would act on, BAR the placed bar under the pointer or NIL for
 a body hit, and ITEM the item the pointer names: a bar's subject or tab child,
-else WINDOW. The floating layer wins when it shows POINT, else the tiled layer;
-in the chosen layer a bar is read before the body, the last bar holding POINT."
-  (let* ((floating (layer-plan plan :floating))
-         (layer (if (layer-shows-p floating point)
-                    floating
+else WINDOW. The topmost float that shows POINT wins, else the tiled layer; in it
+a bar is read before the body, the last bar holding POINT."
+  (let* ((layer (or (loop for float in (reverse (drawn-floats plan))
+                          for picture = (float-picture plan float)
+                          when (layer-shows-p picture point)
+                            return picture)
                     (layer-plan plan :tiled)))
          (placed (placed-bar-at layer point)))
     (if placed
@@ -146,14 +147,17 @@ PLAN."
           (proposal :band :target parent :where side :window window)
           (proposal :beside :target window :where side :window window)))))
 
-(defun float-box (drag plan remembered)
-  "The fraction box DRAG's item floats in when dropped on PLAN (EX-6), or NIL
-when no box can be made."
-  (let* ((item (drag-item drag))
-         (entry (entry-of (plan-floating plan) item))
+(defun float-box (drag item plan remembered)
+  "The fraction box ITEM, DRAG's item as PLAN holds it, floats in when dropped on
+PLAN (EX-6), or NIL when no box can be made. An item inside a float is lifted from
+that float's picture, where it is a tile."
+  (let* ((entry (entry-of (plan-floating plan) item))
+         (holder (holding-entry (plan-floating plan) item))
          (base (if entry
                    (child-box entry)
-                   (floated-box (layer-plan plan :tiled)
+                   (floated-box (if holder
+                                    (float-picture plan (child-item holder))
+                                    (layer-plan plan :tiled))
                                 (list item) remembered))))
     (when base
       (let* ((area (plan-area plan))
@@ -211,7 +215,7 @@ float's own entry is the carried float, so a target inside it is inside ITEM."
                (proposal :swap :target item-under :window window)))
             ((drag-floating-p drag)
              (when floating-drawn-p
-               (let ((box (float-box drag plan remembered)))
+               (let ((box (float-box drag item plan remembered)))
                  (when box (proposal :float :box box)))))
             (folded nil)
             ((or (null item-under)
@@ -260,16 +264,17 @@ alone; else NIL."
 (defun drop-target (tree floating proposal)
   "PROPOSAL's target resolved again in TREE and FLOATING after the take, and a
 \:join tab's anchor resolved in WHERE: (values target where), or NIL when either
-is missing or the target is the root of its holding tree; a plain float is
-lifted rather than refused."
+is missing. The root of a holding tree has no place beside it, so it is NIL too,
+but for a tab's group, which is joined inside, and a plain float, which is lifted."
   (let* ((target (resolved-item tree floating (proposal-target proposal)))
          (where (proposal-where proposal))
          (anchor (and (consp where)
                       (resolved-item tree floating (second where)))))
     (when (and target
-               (or (plain-float-p floating target)
-                   (rest (lineage (holding-tree tree floating target) target)))
-               (or (not (consp where)) anchor))
+               (if (consp where)
+                   anchor
+                   (or (plain-float-p floating target)
+                       (rest (lineage (holding-tree tree floating target) target)))))
       (values target (if (consp where) (list (first where) anchor) where)))))
 
 (defun insert-dropped (held item child position)
