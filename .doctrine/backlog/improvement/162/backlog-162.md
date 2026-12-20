@@ -80,3 +80,12 @@ trial. Join from inside a `share-v` column along its axis stacks the pair in a
 `share-h`: it follows from the rule, and the trial will show whether it is
 wanted. The stacked-P row refines the first sketch, which had tabbed fall
 through to its own step: tabs are not places, so join leaves.
+
+**Tab entry (user, 2026-12-21).** Found by the user, and present before the
+prototype: a window moved into a `tabbed` container from the right landed
+after the tab holding the recent focus (`default-entry`, `*entry-policy*
+:after-recent`; `tabbed` has no axis), not at the end of the bar. The prototype
+gives `tabbed` an entry handler, `tabbed-entry`: travelling `:left` gives the
+last tab, `:right` the first, as along an axis, because the tab bar is drawn
+across; from above or below it stays after the recent tab. Under the prototype
+only join enters a tab container; plain move swaps past it.
