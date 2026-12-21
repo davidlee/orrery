@@ -306,7 +306,9 @@ A success also shows a notification, `send-to-pad: moved container … (2 window
   "only a whole floating container, or one window of it, can change context; nothing moved.", nothing moves, and `orrery pads` has no `vh3`.
 - [ ] The line under the list no longer says that a pad takes the focused window.
 
-Result: not recorded yet.
+Result: in progress. 2026-12-21, promoted at b32a1900: Shift+Enter did nothing, because noctalia had started before IMP-208's
+`capture_keys` change and does not hot-reload `plugin.toml`. The user ran `noctalia msg config-reload` and reports that it now works.
+No row above is ticked yet: the user has not reported on them one by one.
 
 ## Autonomy log
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
