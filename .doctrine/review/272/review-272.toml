@@ -1,0 +1,60 @@
+id    = 272
+slug  = "sl-046-adversarial-draft-review"
+title = "SL-046 adversarial draft review"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "adversarial"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-046"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "minor"
+title = "Section 1 promises a config callback outside the governed extension surface"
+detail = """
+Expected under DEC-223 and PRD-003: configuration uses documented, governed extension points. The shared model edit can take an internal function without exposing a new config contract. Observed in design.md sec-1, lines 65–89: “a config can pass its own” promises callers the MEET seam. That callback receives internal pre-edit lineage, child and step-answer objects and returns a whole root. The proposed return contract has no stop or decline result. If a caller returns nil for a neighbour it declines, using today's TREE-MOVE body skips CLIMB-BESIDE (direction.lisp:383–397) and can wrap the root or return an edge/refusal even though a climb could succeed. Ordinary callers of TREE-MOVE and TREE-JOIN need none of that public surface. Keep TREE-TRAVEL and MEET internal and remove the config promise, leaving supported customization at the existing rule and command entry points. If a public consumer is intended, identify it and govern the callback's result and control flow explicitly.
+"""
+disposition = "fix-now"
+response = "Agreed. sec-1 now says tree-travel and meet are internal, not exported and not an extension point; config goes through rule handlers and commands. meet always answers a new root and cannot decline."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Agreed. sec-1 now says tree-travel and meet are internal, not exported and not an extension point; config goes through rule handlers and commands. meet always answers a new root and cannot decline."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "nit"
+title = "The shared bar-pass branch also applies inside a side column"
+detail = """
+Section 1, lines 56–58, describes :replace as the answer for passing a minimised window at a column’s end. COLUMN-STEP (src/model/direction.lisp:124–143) calls BAR-PASS-ANSWER whenever the next vertical step in a side column names a minimised sibling. For (master-stack () m a (:minimised b) c), a down passes the interior bar b using :replace, with c still below. The one-column case with only the master open uses the ordinary step instead (master-stack-step, lines 145–161). Describe the side-column condition, so readers and later verification cover both routes.
+"""
+disposition = "fix-now"
+response = "Agreed. sec-1 now says a side-column step past a minimised neighbour answers :replace wherever in the column it is, and that the one-column case names the sibling instead."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Agreed. sec-1 now says a side-column step past a minimised neighbour answers :replace wherever in the column it is, and that the one-column case names the sibling instead."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
