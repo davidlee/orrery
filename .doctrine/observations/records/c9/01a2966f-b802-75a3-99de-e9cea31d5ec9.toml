@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2966f-b802-75a3-99de-e9cea31d5ec9"
+recorded_at = "2026-12-21T02:30:33.730940115Z"
+kind = "friction"
+summary = "pi test-writer hit the 280k context ceiling with an uncompilable test file"
+detail = "SL-045 PHASE-01: one brief asked for all VT tests; pi wrote 1116 lines for about 16 behaviours without the existing SEATED-WM fixture, left an unmatched paren and answered nothing. Name the fixture to reuse and show one worked test in such a brief."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
