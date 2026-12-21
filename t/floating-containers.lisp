@@ -781,3 +781,328 @@ when MINIMISED-P, as (TREE-FORM FLOATS-FORM), n in them by its name."
     (attach-to-context wm (wm-seat wm) (list window) (current-context wm))
     (is (member window (tree-windows (cell-tree (presented-cell wm)))))
     (is (equal '(((share-h () a b))) (floats-form wm)))))
+
+;;; A whole float moves to another context (SL-045). Windows, seats and places are
+;;; SEATED-WM's; the first seat commands, and a second is watched.
+
+(defparameter *travel-box* '(1/10 1/5 3/10 2/5)
+  "The box of the float that moves: no other float's, and no default.")
+
+(defun moving-wm (float &rest seated-wm-options)
+  "A SEATED-WM of SEATED-WM-OPTIONS whose base floats FLOAT alone, in *TRAVEL-BOX*. By
+default the base tiles x, \"there\" tiles y, and two seats remember nothing (:HISTORIES)."
+  (let* ((histories (getf seated-wm-options :histories '(() ())))
+         (wm (apply #'seated-wm histories :floats (list float)
+                    (append (alexandria:remove-from-plist seated-wm-options :histories)
+                            '(:tree (share-h () :x) :there (share-h () :y)))))
+         (window (first (item-windows (first-float wm)))))
+    (setf (floating-box (presented-cell wm) window) (apply #'rect *travel-box*))
+    wm))
+
+(defun place-context (wm place)
+  "The context of WM whose cell is PLACE's (PLACE-CELL)."
+  (cell-context wm (place-cell wm place)))
+
+(defun move-whole (wm from to &optional (item (child-item (first (cell-floating
+                                                                   (place-cell wm from))))))
+  "Move ITEM, by default the first float of FROM, from the place FROM to the place TO, for
+WM's first seat."
+  (move-float-to-context wm (wm-seat wm) item (place-context wm to) (place-context wm from)))
+
+(defun move-named (wm from to name)
+  "Move the window NAME from the place FROM to the place TO, for WM's first seat."
+  (move-window-to-context wm (wm-seat wm) (called wm name)
+                          (place-context wm to) (place-context wm from)))
+
+(defun floated-in (wm place)
+  "The floating literal of WM's PLACE, windows by name."
+  (named-by-proxy (wm-windows wm) (floating-form (place-cell wm place))))
+
+(defun last-float (wm place)
+  "The item of the last float WM's PLACE stores."
+  (child-item (first (last (cell-floating (place-cell wm place))))))
+
+(defun stored-state (wm)
+  "All that a move, or the settling of a pad operation, may write in WM: what each cell
+stores, and each seat's history, pointer and switch. Compare with EQUAL."
+  (list (mapcar (lambda (context)
+                  (let ((cell (context-cell context)))
+                    (list (cell-tree cell) (cell-floating cell))))
+                (all-contexts wm))
+        (mapcar (lambda (seat)
+                  (list (seat-stored-history seat) (seat-stored-cell seat) (seat-switch seat)))
+                (wm-seats wm))))
+
+(test a-group-moves-whole-with-its-rule-weights-marks-and-box
+  ;; The pins and the pad draw no tiles: the group floats there all the same.
+  (dolist (to '(:there :pins :pad))
+    (let* ((group '(master-stack (:ratio 3/5) (:a 2) :b (:c 3)))
+           (wm (moving-wm group))
+           (b (called wm :b))
+           (id (container-id (first-float wm))))
+      (mark-in-cell (presented-cell wm) b :maximized :on)
+      (multiple-value-bind (outcome arrived) (move-whole wm :base to)
+        (is (eq :moved outcome))
+        (is (eq (last-float wm to) arrived) "the move did not name what ~S stores" to)
+        (is (equal id (container-id arrived)) "the group arrived in ~S under a new id" to))
+      (is (equal `((,group)) (floated-in wm to)))
+      (is (equal *travel-box* (floating-box-form (place-context wm to) b))
+          "the group changed its box on the way to ~S" to)
+      (is (equal '(:on) (marks-in-cells wm b :maximized)) "b lost its zoom mark in ~S" to)
+      (is (null (floated-in wm :base)) "the source still floats the group"))))
+
+(test a-group-arrives-open
+  (loop for (from to) in '(((share-h () :a (:minimised :b) :c) (share-h () :a :b :c))
+                           ((share-h () :a (:minimised (tabbed () :b (:minimised :c))))
+                            (share-h () :a (tabbed () :b :c))))
+        for wm = (moving-wm from)
+        do (move-whole wm :base :there)
+           (is (equal `((,to)) (floated-in wm :there)))))
+
+(test a-group-takes-no-focus-in-the-move-itself
+  ;; Neither whole nor where b alone arrives, a held.
+  (loop for (tree . history) in '(((share-h () :x) :x :b :a) ((share-h () :x :a) :x :b))
+        for wm = (seated-wm '(((:there :a :b) (:base :x))) :tree tree :there '(share-h () :y)
+                            :there-floats '((share-h () :a :b)))
+        do (is (eq :moved (move-whole wm :there :base)))
+           (is (equal history (place-history (wm-seat wm) wm :base))
+               "a group that came to the current context took the focus from x")))
+
+(test a-lone-float-moves-as-it-did
+  (let* ((wm (moving-wm :a :histories '(((:there :y) (:base :a :x)) ())))
+         (seat (wm-seat wm))
+         (a (called wm :a)))
+    (mark-in-cell (presented-cell wm) a :maximized :on)
+    (loop for (from to history) in '((:base :there (:y :a)) (:there :base (:a :x)))
+          do (is (equal (list :moved a)
+                        (multiple-value-list (move-named wm from to :a))))
+             (is (equal '((:a :maximized :on)) (floated-in wm to)))
+             (is (equal *travel-box* (floating-box-form (place-context wm to) a)))
+             (is (null (floated-in wm from)))
+             (is (equal history (place-history seat wm to))
+                 "a took the wrong place in the focus history of ~S" to))))
+
+(test a-window-that-moves-alone-is-named-by-the-move
+  ;; A tile, a window of a group to a context that draws tiles, and to one that does not.
+  (loop for (name to) in '((:x :there) (:a :there) (:a :pad))
+        for wm = (moving-wm '(share-h () :a :b :c))
+        do (is (equal (list :moved (called wm name))
+                      (multiple-value-list (move-named wm :base to name))))
+           (is (equal (list name) (place-history (wm-seat wm) wm to))
+               "~S to ~S: the seat does not remember it there" name to)))
+
+;;; The destination holds some of the windows already
+
+(test an-overlapping-group-leaves-out-what-the-destination-holds
+  (loop for (from held to outcome)
+          in '(((share-h () (:a 2) (:b 3) (:c 4)) ()
+                ((share-h () (:a 2) (:b 3) (:c 4))) :moved)
+               ((share-h () (:a 2) (:b 3) (:c 4)) (:b) ((share-h () (:a 2) (:c 4))) :moved)
+               ((share-h () (:a 2) (:b 3) (:c 4)) (:b :c) (:a) :moved)
+               ((share-h () (:a 2) ((share-v () :b (:c 3)) 4)) (:b)
+                ((share-h () (:a 2) (:c 4))) :moved)
+               ((share-h () (:a 2) ((tabbed () :b (:c 3)) 4)) (:b)
+                ((share-h () (:a 2) ((tabbed () (:c 3)) 4))) :moved)
+               ((share-h () (:a 2) ((tabbed () :b) 4)) (:a) (:b) :moved)
+               ((share-h () :a :b :c) (:a :b :c) () :detached)
+               (:a (:a) () :detached))
+        for wm = (moving-wm from :there `(share-h () :y ,@held))
+        do (multiple-value-bind (warnings result)
+               (warnings-from (lambda () (multiple-value-list (move-whole wm :base :there))))
+             (is (null warnings) "~S over ~S warned: ~S" from held warnings)
+             (is (equal (cons outcome (and to (list (last-float wm :there)))) result)
+                 "~S over ~S answered ~S" from held result))
+           (is (equal (and to (list to)) (floated-in wm :there))
+               "~S over ~S left ~S" from held (floated-in wm :there))
+           (when to
+             (is (equal *travel-box*
+                        (floating-box-form (place-context wm :there)
+                                           (first (item-windows (last-float wm :there)))))
+                 "~S over ~S changed its box" from held))
+           (is (null (floated-in wm :base)) "~S over ~S stayed in the source" from held)
+           (is (equal `(share-h () :y ,@held) (cell-proxy-form (place-cell wm :there)))
+               "~S over ~S moved a held window" from held)))
+
+(test a-held-window-opens-and-its-minimised-sibling-stays
+  ;; b is held, tiled or floating, in a minimised container whose other window, s, is
+  ;; minimised itself.
+  (loop for held in '((:there (share-h () :y (:minimised (share-v () (:minimised :b)
+                                                          (:minimised :s)))))
+                      (:there-floats ((share-v () (:minimised :b) (:minimised :s)))))
+        for wm = (apply #'moving-wm '(share-h () :a :b)
+                        :histories '(((:there :y) (:base :a :b :x)) ()) held)
+        for there = (place-cell wm :there)
+        for b = (called wm :b)
+        do (when (cell-floating there)
+             (edit-marks there (last-float wm :there) (constantly '(:minimised :on))))
+           (mark-in-cell there b :maximized :on)
+           (is (equal '(:b :s) (suppressed-names (place-cell wm :there)))
+               "fixture: b and s are not both hidden")
+           (move-whole wm :base :there)
+           (is (equal '(:s) (suppressed-names (place-cell wm :there))))
+           (is (equal '(:on) (marks-in-cells wm b :maximized)) "b lost its zoom mark")
+           (is (equal '(:y :a) (place-history (wm-seat wm) wm :there))
+               "the destination remembers a window that did not arrive")
+           (is (equal '(:a) (first (last (floated-in wm :there)))))))
+
+(test a-group-held-whole-opens-in-the-destination
+  (let ((wm (moving-wm '(share-h () :a :b)
+                       :there '(share-h () :y (:minimised :a) (:minimised (tabbed () :b))))))
+    (is (eq :detached (move-whole wm :base :there)))
+    (is (null (suppressed-names (place-cell wm :there))))))
+
+(test an-overlap-keeps-nothing-minimised
+  (let ((wm (moving-wm '(share-h () :a (:minimised :b)) :there '(share-h () :y :a))))
+    (move-whole wm :base :there)
+    (is (equal '((:b)) (floated-in wm :there)))))
+
+(test a-window-shown-only-through-an-embed-is-not-held
+  (let* ((group '(share-h () :a :b))
+         (wm (moving-wm group :there '(share-h () :y :a))))
+    (move-whole wm :base :pad)
+    (place-embed wm (place-context wm :there))
+    (is (member (called wm :a) (held-windows wm (presented-cell wm)))
+        "fixture: the base does not show a")
+    (move-whole wm :pad :base)
+    (is (equal `((,group)) (floated-in wm :base)))))
+
+;;; Histories
+
+(test arrivals-are-remembered-in-the-order-the-source-used-them
+  ;; To a context, to the shown pad, which owns the windows as soon as it holds them, and
+  ;; to the hidden pad while a third context used them the other way round, and later.
+  (loop for (to shown there . history) in '((:there t (share-h () :y) (:there :y))
+                                            (:pad t (share-h () :y) (:pad :p))
+                                            (:pad nil (share-h () :a :b)
+                                             (:pad :p) (:there :b :a)))
+        for wm = (moving-wm '(share-h () :a :b) :there there :pads '(:p))
+        for seat = (wm-seat wm)
+        do (setf (pad-shown-p wm) shown)
+           (loop for (place . names) in (cons '(:base :a :b) history)
+                 do (focus-in-order seat (place-cell wm place)
+                                    (mapcar (lambda (name) (called wm name)) names)))
+           (move-whole wm :base to)
+           (is (equal (if (eq to :there) '(:y :b :a) '(:p :b :a)) (place-history seat wm to))
+               "~S~:[, hidden,~;~] remembers the arrivals in another order" to shown)))
+
+(test another-seat-loses-the-source-and-gains-nothing
+  ;; Whoever commands, and when no seat does.
+  (dolist (commands-p '(t nil))
+    (let* ((wm (moving-wm '(share-h () :a :b)
+                          :histories '(() ((:there :y) (:base :x :a :b)))))
+           (two (second (wm-seats wm))))
+      (move-float-to-context wm (and commands-p (wm-seat wm)) (first-float wm)
+                             (place-context wm :there) (place-context wm :base))
+      (is (equal '(:x) (mapcar #'window-proxy (history-windows (seat-stored-history two)
+                                                               (presented-cell wm)))))
+      (is (equal '(:y) (place-history two wm :there)))
+      (is (equal (and commands-p '(:a :b)) (place-history (wm-seat wm) wm :there))))))
+
+;;; Refusals
+
+(test a-group-move-to-a-foreign-context-signals-and-changes-nothing
+  (let* ((wm (moving-wm '(share-h () :a :b) :histories '(((:base :a :b)) ((:base :x :a)))))
+         (foreign (current-context (make-test-wm)))
+         (base (place-context wm :base))
+         (before (stored-state wm)))
+    (loop for (destination source) in (list (list foreign base) (list base foreign)
+                                            (list foreign foreign))
+          do (signals error
+               (move-float-to-context wm (wm-seat wm) (first-float wm) destination source))
+             (signals error
+               (move-window-to-context wm (wm-seat wm) (called wm :x) destination source))
+             (is (equal before (stored-state wm))))))
+
+(defun refused-p (wm from to &optional (item (last-float wm from)))
+  "True when WM refuses, with one warning, to move ITEM from FROM to TO."
+  (multiple-value-bind (warnings result) (warnings-from (lambda () (move-whole wm from to item)))
+    (and (null result) (= 1 (length warnings)))))
+
+(test a-group-with-an-unattachable-window-does-not-move
+  (let* ((wm (moving-wm '(share-h () :a :b) :histories '(((:base :a :b)) ()))))
+    (setf (window-closed-p (called wm :b)) t)
+    (let ((before (stored-state wm)))
+      (is (refused-p wm :base :there))
+      (is (eq :unchanged (move-whole wm :base :base))
+          "a move that goes nowhere looked at the windows")
+      (is (equal before (stored-state wm))))))
+
+(test only-a-whole-float-moves-whole
+  (let* ((wm (moving-wm '(share-h () :a (share-v () :b :c))))
+         (before (stored-state wm)))
+    (dolist (item (list (called wm :x) (called wm :a)
+                        (tree-container-of (first-float wm) (called wm :b))))
+      (is (refused-p wm :base :there item) "~S moved as a whole float" item)
+      (is (eq :unchanged (move-whole wm :base :base item))
+          "a move that goes nowhere looked at the item")
+      (is (equal before (stored-state wm))))))
+
+;;; Departures (DEC-284), watched on the second seat, which gives no command
+
+(test a-group-leaving-or-entering-a-pad-settles-another-seat
+  ;; The seat previews b, which comes to show in another cell. The detach by itself keeps
+  ;; such a switch (FORGET-OCCURRENCES): only the departures end it. A group moves, or b
+  ;; alone, or DETACH-HELD is called by itself.
+  (loop with group = '(share-h () :a :b)
+        for (how from to outcome . places)
+          in `((:group :base :pad :moved :floats (,group))
+               (:group :pad :base :moved :pads (,group))
+               (:group :pad :there :moved :pads (,group) :pins (:a :b))
+               (:window :base :pad :moved :floats (,group))
+               (:window :pad :pins :detached :pads (,group) :pins (:a :b))
+               (:detach :pad :pins :detached :pads (,group) :pins (:a :b)))
+        for wm = (apply #'seated-wm `(() ((,from :b :a)))
+                        :tree '(share-h () :x) :there '(share-h () :y) places)
+        for b = (called wm :b)
+        for two = (start-switching (second (wm-seats wm)) (place-cell wm from))
+        do (is (eq b (keyboard-focus two wm)) "fixture: the seat does not preview b")
+           (is (eq outcome
+                   (ecase how
+                     (:group (move-whole wm from to))
+                     (:window (move-named wm from to :b))
+                     (:detach (detach-held wm (list (called wm :a) b)
+                                           (place-context wm to) (place-context wm from))))))
+           (is (not (member (showing-cell b wm) (list nil (place-cell wm from))))
+               "fixture: b does not show in another cell")
+           (is (null (seat-switch two)) "~S, ~S to ~S, kept the preview" how from to)))
+
+(test a-group-entering-a-pad-leaves-the-preview-of-another-window
+  (let* ((wm (moving-wm '(share-h () :a :b) :tree '(share-h () :x :z)
+                        :histories '(() ((:base :x :z)))))
+         (two (start-switching (second (wm-seats wm)) (presented-cell wm)))
+         (switch (seat-switch two)))
+    (is (not (null switch)) "fixture: no switch is pending")
+    (is (eq :moved (move-whole wm :base :pad)))
+    (is (eq switch (seat-switch two)))))
+
+(test the-last-group-to-leave-a-pad-takes-no-keyboard-with-it
+  (let* ((wm (seated-wm '(() ((:base :x) (:pad :a :b)))
+                        :tree '(share-h () :x) :there '(share-h () :y)
+                        :pads '((share-h () :a :b))))
+         (two (second (wm-seats wm))))
+    (is (eq (place-cell wm :pad) (seat-stored-cell two))
+        "fixture: the seat's keyboard is not in the pad")
+    (move-whole wm :pad :there)
+    (is (null (seat-stored-cell two)))
+    (is (equal (list (called wm :x) (presented-cell wm))
+               (multiple-value-list (keyboard-focus two wm))))))
+
+(test a-refused-group-move-settles-no-seat
+  ;; Settling would change both seats: the first points to a hidden pad, and the second
+  ;; previews a window that no shown cell shows.
+  (let* ((wm (seated-wm '(() ()) :tree '(share-h () :x) :floats '((share-h () :a :b))
+                                 :pads '((share-h () :c :d))))
+         (pad (place-cell wm :pad)))
+    (setf (pad-shown-p wm) nil)
+    (dolist (seat (wm-seats wm))
+      (focus-in-order seat pad (list (called wm :c) (called wm :d))))
+    (start-switching (second (wm-seats wm)) pad)
+    (dolist (name '(:b :d))
+      (setf (window-closed-p (called wm name)) t))
+    (let ((before (stored-state wm)))
+      (is (eq :unchanged (move-whole wm :pad :pad)))
+      (is (refused-p wm :base :pad) "a group with a closed window entered the pad")
+      (is (refused-p wm :pad :base) "a group with a closed window left the pad")
+      (is (refused-p wm :pad :base (called wm :c)) "part of a group left as a whole float")
+      (is (refused-p wm :base :pad (called wm :x)) "a tile entered as a whole float")
+      (is (equal before (stored-state wm)) "a move that did nothing settled a seat"))))

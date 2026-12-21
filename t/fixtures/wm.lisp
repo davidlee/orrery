@@ -1033,12 +1033,14 @@ it."
 ;;; Minimised windows and the keyboard (SL-036): several seats, each with a
 ;;; history of its own, over the three places a window can be shown in.
 
-(defun seated-wm (histories &key (tree '(share-h () :a :b :c)) floats pins pads)
+(defun seated-wm (histories &key (tree '(share-h () :a :b :c)) floats pins pads
+                                 there there-floats)
   "A WM with a seat for each of HISTORIES. Windows are named by keywords of one
 letter: TREE is the current context's tree literal, and FLOATS float over it, PINS
-in the pinned cell and PADS in the pad \"pad\", which is shown. One name is one
-window wherever it stands. A history lists (PLACE NAME...), PLACE being :base,
-:pins or :pad, in the order the seat focuses them: its keyboard is on the last."
+in the pinned cell and PADS in the pad \"pad\", which is shown, each a list of names
+and container literals. With THERE, a tree literal, a further context \"there\" tiles
+it and floats THERE-FLOATS. One name is one window wherever it stands. A history lists
+\(PLACE NAME...), PLACE being :base, :pins, :pad or :there, in the order the seat focuses them: its keyboard is on the last."
   (let ((windows (make-hash-table)))
     (labels ((window (name)
                (or (gethash name windows)
@@ -1048,9 +1050,12 @@ window wherever it stands. A history lists (PLACE NAME...), PLACE being :base,
                      ((and (keywordp form) (= 1 (length (symbol-name form))))
                       (window form))
                      (t form)))
-             (floated (names) (apply #'floats-in-box (mapcar #'window names))))
+             (floated (items) (apply #'floats-in-box (mapcar #'list (named items)))))
       (let ((wm (make-pad-wm :tree (named tree) :floating (floated floats)
                              :pinned (floated pins) :pads (floated pads)
+                             :contexts (and there
+                                            (list (list :name "there" :tree (named there)
+                                                        :floating (floated there-floats))))
                              :seats (loop for index from 1 to (length histories)
                                           collect (make-seat (format nil "seat ~D" index)))
                              :area '(0 0 800 600))))
@@ -1063,11 +1068,11 @@ window wherever it stands. A history lists (PLACE NAME...), PLACE being :base,
         wm))))
 
 (defun place-cell (wm place)
-  "The cell of WM that PLACE names, as SEATED-WM takes it: :base, :pins or :pad."
+  "The cell of WM that PLACE names, as SEATED-WM takes it: :base, :pins, :pad or :there."
   (ecase place
     (:base (presented-cell wm))
     (:pins (pinned-cell wm))
-    (:pad (context-cell (find-context wm "pad")))))
+    ((:pad :there) (context-cell (find-context wm (string-downcase place))))))
 
 (defun called (wm name)
   "The window of WM whose proxy is NAME, in whatever cell."

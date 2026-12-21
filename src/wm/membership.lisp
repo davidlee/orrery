@@ -2,7 +2,7 @@
 
 ;;; Membership: what puts an item in a context's cell, takes it out, or changes
 ;;; how the cell holds it. PLACE-IN-CONTEXT is the placement itself, without an
-;;; eligibility check; ATTACH-TO-CONTEXT, DETACH-FROM-CONTEXT and
+;;; eligibility check; ATTACH-TO-CONTEXT, DETACH-FROM-CONTEXT, MOVE-FLOAT-TO-CONTEXT and
 ;;; MOVE-WINDOW-TO-CONTEXT are what a command calls. See design § Memberships.
 
 ;;; Minimising
@@ -342,6 +342,86 @@ over."
               (warn "orrery: ~D window~:P now in no context." orphaned)))
           (tidy-contexts wm))))))
 
+(defmacro with-pad-departures ((wm destination source) &body body)
+  "Run BODY, which writes a move from SOURCE to DESTINATION, inside
+WITH-DEPARTURES when either is a pad (DEC-284). Answers BODY's values."
+  (let ((w (gensym "WM"))
+        (write (gensym "WRITE")))
+    `(let ((,w ,wm))
+       (flet ((,write () ,@body))
+         (if (or (pad-context-p ,w ,destination) (pad-context-p ,w ,source))
+             (with-departures (,w) (,write))
+             (,write))))))
+
+(defun departure-order (wm seat cell windows)
+  "WINDOWS, which are about to leave CELL, most recently used by SEAT there
+first (SEAT-OWNED-HISTORY), the rest after them in their own order."
+  (recent-first windows (seat-owned-history seat cell wm)))
+
+(defun remember-windows (seat cell windows)
+  "Append WINDOWS to SEAT's history in CELL, in order. Nothing without SEAT."
+  (when seat
+    (dolist (window windows)
+      (remember-window seat cell window))))
+
+(defun leaving-box (wm cell window)
+  "The box WINDOW, inside a floating container of CELL, takes as a plain float
+elsewhere: the one it occupies in a fresh plan, or NIL (PLACEMENT-TILE-BOX)."
+  (placement-tile-box (fresh-plan wm cell) window))
+
+(defun detach-held (wm windows destination source)
+  "Detach WINDOWS, all of which DESTINATION holds, from SOURCE in one pass, and
+open each in DESTINATION (RESTORE-ITEM, DEC-399). Runs in WITH-PAD-DEPARTURES
+itself, so a caller adds none. Answers :DETACHED."
+  (with-pad-departures (wm destination source)
+    (detach-from-context wm windows source)
+    (dolist (window windows)
+      (restore-item (context-cell destination) window wm))
+    :detached))
+
+(defun move-float-to-context (wm seat item destination source)
+  "Move ITEM, a whole float of SOURCE's cell (a window floating alone or a
+floating container), to DESTINATION whole: its layout, its marks and its box.
+It arrives open (OPENED-CHILD, DEC-326) and floating, whatever DESTINATION
+draws (DEC-396). Answers :MOVED, :DETACHED, :UNCHANGED or NIL (DEC-269), and
+after :MOVED, second, the item of the float that arrived, as DESTINATION's cell
+stores it."
+  (check-context-member wm destination)
+  (check-context-member wm source)
+  (let* ((source-cell (context-cell source))
+         (destination-cell (context-cell destination))
+         (entry (floating-entry (cell-floating source-cell) item))
+         (windows (item-windows item)))
+    (flet ((held-p (window) (cell-holds-window-p destination-cell window)))
+      (cond ((eq destination source) :unchanged)
+            ((null entry)
+             (refuse "orrery: ~A is not a whole float of the source context; nothing moved."
+                     item))
+            ((notevery (lambda (window) (check-attachable wm window)) windows) nil)
+            ((every #'held-p windows) (detach-held wm windows destination source))
+            (t
+             (let* ((held (remove-if-not #'held-p windows))
+                    (opened (fresh-child (opened-child entry)))
+                    (arriving (if held
+                                  (reitem opened
+                                          (tree-remove-windows (child-item opened) held))
+                                  opened))
+                    ;; read before either cell is written: a shown pad owns a window as
+                    ;; soon as its cell holds it
+                    (ordered (departure-order wm seat source-cell
+                                              (item-windows (child-item arriving)))))
+               (with-pad-departures (wm destination source)
+                 (let ((arrived (child-item
+                                 (first (last (add-floating destination-cell arriving))))))
+                   (remember-windows seat destination-cell ordered)
+                   (when (and seat (not (container-p item))
+                              (eq destination (current-context wm)))
+                     (setf (seat-focus seat destination-cell) item))
+                   (dolist (window held)
+                     (restore-item destination-cell window wm))
+                   (detach-from-context wm windows source)
+                   (values :moved arrived)))))))))
+
 (defun move-window-to-context (wm seat window destination source)
   "Move WINDOW from SOURCE to DESTINATION carrying its whole occurrence: its
 zoom marks, whether it floats and the box it floats in. It lands open (OPENED-CHILD). When
@@ -353,11 +433,11 @@ cell changes: an unattachable window and one SOURCE does not hold change
 nothing, each with a refusal, and the same context twice changes nothing before
 any check runs, so it never refuses. A tiled window arriving in a context that
 draws no tiles is refused too, leaving SOURCE untouched; a float arrives as a
-float and is allowed there, a window of a floating container as a plain float
-in the box it occupies there when DESTINATION draws no tiles, and as a tile
-when it draws them. An arrival that signals leaves WINDOW in
-SOURCE alone.
-Return what it did: :MOVED when WINDOW left SOURCE and arrived in DESTINATION;
+float and is allowed there (MOVE-FLOAT-TO-CONTEXT), a window of a floating container
+as a plain float in the box it occupies there when DESTINATION draws no tiles, and as
+a tile when it draws them. An arrival that signals leaves WINDOW in SOURCE alone.
+Return what it did: :MOVED, and WINDOW second, when WINDOW left SOURCE and arrived in
+DESTINATION;
 :DETACHED when DESTINATION already held it, so only the departure happened
 (DEC-255); :UNCHANGED when SOURCE and DESTINATION are one context, which a
 command acting on a pin meets (DEC-266); and NIL when a refusal changed
@@ -368,64 +448,42 @@ every seat when it did :MOVED or :DETACHED, while :UNCHANGED and a refusal
 settle nothing (DEC-284)."
   (check-context-member wm destination)
   (check-context-member wm source)
-  (let* ((pad-op (or (pad-context-p wm source)
-                     (pad-context-p wm destination)))
-         (departures (and pad-op (capture-departures wm)))
-         (result
-           ;; DEC-104: attaching to and detaching from one context would remove
-           ;; WINDOW.
-           (cond ((eq destination source) :unchanged)
-                 ((not (check-attachable wm window)) nil)
-                 ((not (cell-holds-window-p (context-cell source) window))
-                  (refuse "orrery: ~A is not in the source context; nothing moved."
-                          window))
-                 ((cell-holds-window-p (context-cell destination) window)
-                  (detach-from-context wm (list window) source)
-                  (restore-item (context-cell destination) window wm)
-                  :detached)
-                 ;; a float arrives as a float; a tile needs a context that
-                 ;; draws it
-                 ((not (or (holding-entry (cell-floating (context-cell source))
-                                          window)
-                           (check-tiles-drawn destination)))
-                  nil)
-                 (t
-                  ;; DEC-153: the new occurrence carries the source's zoom marks;
-                  ;; the arrival leaves it unmarked.
-                  (let* ((source-cell (context-cell source))
-                         (destination-cell (context-cell destination))
-                         (source-floating (cell-floating source-cell))
-                         (float (floating-entry source-floating window))
-                         (in-container (and (not float)
-                                            (holding-entry source-floating window)))
-                         (to-overlay (and in-container
-                                          (overlay-context-p destination)))
-                         (box (cond (float (child-box float))
-                                    (to-overlay
-                                     (placement-tile-box (fresh-plan wm source-cell)
-                                                         window))))
-                         (arriving (opened-child
-                                    (occurrence-child (cell-tree source-cell)
-                                                      source-floating window)))
-                         (floats-p (or float to-overlay)))
-                    (cond ((and to-overlay (null box))
-                           (refuse "orrery: window ~A could not be floated; nothing moved."
-                                   (window-id window)))
-                          (t
-                           (cond (floats-p
-                                  (add-floating destination-cell
-                                                (child-with (fresh-child arriving)
-                                                            :box box))
-                                  (window-arrived wm seat window destination))
-                                 (t
-                                  (attach-to-context wm seat (list window) destination)
-                                  (edit-marks destination-cell window
-                                              (constantly (child-marks arriving)))))
-                           (detach-from-context wm (list window) source)
-                           :moved)))))))
-    (when (and pad-op (member result '(:moved :detached)))
-      (settle-departures wm departures))
-    result))
+  (let* ((source-cell (context-cell source))
+         (destination-cell (context-cell destination))
+         (source-floating (cell-floating source-cell))
+         (in-container (holding-entry source-floating window))
+         (to-overlay (and in-container (overlay-context-p destination))))
+    (cond ((floating-entry source-floating window)
+           (move-float-to-context wm seat window destination source))
+          ;; DEC-104: attaching to and detaching from one context would remove WINDOW.
+          ((eq destination source) :unchanged)
+          ((not (check-attachable wm window)) nil)
+          ((not (cell-holds-window-p source-cell window))
+           (refuse "orrery: ~A is not in the source context; nothing moved." window))
+          ((cell-holds-window-p destination-cell window)
+           (detach-held wm (list window) destination source))
+          ;; a tile needs a context that draws it
+          ((not (or in-container (check-tiles-drawn destination))) nil)
+          (t
+           ;; DEC-153: the new occurrence carries the source's zoom marks; the arrival
+           ;; leaves it unmarked.
+           (let ((arriving (opened-child (occurrence-child (cell-tree source-cell)
+                                                           source-floating window)))
+                 (box (and to-overlay (leaving-box wm source-cell window))))
+             (if (and to-overlay (null box))
+                 (refuse "orrery: window ~A could not be floated; nothing moved."
+                         (window-id window))
+                 (with-pad-departures (wm destination source)
+                   (cond (to-overlay
+                          (add-floating destination-cell
+                                        (child-with (fresh-child arriving) :box box))
+                          (window-arrived wm seat window destination))
+                         (t
+                          (attach-to-context wm seat (list window) destination)
+                          (edit-marks destination-cell window
+                                      (constantly (child-marks arriving)))))
+                   (detach-from-context wm (list window) source)
+                   (values :moved window))))))))
 
 (defun move-items-to-context (wm seat items destination source)
   "Move ITEMS, siblings in SOURCE's tree, none its root, with every window in them to DESTINATION. Returns the windows that arrived there.
@@ -467,8 +525,7 @@ return NIL, the last with a refusal."
                                                          (tree-child source-tree item)))
                                                       items))
                          (append held (mapcan #'item-embeds items)))))
-             (ordered (recent-first arriving
-                                    (seat-owned-history seat source-cell wm)))
+             (ordered (departure-order wm seat source-cell arriving))
              (departing (edited-tree
                          source-cell
                          (lambda (tree)
@@ -485,9 +542,7 @@ return NIL, the last with a refusal."
         (expect-departure source-cell windows)
         (store-edited-trees destination-cell destination-tree
                             source-cell departing)
-        (when seat
-          (dolist (window ordered)
-            (remember-window seat destination-cell window)))
+        (remember-windows seat destination-cell ordered)
         (forget-cell-windows wm source-cell windows)
         (tidy-contexts wm)
         arriving))))

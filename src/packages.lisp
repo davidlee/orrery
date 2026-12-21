@@ -403,6 +403,7 @@ mailbox and gate locks."))
    #:window-contexts #:window-cells #:cell-context #:attachable-p #:orphans
    #:attach-to-context #:cell-tile-p
    #:detach-from-context #:move-window-to-context #:move-items-to-context
+   #:move-float-to-context #:detach-held #:leaving-box
    #:lift-box #:toggle-floating-in-context #:float-from-embed
    #:attach-embed #:detach-embed
    #:last-visited-context
