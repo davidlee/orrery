@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 413
+slug = "sl-046-what-join-and-move-do-case-by-case"
+title = "SL-046 what join and move do, case by case"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-21"
+updated = "2026-12-21"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-400 to DEC-412 settle the parts. This record holds the whole table and the six details no other record rules on."
+choice = "Move and join do what the behaviour table in the body says, with its six details. They share one pipeline and differ only where a step names a sibling."
+alternatives = ["Detail 5: leave :left-max alone as a fixed limit, so a neighbouring window can change sides when a pair forms", "Detail 6: a window leaving an embed keeps share-v (the Codex review's preference)"]
+rationale = "Windows the user did not move stay where they are, and one rule decides each case."
+consequences = ["Leaving a container of a master-stack's side column changes for plain move as well", "REQ-014 and REQ-035 say a move enters a neighbouring container: revise at reconcile", "Details 4 to 6 come from a Codex review of the inquiry, checked headlessly"]
+decided_by = "user"
+decided_on = "2026-12-21"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-046"

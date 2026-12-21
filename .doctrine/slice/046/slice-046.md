@@ -24,15 +24,20 @@ the sketch are evidence; this slice's design decides.
 
 ## Scope & Objectives
 
-- **Move:** a step along an axis onto a container takes its slot in every axis
-  layout, not only in `accordion`. This answers ISS-060.
+- **Move:** a step onto a container takes its slot in every layout, not only in
+  `accordion` (DEC-400). This answers ISS-060. In an overlay a move leaves on
+  every side (DEC-401).
 - **Join:** a second directional edit and its commands. It enters an open
   neighbouring container, stacks with a neighbouring window, or leaves.
 - **One pipeline:** move and join share step, climb, root wrap and stop
   reasons, and one command path. That covers embeds, multi-window selections
   and refusals, where the prototype diverges from move (F2, F3, F4).
 - **Column rule:** one place decides the rule of a container made beside a
-  window. In a strip that is the column rule, for join, split and edge drops.
+  window. In a strip that is the column rule, for join, split, edge drops and a
+  window that leaves an embed up or down. `group` keeps its own default.
+- **Master-stack columns:** windows not involved in an edit keep their columns
+  when a window joins, and when one leaves a side column's container, by join or
+  by plain move (DEC-413 detail 5).
 - **Flattening (settled, IMP-162 D4):** join stacks across its container's
   axis; a stack that would sit inside a container of its own rule is merged
   into it.
@@ -77,6 +82,7 @@ Ruled by the user, 2026-12-21. Each record holds the alternatives.
 | DEC-410 | The column rule is a param of the strip, with one default |
 | DEC-411 | Join, split and edge drops follow the column rule; `group` does not |
 | DEC-412 | Default keys: Super+Shift+Alt+arrows and Super+Ctrl+arrows |
+| DEC-413 | The whole behaviour table, with six details no other record rules on |
 
 ## Risks & Assumptions
 
@@ -96,11 +102,11 @@ Ruled by the user, 2026-12-21. Each record holds the alternatives.
   and refusals.
 - Tests supply their own config, keys and column rule (STD-001).
 - Lint and the full gate are green, including the perturbed run (POL-002).
-- A new DEC covers move and join, and one the column rule. DEC-024, DEC-175
-  and DEC-392 are amended or superseded as the rulings require, SPEC-002
-  § Directional movement matches, and ISS-036, ISS-060 and IMP-162 are settled.
-- The user confirms the shipped version matches the trial, with the prototype
-  removed.
+- DEC-024, DEC-175 and DEC-392 are amended or superseded as DEC-400 to DEC-413
+  require. SPEC-002 § Directional movement, REQ-014 and REQ-035 match, and
+  ISS-036, ISS-060 and IMP-162 are settled.
+- The user confirms the shipped version does what DEC-413's table says, with the
+  prototype removed. It differs from the trial where the rulings do.
 
 ## Summary
 

@@ -33,6 +33,8 @@ values.
   exported through `orrery`. Shipped entries cover current constant fallbacks:
   - `master-stack`: `:ratio 1/2`, `:left-max 0`
   - `run-h`: `:width 1/2`, `:margin 32`, `:duration 180`, `:easing :cubic-out`
+  - `run-h`: `:column-rule share-v`, from SL-046 (DEC-410). Whichever slice ships
+    second moves it here; until then one variable holds it.
 - **Effective params.** One internal composition:
   stored entry > style-derived params > table default. Every layout, handler,
   reserve, resize, drag and motion decision reads through it. Write paths keep
