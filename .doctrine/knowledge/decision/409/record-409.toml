@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 409
+slug = "sl-046-join-into-an-embed-is-a-follow-up"
+title = "SL-046 join puts a window into an embed, as a follow-up; until then it moves past one"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-21"
+updated = "2026-12-21"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Join is the way into a container (DEC-400). A drag already puts a window into an embed; move-* steps past one (RFC-003 section 2.7). Embeds are still a prototype (SL-043)."
+choice = "Ideal: join towards an embed puts the window into the embedded context. Path: IMP-210 builds it after SL-046. In SL-046 join moves past an embed, as move does. A window that joins out at an embed's edge is attached beside it and its home keeps it, as with move."
+alternatives = ["Build it in SL-046", "Join never enters an embed"]
+rationale = "Join means go in. Moving windows between contexts on top of prototype code would widen this slice."
+consequences = ["IMP-210 filed", "The prototype's F2 (join rearranging the embedded context at its edge) is not carried over"]
+decided_by = "user"
+decided_on = "2026-12-21"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-046"
