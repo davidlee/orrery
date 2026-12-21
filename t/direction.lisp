@@ -62,10 +62,11 @@ EXPECTED), that the answer is EXPECTED when the handler is given INPUTS."
                        `((:entry nil ,after :first)
                          (:entry nil ,before :last)
                          ,@(loop for side in across
-                                 collect `(:entry nil ,side (:after a)))))
+                                 collect `(:entry nil ,side (:after a))))
+                       :entry-policy :after-recent)
            (loop for side in across
                  do (is-answers `(,rule () a b c) `((:entry nil ,side (:after b)))
-                                :history '(b))
+                                :history '(b) :entry-policy :after-recent)
                     (is-answers `(,rule () a b c) `((:entry nil ,side (:after c)))
                                 :entry-policy :last))))
 
@@ -99,17 +100,16 @@ EXPECTED), that the answer is EXPECTED when the handler is given INPUTS."
      (is-answers `(,rule () a b c)
                  (loop for side in *sides* collect `(:beside b ,side nil))))))
 
-(test default-entry-of-a-rule-with-no-axis-is-after-the-entry-predecessor
+(test default-entry-of-a-rule-with-no-axis-is-after-the-most-recent-child
   (call-with-no-axis-rules
    (lambda (rule)
-     (is-answers `(,rule () a b c)
-                 (loop for side in *sides* collect `(:entry nil ,side (:after a))))
-     (is-answers `(,rule () a b c)
-                 (loop for side in *sides* collect `(:entry nil ,side (:after b)))
-                 :history '(b))
-     (is-answers `(,rule () a b c)
-                 (loop for side in *sides* collect `(:entry nil ,side (:after c)))
-                 :entry-policy :last))))
+     (dolist (policy '(:after-recent :last))
+       (is-answers `(,rule () a b c)
+                   (loop for side in *sides* collect `(:entry nil ,side (:after a)))
+                   :entry-policy policy)
+       (is-answers `(,rule () a b c)
+                   (loop for side in *sides* collect `(:entry nil ,side (:after b)))
+                   :history '(b) :entry-policy policy)))))
 
 ;;; the answers read the axis trait, so changing it changes them with placement
 
@@ -121,11 +121,13 @@ EXPECTED), that the answer is EXPECTED when the handler is given INPUTS."
                   (:beside b :bottom (:after b)) (:beside b :top (:before b))
                   (:beside b :right nil) (:beside b :left nil)
                   (:entry nil :bottom :first) (:entry nil :top :last)
-                  (:entry nil :right (:after a)) (:entry nil :left (:after a)))))
+                  (:entry nil :right (:after a)) (:entry nil :left (:after a)))
+                :entry-policy :after-recent))
   ;; the old traits are back
   (is-answers '(share-h () a b c)
               '((:step b :right (:after c)) (:step b :bottom nil)
-                (:entry nil :right :first) (:entry nil :bottom (:after a)))))
+                (:entry nil :right :first) (:entry nil :bottom (:after a)))
+              :entry-policy :after-recent))
 
 ;;; entry-predecessor
 
@@ -136,39 +138,48 @@ children of the container FORM, given INPUTS."
                                                     inputs))))
 
 (test entry-predecessor-after-recent-is-the-child-holding-the-most-recent-window
-  (is (eq 'c (predecessor-form '(host () a b c) :history '(c a))))
-  (is (eq 'b (predecessor-form '(host () a b c) :history '(x b c) :entry-policy :after-recent)))
+  (is (eq 'c (predecessor-form '(host () a b c) :history '(c a)
+                               :entry-policy :after-recent)))
+  (is (eq 'b (predecessor-form '(host () a b c) :history '(x b c)
+                               :entry-policy :after-recent)))
   ;; the first of the history that is in the container wins, however many follow
-  (is (eq 'a (predecessor-form '(host () a b c) :history '(a b c)))))
+  (is (eq 'a (predecessor-form '(host () a b c) :history '(a b c)
+                               :entry-policy :after-recent))))
 
 (test entry-predecessor-after-recent-is-the-first-child-when-the-history-holds-none
-  (is (eq 'a (predecessor-form '(host () a b c) :history '(x y))))
-  (is (eq 'a (predecessor-form '(host () a b c) :history nil)))
-  (is (eq 'a (predecessor-form '(host () a b c)))))
+  (is (eq 'a (predecessor-form '(host () a b c) :history '(x y)
+                               :entry-policy :after-recent)))
+  (is (eq 'a (predecessor-form '(host () a b c) :history nil
+                               :entry-policy :after-recent)))
+  (is (eq 'a (predecessor-form '(host () a b c) :entry-policy :after-recent))))
 
 (test entry-predecessor-after-recent-reads-through-a-container-child
   (let* ((children (container-children (tree-of '(host () a (share-v () b c) d))))
-         (predecessor (entry-predecessor children :history '(c a))))
+         (predecessor (entry-predecessor children :history '(c a)
+                                         :entry-policy :after-recent)))
     (is (eq (second children) predecessor))))
 
 (test entry-predecessor-last-is-the-last-child
+  (is (eq 'c (predecessor-form '(host () a b c) :history '(a))) "the default")
   (is (eq 'c (predecessor-form '(host () a b c) :entry-policy :last)))
   (is (eq 'c (predecessor-form '(host () a b c) :history '(a) :entry-policy :last))))
 
 (test entry-predecessor-ignores-inputs-it-does-not-know
-  (is (eq 'b (predecessor-form '(host () a b c) :history '(b) :seat 1))))
+  (is (eq 'b (predecessor-form '(host () a b c) :history '(b)
+                               :entry-policy :after-recent :seat 1))))
 
 (test entry-predecessor-chooses-among-the-open-children
   ;; history (b c) names only minimised b, so c; history (b) falls back to a
   (let ((form '(host () a (:minimised b) c)))
-    (is (eq 'c (predecessor-form form :history '(b c))))
-    (is (eq 'a (predecessor-form form :history '(b))))
+    (is (eq 'c (predecessor-form form :history '(b c) :entry-policy :after-recent)))
+    (is (eq 'a (predecessor-form form :history '(b) :entry-policy :after-recent)))
     (is (eq 'c (predecessor-form form :entry-policy :last)))
     (is (eq 'b (predecessor-form '(host () a b (:minimised c))
                                  :entry-policy :last))))
-  (is (eq 'b (predecessor-form '(host () (:minimised a) b))))
+  (is (eq 'b (predecessor-form '(host () (:minimised a) b)
+                               :entry-policy :after-recent)))
   (let ((form '(host () a (:minimised (overlay () x y)))))
-    (is (eq 'a (predecessor-form form :history '(x))))
+    (is (eq 'a (predecessor-form form :history '(x) :entry-policy :after-recent)))
     (is (eq 'a (predecessor-form form :entry-policy :last))))
   (let ((children (container-children
                    (tree-of '(host () (:minimised a) (:minimised b))))))
@@ -176,12 +187,32 @@ children of the container FORM, given INPUTS."
                           '(:history (a b) :entry-policy :last)))
       (is (null (apply #'entry-predecessor children inputs)) "~S" inputs))))
 
+(defparameter *recent-open-child-cases*
+  '(("the latest of the history held" (host () a b c) (b a) b)
+    ("a window held inside a container child"
+     (host () a (share-v () b c) d) (c a) (share-v () b c))
+    ("the history names a bar, then the next window"
+     (host () a (:minimised b) c) (b c) c)
+    ("the history names none, so the first open"
+     (host () (:minimised a) b c) (x y) b)
+    ("no open child" (host () (:minimised a) (:minimised b)) (a b) nil))
+  "Rows for RECENT-OPEN-CHILD: (NAME FORM HISTORY EXPECTED ITEM).")
+
+(test recent-open-child
+  (loop for (name form history expected) in *recent-open-child-cases*
+        for children = (container-children (tree-of form))
+        for child = (orrery.model::recent-open-child children history)
+        for actual = (and child (item-form (child-item child)))
+        do (is (equal expected actual)
+               "~A: ~S with history ~S: expected ~S, got ~S"
+               name form history expected actual)))
+
 ;;; master-stack
 
 (test default-entry-of-an-empty-container-is-last-across-the-axis
   (is-answers '(share-h ()) '((:entry nil :top :last) (:entry nil :bottom :last))))
 
-(test master-stack-master-steps-right-by-swapping-with-its-entry-predecessor
+(test master-stack-master-steps-right-by-swapping-with-the-most-recent-stack-window
   (let ((form '(master-stack () m s1 s2 s3)))
     ;; no stack window in the history: the first of the stack
     (is-answers form '((:step m :right (:swap s1))))
@@ -189,8 +220,8 @@ children of the container FORM, given INPUTS."
     ;; the most recent stack window
     (is-answers form '((:step m :right (:swap s2))) :history '(s2 s1))
     (is-answers form '((:step m :right (:swap s3))) :history '(x s3 m s2))
-    ;; :last is the last stack window, whatever the history
-    (is-answers form '((:step m :right (:swap s3)))
+    ;; whatever the entry policy
+    (is-answers form '((:step m :right (:swap s1)))
                 :history '(s1) :entry-policy :last)))
 
 (test master-stack-master-has-no-other-step
@@ -225,29 +256,21 @@ children of the container FORM, given INPUTS."
                 (:beside s1 :left nil) (:beside s1 :right nil)
                 (:beside s2 :left nil) (:beside s2 :right nil))))
 
-(test master-stack-entry-is-after-the-master-towards-the-left-and-first-otherwise
-  (is-answers '(master-stack () m s1 s2)
-              '((:entry nil :right :first) (:entry nil :left (:after m))
-                (:entry nil :top :first) (:entry nil :bottom :first)))
-  (is-answers '(master-stack () m s1 s2)
-              '((:entry nil :right :first) (:entry nil :left (:after m)))
-              :history '(s2) :entry-policy :last))
+(test master-stack-entry-is-first-from-every-side
+  (let ((form '(master-stack () m s1 s2))
+        (cases (loop for side in *sides* collect `(:entry nil ,side :first))))
+    (is-answers form cases)
+    (is-answers form cases :history '(s2))
+    (is-answers form cases :history '(s2) :entry-policy :last)))
 
 (test master-stack-lone-child-has-no-step-and-is-beside-as-the-master
   (is-answers '(master-stack () m)
               `(,@(loop for side in *sides* collect `(:step m ,side nil))
                 (:beside m :left (:before m)) (:beside m :right (:after m))
                 (:beside m :top nil) (:beside m :bottom nil)
-                (:entry nil :right :first) (:entry nil :left (:after m)))))
+                (:entry nil :right :first) (:entry nil :left :first))))
 
-;;; master-stack: entry and beside the master, one rule. See design § Handlers.
-
-(defun entered-form (form side)
-  "The literal of the container FORM after a window x enters it from SIDE of the
-master: travelling :right arrives on the left, travelling :left on the right."
-  (third (ecase side
-           (:left (move-outcome `(share-h () x ,form) 'x :right))
-           (:right (move-outcome `(share-h () ,form x) 'x :left)))))
+;;; master-stack: beside the master
 
 (defun beside-the-master-form (form side)
   "The literal of the container FORM after a window x is placed beside its
@@ -258,7 +281,7 @@ master on SIDE."
   "The container literal FORM with ITEMS, a list of child forms, as its children."
   (list* (first form) (second form) items))
 
-(defparameter *entry-layouts*
+(defparameter *master-stack-layouts*
   '(("master-left" (master-stack () m a b) (x m a b) (m x a b))
     ("centred: the left column's bottom overflows to the top of the right"
      (master-stack (:left-max 1) m a b c) (m x a b c) (m a x b c))
@@ -269,30 +292,29 @@ master on SIDE."
      (master-stack (:left-max 1) m a) (m x a) (m a x))
     ("a full left column of two, a right column"
      (master-stack (:left-max 2) m a b c d) (m x a b c d) (m a b x c d)))
-  "The layouts of design § Handlers' table: (NAME FORM FROM-LEFT FROM-RIGHT), the
-child items, in order, after x arrives from the master's left or its right.")
+  "The layouts of design § Handlers' table: (NAME FORM BESIDE-LEFT BESIDE-RIGHT),
+the child items, in order, after x is placed beside the master on its left or
+its right.")
 
-(test master-stack-entry-and-beside-the-master-place-the-newcomer-in-each-layout
-  (loop for (name form from-left from-right) in *entry-layouts*
+(test master-stack-beside-the-master-places-the-newcomer-in-each-layout
+  (loop for (name form from-left from-right) in *master-stack-layouts*
         do (loop for (side items) in `((:left ,from-left) (:right ,from-right))
                  for expected = (restacked form items)
-                 do (is (equal expected (entered-form form side))
-                        "~A: entering ~S from the ~(~S~)" name form side)
-                    (is (equal expected (beside-the-master-form form side))
+                 do (is (equal expected (beside-the-master-form form side))
                         "~A: beside the master of ~S on the ~(~S~)" name form side))))
 
-(test master-stack-entry-and-beside-the-master-agree-for-every-cap-and-size
+(test master-stack-entry-is-first-for-every-cap-and-size
   (dolist (cap '(nil 0 1 2 3 5 :all))
     (loop for size from 1 to 6
           for form = `(master-stack ,(and cap `(:left-max ,cap))
                                     ,@(subseq '(m a b c d e) 0 size))
-          do (dolist (side '(:left :right))
-               (is (equal (entered-form form side) (beside-the-master-form form side))
-                   "~S from the ~(~S~)" form side)))))
-
-(test master-stack-entry-from-above-or-below-makes-the-master-in-every-layout
-  (dolist (form (mapcar #'second *entry-layouts*))
-    (is-answers form '((:entry nil :top :first) (:entry nil :bottom :first)))))
+          do (dolist (side *sides*)
+               (let ((children (mapcar #'child-form
+                                       (container-children
+                                        (tree-of (entered-container form side))))))
+                 (is (equal (cons 'w (cddr form)) children)
+                     "~S from the ~(~S~): expected w first, got ~S"
+                     form side children))))))
 
 (test master-stack-entry-of-an-empty-container-is-first-from-every-side
   (dolist (form '((master-stack ()) (master-stack (:left-max 1))
@@ -300,7 +322,7 @@ child items, in order, after x arrives from the master's left or its right.")
     (is-answers form (loop for side in *sides* collect `(:entry nil ,side :first)))))
 
 (test master-stack-beside-the-master-above-or-below-groups-it-in-every-layout
-  (dolist (form (mapcar #'second *entry-layouts*))
+  (dolist (form (mapcar #'second *master-stack-layouts*))
     (is-answers form '((:beside m :top nil) (:beside m :bottom nil)))))
 
 (test master-stack-beside-a-column-window-is-above-or-below-it-in-a-centred-layout
@@ -329,9 +351,7 @@ child items, in order, after x arrives from the master's left or its right.")
 (test master-stack-overflow-keeps-the-cap
   (let ((full (columns '(a b) 'm '(c))))
     (loop for (name placed left right)
-            in `(("entering from the left: b overflows to the top of the right"
-                  ,(entered-form full :left) (x a) (b c))
-                 ("beside a, below it: b overflows"
+            in `(("beside a, below it: b overflows"
                   ,(tree-form (tree-insert (tree-of full) 'x '(:beside a :bottom)))
                   (a x) (b c))
                  ("beside b, below the full column: x is what overflows"
@@ -373,10 +393,27 @@ child items, in order, after x arrives from the master's left or its right.")
     (is-answers form '((:step m :left (:swap l2)) (:step m :right (:swap r1)))
                 :history '(l2))))
 
-(test master-stack-entry-policy-picks-the-swap-partner
-  (is-answers (columns '(l1 l2) 'm '(r1 r2))
-              '((:step m :left (:swap l2)) (:step m :right (:swap r2)))
-              :history '(l1 r1) :entry-policy :last))
+
+(defparameter *master-swap-cases*
+  `((,(columns '(l1 l2) 'm '(r1 r2)) (l1 r2) :left (:swap l1))
+    (,(columns '(l1 l2) 'm '(r1 r2)) (l1 r2) :right (:swap r2))
+    (,(columns '(l1 l2) 'm '(r1 r2)) nil :left (:swap l1))
+    (,(columns '(l1 l2) 'm '(r1 r2)) nil :right (:swap r1))
+    (,(columns '((:minimised l1) l2) 'm '((:minimised r1) r2))
+     nil :left (:swap l2))
+    (,(columns '((:minimised l1) l2) 'm '((:minimised r1) r2))
+     nil :right (:swap r2)))
+  "Master steps under either policy: (FORM HISTORY SIDE EXPECTED).")
+
+(test the-masters-swap-ignores-the-entry-policy
+  (loop for (form history side expected) in *master-swap-cases*
+        do (dolist (policy '(:after-recent :last))
+             (let ((actual (direction-answer :step form 'm side
+                                             :history history
+                                             :entry-policy policy)))
+               (is (equal expected actual)
+                   "~S towards ~S, history ~S, ~S: expected ~S, got ~S"
+                   form side history policy expected actual)))))
 
 (test master-stack-master-has-no-step-towards-an-empty-column-or-along-the-stack
   ;; :all: the master is on the right, its right column is empty
@@ -466,6 +503,20 @@ itself, else the literal of the result."
          (moved (apply #'tree-move tree window side inputs)))
     (if (eq tree moved) :unchanged (tree-form moved))))
 
+(defun entered-container (form side &key minimised history
+                                      (entry-policy :after-recent))
+  "The literal of the container FORM after a window w enters it travelling SIDE:
+w stands left of the container in a share-h for :right, right of it for :left,
+above it in a share-v for :bottom, below it for :top. MINIMISED makes w a bar."
+  (let* ((child (if minimised '(:minimised w) 'w))
+         (around (ecase side
+                   (:right `(share-h () ,child ,form))
+                   (:left `(share-h () ,form ,child))
+                   (:bottom `(share-v () ,child ,form))
+                   (:top `(share-v () ,form ,child)))))
+    (third (move-outcome around 'w side
+                         :history history :entry-policy entry-policy))))
+
 (defparameter *worked-moves*
   `(("step, window sibling"
      ,(named-form :flat-row) b :right () (share-h () a c b))
@@ -474,7 +525,8 @@ itself, else the literal of the result."
     ("across the axis, no ancestor"
      ,(named-form :flat-row) b :top () (share-v () b (share-h () a c)))
     ("enter the column, after its active child b"
-     (share-h () a (share-v () b c) d) a :right (:history (b c))
+     (share-h () a (share-v () b c) d) a :right
+     (:history (b c) :entry-policy :after-recent)
      (share-h () (share-v () b a c) d))
     ("climb beside the column; c takes the column's 5"
      (share-h () a ((share-v () (b 2) (c 3)) 5) d) b :right ()
@@ -497,16 +549,17 @@ itself, else the literal of the result."
     ("master-stack swap with the first stack window"
      ,(named-form :master-stack) m :right (:history (x))
      (master-stack () s1 m s2 s3))
-    ("master-stack swap with the last stack window"
+    ("master-stack swap under :entry-policy :last takes the first stack window"
      ,(named-form :master-stack) m :right (:entry-policy :last)
-     (master-stack () s3 s1 s2 m))
+     (master-stack () s1 m s2 s3))
     ("master-stack swap: weights stay on their windows"
      (master-stack () m (s1 5) s2) m :right (:history (s1))
      (master-stack () (s1 5) m s2))
     ("master-stack step within the stack"
      ,(named-form :master-stack) s3 :top () (master-stack () m s1 s3 s2))
     ("enter the left column after its active child l1"
-     ,(named-form :centred) m :left (:history (l1 l2))
+     ,(named-form :centred) m :left
+     (:history (l1 l2) :entry-policy :after-recent)
      (share-h () (share-v () l1 m l2) (share-v () r1 r2 r3)))
     ("accordion: a step onto a tab group takes its slot, not a tab"
      (accordion () a (tabbed () b c) d) a :bottom ()
@@ -536,7 +589,8 @@ itself, else the literal of the result."
      (share-v () a (tabbed () b c) d) a :bottom (:history (b))
      (share-v () (tabbed () b a c) d))
     ("tabbed: a step along the bar onto a container tab enters it (RV-268 F-2)"
-     (tabbed () a (share-v () k1 k2)) a :right (:history (k1))
+     (tabbed () a (share-v () k1 k2)) a :right
+     (:history (k1) :entry-policy :after-recent)
      (tabbed () (share-v () k1 a k2))))
   "The worked cases of design § Directional move: (NAME FORM WINDOW SIDE INPUTS
 EXPECTED), EXPECTED a literal or :UNCHANGED.")
@@ -554,7 +608,7 @@ EXPECTED), EXPECTED a literal or :UNCHANGED.")
              (move-outcome '(share-h () a (overlay () b) c d) 'c :left)))
   (is (equal '(share-h () (share-v () b a c) d)
              (move-outcome '(share-h () a (share-v () b c) d) 'a :right
-                           :history '(b c))))
+                           :history '(b c) :entry-policy :after-recent)))
   (is (equal '(accordion () (tabbed () b c) a d)
              (move-outcome '(accordion () a (tabbed () b c) d) 'a :bottom))))
 
@@ -614,7 +668,7 @@ why nothing moved, nil when an outcome was taken."
           in '(((share-h () a (master-stack () m s1)) a :right
                 (share-h () (master-stack () a m s1)))
                ((share-h () (master-stack () m s1) a) a :left
-                (share-h () (master-stack () m a s1)))
+                (share-h () (master-stack () a m s1)))
                ((share-h () a (share-h () b c)) a :right
                 (share-h () (share-h () a b c)))
                ((share-h () a (overlay ()) d) a :right
@@ -632,23 +686,80 @@ why nothing moved, nil when an outcome was taken."
 (test tree-move-entry-is-decided-by-the-history-input
   (let ((form '(share-h () a (share-v () b c d) e)))
     (is (equal '(share-h () (share-v () b c a d) e)
-               (move-outcome form 'a :right :history '(c b))))
+               (move-outcome form 'a :right :history '(c b)
+                             :entry-policy :after-recent)))
     (is (equal '(share-h () (share-v () b c d a) e)
                (move-outcome form 'a :right :history '(d) :entry-policy :last)))
     (is (equal '(share-h () (share-v () b a c d) e)
-               (move-outcome form 'a :right)))))
+               (move-outcome form 'a :right :entry-policy :after-recent)))))
+
+(defparameter *entering-window-cases*
+  (with-rules ((untraited))
+    `(("share-v, history (a), across"
+       (share-v () a b c (:minimised d)) (:right :left) (a)
+       (a b c w (:minimised d)) (a w b c (:minimised d)))
+      ("share-v, no history, across"
+       (share-v () a b c (:minimised d)) (:right) nil
+       (a b c w (:minimised d)) (a w b c (:minimised d)))
+      ("share-h, history (a), across"
+       (share-h () a b c (:minimised d)) (:bottom :top) (a)
+       (a b c w (:minimised d)) (a w b c (:minimised d)))
+      ("share-h, history (b), right"
+       (share-h () a b c (:minimised d)) (:right) (b)
+       (w a b c (:minimised d)) (w a b c (:minimised d)))
+      ("share-h, history (b), left"
+       (share-h () a b c (:minimised d)) (:left) (b)
+       (a b c (:minimised d) w) (a b c (:minimised d) w))
+      ("share-v, only bars, right"
+       (share-v () (:minimised a) (:minimised b)) (:right) nil
+       ((:minimised a) (:minimised b) w) ((:minimised a) (:minimised b) w))
+      ("tabbed, history (a), across"
+       (tabbed () a b c (:minimised d)) (:bottom :top) (a)
+       (a w b c (:minimised d)) (a w b c (:minimised d)))
+      ("tabbed, history (a), right"
+       (tabbed () a b c (:minimised d)) (:right) (a)
+       (w a b c (:minimised d)) (w a b c (:minimised d)))
+      ("tabbed, history (a), left"
+       (tabbed () a b c (:minimised d)) (:left) (a)
+       (a b c (:minimised d) w) (a b c (:minimised d) w))
+      ("overlay, history (b), every side"
+       (overlay () a b c) (:left :right :top :bottom) (b)
+       (a b w c) (a b w c))
+      ("rule with no traits, history (b), every side"
+       (,untraited () a b c) (:left :right :top :bottom) (b)
+       (a b w c) (a b w c))
+      ("master-stack, history (b), every side"
+       (master-stack () a b c) (:left :right :top :bottom) (b)
+       (w a b c) (w a b c))))
+  "Entering a container: (NAME FORM SIDES HISTORY :LAST :AFTER-RECENT), the
+children after w enters from each of SIDES under both policies.")
+
+(test an-entering-window-lands-by-the-container-and-the-policy
+  (loop for (name form sides history last-order recent-order)
+          in *entering-window-cases*
+        do (dolist (side sides)
+             (dolist (policy '(:after-recent :last))
+               (let* ((expected (if (eq policy :last) last-order recent-order))
+                      (moved (entered-container form side :history history
+                                                :entry-policy policy))
+                      (actual (mapcar #'child-form
+                                      (container-children (tree-of moved)))))
+                 (is (equal expected actual)
+                     "~A: ~S towards ~S, history ~S, ~S: expected ~S, got ~S"
+                     name form side history policy expected actual))))))
 
 (test tree-move-enters-a-container-one-level-only
   ;; the column's own children are windows and a row: a lands in the column
   (is (equal '(share-h () (share-v () b a (share-h () c d)))
              (move-outcome '(share-h () a (share-v () b (share-h () c d))) 'a :right
-                           :history '(b)))))
+                           :history '(b) :entry-policy :after-recent))))
 
 (test tree-move-weights-travel-within-a-container-and-reset-across
   (is (equal '(share-h () a (c 3) (b 2))
              (move-outcome '(share-h () a (b 2) (c 3)) 'b :right)))
   (is (equal '(share-h () (share-v () x b y) c)
-             (move-outcome '(share-h () (b 2) (share-v () x y) c) 'b :right))))
+             (move-outcome '(share-h () (b 2) (share-v () x y) c) 'b :right
+                           :entry-policy :after-recent))))
 
 (test tree-move-collapse-gives-its-weight-to-the-survivor
   ;; the column of b and c collapses to c, which takes its weight 3
@@ -819,17 +930,19 @@ EXPECTED a literal or :UNCHANGED, the tree before the press.")
     ("the master swaps into the right column's most recently focused window"
      ,(columns '(l1 l2) 'm '(r1 r2)) m :right (:history (r2 l1))
      ,(columns '(l1 l2) 'r2 '(r1 m)))
-    ("the master swaps into the left column's last window under :entry-policy :last"
+    ("the master's :last swap ignores the policy and takes the left recent window"
      ,(columns '(l1 l2) 'm '(r1 r2)) m :left (:history (l1) :entry-policy :last)
-     ,(columns '(l1 m) 'l2 '(r1 r2)))
-    ("the master swaps into the right column's last window under :entry-policy :last"
+     ,(columns '(m l2) 'l1 '(r1 r2)))
+    ("the master's :last swap ignores the policy and takes the right recent window"
      ,(columns '(l1 l2) 'm '(r1 r2)) m :right (:history (r1) :entry-policy :last)
-     ,(columns '(l1 l2) 'r2 '(r1 m)))
+     ,(columns '(l1 l2) 'r1 '(m r2)))
     ("a move towards a container master enters it; the emptied column is gone"
-     ,(columns '(l) '(share-v () m1 m2) '(r)) l :right ()
+     ,(columns '(l) '(share-v () m1 m2) '(r)) l :right
+     (:entry-policy :after-recent)
      (master-stack (:left-max 1) (share-v () m1 l m2) r))
     ("a master entering a column's container hands over to the next child"
-     ,(columns '(l) 'm '((share-v () r1 r2))) m :right ()
+     ,(columns '(l) 'm '((share-v () r1 r2))) m :right
+     (:entry-policy :after-recent)
      (master-stack (:left-max 1) l (share-v () r1 m r2)))
     ("the outer side of the left column climbs, as out of a share-h"
      (share-h () a ,(columns '(l1 l2) 'm '(r1)) b) l1 :left ()
@@ -974,7 +1087,7 @@ nothing."
   (let ((m '(:minimised (tabbed () x y))))
     (is (equal `(share-h () (share-v () b a ,m c))
                (move-outcome `(share-h () a (share-v () b ,m c)) 'a :right
-                             :history '(x))))
+                             :history '(x) :entry-policy :after-recent)))
     (is (equal `(share-h () (share-v () b ,m c a))
                (move-outcome `(share-h () a (share-v () b ,m c)) 'a :right
                              :entry-policy :last)))
@@ -990,44 +1103,20 @@ nothing."
 ;;; master-stack with bars
 
 (defparameter *arrival-cases*
-  '((:enter 1 ((:minimised b) a c d) :left (x (:minimised b) a c d))
-    (:enter 1 ((:minimised b) a c d) :right ((:minimised b) a x c d))
-    (:enter 2 ((:minimised b) a c d) :left ((:minimised b) a x c d))
-    (:enter 2 ((:minimised b) a c d) :right ((:minimised b) a c x d))
-    (:enter 1 ((:minimised b) (:minimised e) a c) :left
-     (x (:minimised b) (:minimised e) a c))
-    (:enter 1 ((:minimised b) (:minimised e) a c) :right
-     ((:minimised b) (:minimised e) a x c))
-    (:enter 3 ((:minimised b) (:minimised e) a c) :left
-     ((:minimised b) (:minimised e) a x c))
-    (:enter 3 ((:minimised b) (:minimised e) a c) :right
-     ((:minimised b) (:minimised e) a c x))
-    (:enter :all ((:minimised b) a c) :left ((:minimised b) a x c))
-    (:enter :all ((:minimised b) a c) :right (x (:minimised b) a c))
-    (:enter 0 ((:minimised b) a c) :left (x (:minimised b) a c))
-    (:enter 0 ((:minimised b) a c) :right ((:minimised b) a x c))
-    (:enter 1 (a (:minimised b) c) :left (a x (:minimised b) c))
-    (:enter 1 (a (:minimised b) c) :right (a (:minimised b) x c))
-    (:enter 1 ((:minimised b) (:minimised e)) :left
-     (x (:minimised b) (:minimised e)))
-    (:enter 1 ((:minimised b) (:minimised e)) :right
-     (x (:minimised b) (:minimised e)))
-    (:beside 1 ((:minimised b) a c d) :left ((:minimised b) x a c d))
-    (:beside 1 ((:minimised b) a c d) :right ((:minimised b) a x c d))
-    (:beside 2 ((:minimised b) a c d) :left ((:minimised b) a x c d))
-    (:beside 2 ((:minimised b) a c d) :right ((:minimised b) a c x d)))
-  "Arrivals into a master-stack: (VIA LEFT-MAX CHILDREN SIDE EXPECTED-CHILDREN).")
+  '((1 ((:minimised b) a c d) :left ((:minimised b) x a c d))
+    (1 ((:minimised b) a c d) :right ((:minimised b) a x c d))
+    (2 ((:minimised b) a c d) :left ((:minimised b) a x c d))
+    (2 ((:minimised b) a c d) :right ((:minimised b) a c x d)))
+  "x arrives beside the master a: (LEFT-MAX CHILDREN SIDE EXPECTED-CHILDREN).")
 
-(test an-arrival-lands-in-the-column-it-was-sent-to
-  (loop for (via left-max children side expected-children) in *arrival-cases*
+(test a-window-put-beside-the-master-lands-in-the-column-it-was-sent-to
+  (loop for (left-max children side expected-children) in *arrival-cases*
         for form = `(master-stack (:left-max ,left-max) ,@children)
-        for actual = (ecase via
-                       (:enter (entered-form form side))
-                       (:beside (tree-form
-                                 (tree-insert (tree-of form) 'x
-                                              (list :beside 'a side)))))
+        for actual = (tree-form
+                      (tree-insert (tree-of form) 'x
+                                   (list :beside 'a side)))
         do (is (equal (restacked form expected-children) actual)
-               "~S via ~S from ~S" form via side)))
+               "~S from ~S" form side)))
 
 (defparameter *group-leave-cases*
   '((1 ((share-v () x (:minimised y)) c d) :left ((:minimised y) x c d) 2)
@@ -1163,6 +1252,48 @@ nothing."
         do (is (equal expected actual)
                "~S ~S towards ~S: expected ~S, got ~S"
                form window side expected actual)))
+
+(defparameter *master-stack-entry-cases*
+  (let ((e (embed "k")))
+    `((2 (m a b c) ((m a b) w (c)) 3 nil)
+      (1 (m a b) ((m a) w (b)) 2 nil)
+      (5 (m a b c) ((m a b) w (c)) 5 nil)
+      (:all (m a b) ((m a b) w ()) :all nil)
+      (1 (m a (:minimised b)) ((m a b) w ()) 2 nil)
+      (2 ((:minimised b) m a c) ((b m a) w (c)) 3 nil)
+      (2 (m ,e a c) ((m ,e a) w (c)) 3 nil)
+      (0 (m a b) (() w (m a b)) 0 nil)
+      (1 (m a) ((m) w (a)) 1 nil)
+      (2 (m a) ((m) w (a)) 2 nil)
+      (2 (m (:minimised b) (:minimised c) d e) ((m) w (b c d e)) 1 nil)
+      (1 ((:minimised b) a c) (() w (b a c)) 0 nil)
+      (:all (m) ((m) w ()) :all nil)
+      (2 (m) (() w (m)) 2 nil)
+      (:all (m (:minimised b) (:minimised c)) ((m b c) w ()) :all nil)
+      (1 ((:minimised b) a c d) (() w (b a c d)) 0 nil)
+      (2 ((:minimised b) a c d) ((b a c) w (d)) 3 nil)
+      (1 ((:minimised b) (:minimised e) a c) (() w (b e a c)) 0 nil)
+      (3 ((:minimised b) (:minimised e) a c) (() w (b e a c)) 0 nil)
+      (:all ((:minimised b) a c) ((b a c) w ()) :all nil)
+      (0 ((:minimised b) a c) (() w (b a c)) 0 nil)
+      (1 (a (:minimised b) c) ((a) w (b c)) 1 nil)
+      (1 ((:minimised b) (:minimised e)) (() w ()) 1 nil)
+      (2 (m a b c) ((w a b) m (c)) 3 t)
+      (0 (m a b) (() m (w a b)) 0 t)))
+  "w enters a master-stack from any side: (LEFT-MAX CHILDREN SHOWN
+LEFT-MAX-AFTER W-BAR-P). SHOWN is (LEFT MASTER RIGHT).")
+
+(test a-window-entering-a-master-stack-is-the-master-and-moves-no-other
+  (loop for (left-max children shown left-max-after w-bar-p)
+          in *master-stack-entry-cases*
+        for form = `(master-stack (:left-max ,left-max) ,@children)
+        do (dolist (side *sides*)
+             (let* ((moved (entered-container form side :minimised w-bar-p))
+                    (actual (shown-layout (tree-of moved)))
+                    (expected (append shown (list left-max-after))))
+               (is (equal expected actual)
+                   "~S towards ~S (w a bar ~S): expected ~S, got ~S"
+                   form side w-bar-p expected actual)))))
 
 (defparameter *swap-master-cases*
   '(((master-stack () a c (:minimised b))

@@ -930,7 +930,8 @@ TREE itself; on success the normalised tree and NIL."
 (defun rule-refitted (container from &rest inputs)
   "CONTAINER as its rule keeps FROM's leaves in place (the refit trait), which
 is given INPUTS: CONTAINER is FROM with children gathered into one, one spread out,
-or an item that left one of them placed beside it, towards :EXIT in INPUTS."
+an item entered, or an item that left one of the children placed beside it, towards
+:EXIT in INPUTS."
   (let ((refit (rule-traits-refit (rule-traits (container-rule container)))))
     (if refit (apply refit container from inputs) container)))
 

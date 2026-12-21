@@ -24,11 +24,12 @@ of the viewport: distinct rationals above 0 and at most 2, or nil to turn the
 command off. A strip whose root has a :widths param uses that list instead, nil
 included. Read when the command runs.")
 
-(defvar *entry-policy* :after-recent
+(defvar *entry-policy* :last
   "Where a window that MOVE carries into a container across its axis lands
-among the container's children: :after-recent, after the child holding the
-invoking seat's most recently focused window (the first child when it focused
-none there), or :last, at the end. See ENTRY-PREDECESSOR.")
+among the container's open children: :last, after the last one, or :after-recent,
+after the one holding the invoking seat's most recently focused window (the first
+when it focused none there). Tabs, an overlay and a master-stack do not ask. See
+ENTRY-PREDECESSOR.")
 
 (defun focused-window ()
   "The window the current seat's keyboard is on, or nil, as without a seat: the

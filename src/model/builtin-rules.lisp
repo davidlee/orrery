@@ -156,49 +156,64 @@ that comes sooner, so that MASTER is still the first open child."
   (remove-if-not (lambda (child) (intersection (item-leaves (child-item child)) leaves))
                  children))
 
-(defun exit-left-count (from side held stack)
-  "How many of STACK, the stack children of a master-stack, sit left of its master
-now that an item has left the master's container in FROM, the master-stack before,
-towards SIDE, so that every other open window stays in the column FROM shows it in.
-HELD is what the old master's windows are now: the rest of it, unless nothing is,
-and then the item. The item is the master when no more than a bar stays behind."
-  (destructuring-bind (rest &optional gone) held
-    (let ((shown (length (master-stack-columns (container-children from)
-                                               (rule-params from)))))
-      (cond ((or (null gone) (minimised-p rest))
-             (if (plusp shown) (+ shown (if gone 1 0)) 0))
-            ((eq side :right) shown)
-            ;; GONE tops the left column, below the bars that stood before the master
-            (t (1+ (max shown (position gone stack))))))))
-
-(defun master-stack-refit (container from &key exit &allow-other-keys)
-  "CONTAINER, a master-stack of the leaves of the master-stack FROM with some
-children gathered into one or spread out of one, or an item that left one placed
-beside it, keeping the others in the columns they were in. A child gathered from
-both columns goes left; what is spread out of FROM's master goes left when FROM has a
-left column, so that it stays beside the new master. EXIT is the side the item left
-by: at :left and :right it left the master (EXIT-LEFT-COUNT). CONTAINER itself when
-nothing in it is open: it shows no columns."
+(defun kept-left-count (from stack)
+  "How many of STACK, the stack children of a master-stack, reach to the last that
+holds a leaf FROM, the master-stack before, deals to its left column, or to its master
+when it has a left column: what is spread out of the master stays beside it."
   (multiple-value-bind (left master)
       (master-columns (container-children from) (rule-params from))
-    (multiple-value-bind (new-left new-master new-right)
-        (master-columns (container-children container) (rule-params container))
-      (let ((stack (append new-left new-right)))
-        (flet ((leaves (children)
-                 (mapcan (lambda (child) (copy-list (item-leaves (child-item child))))
-                         children)))
-          (cond ((null new-master) container)
-                ((member exit '(:left :right))
-                 (with-left-count container
-                   (exit-left-count from exit
-                                    (holding-any (container-children container)
-                                                 (leaves (list master)))
-                                    stack)))
-                (t (with-left-count container
-                     (length (holding-any stack
-                                          (leaves (if (and left master)
-                                                      (cons master left)
-                                                      left))))))))))))
+    (let ((kept (holding-any stack (mapcan (lambda (child)
+                                             (copy-list (item-leaves (child-item child))))
+                                           (if (and left master) (cons master left) left)))))
+      (if kept (1+ (position (first (last kept)) stack)) 0))))
+
+(defun entry-left-count (from left)
+  "How many stack children sit left of a newcomer that is now the master of FROM, so
+that every other open window stays in the column FROM shows it in; nil, any number,
+when FROM shows no side column. LEFT is what :left-max deals to the left now. The old
+master goes left when FROM shows a left column, or :left-max puts it alone there."
+  (let ((children (container-children from))
+        (params (rule-params from)))
+    (multiple-value-bind (shown-left old-master shown-right)
+        (master-stack-columns children params)
+      (cond (shown-left (1+ (length (master-columns children params))))
+            (shown-right (if (and left (eq old-master (first left))) 1 0))))))
+
+(defun exit-left-count (container from side stack)
+  "How many of STACK, the stack children of CONTAINER, sit left of its master now that
+an item has left the master's container in FROM, the master-stack before, towards
+SIDE, so that every other open window stays in the column FROM shows it in. The item
+is the master when nothing open stays behind."
+  (multiple-value-bind (left old-master)
+      (master-stack-columns (container-children from) (rule-params from))
+    ;; the rest of the old master, unless nothing is left of it, then the item
+    (destructuring-bind (rest &optional gone)
+        (holding-any (container-children container)
+                     (item-leaves (child-item old-master)))
+      (let ((shown (length left)))
+        (cond ((or (null gone) (minimised-p rest))
+               (if (plusp shown) (+ shown (if gone 1 0)) 0))
+              ((eq side :right) shown)
+              ;; GONE tops the left column, below the bars from before the master
+              (t (1+ (max shown (position gone stack)))))))))
+
+(defun master-stack-refit (container from &key exit &allow-other-keys)
+  "CONTAINER, a master-stack, with a :left-max that keeps the leaves of FROM, the one
+it was, in the columns they were in, after one of these edits: children gathered into
+one, or spread out of one (KEPT-LEFT-COUNT; a child gathered from both columns goes
+left); an item entered (ENTRY-LEFT-COUNT); an item that left a child placed beside it,
+towards EXIT, which is :left or :right when it left the master (EXIT-LEFT-COUNT).
+CONTAINER itself when nothing in it is open: it shows no columns."
+  (multiple-value-bind (left master right)
+      (master-columns (container-children container) (rule-params container))
+    (let* ((stack (append left right))
+           (count (cond ((null master) nil)
+                        ((null (holding-any (list master) (tree-leaves from)))
+                         (entry-left-count from left))
+                        ((member exit '(:left :right))
+                         (exit-left-count container from exit stack))
+                        (t (kept-left-count from stack)))))
+      (if count (with-left-count container count) container))))
 
 (defun outer-item (container items edge)
   "Whose EDGE is that of ITEMS, items of CONTAINER side by side in screen order:

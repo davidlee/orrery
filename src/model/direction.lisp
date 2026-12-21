@@ -7,8 +7,8 @@
 ;;;; answers a container position, a (:replace CHILDREN ENTRY) reordering the
 ;;;; container's own children, or nil ("not in this container"); beside answers
 ;;;; a container position or nil; entry always a container position. Handlers
-;;;; take the move's inputs as &rest/&key and pass them on unread to
-;;;; ENTRY-PREDECESSOR, the one reader of :history and :entry-policy. No handler
+;;;; take the move's inputs as &rest/&key: :history is read by RECENT-OPEN-CHILD
+;;;; alone, and :entry-policy by ENTRY-PREDECESSOR. No handler
 ;;;; tests whether a sibling is a container: tree-move enters one when a step
 ;;;; names it.
 
@@ -28,16 +28,19 @@ the far side, or nil at an end or for a nil DIRECTION."
   (let ((sibling (and direction (neighbour children child direction))))
     (and sibling (toward direction sibling))))
 
-(defun entry-predecessor (children &key history (entry-policy :after-recent)
+(defun recent-open-child (children history)
+  "The open child of CHILDREN holding the most recently focused window of
+HISTORY (most recent first), else the first open one. Nil when none is open."
+  (recent-child (remove-if #'minimised-p children) history))
+
+(defun entry-predecessor (children &key history (entry-policy :last)
                           &allow-other-keys)
   "The open child of CHILDREN a newcomer lands after when it enters across an
-axis, or that master-stack's master swaps with. ENTRY-POLICY :after-recent: the
-child holding the most recently focused window of HISTORY (most recent first),
-else the first one; :last: the last one. Nil when no child is open."
-  (let ((open (remove-if #'minimised-p children)))
-    (ecase entry-policy
-      (:last (first (last open)))
-      (:after-recent (recent-child open history)))))
+axis. ENTRY-POLICY :last: the last one; :after-recent: the RECENT-OPEN-CHILD of
+HISTORY. Nil when no child is open."
+  (ecase entry-policy
+    (:last (find-if-not #'minimised-p children :from-end t))
+    (:after-recent (recent-open-child children history))))
 
 ;;; Default handlers
 
@@ -54,21 +57,26 @@ the rule's axis; nil across it, and on every side for a rule with no axis."
   (declare (ignore inputs))
   (toward (axis-step (rule-axis (container-rule container)) side) child))
 
-(defun entry-along (children side axis inputs)
-  "The entry position of a newcomer travelling SIDE into a container of
-CHILDREN laid along AXIS: along it the near end, :first travelling :next and
-:last travelling :previous; across it, and for a nil AXIS, after the
-ENTRY-PREDECESSOR of INPUTS (:last when no child is open)."
+(defun entry-along (side axis predecessor)
+  "The entry position of a newcomer travelling SIDE into a container laid along
+AXIS: along it the near end, :first travelling :next and :last travelling
+:previous; across it, and for a nil AXIS, after its child PREDECESSOR, or :last for
+nil, when none is open."
   (case (axis-step axis side)
     (:next :first)
     (:previous :last)
-    (t (let ((predecessor (apply #'entry-predecessor children inputs)))
-         (if predecessor (list :after predecessor) :last)))))
+    (t (if predecessor (list :after predecessor) :last))))
 
-(defun default-entry (container side &rest inputs &key &allow-other-keys)
-  "The entry handler of a rule without its own: ENTRY-ALONG the rule's axis."
-  (entry-along (container-children container) side
-               (rule-axis (container-rule container)) inputs))
+(defun default-entry (container side &rest inputs &key history &allow-other-keys)
+  "The entry handler of a rule without its own: ENTRY-ALONG the rule's axis, and
+across it after the ENTRY-PREDECESSOR of INPUTS. A rule with no axis has no end to
+land at: there it is after the RECENT-OPEN-CHILD."
+  (let ((children (container-children container))
+        (axis (rule-axis (container-rule container))))
+    (entry-along side axis
+                 (if axis
+                     (apply #'entry-predecessor children inputs)
+                     (recent-open-child children history)))))
 
 ;;; master-stack
 
@@ -76,12 +84,11 @@ ENTRY-PREDECESSOR of INPUTS (:last when no child is open)."
   "The step answer swapping the moving window with CHILD; nil for nil."
   (and child (list :swap child)))
 
-(defun master-step (left right side inputs)
-  "The master's step towards SIDE: a swap with the ENTRY-PREDECESSOR under
-INPUTS of the column SIDE faces; nil for an empty column or a side along the
+(defun master-step (left right side history)
+  "The master's step towards SIDE: a swap with the RECENT-OPEN-CHILD under
+HISTORY of the column SIDE faces; nil for an empty column or a side along the
 stack."
-  (swap-with (let ((column (case side (:left left) (:right right))))
-               (and column (apply #'entry-predecessor column inputs)))))
+  (swap-with (recent-open-child (case side (:left left) (:right right)) history)))
 
 (defun at-end (column child side)
   "COLUMN with CHILD at the end SIDE names: the first for :top, the last for
@@ -142,10 +149,10 @@ window; nil otherwise."
                        left right child side (not in-left)
                        (rule-params container))))))
 
-(defun master-stack-step (container child side &rest inputs &key &allow-other-keys)
+(defun master-stack-step (container child side &key history &allow-other-keys)
   "The step handler of master-stack over the columns MASTER-STACK-COLUMNS reads:
-the master swaps towards a side column with that column's ENTRY-PREDECESSOR under
-INPUTS, and passes the bars it shares the one column with; a column window swaps
+the master swaps towards a side column with that column's RECENT-OPEN-CHILD under
+HISTORY, and passes the bars it shares the one column with; a column window swaps
 towards the master with it, steps :top and :bottom within its own column, and
 hops at its column's end into the other column as (:replace CHILDREN ENTRY),
 CHILDREN the parent's children reordered and ENTRY its rule's params with a new
@@ -157,7 +164,7 @@ CHILDREN the parent's children reordered and ENTRY its rule's params with a new
             ((not (eq child master))
              (and (or (member child left) (member child right))
                   (column-step container left right master child side)))
-            ((or left right) (master-step left right side inputs))
+            ((or left right) (master-step left right side history))
             (t (step-toward children master (axis-step :vertical side)))))))
 
 (defun column-top (container side)
@@ -205,16 +212,11 @@ nothing open behind (NOTHING-OPEN-WITHOUT-P), it takes the master's place."
            (list :after (first (last left))))
           (t (list :after master)))))
 
-(defun master-stack-entry (container side &rest inputs &key &allow-other-keys)
-  "The entry handler of master-stack: a window travelling :right arrives on the
-master's left and one travelling :left on its right, at COLUMN-TOP of that
-side. Else :first, so it becomes the master: with no such column, travelling :top
-or :bottom, and into an empty container."
-  (declare (ignore inputs))
-  (or (and (container-children container)
-           (member side '(:left :right))
-           (column-top container (opposite-side side)))
-      :first))
+(defun master-stack-entry (container side &key &allow-other-keys)
+  "The entry handler of master-stack: :first from every side, so that a newcomer
+is the master."
+  (declare (ignore container side))
+  :first)
 
 (defun master-stack-mirror (container)
   "CONTAINER, a master-stack, mirrored: the master stays the master, the whole
@@ -265,18 +267,22 @@ across the bar and at an end, leaving the climb and the root wrap to answer
   (step-toward (container-children container) child
                (axis-step +tab-bar-axis+ side)))
 
-(defun tabbed-entry (container side &rest inputs &key &allow-other-keys)
-  "The entry handler of tabbed: ENTRY-ALONG the tab bar (DEC-392)."
-  (entry-along (container-children container) side +tab-bar-axis+ inputs))
+(defun tabbed-entry (container side &key history &allow-other-keys)
+  "The entry handler of tabbed: ENTRY-ALONG the tab bar (DEC-392), and across it
+after the RECENT-OPEN-CHILD, the tab in view."
+  (let ((children (container-children container)))
+    (entry-along side +tab-bar-axis+ (recent-open-child children history))))
 
 ;;; The edit
 
 (defun enter-container (container child side inputs)
   "CONTAINER with CHILD's item entered at weight 1 and with no width, at the
-container position CONTAINER's entry handler answers towards SIDE with INPUTS."
-  (insert-at container (fresh-child child)
-             (apply (rule-handler (container-rule container) :entry)
-                    container side inputs)))
+container position CONTAINER's entry handler answers towards SIDE with INPUTS, and
+refitted (RULE-REFITTED)."
+  (rule-refitted (insert-at container (fresh-child child)
+                            (apply (rule-handler (container-rule container) :entry)
+                                   container side inputs))
+                 container))
 
 (defun vacate (lineage child)
   "The root of LINEAGE, (P . above), with CHILD, a member of P, removed from P.

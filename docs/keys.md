@@ -85,9 +85,10 @@ the pointer doesn't see it either.
 Moving walks the selection through the tree, in and out of containers. Push
 it past the edge of the whole arrangement and it lands beside everything, as a
 new column or row. A run stays together when it leaves its container.
-When a move enters a container, `orrery:*entry-policy*` decides where it
-lands: next to the most recently focused window there (`:after-recent`, the
-default) or at the end (`:last`).
+When a move enters a row or a column from the side, `orrery:*entry-policy*`
+decides where it lands: at the end (`:last`, the default) or next to the most
+recently focused window there (`:after-recent`). In a master-stack it becomes the
+master.
 
 ### Minimising
 

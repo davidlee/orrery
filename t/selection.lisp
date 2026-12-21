@@ -1015,12 +1015,12 @@ in TREE, focused at ANCHOR."
       (is (equal '(b c) (selected-items kept new-tree 'b history))))))
 
 (test a-run-moves-into-a-sibling-container-as-a-container-of-the-rule-it-left
-  ;; it lands where a newcomer entering across the axis lands: after the
-  ;; container's entry predecessor, here its first child
+  ;; it lands where a newcomer entering across the axis lands under
+  ;; :after-recent: after the container's entry predecessor, here its first child
   (with-run ((tree history selection)
              '(share-h () (a 1) (b 2) (c 3) (share-v () d e)) 'b 'c)
     (multiple-value-bind (new-tree kept)
-        (move-selection selection tree 'b history :right)
+        (move-selection selection tree 'b history :right :entry-policy :after-recent)
       (is-tree '(share-h () a (share-v () d (share-h () (b 2) (c 3)) e)) new-tree)
       (is (equal '(b c) (selected-items kept new-tree 'b history))))))
 
@@ -1061,7 +1061,7 @@ in TREE, focused at ANCHOR."
   (with-run ((tree history selection)
              '(run-h () (a 3) (b 5) (share-v () c d)) 'a 'b)
     (multiple-value-bind (new-tree kept)
-        (move-selection selection tree 'a history :right)
+        (move-selection selection tree 'a history :right :entry-policy :after-recent)
       (is-tree '(run-h () (share-v () c (a 3/8) (b 5/8) d)) new-tree)
       (is (equal '(a b) (selected-items kept new-tree 'a history))))))
 
@@ -1074,7 +1074,8 @@ in TREE, focused at ANCHOR."
   (with-run ((tree history selection)
              '(share-h () (a 1) (b 2 1/3) (c 3 1/4) ((share-v () d e) 1 1/2)) 'b 'c)
     (is-tree '(share-h () a ((share-v () d (share-h () (b 2 1/3) (c 3 1/4)) e) 1 1/2))
-             (move-selection selection tree 'b history :right)))
+             (move-selection selection tree 'b history :right
+                             :entry-policy :after-recent)))
   (with-run ((tree history selection)
              '(share-h () (a 1) (b 2 1/3) (c 3 1/4) (d 4 1/5)) 'b 'c)
     (is-tree '(share-v () (share-h () (b 2 1/3) (c 3 1/4)) (share-h () a (d 4 1/5)))
@@ -1086,7 +1087,8 @@ in TREE, focused at ANCHOR."
   (with-run ((tree history selection)
              '(run-h () (a 1 1/5) (b 2 1/3) (c 3 1/4) (share-v () d e)) 'b 'c)
     (is-tree '(run-h () (a 1 1/5) (share-v () d (b 2/5 1/3) (c 3/5 1/4) e))
-             (move-selection selection tree 'b history :right)))
+             (move-selection selection tree 'b history :right
+                             :entry-policy :after-recent)))
   ;; and one moved within its own strip
   (with-run ((tree history selection)
              '(run-h () (a 1 1/5) (b 2 1/3) (c 3 1/4) (d 4 1/6)) 'b 'c)

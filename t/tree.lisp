@@ -2639,7 +2639,7 @@ weight equals a width.")
      (accordion () (b 3 1/3) (a 2 1/5) (c 1 1/4)))
     ("move: into a sibling container, entering with no width"
      ,*widths-form*
-     ,(lambda (tree) (tree-move tree 'b :right))
+     ,(lambda (tree) (tree-move tree 'b :right :entry-policy :after-recent))
      (share-h () (a 2 1/5) ((share-v () (c 5 1/4) b (d 1 1/2)) 4 2/3) (e 1 1/6)))
     ("move: out of a container, entering with no width and leaving a collapse"
      ,*widths-form*
@@ -3085,7 +3085,7 @@ EXPECTED EXPECTED-MARKS-OF-B). The child keeps the column's weight 3 and width
      (share-h () b (:minimised a) c))
     ("move into a sibling container"
      (share-h () (:minimised a) (share-v () b c) d)
-     ,(lambda (tree) (tree-move tree 'a :right))
+     ,(lambda (tree) (tree-move tree 'a :right :entry-policy :after-recent))
      (share-h () (share-v () b (:minimised a) c) d))
     ("move out beside its container"
      (share-h () a (share-v () (:minimised b) c) d)
