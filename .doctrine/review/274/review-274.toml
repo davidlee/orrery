@@ -1,0 +1,118 @@
+id    = 274
+slug  = "sl-045-plan-sequencing"
+title = "SL-045 plan: sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Reviewed plan.toml and plan.md against the locked SL-045 design as implementation intent, the commitment ledger and the current tree. Traced phase boundaries and public command transitions, the named callers and return values, package exports and ASDF load order, existing test assertions, and the VT files and fixtures, including the picker CLI handoff. Checked the 26 recorded needs edges for cycles, earliest provider order and resolvable gate references. PHASE-01 and PHASE-02 can be implemented independently using the existing group-capable fixture inputs, provided PHASE-02 seeds its pad directly. No forced edit to an existing Lisp test beyond the planned PHASE-03 reversal surfaced in the static review. The PHASE-04 pad send and PHASE-05 carry/picker need a coordinated cutover or a compatible interim command path. Recorded F-1 through F-4. Evidence is static. No suite or live session was run.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-045"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "PHASE-03 can put a group in a pad before show-pad can focus it"
+detail = """
+Evidence. plan.md:38–40 says the group-aware summon must precede the first command that can place a group in a pad. PHASE-03/EX-8 installs that command (plan.toml:100), but its EN-1 only gates PHASE-01 (plan.toml:88–91). PHASE-04 can also send a group to a pad, and neither of its handoffs names PHASE-02 (plan.toml:117–126). The commitment ledger records the producer in C-78 at commitment-ledger.toml:1196–1205 with no needs/gated_by link to the group-capable summon in C-63/C-64 at lines 950–980. Current summonable-p only finds an exact floating-entry for a window, and front-float passes the entire child item, so neither history nor fallback can choose a window inside the only group in a pad (src/wm/pads.lisp:34–65). show-pad calls summon-pad (src/commands/pads.lisp:137–156), which shows the pad even when there is no focus target (src/wm/pads.lisp:75–84).
+
+Inference. Default serial execution gives a working revision, but PHASE-03 can satisfy its stated entry and exit criteria after PHASE-01 alone. Move a group to a hidden empty pad and then show it: it comes into view without taking the keyboard. The PHASE-03 test checks that the pad stays hidden on move (plan.toml:104), so it will not catch the missing summon dependency. Gate PHASE-03 on PHASE-02's group-capable summon and record that dependency in the commitment ledger. PHASE-04 can inherit it through the PHASE-03 handoff.
+"""
+disposition = "fix-now"
+response = "PHASE-03/EN-3 gates on PHASE-02/EX-1 to EX-3; the ledger gains the needs edges; plan.md's diagram and prose say so."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EN-3 gates on PHASE-02/EX-1 to EX-3; the ledger gains the needs edges; plan.md's diagram and prose say so."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "PHASE-03 directs users to a command introduced in PHASE-05"
+detail = """
+Evidence. The named carry currently runs run-to-context with carry-items (src/commands/commands.lisp:1450–1457). PHASE-03/EX-8 and VT-3 replace the pad case with the exact warning directing the user to carry-to-pad (plan.toml:100,106). The new command and export appear only in PHASE-05/EX-1, after the send helper from PHASE-04/EX-4 (plan.toml:126,148–155). The design specifies the final warning at design.md:451–459.
+
+Inference. On either intermediate revision, carrying to a named pad tells the user to retry through an unavailable command. The planned VT can pass by matching the warning while the suggested recovery is unusable. Land the final warning with carry-to-pad, with an intermediate refusal that accurately describes the commands available then, or bring the command and warning into the same green cut.
+"""
+disposition = "fix-now"
+response = "PHASE-03/EX-8 lands an interim message naming send-to-pad, which exists; PHASE-05/EX-9 and VT-6 land the design's text with carry-to-pad."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-8 lands an interim message naming send-to-pad, which exists; PHASE-05/EX-9 and VT-6 land the design's text with carry-to-pad."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "PHASE-04 changes picker sends before replacing the two-command pad carry"
+detail = """
+Evidence. PHASE-04 turns a root selection into a silent no-op and broadens sends to groups (plan.toml:123–126,134). The picker keeps running send-to-pad followed by show-pad for Shift+Enter until PHASE-05/EX-3 (plan.toml:157; contrib/noctalia/picker/lib/destinations.luau:66–81). runAll continues on exit code zero (contrib/noctalia/picker/pick.luau:454–464). A silent NIL still produces a successful command reply (src/model/control.lisp:355–363,494–501; bin/orrery:35–39). show-pad calls ensure-pad even when the destination did not exist and then summons it (src/commands/pads.lisp:144–156). The current send-to-pad acts on the focused window regardless of the selection (src/commands/pads.lisp:122–135).
+
+Inference. In PHASE-04, outline the base root and use Shift+Enter on “Create pad.” The new send moves nothing and exits successfully. The old follow-up then creates and shows an empty pad. Today that same action with an attachable, floatable focused tile sends the tile before showing the pad. With a successful group send, the interim picker also still summons the last-used pad window, and it has no step that outlines the arrival (src/wm/pads.lisp:56–65; design.md:464–494). The existing picker VT at contrib/noctalia/picker/test/destinations_test.luau:69–78 still requires the two-command sequence, so the phase gates can pass through this regression. Land the selection-aware pad send and carry/picker cutover together, or give PHASE-04 a compatible interim public entry point.
+"""
+disposition = "fix-now"
+response = "Split. PHASE-04 widens the shared send path for pin and unpin while send-to-pad still passes one window (EX-4). PHASE-05 lands the selection-aware send-to-pad, carry-to-pad and the picker rows in one commit (EX-1, EX-3, EX-8). Documents and closing evidence are PHASE-06."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Split. PHASE-04 widens the shared send path for pin and unpin while send-to-pad still passes one window (EX-4). PHASE-05 lands the selection-aware send-to-pad, carry-to-pad and the picker rows in one commit (EX-1, EX-3, EX-8). Documents and closing evidence are PHASE-06."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "PHASE-01 departure VT can pass without exercising the departure wrapper"
+detail = """
+Evidence. PHASE-01/VT-5 proves EX-4 and EX-7 (commitment-ledger.toml:1508–1510) using an unspecified moved preview and last-focus loss plus a refusal and :unchanged that preserve the other seat (plan.toml:42–45,55). Existing membership cleanup drops switch entries for departing windows that cease to show and clears an active-cell pointer when no focus-history entry survives (src/wm/membership.lisp:311–340; src/wm/seat.lisp:540–563). A pending switch with no resolvable candidate and a stored pointer to a hidden pad are states that the departure wrapper actually changes without any membership write (src/wm/departures.lisp:25–49,51–65). Existing tests already construct those states (t/pads.lisp:499–537) and provide the move-to-hidden-pad scenario with a second switch offering (t/pads.lisp:341–367). detach-held has only the :detached outcome and is called after checks (design.md:88–98,185–191).
+
+Inference. A test that previews the sole offering and moves it out of view can pass through ordinary detach cleanup with the wrapper missing. A valid, unaffected preview and pointer also survive an erroneously invoked wrapper in both no-op tests. Require a positive witness in which the underlying switch would survive cleanup, for example a candidate that resolves to another shown cell, and a no-op witness whose stale pointer or unresolved pending switch would be cleared if settling ran. The direct detach-held witness can exercise successful :detached settling. The refusal and :unchanged witnesses need to go through a caller that can produce those outcomes. These setups can use the existing WM and switch fixtures in PHASE-01 without needing PHASE-02.
+"""
+disposition = "fix-now"
+response = "PHASE-01/VT-5 now requires witnesses that plain detach cleanup would not settle and no-op cases that settling would clear; VA-1 checks the tests fail with the wrapper's body reduced. PHASE-05/VT-5 asks the same of its witness."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/VT-5 now requires witnesses that plain detach cleanup would not settle and no-op cases that settling would clear; VA-1 checks the tests fail with the wrapper's body reduced. PHASE-05/VT-5 asks the same of its witness."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
