@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 401
+slug = "sl-046-plain-move-leaves-an-overlay-on-every-side"
+title = "SL-046 plain move leaves an overlay on every side"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-21"
+updated = "2026-12-21"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "overlay shows one child at a time and draws no bar. DEC-024 has a move step through its child order, leaving only at the ends, so some presses change nothing visible. DEC-392 left overlay to this question (IMP-162 D2)."
+choice = "overlay has no step on any side: a move of a window inside it goes to the climb, then to the root wrap (DEC-175)."
+alternatives = ["Keep stepping through the child order, as shipped"]
+rationale = "The arrow names a direction on screen and an overlay has no places in any direction. tabbed already leaves this way across its bar."
+consequences = ["Order inside an overlay is changed with swap-next and swap-previous", "Amends DEC-024's overlay row", "An overlay root is wrapped on every side, as a no-axis root is (DEC-175 as revised)", "The test overlay-moves-by-order-on-every-side flips"]
+decided_by = "user"
+decided_on = "2026-12-21"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-046"
