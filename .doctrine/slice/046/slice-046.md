@@ -32,7 +32,7 @@ the sketch are evidence; this slice's design decides.
   reasons, and one command path. That covers embeds, multi-window selections
   and refusals, where the prototype diverges from move (F2, F3, F4).
 - **Column rule:** one place decides the rule of a container made beside a
-  window. In a strip that is the column rule, for split, group and join alike.
+  window. In a strip that is the column rule, for join, split and edge drops.
 - **Flattening (settled, IMP-162 D4):** join stacks across its container's
   axis; a stack that would sit inside a container of its own rule is merged
   into it.
@@ -44,7 +44,7 @@ the sketch are evidence; this slice's design decides.
 - Leaked strip weights (ISS-062), already fixed separately.
 - A `run-v` rule.
 - Directional focus, and tab stepping commands (IMP-032).
-- `overlay` beyond what D2 below decides.
+- Joining into an embed (IMP-210).
 - Swapping single windows across containers (IMP-145).
 - Drag and drop, except where it already uses a function changed here.
 
@@ -59,38 +59,33 @@ the sketch are evidence; this slice's design decides.
 - `~/.config/orrery` (outside the repo): `join.lisp`, `init.lisp`,
   `bindings.lisp`
 
-## Open questions for design
+## Settled in design inquiry
 
-Leanings are proposals from the sketch or the trial, not rulings.
+Ruled by the user, 2026-12-21. Each record holds the alternatives.
 
-- **D1.** Does a plain move ever enter a container? The prototype still lets
-  it in `master-stack`. [never] This would reverse part of DEC-392: a step
-  along the tab bar onto a tab that holds a container enters it.
-- **D2.** Does a plain move in an `overlay` walk child order, or leave? [leave]
-- **D3.** What does join do towards a minimised neighbour? [pass it, as move
-  does; the prototype stacks with it, F1]
-- **D5.** Where does the column rule live and who resolves it? Tree edits do
-  not see the style. Candidates: a style key `:strip-column-rule` that the
-  root's `:column-rule` param overrides, or a rule-parameter default, which
-  SL-039 (in design) is building. [command input; root param, then style]
-- **D6.** Does orrery ship default join keys? [yes]
-- **Q7.** Where in a column does a joining window land? Entry is after the
-  recent window today; the alternative is beside a chosen neighbour. A window
-  arriving from the side has no nearest member in a column.
-- **Q8.** What size does it get: an equal share, half of the window it lands
-  beside, or the column's average? Today it gets weight 1. ISS-062 explains
-  the reported quarter height and is fixed, so recheck the need first.
-- **Q9.** When stacking with a lone window, which goes on top? Today the side
-  decides (`side-ordered`): joining left puts W on top, joining right puts it
-  below. Keep that, or always one end, as niri does (the bottom)?
+| Record | Ruling |
+|---|---|
+| DEC-400 | A plain move never enters a container; join is the way in |
+| DEC-401 | A plain move leaves an overlay on every side |
+| DEC-402 | Join passes a minimised neighbour, as move does |
+| DEC-403 | A window joining a column from the side lands at the bottom |
+| DEC-404 | The entry policy places joining windows only, not the master's swap |
+| DEC-405 | A joining window enters at weight 1 |
+| DEC-406 | In a new stack the joining window comes second |
+| DEC-407 | Join stacks inside master-stack too; a pair with the master takes its place |
+| DEC-408 | Multi-window selections and refusals work as for move |
+| DEC-409 | Join into an embed is a follow-up (IMP-210) |
+| DEC-410 | The column rule is a param of the strip, with one default |
+| DEC-411 | Join, split and edge drops follow the column rule; `group` does not |
+| DEC-412 | Default keys: Super+Shift+Alt+arrows and Super+Ctrl+arrows |
 
 ## Risks & Assumptions
 
 - Changing plain move alters shipped behaviour in every layout. Existing move
   tests will flip; each flip should trace to a ruling.
 - ISS-062 changed `group-children` on 2026-12-21; design reads the code after it.
-- SL-039 may settle where rule defaults live. Agree D5 with it so there are
-  not two mechanisms.
+- SL-039 will hold rule defaults, the column rule's among them (DEC-410).
+  Whichever ships second moves it, so that there are not two mechanisms.
 - Assumption: DEC-026's one-tab `tabbed` after a leave stays as it is.
 
 ## Verification / Closure Intent

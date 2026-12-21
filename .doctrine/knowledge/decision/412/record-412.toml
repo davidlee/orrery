@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 412
+slug = "sl-046-default-join-keys"
+title = "SL-046 join ships on Super+Shift+Alt+arrows and Super+Ctrl+arrows"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-21"
+updated = "2026-12-21"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Both sets are unbound in orrery's defaults and bound to join in the user's config. DEC-030's table still lists Super+Ctrl+arrows as grow-<edge>, which moved to resize mode."
+choice = "The root keymap binds join-left, join-right, join-up and join-down to both Super+Shift+Alt+arrows and Super+Ctrl+arrows."
+alternatives = ["Super+Shift+Alt+arrows only", "Super+Ctrl+arrows only"]
+rationale = "It is what the user has been using, and the config's copy can go."
+consequences = ["DEC-030's table is amended at reconcile", "No test reads the bindings (STD-001)"]
+decided_by = "user"
+decided_on = "2026-12-21"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-046"
