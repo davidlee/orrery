@@ -145,7 +145,7 @@ detail = """
 Section 3 uses the rule symbol itself as the :column-rule value, including (run-h (:column-rule tabbed) ...), and promises that the strip override survives restart. RESTART-DATUM-P accepts keywords, T, NIL, strings, numbers and plain lists but refuses a normal rule symbol such as ORRERY.MODEL:TABBED (src/model/restart-state.lisp:131–146). ENCODE-PARAM-ENTRY drops the override at save with a note (lines 830–842). The root still restores, but a strip explicitly set to tabbed can create share-v columns after restart. Save the reference in an existing plain-data form such as the package-name and symbol-name pair used for container rules, and resolve it to a usable non-root-only rule when selecting a new column. Specify what happens if that saved rule was removed from config, since restore currently resolves only a container's own rule and passes params through verbatim (lines 1036–1042). Verify a save/restore with the global default deliberately different from the stored override, then exercise column creation.
 """
 disposition = "fix-now"
-response = "Confirmed at restart-datum-p and encode-param-entry. sec-3 now saves a symbol param as (:rule PACKAGE NAME) and resolves it with resolve-rule at restore; a rule that is gone drops the param with a note, so the strip follows *column-rule*. Your save/restore case, with a different global default, goes into the verification section."
+response = 'Correct: a proper list with that tag is legal plain data today. sec-3 now writes a rule-valued param as a dotted list, (:rule "ORRERY.MODEL" . "TABBED"). RESTART-DATUM-P accepts proper lists only, so no param saved today can have that shape and your (:layout-data (:rule "ORRERY.MODEL" "TABBED")) comes back verbatim. This keeps the encoding general without naming a rule or key in the codec. It is a new saved shape, so the restart format goes to 12 (sec-3 had missed the bump); 8 to 11 read as before. sec-5 has both cases you ask for, plus the unresolved rule.'
 
 [[finding.turn]]
 act = "raise"
@@ -157,9 +157,20 @@ role = "responder"
 disposition = "fix-now"
 response = "Confirmed at restart-datum-p and encode-param-entry. sec-3 now saves a symbol param as (:rule PACKAGE NAME) and resolves it with resolve-rule at restore; a rule that is gone drops the param with a note, so the strip follows *column-rule*. Your save/restore case, with a different global default, goes into the verification section."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = 'The named rule reference fixes the lost-symbol example in principle, but the proposed general parameter decoder is ambiguous with existing files. I replayed ENCODE-PARAM-ENTRY on an existing custom param (:layout-data (:rule "ORRERY.MODEL" "TABBED")); it is already legal plain data, stores verbatim and emits no note. Section 3 would now turn that existing list into a symbol, or drop it if the function is absent, contradicting its backward-compatibility claim. Restrict the new interpretation to RUN-H’s :column-rule key (or explicitly version a general encoding and preserve arbitrary plain data). Exercise both the symbol override round-trip and an unrelated old list with the same shape.'
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Correct: a proper list with that tag is legal plain data today. sec-3 now writes a rule-valued param as a dotted list, (:rule "ORRERY.MODEL" . "TABBED"). RESTART-DATUM-P accepts proper lists only, so no param saved today can have that shape and your (:layout-data (:rule "ORRERY.MODEL" "TABBED")) comes back verbatim. This keeps the encoding general without naming a rule or key in the codec. It is a new saved shape, so the restart format goes to 12 (sec-3 had missed the bump); 8 to 11 read as before. sec-5 has both cases you ask for, plus the unresolved rule.'
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The column-creation table omits existing split-hint consumers and band drops"
 detail = """
@@ -177,6 +188,53 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Confirmed. sec-3 states the policy by place: anything put above or below a child of the strip. The table names paste, items sent from another context, and band drops, with the existing-column band as an example. Both cases go into the verification section."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at draft revision 44. Section 3 names paste and incoming context edits as split-hint consumers, names both edge and band drops, and predicts the same enclosing tabbed group reproduced by the existing-column band witness. The proposed regression tests remain owed in the verification section."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "major"
+title = "A selected run spreads when it joins a distinct container of the same rule"
+detail = """
+DEC-408 and section 4 require a selected run to join as one item, with the strip as the stated exception. The prototype's SETTLE-RUN still dissolves the temporary run whenever its destination parent's rule equals FROM's rule or the run-rule (join-runs-proto.lisp:130–135). I replayed (share-h () a b (share-h () x y) d), with run [a b] anchored on b joining right. The travel result holds the run as one item, but release yields (share-h () (share-h () (a 1/2) (b 1/2) x y) d), with no retained [a b] unit. The destination is the neighbouring share-h, a different container from FROM. Distinguish returning to the original parent from entering a distinct destination that happens to use the same rule. Preserve the one-item outcome for join except the accepted strip case, or obtain a ruling for an extra spread case. Exercise this via the selected-run entry point so a pure tree-join witness cannot pass while release spreads it.
+"""
+disposition = "fix-now"
+response = "Reproduced. The user ruled for one item (DEC-408, amended). sec-4 has a settling table: a selection whose new parent has its old rule is kept as one item when that parent was a sibling in the old container, that is, when it was entered; it still spreads in the old container, an ancestor or a new root, as move does today, and out of a strip. Checked in .doctrine/state/sl-046/settle-proto.lisp (SETTLE-ACCEPTED), including the old container collapsing round the one entered. sec-5 tests it through travel-selection, not tree-join alone."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Reproduced. The user ruled for one item (DEC-408, amended). sec-4 has a settling table: a selection whose new parent has its old rule is kept as one item when that parent was a sibling in the old container, that is, when it was entered; it still spreads in the old container, an ancestor or a new root, as move does today, and out of a strip. Checked in .doctrine/state/sl-046/settle-proto.lisp (SETTLE-ACCEPTED), including the old container collapsing round the one entered. sec-5 tests it through travel-selection, not tree-join alone."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "minor"
+title = "Choosing run-rule alone loses the arrangement of a run containing the master"
+detail = """
+Section 4 promises the run keeps its arrangement and uses RUN-RULE to achieve that. For a run that includes the master, MASTER-STACK-RUN-RULE returns MASTER-STACK, but CONTAINER-WITH-RULE retains the temporary overlay’s empty params, not the original master-stack’s entries. I replayed (share-h () (master-stack (:left-max :all :ratio 2/3) m a b) c d), selected [m a], and moved it down. The proposed release creates (master-stack () m a) beside the remaining row: a moved from the left to the right of m and the ratio was lost. The same settle path serves join. Use the existing RUN-CONTAINER approach to preserve relevant params when the kept rule is the source rule, or explicitly specify which geometry the promise excludes. A witness should assert that the selected stack-side window remains on the correct side.
+"""
+disposition = "fix-now"
+response = "Reproduced. sec-4: the kept container takes the old container params along with RUN-RULE; your case now gives (master-stack (:left-max :all :ratio 2/3) m a). It does not call RUN-CONTAINER, which clears the widths that the shipped a-kept-run-container-enters-with-no-width keeps. sec-5 has the witness: both params, and the stack window still on the left."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Reproduced. sec-4: the kept container takes the old container params along with RUN-RULE; your case now gives (master-stack (:left-max :all :ratio 2/3) m a). It does not call RUN-CONTAINER, which clears the widths that the shipped a-kept-run-container-enters-with-no-width keeps. sec-5 has the witness: both params, and the stack window still on the left."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

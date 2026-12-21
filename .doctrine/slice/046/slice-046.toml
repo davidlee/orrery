@@ -12,7 +12,7 @@ after = [{ to = "ISS-062", rank = 0 }]                      # slice→work soft 
 
 [[selector]]
 selector = "src/model/direction.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/side.lisp"
@@ -20,15 +20,15 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/model/tree.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/builtin-rules.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/rule.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/style.lisp"
@@ -40,7 +40,7 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/packages.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/**"
@@ -49,6 +49,74 @@ intent = "scope-relevant"
 [[selector]]
 selector = ".doctrine/spec/tech/002*/**"
 intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/selection.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/drop.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/restart-state.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/commands.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/keymaps.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "scripts/perturb-defaults.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/keys.md"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/layout.md"
+intent = "design-target"
+
+[[selector]]
+selector = "t/direction.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/properties.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/selection.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/tree.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/drop.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/pending-split.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/restart-state.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/commands.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/embeds.lisp"
+intent = "design-target"
 
 [[relation]]
 label = "governed_by"

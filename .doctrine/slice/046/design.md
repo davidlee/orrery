@@ -350,18 +350,29 @@ A change affects columns made afterwards. Existing columns keep their rule.
 
 The restart state keeps only plain data, and leaves out a param whose value is a
 symbol such as `tabbed`, with a note. A strip set to `tabbed` would come back
-making the default's columns. So params get the form that container rules
-already have, a pair of names, under a tag:
+making the default's columns. So a param may also be a **saved rule**: the two
+names a container's rule is saved by, under a tag, in a dotted list.
 
 ```lisp
-(:run-h (:column-rule (:rule "ORRERY.MODEL" "TABBED")))
+(:run-h (:column-rule (:rule "ORRERY.MODEL" . "TABBED")))
 ```
 
-`encode-param-entry` writes a symbol that has a home package this way; keywords,
-`t` and `nil` stay as they are. `tree-from-saved` turns the tagged form back into
-a symbol with the `resolve-rule` it already has. When that finds no such rule,
-because the config no longer defines it, the param is dropped with a note and the
-strip follows `*column-rule*`. Files saved before this read as they do now.
+The dot is what tells it apart. Plain data allows only proper lists, so no param
+that can be saved today has this shape, and a custom param that happens to hold
+the list `(:rule "ORRERY.MODEL" "TABBED")` still comes back as that list.
+
+- `encode-param-entry` writes a symbol that has a home package this way.
+  Keywords, `t` and `nil` stay as they are. Only a param's whole value is
+  treated so, not a symbol inside a list.
+- The check of a read file accepts a saved rule as a param's value, beside plain
+  data.
+- `tree-from-saved` turns it back into a symbol with the `resolve-rule` it
+  already has. When that finds no such rule, because the config no longer defines
+  it, the param is dropped with a note and the strip follows `*column-rule*`.
+
+This is a new saved shape, so the restart format goes from 11 to 12. Formats 8 to
+11 are still read, and as they are now: every body of format 11 is one of
+format 12 with no saved rule in its params.
 
 ### The drop hint
 
@@ -408,19 +419,23 @@ A strip refuses a join out of its top or bottom with the message a move gets.
 ### Several windows at once
 
 A multi-window selection is gathered into one temporary container, travels as
-one item, and is settled at the other end. Three cases, from the prototype:
+one item, and is settled at the other end. Four cases, from the prototype:
 
 ```
  (share-h a b s d)        [a b] join right   → (share-h (share-v s (share-h a b)) d)
+ (share-h a b (share-h x y) d)
+                          [a b] join right   → (share-h (share-h (share-h a b) x y) d)
  (run-h a b s d)          [a b] join right   → (run-h (share-v s (a 1/2) (b 1/2)) d)
  (master-stack m a b e | c d)
                           [a b] join down    → e and (share-v a b), side by side
 ```
 
-They keep their arrangement, except from a strip, which cannot be nested: there
-they join as separate windows, sharing one window's weight.
+They stay together as one item and keep their arrangement, except from a strip,
+which cannot be nested: there they join as separate windows, sharing one window's
+weight.
 
-Settling needs two changes.
+Settling needs four changes. Plain move settles through the same function, so
+the last two reach it too.
 
 **The refit must survive it.** `release-run` puts back the params that the
 container had before the gathering, unless the windows are still directly in it.
@@ -429,12 +444,40 @@ above that restores `:left-max 3` over the correct 1, and c and d cross to the
 left. The params should be put back only when the windows have left that container
 altogether, at any depth.
 
-**A column should stay a column.** `settle-run` gives the selection its old
-container's rule. Two windows one above the other in a master-stack's column
-would become a master-stack of their own, side by side. The model already knows
-the answer: `run-rule` gives the rule that keeps a run arranged as it is, here
-`share-v`. `settle-run` should ask it. Plain move settles through the same
-function, so this also changes a move of several windows out of a master-stack.
+**One item stays one item.** Today `settle-run` spreads the selection wherever
+its new parent has its old container's rule. That is right when it never left,
+and when it left for an outer container of that rule. It is wrong when it
+*entered* one, as in the second case above. An entered container was a sibling:
+it stood in the old container before the edit. That is the test:
+
+| The selection's parent now | Settled |
+|---|---|
+| any, and the old rule is root-only (a strip) | spread |
+| has the old rule, and was not a sibling | spread, as today |
+| has the old rule, and was a sibling | kept as one item |
+| has another rule | kept as one item, as today |
+
+The second row covers the old container itself, an ancestor, and a new root.
+
+**A column should stay a column.** A kept selection gets its old container's
+rule. Two windows one above the other in a master-stack's column would become a
+master-stack of their own, side by side. The model already knows the answer:
+`run-rule` gives the rule that keeps a run arranged as it is, here `share-v`.
+`settle-run` should ask it.
+
+**A master-stack should keep its params.** A selection that includes the master
+does stay a master-stack, but the temporary container has no params. Its
+`:left-max` and `:ratio` are lost, and a window left of the master crosses to the
+right. So the kept container takes its old container's params along with the
+rule, as floating a selection already does (`run-container`). The windows keep
+their weights and widths, which `run-container` would clear, so `settle-run`
+does not call it.
+
+```
+ (share-h (master-stack (:left-max :all :ratio 2/3) m a b) c d)
+   [m a] move or join down → (share-v (share-h b c d)
+                                      (master-stack (:left-max :all :ratio 2/3) m a))
+```
 
 ### Keys and defaults
 
@@ -454,4 +497,145 @@ shipped commands. It must go before the new build is started.
 - delete the four `join-*` rows in `bindings.lisp`, which the defaults replace
 
 This happens at the end of the slice, after the user has agreed to switch.
+
+<!-- doctrine:section sec-5 -->
+## Verification and code impact
+
+### Where each thing is tested
+
+Nearly everything here is a pure function of a tree, so nearly every test is a
+row in a table: a tree, a window, a side, and the tree expected. The WM tests
+only show what no tree function decides. No river test is added, as nothing here
+depends on river (STD-005).
+
+| Level | File | Shows |
+|---|---|---|
+| tree edits | `t/direction.lisp` | DEC-413's table, landing, size, slot, merge, refit, column rule |
+| random trees | `t/properties.lisp` | the four invariants below |
+| several windows | `t/selection.lisp` | settling |
+| column creation | `t/tree.lisp`, `t/drop.lisp`, `t/pending-split.lisp` | `insert-beside`'s callers, the drop hint |
+| restart | `t/restart-state.lisp` | rule-valued params |
+| commands | `t/commands.lisp`, `t/embeds.lisp` | wiring, embeds, floats, refusals, the seat's history |
+
+Every test that reads `*column-rule*` or `*entry-policy*` binds it, or passes the
+input itself (STD-001).
+
+### Key cases
+
+**Move and join, one tree.** Each row of DEC-413's table is checked for both
+commands on the same tree, so a row states where they differ. The rows use
+rules by trait, not only by name: a row, a column, tabs, an overlay, an
+accordion, a master-stack and a strip.
+
+**Master-stack columns.** These assert the columns *shown*, from
+`master-stack-columns`. Leaf order would not reveal a window that changed sides.
+
+- an embed in the left column keeps its side when a window joins there
+- a window entering as master, once for each row of section 2's newcomer table
+- a master-stack showing one side column leaves its minimised windows drawn on
+  that side when a window enters
+- a window that joins a neighbour and then leaves it, up or down, is back in the
+  column it started in, and so are the others
+- a joined pair with the master is the master; so is an existing container that
+  the master joins
+
+**Several windows.** These trees must carry container ids. `release-run` finds
+the old container by id, so on a tree without ids, as `tree-of` builds, the
+params test passes even when the code is wrong.
+
+| Selection | Expect |
+|---|---|
+| in a master-stack's column, joins down | the others keep their columns; the selection is a `share-v` |
+| `(share-h a b (share-h x y) d)`, `[a b]` joins right | one item inside the inner row |
+| the same, moves right | passes the inner row, `a` and `b` loose |
+| leaves for an outer container of its old rule, by either command | spreads there, as today |
+| master and one stack window, `:left-max :all`, `:ratio 2/3` | the kept master-stack has both params, and the stack window is still on the left |
+| from a strip, joins a window or a column | separate windows sharing one weight |
+| windows with widths, kept | the widths stay on the windows |
+
+They run through `travel-selection`, not `tree-join` alone, since the settling is
+what they test.
+
+**Column rule.** In a strip whose param is `tabbed` while `*column-rule*` is
+`share-v`, each caller of `insert-beside` makes a `tabbed`: a split and a new
+window, a paste and sent items on a pending split, an edge drop, a drop on the
+band of an existing column, and a window leaving an embed. Then the exceptions:
+
+- without the param, the variable decides
+- a root-only column rule gives `share-v`
+- `group`, and a split inside a column, ignore the column rule
+- a drop that lands as a hidden tab still has a hint
+
+**Restart.**
+
+- a strip whose param differs from `*column-rule*` is saved and restored, then
+  makes a column: the param decides
+- the saved rule no longer resolves: the param goes, with a note, and the
+  variable decides
+- an unrelated param holding `(:rule "ORRERY.MODEL" "TABBED")`, a plain list,
+  comes back as that list
+- a body of format 11 reads as it did
+
+**Commands.** `join-right` runs a join with the invoking seat's history and
+`*entry-policy*`. A strip refuses a join out of its top with the message a move
+gets. A window in an embed joins inside its home, and is attached beside the
+embed at the edge. A whole embed joins its neighbour. A whole float's box moves.
+
+### Invariants on random trees
+
+1. Move and join keep every leaf, once each, and the result is normalised.
+2. **Move never enters.** Every container that did not hold W holds the same
+   leaves afterwards.
+3. When a window in a master-stack's side column enters or stacks with another
+   child of a side column, and both columns show before and after, every other
+   open window is still in its column.
+4. Where the step handler names no sibling, move and join give the same tree.
+
+The prototype held all four on 20,000 random trees of single-window edits. Only
+68 of those met the third, so its test should generate master-stacks on purpose.
+
+### Shipped tests that change
+
+Each change traces to a ruling. A test that shows entering is still wanted, so it
+becomes a test of join; it is not deleted.
+
+| Today's test | Becomes |
+|---|---|
+| `t/direction.lisp`: the rows and tests where a move enters a container | join rows; the move rows expect a swap (DEC-400) |
+| `t/direction.lisp`: `overlay-moves-by-order-on-every-side` | leaves on every side (DEC-401) |
+| `t/direction.lisp`: entering a master-stack | the newcomer is master (DEC-407) |
+| `t/selection.lisp`: runs entering a sibling container | `travel-selection` with `tree-join` |
+| `t/commands.lisp`: `move-enters-a-container-…`, history of the invoking seat | the same with `join-right` |
+| `t/commands.lisp`: a move between overlays shows the moved window | the window leaves its overlay |
+| `t/restart-state.lisp`: the format number, the formats read | 12, and 8 to 12 |
+
+A flip that no ruling explains is a defect in the change.
+
+### Code impact
+
+| File | Change |
+|---|---|
+| `src/model/direction.lisp` | `tree-travel`, `pass-sibling`, `join-sibling`, `tree-join`, `recent-open-child`; the refit in `climb-beside`; `travel-selection`, `settle-run`. `take-step`, `step-result` and `accordion-step` go |
+| `src/model/tree.lisp` | `beside-rule`, asked by `insert-beside` |
+| `src/model/rule.lisp` | the `cross-rule` trait |
+| `src/model/builtin-rules.lisp` | `*column-rule*`, `run-column-rule`, the overlay's step, `master-stack-entry`, `master-step`, `master-stack-refit` |
+| `src/model/selection.lisp` | `release-run` restores params only when the run has left its container altogether |
+| `src/model/drop.lisp` | `hint-box` answers the group's box wherever the item lands hidden |
+| `src/model/restart-state.lisp` | the rule-valued param, format 12 |
+| `src/commands/commands.lisp` | `travel`, `join` and its four commands, the `*entry-policy*` default |
+| `src/commands/keymaps.lisp` | eight bindings |
+| `src/packages.lisp` | exports: `tree-join`, `join`, its four commands, `*column-rule*` |
+| `scripts/perturb-defaults.lisp` | `*entry-policy*` perturbs to `:after-recent`, as `:last` is now the default; a row for `*column-rule*`, to `tabbed` |
+| `docs/keys.md` | the join row, the move row, and the paragraph on entering, which is now about join |
+| `docs/layout.md` | the column rule, under scrolling strips |
+
+If another slice has taken restart format 12 by then, this one takes the next
+number.
+
+### What closes the slice
+
+The full gate and the perturbed run are green (POL-002), with no compiler or lint
+warnings (POL-001). The user has tried the shipped commands with `join.lisp`
+removed. The records and specs that say a move enters a container are revised
+at reconcile; the slice notes list them.
 
