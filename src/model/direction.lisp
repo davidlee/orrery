@@ -302,24 +302,49 @@ other slot gone."
                              (and (member member pair) (not (eq member earlier))))
                            children))))
 
+(defun shared-container (parent child sibling side inputs)
+  "The container that CHILD and its SIBLING, both of PARENT, share once CHILD has joined
+it going towards SIDE: SIBLING's own when that is a container, entered with INPUTS
+\(ENTER-CONTAINER); else a new stack, SIBLING first, each at weight 1 with no width, of
+the BESIDE-RULE for PARENT and SIDE. Nil where CHILD passes: SIBLING is minimised or an
+embed, or a window in a PARENT that shows one child at a time."
+  (let ((item (child-item sibling))
+        (rule (container-rule parent)))
+    (cond ((or (minimised-p sibling) (embed-p item)) nil)
+          ((container-p item) (enter-container item child side inputs))
+          ((rule-stacked-p rule) nil)
+          (t (container (beside-rule parent (across-rule side))
+                        :children (list (fresh-child sibling) (fresh-child child)))))))
+
+(defun merges-into-p (stack lineage)
+  "True when STACK, a new container of two children of P in LINEAGE, (P . above), would
+stand for P inside a container of its own rule: P holds nothing else and collapses."
+  (destructuring-bind (parent &optional holder &rest above) lineage
+    (declare (ignore above))
+    (and holder
+         (eq (container-rule stack) (container-rule holder))
+         (null (cddr (container-children parent)))
+         (rule-traits-transparent-p (rule-traits (container-rule parent))))))
+
 (defun join-sibling (lineage child answer side inputs)
   "The root of LINEAGE, (P . above), after CHILD, a member of P, goes together with
-the sibling ANSWER names: TREE-JOIN's meeting with a sibling. CHILD enters an open
-container (ENTER-CONTAINER), which keeps its weight and width and takes the earlier
-of the two slots; P is refitted (RULE-REFITTED). CHILD passes any other sibling, as
-PASS-SIBLING has it."
+the sibling ANSWER names: TREE-JOIN's meeting with a sibling. The container they share
+\(SHARED-CONTAINER) keeps the sibling's weight and width and takes the earlier of the two
+slots; P is refitted (RULE-REFITTED). A new stack that MERGES-INTO-P the container above
+is spread out there in P's place. With nothing to share, CHILD passes, as PASS-SIBLING
+has it."
   (let* ((parent (first lineage))
          (sibling (second answer))
-         (target (child-item sibling)))
-    (if (and (container-p target) (not (minimised-p sibling)))
-        (let ((entered (reitem sibling (enter-container target child side inputs))))
-          (replant lineage
-                   (rule-refitted
-                    (replace-children parent
-                                      (slots-merged (container-children parent)
-                                                    child sibling entered))
-                    parent)))
-        (pass-sibling lineage child answer side inputs))))
+         (shared (shared-container parent child sibling side inputs)))
+    (cond ((null shared) (pass-sibling lineage child answer side inputs))
+          ((and (not (container-p (child-item sibling))) (merges-into-p shared lineage))
+           (values (tree-unwrap-spread (replant lineage shared) shared)))
+          (t (replant lineage
+                      (rule-refitted
+                       (replace-children parent
+                                         (slots-merged (container-children parent) child
+                                                       sibling (reitem sibling shared)))
+                       parent))))))
 
 (defun replaced-parent (parent answer)
   "PARENT with the (:replace CHILDREN ENTRY) ANSWER applied: its children in
@@ -424,7 +449,7 @@ TREE-TRAVEL, with its INPUTS and values, whose meeting is PASS-SIBLING."
 (defun tree-join (tree window side &rest inputs)
   "TREE with WINDOW put together with what is next to it on SIDE: a TREE-TRAVEL, with
 its INPUTS and values, whose meeting is JOIN-SIBLING. Where nothing is next to it, or
-only a bar or an embed, it does what TREE-MOVE does."
+nothing it can share a container with, it does what TREE-MOVE does."
   (apply #'tree-travel tree window side #'join-sibling inputs))
 
 (defun settle-run (tree container from)

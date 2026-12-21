@@ -531,6 +531,23 @@ name, which tiles SECOND."
     (is (equal '(share-h () a (share-v () b c :embed)) (host-form wm)))
     (is (eq home (cell-tree (home-cell wm))))))
 
+(test a-whole-embed-joins-its-neighbour
+  (let* ((wm (whole-embed-selected
+              (host-wm :tree '(share-h () a b) :focus '(a y))))
+         (home (cell-tree (home-cell wm))))
+    (run-command wm #'join-left)
+    (is (equal '(share-h () a (share-v () b :embed)) (host-form wm)))
+    (is (eq home (cell-tree (home-cell wm)))))
+  (let ((*column-rule* 'share-v))
+    (let* ((wm (whole-embed-selected
+                (host-wm :tree '(run-h (:column-rule tabbed) a b)
+                         :focus '(a y))))
+           (home (cell-tree (home-cell wm))))
+      (run-command wm #'join-left)
+      (is (equal '(run-h (:column-rule tabbed) a (tabbed () b :embed))
+                 (host-form wm)))
+      (is (eq home (cell-tree (home-cell wm)))))))
+
 (test an-embed-moves-round-another-embed
   "An embed is enough to move beside: a host need hold no window."
   (let ((wm (whole-embed-selected

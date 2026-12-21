@@ -844,7 +844,8 @@ says so, as a refusal; the others are silent, so a held key does not speak."
 
 (defun join (side)
   "Put the selection together with what is next to it on SIDE: into an open container
-there, where *ENTRY-POLICY* says when that is across its axis (TRAVEL, TREE-JOIN)."
+there, where *ENTRY-POLICY* says when that is across its axis, or stacked with a window
+in a new one, by *COLUMN-RULE* in a strip (TRAVEL, TREE-JOIN)."
   (travel side #'tree-join))
 
 (defun split (side)
@@ -924,7 +925,8 @@ A float's box moves instead of an item among its siblings."
 (define-side-commands join (side)
                       "Join the selection with what is on its ~A side; with nothing there, move it.
 
-It goes into an open container, and past a minimised window or an embedded context."
+It goes into an open container, is stacked with a window, and goes past a minimised
+window or an embedded context."
   (join side))
 
 (define-side-commands split (side)

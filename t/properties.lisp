@@ -1857,6 +1857,97 @@ HISTORY and POLICY, names an open sibling container."
       (is (plusp nil-answers) "no trial had a nil step answer")
       (is (plusp replace-answers) "no trial had a :replace step answer"))))
 
+;;; A join in a side column moves no other window (SL-046, VT-2)
+
+(defun gen-two-column-master-stack ()
+  "A generator of master-stack literals with two side columns: 5 to 8 children,
+:left-max from 1 to one less than the stack, each child a window, now and then a
+bar, a container of two windows (share-h, share-v or tabbed), or an embed; every
+leaf occurs once."
+  (lambda ()
+    (let ((windows 0) (embeds 0))
+      (labels ((next-window () (prog1 windows (incf windows)))
+               (next-embed ()
+                 (embed (format nil "e~D" (prog1 embeds (incf embeds)))))
+               (child ()
+                 (case (random-between 0 9)
+                   (0 (list :minimised (next-window)))
+                   ((1 2 3)
+                    (list (alexandria:random-elt '(share-h share-v tabbed))
+                          '() (next-window) (next-window)))
+                   (4 (next-embed))
+                   (t (next-window)))))
+        (let* ((count (random-between 5 8))
+               (children (loop repeat count collect (child)))
+               (left-max (random-between 1 (- count 2))))
+          `(master-stack (:left-max ,left-max) ,@children))))))
+
+(defun tree-columns (tree)
+  "The children the master-stack TREE shows in each column: ((:left . CHILDREN)
+\(:master . CHILDREN) (:right . CHILDREN))."
+  (multiple-value-bind (left master right)
+      (master-stack-columns (container-children tree) (rule-params tree))
+    `((:left ,@left) (:master ,@(and master (list master))) (:right ,@right))))
+
+(defun open-leaf-columns (tree)
+  "An alist of each open leaf of the master-stack TREE to the column showing it."
+  (loop for (column . children) in (tree-columns tree)
+        append (loop for child in (remove-if #'minimised-p children)
+                     append (loop for leaf in (orrery.model::item-leaves (child-item child))
+                                  collect (cons leaf column)))))
+
+(defun side-column-windows (tree)
+  "The open windows that are themselves children of a side column of TREE."
+  (loop for child in (append (rest (assoc :left (tree-columns tree)))
+                             (rest (assoc :right (tree-columns tree))))
+        for item = (child-item child)
+        unless (or (minimised-p child) (container-p item) (embed-p item))
+          collect item))
+
+(defun column-join-kind (tree window side history policy)
+  "What a join of WINDOW, in a side column of TREE, does with the child next to it on
+SIDE: :entered for an open container, :stacked for an open window, nil for the rest."
+  (destructuring-bind (&optional kind sibling &rest entry)
+      (directional-step-answer tree window side history policy)
+    (declare (ignore entry))
+    (when (and (member kind '(:before :after))
+               (not (minimised-p sibling))
+               (not (embed-p (child-item sibling))))
+      (if (container-p (child-item sibling)) :entered :stacked))))
+
+(test a-join-in-a-side-column-moves-no-other-window
+  (with-fixed-random-state
+    (let ((entered 0)
+          (stacked 0))
+      (for-all ((form (gen-two-column-master-stack))
+                (history (gen-history))
+                (policy (lambda () (alexandria:random-elt '(:after-recent :last)))))
+        (let* ((tree (tree-of form))
+               (before (open-leaf-columns tree))
+               (defects '()))
+          (alexandria:map-product
+           (lambda (window side)
+             (let* ((kind (column-join-kind tree window side history policy))
+                    (joined (tree-join tree window side
+                                       :history history :entry-policy policy))
+                    (after (open-leaf-columns joined)))
+               ;; a side column whose last open item leaves is drawn in the other
+               (when (and kind (every #'rest (tree-columns tree))
+                          (every #'rest (tree-columns joined)))
+                 (ecase kind (:entered (incf entered)) (:stacked (incf stacked)))
+                 (when (eq joined (tree-container-of joined window))
+                   (push (list window side :not-joined) defects))
+                 (loop for (leaf . column) in before
+                       unless (or (eq leaf window)
+                                  (eq column (cdr (assoc leaf after))))
+                         do (push (list window side leaf column (tree-form joined))
+                                  defects)))))
+           (side-column-windows tree) '(:top :bottom))
+          (is (null defects) "~S: ~S" form (nreverse defects))))
+      ;; about half of the 260 and 472 that the fixed seed gives
+      (is (<= 130 entered) "only ~D joins entered a container" entered)
+      (is (<= 236 stacked) "only ~D joins stacked two windows" stacked))))
+
 ;;; Handlers agree with geometry (DEC-022)
 
 (defun on-side-p (side tile of)

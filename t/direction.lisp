@@ -746,14 +746,16 @@ EXPECTED), EXPECTED a literal or :UNCHANGED.")
   "Worked moves and joins: (NAME FORM WINDOW SIDE INPUTS MOVE-EXPECTED JOIN-EXPECTED).
 EXPECTED is a literal, as in *WORKED-MOVES*.")
 
-(test move-and-join-give-the-table
+(defun check-move-and-join-table (table)
+  "Check each (NAME FORM WINDOW SIDE INPUTS MOVE-EXPECTED JOIN-EXPECTED) row of
+TABLE by TREE-MOVE and TREE-JOIN."
   (loop for (name form window side inputs move-expected join-expected)
-          in *move-and-join-cases*
+          in table
         do (is (equal move-expected
                       (apply #'edit-outcome 'tree-move form window side inputs))
                "~A: move ~S ~S towards ~S with ~S: expected ~S"
                name form window side inputs move-expected))
-  (loop for row in *move-and-join-cases*
+  (loop for row in table
         do (destructuring-bind (name form window side inputs move-expected
                                 join-expected)
                row
@@ -762,6 +764,149 @@ EXPECTED is a literal, as in *WORKED-MOVES*.")
                         (apply #'edit-outcome 'tree-join form window side inputs))
                  "~A: join ~S ~S towards ~S with ~S: expected ~S"
                  name form window side inputs join-expected))))
+
+(test move-and-join-give-the-table
+  (check-move-and-join-table *move-and-join-cases*))
+
+(defparameter *stacking-cases*
+  (with-rules ((stacked :axis :horizontal :stacked-p t))
+    (let ((e (embed "k")))
+      `(("across the row, the first window joins"
+         (share-h () a b d) a :right ()
+         (share-h () b a d)
+         (share-h () (share-v () b a) d))
+        ("across the row, the second joins left"
+         (share-h () a b d) b :left ()
+         (share-h () b a d)
+         (share-h () (share-v () a b) d))
+        ("across the column, the first joins bottom"
+         (share-v () a b d) a :bottom ()
+         (share-v () b a d)
+         (share-v () (share-h () b a) d))
+        ("across the column, the last joins top"
+         (share-v () a b d) d :top ()
+         (share-v () a d b)
+         (share-v () a (share-h () b d)))
+        ("history does not change the stack"
+         (share-h () a b d) a :right
+         (:history (b d) :entry-policy :after-recent)
+         (share-h () b a d)
+         (share-h () (share-v () b a) d))
+        ("an accordion stacks across its axis"
+         (accordion () a b d) a :bottom ()
+         (accordion () b a d)
+         (accordion () (share-h () b a) d))
+        ("a tabbed bar still passes its neighbour"
+         (tabbed () a b c) c :left ()
+         (tabbed () a c b)
+         (tabbed () a c b))
+        ("a stacked-p rule still passes its neighbour"
+         (,stacked () a b) a :right ()
+         (,stacked () b a)
+         (,stacked () b a))
+        ("the stack keeps the sibling's weight and width"
+         (share-h () (a 5 1/5) (b 3 1/4) (d 4)) a :right ()
+         (share-h () (b 3 1/4) (a 5 1/5) (d 4))
+         (share-h () ((share-v () b a) 3 1/4) (d 4)))
+        ("a root of two windows stacks without merging"
+         (share-h () a b) a :right ()
+         (share-h () b a)
+         (share-h () (share-v () b a)))
+        ("a bar joins as the newcomer"
+         (share-h () (:minimised a) b d) a :right ()
+         (share-h () b (:minimised a) d)
+         (share-h () (share-v () b (:minimised a)) d))
+        ("an embed joins as the newcomer"
+         (share-h () ,e b d) ,e :right ()
+         (share-h () b ,e d)
+         (share-h () (share-v () b ,e) d)))))
+  "Stacking joins: (NAME FORM WINDOW SIDE INPUTS MOVE-EXPECTED JOIN-EXPECTED).")
+
+(test join-stacks-two-windows-with-the-newcomer-second
+  (check-move-and-join-table *stacking-cases*))
+
+(defparameter *merge-cases*
+  (with-rules ((own :axis :horizontal :transparent-p t :cross-rule 'made-rule))
+    `(("merged into the column above, sharing the row's weight"
+       (share-v () (a 2) (share-h () b c)) b :right ()
+       (share-v () (a 2) (c 1/2) (b 1/2)))
+      ("merged into the row above, sharing the column's weight"
+       (share-h () (a 2) ((share-v () b c) 3 1/4) d) c :top ()
+       (share-h () (a 2) (b 3/2) (c 3/2) d))
+      ("merged when a master-stack held the two"
+       (share-v () a (master-stack () b c)) b :right ()
+       (share-v () a (c 1/2) (b 1/2)))
+      ("merged by the cross-rule, not by the side"
+       (accordion () a (,own (:made accordion) b c)) b :right ()
+       (accordion () a (c 1/2) (b 1/2)))
+      ("not merged when the cross-rule differs from the rule above"
+       (share-v () a (,own (:made accordion) b c)) b :right ()
+       (share-v () a (accordion () c b)))
+      ("not merged with a third child"
+       (share-v () a (share-h () b c d)) b :right ()
+       (share-v () a (share-h () (share-v () c b) d)))
+      ("not merged with a third child, a bar"
+       (share-v () a (share-h () b c (:minimised x))) b :right ()
+       (share-v () a (share-h () (share-v () c b) (:minimised x))))
+      ("not merged when the two are all of the root"
+       (share-h () b c) b :right ()
+       (share-h () (share-v () c b)))
+      ("not merged when their container does not collapse"
+       (share-h () a (accordion () b c)) b :bottom ()
+       (share-h () a (accordion () (share-h () c b))))
+      ("not merged into tabs"
+       (tabbed () a (share-h () b c)) b :right ()
+       (tabbed () a (share-v () c b)))
+      ("not merged into a row above a row"
+       (share-h () a (share-h () b c)) b :right ()
+       (share-h () a (share-v () c b)))
+      ("not merged when the window enters a container"
+       (share-v () a (share-h () b (share-v () c d))) b :right
+       (:entry-policy :last)
+       (share-v () a (share-v () c d b)))))
+  "Joins that merge the stack into the container above, and that
+do not: (NAME FORM WINDOW SIDE INPUTS EXPECTED).")
+
+(test a-stack-is-merged-into-a-parent-of-its-own-rule
+  (check-worked-table 'tree-join *merge-cases*))
+
+(defparameter *strip-join-cases*
+  (with-rules ((own :axis :horizontal :cross-rule 'made-rule))
+    `(("share-v decides the column" share-v
+       (run-h () a b c) a :right (run-h () (share-v () b a) c))
+      ("tabbed decides the column" tabbed
+       (run-h () a b c) a :right (run-h () (tabbed () b a) c))
+      ("tabbed decides from the other side" tabbed
+       (run-h () a b c) b :left (run-h () (tabbed () a b) c))
+      ("the root's column-rule wins over the variable" share-v
+       (run-h (:column-rule tabbed) a b) a :right
+       (run-h (:column-rule tabbed) (tabbed () b a)))
+      ("a nil column-rule uses the variable" accordion
+       (run-h (:column-rule nil) a b) a :right
+       (run-h (:column-rule nil) (accordion () b a)))
+      ("a root-only variable rule gives share-v" run-h
+       (run-h () a b) a :right (run-h () (share-v () b a)))
+      ("a root-only column-rule param gives share-v" tabbed
+       (run-h (:column-rule run-h) a b) a :right
+       (run-h (:column-rule run-h) (share-v () b a)))
+      ("the stack keeps the sibling's weight and width" tabbed
+       (run-h () (a 1 1/2) (b 1 1/3)) a :right
+       (run-h () ((tabbed () b a) 1 1/3)))
+      ("in a column, the strip is not asked" tabbed
+       (run-h () (share-v () a b d) c) a :bottom
+       (run-h () (share-v () (share-h () b a) d) c))
+      ("a rule's own cross-rule decides" tabbed
+       (,own (:made accordion) a b) a :right
+       (,own (:made accordion) (accordion () b a)))))
+  "A join in a strip follows the column rule:
+\(NAME COLUMN-RULE FORM WINDOW SIDE JOIN).")
+
+(test a-join-in-a-strip-follows-the-column-rule
+  (loop for (name column-rule form window side expected) in *strip-join-cases*
+        do (let ((*column-rule* column-rule))
+             (is (equal expected (join-outcome form window side))
+                 "~A: ~S ~S towards ~S with column rule ~S: expected ~S"
+                 name form window side column-rule expected))))
 
 (test an-overlay-is-left-on-every-side
   (let ((cases
@@ -1533,9 +1678,27 @@ LEFT-MAX-AFTER W-BAR-P). SHOWN is (LEFT MASTER RIGHT).")
       ((master-stack (:left-max 2) m (share-v () x y) a c d)
        a :top (((share-v () x y a)) m (c d)) 1)
       ((master-stack (:left-max 1) m l a (share-v () x y) d)
-       a :bottom ((l) m ((share-v () a x y) d)) 1)))
-  "A window joining into a side column's container:
-(FORM WINDOW SIDE SHOWN LEFT-MAX).")
+       a :bottom ((l) m ((share-v () a x y) d)) 1)
+      ((master-stack (:left-max 2) m a b c d)
+       a :bottom (((share-h () b a)) m (c d)) 1)
+      ((master-stack (:left-max 2) m a b c d)
+       b :top (((share-h () a b)) m (c d)) 1)
+      ((master-stack (:left-max 2) m a b c d)
+       c :bottom ((a b) m ((share-h () d c))) 2)
+      ((master-stack (:left-max 3) m a b ,e c d)
+       a :bottom (((share-h () b a) ,e) m (c d)) 2)
+      ((master-stack (:left-max 1) m a b c)
+       b :bottom ((a) m ((share-h () c b))) 1)
+      ((master-stack (:left-max 2) m a b c)
+       a :bottom (((share-h () b a)) m (c)) 2)
+      ((master-stack (:left-max :all) m a b)
+       a :bottom (((share-h () b a)) m ()) :all)
+      ((master-stack (:left-max :all) m a b c)
+       a :bottom (((share-h () b a) c) m ()) :all)
+      ((master-stack () m a b c)
+       a :bottom (() m ((share-h () b a) c)) nil)))
+  "A window joining into a side column, entering a container or stacking with a
+window: (FORM WINDOW SIDE SHOWN LEFT-MAX).")
 
 (test a-window-that-joins-in-a-side-column-moves-no-other
   (loop for (form window side shown left-max) in *join-column-cases*
@@ -1544,6 +1707,74 @@ LEFT-MAX-AFTER W-BAR-P). SHOWN is (LEFT MASTER RIGHT).")
         do (is (equal expected actual)
                "~S ~S towards ~S: expected ~S, got ~S"
                form window side expected actual)))
+
+(defparameter *master-pair-cases*
+  '(("the master joins the recent right window"
+     (master-stack (:left-max 2) m a b c d) m :right (:history (d))
+     ((a b) (share-v () d m) (c)) 2)
+    ("the master joins the recent left window"
+     (master-stack (:left-max 2) m a b c d) m :left (:history (b))
+     ((a) (share-v () b m) (c d)) 1)
+    ("a left window joins the master"
+     (master-stack (:left-max 2) m a b c d) a :right (:history (m))
+     ((b) (share-v () m a) (c d)) 1)
+    ("a right window joins the master"
+     (master-stack (:left-max 2) m a b c d) c :left (:history (m))
+     ((a b) (share-v () m c) (d)) 2)
+    ("a lone left window joins the master"
+     (master-stack (:left-max 1) m l r) m :left ()
+     (() (share-v () l m) (r)) 1)
+    ("a bar before the master"
+     (master-stack () (:minimised b) m c) m :right ()
+     (() (share-v () c m) ()) nil))
+  "A pair with the master is the master:
+\(NAME FORM WINDOW SIDE INPUTS SHOWN LEFT-MAX).")
+
+(test a-pair-with-the-master-is-the-master
+  (loop for (name form window side inputs shown left-max) in *master-pair-cases*
+        for expected = (append shown (list left-max))
+        for actual = (shown-layout
+                      (tree-of (apply #'join-outcome form window side inputs)))
+        do (is (equal expected actual) "~A: ~S ~S towards ~S: expected ~S, got ~S"
+               name form window side expected actual)))
+
+(defun column-leaf-sets (tree)
+  "The sets of leaves in the (left master right) columns TREE shows."
+  (destructuring-bind (left master right) (shown-columns tree)
+    (flet ((leaf-set (items)
+             (loop for item in items append (orrery.model::item-leaves item))))
+      (list (leaf-set left)
+            (leaf-set (and master (list master)))
+            (leaf-set right)))))
+
+(defparameter *join-leave-cases*
+  (let ((e (embed "k")))
+    `(((master-stack (:left-max 2) m a b c d)
+       ((a :bottom) (b :top) (c :bottom) (d :top)) (:top :bottom))
+      ((master-stack (:left-max 3) m a b ,e c d)
+       ((a :bottom)) (:top :bottom))
+      ((master-stack (:left-max 2) m a (share-v () x y) c d)
+       ((a :bottom)) (:top))))
+  "Joining then leaving a side column: (FORM ((WINDOW JOIN-SIDE) ...) LEAVE-SIDES).")
+
+(test joining-and-leaving-puts-every-window-back-in-its-column
+  (loop for (form joins leave-sides) in *join-leave-cases*
+        do (dolist (join joins)
+             (destructuring-bind (window join-side) join
+               (dolist (leave-side leave-sides)
+                 (dolist (leave-edit (list #'tree-join #'tree-move))
+                   (let* ((tree (tree-of form))
+                          (before (column-leaf-sets tree))
+                          (joined (tree-join tree window join-side))
+                          (left (funcall leave-edit joined window leave-side)))
+                     (is (not (eq (tree-container-of joined window) joined))
+                         "~S ~S towards ~S joined nothing: ~S"
+                         form window join-side (tree-form joined))
+                     (is (every #'same-set-p before (column-leaf-sets left))
+                         "~S ~S towards ~S then ~S with ~S: ~S -> ~S"
+                         form window join-side leave-side
+                         (if (eq leave-edit #'tree-join) 'join 'move)
+                         before (column-leaf-sets left)))))))))
 
 (defparameter *swap-master-cases*
   '(((master-stack () a c (:minimised b))

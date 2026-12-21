@@ -35,7 +35,8 @@ are the same ones the [control socket](control-socket.md) uses.
 
 | Super+ | command | does |
 |---|---|---|
-| Shift+arrow | `move-left` … | move the selection towards that side. At the edge it goes beside the whole layout, which can take a master-stack apart; a [scrolling strip](layout.md#scrolling-strips) keeps it |
+| Shift+arrow | `move-left` … | move the selection towards that side, past whatever is next to it. At the edge it goes beside the whole layout, which can take a master-stack apart; a [scrolling strip](layout.md#scrolling-strips) keeps it |
+| Shift+Alt+arrow, Ctrl+arrow | `join-left` … | put the selection together with what is next to it on that side: into a container, or stacked with a window. With nothing there it does what a move does |
 | Shift+End / Shift+Home | `swap-next` / `swap-previous` | exchange the selection with its next / previous sibling; at the end of its container, it goes to the other end |
 | Shift+Tab | `swap-last` | swap the focused window with the previous one |
 | z / Shift+z | `promote` / `demote` | the selection to first / last place |
@@ -82,13 +83,19 @@ raise it if it steps too readily). River binds both directions at once, so if yo
 bind only `Super+WheelUp`, `Super+WheelDown` does nothing, but the window under
 the pointer doesn't see it either.
 
-Moving walks the selection through the tree, in and out of containers. Push
-it past the edge of the whole arrangement and it lands beside everything, as a
-new column or row. A run stays together when it leaves its container.
-When a move enters a row or a column from the side, `orrery:*entry-policy*`
-decides where it lands: at the end (`:last`, the default) or next to the most
-recently focused window there (`:after-recent`). In a master-stack it becomes the
-master.
+A move takes the selection past its neighbour, a window or a whole container, and
+out of its container at the end; it never goes into one. Push it past the edge of
+the whole arrangement and it lands beside everything, as a new column or row. A run
+stays together when it leaves its container.
+
+A join goes into the container next to it. When it enters a row or a column from the
+side, `orrery:*entry-policy*` decides where it lands: at the end (`:last`, the
+default) or next to the most recently focused window there (`:after-recent`). In a
+master-stack it becomes the master. Next to a window, a join stacks the two: one
+above the other for left and right, side by side for up and down, with the joining
+window second. In a [scrolling strip](layout.md#scrolling-strips) the two make a
+column, by the strip's column rule. A join passes a minimised window, an embed, and,
+along a tab bar, another tab that holds a single window.
 
 ### Minimising
 
@@ -388,6 +395,7 @@ wrappers over one function per family that takes a side: `:left`, `:right`,
 |---|---|
 | `(orrery:focus side)` | focus the window on that side |
 | `(orrery:move side)` | move the selection towards that side |
+| `(orrery:join side)` | put the selection together with what is next to it on that side |
 | `(orrery:split side)` | hint where the next new window goes. The next adopted window takes the hint, and it applies only if the hinted window still has the primary seat's focus then |
 | `(orrery:group side [rule])` | group the selection with the neighbour on that side; `rule` defaults to `share-h` for `:left`/`:right`, `share-v` for `:top`/`:bottom` |
 | `(orrery:group-span rule)` | group the selection's run under that rule, or set one container's rule (selection-mode's rule keys) |

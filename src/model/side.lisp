@@ -36,6 +36,11 @@ AXIS-STEP says; for a rule with no axis, :next for :right and :bottom and
 :right, share-v for :top and :bottom."
   (ecase side ((:left :right) 'share-h) ((:top :bottom) 'share-v)))
 
+(defun across-rule (side)
+  "The rule of a container that runs across the direction of SIDE: share-v for :left
+and :right, share-h for :top and :bottom."
+  (ecase side ((:left :right) 'share-v) ((:top :bottom) 'share-h)))
+
 (defun side-ordered (side item incumbent)
   "ITEM and INCUMBENT in the order they take in a container made on SIDE of
 INCUMBENT: ITEM first for :left and :top."
