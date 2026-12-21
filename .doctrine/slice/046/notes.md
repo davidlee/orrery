@@ -197,6 +197,30 @@ Preflight, before the first charter:
   `join.lisp` still loads. In `t/direction.lisp`, `entered-container` and the `:entry-policy` rows of `*worked-moves*` and `*column-moves*` go through `tree-move` and move to join.
   The trunk is safe to promote here; the next phase is not, and goes to the workspace.
 
+### PHASE-05: move passes, join enters (2026-12-21)
+
+- Commit eb0928c4 (change luqlzwnr), **in the workspace `.worktrees/sl-046`, not on the trunk**; its parent is 511209ca. No bookmark. Host gate: 28 499 checks, 0 failed;
+  lint 0 warnings; luau green. `just integration`, the first since PHASE-02: 196 tests, 1318 checks, 0 failed (run before two last test rows). `just perturb entry-policy` passes.
+- **Shape**: `tree-travel` holds the path and calls `meet` in one place. `pass-sibling` and `join-sibling` are the two meetings; `slots-merged` puts what they made in the earlier slot.
+  `no-step` is overlay's step handler. `release-run` looks for the old container among all the containers around the run.
+- **Shipped tests edited**, by the design's row (in `t/direction.lisp` unless named):
+  - *a move enters a container → join, result unchanged*: seven rows of `*worked-moves*` (now `*worked-joins*`), two of `*column-moves*` (now `*column-joins*`), `entered-container`
+    and with it `an-entering-window-lands-…`, `a-window-entering-a-master-stack-…`, `master-stack-entry-is-first-for-every-cap-and-size`; `tree-move-enters-along-…`, `tree-move-entry-is-decided-…`,
+    `tree-move-enters-a-container-one-level-only`, half of `tree-move-weights-travel-…`, `a-window-never-enters-a-minimised-container` (names say join); one press of a chain in
+    `a-move-with-no-place-gives-the-table-of-wraps`, where the window comes back into a master-stack. `a-step-onto-a-container-…` now shows both edits.
+  - **One expected tree differs**: the master joining a column's container, `l | m | [r1 r2]`, gives `l | [r1 m r2]` with the container the master, not l (EX-3, DEC-413 detail 4). For the audit: the table's
+    row says only "join rows".
+  - *overlay*: `overlay-moves-by-order-on-every-side` replaced by `an-overlay-is-left-on-every-side`; `default-step-of-a-rule-with-no-axis-…` keeps the rule with no traits and shows overlay's nil;
+    the overlay row of `a-window-passes-a-minimised-neighbour-…` gone; `t/commands.lisp`: `a-move-between-overlays-…` is `a-window-moved-from-an-overlay-leaves-it-and-shows`.
+  - `t/selection.lisp`: the four tests of runs that enter pass `tree-join`; the other calls, and all of `t/span.lisp`, change the call alone (EX-6). `t/tree.lisp`: four rows use `tree-join`.
+    `t/commands.lisp`: the three `move-enters-…` and seat-history tests are the join ones. `t/properties.lisp`: the generator guard and `move-kind`; `an-open-window-never-enters-…` runs both edits.
+  - Beyond the table, a table shared: `t/embeds.lisp`, the edge of an embed, by both commands; the float's box, by both.
+- **Controls** (`ctl/p5.py`), 18, all caught. Two got through at first: a join that keeps W's slot when the container's is earlier (a new row), and a `move` command that joins (`move-passes-a-container`).
+- **The workspace**: jj workspace `sl-046`, made on 511209ca. `pgate.sh` and `nix develop` take it as it is; `TREE=` for `ctl.py`. Its gitignored `.doctrine/state/sl-046/` holds what pi briefs point at.
+- **For PHASE-06**: rebase onto the trunk first (it gained only `.doctrine` commits). Stacking goes in `join-sibling`, in the branch that now passes an open window; the container it makes goes through the same
+  `slots-merged` and refit, and `beside-rule` gives its rule. The merge needs the lineage, which `meet` has. No test of this phase shows a join that passes a window, but for `tabbed`, which stays so. `docs/keys.md` still says a
+  move enters. The embed test has its helpers: `whole-embed-selected`, `a-whole-embed-joins-a-container-as-one-item`.
+
 ### Review passes, charter A (pi, profile `implement`)
 
 | run | task | cost | outcome |
@@ -218,6 +242,14 @@ A brief that forbids special-casing the source for a doubtful fixture (p2-t2) go
 
 A table of expected values in the phase sheet, worked out by hand from the design, gave tests that needed no rework.
 
+### Review passes, charter C (pi, profile `implement`)
+
+| run | task | cost | outcome |
+|---|---|---|---|
+| p5-t1a | PHASE-05 tests of the tree edits | $0.08 | clean |
+| p5-t1b | tests of runs, commands, embeds, properties | $0.20 | two faults, fixed by the orchestrator: a literal read as a container, the wrong policy generator |
+| p5-t2 | shipped tests | $0.18 | clean, but reached its request ceiling before it answered; the edits were read against the table by the orchestrator |
+
 ## Autonomy log
 
 One line per envelope decision: phase, what, why, tier (decided / deferred / escalated).
@@ -234,3 +266,6 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
   of bars staying behind; its aim, that no other open window moves, decides. decided
 - PHASE-03: `refit` handlers are now called with `:exit` when a window leaves, so a config's own handler must accept keys. None exists here. decided
 - PHASE-04: `kept-left-count` counts to the last kept child, not how many there are, for a minimised window that enters. Same result for every edit before. decided
+- PHASE-05: the source, about 120 lines and mostly moved, was written by the orchestrator, for the reason given at PHASE-03. pi wrote the tests first. decided
+- PHASE-05: the expected tree of one shipped row, the master joining a column's container, follows DEC-413 detail 4 (above). decided
+- PHASE-05: tests beyond the VTs: `move-passes-a-container` and `a-whole-embed-joins-a-container-as-one-item`, for controls nothing else would catch. decided
