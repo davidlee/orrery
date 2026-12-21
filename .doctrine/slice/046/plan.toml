@@ -61,7 +61,7 @@ name      = "A strip's column rule survives a restart"
 objective = "The restart state can hold a rule as a param's value, so a strip set to `tabbed` comes back making tabbed columns. Format 12."
 entrance_criteria = [
   { id = "EN-1", text = "PHASE-01/EX-1 holds: a strip reads its `:column-rule` param." },
-  { id = "EN-2", text = "Restart format 12 is free on `main`; if another slice took it, this phase takes the next number and says so in the slice's notes." },
+  { id = "EN-2", text = "Restart format 12 is free on the trunk; if another slice took it, this phase takes the next number and says so in the slice's notes." },
   { id = "EN-3", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`)." },
 ]
 exit_criteria = [
@@ -121,12 +121,12 @@ exit_criteria = [
   { id = "EX-5", text = "`enter-container` refits, and `master-stack-refit` knows a newcomer: a new master that holds nothing FROM held. The left count is then: a left column was shown, what was dealt left plus the old master; only a right column was shown, 1 if `:left-max` allows it and the old master is first in the stack, else 0; no side column was shown, `:left-max` left alone. A side column that holds only bars is not shown." },
   { id = "EX-6", text = "`column-top` stays, for `master-stack-beside`, and is no longer asked on entry." },
   { id = "EX-7", text = "Each existing test edited matches a row of the design's table of shipped tests that change: entering a master-stack, the master's swap under `:last`, entry of a rule with no axis, or a call that gave no `:entry-policy` and expects `:after-recent`, which now passes it. That last row holds in every test file, with a history or without: `t/selection.lisp` (runs and widths) and `t/tree.lisp` (the history, width and minimised-mark rows) enter a column with no policy too (RV-278 F-3). Every new test that reads `*entry-policy*` binds it or passes the input (STD-001). `just gate` is green with zero warnings, and `just perturb entry-policy` passes." },
-  { id = "EX-8", text = "`main` at the end of this phase can be promoted with the user's `join.lisp` still loaded: move and join do what they do today, but for the landings EX-2 to EX-4 change, which the prototype's join takes from the same handlers and policy: `(share-h a (share-v b c) d)`, a joining right, lands last and no longer after the recent window." },
+  { id = "EX-8", text = "the trunk at the end of this phase can be promoted with the user's `join.lisp` still loaded: move and join do what they do today, but for the landings EX-2 to EX-4 change, which the prototype's join takes from the same handlers and policy: `(share-h a (share-v b c) d)`, a joining right, lands last and no longer after the recent window." },
 ]
 verification = [
   { id = "VT-1", expects = "each row of the landing table, with bars at the bottom of the column entered; the master's swap under both policies; the newcomer table, one case per row and per clause, by the columns shown: with a left column, `:left-max 2` and `a b | m | c` gives `:left-max 3`; `:left-max 2` and `m | [b] [c] d e`, b and c minimised, gives `:left-max 1`; `[b] a c`, a the master, gives `:left-max 0`; a lone master with :all keeps it", test_file = "t/direction.lisp", keywords = ["an-entering-window-lands-by-the-container-and-the-policy", "the-masters-swap-ignores-the-entry-policy", "a-window-entering-a-master-stack-is-the-master-and-moves-no-other", "recent-open-child"], waived = false },
   { id = "VA-1", expects = "`just gate` and `just perturb entry-policy` pass. Every edited test is listed in the notes against its row. Reading the diff: `recent-open-child` is the one reader of the history here; `column-top` has one caller, `master-stack-beside`; both defaults are `:last` and `docs/keys.md` says so; new tests bind or pass the policy." },
-  { id = "VA-2", expects = "`main` at the end of this phase, the last that lands before the switch, runs in a nested river with a copy of the user's config as it is, `join.lisp` loaded: it starts without an error, and move and join in a row, a column and a strip do what EX-8 says. The same check with a nil and a root-only `:column-rule` is noted, not required: the prototype replaces `insert-beside`, so the shipped fallbacks apply only once it is gone (RV-278 F-1)." },
+  { id = "VA-2", expects = "the trunk at the end of this phase, the last that lands before the switch, runs in a nested river with a copy of the user's config as it is, `join.lisp` loaded: it starts without an error, and move and join in a row, a column and a strip do what EX-8 says. The same check with a nil and a root-only `:column-rule` is noted, not required: the prototype replaces `insert-beside`, so the shipped fallbacks apply only once it is gone (RV-278 F-1)." },
 ]
 specs        = []
 requirements = []
@@ -137,7 +137,7 @@ name      = "Move passes, join enters"
 objective = "Move and join run on one path and differ only where a step names a sibling. Move passes it, whatever it is; join goes into an open container. Until PHASE-06 a join next to a window passes it."
 entrance_criteria = [
   { id = "EN-1", text = "PHASE-03/EX-1 to EX-4 and PHASE-04/EX-2, EX-4 and EX-5 hold: leaving and entering keep the other windows in place, and entry lands where the design says." },
-  { id = "EN-2", text = "This phase and PHASE-06 and PHASE-07 are committed on a jj workspace of their own, and `main` stays at PHASE-04 or whatever others add to it: with the user's `join.lisp` still loaded, a build without `accordion-step` fails on every plain move along a row, a column or a strip." },
+  { id = "EN-2", text = "This phase and PHASE-06 and PHASE-07 are committed on a jj workspace of their own, and the trunk stays at PHASE-04 or whatever others add to it. The trunk is the default workspace's line, which `just promote` takes; the `main` bookmark moves only on promotion: with the user's `join.lisp` still loaded, a build without `accordion-step` fails on every plain move along a row, a column or a strip." },
 ]
 exit_criteria = [
   { id = "EX-1", text = "`tree-travel (tree window side meet &rest inputs &key (wrap t) &allow-other-keys)`, in `src/model/direction.lisp`, pure and blind to style (ADR-003), is today's `tree-move` body and answers `(values tree stop)`. Where the step names a sibling it calls `(funcall meet lineage child answer side inputs)`, which answers the new root and cannot decline. `tree-move` is it with `pass-sibling`, `tree-join` with `join-sibling`. `take-step`, `step-result` and `accordion-step` are gone. `tree-travel` and `meet` are not exported, and nothing on the shared path tests which command runs." },
@@ -219,14 +219,14 @@ requirements = []
 [[phase]]
 id        = "PHASE-08"
 name      = "Closing evidence and the switch"
-objective = "The whole slice is shown green under perturbed defaults, lands on `main`, and replaces the prototype in the user's config. The user confirms the behaviour."
+objective = "The whole slice is shown green under perturbed defaults, lands on the trunk, and replaces the prototype in the user's config. The user confirms the behaviour."
 entrance_criteria = [
-  { id = "EN-1", text = "PHASE-01 to PHASE-07 are complete, and the workspace's commits sit on top of the current `main`." },
+  { id = "EN-1", text = "PHASE-01 to PHASE-07 are complete, and the workspace's commits sit on top of the current trunk (PHASE-05/EN-2)." },
 ]
 exit_criteria = [
   { id = "EX-1", text = "`just gate`, `just integration` and the whole `just perturb` pass on the commit that lands (POL-001, POL-002)." },
   { id = "EX-2", text = "The exports, bindings, docs, perturb rows and removed functions are those of the design's Code impact table, no river test was added (STD-005), and nothing in `src/`, `docs/` or `t/` still names `move-selection`, `take-step`, `step-result` or `accordion-step`, or says that a move enters a container." },
-  { id = "EX-3", text = "The user has agreed to switch before `main` moves. In this order: `main` is fast-forwarded; `join.lisp`, its load line in `init.lisp` and the four `join-*` rows and their comment in `bindings.lisp` go from `~/.config/orrery`; the user promotes and restarts." },
+  { id = "EX-3", text = "The user has agreed to switch before anything lands. In this order: the workspace's commits land on the trunk; `join.lisp`, its load line in `init.lisp` and the four `join-*` rows and their comment in `bindings.lisp` go from `~/.config/orrery`; the user promotes and restarts." },
   { id = "EX-4", text = "The user confirms, on the shipped commands with `join.lisp` gone, that they do what DEC-413's table says." },
   { id = "EX-5", text = "`notes.md` lists the governance revisions owed at reconcile as they now stand, and any behaviour the user changed at the hand check." },
 ]

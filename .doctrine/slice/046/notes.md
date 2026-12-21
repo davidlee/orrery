@@ -55,7 +55,8 @@ Eight phases; `plan.md` gives the order and why. Reviewed by RV-277 (pi, wording
 against the design) and RV-278 (Codex, phases against the code), all findings
 verified. For whoever executes it:
 
-- PHASE-05 to PHASE-07 are committed in a jj workspace, not on `main`: the user's
+- PHASE-05 to PHASE-07 are committed in a jj workspace, not on the trunk (the default workspace's
+  line, which `just promote` takes): the user's
   `join.lisp` calls `accordion-step`, which PHASE-05 removes.
 - Three variances in `commitment-ledger.toml` (C-201, C-202, C-207) are shipped
   tests that change beyond the design's table. C-202 is the one with visible

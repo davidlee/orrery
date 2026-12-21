@@ -11,7 +11,7 @@ What is harmless to the user's running config comes first. The change to plain
 move, and all that depends on it, comes last and lands together.
 
 ```text
-on main, one phase at a time
+on the trunk, one phase at a time
   PHASE-01 column rule ------> PHASE-02 saved in the restart state
   PHASE-03 leaving keeps the columns --> PHASE-04 where an entering window lands
         |
@@ -49,13 +49,16 @@ in a jj workspace, landed together
 - **Parallel candidates.** PHASE-02 and PHASE-03 share no file and need nothing
   from each other. The default is serial.
 
-## Why PHASE-05 to PHASE-07 stay off main
+## Why PHASE-05 to PHASE-07 stay off the trunk
+
+The trunk is the default workspace's line. `just promote` takes its head, and moves
+the `main` bookmark there.
 
 The user's `~/.config/orrery/join.lisp` points the step of a row, a column and a
 strip at `accordion-step`, which PHASE-05 removes. It also defines a `join` of
-its own, which would overwrite the shipped one. If `main` held PHASE-05 and
+its own, which would overwrite the shipped one. If the trunk held PHASE-05 and
 were promoted for another reason, every plain move along an axis would fail.
-So the three phases are committed in a workspace and `main` moves in PHASE-08,
+So the three phases are committed in a workspace and land in PHASE-08,
 once the user has agreed to switch. PHASE-01 to PHASE-04 can be promoted
 with `join.lisp` loaded: it replaces `insert-beside` and some traits, and works
 over them as it does today, but for where a joining window lands, which
@@ -81,7 +84,7 @@ PHASE-04/VA-2 try this with the user's config.
 - **A random property that rarely meets its case.** The properties of PHASE-03,
   PHASE-05 and PHASE-06 count what they met. PHASE-06/VT-2 generates its
   master-stacks.
-- **The workspace drifts from `main`.** Other sessions commit to
+- **The workspace drifts from the trunk.** Other sessions commit to
   `commands.lisp` and `t/`. The workspace is rebased at the start of each phase,
   and PHASE-08's evidence is taken on the commit that lands.
 - **The prototypes are evidence.** `.doctrine/state/sl-046/` holds them. They
