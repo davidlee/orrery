@@ -129,4 +129,6 @@ Left to do (SL-038 closed 2026-12-18):
 - Never looked at: nested containers, accordions, a zoomed window of a float.
 - Seen, not changed: a root floated and tiled again comes back nested,
   `(master-stack (master-stack a b))`.
-- A floating container in a pad or on a pin (IMP-114), with R2's case of a window opened there.
+- A floating container in a pad or on a pin (IMP-114): done in SL-045 (2026-12-21).
+- R2's case there: a window opened with the keyboard on a group in a pad or the pins tiles in
+  the current context. It should join the group (RV-276 F-8).

@@ -154,7 +154,8 @@ next float, in any context, starts from it.
 
 ### Attach, detach and move
 
-There are three operations on one window (DEC-096):
+There are three operations on one window (DEC-096). A whole float and a set of
+tiled items move by operations of their own, described after them:
 
 - **Attach** (`attach-to-context`) adds an occurrence. It refuses, and
   changes nothing, when the destination draws no tiles or a window is not
@@ -192,9 +193,27 @@ There are three operations on one window (DEC-096):
   the minimised mark is removed on a move, also from every window inside a
   moved container (SL-036, REV-043, DEC-326).
 
-`move-items-to-context` moves sibling items, windows or containers, with
+`move-float-to-context` moves a **whole float**, a window floating alone or a
+floating container, between any two contexts (DEC-394). `move-window-to-context`
+hands a plain float to it. The float arrives open and still floating, whatever
+the destination draws (DEC-396), with its layout, its zoom marks and its box. It
+answers the same outcomes and, after `:moved`, a second value: the item that
+arrived, a container or a window. When the destination already holds
+some of the windows, those stay where they are there and are opened with
+`restore-item`, and the rest arrive as the group. A group left with one window
+is a plain float in the same box. When the destination holds them all, nothing
+arrives, and the outcome is `:detached` (DEC-210, DEC-399).
+
+Only a whole float moves. More than one window of a floating container, short
+of all of it, is refused, unless the destination already holds every one of
+them: then they only leave the source (DEC-394). One window of a floating
+container leaves it: as a plain float for an overlay (DEC-351), as a tile
+for a context that draws tiles.
+
+`move-items-to-context` moves tiled sibling items, windows or containers, with
 every window in them (DEC-210, DEC-211). The root never moves. Windows
-the destination already holds stay where they are there. The rest enter
+the destination already holds stay where they are there and keep their
+minimised marks, unlike those a whole float meets (ISS-061). The rest enter
 the destination together at `entry-position`, as one run at weight 1 and
 with no width of their own, keeping their marks and their inner structure,
 weights and widths. Only the commanding
@@ -206,25 +225,31 @@ occurrences go.
 
 A command that moves a window takes the context that **shows** it as the
 source (DEC-266). On the pinned context or a pad, `move` and `carry`
-therefore move the window out of the overlay. `attach` adds the window
+therefore move the window, or the whole float selected, out of the overlay.
+`carry-to-context` refuses a pad and the pinned context as its destination:
+`carry-to-pad` and `pin` go there (DEC-395). `attach` adds the window
 elsewhere and leaves it in the overlay, and `detach` removes it from the
 overlay. `toggle-floating` on an overlay's window moves it into the
 current context as a focused tile (DEC-268, DEC-278). It refuses a window
 that another overlay also holds.
 
-`send-to-overlay` sends a window into the pinned context or a pad. It
-floats the window first when it tiles in the context that shows it, and it
-checks everything before it changes anything. `pin-window` and
-`send-to-pad` share it.
+`send-to-overlay` sends the selected items into the pinned context or a pad as
+one float (DEC-393). Tiles float first, as one container, in the context they
+leave; a floating container goes whole. It checks the whole selection before it
+changes anything (DEC-397). When the overlay already holds every window, they only
+leave the source, and need no box. `pin`, `pin-window`, `send-to-pad` and
+`carry-to-pad` share it.
 
 **Moving and showing are separate** (DEC-319). No mover writes visibility.
 A command that brings a window into view moves it first, then shows its
-tier. The first call is exported, so a key can be bound to the move alone.
+tier. For one window the move alone is exported, so a key can be bound to it:
+`pin-window` is `pin` without the show.
 
 | Command | Moves by | Then shows |
 |---|---|---|
-| `pin` | `pin-window` | the pins, after any outcome but a refusal |
-| `unpin` | `move-window`, from the pinned context to the current one | what `move-window` shows |
+| `pin` | `send-to-overlay` | the pins, after any outcome but a refusal |
+| `unpin` | `move-floating-items`, from the pinned context to the current one | what `move-floating-items` shows |
+| `move-floating-items` | `move-window` for one window, `move-float-to-context` for a whole float | the current context's floats, when it is the destination and floats one of the windows (`reveal-float`) |
 | `move-window` | `transfer-window` | the current context's floats, when it is the destination and floats the window (`reveal-float`) |
 | `toggle-floating` | `toggle-selection-floating` | the current context's floats, when a selected window is now one; nothing when the keyboard was in an overlay |
 
@@ -399,9 +424,11 @@ subject. This section states the rules that depend on the display.
   a shown tier holds it. Otherwise it goes to the most recently used
   context of the sequence that holds it, the current one first, and shows that
   context's floats when the window is one (DEC-179, DEC-265, DEC-322). With
-  no such context, it shows the hidden pins when they float the window, and
-  focuses it there. It refuses an orphan, and a window held only by a
-  hidden pad. It never summons a pad.
+  no such context, it shows the hidden pins when they float the window, alone or
+  in a floating container, and focuses it there. It refuses an orphan, and a
+  window held only by a hidden pad. It never summons a pad. `raise-or-run`, told to
+  show pads, does: it opens the window and summons its pad once, with the window as
+  target (DEC-398).
 - **Suppression** (SL-036, REV-043, DEC-328). A window is suppressed in a
   cell when it, or a container above it, is minimised
   (`suppressed-windows`, `src/model/tree.lisp`). `seat-focus-history` drops
@@ -461,8 +488,9 @@ subject. This section states the rules that depend on the display.
   against the resulting stack (DEC-284). The macro `with-departures`
   wraps the state change of each setter, and `pad-arrival`. It is
   `capture-departures` before the change and `settle-departures` after.
-  `move-window-to-context` captures and settles by hand, and only after a
-  `:moved` or `:detached` outcome. `summon-pad` settles before it focuses.
+  A move with a pad at either end is wrapped too, by `with-pad-departures`
+  (`src/wm/membership.lisp`), around its writes only, so a refusal or `:unchanged`
+  settles nothing. `summon-pad` settles before it focuses.
   - **Pointer rule** (`departed-cell-p`). Reset the seat's active-cell
     pointer when its cell left the shown cells, or when it is an overlay
     that owns no live window in the seat's committed history, as the pinned
@@ -478,10 +506,13 @@ subject. This section states the rules that depend on the display.
   again, have the keyboard back when one of them is still first in the
   seat's history there.
 - **Summon.** Summoning a pad focuses, for the issuing seat only, the
-  most recent live pad window in that seat's committed history (DEC-283;
-  REQ-051).
+  target the caller names, when the pad floats it open (DEC-398). Without one, it
+  focuses the most recent live pad window in that seat's committed history
+  (DEC-283; REQ-051). A window inside a floating container counts as a plain
+  float does, unless it or a container above it is minimised.
   With none, it focuses the pad's **front float**: the top of the order
-  `show-floating` computes from the floating list. An empty pad makes no
+  `show-floating` computes from the floating list, and of a floating container its
+  first open window in tree order. An empty pad makes no
   focus request. Focus goes through `user-focus`, which ends the gesture.
   Summoning the shown pad again requests focus again.
 
@@ -509,7 +540,8 @@ restore).
 The primitives are setters and a query (DEC-282):
 
 - `summon-pad` makes a pad current, shows it, and focuses it by the
-  summon rule.
+  summon rule. It takes an optional target window, and makes one focus request and
+  one summoner record either way.
 - `(setf pad-shown-p)` shows or hides the current pad. It makes no focus
   request. Hiding keeps the slot and clears the summoner. Showing with no
   current pad is refused.
@@ -532,12 +564,14 @@ in `orrery.commands` (DEC-289):
   definition gives none: `(1/5 1/5 3/5 3/5)` of the padded area. The user's
   config holds `define-pad` calls and key bindings, and orrery binds none
   (PRD-003).
-- **Commands.** Four unbound commands. All but `hide-pad` take a pad
+- **Commands.** Five unbound commands. All but `hide-pad` take a pad
   name:
-  - `send-to-pad` moves the focused window into the pad, creating the pad
-    if needed. A tile is floated first, and a window with no box is
-    refused. It reports `:moved` or `:detached` and never shows or hides a
-    pad.
+  - `send-to-pad` sends the selection into the pad as one float
+    (`send-to-overlay`), creating the pad if needed. A refused send creates
+    none. It reports `:moved` or `:detached` and never shows or hides a pad.
+  - `carry-to-pad` sends as `send-to-pad` does, then summons the pad with the
+    window that had the keyboard as target. A container that arrived whole stays
+    selected. After a refusal or `:unchanged` it shows nothing (DEC-395).
   - `show-pad` summons the pad. When the pad is empty and has a
     definition, it also launches the definition's spawn under a claim.
   - `hide-pad` takes no argument and hides the shown pad, as
@@ -546,9 +580,9 @@ in `orrery.commands` (DEC-289):
     otherwise shows it. A shown pad that is empty and defined, with no
     claim pending, is shown again, which relaunches it (DEC-287).
 
-A move with a pad at either end is a pad operation. `move-window-to-context`
-runs the departure rules itself, after a `:moved` or `:detached`
-outcome.
+A move of a window or a whole float with a pad at either end is a pad operation.
+The mover runs the departure rules itself, through `with-pad-departures`, once per
+`:moved` or `:detached` outcome.
 
 ## Window claims
 
@@ -624,6 +658,7 @@ detach and move. The dim's item is in `src/model/chrome.lisp` and
 | Tiers, composition, ownership and drawn tiers | `t/display.lisp`, `t/tiers.lisp` |
 | Hidden tiers: the flag, the filter, the keyboard, the commands, `pin` and `unpin` | `t/tier-visibility.lisp`; `t/restart-headless.lisp` against river |
 | Active cell, keyboard focus and the covered-window filter | `t/seat.lisp`, `t/tiers.lisp`, `t/pads.lisp` |
+| Whole-float moves: the group, its box, overlaps, history and departures; moves, carries and `unpin` of a group | `t/floating-containers.lisp`, `t/tier-visibility.lisp` |
 | Pads: primitives, departures, summon, commands and claims | `t/pads.lisp`, `t/pads-headless.lisp` |
 | The dim | `t/chrome.lisp`, `t/chrome-applier.lisp` |
 | Workspaces | `t/workspaces.lisp`, `t/workspaces-headless.lisp` |
@@ -643,13 +678,13 @@ listed with their subject.
   DEC-105, DEC-106, DEC-108.
 - Membership and moves: DEC-096, DEC-097, DEC-100, DEC-144, DEC-153,
   DEC-180, DEC-183, DEC-187, DEC-190, DEC-210 to DEC-216, DEC-255, DEC-266,
-  DEC-268, DEC-269, DEC-318, DEC-319.
+  DEC-268, DEC-269, DEC-318, DEC-319, DEC-351, DEC-393 to DEC-397, DEC-399.
 - The display: DEC-094, DEC-244 to DEC-246, DEC-252, DEC-254, DEC-256 to
   DEC-260, DEC-267, DEC-270 to DEC-273, DEC-281.
 - Hidden tiers: DEC-315, DEC-317, DEC-320, DEC-322.
 - Minimising and suppression: DEC-326, DEC-328, DEC-331, DEC-336.
 - Focus across tiers: DEC-095, DEC-179, DEC-253, DEC-261, DEC-263 to
-  DEC-265, DEC-283, DEC-284.
+  DEC-265, DEC-283, DEC-284, DEC-398.
 - Pads and claims: DEC-278, DEC-279, DEC-282, DEC-287 to DEC-289 (DEC-286
   is superseded by DEC-289).
 - Across a restart: DEC-285, DEC-290, DEC-295, DEC-296 (SPEC-004).

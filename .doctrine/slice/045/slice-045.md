@@ -124,5 +124,7 @@ selection).
 
 ## Follow-Ups
 
-- IMP-093's remaining items other than "a floating container in a pad or on a
-  pin".
+- IMP-093's remaining items. Of its line on a floating container in a pad or on
+  a pin, one half is open: a window opened with the keyboard on such a group tiles
+  in the current context instead of joining it.
+- IMP-214: `toggle-floating` on a group in an overlay splits it.

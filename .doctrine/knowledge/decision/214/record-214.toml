@@ -12,7 +12,7 @@ tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
 context = "A seat selection is (window, levels, tree, history) and applies only under the eq tree (DEC-069), so any cross-context move voids it. DEC-073 keeps the selection after acting."
-choice = "After carry the seat's selection is selection-of the grafted container in the destination tree, under the focused window and the seat's history: the same container stays outlined, so a second carry moves it again. After a move that stays, nothing is written: the source selection voids by DEC-069. No outline results when the arriving item is not an outlinable container (stripped to one window and collapsed, DEC-210) or when the focused window is not in it (the destination already held it)."
+choice = "After carry the seat's selection is selection-of the moved container in the destination, its tree or its float, under the focused window and the seat's history: the same container stays outlined, so a second carry moves it again. After a move that stays, nothing is written: the source selection voids by DEC-069. No outline results when the arriving item is not an outlinable container (stripped to one window and collapsed, DEC-210) or when the focused window is not in it (the destination already held it)."
 alternatives = ["no outline after either (a second carry would move only the focused window, leaving the rest behind)"]
 rationale = "DEC-073 applied where the container now lives; repeated carry presses act on the same unit."
 consequences = []

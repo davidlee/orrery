@@ -11,10 +11,11 @@ kind = "functional"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "Summoning a pad focuses, for the issuing seat only, the most recent live window of the pad in that seat's committed history, else the pad's front float as show-floating orders the floating list. An empty pad makes no focus request, and summoning the shown pad requests focus again (DEC-283)."
+description = "Summoning a pad focuses, for the issuing seat only, the target the caller names when the pad floats it open, else the most recent live window of the pad in that seat's committed history, else the pad's front float as show-floating orders the floating list. An empty pad makes no focus request, and summoning the shown pad requests focus again (DEC-283, DEC-398)."
 tags = []
 acceptance_criteria = [
-  "A seat that has focused a pad window gets that window on summon; a seat that has not gets the front float.",
+  "A target the pad floats open, alone or in a floating container, gets the focus; any other target is passed over.",
+  "Without a target, a seat that has focused a pad window gets that window on summon; a seat that has not gets the front float, which for a floating container is its first open window in tree order.",
   "Other seats' focus is unchanged by the summon.",
   "Summoning an empty pad shows it and sends no focus request.",
   "Summoning the shown pad requests focus again.",

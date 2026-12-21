@@ -327,7 +327,9 @@ elsewhere: the one it occupies in a fresh plan, or NIL (PLACEMENT-TILE-BOX)."
   (placement-tile-box (fresh-plan wm cell) window))
 ```
 
-For tiled items the box is the one `lift-box` gives. The rule of a new container
+`sendable-box` gives `check-sendable` the box of one window: a plain float's own,
+`lift-box`'s for a tile, `leaving-box`'s for a window of a floating container. For
+tiled items the box is the one `lift-box` gives. The rule of a new container
 is the one `toggle-floating` gives (DEC-347, DEC-350).
 
 `send-to-pad` still calls `check-sendable` before `ensure-pad`, with OVERLAY
@@ -567,7 +569,7 @@ float of the source context's cell holds:
 
 ```lisp
 (defun move-floating-items (items destination source)
-  "Move ITEMS, siblings of one of SOURCE's floating containers, to DESTINATION.
+  "Move ITEMS, one window of SOURCE or siblings floating there, to DESTINATION.
 The outcome and what arrived, as MOVE-FLOAT-TO-CONTEXT answers. The current
 context's floats are shown when some went there, and the keyboard follows them
 out of an overlay."
@@ -578,6 +580,10 @@ out of an overlay."
 2. Refuse unless `check-movable` (below) allows it.
 3. The items are a whole float (`whole-float-of`): `move-float-to-context`.
 4. Otherwise DESTINATION holds every window: `detach-held`.
+
+One window goes to `move-window` before these steps. So no caller can detach a
+window that the destination lacks: `check-float-shape` allows any one window, and
+step 4 would drop it.
 
 Part of a floating container is refused only when something must arrive, for a
 move as for a send (DEC-394, DEC-397). A tiled run already works this way
@@ -601,8 +607,10 @@ CHECK-FLOAT-SHAPE allows them. Otherwise refuse."
   ...)
 ```
 
-`run-to-context` calls `check-movable` before `context-named-or-new`, and
-`move-floating-items` calls it for the callers that name no context.
+`run-to-context` calls `check-movable` before `context-named-or-new`. It takes an
+optional check of the destination, run before `check-movable`: `carry-to-context`
+passes `check-carry-destination`, which refuses a pad and the pins (§ Carry).
+`move-floating-items` calls `check-movable` for the callers that name no context.
 `check-sendable` uses `check-float-shape` for the last row of its table. A
 whole float sent to a new name makes the context, as a tiled selection does.
 
@@ -632,9 +640,9 @@ float first.
 - `pin` sends the `movable-run` from `focused-context` to the pins, then shows
   them after any outcome but a refusal.
 - `pin-window` stays a function for one window that shows nothing (DEC-393).
-- `unpin` moves one window by `move-window`, as today, and anything wider by
-  `move-floating-items`. `move-window` now passes on both values of the move, so
-  that `unpin` can name what arrived. A wider selection outside the pins is refused:
+- `unpin` calls `move-floating-items` for every selection. `move-window` now passes
+  on both values of the move, so that `unpin` can name what arrived. A selection
+  wider than one window is refused unless the keyboard's context is the pins:
   `the selection is not pinned; nothing moved.` Both report through
   `warn-move-outcome`.
 
@@ -738,7 +746,7 @@ detach without `move-float-to-context`.
 | a container selected in an embed | leaves the home as one float; the host keeps its embed |
 | a tiled item that holds an embed | refused when it must float; detached, leaving the embed, when all held |
 
-### Moves, unpin and carry (`t/floating-containers.lisp`, `t/context.lisp`, `t/tier-visibility.lisp`)
+### Moves, unpin and carry (`t/floating-containers.lisp`, `t/tier-visibility.lisp`)
 
 | behaviour | what the test shows |
 |---|---|
@@ -795,6 +803,7 @@ result goes with the slice's verification evidence.
 | path | change |
 |---|---|
 | `src/wm/membership.lisp` | new `move-float-to-context`, `detach-held`, `leaving-box`, `with-pad-departures`; `departure-order` and `remember-windows` extracted from `move-items-to-context`; `move-window-to-context` hands over its plain-float case |
+| `src/wm/departures.lisp` | header comment: `with-pad-departures` is the caller it names |
 | `src/wm/pads.lisp` | `summonable-p` and `front-float` see groups; `summon-pad` takes a target |
 | `src/commands/commands.lisp` | `whole-float-of`, `check-float-shape`, `check-movable`, `move-floating-items`; changes to `move-window`, `move-items`, `run-to-context`, `carry-to-context`, `carry-items`, `select-arrived`, `window-place`, `raise-through-pads` |
 | `src/commands/tiers.lisp` | the send functions take a selection; `pin`, `unpin`, `warn-move-outcome` |
@@ -802,7 +811,7 @@ result goes with the slice's verification evidence.
 | `src/packages.lisp` | exports: `run-unit`, `move-float-to-context`, `detach-held`, `leaving-box`, `moved-container-selection`, `carry-to-pad` |
 | `contrib/noctalia/picker/lib/destinations.luau`, `contrib/noctalia/picker/pick.luau`, `contrib/noctalia/README.md` | the pad rows, the hint and the documentation |
 | `docs/contexts.md`, `docs/keys.md` | sends take a selection; `carry-to-pad` |
-| `t/floating-containers.lisp`, `t/pads.lisp`, `t/tier-visibility.lisp`, `t/context.lisp`, `t/commands.lisp`, `t/embeds.lisp`, `contrib/noctalia/picker/test/destinations_test.luau` | the test plan |
+| `t/floating-containers.lisp`, `t/pads.lisp`, `t/tier-visibility.lisp`, `t/commands.lisp`, `t/embeds.lisp`, `t/fixtures/wm.lisp`, `contrib/noctalia/picker/test/destinations_test.luau` | the test plan |
 
 `src/model/` changes in no behaviour. The restart format does not change.
 

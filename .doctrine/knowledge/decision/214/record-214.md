@@ -9,3 +9,5 @@
 ## Amendment (2026-12-08, SL-018 reconcile, RV-086 F-4; user reply "agreed")
 
 When the arriving container collapses to an inner container (a transparent rule with one child that is a container), that inner container is outlined: it is the unit that moved. The outlined item is found by what it holds, not by id (`arrived-selection`, src/model/selection.lisp): the outermost container below the root, on the focused window's lineage, whose windows all arrived.
+
+Amended 2026-12-21 (SL-045 reconcile, RV-276 F-4; user agreed): "in the destination tree" is now "in the destination, its tree or its float" (DEC-395).

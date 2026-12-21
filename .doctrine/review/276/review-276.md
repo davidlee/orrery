@@ -134,3 +134,29 @@ now false), `doctrine show DEC-394` (what may move whole), `doctrine show DEC-39
    box. `move-items-to-context` still keeps the minimised marks (ISS-061). REQ-051:
    an explicit target the pad floats open comes first; the front float may be a
    group's first open window.
+
+## Reconciliation Outcome
+
+The user agreed to the whole set on 2026-12-21 ("yes"), with the edits summarised
+in front of them and the passages in full in REV-050.
+
+### Direct edits applied
+
+- Selectors (F-1): `src/wm/departures.lisp` and `t/fixtures/wm.lisp` added,
+  `t/context.lisp` removed. `slice conformance 45`: 19 conformant, none undeclared
+  or undelivered. Mirrored in `design.md` sec-6 and sec-7.
+- `design.md` sec-3 and sec-5 (F-3): `sendable-box`, `move-floating-items` with one
+  window, the destination check of `run-to-context`, and `unpin`.
+- `slice-045.md` § Follow-Ups (F-6, F-8): what IMP-093 keeps, and IMP-214.
+
+### REVs completed
+
+- REV-050 (`reconcile-sl-045`): done. SPEC-003, REQ-049 and REQ-051 (F-4, F-5, F-9).
+  DEC-351, DEC-214, DEC-282 and DEC-283 (F-4) were edited in the same pass: a change
+  row cannot name a decision.
+
+### Fixed, tolerated or followed up
+
+- F-2: fixed during the audit (035eaaf6).
+- F-6: follow-up, IMP-214. F-8: follow-up, IMP-093.
+- F-7: tolerated; rationale in the finding's disposition.

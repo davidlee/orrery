@@ -16,7 +16,8 @@ tags = []
 acceptance_criteria = [
   "Each of the four outcomes is returned in its case, :unchanged before any other check; every non-refusal outcome is true.",
   "A refusal (unattachable window, source not holding it, tile into a context that draws no tiles) changes nothing.",
-  "A :detached move leaves the destination occurrence and its marks unchanged and removes the source occurrence.",
-  "A :moved window carries its marks and whether it floats.",
-  "move-items-to-context stores the destination before the source's occurrences go; the root never moves; windows the destination already holds stay where they are.",
+  "A :detached move opens the destination occurrence, keeps its layer and its other marks, and removes the source occurrence.",
+  "A :moved window arrives open and carries its zoom marks and whether it floats; one leaving a floating container arrives as a plain float in an overlay and as a tile in a context that draws tiles.",
+  "A floating container moves whole, with its layout and box; windows the destination already holds stay in place there and are opened, and the rest arrive as the group.",
+  "move-items-to-context stores the destination before the source's occurrences go; the root never moves; windows the destination already holds stay where they are and keep their minimised marks.",
 ]

@@ -15,7 +15,7 @@ context = "SL-038 / RV-245 F-12: pin or send-to-pad on a window inside a floatin
 choice = "The window leaves its container and arrives in the overlay as a plain float in its own geometry, with no float offset; the container settles as before (R7: one window left becomes a plain float in the box)."
 alternatives = ["Send the whole container (rejected: a floating container cannot reach a pad or a pin)"]
 rationale = "The command names one window; the container stays where it is."
-consequences = ["A container or a run is still refused a move to another context"]
+consequences = ["A floating container selected whole moves whole and a tiled run or container is sent as one float (DEC-393 and DEC-394)"]
 decided_by = "user"
 decided_on = "2026-12-18"
 
