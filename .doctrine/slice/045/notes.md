@@ -98,15 +98,27 @@ already holds are dropped from the source whatever the selection's shape, for
 sends, moves, carries and `unpin` (DEC-394, DEC-397); a run or container
 selected in an embed may be sent (slice Non-Goals).
 
+## Further review passes (run rev 68, 2026-12-21)
+
+None recommended. RV-270 covered every section and then the whole draft (rev
+60): 17 findings, all verified. Since its last verify only the hand check's
+precondition changed (the existing pad starts hidden), from the raiser's own
+verify note. RV-271, the pass opened on entering reviewing, holds no findings.
+
+A further pass would probe what prose settles poorly and the planned tests
+cover: the order of history writes when the pad is shown (`departure-order`),
+that departures settle once per move (`with-pad-departures`), and a pending
+claim during `carry-to-pad`.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-21 · design (drafting complete, rev 63, ready for reviewing) · on 17d1af6
+fresh-as-of: 2026-12-21 · design (reviewing; awaiting the user's section review and acceptance) · on 2747eb0
 
 ### Produced
 - design run inq-1..12 settled — DEC-393..399 minted, DEC-210 adopted, two notes (inq-7, inq-8)
 - minted: ISS-061 — tiled-container moves keep held destination occurrences minimised
 - `design.md` — seven sections; 18 design-target selectors
-- RV-270 — review of the draft by orrery.61: F-1..F-15 verified, F-16 and F-17 answered
+- RV-270 — review of the draft by orrery.61: all 17 findings verified; RV-271 — the reviewing pass, no findings
 - user rulings recorded in DEC-394, DEC-397 and the slice's Non-Goals
 - research round 1 — `research/research.md` (gitignored), ✓ rows verified
 
@@ -114,6 +126,6 @@ fresh-as-of: 2026-12-21 · design (drafting complete, rev 63, ready for reviewin
 - none for memory: the gotchas found (carry-to-context to a pad errors; summons see only top-level floats; arrivals append to history) are recorded in DEC-395 and DEC-398 contexts
 
 ### Open
-- RV-270 F-16, F-17 — both on section 6, await the raiser's verify
+- the user's review of the design, disposal of RV-271, and the lock
 - REV owed at reconcile — see § Revisions owed at reconcile and § Sufficiency review, with its "Added while drafting" note (DEC-351, DEC-214, DEC-282, DEC-283, SPEC-003)
 - ISS-061 — tiled-container overlap opening, outside SL-045

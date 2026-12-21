@@ -747,7 +747,7 @@ a carry.
 
 That test stops at the command line it builds. The panel itself, its keys and
 the seat it acts for need a person (DEC-388). By hand, in the live session, with
-a run of several windows selected:
+a run of several windows selected and the existing pad hidden:
 
 | row | key | look for |
 |---|---|---|

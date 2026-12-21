@@ -47,6 +47,11 @@ act = "conclude"
 role = "raiser"
 note = "Final whole-draft pass across seven materialised sections at rev 60, watermark 6aead991b3115684000ded0f5b586ff875129ce39cba97425767dc48db397447. Replayed F-13 through F-15 against current Section 5 and DEC-394. Checked the test plan and code impact against source behavior and the slice verification commitments, including DEC-284 and DEC-388. Draft and source review only."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Replayed F-16 and F-17 against materialised Section 6 at rev 63, fingerprint 36caa1ca4b36, using DEC-388 and DEC-284 and the departure rules in src/wm/departures.lisp. Both test-plan repairs verified at design level."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-045"
 
@@ -469,7 +474,7 @@ note = "Rev 60 Section 5 runs check-movable against an existing context or an em
 
 [[finding]]
 id = "F-16"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The live picker witness required by DEC-388 is missing"
 detail = """
@@ -488,9 +493,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. Section 6 has the hand check DEC-388 requires: a multi-window run, Enter and Shift+Enter, on an existing pad and on Create pad, looking at the group, visibility, the keyboard and the hint; the result is recorded with the slice's verification evidence."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against materialised rev 63, sec-6 36caa1ca4b36. The live panel table covers Enter and Shift+Enter on existing and Create pad rows using a grouped selection, with membership, visibility, keyboard and hint checks and a recorded result. Run the existing-pad Enter row with the pad initially hidden; keyboard stays in the source context, with its normal fallback if the focused window leaves. This verifies coverage in the design."
+
 [[finding]]
 id = "F-17"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The pad departure witness must distinguish changed and surviving previews"
 detail = """
@@ -508,6 +518,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Accepted. Section 6 replaces the 'ends once' row with a table for a seat other than the commanding one: a changed or lost candidate is discarded, an untouched one stays pending, the pointer falls back to the base when the pad's last focusable window leaves, and a refusal or :unchanged leaves both as they were."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against materialised rev 63, sec-6 36caa1ca4b36. The non-commanding-seat table distinguishes a changed or lost occurrence from a surviving preview, observes stored pointer reset and base fallback, and preserves preview and pointer for refusal and :unchanged. The two preview cases reject indiscriminate cancellation and isolate settlement from the commanding seat own focus request. This verifies coverage in the design."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

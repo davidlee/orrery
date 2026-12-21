@@ -47,11 +47,19 @@ Added by the design inquiry (2026-12-21):
    picker's Shift+Enter on a pad row (existing or "Create pad") uses it.
    `carry-to-context` naming a pin or pad refuses before anything moves,
    replacing an error it meets today (DEC-395).
+7. A send checks the whole selection first; the warning names the moved entry
+   (DEC-397).
 8. Summons reach windows inside floating containers; `summon-pad` takes an
    explicit target (DEC-398).
 9. The whole-entry move opens held destination occurrences (DEC-399).
-7. A send checks the whole selection first; the warning names the moved entry
-   (DEC-397).
+
+Added while drafting (2026-12-21):
+
+10. When the destination already holds every selected window, the source drops
+    them whatever the selection's shape, part of a floating container included
+    (DEC-394, DEC-397).
+11. `focus-window` and `raise-or-run` find a window in a hidden pinned or pad
+    group; `raise-or-run` summons the pad once, with that window as target.
 
 Decisions: DEC-393..399, DEC-210 (adopted). Revisions owed at reconcile:
 `notes.md` § Revisions owed at reconcile.
@@ -67,38 +75,30 @@ Decisions: DEC-393..399, DEC-210 (adopted). Revisions owed at reconcile:
 
 ## Affected surface (coarse)
 
-- `src/wm/membership.lisp`: `move-items-to-context`, `move-window-to-context`,
-  `detach-from-context`, `place-in-context`, `lift-box`.
-- `src/commands/commands.lisp`: `move-items`, `carry-items`, `run-to-context`.
-- `src/commands/tiers.lisp`: `send-to-overlay`, `check-sendable`.
-- `src/commands/pads.lisp`: `send-to-pad`, `send-window-to-pad`, new
-  `carry-to-pad`.
-- `src/wm/pads.lisp`: `summonable-p`, `front-float`, `summon-pad`.
-- Model: floating entries and boxes (`src/model/`), as membership needs.
-- Picker: `contrib/noctalia/picker/lib/destinations.luau` (pad carry row), and
-  the send hint in `pick.luau`.
-- Tests: `t/floating-containers.lisp`, `t/pads.lisp`, `t/commands.lisp`,
-  `t/tier-visibility.lisp`.
+- `src/wm/membership.lisp`, `src/wm/pads.lisp`: the whole-float move and the
+  summon.
+- `src/commands/commands.lisp`, `tiers.lisp`, `pads.lisp`: moves, carries,
+  sends, and finding a window in a hidden group.
+- `src/packages.lisp`: exports. `src/model/` changes in no behaviour.
+- Picker (`contrib/noctalia/`): the pad rows, the send hint, the README.
+- `docs/contexts.md`, `docs/keys.md`.
+- Tests under `t/` and the picker's own.
+
+By file and function: `design.md` § Code impact.
 
 ## Risks, assumptions, open questions
 
-All open questions below were settled by the design run (inq-1..inq-8):
-DEC-393 (OQ-1), DEC-396 (OQ-5), DEC-210 adopted (OQ-3), DEC-395 (OQ-4), a
-note for OQ-2.
+The design run settled every open question:
 
-- **OQ-1 Pin.** Does `pin` take a run as one container too, or stay one
-  window? Scope item 1 makes it possible; the command surface is a choice.
-- **OQ-2 Box across outputs.** A context has a cell per output (ADR-005).
-  Which destination cell takes the container, and is its box kept as is,
-  clamped, or re-placed, when the destination output differs in size?
-- **OQ-3 Already held.** What happens when the destination already holds
-  some of the container's windows (a window attached to many cells)? The
-  one-window path answers `:detached`.
-- **OQ-4 Focus and selection.** After a carry, does the focus follow and does
-  the selection stay on the moved container (DEC-214 does this for tiles)?
-- **OQ-5 Pinned source.** Unpinning or moving a container out of a pin or a
-  pad into a sequence context: tile it (DEC-278 for one window) or keep it
-  floating?
+- **OQ-1 Pin.** `pin` and `unpin` take the selection, as `send-to-pad` does
+  (DEC-393).
+- **OQ-2 Box across outputs.** The box moves unchanged. A context has one cell
+  today (DEC-093); IMP-004 owns per-output cells.
+- **OQ-3 Already held.** The destination's own occurrences stay in place and
+  open; the rest arrive (DEC-210, DEC-399).
+- **OQ-4 Focus and selection.** A carry's focus follows, and the container stays
+  selected (DEC-395).
+- **OQ-5 Pinned source.** It stays floating (DEC-396).
 - Assumption: `toggle-floating-in-context` can float a run in its source
   before a move without a new primitive (memory: "a pin or pad transfer needs
   no new primitive").
@@ -107,8 +107,9 @@ note for OQ-2.
 
 - Unit tests (pure where possible) for the membership move: windows, layout
   and box carried; source cell settles; departures run.
-- Command tests: `move-to-next-context`, `move-to-context` and `send-to-pad`
-  on a floating container and on a tiled run; refusals that remain.
+- Command tests: the moves, carries, `pin`, `unpin`, `send-to-pad` and
+  `carry-to-pad` on a floating container and on a tiled run; refusals that
+  remain; summoning a pad that holds a group.
 - A headless or river test only where the unit tests can't show the effect
   (STD-005).
 - `nix develop -c just gate` green, 0 lint warnings; the default-perturbation
