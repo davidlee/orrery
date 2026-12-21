@@ -112,7 +112,7 @@ and a pending claim during `carry-to-pad`.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-21 · PHASE-01 to 05 complete, PHASE-06 parked on VH-1 · on 125946d0
+fresh-as-of: 2026-12-21 · all six phases complete, VH-1 accepted by the user · on 125946d0
 
 ### Produced
 - design run inq-1..12 settled — DEC-393..399 minted, DEC-210 adopted, two notes (inq-7, inq-8)
@@ -130,7 +130,7 @@ fresh-as-of: 2026-12-21 · PHASE-01 to 05 complete, PHASE-06 parked on VH-1 · o
 - none new for memory from the design: the gotchas found (carry-to-context to a pad errors; summons see only top-level floats; arrivals append to history) are recorded in DEC-395 and DEC-398 contexts
 
 ### Open
-- PHASE-06/EX-4 and VH-1 need the user — see § VH-1: picker hand check
+- ISS-066 — a promotion that changes a noctalia plugin manifest needs a config reload
 - pi is out of balance at its provider since PHASE-05's review; audit needs another reviewer or a top-up
 - for audit: PHASE-04/VT-1's "pinned already" case is shown only with the pins shown
 - REV owed at reconcile — see § Revisions owed at reconcile and § Sufficiency review, with its "Added while drafting" note (DEC-351, DEC-214, DEC-282, DEC-283, SPEC-003)
@@ -277,16 +277,16 @@ Review passes:
 | review | pi judgement | $0.15 | no answer: the provider's account ran out of balance after 27 requests; a continuation failed at once |
 | review | Sonnet capsule-worker, in its place | 83k tokens | no code defect; gaps for the pins, an embed and a second seat closed; a "mixed run from an embed" rejected, since a selection resolves in one tree |
 
-### PHASE-06 (sub-orchestrator D): parked on VH-1
+### PHASE-06 (sub-orchestrator D)
 
-Commit `125946d0`, the slice's final source tree. Met: EX-1, EX-2, EX-3, VA-1. Open: EX-4 and VH-1, the user's.
+Commit `125946d0`, the slice's final source tree. Met: EX-1, EX-2, EX-3, VA-1. EX-4 and VH-1 met later the same day: § VH-1.
 
 - **Gate** 27950 checks, 0 failed, lint 0; **integration** 196 tests, 1318 checks, 0 failed; **`just perturb`** `all: pass`, exit 0, first run, 29 s, no other suite beside it.
 - **EX-3**: the slice's diff from b461b252 touches no river test (`t/*-headless.lisp`). The new tests bind `*pads*` and give the boxes they compare; `perturb` changes every shipped
   default and stays green.
 - **Documents** read against the commands: `docs/contexts.md`, `docs/keys.md`, `contrib/noctalia/README.md`. `docs/contexts.md` also gained a `send-to-pad` row, which `carry-to-pad` refers to.
 
-## VH-1: picker hand check (waiting on the user)
+## VH-1: picker hand check (accepted by the user, 2026-12-21)
 
 **Promote `125946d0`**: `just promote 125946d0`, then restart orrery. noctalia reads the picker from the same stable checkout, so the picker changes at the
 promotion and the commands at the restart: check only after both, and reload the plugin if the hint is still the old one.
@@ -306,9 +306,11 @@ A success also shows a notification, `send-to-pad: moved container … (2 window
   "only a whole floating container, or one window of it, can change context; nothing moved.", nothing moves, and `orrery pads` has no `vh3`.
 - [ ] The line under the list no longer says that a pad takes the focused window.
 
-Result: in progress. 2026-12-21, promoted at b32a1900: Shift+Enter did nothing, because noctalia had started before IMP-208's
-`capture_keys` change and does not hot-reload `plugin.toml`. The user ran `noctalia msg config-reload` and reports that it now works.
-No row above is ticked yet: the user has not reported on them one by one.
+Result: accepted. Asked to confirm the remaining rows, with the list in front of them, the user replied "yeah ok VH seems good"
+(2026-12-21): an acceptance of the whole check, not a report row by row, so the boxes stay unticked.
+
+On the way: 2026-12-21, promoted at b32a1900: Shift+Enter did nothing, because noctalia had started before IMP-208's
+`capture_keys` change and does not hot-reload `plugin.toml`. The user ran `noctalia msg config-reload` and reported that it then worked (ISS-066).
 
 ## Autonomy log
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
