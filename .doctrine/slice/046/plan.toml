@@ -1,0 +1,233 @@
+# Implementation plan for SL-046 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-046"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# One [[phase]] per ordered phase, in execution order — the authored array order
+# IS the order; never sort by id. Ids are PHASE-NN (zero-padded), immutable and
+# never reused once authored — edits append, they never renumber, so the id
+# sequence goes non-monotonic after a split and that is expected. Criterion ids
+# are local to their phase, bare, and equally immutable
+# (`lib:reference/glossary.md` § reference forms). The prefix is
+# the only mode marker; there is no mode field. Reference a criterion from
+# another phase phase-qualified (PHASE-03/EX-8) — bare EX-8 is ambiguous.
+
+[[phase]]
+id        = "PHASE-01"
+name      = "The column rule"
+objective = "A strip decides the rule of a column made beside one of its children: its `:column-rule` param, else `*column-rule*`. Everything that reaches `insert-beside` follows it. With the shipped default, `share-v`, nothing changes."
+entrance_criteria = [
+  { id = "EN-1", text = "SL-046's design is locked (design run dr-01a29603, revision 70 or later)." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "A rule trait `cross-rule` names a function from the rule's params to a rule, or is nil. Only `run-h` declares it, with `run-column-rule`: the params' `:column-rule` unless nil, else `*column-rule*`; a root-only answer becomes `share-v`, silently. Any other symbol is trusted." },
+  { id = "EX-2", text = "`beside-rule (container default)` in `src/model/tree.lisp` answers CONTAINER's cross-rule, else DEFAULT. `insert-beside` asks it with `(side-rule side)` as the default. No caller passes the column rule in, and no shared code tests for `run-h` or `root-only-p` to find it." },
+  { id = "EX-3", text = "In a strip, a pending split up or down (a new window, a paste, items sent from another context), a drop on the top or bottom edge of a window or on the band of a whole column, and a window leaving an embed up or down each make a container of the column rule, also when the child is a column already. `group` (its own argument, by side), a drop on a title or tab bar (`tabbed`), and a split inside a column keep the rule they have today, and a strip still refuses to be wrapped. Outside a strip nothing changes." },
+  { id = "EX-4", text = "A change of the setting affects only columns made afterwards. The param is stored with the root, so it survives a change of rule and back." },
+  { id = "EX-5", text = "`hint-box` answers the visible box of the container the item landed in whenever the item has no box of its own and that container is `stacked-p`, not only for `:join`. An item hidden for another reason, as by a fullscreen window, still has no hint." },
+  { id = "EX-6", text = "`orrery` exports `*column-rule*` and `rule-traits-cross-rule`; `t/layers.lisp` names both. `scripts/perturb-defaults.lisp` has a `column-rule` row, to `tabbed`. `docs/layout.md` describes the column rule, its param and its default, under scrolling strips." },
+  { id = "EX-7", text = "The only existing test edited is the facade's list. Every new test that reads `*column-rule*` binds it or sets the param (STD-001). `just gate` is green with zero warnings (POL-001), and `just perturb column-rule` passes." },
+]
+verification = [
+  { id = "VT-1", expects = "tree-insert beside a strip's child, up and down: the param decides over the variable; with no param, or a nil one, the variable decides; a root-only rule gives share-v; a rule made for the test that declares cross-rule decides for its own children, so the trait is read and not the name run-h; a split inside a column, and group in a strip, ignore the column rule; the param is still there after a change of rule and back", test_file = "t/tree.lisp", keywords = ["a-strip-makes-its-columns-by-the-column-rule", "a-root-only-column-rule-gives-share-v", "a-rule-of-its-own-decides-what-is-made-beside-its-children", "group-and-a-split-inside-a-column-ignore-the-column-rule"], waived = false },
+  { id = "VT-2", expects = "a drop on a window's top edge and one on the top band of an existing column make a container of the column rule, `(tabbed w (share-v b c))` for the band; a drop on a title bar is still tabbed; an edge drop that lands as a hidden tab has the group's box as its hint, and none behind a fullscreen window", test_file = "t/drop.lisp", keywords = ["an-edge-or-band-drop-in-a-strip-follows-the-column-rule", "hint-box-answers-the-groups-rect-for-an-edge-drop-that-lands-hidden"], waived = false },
+  { id = "VT-3", expects = "in a strip whose param is tabbed while *column-rule* is share-v: a new window, a paste and items sent from another context, each on a pending split down, make a tabbed column", test_file = "t/pending-split.lisp", keywords = ["what-arrives-on-a-split-down-a-strip-follows-the-column-rule"], waived = false },
+  { id = "VT-4", expects = "a window leaving an embed down, in a strip, makes a column of the column rule with the embed", test_file = "t/embeds.lisp", keywords = ["a-window-leaving-an-embed-in-a-strip-follows-the-column-rule"], waived = false },
+  { id = "VA-1", expects = "`just gate` and `just perturb column-rule` pass; `facade-exports-public-api` names the two new exports. Reading the diff: every new test binds `*column-rule*` or sets the param (STD-001); one call to `beside-rule` in this phase; no command reads the setting." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-02"
+name      = "A strip's column rule survives a restart"
+objective = "The restart state can hold a rule as a param's value, so a strip set to `tabbed` comes back making tabbed columns. Format 12."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01/EX-1 holds: a strip reads its `:column-rule` param." },
+  { id = "EN-2", text = "Restart format 12 is free on `main`; if another slice took it, this phase takes the next number and says so in the slice's notes." },
+  { id = "EN-3", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`encode-param-entry` writes a param whose whole value is a symbol with a home package as a saved rule, the dotted list `(:rule PACKAGE-NAME . SYMBOL-NAME)`. Keywords, `t` and `nil` stay as they are; a symbol inside a list is not treated so, and what is not plain data is still left out with a note." },
+  { id = "EX-2", text = "The check of a read file accepts a saved rule as a param's value, beside plain data." },
+  { id = "EX-3", text = "`tree-from-saved` turns a saved rule back into a symbol with `resolve-rule`. When that finds none, the param goes, with a note, and the strip follows `*column-rule*`." },
+  { id = "EX-4", text = "The format is 12, and 8 to 12 are read. Bodies of formats 8 to 11 read as they do now; a param holding the proper list `(:rule \"ORRERY.MODEL\" \"TABBED\")` comes back as that list." },
+  { id = "EX-5", text = "`docs/session.md` gives the new number, the formats read, and what an older orrery does with a file of format 12." },
+  { id = "EX-6", text = "The only existing tests edited are those of the format number and the formats read. `just gate` is green with zero warnings, and `just integration` passes (the restart tests drive river)." },
+]
+verification = [
+  { id = "VT-1", expects = "a strip whose param differs from *column-rule* is saved, read and restored, and a column then made follows the param; a saved rule that does not resolve is dropped with a note and the variable decides; a plain list that looks like a saved rule comes back as it was; keywords, t and nil are unchanged; a malformed dotted value is refused; a body of format 11 reads as it did; the format is 12 and 8 to 12 are read", test_file = "t/restart-state.lisp", keywords = ["a-strips-column-rule-survives-a-restart", "a-saved-rule-that-does-not-resolve-is-dropped-with-a-note", "a-param-that-only-looks-like-a-saved-rule-comes-back-as-it-was", "the-restart-state-format-is-twelve", "the-formats-read-are-eight-to-twelve"], waived = false },
+  { id = "VA-1", expects = "`just gate` and `just integration` pass. Reading the diff: one encoder and one reader of the shape, sharing `encode-rule` and `resolve-rule` where they fit; `docs/session.md` agrees with `restart-format-readable-p`; the docstrings of the format constant and `restart-format-readable-p` say what 12 added." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-03"
+name      = "Windows keep their columns when one leaves"
+objective = "When a window leaves a container inside a master-stack, by today's move, every other open window stays in the column it was shown in (DEC-413 detail 5)."
+entrance_criteria = [
+  { id = "EN-1", text = "SL-046's design is locked; this phase needs neither PHASE-01 nor PHASE-02." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`climb-beside` refits (`rule-refitted`) the ancestor the item lands in, after an emptied container is dropped. `rule-refitted` can pass on the side the item left by." },
+  { id = "EX-2", text = "`master-stack-refit` finds the left column again by leaves, windows and embeds both (`tree-leaves`), so an embed in the left column stays there, also when a run is gathered beside it." },
+  { id = "EX-3", text = "A window that leaves a container of a side column up or down stays in that column, and so do the others: `[b a] | m | c d` with `:left-max 1`, a leaving down, gives `b a | m | c d` with `:left-max 2`." },
+  { id = "EX-4", text = "A window that leaves the master's container left or right goes to the top of the column on that side, as `master-stack-beside` reads it from the columns shown, not from what `:left-max` would allow. The left count after is the design's table: leaving right, as many as were shown left; leaving left, those plus W and any bars that come before W; when only bars stay behind, W is the master and the bars it left count as one more on the left if a left column was shown, else 0." },
+  { id = "EX-5", text = "Leaving the master-stack altogether, alone or as a run, leaves its `:left-max` as it was." },
+  { id = "EX-6", text = "`:left-max` changes only when the count shown would otherwise be wrong. It then holds the number of items now on the left, or `:all` when that is the whole stack; a limit the stack has not reached stays. When an edit takes the last open window out of a side column, its bars are drawn in the other column, as today. `m | [x y]` with `:left-max 2`, y leaving down, gives `:left-max 0`." },
+  { id = "EX-7", text = "The existing tests edited are `the-last-open-window-to-leave-the-masters-group-becomes-the-master` (the same order of children, with the `:left-max` that keeps the others in place) and any that show a column change EX-3 or EX-4 rules out, each named in the notes with its ruling. `just gate` is green with zero warnings." },
+]
+verification = [
+  { id = "VT-1", expects = "from the columns shown (master-stack-columns), not leaf order: leaving a side column's container up and down, on both sides; leaving the master's container by each side, with and without a left column shown, with bars before the master and with only bars left behind; an unreached limit kept and a reached one replaced; leaving the master-stack altogether keeps :left-max", test_file = "t/direction.lisp", keywords = ["a-window-leaving-a-side-columns-container-stays-in-that-column", "a-window-leaving-the-masters-container-moves-no-other-window", "a-window-leaving-a-master-stack-leaves-its-left-count-as-it-was"], waived = false },
+  { id = "VT-2", expects = "a run gathered beside an embed in the left column leaves the embed there; a run of several windows leaving the master-stack altogether leaves :left-max as it was", test_file = "t/selection.lisp", keywords = ["a-gathered-run-leaves-an-embed-in-its-column", "a-run-leaving-a-master-stack-leaves-its-left-count-as-it-was"], waived = false },
+  { id = "VT-3", expects = "on random master-stacks, a window leaving the master's container for a side column changes the column of no other open window; the test counts the cases it met and fails on none", test_file = "t/properties.lisp", keywords = ["leaving-the-masters-container-moves-no-other-window"], waived = false },
+  { id = "VA-1", expects = "`just gate` passes. Reading the diff: one place finds the left column again; the columns shown are read through `master-stack-columns` alone." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-04"
+name      = "Where an entering window lands"
+objective = "A window that enters a container lands where DEC-403 and DEC-404 say. It is seen through today's move, which still enters; PHASE-05 hands entering to join."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03/EX-2 and EX-6 hold: the refit counts leaves and changes `:left-max` only when it must." },
+  { id = "EN-2", text = "No file this phase edits has another session's uncommitted changes (`jj diff --stat`)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`recent-open-child (children history)` is the history half of `entry-predecessor`: the open child holding the latest window of HISTORY, else the first open one. `entry-predecessor` stays exported, keeps `:entry-policy` and uses it." },
+  { id = "EX-2", text = "Landing: along the axis or a tab bar, the near end, as today; across the axis, where the policy says, `:last` being after the last open child, so above any bars at the bottom; `tabbed` from above or below, and any rule with no axis, after `recent-open-child` under either policy; `master-stack` from every side, `:first`." },
+  { id = "EX-3", text = "The master swaps with the most recent window of the column it faces (`master-step` calls `recent-open-child`), whatever the policy." },
+  { id = "EX-4", text = "`*entry-policy*` and `entry-predecessor`'s own default are `:last`. The `entry-policy` row of `scripts/perturb-defaults.lisp` perturbs to `:after-recent`, and `docs/keys.md` gives the new default." },
+  { id = "EX-5", text = "`enter-container` refits, and `master-stack-refit` knows a newcomer: a new master that holds nothing FROM held. The left count is then: a left column was shown, what was dealt left plus the old master; only a right column was shown, 1 if `:left-max` allows it and the old master is first in the stack, else 0; no side column was shown, `:left-max` left alone. A side column that holds only bars is not shown." },
+  { id = "EX-6", text = "`column-top` stays, for `master-stack-beside`, and is no longer asked on entry." },
+  { id = "EX-7", text = "Each existing test edited matches a row of the design's table of shipped tests that change: entering a master-stack, the master's swap under `:last`, entry of a rule with no axis, or a call that gave no `:entry-policy` and expects `:after-recent`, which now passes it. Every new test that reads `*entry-policy*` binds it or passes the input (STD-001). `just gate` is green with zero warnings, and `just perturb entry-policy` passes." },
+]
+verification = [
+  { id = "VT-1", expects = "each row of the landing table, with bars at the bottom of the column entered; the master's swap under both policies; the newcomer table, one case per row and per clause, by the columns shown: with a left column, `:left-max 2` and `a b | m | c` gives `:left-max 3`; `m | [b] [c] d e`, b and c minimised, gives `:left-max 1`; `[b] a c`, a the master, gives `:left-max 0`; a lone master with :all keeps it", test_file = "t/direction.lisp", keywords = ["an-entering-window-lands-by-the-container-and-the-policy", "the-masters-swap-ignores-the-entry-policy", "a-window-entering-a-master-stack-is-the-master-and-moves-no-other", "recent-open-child"], waived = false },
+  { id = "VA-1", expects = "`just gate` and `just perturb entry-policy` pass. Every edited test is listed in the notes against its row. Reading the diff: `recent-open-child` is the one reader of the history here; `column-top` has one caller, `master-stack-beside`." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-05"
+name      = "Move passes, join enters"
+objective = "Move and join run on one path and differ only where a step names a sibling. Move passes it, whatever it is; join goes into an open container. Until PHASE-06 a join next to a window passes it."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03/EX-1 to EX-4 and PHASE-04/EX-2, EX-4 and EX-5 hold: leaving and entering keep the other windows in place, and entry lands where the design says." },
+  { id = "EN-2", text = "This phase and PHASE-06 and PHASE-07 are committed on a jj workspace of their own, and `main` stays at PHASE-04 or whatever others add to it: with the user's `join.lisp` still loaded, a build without `accordion-step` fails on every plain move along a row, a column or a strip." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`tree-travel (tree window side meet &rest inputs &key (wrap t) &allow-other-keys)`, in `src/model/direction.lisp`, pure and blind to style (ADR-003), is today's `tree-move` body and answers `(values tree stop)`. Where the step names a sibling it calls `(funcall meet lineage child answer side inputs)`, which answers the new root and cannot decline. `tree-move` is it with `pass-sibling`, `tree-join` with `join-sibling`. `take-step`, `step-result` and `accordion-step` are gone. `tree-travel` and `meet` are not exported, and nothing on the shared path tests which command runs." },
+  { id = "EX-2", text = "Move takes W past the sibling, whatever it holds, in every rule, and W keeps its weight and width. It never enters a container (DEC-400)." },
+  { id = "EX-3", text = "Join passes a sibling that is minimised or an embed, also in a master-stack that shows only one column, where the step names the bar. It enters an open container, at weight 1 with no width, where the container's entry handler says. S's child keeps its own weight and width in P; the entered container takes the earlier of W's and S's slots, so a container the master joins is the master (DEC-413 detail 4); P is refitted, so in a master-stack the other windows, and an embed in the left column, keep their columns." },
+  { id = "EX-4", text = "`accordion` takes the default step. `overlay` has a step handler that answers nil on every side, so a window in it climbs or wraps the root (DEC-401), and shows where it lands. A rule with no traits keeps the default step. No handler asks whether a sibling is a container (REQ-035)." },
+  { id = "EX-5", text = "Leaving, the root wrap, a strip's refusal, `:replace` answers (the hop, and a step past a bar in a side column) and the stops `:no-subject`, `:no-candidate`, `:inadmissible` along the axis and root-only, and `:edge` are the same for both commands. Directional focus and `group` do not change." },
+  { id = "EX-6", text = "`move-selection` is renamed `travel-selection (selection tree focus history side edit &rest inputs)`, with EDIT in place of `tree-move`; its settling does not change yet. The model exports it and `tree-join`." },
+  { id = "EX-7", text = "`travel (side edit)` in `src/commands/commands.lisp` is today's `move` body; `move` and `join` call it. `join-left`, `join-right`, `join-up` and `join-down` come from `define-side-commands`. `orrery` exports all five. Join uses the invoking seat's history and `*entry-policy*`; an outlined container and a whole embed go as one item; a whole float's box moves; a window inside an embed joins there, and at the embed's edge is attached beside it with its home keeping it; a strip refuses a join out of its top or bottom with the message a move gets. `*entry-policy*`'s docstring says it governs join." },
+  { id = "EX-8", text = "Random tree edits gain a join beside the move, and the move generator's guard asks moves for steps and climbs and joins for entering, `move-kind` calling it entering when W's new container was its sibling before." },
+  { id = "EX-9", text = "Every existing test edited matches a row of the design's table of shipped tests that change; a test that showed entering becomes a test of join and none is deleted. `just gate` is green with zero warnings." },
+]
+verification = [
+  { id = "VT-1", expects = "a table with a tree, a window, a side and what move and join each give, over the rows of DEC-413's table that name no stacking: next to a container, a bar and an embed; the end and across the axis; tabs along and across the bar; an overlay on every side; an accordion, a strip and a master-stack; a container joined by the master; weights, widths and slots as EX-3; by the columns shown, a window that enters a container of the left column leaves an embed there in its place; a one-column master-stack with a bar as neighbour; and the five stops for both commands", test_file = "t/direction.lisp", keywords = ["*move-and-join-cases*", "move-and-join-give-the-table", "move-and-join-stop-for-the-same-reasons", "an-overlay-is-left-on-every-side", "tree-join"], waived = false },
+  { id = "VT-2", expects = "on random trees: both edits keep every leaf once and answer a normalised tree; after a move every container that did not hold W holds the same leaves; where the step names no sibling both give the same tree and stop. Each property counts the cases it met", test_file = "t/properties.lisp", keywords = ["move-and-join-keep-every-leaf", "a-move-never-enters-a-container", "move-and-join-agree-where-no-sibling-is-named"], waived = false },
+  { id = "VT-3", expects = "join-right enters a column by the invoking seat's history and by the policy; a strip refuses a join out of its top with move's message; a whole float's box moves; a window moved from one overlay leaves it and shows", test_file = "t/commands.lisp", keywords = ["join-enters-a-container", "join-takes-the-history-of-the-invoking-seat", "a-strip-refuses-a-join-out-of-its-top"], waived = false },
+  { id = "VT-4", expects = "a window in an embed joins a container of its home, and at the embed's edge is attached beside it, its home keeping it", test_file = "t/embeds.lisp", keywords = ["a-window-in-an-embed-joins-inside-its-home"], waived = false },
+  { id = "VA-1", expects = "`just gate` passes. The notes list every edited test against its row, compared with the 45 the prototype flipped; a flip no row explains is treated as a defect. Reading the diff: one call to `meet`; no `:mode` or command test on the shared path; the header of `direction.lisp` and the docstrings no longer say a step enters; the model package exports `travel-selection` and `tree-join`, and `facade-exports-public-api` passes." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-06"
+name      = "Join stacks"
+objective = "A join next to an open window stacks the two, which completes join for one item. It gets its keys and its page in the docs."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-05/EX-1 and EX-3 hold: `join-sibling` puts W in a container in S's child, in the earlier slot, and refits P. PHASE-05/EX-7 holds: the join commands exist, for the keymap and the embed test. PHASE-03/EX-2 holds: the refit counts embeds." },
+  { id = "EN-2", text = "PHASE-01/EX-1 and EX-2 hold: `beside-rule` answers the column rule." },
+  { id = "EN-3", text = "This phase is on the workspace PHASE-05/EN-2 names." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "Next to an open window, join makes a new container around S and inserts W second, whatever the side and the policy (DEC-406); the slot and the refit are those of entering, on one code path. Where P is `stacked-p` (`tabbed`), W passes the window instead." },
+  { id = "EX-2", text = "The stack's rule is `(beside-rule P default)`, the default running across the direction of travel: `share-v` for left and right, `share-h` for up and down. In a strip it is the column rule." },
+  { id = "EX-3", text = "Both windows of a new stack start at weight 1. S's child keeps its own weight and width in P, so W's old share goes to all of P's children in proportion: `(share-h a b d)`, a joining b, leaves the stack and d half each." },
+  { id = "EX-4", text = "The stack is merged into P's parent with `tree-unwrap-spread` exactly when W and S are P's only children, P is not the root, P is `transparent-p`, and P's parent has the stack's rule: `(share-v (a 2) (share-h b c))`, b joining right, gives `(share-v (a 2) (c 1/2) (b 1/2))`. A container W only enters is never merged." },
+  { id = "EX-5", text = "In a master-stack a pair with the master is the master (DEC-407), and a pair in a side column leaves the other windows in their columns: `a b | m | c d` with `:left-max 2`, a joining b, gives `[b a] | m | c d` with `:left-max 1`. Joining a neighbour and then leaving it, up or down, puts every window back in the column it started in." },
+  { id = "EX-6", text = "A whole embed joins its neighbours as a window would." },
+  { id = "EX-7", text = "The root keymap binds `join-left`, `join-right`, `join-up` and `join-down` on Super+Shift+Alt+arrow and Super+Ctrl+arrow (DEC-412). `docs/keys.md` has the join row, a move row that says it passes, and the paragraph on entering, now about join." },
+  { id = "EX-8", text = "`just gate` is green with zero warnings. No existing test is edited but for the rows PHASE-05 wrote where a join passes a window." },
+]
+verification = [
+  { id = "VT-1", expects = "the stacking rows of DEC-413's table beside the move ones: order, rule by side and in a strip, tabs passing; weights and widths; the slot; the merge and each condition that prevents it; the pair with the master; by the columns shown, `a b E | m | c d` with E an embed and `:left-max 3`, a joining b, leaves E on the left; a join by the param, by the variable, by a nil param, by a root-only rule, and by a rule made for the test that declares cross-rule", test_file = "t/direction.lisp", keywords = ["join-stacks-two-windows-with-the-newcomer-second", "a-stack-is-merged-into-a-parent-of-its-own-rule", "a-join-in-a-strip-follows-the-column-rule", "joining-and-leaving-puts-every-window-back-in-its-column", "a-pair-with-the-master-is-the-master"], waived = false },
+  { id = "VT-2", expects = "on master-stacks generated for it: a window of a side column that enters or stacks with another child of a side column, both columns showing before and after, leaves every other open window in its column; the test counts the cases it met and fails below a stated floor (the prototype's random trees met only 68 in 20,000)", test_file = "t/properties.lisp", keywords = ["a-join-in-a-side-column-moves-no-other-window"], waived = false },
+  { id = "VT-3", expects = "a whole embed joins its neighbour in the host's tiles, making a stack", test_file = "t/embeds.lisp", keywords = ["a-whole-embed-joins-its-neighbour"], waived = false },
+  { id = "VA-1", expects = "`just gate` passes. Reading the diff: `join-sibling` knows no rule by name, and entering and stacking share everything after the container is chosen; the eight bindings are in `src/commands/keymaps.lisp` and no test reads them (STD-001)." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-07"
+name      = "Several windows settle"
+objective = "A run that joins or moves is settled as DEC-408 rules: one item stays one item, a column stays a column, and a master-stack keeps its params and its sides."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-05/EX-1 and EX-6 and PHASE-06/EX-1 hold: `tree-join` exists, `travel-selection` takes the edit, and join enters and stacks." },
+  { id = "EN-2", text = "PHASE-03/EX-2 and PHASE-04/EX-5 hold: the refit counts leaves and knows a newcomer." },
+  { id = "EN-3", text = "This phase is on the workspace PHASE-05/EN-2 names." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`release-run` puts back the params from before the gathering only when the run has left that container altogether, at any depth." },
+  { id = "EX-2", text = "`settle-run`, which move and join share, follows the design's table: spread when the old rule is root-only, and when the parent has the old rule and was not a sibling (the old container itself, an ancestor or a new root); kept as one item when the parent has the old rule and stood in the old container before the edit, and when the parent has another rule." },
+  { id = "EX-3", text = "A kept run gets the rule `run-rule` answers, so one from a master-stack's column is a `share-v`. One that is still a master-stack takes its old container's params too and is refitted from that container: `:ratio` stays, and a window left of the master stays left." },
+  { id = "EX-4", text = "A kept run's windows keep their widths; `settle-run` does not call `run-container`. From a strip the windows join as separate windows that share one window's weight." },
+  { id = "EX-5", text = "The random selection edits gain a join beside the move, and the properties that hold for any sequence of edits hold with it. The seat's selection survives a join whose anchor's container dissolves and one whose container is rebuilt." },
+  { id = "EX-6", text = "The existing tests edited are those of a run of a master-stack's column that leaves it, in `t/selection.lisp` and `t/span-commands.lisp`, now a `share-v`, and of a run entering a sibling of its old rule, now kept. In `t/span.lisp` nothing changes but the call. `just gate` is green with zero warnings." },
+]
+verification = [
+  { id = "VT-1", expects = "each row of the design's table of several windows, through travel-selection on trees that carry container ids (tree-of builds none, and without ids the params row passes when the code is wrong), and the four examples of § Several windows at once: the master-stack column joining down; `[a b]` joining and moving past the inner row; leaving for an outer container of the old rule, by both commands; a stop is passed on and leaves tree and selection as they were; the master and a stack window with :ratio 2/3 and :left-max 1 and :all; from a strip into a window and a column; widths kept", test_file = "t/selection.lisp", keywords = ["*settled-runs*", "a-run-settles-by-where-it-lands", "a-kept-master-stack-keeps-its-params-and-sides", "a-run-from-a-strip-joins-as-separate-windows"], waived = false },
+  { id = "VT-2", expects = "a run joined: its selection covers the same windows when the anchor's old container dissolves and when it is rebuilt", test_file = "t/span.lisp", keywords = ["tree-join"], waived = false },
+  { id = "VT-3", expects = "random sequences of selection edits with joins hold the existing properties", test_file = "t/properties.lisp", keywords = ["travel-selection", "tree-join"], waived = false },
+  { id = "VA-1", expects = "`just gate` passes. With EX-1's change taken out by a temporary edit, the row of a master-stack's column joining down fails: the test does reach the params. Reading the diff: `run-rule` is the one source of a kept run's rule." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-08"
+name      = "Closing evidence and the switch"
+objective = "The whole slice is shown green under perturbed defaults, lands on `main`, and replaces the prototype in the user's config. The user confirms the behaviour."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 to PHASE-07 are complete, and the workspace's commits sit on top of the current `main`." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`just gate`, `just integration` and the whole `just perturb` pass on the commit that lands (POL-001, POL-002)." },
+  { id = "EX-2", text = "The exports, bindings, docs, perturb rows and removed functions are those of the design's Code impact table, no river test was added (STD-005), and nothing in `src/`, `docs/` or `t/` still names `move-selection`, `take-step`, `step-result` or `accordion-step`, or says that a move enters a container." },
+  { id = "EX-3", text = "The user has agreed to switch before `main` moves. In this order: `main` is fast-forwarded; `join.lisp`, its load line in `init.lisp` and the four `join-*` rows and their comment in `bindings.lisp` go from `~/.config/orrery`; the user promotes and restarts." },
+  { id = "EX-4", text = "The user confirms, on the shipped commands with `join.lisp` gone, that they do what DEC-413's table says." },
+  { id = "EX-5", text = "`notes.md` lists the governance revisions owed at reconcile as they now stand, and any behaviour the user changed at the hand check." },
+]
+verification = [
+  { id = "VA-1", expects = "the three runs pass, their results quoted in the notes; the greps of EX-2 are empty; the diff since PHASE-01 is read against the Code impact table row by row; the config loads without `join.lisp` in a nested river." },
+  { id = "VH-1", expects = "the user tries move and join in a row, a column, tabs, an overlay, a master-stack with two side columns and a strip, with one window and with several, and accepts them or names what is wrong." },
+]
+specs        = []
+requirements = []

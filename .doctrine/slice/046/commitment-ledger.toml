@@ -1,0 +1,2771 @@
+schema = "commitment-ledger/1"
+
+[[extracted]]
+section = "sec-1"
+fingerprint = "bccfa8f297cd"
+
+[[extracted]]
+section = "sec-2"
+fingerprint = "7c3e150a4f32"
+
+[[extracted]]
+section = "sec-3"
+fingerprint = "fe6c08c77554"
+
+[[extracted]]
+section = "sec-4"
+fingerprint = "9795d4633642"
+
+[[extracted]]
+section = "sec-5"
+fingerprint = "686d7c363507"
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes: one path, two answers to a neighbour" }
+quote = '''**Move** (Super+Shift+arrows) takes
+W past whatever is next to it.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "move passes the sibling in every rule"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes: one path, two answers to a neighbour" }
+quote = '''**Join** (Super+Shift+Alt+arrows, or
+Super+Ctrl+arrows) puts W together with it.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-06/EX-1"]
+how = "join enters an open container (P5), stacks a window (P6)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-03"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes: one path, two answers to a neighbour" }
+quote = ''' a, move right    (share-h (share-v b c) a d)      takes the column's place
+ a, join right    (share-h (share-v b c a) d)      goes in, at the bottom
+ b, either, left  (share-h a b c d)                leaves; the column of one goes'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-5"]
+how = "move passes/swaps, join enters at the bottom, leaving unchanged"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-04"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes: one path, two answers to a neighbour" }
+quote = ''' a, move right    (share-h b a d)                  swaps
+ a, join right    (share-h (share-v b a) d)        stacks, W second'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-06/EX-1"]
+how = "move swaps (P5); join stacks, W second (P6)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-05"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes: one path, two answers to a neighbour" }
+quote = '''That exception becomes the rule for move, and entering becomes
+join's alone (DEC-400).'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "move never enters (DEC-400)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-06"
+kind = "implicit"
+source = { section = "sec-1", heading = "Where the two differ" }
+quote = '''`tree-move` already does everything the two commands share. It asks the step
+handler of W's container; with no answer it climbs to an ancestor that has a
+place; with none it wraps the root or says why not. Move and join differ at one
+point only: a step that **names a sibling**, S.'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-5"]
+how = "one shared tree-travel path; climb, wrap and stops shared"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-07"
+kind = "explicit"
+source = { section = "sec-1", heading = "Where the two differ" }
+quote = '''  meet -- "move" --> pass[W passes S]
+  meet -- "join" --> kind{what is S?}
+  kind -- "minimised, or an embed" --> pass
+  kind -- "open container" --> enter[W enters S]
+  kind -- "window, P shows one<br/>child at a time" --> pass
+  kind -- "window, otherwise" --> stack[W and S stacked]'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-06/EX-1"]
+how = "move passes; join passes bar/embed, enters container (P5), passes under stacked-p, stacks otherwise (P6)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-1", heading = "Where the two differ" }
+quote = '''  climb -- yes --> beside[W beside the subtree it left]
+  climb -- no --> wrap[wrap the root, or a stop]'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "leaving, climb and root wrap are the same for both"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-09"
+kind = "explicit"
+source = { section = "sec-1", heading = "Where the two differ" }
+quote = '''`:replace` is how a master-stack answers two steps of a window in a side column:
+the hop to the other column, and a step past a minimised neighbour, wherever in
+the column that is. It names no sibling, so it is the same for both commands.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "`:replace` answers (hop, step past a bar) are the same for both"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-10"
+kind = "explicit"
+source = { section = "sec-1", heading = "Where the two differ" }
+quote = '''(Where a master-stack shows only one column, a step past a minimised neighbour
+names it, and "minimised" in the chart applies.)'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-5"]
+how = "join passes a bar also in a one-column master-stack (EX-3); :replace answers (EX-5)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-11"
+kind = "explicit"
+source = { section = "sec-1", heading = "Where the two differ" }
+quote = '''"P shows one child at a time" is the `stacked-p` trait;
+in practice it means `tabbed`, since `overlay` no longer steps at all.'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-06/EX-1"]
+how = "overlay has no step (P5); stacked-p passes (P6)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-12"
+kind = "explicit"
+source = { section = "sec-1", heading = "The functions" }
+quote = '''All in `src/model/direction.lisp`, pure, and still blind to style (ADR-003):'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1: in direction.lisp, pure, blind to style (ADR-003)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-13"
+kind = "explicit"
+source = { section = "sec-1", heading = "The functions" }
+quote = '''(defun tree-travel (tree window side meet &rest inputs &key (wrap t) &allow-other-keys))
+;; today's TREE-MOVE body. Where a step names a sibling it calls
+;;   (funcall meet lineage child answer side inputs) -> the new root
+;; LINEAGE is (P . above) and ANSWER the step's (:before S), (:after S) or (:swap S).
+;; Returns (values tree stop), the stops as today.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "tree-travel signature with &key (wrap t), (values tree stop), meet call"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-14"
+kind = "explicit"
+source = { section = "sec-1", heading = "The functions" }
+quote = '''(defun tree-move (tree window side &rest inputs))  ; TREE-TRAVEL with PASS-SIBLING'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "tree-move is tree-travel with pass-sibling"
+needs = ["C-13", "C-16"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-1", heading = "The functions" }
+quote = '''(defun tree-join (tree window side &rest inputs))  ; TREE-TRAVEL with JOIN-SIBLING'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "tree-join is tree-travel with join-sibling"
+needs = ["C-13", "C-17"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-1", heading = "The functions" }
+quote = '''(defun pass-sibling (lineage child answer side inputs))
+;; CHILD moves among P's children by ANSWER, keeping its weight and width.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "pass-sibling keeps weight and width"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-1", heading = "The functions" }
+quote = '''(defun join-sibling (lineage child answer side inputs))
+;; The diamond "what is S?" above: PASS-SIBLING, or enter, or stack.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-06/EX-1"]
+how = "join-sibling: pass, enter (P5), stack (P6)"
+needs = ["C-16"]
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-1", heading = "The functions" }
+quote = '''- `take-step` goes: `pass-sibling` is its move-among-siblings half, and entering
+  is half of `join-sibling`. `step-result` goes with it, into `tree-travel`.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "take-step and step-result gone"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-1", heading = "The functions" }
+quote = '''- `meet` is a function and not a `:mode` keyword, so the shared path holds no
+  test of which command runs. It always answers a new root and cannot decline.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "meet answers a new root, cannot decline; no command test on the shared path"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-1", heading = "The functions" }
+quote = '''`tree-travel` and `meet` are internal: neither is exported from `orrery` nor
+  an extension point (DEC-223). Config changes movement through a rule's
+  handlers and the commands, as today.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "tree-travel and meet not exported"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-1", heading = "The functions" }
+quote = '''- `meet` takes the lineage and not only P. A stack may have to be merged into
+  P's parent, which P alone cannot do.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "meet is called with lineage"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-22"
+kind = "implicit"
+source = { section = "sec-1", heading = "The functions" }
+quote = '''- Handlers do not change their contract: they still never ask whether a sibling
+  is a container (REQ-035). `join-sibling` asks, as `take-step` does today.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "no handler asks whether a sibling is a container (REQ-035)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-1", heading = "Two handlers change" }
+quote = '''- **`accordion-step` goes**, and `accordion` takes the default step. A step to
+  a neighbour now passes it in every rule, so the exception has nothing left to
+  say (ISS-060).'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-4"]
+how = "accordion-step gone; accordion takes the default step"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-1", heading = "Two handlers change" }
+quote = '''- **`overlay` gets a step handler that answers nil on every side** (DEC-401).
+  W then climbs, or wraps the root.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "overlay step answers nil on every side"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-25"
+kind = "implicit"
+source = { section = "sec-1", heading = "What stays" }
+quote = '''Leaving is as shipped: the climb, the root wrap, and the refusal by a strip.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "leaving, root wrap and a strip's refusal are the same for both"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-26"
+kind = "explicit"
+source = { section = "sec-1", heading = "What stays" }
+quote = '''The one addition is that when a window leaves a container inside a master-stack,
+the other windows there keep their columns (DEC-413 detail 5).'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-05/EX-3"]
+how = "leaving keeps other windows' columns (P3); join refits P (P5)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-27"
+kind = "implicit"
+source = { section = "sec-1", heading = "What stays" }
+quote = '''Directional focus, `group`, and the bar and hop answers of master-stack do not
+change.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "directional focus and group unchanged; hop and bar answers listed"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-2", heading = "Landing" }
+quote = '''`join-sibling` puts W into a container in S's child. When S is an open
+container, that is S itself. When S is a window, it is a new container made
+around S.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-06/EX-1"]
+how = "enters S's child, or a new container is made around S"
+needs = ["C-17"]
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-29"
+kind = "explicit"
+source = { section = "sec-2", heading = "Landing" }
+quote = '''| along the container's axis, or along a tab bar | at the near end (as today) |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "near end along the axis or a tab bar"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-30"
+kind = "explicit"
+source = { section = "sec-2", heading = "Landing" }
+quote = '''| across the axis | where `*entry-policy*` says: `:last`, the new default, or `:after-recent` |'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-4"]
+how = "across the axis by policy; :last default"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-31"
+kind = "explicit"
+source = { section = "sec-2", heading = "Landing" }
+quote = '''| `tabbed` from above or below; any rule with no axis | after the most recently focused open child |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "tabbed above/below and axis-less: after recent-open-child"
+needs = ["C-34"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-32"
+kind = "explicit"
+source = { section = "sec-2", heading = "Landing" }
+quote = '''| `master-stack`, from any side | first: W is the master |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "master-stack from every side :first"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-33"
+kind = "explicit"
+source = { section = "sec-2", heading = "Landing" }
+quote = '''`:last` means after the last *open* child, so W lands above any minimised
+windows at the bottom of a column.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = ":last is after the last open child, above bars"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-34"
+kind = "explicit"
+source = { section = "sec-2", heading = "Landing" }
+quote = '''(defun recent-open-child (children history))
+;; the open child holding the latest window of HISTORY, else the first open one'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "recent-open-child"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-35"
+kind = "explicit"
+source = { section = "sec-2", heading = "Landing" }
+quote = '''`master-step` calls it directly, so the master always swaps with the most recent
+window of the column it faces.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "master-step calls recent-open-child; policy ignored"
+needs = ["C-34"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-36"
+kind = "explicit"
+source = { section = "sec-2", heading = "Landing" }
+quote = '''`tabbed-entry` calls it across the bar, and
+`default-entry` for a rule with no axis.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "tabbed and axis-less entry land after recent-open-child (callers implied by EX-2)"
+needs = ["C-34"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-37"
+kind = "explicit"
+source = { section = "sec-2", heading = "Landing" }
+quote = '''`entry-predecessor` stays exported and
+keeps `:entry-policy`. Both its own default and the variable's become `:last`.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-4"]
+how = "entry-predecessor stays exported, keeps :entry-policy; default :last"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-38"
+kind = "explicit"
+source = { section = "sec-2", heading = "Landing" }
+quote = '''`master-stack-entry` becomes `:first`. `column-top` stays, for
+`master-stack-beside`.'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-6"]
+how = "master-stack-entry :first; column-top stays"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-39"
+kind = "explicit"
+source = { section = "sec-2", heading = "Landing" }
+quote = '''In a **new** stack W always goes second, whatever the side and the policy
+(DEC-406).'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "W second whatever side and policy"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-40"
+kind = "explicit"
+source = { section = "sec-2", heading = "The rule of a new stack" }
+quote = '''It runs across the direction of travel: `share-v` for left and right, `share-h`
+for up and down. In a strip it is the column rule, which its own section covers.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "rule across direction of travel; column rule in a strip"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-41"
+kind = "explicit"
+source = { section = "sec-2", heading = "Size" }
+quote = '''- W enters an existing container at weight 1 with no width (DEC-405).'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "W enters at weight 1 no width"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-42"
+kind = "explicit"
+source = { section = "sec-2", heading = "Size" }
+quote = '''- In a new stack both windows start at weight 1, so half each (DEC-413 detail 1).'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "both start at weight 1"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-43"
+kind = "explicit"
+source = { section = "sec-2", heading = "Size" }
+quote = '''- **S's child keeps its own weight and width in P, whether W goes in or the two
+  are stacked.** W's old share goes to all of P's children in proportion.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-06/EX-3"]
+how = "S's child keeps its weight and width, entering and stacking"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-44"
+kind = "explicit"
+source = { section = "sec-2", heading = "Size" }
+quote = ''' (share-h a b d), a third each        a joins right
+   → (share-h (share-v b a) d)        half each'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "(share-h a b d) example"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-45"
+kind = "implicit"
+source = { section = "sec-2", heading = "Size" }
+quote = '''`group` differs: it gives the group the sum of both weights, so here d would
+keep its third.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "group does not change"
+verdict = "proportionate"
+note = "Implicit: group unchanged; the plan never shows the weight difference."
+
+[[commitment]]
+id = "C-46"
+kind = "explicit"
+source = { section = "sec-2", heading = "The slot" }
+quote = '''The new or entered container takes the **earlier of W's and S's slots** in P's
+child order, and the other slot goes.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-06/EX-5"]
+how = "earlier slot"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-47"
+kind = "explicit"
+source = { section = "sec-2", heading = "The slot" }
+quote = '''In a master-stack the master is the first open child, so whenever
+W or S is the master, the result is the master. That gives DEC-407's pair and
+DEC-413 detail 4 without `join-sibling` knowing about masters.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-06/EX-5"]
+how = "pair with the master is the master"
+needs = ["C-46"]
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-48"
+kind = "explicit"
+source = { section = "sec-2", heading = "Merging a stack into its parent" }
+quote = '''A new stack is merged when it would replace P inside a container of its own
+rule. That is when all of these hold: W and S are P's only children, P is not
+the root, P is `transparent-p` (it collapses around one child), and P's parent
+has the stack's rule.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "merge conditions"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-49"
+kind = "explicit"
+source = { section = "sec-2", heading = "Merging a stack into its parent" }
+quote = ''' (share-v (a 2) (share-h b c))        b joins right
+   → (share-v (a 2) (c 1/2) (b 1/2))  c and b share the row they had'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "merge example"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-50"
+kind = "explicit"
+source = { section = "sec-2", heading = "Merging a stack into its parent" }
+quote = '''`tree-unwrap-spread` does this, so a keeps its height.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "merge by tree-unwrap-spread"
+needs = ["C-48"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-51"
+kind = "explicit"
+source = { section = "sec-2", heading = "Merging a stack into its parent" }
+quote = '''Only a new stack is merged. If W enters an existing column whose row then
+collapses, a `share-v` can end up inside a `share-v`, as it can today: the user
+made that column, and it stays one.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "a container W only enters is never merged"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-52"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''existing `rule-refitted` adjusts `:left-max` to prevent that (DEC-413 detail 5).
+It is called when any of these happens inside a master-stack:'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-04/EX-5", "PHASE-05/EX-3"]
+how = "rule-refitted called by climb-beside (P3), enter-container (P4), join (P5)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-53"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''| P loses a child to a join (`join-sibling`) | `:left-max 2`, `a b \| m \| c d`; a joins b → `:left-max 1`, `[b a] \| m \| c d` |'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-06/EX-5"]
+how = "join refits P; example in P6/EX-5"
+needs = ["C-52"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-54"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''| W enters a master-stack | `:left-max 2`, `a b \| m \| c`; w joins → `:left-max 3`, `m a b \| w \| c` |'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "enter-container refits; newcomer left count (example in VT-1)"
+needs = ["C-52", "C-59"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-55"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''| W leaves a container of a side column, up or down (`climb-beside`) | `:left-max 1`, `[b a] \| m \| c d`; a leaves down → `:left-max 2`, `b a \| m \| c d` |'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "leaving a side column up or down; example matches"
+needs = ["C-52"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-56"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''| W leaves the master's container, left or right (`climb-beside`) | `:left-max 1`, `c \| [a b] \| d`; a leaves left → `:left-max 2`, `a c \| b \| d` |'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "leaving the master's container; left count table"
+needs = ["C-52", "C-67"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-57"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''`master-stack-refit` needs three repairs for this.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-4", "PHASE-04/EX-5"]
+how = "the three repairs: embeds, leaving master, newcomer"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-58"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''**It must count embeds.** It finds the left column again by the *windows* its
+children hold, and an embed holds none. So a joining b in `a b E | m | c d`,
+with E an embed, would send E to the right. It should compare **leaves**, windows
+and embeds both (`tree-leaves`).'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "leaves count embeds (tree-leaves)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-59"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''**It must know a newcomer.** When the new master holds nothing that was in the
+container before, W has just entered, and the old master has joined the stack.
+The old master is then involved and the others are not:'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "new master that holds nothing FROM held"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-60"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''| a left column was shown | what was dealt left, plus the old master |'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "left column shown: dealt left plus old master"
+needs = ["C-59"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-61"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''| only a right column was shown | 1 if `:left-max` allows it and the old master is first in the stack, so that it goes left alone; else 0 |'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "only right shown: 1 if allowed and old master first, else 0"
+needs = ["C-59"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-62"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''| no side column was shown | `:left-max` is left alone |'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "no side column shown: left alone"
+needs = ["C-59"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-63"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''"Shown" matters. A side column that holds only minimised windows is not shown,
+and its bars are drawn in the other one. With `:left-max 2` and
+`m | [b] [c] d e`, b and c minimised, everything is drawn on the right although
+b and c are dealt left. W entering gives `m | W | [b] [c] d e` with
+`:left-max 1`, so the bars stay where they were seen.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "a column of bars only is not shown"
+needs = ["C-59"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-64"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''The old master is not
+first when minimised windows stand before it: in `[b] a c`, with a the master, W
+entering gives `W | [b] a c` with `:left-max 0`.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "[b] a c gives 0 (EX-5 `else 0`; example in VT-1)"
+needs = ["C-59"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-65"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''The last row keeps a setting that is waiting for more windows: a lone master
+with `:left-max :all` keeps it.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "lone master with :all: no side column shown, left alone"
+needs = ["C-59"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-66"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''One case cannot be kept: if an edit takes the last *open* window out of a side
+column, its remaining bars are drawn in the other column, as today.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "bars of an emptied side column drawn in the other column, as today"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-67"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''**It must know a window leaving the master.** From the master's container W goes
+to the top of the column on the side it leaves by, and the other windows stay
+where they were shown:'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "leaving the master: top of the column on that side, others stay"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-68"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = ''' c | [a b] | d , :left-max 1       a leaves left    a c | b | d , :left-max 2
+                          today, for comparison     a | b | c d , :left-max 1
+                                   a leaves right   c | b | a d , :left-max 1'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "left-max examples (EX-4 gives the table, not these cases; VT-1 covers by side)"
+needs = ["C-67"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-69"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''`master-stack-beside`, which is already told who is
+`:leaving`, finds the top of the column from the columns *shown*, and not from
+what `:left-max` would allow.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "master-stack-beside reads the columns shown"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-70"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''The refit is told the side W left by, since it
+cannot see it in the result, and sets the left count:'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "rule-refitted can pass on the side left by"
+needs = ["C-67"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-71"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''| the right | as many as were shown left |'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "leaving right"
+needs = ["C-70"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-72"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''| the left | as many as were shown left, plus W, and any bars that come before W (below) |'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "leaving left"
+needs = ["C-70"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-73"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''| either, and only bars stay behind | W is the master, as shipped; the bars it left count as one more on the left if a left column was shown, else 0 |'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "only bars stay behind"
+needs = ["C-70"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-74"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''If no left column was shown and minimised windows stand before the master, W
+leaving left takes them along: the left column is the front of the child order,
+and they come before W. Only bars change side then.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "bars before W go along"
+needs = ["C-70"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-75"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''The refit runs after an emptied container is dropped, or that container would be
+counted.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "refit after an emptied container is dropped"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-76"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''**Leaving the master-stack altogether** changes nothing here: its `:left-max`
+stays, as when a window in it closes. The windows that remain are dealt again, so
+one can change sides: with `:left-max 2` and `a b | m | c`, c leaving right gives
+`a | m | b`. The same goes for a multi-window selection.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "leaving the master-stack keeps :left-max, alone or as a run (P3/VT-2 covers a run)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-77"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''`:left-max` is changed only when the count shown would otherwise be wrong. It
+then holds the number of items on the left now, or `:all` when that is the whole
+stack, and an earlier limit is lost. A
+limit the stack has not reached stays as it was.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "left-max changed only when wrong"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-78"
+kind = "explicit"
+source = { section = "sec-2", heading = "Master-stack keeps the other windows in place" }
+quote = '''A step that must keep the only side column on the right stores 0, so a limit
+set earlier is lost: with `:left-max 2` and `m | [x y]`, y leaving down gives
+`:left-max 0`.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "m | [x y] example gives 0"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-79"
+kind = "explicit"
+source = { section = "sec-3", heading = "The column rule: what a strip makes its columns of" }
+quote = ''' (run-h (:column-rule tabbed) a b)     split a, down     → (run-h (tabbed a n) b)
+                                       a joins b         → (run-h (tabbed b a))
+ (run-h a b)                           split a, down     → (run-h (share-v a n) b)'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-06/EX-2"]
+how = "split down by column rule (P1); join stacks by it (P6)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-80"
+kind = "implicit"
+source = { section = "sec-3", heading = "The column rule: what a strip makes its columns of" }
+quote = '''In a scrolling strip, a window put above, below or together with another makes a
+column. Today the rule of that column depends only on the side, so it is always
+`share-v`. The column rule makes it a choice, held by the strip (DEC-410)'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-3"]
+how = "a strip's column rule replaces the fixed share-v"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-81"
+kind = "explicit"
+source = { section = "sec-3", heading = "Where it is decided" }
+quote = '''That is one new
+trait, `cross-rule`: the name of a function from the rule's params to a rule, or
+nil. Only `run-h` declares it.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "cross-rule trait, run-h only"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-82"
+kind = "explicit"
+source = { section = "sec-3", heading = "Where it is decided" }
+quote = '''(defvar *column-rule* 'share-v)          ; the default, exported from orrery'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-6"]
+how = "*column-rule* default and export"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-83"
+kind = "explicit"
+source = { section = "sec-3", heading = "Where it is decided" }
+quote = '''(defun run-column-rule (params))         ; PARAMS' :column-rule unless nil, else *COLUMN-RULE*'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "run-column-rule"
+needs = ["C-82"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-84"
+kind = "explicit"
+source = { section = "sec-3", heading = "Where it is decided" }
+quote = '''(defun beside-rule (container default))  ; CONTAINER's cross-rule, else DEFAULT'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "beside-rule"
+needs = ["C-81", "C-83"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-85"
+kind = "explicit"
+source = { section = "sec-3", heading = "Where it is decided" }
+quote = '''Its reader, `rule-traits-cross-rule`, is exported from `orrery` like the others
+(DEC-292).'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "rule-traits-cross-rule exported"
+needs = ["C-81"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-86"
+kind = "explicit"
+source = { section = "sec-3", heading = "Where it is decided" }
+quote = '''The model reads the setting where it makes the container, so no command passes
+it in and none can forget to. `*column-rule*` is that slot's only fallback.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "no caller passes the column rule in"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-87"
+kind = "explicit"
+source = { section = "sec-3", heading = "Where it is decided" }
+quote = '''**A root-only rule falls back to `share-v`** (DEC-413 detail 3): a strip cannot
+stand inside a strip. `run-column-rule` does this, so every caller gets it. It is
+silent'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "root-only answer becomes share-v silently"
+needs = ["C-83"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-88"
+kind = "explicit"
+source = { section = "sec-3", heading = "Where it is decided" }
+quote = '''A param of nil means unset, so it follows the variable. Any
+other symbol is trusted to name a rule, as those in `*rules*` are.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "nil is unset; other symbols trusted"
+needs = ["C-83"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-89"
+kind = "explicit"
+source = { section = "sec-3", heading = "Who asks" }
+quote = '''| join, stacking two windows | `join-sibling` | the column rule |'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "join-sibling stacks by the column rule in a strip"
+needs = ["C-84"]
+gated_by = ["PHASE-06/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-90"
+kind = "explicit"
+source = { section = "sec-3", heading = "Who asks" }
+quote = '''| whatever arrives on a pending `split` up or down: a new window, a paste, items sent from another context | `insert-beside` | the column rule |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "pending split: new window, paste, items sent"
+needs = ["C-84"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-91"
+kind = "explicit"
+source = { section = "sec-3", heading = "Who asks" }
+quote = '''| a drop on the top or bottom edge of a window, or on the band of a whole column | `insert-beside` | the column rule |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "edge or band drop"
+needs = ["C-84"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-92"
+kind = "explicit"
+source = { section = "sec-3", heading = "Who asks" }
+quote = '''| a window leaving an embed up or down | `insert-beside` | the column rule |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "window leaving an embed up or down"
+needs = ["C-84"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-93"
+kind = "implicit"
+source = { section = "sec-3", heading = "Who asks" }
+quote = '''| `group` | `tree-group` | its own argument, by side as today (DEC-411) |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "group keeps its own argument"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-94"
+kind = "implicit"
+source = { section = "sec-3", heading = "Who asks" }
+quote = '''| a drop on a title or tab bar | `tree-joined` | `tabbed`, as today |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "title or tab bar drop stays tabbed"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-95"
+kind = "implicit"
+source = { section = "sec-3", heading = "Who asks" }
+quote = '''| wrapping the root | `wrap-root` | none: a strip refuses to be wrapped |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "a strip still refuses to be wrapped"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-96"
+kind = "explicit"
+source = { section = "sec-3", heading = "Who asks" }
+quote = '''There are two call sites. `insert-beside` asks for
+`(beside-rule container (side-rule side))`. `join-sibling` asks with the rule
+across the direction of travel as its default. Outside a strip both defaults
+stand, so nothing changes there.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-06/EX-2"]
+how = "insert-beside default (side-rule side) (P1); join default across travel (P6)"
+needs = ["C-84"]
+gated_by = ["PHASE-06/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-97"
+kind = "explicit"
+source = { section = "sec-3", heading = "Who asks" }
+quote = '''Dropping w on the top band of `(share-v b c)`, in a strip
+whose column rule is `tabbed`, gives `(tabbed w (share-v b c))`.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "also when the child is a column already; example in VT-2"
+needs = ["C-84"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-98"
+kind = "explicit"
+source = { section = "sec-3", heading = "Who asks" }
+quote = '''Only the strip itself is asked. In a column *inside* a strip, splitting right
+gives a `share-h`, as today.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "a split inside a column keeps its rule"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-99"
+kind = "explicit"
+source = { section = "sec-3", heading = "Setting it" }
+quote = '''- For every strip: `(setf *column-rule* 'tabbed)` in the config.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "falls back to *column-rule*"
+needs = ["C-82"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-3", heading = "Setting it" }
+quote = '''- For one strip: the root's `:column-rule` param, which wins. It is stored with
+  the root, so it survives a change of rule and back, and a restart (below).'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-4"]
+how = "param wins; stored with the root, survives rule change"
+needs = ["C-83"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-101"
+kind = "explicit"
+source = { section = "sec-3", heading = "Setting it" }
+quote = '''A change affects columns made afterwards. Existing columns keep their rule.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "only columns made afterwards"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-102"
+kind = "explicit"
+source = { section = "sec-3", heading = "Saving a rule as a param" }
+quote = '''(:run-h (:column-rule (:rule "ORRERY.MODEL" . "TABBED")))'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "saved rule dotted list"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-103"
+kind = "explicit"
+source = { section = "sec-3", heading = "Saving a rule as a param" }
+quote = '''The dot is what tells it apart. Plain data allows only proper lists, so no param
+that can be saved today has this shape, and a custom param that happens to hold
+the list `(:rule "ORRERY.MODEL" "TABBED")` still comes back as that list.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-4"]
+how = "dotted shape; a proper list comes back as a list"
+needs = ["C-102"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-3", heading = "Saving a rule as a param" }
+quote = '''- `encode-param-entry` writes a symbol that has a home package this way.
+  Keywords, `t` and `nil` stay as they are. Only a param's whole value is
+  treated so, not a symbol inside a list.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "encode-param-entry"
+needs = ["C-102"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-105"
+kind = "explicit"
+source = { section = "sec-3", heading = "Saving a rule as a param" }
+quote = '''- The check of a read file accepts a saved rule as a param's value, beside plain
+  data.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "read check accepts a saved rule"
+needs = ["C-102"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-106"
+kind = "explicit"
+source = { section = "sec-3", heading = "Saving a rule as a param" }
+quote = '''- `tree-from-saved` turns it back into a symbol with the `resolve-rule` it
+  already has. When that finds no such rule, because the config no longer defines
+  it, the param is dropped with a note and the strip follows `*column-rule*`.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "tree-from-saved; dropped with a note when unresolved"
+needs = ["C-102"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-107"
+kind = "explicit"
+source = { section = "sec-3", heading = "Saving a rule as a param" }
+quote = '''This is a new saved shape, so the restart format goes from 11 to 12.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "format 12"
+needs = ["C-102"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-108"
+kind = "implicit"
+source = { section = "sec-3", heading = "Saving a rule as a param" }
+quote = '''Formats 8 to
+11 are still read, and as they are now: every body of format 11 is one of
+format 12 with no saved rule in its params.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "8 to 12 read; format 11 bodies as now"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-109"
+kind = "explicit"
+source = { section = "sec-3", heading = "The drop hint" }
+quote = '''The same answer
+applies whenever the window has no box of its own there and the container it
+landed in is `stacked-p`.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "hint-box answers the container's box when hidden in stacked-p; EX says visible box of the container, design says the group's box"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-110"
+kind = "implicit"
+source = { section = "sec-3", heading = "The drop hint" }
+quote = '''A window hidden for another reason, as by a fullscreen
+one, still has no hint.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "a fullscreen-hidden item still has no hint"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-111"
+kind = "explicit"
+source = { section = "sec-4", heading = "One command body" }
+quote = '''(defun travel (side edit))              ; today's MOVE body, with EDIT for TREE-MOVE'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "travel (side edit)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-112"
+kind = "explicit"
+source = { section = "sec-4", heading = "One command body" }
+quote = '''(defun move (side) (travel side #'tree-move))'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "move calls travel"
+needs = ["C-111"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-113"
+kind = "explicit"
+source = { section = "sec-4", heading = "One command body" }
+quote = '''(defun join (side) (travel side #'tree-join))'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "join calls travel"
+needs = ["C-111", "C-15"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-114"
+kind = "explicit"
+source = { section = "sec-4", heading = "One command body" }
+quote = '''(define-side-commands join (side) ...)  ; join-left, -right, -up, -down'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "four side commands"
+needs = ["C-113"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-115"
+kind = "explicit"
+source = { section = "sec-4", heading = "One command body" }
+quote = '''(defun travel-selection (selection tree focus history side edit &rest inputs))
+                                        ; MOVE-SELECTION renamed, with EDIT for TREE-MOVE'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "travel-selection rename with EDIT"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-116"
+kind = "explicit"
+source = { section = "sec-4", heading = "One command body" }
+quote = '''| a window, or an outlined container | joins as one item |'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-7"]
+how = "EX-7: an outlined container and a whole embed go as one item"
+needs = ["C-113"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-117"
+kind = "explicit"
+source = { section = "sec-4", heading = "One command body" }
+quote = '''| several windows | joins as one item, see below |'''
+satisfied_by = ["PHASE-05/EX-6", "PHASE-07/EX-2", "PHASE-07/EX-3"]
+how = "several windows join as one item, settled by DEC-408"
+needs = ["C-113", "C-124"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-118"
+kind = "explicit"
+source = { section = "sec-4", heading = "One command body" }
+quote = '''| a whole float | what move does: its box moves, as it has no neighbours |'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "whole float's box moves"
+needs = ["C-113"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-119"
+kind = "explicit"
+source = { section = "sec-4", heading = "One command body" }
+quote = '''| a whole embed | joins its neighbours, as a window would |'''
+satisfied_by = ["PHASE-06/EX-6"]
+how = "whole embed joins its neighbours"
+needs = ["C-113"]
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-120"
+kind = "explicit"
+source = { section = "sec-4", heading = "One command body" }
+quote = '''| a window inside an embed | joins there; at the embed's edge it is attached beside the embed, and its home keeps it |'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "window inside an embed"
+needs = ["C-113"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-121"
+kind = "explicit"
+source = { section = "sec-4", heading = "One command body" }
+quote = '''A strip refuses a join out of its top or bottom with the message a move gets.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "strip refuses with move's message"
+needs = ["C-113"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-122"
+kind = "explicit"
+source = { section = "sec-4", heading = "One command body" }
+quote = '''`join` and its four commands are exported beside `move` and its four.'''
+satisfied_by = ["PHASE-05/EX-6", "PHASE-05/EX-7"]
+how = "model exports tree-join and travel-selection; orrery exports five commands"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-123"
+kind = "implicit"
+source = { section = "sec-4", heading = "One command body" }
+quote = '''`move` already handles everything around the tree edit: a whole float, a whole
+embed, a selection inside an embed, a multi-window selection, and refusals.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "travel is today's move body"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-124"
+kind = "explicit"
+source = { section = "sec-4", heading = "Several windows at once" }
+quote = '''A multi-window selection is gathered into one temporary container, travels as
+one item, and is settled at the other end.'''
+satisfied_by = ["PHASE-05/EX-6", "PHASE-07/EX-2"]
+how = "gathering exists in travel-selection; settling changes in P7"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-125"
+kind = "explicit"
+source = { section = "sec-4", heading = "Several windows at once" }
+quote = '''(share-h a b s d)        [a b] join right   → (share-h (share-v s (share-h a b)) d)'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "kept as one item; result differs by parent rule"
+needs = ["C-124"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-126"
+kind = "explicit"
+source = { section = "sec-4", heading = "Several windows at once" }
+quote = '''(share-h a b (share-h x y) d)
+                          [a b] join right   → (share-h (share-h (share-h a b) x y) d)'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "entered sibling container: kept as one item"
+needs = ["C-124", "C-134"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-127"
+kind = "explicit"
+source = { section = "sec-4", heading = "Several windows at once" }
+quote = '''(run-h a b s d)          [a b] join right   → (run-h (share-v s (a 1/2) (b 1/2)) d)'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "from a strip, separate windows sharing one weight"
+needs = ["C-124"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-128"
+kind = "explicit"
+source = { section = "sec-4", heading = "Several windows at once" }
+quote = '''(master-stack m a b e | c d)
+                          [a b] join down    → e and (share-v a b), side by side'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "kept master-stack keeps params and sides"
+needs = ["C-124", "C-141"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-129"
+kind = "explicit"
+source = { section = "sec-4", heading = "Several windows at once" }
+quote = '''They stay together as one item and keep their arrangement, except from a strip,
+which cannot be nested: there they join as separate windows, sharing one window's
+weight.'''
+satisfied_by = ["PHASE-07/EX-2", "PHASE-07/EX-4"]
+how = "one item, except from a strip"
+needs = ["C-124"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-130"
+kind = "implicit"
+source = { section = "sec-4", heading = "Several windows at once" }
+quote = '''Plain move settles through the same function, so
+the last two reach it too.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "P7/EX-2: settle-run, which move and join share"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-131"
+kind = "implicit"
+source = { section = "sec-4", heading = "Several windows at once" }
+quote = '''**The refit must survive it.** `release-run` puts back the params that the
+container had before the gathering, unless the windows are still directly in it.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "release-run restores params"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-132"
+kind = "explicit"
+source = { section = "sec-4", heading = "Several windows at once" }
+quote = '''The params should be put back only when the windows have left that container
+altogether, at any depth.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "only when the run has left the container at any depth"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-133"
+kind = "implicit"
+source = { section = "sec-4", heading = "Several windows at once" }
+quote = '''**One item stays one item.** Today `settle-run` spreads the selection wherever
+its new parent has its old container's rule.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "settle-run table"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-134"
+kind = "explicit"
+source = { section = "sec-4", heading = "Several windows at once" }
+quote = '''An entered container was a sibling:
+it stood in the old container before the edit. That is the test:'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "sibling test: stood in the old container before the edit"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-135"
+kind = "explicit"
+source = { section = "sec-4", heading = "Several windows at once" }
+quote = '''| any, and the old rule is root-only (a strip) | spread |'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "old rule root-only: spread"
+needs = ["C-134"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-136"
+kind = "explicit"
+source = { section = "sec-4", heading = "Several windows at once" }
+quote = '''| has the old rule, and was not a sibling | spread, as today |'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "old rule and not a sibling: spread"
+needs = ["C-134"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-137"
+kind = "explicit"
+source = { section = "sec-4", heading = "Several windows at once" }
+quote = '''| has the old rule, and was a sibling | kept as one item |'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "old rule and sibling: kept"
+needs = ["C-134"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-138"
+kind = "explicit"
+source = { section = "sec-4", heading = "Several windows at once" }
+quote = '''| has another rule | kept as one item, as today |'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "another rule: kept"
+needs = ["C-134"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-139"
+kind = "explicit"
+source = { section = "sec-4", heading = "Several windows at once" }
+quote = '''The second row covers the old container itself, an ancestor, and a new root.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "old container, ancestor, new root"
+needs = ["C-134"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-140"
+kind = "explicit"
+source = { section = "sec-4", heading = "Several windows at once" }
+quote = '''A kept selection gets its old container's
+rule. Two windows one above the other in a master-stack's column would become a
+master-stack of their own, side by side. The model already knows the answer:
+`run-rule` gives the rule that keeps a run arranged as it is, here `share-v`.
+`settle-run` should ask it.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "kept run gets run-rule's answer"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-141"
+kind = "explicit"
+source = { section = "sec-4", heading = "Several windows at once" }
+quote = '''So the kept container takes its old container's params
+along with the rule, and is then refitted from the old container
+(`rule-refitted`).'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "kept master-stack takes params and is refitted"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-142"
+kind = "explicit"
+source = { section = "sec-4", heading = "Several windows at once" }
+quote = '''The refit is needed because a finite `:left-max` always leaves one stack window
+on the right. Below, a is the only stack window taken along, so a copied
+`:left-max 1` would send it there; the refit makes it `:all`.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "refit makes :left-max :all for a single stack window (example in VT-1)"
+needs = ["C-141"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-143"
+kind = "explicit"
+source = { section = "sec-4", heading = "Several windows at once" }
+quote = '''`settle-run` does not call `run-container`, which floats a selection in much the
+same way, because that clears the windows' widths.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "settle-run does not call run-container"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-144"
+kind = "explicit"
+source = { section = "sec-4", heading = "Several windows at once" }
+quote = ''' (share-h (master-stack (:left-max 1 :ratio 2/3) m a b) c d)
+   [m a] move or join down → (share-v (share-h b c d)
+                                      (master-stack (:left-max :all :ratio 2/3) m a))'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "example: :ratio stays, :left-max :all"
+needs = ["C-141"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-145"
+kind = "explicit"
+source = { section = "sec-4", heading = "Keys and defaults" }
+quote = '''- The root keymap gains `join-left`, `join-right`, `join-up` and `join-down`,
+  each on Super+Shift+Alt+arrow and Super+Ctrl+arrow (DEC-412).'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "eight bindings (four commands, two keys)"
+needs = ["C-113"]
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-146"
+kind = "explicit"
+source = { section = "sec-4", heading = "Keys and defaults" }
+quote = '''- `*entry-policy*` becomes `:last` by default. It now governs join only, as move
+  no longer enters anything, and its docstring says so.'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-05/EX-7"]
+how = "default :last (P4); docstring says join (P5)"
+needs = ["C-37"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-147"
+kind = "explicit"
+source = { section = "sec-4", heading = "The user's config" }
+quote = '''- delete `join.lisp`, and its `load` line in `init.lisp`'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "join.lisp and its load line go"
+needs = ["C-122", "C-224"]
+gated_by = ["PHASE-08/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-148"
+kind = "explicit"
+source = { section = "sec-4", heading = "The user's config" }
+quote = '''- delete the four `join-*` rows in `bindings.lisp`, which the defaults replace'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "four join-* rows go"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-149"
+kind = "explicit"
+source = { section = "sec-4", heading = "The user's config" }
+quote = '''This happens at the end of the slice, after the user has agreed to switch.'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "after the user has agreed to switch"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-150"
+kind = "explicit"
+source = { section = "sec-5", heading = "Where each thing is tested" }
+quote = '''No river test is added, as nothing here
+depends on river (STD-005).'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "EX-2 states no river test was added (STD-005)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-151"
+kind = "explicit"
+source = { section = "sec-5", heading = "Where each thing is tested" }
+quote = '''| tree edits | `t/direction.lisp` | DEC-413's table, landing, size, slot, merge, refit, column rule |'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-06/EX-4"]
+how = "tree-edit tests in t/direction.lisp (VT test_file)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-152"
+kind = "explicit"
+source = { section = "sec-5", heading = "Where each thing is tested" }
+quote = '''| random trees | `t/properties.lisp` | the four invariants below |'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "random-tree tests in t/properties.lisp"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-153"
+kind = "explicit"
+source = { section = "sec-5", heading = "Where each thing is tested" }
+quote = '''| several windows | `t/selection.lisp` | settling |'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "settling tests in t/selection.lisp"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-154"
+kind = "explicit"
+source = { section = "sec-5", heading = "Where each thing is tested" }
+quote = '''| column creation | `t/tree.lisp`, `t/drop.lisp`, `t/pending-split.lisp` | `insert-beside`'s callers, the drop hint |'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-5"]
+how = "column-creation and hint tests in t/tree, t/drop, t/pending-split"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-155"
+kind = "explicit"
+source = { section = "sec-5", heading = "Where each thing is tested" }
+quote = '''| restart | `t/restart-state.lisp` | rule-valued params |'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "restart tests in t/restart-state.lisp"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-156"
+kind = "explicit"
+source = { section = "sec-5", heading = "Where each thing is tested" }
+quote = '''| commands | `t/commands.lisp`, `t/embeds.lisp` | wiring, embeds, floats, refusals, the seat's history |'''
+satisfied_by = ["PHASE-05/EX-7", "PHASE-06/EX-6"]
+how = "command and embed tests"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-157"
+kind = "explicit"
+source = { section = "sec-5", heading = "Where each thing is tested" }
+quote = '''Every test that reads `*column-rule*` or `*entry-policy*` binds it, or passes the
+input itself (STD-001).'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-04/EX-7"]
+how = "new tests binding *column-rule* / *entry-policy* (STD-001)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-158"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''Each row of DEC-413's table is checked for both
+commands on the same tree, so a row states where they differ. The rows use
+rules by trait, not only by name: a row, a column, tabs, an overlay, an
+accordion, a master-stack and a strip.'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-3"]
+how = "both commands on the same tree (P5/VT-1 table)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-159"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''These assert the columns *shown*, from
+`master-stack-columns`.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "P3/VT-1 asserts the columns shown"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-160"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''- an embed in the left column keeps its side when a window joins there'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-06/EX-1"]
+how = "embed in left column keeps its side: P3 refit, join case in P6/VT-1 (a b E | m | c d)"
+needs = ["C-58"]
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-161"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''- a window entering as master, once for each row of section 2's newcomer table'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "newcomer rows"
+needs = ["C-59"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-162"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''- a master-stack showing one side column leaves its minimised windows drawn on
+  that side when a window enters'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "one side column showing; minimised stay drawn"
+needs = ["C-59"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-163"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''- a window that joins a neighbour and then leaves it, up or down, is back in the
+  column it started in, and so are the others'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "join then leave puts windows back"
+needs = ["C-52"]
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-164"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''- a joined pair with the master is the master; so is an existing container that
+  the master joins'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-06/EX-5"]
+how = "pair with the master; container the master joins"
+needs = ["C-46"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-165"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''- a window leaving the master's container, by each side, with and without a left
+  column shown: it tops that column, and no other open window changes sides'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "leaving the master's container, by each side"
+needs = ["C-67"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-166"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''- a window leaving the master-stack altogether leaves `:left-max` as it was'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "leaving the master-stack keeps :left-max"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-167"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''These trees must carry container ids. `release-run` finds
+the old container by id, so on a tree without ids, as `tree-of` builds, the
+params test passes even when the code is wrong.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "P7/VT-1 requires container ids; VA-1 proves the test reaches EX-1"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-168"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''| in a master-stack's column, joins down | the others keep their columns; the selection is a `share-v` |'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-3"]
+how = "column joining down: others keep columns, selection a share-v"
+needs = ["C-140", "C-132"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-169"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''| `(share-h a b (share-h x y) d)`, `[a b]` joins right | one item inside the inner row |'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "one item inside the inner row"
+needs = ["C-134"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-170"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''| the same, moves right | passes the inner row, `a` and `b` loose |'''
+satisfied_by = ["PHASE-07/EX-2", "PHASE-05/EX-2"]
+how = "move passes the inner row; a and b loose"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-171"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''| leaves for an outer container of its old rule, by either command | spreads there, as today |'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "outer container of the old rule: spread"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-172"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''| master and one stack window from the left column, `:ratio 2/3`, with `:left-max` 1 and with `:all` | the kept master-stack has the ratio, and the stack window is still on the left |'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "ratio kept, stack window left"
+needs = ["C-141"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-173"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''| from a strip, joins a window or a column | separate windows sharing one weight |'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "separate windows sharing one weight"
+needs = ["C-124"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-174"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''| windows with widths, kept | the widths stay on the windows |'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "windows keep widths"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-175"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''They run through `travel-selection`, not `tree-join` alone, since the settling is
+what they test.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "P7/VT-1 runs through travel-selection"
+needs = ["C-115"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-176"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''each caller of `insert-beside` makes a `tabbed`: a split and a new
+window, a paste and sent items on a pending split, an edge drop, a drop on the
+band of an existing column, and a window leaving an embed.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "every insert-beside caller"
+needs = ["C-84"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-177"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''- without the param, or with a param of nil, the variable decides'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "variable decides without a param or with nil"
+needs = ["C-83"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-178"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''- a rule made for the test that declares `cross-rule` decides for its own
+  children, by a split and by a join: the trait is read, not the name `run-h`'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-06/EX-2"]
+how = "cross-rule trait read, not the name run-h; by join in P6"
+needs = ["C-81"]
+gated_by = ["PHASE-06/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-179"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''- a root-only column rule gives `share-v`'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "root-only gives share-v"
+needs = ["C-83"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-180"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''- `group`, and a split inside a column, ignore the column rule'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "group and a split inside a column ignore the column rule"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-181"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''- a drop that lands as a hidden tab still has a hint'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "hidden tab still has a hint"
+needs = ["C-109"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-182"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''- a strip whose param differs from `*column-rule*` is saved and restored, then
+  makes a column: the param decides'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3"]
+how = "restart round trip"
+needs = ["C-102"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-183"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''- the saved rule no longer resolves: the param goes, with a note, and the
+  variable decides'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "unresolved rule dropped with a note"
+needs = ["C-102"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-184"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''- an unrelated param holding `(:rule "ORRERY.MODEL" "TABBED")`, a plain list,
+  comes back as that list'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "plain list comes back as a list"
+needs = ["C-102"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-185"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''- a body of format 11 reads as it did'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "format 11 bodies read as now"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-186"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''Join gives the same reasons as move for doing nothing. Each is an
+expected value in the table, for both commands:'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "same stops for both"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-187"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''| `(:no-subject)` | the window is not in the tree |
+| `(:no-candidate)` | the only window of the tree |
+| `(:inadmissible :along-axis …)` | the end of a root row, along it |
+| `(:inadmissible :root-only …)` | out of the top of a strip |
+| `(:edge)` | the end of the root, with `:wrap nil` |'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "the five stops"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-188"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''`join-right` runs a join with the invoking seat's history and
+`*entry-policy*`.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "seat history and *entry-policy*"
+needs = ["C-113"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-189"
+kind = "explicit"
+source = { section = "sec-5", heading = "Key cases" }
+quote = '''A window in an embed joins inside its home, and is attached beside the
+embed at the edge. A whole embed joins its neighbour. A whole float's box moves.'''
+satisfied_by = ["PHASE-05/EX-7", "PHASE-06/EX-6"]
+how = "embed cases and whole embed"
+needs = ["C-113"]
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-190"
+kind = "explicit"
+source = { section = "sec-5", heading = "Invariants on random trees" }
+quote = '''1. Move and join keep every leaf, once each, and the result is normalised.'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "P5/VT-2 keeps every leaf once and normalised"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-191"
+kind = "explicit"
+source = { section = "sec-5", heading = "Invariants on random trees" }
+quote = '''2. **Move never enters.** Every container that did not hold W holds the same
+   leaves afterwards.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "move never enters"
+needs = ["C-05"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-192"
+kind = "explicit"
+source = { section = "sec-5", heading = "Invariants on random trees" }
+quote = '''3. When a window in a master-stack's side column enters or stacks with another
+   child of a side column, and both columns show before and after, every other
+   open window is still in its column.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-06/EX-5"]
+how = "other windows keep their columns on enter or stack"
+needs = ["C-26"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-193"
+kind = "explicit"
+source = { section = "sec-5", heading = "Invariants on random trees" }
+quote = '''4. Where the step handler names no sibling, move and join give the same tree and
+   the same stop.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "same where no sibling is named"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-194"
+kind = "explicit"
+source = { section = "sec-5", heading = "Invariants on random trees" }
+quote = '''so its test
+should generate master-stacks on purpose.'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "P6/VT-2 generates master-stacks"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-195"
+kind = "explicit"
+source = { section = "sec-5", heading = "Invariants on random trees" }
+quote = '''In `t/properties.lisp`, the random tree edits and the random selection edits each
+gain a join beside the move.'''
+satisfied_by = ["PHASE-05/EX-8", "PHASE-07/EX-5"]
+how = "random edits gain a join"
+needs = ["C-15"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-196"
+kind = "explicit"
+source = { section = "sec-5", heading = "Shipped tests that change" }
+quote = '''| `t/direction.lisp`: the rows and tests where a move enters a container | join rows; the move rows expect a swap (DEC-400) |'''
+satisfied_by = ["PHASE-05/EX-9"]
+how = "move rows swap; entering rows become join"
+needs = ["C-05"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-197"
+kind = "explicit"
+source = { section = "sec-5", heading = "Shipped tests that change" }
+quote = '''| `t/direction.lisp`: `overlay-moves-by-order-on-every-side` | leaves on every side (DEC-401) |'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-05/EX-9"]
+how = "overlay leaves on every side"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-198"
+kind = "explicit"
+source = { section = "sec-5", heading = "Shipped tests that change" }
+quote = '''| `t/direction.lisp`: entering a master-stack, and the tests that entering it and going beside its master agree (`*entry-layouts*`, the kept cap, an arrival in the column it was sent to) | entering makes the newcomer master (DEC-403); the half about going beside the master stays |'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-7"]
+how = "entering makes the newcomer master; beside-master half stays"
+needs = ["C-32"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-199"
+kind = "explicit"
+source = { section = "sec-5", heading = "Shipped tests that change" }
+quote = '''| `t/direction.lisp`: the master's swap under `:entry-policy :last`, in the handler tests, the worked moves and `*column-moves*` | the swap ignores the policy (DEC-404) |'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-7"]
+how = "master swap ignores the policy"
+needs = ["C-34"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-200"
+kind = "explicit"
+source = { section = "sec-5", heading = "Shipped tests that change" }
+quote = '''| `t/direction.lisp`: the steps and entry of a rule with no axis | `overlay` has no step (DEC-401), and a rule with no traits keeps the default one; entry is after the most recent child under either policy (DEC-403) |'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-7", "PHASE-05/EX-4"]
+how = "axis-less entry and overlay step"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-201"
+kind = "explicit"
+source = { section = "sec-5", heading = "Shipped tests that change" }
+quote = '''| `t/direction.lisp`: calls that give no `:entry-policy` and expect `:after-recent` | they pass it |'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "calls pass :entry-policy"
+needs = ["C-37"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-202"
+kind = "explicit"
+source = { section = "sec-5", heading = "Shipped tests that change" }
+quote = '''| `t/direction.lisp`: `the-last-open-window-to-leave-the-masters-group-…` | the same order of children, with the `:left-max` that keeps the others in place (DEC-413 detail 5) |'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "the-last-open-window test edited"
+needs = ["C-67"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-203"
+kind = "explicit"
+source = { section = "sec-5", heading = "Shipped tests that change" }
+quote = '''| `t/selection.lisp`: runs entering a sibling container | `travel-selection` with `tree-join` |'''
+satisfied_by = ["PHASE-07/EX-6", "PHASE-05/EX-9"]
+how = "runs entering a sibling container"
+needs = ["C-115"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-204"
+kind = "explicit"
+source = { section = "sec-5", heading = "Shipped tests that change" }
+quote = '''| `t/selection.lisp`, `t/span-commands.lisp`: a run of a master-stack's column that leaves it | kept as a `share-v`, not a master-stack (DEC-408) |'''
+satisfied_by = ["PHASE-07/EX-6"]
+how = "master-stack column run kept as share-v"
+needs = ["C-140"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-205"
+kind = "explicit"
+source = { section = "sec-5", heading = "Shipped tests that change" }
+quote = '''| `t/commands.lisp`: `move-enters-a-container-…`, history of the invoking seat | the same with `join-right` |'''
+satisfied_by = ["PHASE-05/EX-9"]
+how = "move-enters tests become join-right"
+needs = ["C-113"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-206"
+kind = "explicit"
+source = { section = "sec-5", heading = "Shipped tests that change" }
+quote = '''| `t/commands.lisp`: a move between overlays shows the moved window | the window leaves its overlay |'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "overlay climbs; P5/VT-3 shows the moved window"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-207"
+kind = "explicit"
+source = { section = "sec-5", heading = "Shipped tests that change" }
+quote = '''| `t/restart-state.lisp`: the format number, the formats read | 12, and 8 to 12 |'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-6"]
+how = "format number and formats read tests"
+needs = ["C-107"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-208"
+kind = "explicit"
+source = { section = "sec-5", heading = "Shipped tests that change" }
+quote = '''| `t/tree.lisp`: the id, mark, width and minimised rows where a window moves into a container (`enter-container-keeps-each-containers-id` and others) | the same rows with `tree-join` |'''
+satisfied_by = ["PHASE-05/EX-9"]
+how = "t/tree.lisp rows with tree-join"
+needs = ["C-15"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-209"
+kind = "explicit"
+source = { section = "sec-5", heading = "Shipped tests that change" }
+quote = '''| `t/layers.lisp`: the facade's exports | two more names |'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-05/EX-6", "PHASE-05/EX-7"]
+how = "facade list: *column-rule* and rule-traits-cross-rule (P1/EX-6); command exports compared by facade-exports-public-api (P5/VA-1)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-210"
+kind = "explicit"
+source = { section = "sec-5", heading = "Shipped tests that change" }
+quote = '''| `t/properties.lisp`: `move-generator-includes-steps-enters-and-climbs` | moves must include steps and climbs, joins must include entering |'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "move generator guard"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-211"
+kind = "explicit"
+source = { section = "sec-5", heading = "Shipped tests that change" }
+quote = '''`move-kind` in that last file calls a window that ends up deeper `:enter`. A root
+wrap can do that too. It should ask instead whether the window's new container
+was its sibling before.'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "move-kind asks about the sibling"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-212"
+kind = "explicit"
+source = { section = "sec-5", heading = "Shipped tests that change" }
+quote = '''`move-selection` is renamed, so its callers in the tests become
+`travel-selection` with `tree-move`. In `t/span.lisp` nothing else should
+change: its expected results stand.'''
+satisfied_by = ["PHASE-05/EX-6", "PHASE-07/EX-6"]
+how = "rename; span.lisp changes only the call"
+needs = ["C-115"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-213"
+kind = "explicit"
+source = { section = "sec-5", heading = "Shipped tests that change" }
+quote = '''The same two cases, an
+anchor that dissolves and one that is rebuilt, are added there for a join.'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "span anchor dissolved and rebuilt, for a join"
+needs = ["C-15"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-214"
+kind = "explicit"
+source = { section = "sec-5", heading = "Shipped tests that change" }
+quote = '''A flip that no row explains is a defect in
+the change.'''
+satisfied_by = ["PHASE-04/EX-7", "PHASE-05/EX-9"]
+how = "each flip matches a row"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-215"
+kind = "explicit"
+source = { section = "sec-5", heading = "Code impact" }
+quote = '''| `src/model/direction.lisp` | `tree-travel`, `pass-sibling`, `join-sibling`, `tree-join`, `recent-open-child`; the refit in `climb-beside`; `travel-selection`, `settle-run`. `take-step`, `step-result` and `accordion-step` go |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-04/EX-1", "PHASE-05/EX-1", "PHASE-05/EX-6", "PHASE-07/EX-2"]
+how = "direction.lisp changes"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-216"
+kind = "explicit"
+source = { section = "sec-5", heading = "Code impact" }
+quote = '''| `src/model/tree.lisp` | `beside-rule`, asked by `insert-beside`; `rule-refitted` can pass on the side a window left by |'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-03/EX-1"]
+how = "tree.lisp changes"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-217"
+kind = "explicit"
+source = { section = "sec-5", heading = "Code impact" }
+quote = '''| `src/model/rule.lisp` | the `cross-rule` trait |'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "cross-rule trait"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-218"
+kind = "explicit"
+source = { section = "sec-5", heading = "Code impact" }
+quote = '''| `src/model/builtin-rules.lisp` | `*column-rule*`, `run-column-rule`, the overlay's step, `master-stack-entry`, `master-step`, `master-stack-beside`, `master-stack-refit` |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-4", "PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-05/EX-4"]
+how = "builtin-rules.lisp changes"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-219"
+kind = "explicit"
+source = { section = "sec-5", heading = "Code impact" }
+quote = '''| `src/model/selection.lisp` | `release-run` restores params only when the run has left its container altogether |'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "release-run"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-220"
+kind = "explicit"
+source = { section = "sec-5", heading = "Code impact" }
+quote = '''| `src/model/drop.lisp` | `hint-box` answers the group's box when the item lands hidden in a `stacked-p` container |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "hint-box"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-221"
+kind = "explicit"
+source = { section = "sec-5", heading = "Code impact" }
+quote = '''| `src/model/restart-state.lisp` | the rule-valued param, format 12 |'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4"]
+how = "restart-state.lisp"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-222"
+kind = "explicit"
+source = { section = "sec-5", heading = "Code impact" }
+quote = '''| `src/commands/commands.lisp` | `travel`, `join` and its four commands, the `*entry-policy*` default |'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-05/EX-7"]
+how = "commands.lisp"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-223"
+kind = "explicit"
+source = { section = "sec-5", heading = "Code impact" }
+quote = '''| `src/commands/keymaps.lisp` | eight bindings |'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "keymaps.lisp"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-224"
+kind = "explicit"
+source = { section = "sec-5", heading = "Code impact" }
+quote = '''| `src/packages.lisp` | exports: `tree-join`, and `travel-selection` for `move-selection`, from the model; `join`, its four commands, `*column-rule*` and `rule-traits-cross-rule` from `orrery` |'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-05/EX-6", "PHASE-05/EX-7"]
+how = "exports"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-225"
+kind = "explicit"
+source = { section = "sec-5", heading = "Code impact" }
+quote = '''| `scripts/perturb-defaults.lisp` | `*entry-policy*` perturbs to `:after-recent`, as `:last` is now the default; a row for `*column-rule*`, to `tabbed` |'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-04/EX-4"]
+how = "perturb rows"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-226"
+kind = "explicit"
+source = { section = "sec-5", heading = "Code impact" }
+quote = '''| `docs/keys.md` | the join row, the move row, and the paragraph on entering, which is now about join |'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-06/EX-7"]
+how = "docs/keys.md"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-227"
+kind = "explicit"
+source = { section = "sec-5", heading = "Code impact" }
+quote = '''| `docs/layout.md` | the column rule, under scrolling strips |'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "docs/layout.md"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-228"
+kind = "explicit"
+source = { section = "sec-5", heading = "Code impact" }
+quote = '''| `docs/session.md` | the restart format, and those read |'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "docs/session.md"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-229"
+kind = "explicit"
+source = { section = "sec-5", heading = "Code impact" }
+quote = '''If another slice has taken restart format 12 by then, this one takes the next
+number.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "format 12 or the next number; P2/EN-2 states the contingency"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-230"
+kind = "explicit"
+source = { section = "sec-5", heading = "What closes the slice" }
+quote = '''The full gate and the perturbed run are green (POL-002), with no compiler or lint
+warnings (POL-001).'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "full gate and perturbed run green"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-231"
+kind = "explicit"
+source = { section = "sec-5", heading = "What closes the slice" }
+quote = '''The user has tried the shipped commands with `join.lisp`
+removed.'''
+satisfied_by = ["PHASE-08/EX-4"]
+how = "user confirms on shipped commands with join.lisp gone"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-232"
+kind = "explicit"
+source = { section = "sec-5", heading = "What closes the slice" }
+quote = '''The records and specs that this changes are revised at reconcile; the
+slice notes list them. They are those that say a move enters a container;
+SPEC-002 on the rule handlers; SPEC-004, which states the restart format and what
+a param may hold; and SPEC-005, which lists the exports.'''
+satisfied_by = ["PHASE-08/EX-5"]
+how = "notes list the governance revisions owed"
+verdict = "proportionate"
+note = ""
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-3", "PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VT-4"
+proves = ["PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-2", "PHASE-01/EX-6", "PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-5", "PHASE-02/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-5", "PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-2"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-4"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-2", "PHASE-03/EX-7"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-04/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-4", "PHASE-04/EX-6", "PHASE-04/EX-7"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-5"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-2", "PHASE-05/EX-5", "PHASE-05/EX-8"]
+
+[[proof]]
+criterion = "PHASE-05/VT-3"
+proves = ["PHASE-05/EX-7"]
+
+[[proof]]
+criterion = "PHASE-05/VT-4"
+proves = ["PHASE-05/EX-7"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-6", "PHASE-05/EX-9"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-3", "PHASE-06/EX-4", "PHASE-06/EX-5"]
+
+[[proof]]
+criterion = "PHASE-06/VT-2"
+proves = ["PHASE-06/EX-5"]
+
+[[proof]]
+criterion = "PHASE-06/VT-3"
+proves = ["PHASE-06/EX-6"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-7", "PHASE-06/EX-8"]
+
+[[proof]]
+criterion = "PHASE-07/VT-1"
+proves = ["PHASE-07/EX-2", "PHASE-07/EX-3", "PHASE-07/EX-4"]
+
+[[proof]]
+criterion = "PHASE-07/VT-2"
+proves = ["PHASE-07/EX-5"]
+
+[[proof]]
+criterion = "PHASE-07/VT-3"
+proves = ["PHASE-07/EX-5"]
+
+[[proof]]
+criterion = "PHASE-07/VA-1"
+proves = ["PHASE-07/EX-1", "PHASE-07/EX-3", "PHASE-07/EX-6"]
+
+[[proof]]
+criterion = "PHASE-08/VA-1"
+proves = ["PHASE-08/EX-1", "PHASE-08/EX-2", "PHASE-08/EX-3", "PHASE-08/EX-5"]
+
+[[proof]]
+criterion = "PHASE-08/VH-1"
+proves = ["PHASE-08/EX-4"]
