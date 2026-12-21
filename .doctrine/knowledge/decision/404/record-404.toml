@@ -15,7 +15,7 @@ context = "entry-predecessor reads *entry-policy* for two jobs: where a newcomer
 choice = "The two part. *entry-policy*, :last by default, decides only where a joining window lands. The master always swaps with the most recently focused open window of the column it faces, the first when none was focused."
 alternatives = ["One setting for both, so the master swaps with the bottom window by default"]
 rationale = "The master's swap keeps its shipped behaviour while the landing default changes."
-consequences = ["The master can no longer be set to swap with the last window", "A window joining tabbed from above or below, or an overlay, lands last by default, not after the recent child; put to the user with this question, who raised no objection", "Tests of the master's swap under :entry-policy :last go"]
+consequences = ["The master can no longer be set to swap with the last window", "A window joining tabbed from above or below lands after the most recently focused tab, whatever the setting (user, 2026-12-21); so does one joining an overlay, by the same reasoning (agent)", "Tests of the master's swap under :entry-policy :last go"]
 decided_by = "user"
 decided_on = "2026-12-21"
 
