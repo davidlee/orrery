@@ -19,12 +19,33 @@ note = """
 Reviewed plan.toml and plan.md against the locked SL-045 design as implementation intent, the commitment ledger and the current tree. Traced phase boundaries and public command transitions, the named callers and return values, package exports and ASDF load order, existing test assertions, and the VT files and fixtures, including the picker CLI handoff. Checked the 26 recorded needs edges for cycles, earliest provider order and resolvable gate references. PHASE-01 and PHASE-02 can be implemented independently using the existing group-capable fixture inputs, provided PHASE-02 seeds its pad directly. No forced edit to an existing Lisp test beyond the planned PHASE-03 reversal surfaced in the static review. The PHASE-04 pad send and PHASE-05 carry/picker need a coordinated cutover or a compatible interim command path. Recorded F-1 through F-4. Evidence is static. No suite or live session was run.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Replayed F-1 through F-4 against the revised six-phase plan, rationale, commitment ledger and current source. Verified the summon gate, the two-stage warning and the coordinated public pad/picker cutover. Contested the requirement that departure no-op witnesses fail when the wrapper is removed. The changed PHASE-03 and PHASE-04 cuts have their implementation prerequisites and do not require later code. PHASE-05 has the needed move, send and summon implementations, but its staged-warning handoff and its existing River regression check are missing (F-5 and F-6). PHASE-06 gates on both preceding command cuts and needs their finished build for the user-run picker check. Resolved the authored proof, exit and gate references, checked the explicit needs graph for cycles and forward earliest providers, and checked the restructured VT paths. Static plan review only. No tests or live session were run.
+"""
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Replayed only F-4, F-5 and F-6 against the latest plan and the cited source and test contracts. Verified the staged-warning entry gate and the same-phase River verification. Contested the remaining direct-helper and mutation requirements in PHASE-01/VT-5, while accepting the two distinct mutations now described in VA-1. Static plan verification only.
+"""
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Replayed only F-4 against rewritten PHASE-01/VT-5 and VA-1, the successful detach-held contract, and current membership cleanup and departure settling. The positive and no-op witnesses now have distinct entry points, setups and expected mutation failures. Verified at plan level.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-045"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-03 can put a group in a pad before show-pad can focus it"
 detail = """
@@ -45,9 +66,16 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-03/EN-3 gates on PHASE-02/EX-1 to EX-3; the ledger gains the needs edges; plan.md's diagram and prose say so."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-03/EN-3 now requires PHASE-02/EX-1 through EX-3 before EX-8 can populate a pad with a group (plan.toml:88–101). That requires both the recognizer and the fallback that the original empty-pad example lacked. Commitment C-78 records the gate (commitment-ledger.toml:1196–1205), and plan.md:14–19,35–38 describes the same handoff. PHASE-04 gates on PHASE-03's group-move helpers, and PHASE-05 also directly requires the group-capable summon (plan.toml:118–121,150–153). Verified at plan level.
+"""
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-03 directs users to a command introduced in PHASE-05"
 detail = """
@@ -68,9 +96,16 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-03/EX-8 lands an interim message naming send-to-pad, which exists; PHASE-05/EX-9 and VT-6 land the design's text with carry-to-pad."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-03/EX-8 directs the user to the already implemented send-to-pad (src/commands/pads.lisp:122–135). The final warning now lands with carry-to-pad and its export in PHASE-05/EX-1 and EX-9, with its own VT-6 and an explicit allowance to update the PHASE-03 test (plan.toml:101,157–162,170). C-57 distinguishes the interim and final treatments (commitment-ledger.toml:856–867). Replaying the intermediate refusal names an available command. Verified at plan level.
+"""
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-04 changes picker sends before replacing the two-command pad carry"
 detail = """
@@ -91,9 +126,16 @@ role = "responder"
 disposition = "fix-now"
 response = "Split. PHASE-04 widens the shared send path for pin and unpin while send-to-pad still passes one window (EX-4). PHASE-05 lands the selection-aware send-to-pad, carry-to-pad and the picker rows in one commit (EX-1, EX-3, EX-8). Documents and closing evidence are PHASE-06."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-04/EX-4 keeps the focused-window-only send adapter, and the existing picker still uses its two-command sequence (plan.toml:125–129; contrib/noctalia/picker/lib/destinations.luau:66–78). On the original outlined-root example, that adapter still sends the focused tile. PHASE-05/EX-1, EX-3 and EX-8 make the selection-aware send, the outcome-sensitive carry and the single picker invocation one cutover (plan.toml:157–160). VT-2 covers both row types and VT-3 covers silent root/whole-embed no-ops for both commands (plan.toml:166–167), so the original empty-pad path no longer follows a silent NIL. Verified at plan level.
+"""
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-01 departure VT can pass without exercising the departure wrapper"
 detail = """
@@ -102,7 +144,7 @@ Evidence. PHASE-01/VT-5 proves EX-4 and EX-7 (commitment-ledger.toml:1508–1510
 Inference. A test that previews the sole offering and moves it out of view can pass through ordinary detach cleanup with the wrapper missing. A valid, unaffected preview and pointer also survive an erroneously invoked wrapper in both no-op tests. Require a positive witness in which the underlying switch would survive cleanup, for example a candidate that resolves to another shown cell, and a no-op witness whose stale pointer or unresolved pending switch would be cleared if settling ran. The direct detach-held witness can exercise successful :detached settling. The refusal and :unchanged witnesses need to go through a caller that can produce those outcomes. These setups can use the existing WM and switch fixtures in PHASE-01 without needing PHASE-02.
 """
 disposition = "fix-now"
-response = "PHASE-01/VT-5 now requires witnesses that plain detach cleanup would not settle and no-op cases that settling would clear; VA-1 checks the tests fail with the wrapper's body reduced. PHASE-05/VT-5 asks the same of its witness."
+response = "VT-5 rewritten: behaviour first, then two named witnesses. (a) settling, on a switch cleanup leaves pending, through move-float-to-context and a successful detach-held; (b) not settling, through move-float-to-context only. VA-1 asks only (a) to fail without the wrapper and only (b) to fail with settling forced."
 
 [[finding.turn]]
 act = "raise"
@@ -113,6 +155,101 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "PHASE-01/VT-5 now requires witnesses that plain detach cleanup would not settle and no-op cases that settling would clear; VA-1 checks the tests fail with the wrapper's body reduced. PHASE-05/VT-5 asks the same of its witness."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The new setups address the original false positives, but the revised proof gate demands the wrong result from those setups. PHASE-01/VT-5 says each witness must fail without the wrapper and VA-1 says VT-5's tests fail when the wrapper is reduced to its forms (plan.toml:55–56). The refusal and :unchanged cases must pass with the wrapper removed because the checks already bypass it (plan.toml:39,45). Those cases distinguish a different fault: moving the wrapper outside the checks so it settles a no-op. The untouched-switch assertion also does not distinguish missing settling by itself. Moreover, detach-held has only a successful :detached outcome (plan.toml:42; design.md:88–98), but VT-5 still says “the same through detach-held” after listing the two no-op outcomes. The underlying cleanup can itself clear a pointer when the last focus-history entry is forgotten (src/wm/seat.lisp:546–563), so the last-focus pointer assertion need not fail on wrapper removal either.
+
+Inference. The plan is executable if “tests fail” means one combined suite fails on at least one assertion, but “each witness must fail” leaves a literal requirement no correct implementation can satisfy. Name the positive witness that must fail with settling removed, the refusal and :unchanged witnesses that must fail with settling forced and pass with it absent, and the success-only witness through detach-held. PHASE-05/VT-5's positive detaching witness already has the required distinction (plan.toml:169).
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Agreed. PHASE-01/VT-5 and VA-1 now separate the two: settling witnesses fail when nothing settles; no-op witnesses fail when settling is forced after a refusal or :unchanged."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+PHASE-01/VA-1 now correctly distinguishes the two mutations (plan.toml:56; plan.md:73–76). An explicit remainder of the previous contest is still present in VT-5 at plan.toml:55: “the same through detach-held” still follows the refusal and :unchanged assertions. The direct helper has the success-only :detached contract (plan.toml:42; design.md:88–98), so those two direct-helper no-op witnesses cannot be constructed. VT-5 also still says “Each settling witness must fail when nothing settles” after listing last-focus pointer loss and untouched preview retention. The mutation discriminates the moved-switch witness, but an untouched preview should survive it, and ordinary forget-occurrences can clear the last-focus pointer without settling (src/wm/seat.lisp:546–563). Limit the direct-helper clause to its successful :detached witness and the missing-wrapper failure requirement to a positive switch witness that ordinary cleanup leaves pending. The other assertions can remain behavioral checks.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "VT-5 rewritten: behaviour first, then two named witnesses. (a) settling, on a switch cleanup leaves pending, through move-float-to-context and a successful detach-held; (b) not settling, through move-float-to-context only. VA-1 asks only (a) to fail without the wrapper and only (b) to fail with settling forced."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-01/VT-5 now distinguishes the general behavior assertions from the two mutation witnesses (plan.toml:55–56). For (a), a pending switch whose candidate moves to another shown cell can survive ordinary cleanup (src/wm/seat.lisp:546–563), but settling compares the old and new occurrences and ends the switch (src/wm/departures.lisp:51–65). That setup applies both to a whole-float move and to the direct helper's successful :detached path (plan.toml:42). For (b), the refusal and :unchanged cases run only through move-float-to-context and start with a state the forced settler actually changes, such as a hidden-pad pointer (src/wm/departures.lisp:38–49,59–60). VA-1 requires the missing-wrapper mutation to break (a) and the forced-settling mutation to break (b). The untouched-preview and last-focus assertions remain behavioral checks. Verified at plan level.
+"""
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "PHASE-05 replaces the PHASE-03 pad refusal and test without gating on them"
+detail = """
+Evidence. PHASE-03/EX-8 introduces the interim carry-to-context pad refusal and VT-3 exercises that branch (plan.toml:101,107). PHASE-05/EX-9 replaces the warning, EX-10 permits editing the earlier test, and VT-6 checks the replacement (plan.toml:161–162,170). PHASE-05/EN-2 explicitly names only PHASE-03/EX-5 and EX-7, the move and selection return contracts (plan.toml:150–154). Those can hold while carry-to-context still goes straight through run-to-context to carry-items (src/commands/commands.lisp:1450–1457). C-57 names both implementations but does not record which earlier criterion the final cutover consumes (commitment-ledger.toml:856–867).
+
+Inference. Under the six-phase default order the interim branch is present, but the PHASE-05 entry contract admits a tree that has the move/selection machinery yet lacks the refusal branch and test the phase is meant to update. Add the PHASE-03/EX-8 handoff and name its VT-3 witness in the cutover. This is a dependency introduced by the staged warning repair.
+"""
+disposition = "fix-now"
+response = "PHASE-05/EN-2 now names PHASE-03/EX-8 and its VT-3, which EX-9 replaces."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EN-2 now names PHASE-03/EX-8 and its VT-3, which EX-9 replaces."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-05/EN-2 now names the earlier PHASE-03/EX-8 interim refusal and its PHASE-03/VT-3 witness (plan.toml:101,107,152). PHASE-05/EX-9, EX-10 and VT-6 replace the message alongside the new command, permit updating the earlier test and assert the final wording (plan.toml:157,161–162,170). The original missing handoff is explicit. Verified at plan level.
+"""
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "PHASE-05 changes the public pad send after its existing River regression check"
+detail = """
+Evidence. Before the restructure, the pad-send cutover ran just integration in the phase that changed the public command, and also at slice close. The revised PHASE-04/EX-4 keeps the focused-window adapter and PHASE-04/VA-1 still runs the River suite (plan.toml:128,141). PHASE-05/EX-8 replaces that adapter with movable-run and focused-context, but EX-10 and VA-1 only require just gate (plan.toml:160–162,171). That excludes the River suite (justfile:23–26,51–57), which resumes at PHASE-06/EX-2 (plan.toml:185–191). The existing restart test invokes the actual send-to-pad, summons the pad, and asserts the resulting keyboard before saving and restoring (t/restart-headless.lisp:165–198,202–212). The argument-building Luau test and stored-cell unit witnesses in PHASE-05 do not execute that test.
+
+Inference. PHASE-05 can satisfy its own gate without running the existing River witness against the selection-aware public command it just installed. Run the affected existing integration test or just integration at the PHASE-05 cutover as well, so that phase's claimed compatibility is checked on its own tree.
+"""
+disposition = "fix-now"
+response = "PHASE-05/VA-1 now runs just integration, naming t/restart-headless.lisp."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/VA-1 now runs just integration, naming t/restart-headless.lisp."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-05/VA-1 requires just integration green on the PHASE-05 tree, specifically naming the restart witness, and plan.md:83–85 places the run at the cutover (plan.toml:160,171). The recipe runs orrery/integration (justfile:23–26), whose ASDF system loads restart-headless and runs the integration suite (orrery.asd:250–256). The test calls send-to-pad before checking the pad keyboard and restoring the arrangement (t/restart-headless.lisp:186–212). The previous gap between changing the entry point and running that witness is closed at plan level.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -112,7 +112,7 @@ and a pending claim during `carry-to-pad`.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-21 · design locked (run rev 73), slice at plan · on a1baf85
+fresh-as-of: 2026-12-21 · plan reviewed, awaiting the user's approval · on 0166f20
 
 ### Produced
 - design run inq-1..12 settled — DEC-393..399 minted, DEC-210 adopted, two notes (inq-7, inq-8)
@@ -120,6 +120,8 @@ fresh-as-of: 2026-12-21 · design locked (run rev 73), slice at plan · on a1baf
 - `design.md` — seven sections; 18 design-target selectors
 - RV-270 — review of the draft by orrery.61: all 17 findings verified; RV-271 — the reviewing pass by pi, all 13 verified, concluded
 - user rulings recorded in DEC-394, DEC-397 and the slice's Non-Goals
+- `plan.toml`, `plan.md` — six phases; `commitment-ledger.toml` — 100 commitments
+- RV-273 (commitments, by pi), RV-274 (sequencing, by Codex) — plan review; all 17 findings verified
 - research round 1 — `research/research.md` (gitignored), ✓ rows verified
 
 ### Learned

@@ -73,7 +73,7 @@ PHASE-01 whole-float move          PHASE-02 summon and find
 - **A departure test that proves nothing.** Ordinary detach cleanup already
   settles the easy cases, so such a test passes with the departure wrapper
   missing. PHASE-01/VT-5 names the states that tell them apart, and VA-1 checks
-  that the tests fail without the wrapper (RV-274 F-4).
+  them by breaking the wrapper both ways (RV-274 F-4).
 - **A check that disagrees with the move.** If `check-sendable` passes what the
   move then refuses, a pad is made for nothing. Both ask `leaving-box` and
   `check-float-shape`; PHASE-05/VT-4 checks each refusal against a new name.
@@ -81,8 +81,8 @@ PHASE-01 whole-float move          PHASE-02 summon and find
   session, and promotion is the user's. PHASE-06 may stay open for it after all
   code is finished.
 - **Late integration failures.** `pin-window` and `send-to-pad` have river
-  tests outside the gate, so PHASE-04 runs `just integration` too, not only
-  PHASE-06.
+  tests outside the gate, so PHASE-04 and PHASE-05 run `just integration` too,
+  not only PHASE-06.
 
 ## Kept as it is
 

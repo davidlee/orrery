@@ -22,7 +22,7 @@ ref   = "SL-045"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "carry-items' switch and float reveal are not in any criterion (C-52)"
 detail = "Design § To a context of the sequence: carry-items keeps its steps: note the focused window, move-items, then focus-in-context, which switches, shows the destination's floats when the window is one, and focuses it. PHASE-03/EX-7 covers only the focus, the outline and the refused move. (Raised by pi, run-20261221T014210310Z-21-0a2b8dffd2b8; transcribed by the responder's session.)"
@@ -39,9 +39,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-03/EX-7 now states all of carry-items' steps; VT-3 starts with the destination's floats hidden."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi run-20261221T015345908Z-25-d3b9a3e7bcfc: resolved"
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A send that detaches part of a float must leave the rest settled (C-33)"
 detail = "Design § Sending a selection: 'the rest of it stays, settled.' PHASE-04/EX-1 and VT-3 say only that the rest stays. (Raised by pi, run-20261221T014210310Z-21-0a2b8dffd2b8; transcribed by the responder's session.)"
@@ -58,9 +63,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-04/EX-1 and VT-3 now say settled; VT-3 names the plain float left."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi run-20261221T015345908Z-25-d3b9a3e7bcfc: resolved"
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "A sibling brought into view keeps its marks and history (C-24)"
 detail = "Design § When the destination already holds some of the windows. PHASE-01/EX-3 preserves only the sibling's minimised state; VT-2 does not check history. (Raised by pi, run-20261221T014210310Z-21-0a2b8dffd2b8; transcribed by the responder's session.)"
@@ -77,9 +87,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-01/EX-3 and VT-2 now cover the sibling's marks and history."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi run-20261221T015345908Z-25-d3b9a3e7bcfc: resolved"
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "A collapsed nested container's child takes its place's weight, for transparent rules only (C-26)"
 detail = "Design § When the destination already holds some of the windows. PHASE-01/EX-3 cites the table only; VT-2 checks form, box and outcome. (Raised by pi, run-20261221T014210310Z-21-0a2b8dffd2b8; transcribed by the responder's session.)"
@@ -96,9 +111,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-01/EX-3 states the collapse rule and the weight; VT-2 checks both."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi run-20261221T015345908Z-25-d3b9a3e7bcfc: resolved"
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The conditions under which a selection can arrive are not stated (C-32)"
 detail = "Design § Sending a selection, second table. PHASE-04/EX-3 states the refusals only. (Raised by pi, run-20261221T014210310Z-21-0a2b8dffd2b8; transcribed by the responder's session.)"
@@ -115,9 +135,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-04/EX-2 now states when each kind of selection can be sent."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi run-20261221T015345908Z-25-d3b9a3e7bcfc: resolved"
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-04/EX-2 names toggle-floating, not lift-box, as the source of the box"
 detail = "Design § The functions: 'For tiled items the box is the one lift-box gives. The rule of a new container is the one toggle-floating gives'. (Raised by pi, run-20261221T014210310Z-21-0a2b8dffd2b8; transcribed by the responder's session.)"
@@ -134,9 +159,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-04/EX-2 now names lift-box for the box and toggle-floating for the rule."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi run-20261221T015345908Z-25-d3b9a3e7bcfc: resolved"
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "NIL after a refusal is omitted (C-34, C-81)"
 detail = "Docstrings of send-to-overlay and send-selection-to-pad. The criteria state only the successful answers. (Raised by pi, run-20261221T014210310Z-21-0a2b8dffd2b8; transcribed by the responder's session.)"
@@ -153,9 +183,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-04/EX-1 and PHASE-05/EX-8 now say NIL after a refusal."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi run-20261221T015345908Z-25-d3b9a3e7bcfc: resolved"
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "check-sendable takes NIL for a pad not yet made (C-38)"
 detail = "Design § The functions. No criterion states the argument for a pad that does not exist. (Raised by pi, run-20261221T014210310Z-21-0a2b8dffd2b8; transcribed by the responder's session.)"
@@ -172,9 +207,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-05/EX-8 (send-selection-to-pad, moved there from PHASE-04/EX-4) now says so."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi run-20261221T015345908Z-25-d3b9a3e7bcfc: resolved"
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-03/VT-3 omits that nothing moves when a carry to a pad or the pins is refused"
 detail = "Design § Moves, unpin and carry, last row. The VT asks only for the message. (Raised by pi, run-20261221T014210310Z-21-0a2b8dffd2b8; transcribed by the responder's session.)"
@@ -191,9 +231,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-03/VT-3 now lists the state that must not change."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi run-20261221T015345908Z-25-d3b9a3e7bcfc: resolved"
+
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The pins half of the tiled-send row lacks a tiled container and the box"
 detail = "Design § Sends, first row. PHASE-04's pin VT covered a run and a floating container, and 'one group' only. (Raised by pi, run-20261221T014210310Z-21-0a2b8dffd2b8; transcribed by the responder's session.)"
@@ -210,9 +255,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-04/VT-1, rewritten, pins a run, a container, a run of all the root's children and a float, and checks the box."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi run-20261221T015345908Z-25-d3b9a3e7bcfc: resolved"
+
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-01/VT-2 omits the source's state on partial overlap"
 detail = "Design § When the destination already holds some of the windows: 'In every row the source loses the whole of G'. VT-2 checks only the destination. (Raised by pi, run-20261221T014210310Z-21-0a2b8dffd2b8; transcribed by the responder's session.)"
@@ -228,6 +278,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "PHASE-01/VT-2 now checks the source without the float in every row."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pi run-20261221T015345908Z-25-d3b9a3e7bcfc: resolved"
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
