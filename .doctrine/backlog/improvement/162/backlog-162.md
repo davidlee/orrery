@@ -191,6 +191,8 @@ Decisions owed (lean in brackets):
   the parent in P's place, in stack order. F10: `(share-v a (share-h b c))`,
   b joins right → `(share-v a …b, c in stack order)`, not a nested `share-v`.
   If P keeps other children, no nesting arises and nothing flattens.
+  Prototype: `stack-with` in `join.lisp` (group, then `tree-unwrap` the
+  stack when its parent has its rule; the three end at equal weight).
 - D5 Where the column rule is resolved. [command input; root param, then style]
 - D6 Ship default join bindings? [yes; no test reads them]
 
