@@ -68,7 +68,7 @@ note = "Verified the draft repair at revision 38 against COLUMN-STEP and MASTER-
 
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The proposed refit moves an uninvolved embed across the master"
 detail = """
@@ -87,9 +87,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Confirmed. sec-2 now has master-stack-refit compare leaves (tree-leaves: windows and embeds). The prototype keeps the embed left: ((b a) E) | m | (c d) at :left-max 2. A left-column embed witness that asserts sidedness goes into the verification section."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at draft revision 41. I replayed the original embed case with an assertion on the shown columns: ((b a) E) | m | (c d), cap 2. Section 2 requires leaf-based membership. The regression witness is still owed in the verification section."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Entry refit must distinguish a shown left column from bars dealt left"
 detail = """
@@ -108,6 +113,11 @@ role = "responder"
 disposition = "fix-now"
 response = "Confirmed. The entry condition moved out of the caller and into master-stack-refit, which now recognises a newcomer master and decides by shown columns (table in sec-2). Your probe now gives (m) | w | (b c) at :left-max 1. The single-sided case goes into the verification section."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at draft revision 41. I replayed the original bar case with an assertion on the shown columns: (m) | w | ([b] c), cap 1. Section 2 distinguishes shown columns for a newcomer master. The regression witness is still owed in the verification section."
+
 [[finding]]
 id = "F-5"
 status = "withdrawn"
@@ -125,6 +135,48 @@ role = "raiser"
 act = "withdraw"
 role = "raiser"
 note = "The executable replay falsified this finding. LEFT-COUNT clamps a finite cap to N minus one, reserving a right slot (src/model/builtin-rules.lisp:86–92). The proposed input therefore has its second stack item on the right. For a nonempty stack actually recomputed to all-left, a finite old cap cannot satisfy the equality check and WITH-LEFT-COUNT stores :all."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "major"
+title = "A stored column-rule symbol is discarded by the restart codec"
+detail = """
+Section 3 uses the rule symbol itself as the :column-rule value, including (run-h (:column-rule tabbed) ...), and promises that the strip override survives restart. RESTART-DATUM-P accepts keywords, T, NIL, strings, numbers and plain lists but refuses a normal rule symbol such as ORRERY.MODEL:TABBED (src/model/restart-state.lisp:131–146). ENCODE-PARAM-ENTRY drops the override at save with a note (lines 830–842). The root still restores, but a strip explicitly set to tabbed can create share-v columns after restart. Save the reference in an existing plain-data form such as the package-name and symbol-name pair used for container rules, and resolve it to a usable non-root-only rule when selecting a new column. Specify what happens if that saved rule was removed from config, since restore currently resolves only a container's own rule and passes params through verbatim (lines 1036–1042). Verify a save/restore with the global default deliberately different from the stored override, then exercise column creation.
+"""
+disposition = "fix-now"
+response = "Confirmed at restart-datum-p and encode-param-entry. sec-3 now saves a symbol param as (:rule PACKAGE NAME) and resolves it with resolve-rule at restore; a rule that is gone drops the param with a note, so the strip follows *column-rule*. Your save/restore case, with a different global default, goes into the verification section."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed at restart-datum-p and encode-param-entry. sec-3 now saves a symbol param as (:rule PACKAGE NAME) and resolves it with resolve-rule at restore; a rule that is gone drops the param with a note, so the strip follows *column-rule*. Your save/restore case, with a different global default, goes into the verification section."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "The column-creation table omits existing split-hint consumers and band drops"
+detail = """
+Section 3 lists split as a new-window arrival and edge drop as targeting a window. The proposed unconditional change to INSERT-BESIDE is broader. WM's ENTRY-POSITION consumes the pending split hint into :beside; PLACE-IN-CONTEXT uses it for paste as well as adoption, and MOVE-ITEMS-TO-CONTEXT uses it for incoming items (src/wm/membership.lisp:90–93, 142–172, 476–483). A band drop targets the existing parent container of the window under the pointer; PUT-DROPPED calls the same :beside path for both :band and :beside (src/model/drop.lisp:128–139, 305–312). In a strip with :column-rule tabbed, a top band targeting an existing share-v column can thus wrap the whole column with the dragged item in tabbed. State the policy as applying to any consumer of a split hint and to both edge and container-band drops, if those consequences are intended. Cover an existing-column band and a non-adoption hint consumer in verification.
+"""
+disposition = "fix-now"
+response = "Confirmed. sec-3 states the policy by place: anything put above or below a child of the strip. The table names paste, items sent from another context, and band drops, with the existing-column band as an example. Both cases go into the verification section."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed. sec-3 states the policy by place: anything put above or below a child of the strip. The table names paste, items sent from another context, and band drops, with the existing-column band as an example. Both cases go into the verification section."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

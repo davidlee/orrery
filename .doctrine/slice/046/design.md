@@ -317,8 +317,8 @@ setting was typed.
 | A container is made by | Through | Its rule in a strip |
 |---|---|---|
 | join, stacking two windows | `join-sibling` | the column rule |
-| a new window after `split` up or down | `insert-beside` | the column rule |
-| a drop on a window's top or bottom edge | `insert-beside` | the column rule |
+| whatever arrives on a pending `split` up or down: a new window, a paste, items sent from another context | `insert-beside` | the column rule |
+| a drop on the top or bottom edge of a window, or on the band of a whole column | `insert-beside` | the column rule |
 | a window leaving an embed up or down | `insert-beside` | the column rule |
 | `group` | `tree-group` | its own argument, by side as today (DEC-411) |
 | a drop on a title or tab bar | `tree-joined` | `tabbed`, as today |
@@ -329,6 +329,11 @@ There are two call sites. `insert-beside` asks for
 across the direction of travel as its default. Outside a strip both defaults
 stand, so nothing changes there.
 
+So the policy is about the place, not the command: whatever puts something above
+or below a child of the strip makes a column by the column rule. That child may
+be a column already. Dropping w on the top band of `(share-v b c)`, in a strip
+whose column rule is `tabbed`, gives `(tabbed w (share-v b c))`.
+
 Only the strip itself is asked. In a column *inside* a strip, splitting right
 gives a `share-h`, as today.
 
@@ -336,10 +341,27 @@ gives a `share-h`, as today.
 
 - For every strip: `(setf *column-rule* 'tabbed)` in the config.
 - For one strip: the root's `:column-rule` param, which wins. It is stored with
-  the root, so it survives a restart and a change of rule and back. No command
-  sets it yet, as with the strip's other params; it is set from the REPL.
+  the root, so it survives a change of rule and back, and a restart (below). No
+  command sets it yet, as with the strip's other params; it is set from the REPL.
 
 A change affects columns made afterwards. Existing columns keep their rule.
+
+### Saving a rule as a param
+
+The restart state keeps only plain data, and leaves out a param whose value is a
+symbol such as `tabbed`, with a note. A strip set to `tabbed` would come back
+making the default's columns. So params get the form that container rules
+already have, a pair of names, under a tag:
+
+```lisp
+(:run-h (:column-rule (:rule "ORRERY.MODEL" "TABBED")))
+```
+
+`encode-param-entry` writes a symbol that has a home package this way; keywords,
+`t` and `nil` stay as they are. `tree-from-saved` turns the tagged form back into
+a symbol with the `resolve-rule` it already has. When that finds no such rule,
+because the config no longer defines it, the param is dropped with a note and the
+strip follows `*column-rule*`. Files saved before this read as they do now.
 
 ### The drop hint
 
@@ -348,4 +370,88 @@ the window lands. If the column rule shows one child at a time, a window dropped
 on an edge may land as a hidden tab, and the hint would vanish. A drop on a title
 bar already has this case and draws the whole group instead. The same answer
 applies whenever the container the window landed in is `stacked-p`.
+
+<!-- doctrine:section sec-4 -->
+## The commands, the keys and the config
+
+### One command body
+
+`move` already handles everything around the tree edit: a whole float, a whole
+embed, a selection inside an embed, a multi-window selection, and refusals. Join
+needs the same handling (DEC-408, DEC-409), so the body takes the edit as an
+argument:
+
+```lisp
+;; src/commands/commands.lisp
+(defun travel (side edit))              ; today's MOVE body, with EDIT for TREE-MOVE
+(defun move (side) (travel side #'tree-move))
+(defun join (side) (travel side #'tree-join))
+(define-side-commands join (side) ...)  ; join-left, -right, -up, -down
+
+;; src/model/direction.lisp
+(defun travel-selection (selection tree focus history side edit &rest inputs))
+                                        ; today's MOVE-SELECTION, likewise
+```
+
+| What is selected | Join does |
+|---|---|
+| a window, or an outlined container | joins as one item |
+| several windows | joins as one item, see below |
+| a whole float | what move does: its box moves, as it has no neighbours |
+| a whole embed | joins its neighbours, as a window would |
+| a window inside an embed | joins there; at the embed's edge it is attached beside the embed, and its home keeps it |
+
+A strip refuses a join out of its top or bottom with the message a move gets.
+
+`join` and its four commands are exported beside `move` and its four.
+
+### Several windows at once
+
+A multi-window selection is gathered into one temporary container, travels as
+one item, and is settled at the other end. Three cases, from the prototype:
+
+```
+ (share-h a b s d)        [a b] join right   → (share-h (share-v s (share-h a b)) d)
+ (run-h a b s d)          [a b] join right   → (run-h (share-v s (a 1/2) (b 1/2)) d)
+ (master-stack m a b e | c d)
+                          [a b] join down    → e and (share-v a b), side by side
+```
+
+They keep their arrangement, except from a strip, which cannot be nested: there
+they join as separate windows, sharing one window's weight.
+
+Settling needs two changes.
+
+**The refit must survive it.** `release-run` puts back the params that the
+container had before the gathering, unless the windows are still directly in it.
+After a join they can be one level deeper, in the new stack. In the third case
+above that restores `:left-max 3` over the correct 1, and c and d cross to the
+left. The params should be put back only when the windows have left that container
+altogether, at any depth.
+
+**A column should stay a column.** `settle-run` gives the selection its old
+container's rule. Two windows one above the other in a master-stack's column
+would become a master-stack of their own, side by side. The model already knows
+the answer: `run-rule` gives the rule that keeps a run arranged as it is, here
+`share-v`. `settle-run` should ask it. Plain move settles through the same
+function, so this also changes a move of several windows out of a master-stack.
+
+### Keys and defaults
+
+- The root keymap gains `join-left`, `join-right`, `join-up` and `join-down`,
+  each on Super+Shift+Alt+arrow and Super+Ctrl+arrow (DEC-412).
+- `*entry-policy*` becomes `:last` by default. It now governs join only, as move
+  no longer enters anything, and its docstring says so.
+
+### The user's config
+
+`~/.config/orrery/join.lisp` defines its own `join` commands and `*column-rule*`,
+and replaces `insert-beside` and several rule traits. The config package uses
+`orrery`, so once `orrery` exports the same names, that file would overwrite the
+shipped commands. It must go before the new build is started.
+
+- delete `join.lisp`, and its `load` line in `init.lisp`
+- delete the four `join-*` rows in `bindings.lisp`, which the defaults replace
+
+This happens at the end of the slice, after the user has agreed to switch.
 
