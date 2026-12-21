@@ -258,6 +258,88 @@ Preflight, before the first charter:
   never have the old rule there, as a stack of P's own rule cannot arise from the shipped rules. Two rows show it, one with the master.
 - **The property** (VT-3) draws joins beside moves; 153 of its draws are joins of a run that changed the tree. All its floors hold.
 
+### PHASE-08: the evidence, VA-1 (2026-12-21)
+
+Run on 61492f3b, the workspace's PHASE-07 commit (change yqmqvwlw), on trunk head 5300e145, with no pi run active. First runs, none repeated; no source changed after them. The phase is **parked**: not completed.
+
+| run | result |
+|---|---|
+| `just gate` | 28 770 checks, 0 failed; luau green; `lint: 0 warnings`; 37 s |
+| `just integration` | `196 tests, 1318 checks passed, 0 failed`; 11.7 s, within its 25 s budget. The baseline's count: no river test was added (STD-005) |
+| `just perturb` | `all: pass`: every default perturbed at once, both suites; 32 s |
+
+The machine was not idle: load 5 on 32 cores, from other sessions. The leaked `foot` and `river` of 16 and 18 December were there before and after; none of ours was left.
+
+**Greps (EX-2)**, in `src/`, `docs/`, `t/`, `scripts/` and the README: `move-selection`, `take-step`, `step-result`, `accordion-step`: no hit. Phrases that say a move or a step enters or goes into a container: the hits in `src/` and `docs/`
+are about contexts, pads and embeds. In `t/`: a property that says a move does *not* enter, and a row of `*worked-joins*` that speaks of a step.
+
+**The diff since PHASE-01 against the Code impact table**, every row there:
+
+- `direction.lisp`: the six names; the refit in `climb-beside`; `settle-run`; the three functions gone. `tree.lisp`: `beside-rule`, `:exit`. `rule.lisp`: the trait. `builtin-rules.lisp`: `*column-rule*`, `run-column-rule`,
+  `no-step` for overlay, `master-stack-refit`; `master-stack-entry`, `master-step` and `master-stack-beside` are in `direction.lisp`, where they were before the slice. `selection.lisp`, `drop.lisp`, `restart-state.lisp` (format 12): as the table says.
+- `commands.lisp`: `travel`, `join`, its four commands, `*entry-policy*` at `:last`. `keymaps.lisp`: eight bindings in four rows. `packages.lisp`: the model's two names; from `orrery`, `join`, the four commands, `*column-rule*`, `rule-traits-cross-rule`.
+- `perturb-defaults.lisp`: both rows. `docs/keys.md`, `docs/layout.md`, `docs/session.md`: as the table says.
+- **Beyond the table**: `src/model/side.lisp` (`across-rule`, a join's default rule), `src/wm/drag.lisp` (one argument fewer to `hint-box`, PHASE-01), and `item-leaves` in `tree.lisp`. Both files belong in the table at reconcile.
+
+**The config without `join.lisp`**: `va8/run.sh` in the seat's scratchpad, the harness of PHASE-01/VA-2 with `join.lisp`, its load line and the five rows of `bindings.lisp` taken from its **copy** of the config. All 60 checks pass, in a nested
+headless river. The config loads to its end; `join` and the rest are orrery's own; 44 moves and joins in a row, a column, tabs, an overlay, a master-stack and a strip, with one window and with two, give the expected trees; splits and joins in a
+strip follow the column rule. What the prototype hid until now also holds: a nil `:column-rule` leaves it to the variable, a root-only one gives `share-v`. A first run had one check fail through a wrong expected value of the driver
+(`:left-max` 3 stays where it still shows one window left and one right); the driver was corrected, the build was not. The keys themselves were not pressed.
+
+**The trunk holds no source change of PHASE-05 to 07**: from 3e274b94 (PHASE-04) to 5300e145 only `.doctrine/` files differ, and its `src/model/direction.lisp` still has `accordion-step` and no `tree-join`.
+
+### PHASE-08: what is left for the user
+
+EX-3, EX-4, EX-5 and VH-1. Nothing below has been done. **Do not land the workspace and then restart with `join.lisp` still loaded**: it calls `accordion-step`, which is gone, and every plain move along a row, a column or a strip would fail. Until you
+land, `just promote` is safe: it takes PHASE-01 to 04 and the notes. From `~/dev/orrery`:
+
+1. **Agree to switch.**
+2. **Land the workspace's three commits.** The first command must print no bookmark (jj moves them with a rebase); the second puts the commits on the trunk head; the third puts the working copy, with its uncommitted files, on top.
+
+   ```
+   jj log --no-graph -r 'luqlzwnr::' -T 'change_id.shortest(8) ++ " [" ++ bookmarks ++ "] " ++ description.first_line() ++ "\n"'
+   jj rebase -s luqlzwnr -d @-
+   jj rebase -r @ -d yqmqvwlw
+   jj log -n 6
+   ```
+
+   `@-` is then "… a master-stack keeps its sides (PHASE-07)". If the trunk has gained source changes since 5300e145, run `just gate`, `just integration` and `just perturb` again. Then record the commits' new ids:
+
+   ```
+   for x in 05:luqlzwnr 06:rykymryx 07:yqmqvwlw; do
+     doctrine slice record-delta 46 PHASE-${x%:*} --force --commit "$(jj log --no-graph -r ${x#*:} -T commit_id)"
+   done
+   ```
+
+3. **Take the prototype out of `~/.config/orrery`**, before the restart:
+   - delete the file `join.lisp`
+   - `init.lisp`, line 26:
+
+     ```
+     (load (merge-pathnames "join.lisp" *load-pathname*)) ; move and join, a prototype (IMP-162)
+     ```
+
+   - `bindings.lisp`, lines 27 to 31; orrery now ships these keys:
+
+     ```
+       ;; join.lisp: the alternate move, Alt on Super+Shift's: enter, stack or leave
+       ("Super+Shift+Alt+Left" "Super+Ctrl+Left" join-left)
+       ("Super+Shift+Alt+Right" "Super+Ctrl+Right" join-right)
+       ("Super+Shift+Alt+Up" "Super+Ctrl+Up" join-up)
+       ("Super+Shift+Alt+Down" "Super+Ctrl+Down" join-down)
+     ```
+
+4. **`just promote`, then restart orrery.** A fresh Lisp image is needed: `rule-traits` has a new slot. The state file becomes format 12, which an older build refuses: going back to one starts fresh.
+5. **The hand check (VH-1).** Super+Shift+arrow moves; add Alt, or use Super+Ctrl+arrow, to join.
+   - *row and column*: a move past a window and past a whole container, never into it; a join next to a window (the two are stacked, the joining one second), and into a container (it lands last)
+   - *leaving*: a move or a join across the row, and at its end
+   - *tabs*: along the bar, past a window; a join into a tab that holds a container; up and down leave
+   - *overlay*: every side leaves
+   - *master-stack with two side columns*: a join in a side column, then leaving the pair up or down: the others stay in their columns; a join with the master, and of a window from outside: it becomes the master
+   - *strip*: a join makes a column by the column rule; a join out of the top is refused, with a message
+   - *several windows* (Super+slash starts a run): a join next to a window and into a container keeps them one item; from a strip they join loose; a master and a side window taken out keep their ratio and sides
+6. **Say yes, or what is wrong** (EX-4). Then the phase can be completed (`doctrine slice phase 46 PHASE-08 --status completed`), any changed behaviour goes in these notes beside "Revisions owed at reconcile" (EX-5), and the audit can start.
+
 ### Review passes, charter A (pi, profile `implement`)
 
 | run | task | cost | outcome |
@@ -327,3 +409,5 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
 - PHASE-07: a sixth shipped assertion edited, beyond EX-6's list (above); EX-3 requires it. decided
 - PHASE-07: rows for a run's stack merged into the container above, whose result two rules already decide (above). decided
 - PHASE-07: floating a run that includes the master has the fault EX-3 repairs for moves and joins: ISS-067. deferred
+- PHASE-08: an expected value of the nested-river driver corrected after its first run (above); no source change. decided
+- PHASE-08: parked after VA-1, as the charter says; status left `in_progress`. deferred
