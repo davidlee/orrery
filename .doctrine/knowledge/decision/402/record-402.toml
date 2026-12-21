@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 402
+slug = "sl-046-join-passes-a-minimised-neighbour"
+title = "SL-046 join passes a minimised neighbour, as move does"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-21"
+updated = "2026-12-21"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A minimised window or container keeps its place in the tree and is drawn as a bar. A plain move swaps past it. The IMP-162 prototype's join stacked with it (review finding F1)."
+choice = "Join towards a minimised neighbour, a window or a container, does what a plain move does: the two change places. Join never enters or stacks with a minimised child."
+alternatives = ["Look past the bar to the next open sibling and join that", "Stack with the minimised window, as the prototype does"]
+rationale = "A minimised neighbour behaves the same for both keys, and each press does one visible thing."
+consequences = ["Reaching an open window beyond a bar takes one press per bar", "The prototype's F1 is not carried over"]
+decided_by = "user"
+decided_on = "2026-12-21"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-046"
