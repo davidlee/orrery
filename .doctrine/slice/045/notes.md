@@ -112,7 +112,7 @@ and a pending claim during `carry-to-pad`.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-21 · plan approved by the user, slice ready, no phase started · on 03a5735
+fresh-as-of: 2026-12-21 · PHASE-01 to 05 complete, PHASE-06 parked on VH-1 · on 125946d0
 
 ### Produced
 - design run inq-1..12 settled — DEC-393..399 minted, DEC-210 adopted, two notes (inq-7, inq-8)
@@ -123,12 +123,16 @@ fresh-as-of: 2026-12-21 · plan approved by the user, slice ready, no phase star
 - `plan.toml`, `plan.md` — six phases; `commitment-ledger.toml` — 100 commitments
 - RV-273 (commitments, by pi), RV-274 (sequencing, by Codex) — plan review; all 17 findings verified
 - research round 1 — `research/research.md` (gitignored), ✓ rows verified
+- implementation — ac9256db, c9aa2b1b, 0a2735f2, fbb8150f, 1c10651e, documents 125946d0; see § Implementation run
 
 ### Learned
-- none for memory: the gotchas found (carry-to-context to a pad errors; summons see only top-level floats; arrivals append to history) are recorded in DEC-395 and DEC-398 contexts
+- `mem.fact.orrery.perturb-16way-timing-flake` is out of date: since ISS-027 `just perturb` runs one child, not one per row
+- none new for memory from the design: the gotchas found (carry-to-context to a pad errors; summons see only top-level floats; arrivals append to history) are recorded in DEC-395 and DEC-398 contexts
 
 ### Open
-- PHASE-06/VH-1 needs the user: promote the build, then check the picker's four pad rows by hand
+- PHASE-06/EX-4 and VH-1 need the user — see § VH-1: picker hand check
+- pi is out of balance at its provider since PHASE-05's review; audit needs another reviewer or a top-up
+- for audit: PHASE-04/VT-1's "pinned already" case is shown only with the pins shown
 - REV owed at reconcile — see § Revisions owed at reconcile and § Sufficiency review, with its "Added while drafting" note (DEC-351, DEC-214, DEC-282, DEC-283, SPEC-003)
 - ISS-061 — tiled-container overlap opening, outside SL-045
 
@@ -249,6 +253,61 @@ Review passes:
 | code | pi implement | $0.22 | right structure from a precise brief; stopped at the 60-request ceiling chasing that row; an untrue `unpin` docstring; the brief's own mistake made the `unpin` defect above |
 | review | pi judgement | $0.20 | no code defect; 5 test gaps, 4 closed, and `pin` by `holding-context` tolerated (differs only for a window shown twice); it missed the `unpin` defect, fixed before it ran |
 
+### PHASE-05 (sub-orchestrator D)
+
+Commit `1c10651e`. Gate 27949 checks, 0 failed, lint 0; integration 196 tests, 1318 checks, 0 failed. `verify-vt` passes.
+
+- **Red first**: 141 checks failed before the source changed, in all eleven new tests, in the edited pad message, and in the picker's
+  pad test. The halves of the tests that call `carry-to-pad` failed as an undefined function; the controls show what they check.
+  Three parts added after the code (a run whose first window the shown pins also hold; carries from the pins and from an embed) ran only against it.
+- **Controls**: 20 in copies, each caught by a test: the pad made before the check, no check, the check always given NIL, the focused window alone,
+  a root sent, the source taken as the current context or as the first window's holder, a summon without the target or with the wrong one, a second
+  focus step (caught by the summoner record), no summon after `:detached`, one after `:unchanged`, no outline, an outline on a group not moved, the wrong name in
+  messages, a send that shows the pad, a late window that takes any keyboard, `detach-held` without departures. Control files: `ctl/c5.py`, `ctl/c5b.py`.
+- **VA-1**, by reading: both commands go through `send-selection-to-pad`; `send-window-to-pad` and `send-to-made-pad` are gone; the picker's hint
+  and header say what the commands do. The docstring of `pick-send-panel` still said "the focused window" and is corrected.
+  Existing tests edited: the two EX-10 names. `*tiled-selections*` moved to `t/fixtures/wm.lisp` unchanged, for load order.
+- **Source** is the keyboard's context (`focused-context`), as for `pin`; the check and the send get the same one.
+
+Review passes:
+
+| run | worker | cost | outcome |
+|---|---|---|---|
+| tests | Sonnet capsule-worker | 241k tokens | compiled, table-driven, right reasons for red; one read a shipped default box, now given |
+| review | pi judgement | $0.15 | no answer: the provider's account ran out of balance after 27 requests; a continuation failed at once |
+| review | Sonnet capsule-worker, in its place | 83k tokens | no code defect; gaps for the pins, an embed and a second seat closed; a "mixed run from an embed" rejected, since a selection resolves in one tree |
+
+### PHASE-06 (sub-orchestrator D): parked on VH-1
+
+Commit `125946d0`, the slice's final source tree. Met: EX-1, EX-2, EX-3, VA-1. Open: EX-4 and VH-1, the user's.
+
+- **Gate** 27950 checks, 0 failed, lint 0; **integration** 196 tests, 1318 checks, 0 failed; **`just perturb`** `all: pass`, exit 0, first run, 29 s, no other suite beside it.
+- **EX-3**: the slice's diff from b461b252 touches no river test (`t/*-headless.lisp`). The new tests bind `*pads*` and give the boxes they compare; `perturb` changes every shipped
+  default and stays green.
+- **Documents** read against the commands: `docs/contexts.md`, `docs/keys.md`, `contrib/noctalia/README.md`. `docs/contexts.md` also gained a `send-to-pad` row, which `carry-to-pad` refers to.
+
+## VH-1: picker hand check (waiting on the user)
+
+**Promote `125946d0`**: `just promote 125946d0`, then restart orrery. noctalia reads the picker from the same stable checkout, so the picker changes at the
+promotion and the commands at the restart: check only after both, and reload the plugin if the hint is still the old one.
+
+Before each row: tile three or more windows, focus one that has a neighbour to its right, press Super+/ then Right (a run of two), then Space (keeps the run).
+Super+Shift+j opens the picker. For the existing pad use "free", made by Super+Shift+n on some window first; Super+n shows and hides it. Leave it hidden before rows 1 and 2.
+For a new pad type a name nothing has, such as `vh1`: the list offers "New context" and "New pad", and the pad row is `New pad ‘vh1’` (the design calls it "Create pad").
+A success also shows a notification, `send-to-pad: moved container … (2 windows) into pad "…"`; that is what the command says, as before.
+
+- [ ] 1. Pad `free`, Enter: the pad stays hidden and the keyboard stays in the context. Super+n then shows both windows as one group.
+- [ ] 2. Pad `free`, Shift+Enter: the pad is shown with the group outlined in it, and the window that had the keyboard still has it.
+- [ ] 3. `New pad ‘vh1’`, Enter: nothing is shown. `orrery pads` lists `vh1`, not shown; `orrery show-pad vh1` shows the group.
+- [ ] 4. `New pad ‘vh2’`, Shift+Enter: the pad is made and shown, with the keyboard on the same window.
+- [ ] Tiled run: rows 1 to 4 as above; the tiles left behind close up.
+- [ ] Floating container: select a run and Super+l floats it as one; Super+i outlines the container if it isn't outlined already; send it to `free`: it keeps its size and place.
+- [ ] Refused selection: float three windows as one, press Super+Shift+i until one window is selected, select two with Super+/, Right, Space as before, send to `New pad ‘vh3’`: a notification says
+  "only a whole floating container, or one window of it, can change context; nothing moved.", nothing moves, and `orrery pads` has no `vh3`.
+- [ ] The line under the list no longer says that a pad takes the focused window.
+
+Result: not recorded yet.
+
 ## Autonomy log
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
 - PHASE-01 · the tests are the sub-orchestrator's rewrite of pi's draft (1116 lines, did not compile, own WM builders; now about 330 on `seated-wm`) · a brief for the rewrite cost more than the rewrite · decided
@@ -265,3 +324,9 @@ Review passes:
 - PHASE-04 · `unpin` tells a pinned selection by `focused-context`, not by who holds its windows · "a wider selection outside the pins is refused" (EX-7) · decided
 - PHASE-04 · `seated-wm` windows get ids and two parameters move to the fixtures; no existing test edited · messages that name a window could not be told apart; load order · decided
 - PHASE-04 · VT-1's "pinned already" case is tested with the pins shown · no keyboard can be on a hidden pin · decided
+- PHASE-05 · the tests are a Sonnet worker's, the source (about 30 lines) the sub-orchestrator's · a brief cost more than the code; different hands kept · decided
+- PHASE-05 · `*tiled-selections*` moved to the fixtures, not counted as a test edit under EX-10 · read when `t/pads.lisp` compiles; text unchanged · decided
+- PHASE-05 · the review went to a Sonnet worker · pi's provider refused every request (402, no balance) · decided
+- PHASE-05 · the docstring of `pick-send-panel` corrected with the picker · it repeated the hint the phase removes · decided
+- PHASE-06 · `docs/contexts.md` gained a `send-to-pad` row and a short paragraph on floats, beyond EX-1 · the `carry-to-pad` row refers to it · decided
+- PHASE-06 · parked `in_progress` on EX-4 and VH-1 · the user promotes and checks · deferred to the user

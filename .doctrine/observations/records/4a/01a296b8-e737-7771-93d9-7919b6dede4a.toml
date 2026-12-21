@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a296b8-e737-7771-93d9-7919b6dede4a"
+recorded_at = "2026-12-21T03:50:29.943402545Z"
+kind = "friction"
+summary = "pi unavailable mid-phase: provider balance exhausted"
+detail = "SL-045 PHASE-05: the judgement run settled as failed/error after 27 requests, and its continuation at once. The pi result says only 'error'; the cause (402 Insufficient Balance from DeepSeek) is in events.jsonl alone. Every pi profile uses that one model, so no profile was left; a Sonnet worker did the review."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
