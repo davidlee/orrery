@@ -1427,9 +1427,9 @@ CHECK-FLOAT-SHAPE allows them. Otherwise refuse."
 (defun move-floating-items (items destination source)
   "Move ITEMS, one window of SOURCE or siblings floating there, to DESTINATION:
 one window by MOVE-WINDOW, a whole float whole, and any other part of a float only
-out of SOURCE, when DESTINATION holds it all; otherwise it is refused. The outcome and what arrived, as MOVE-FLOAT-TO-CONTEXT answers. The current
-context's floats are shown when some went there, and the keyboard follows them
-out of an overlay."
+out of SOURCE, when DESTINATION holds it all; otherwise it is refused. The outcome
+and what arrived, as MOVE-FLOAT-TO-CONTEXT answers. The current context's floats are
+shown when some went there, and the keyboard follows them out of an overlay."
   (if (one-window-p items)
       (move-window (first items) destination source)
       (with-overlay-focus

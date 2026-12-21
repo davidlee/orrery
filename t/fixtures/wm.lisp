@@ -1038,9 +1038,10 @@ it."
   "A WM with a seat for each of HISTORIES. Windows are named by keywords of one
 letter, the proxy and the id of each. TREE is the current context's tree literal, and
 FLOATS float over it, PINS in the pinned cell and PADS in the pad \"pad\", which is
-shown, each a list of names and container literals. With THERE, a tree literal, a further context \"there\" tiles
-it and floats THERE-FLOATS. One name is one window wherever it stands. A history lists
-\(PLACE NAME...), PLACE being :base, :pins, :pad or :there, in the order the seat focuses them: its keyboard is on the last."
+shown, each a list of names and container literals. With THERE, a tree literal, a
+further context \"there\" tiles it and floats THERE-FLOATS. One name is one window
+wherever it stands. A history lists (PLACE NAME...), PLACE being :base, :pins, :pad
+or :there, in the order the seat focuses them: its keyboard is on the last."
   (let ((windows (make-hash-table)))
     (labels ((window (name)
                (or (gethash name windows)
