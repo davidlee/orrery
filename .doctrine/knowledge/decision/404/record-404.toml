@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 404
+slug = "sl-046-entry-policy-places-joining-windows-only"
+title = "SL-046 the master swaps with the most recent stack window; the entry policy places joining windows only"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-21"
+updated = "2026-12-21"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "entry-predecessor reads *entry-policy* for two jobs: where a newcomer lands across an axis, and which window of the facing column a master-stack's master swaps with. DEC-403 makes the first :last by default."
+choice = "The two part. *entry-policy*, :last by default, decides only where a joining window lands. The master always swaps with the most recently focused open window of the column it faces, the first when none was focused."
+alternatives = ["One setting for both, so the master swaps with the bottom window by default"]
+rationale = "The master's swap keeps its shipped behaviour while the landing default changes."
+consequences = ["The master can no longer be set to swap with the last window", "A window joining tabbed from above or below, or an overlay, lands last by default, not after the recent child; put to the user with this question, who raised no objection", "Tests of the master's swap under :entry-policy :last go"]
+decided_by = "user"
+decided_on = "2026-12-21"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-046"
