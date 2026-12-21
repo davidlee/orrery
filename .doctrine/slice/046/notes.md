@@ -97,3 +97,32 @@ fresh-as-of: 2026-12-21 · plan (ready)
 
 ### Open
 - revisions owed — see above
+
+## Implementation run (super-orchestrator, 2026-12-21)
+
+Preflight, before the first charter:
+
+- **Baseline green** on the host at 1f567141: unit 27 949 checks (the count varies by a few between green runs),
+  lint 0 warnings, luau green, integration 196 tests, 1318 checks.
+- **Host gate, parallel**: `/tmp/claude-1000/s/992430635841/scratchpad/pgate.sh [integration]`, run from the tree to check; about 20 s.
+  It runs the same recipes as `just gate` in a fresh `nix develop`; test and lint have fasl caches of their own, integration uses
+  the normal one. Logs in `pgate-logs/` beside it. One host gate at a time, and none while pi edits that tree.
+  Fallback: `nix develop -c just gate`. Seen from a new workspace, the first run compiles from scratch.
+- **Controls** (deliberate breakages, in copies): `/tmp/claude-1000/s/992430635841/scratchpad/ctl/ctl.py`, controls file format as in `c1.py` beside it;
+  `TREE=<workspace>` in the environment for a tree other than the main one. It seeds from pgate's test cache, so run the gate first.
+- **pi**: both forms run. The write form passes `just test`, `just lint` and `just luau-test`, no sandbox-only failures; give each
+  compile its own `XDG_CACHE_HOME` under `/tmp`. `just integration` hangs there: host only.
+- **pi in a workspace**: quotient allows a run rooted in `.worktrees/<name>` (probed under the read form). It then sees only that
+  directory: no main checkout, no `.doctrine/state`. Copy in what a brief points at (the prototypes, a phase sheet).
+- **Doctrine in a workspace**: it resolves from the workspace's own root, where the gitignored phase state is absent. So for
+  PHASE-05 to 07 run every doctrine verb, and edit notes, plan and design, in the **main checkout**, committed on the trunk;
+  the workspace holds only source, tests and docs/README changes.
+- **Background tasks** are on and spawn depth is unset: a spawn wakes its parent.
+- **Leaked processes**: three `foot` and a `river` since 16 Dec (pids 1523969, 1523972 to 1523974), not this run's: leave them, and
+  tell them apart from any you leak.
+- **Other writers**: other sessions share this working copy (seen: `.doctrine/backlog/idea/039-…`). Commit by explicit path.
+- **Parked in advance**: PHASE-08 past VA-1 (landing, config edit, promotion, hand check) is the user's. No live load.
+
+## Autonomy log
+
+One line per envelope decision: phase, what, why, tier (decided / deferred / escalated).
