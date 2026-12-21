@@ -238,6 +238,26 @@ Preflight, before the first charter:
   container above with its stack (`merges-into-p`): no test shows a run doing so. `tree-join` of a run passes the same way as of a window. Rebase first if the trunk gained more than `.doctrine`, and record PHASE-05's and PHASE-06's
   deltas again after any rebase (`record-delta … --commit`, with `--force` where a doctrine commit moved the start).
 
+### PHASE-07: several windows settle (2026-12-21)
+
+- Change yqmqvwlw (af84d18f when committed; its id moves with each rebase), **in the workspace, not on the trunk**, on PHASE-06 (e0f804b5) and PHASE-05 (c8922c89), rebased onto trunk head 4f8fbcae. No bookmark.
+  Host gate: 28 770 checks, 0 failed; lint 0 warnings; luau green.
+- **Shape**: `settle-run` keeps or spreads by the design's table: a parent of the old rule that was a child of the old container (`same-item-p`, so by id) is one the run entered. `kept-run` gives a kept
+  container `run-rule`'s rule and the old container's params, and refits it from there. `release-run` is as PHASE-05 left it.
+- **Shipped tests edited**, six assertions, each predicted in the sheet before the code was written:
+  - *a run of a master-stack's column that leaves it is a `share-v`*: `a-run-that-is-a-whole-column-of-a-master-stack-…`, two rows of `*run-leave-master-stack-cases*`, and in `t/span-commands.lisp`
+    `a-run-moved-out-of-a-master-stack-root-…` and `a-run-leaving-a-master-stack-in-a-cell-…`.
+  - **One that EX-6 does not name**, a row PHASE-03 added after the plan: the master and a stack window leaving `(master-stack (:left-max 2) m a b c)` upwards. The kept `(master-stack () m a)` is
+    `(master-stack (:left-max :all) m a)`, by EX-3: a was left of the master and stays there. For the audit.
+  - No shipped test showed a run entering a sibling of its old rule, so that part of EX-6 is empty. In `t/span.lisp` the two results for a move stand; both tests now run a join too.
+- **VA-1**: with `release-run` as before PHASE-05 (params put back unless the run is directly in the container), `a-run-settles-by-where-it-lands` fails in both rows of a column joining down, and so does PHASE-05's test.
+- **Controls** (`ctl/p7.py`), 14, all caught: that one, params always or never put back, an entered container spread, spread only back in the old container, the entered one looked for by identity,
+  spread where the parent has the kept rule, a strip's run kept, any other rule spread, kept under the old rule, without the params, without the refit, with widths cleared, a run's stack never merged.
+- **A run's stack merged into the container above** (`merges-into-p`), which the plan does not name: PHASE-06/EX-4 and the settling table together decide it and do not conflict. EX-4 asks who P's children are, and a
+  gathered run is one child. The table then sees a parent of another rule, so the run is kept: `(share-v q (share-h a b c))`, `[a b]` joining right, gives `(share-v q (c 1/2) ((share-h a b) 1/2))`. The parent can
+  never have the old rule there, as a stack of P's own rule cannot arise from the shipped rules. Two rows show it, one with the master.
+- **The property** (VT-3) draws joins beside moves; 153 of its draws are joins of a run that changed the tree. All its floors hold.
+
 ### Review passes, charter A (pi, profile `implement`)
 
 | run | task | cost | outcome |
@@ -273,6 +293,12 @@ A table of expected values in the phase sheet, worked out by hand from the desig
 |---|---|---|---|
 | p6-t1 | PHASE-06 tests | $0.16 | complete, each table row as given; the property was deeply nested and rewritten by the orchestrator, same cases and floors |
 
+### Review passes, charter E (pi, profile `implement`)
+
+| run | task | cost | outcome |
+|---|---|---|---|
+| p7-t1b | PHASE-07 tests | $0.12 | every value as given, no fixture doubted; the helper answered seven values and a row said `:observed`, both rewritten by the orchestrator, same rows |
+
 ## Autonomy log
 
 One line per envelope decision: phase, what, why, tier (decided / deferred / escalated).
@@ -296,3 +322,8 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
 - PHASE-06: three expected values of the sheet corrected after the first run, by the shipped meaning of `:left-max` (above). decided
 - PHASE-06: a sentence in `docs/layout.md` and two docstrings of the join commands, beyond EX-7, as they no longer told all. decided
 - PHASE-06: PHASE-05's delta recorded with `--force`: the tool saw its new start drop commit 02e7b107, which holds notes only; PHASE-06's likewise, whose dropped commit is PHASE-05. decided
+- PHASE-07: the source, about 25 lines, was written by the orchestrator, for the reason given at PHASE-03. pi wrote the tests first. decided
+- PHASE-07: a kept run takes its old container's params whatever rule it gets, as a floated run does, not only when it is still a master-stack (EX-3). A `share-v` shows none of them. decided
+- PHASE-07: a sixth shipped assertion edited, beyond EX-6's list (above); EX-3 requires it. decided
+- PHASE-07: rows for a run's stack merged into the container above, whose result two rules already decide (above). decided
+- PHASE-07: floating a run that includes the master has the fault EX-3 repairs for moves and joins: ISS-067. deferred
