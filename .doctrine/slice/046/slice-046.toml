@@ -1,0 +1,99 @@
+id = 46
+slug = "move-and-join"
+title = "Move and join: one movement rule in every layout, and a column rule for strips"
+status = "design"
+created = "2026-12-21"
+updated = "2026-12-21"
+tags = []
+
+[relationships]
+needs = []                      # slice→work hard prerequisite
+after = [{ to = "ISS-062", rank = 0 }]                      # slice→work soft sequence: { to, rank }
+
+[[selector]]
+selector = "src/model/direction.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/side.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/tree.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/builtin-rules.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/rule.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/style.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/commands/**"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/packages.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "t/**"
+intent = "scope-relevant"
+
+[[selector]]
+selector = ".doctrine/spec/tech/002*/**"
+intent = "scope-relevant"
+
+[[relation]]
+label = "governed_by"
+target = "ADR-004"
+
+[[relation]]
+label = "governed_by"
+target = "ADR-003"
+
+[[relation]]
+label = "references"
+role = "originates_from"
+target = "IMP-162"
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "ISS-036"
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "ISS-060"
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "ISS-062"
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "SL-039"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "§ Directional movement: move, join and the column rule"
+target = "SPEC-002"
+
+# STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
+# `[relationships]` axis. Slices carry no typed STRUCTURAL
+# relation axes — the `[relationships]` table above holds only the dep/seq payload
+# (`needs`/`after`). Author a structural edge with the `doctrine link` verb
+# — it validates the (source, label) pair and resolves the target:
+#   doctrine link SL-NNN specs SPEC-NNN
+#   doctrine link SL-NNN governed_by ADR-NNN
+# `doctrine inspect SL-NNN` renders the inbound + outbound edges.
