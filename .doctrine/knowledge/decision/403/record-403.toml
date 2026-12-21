@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 403
+slug = "sl-046-a-joining-window-lands-at-the-end"
+title = "SL-046 a window that joins a container across its axis lands at the end"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-21"
+updated = "2026-12-21"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Entry across a container's axis follows *entry-policy*: :after-recent (shipped default, DEC-024), after the most recently focused child, or :last. After DEC-400 only join enters containers."
+choice = "A window joining a container across its axis, as from the side into a column, lands last: at the bottom of a column. Along the axis it lands at the near end, as shipped. Joining tabbed along its bar lands at the near end of the bar (DEC-392). Joining master-stack makes the window the master, from any side."
+alternatives = ["After the most recently focused window, the shipped default", "Level with the window's place on screen, which needs geometry a tree edit does not have"]
+rationale = "Predictable, and what niri does."
+consequences = ["The default of *entry-policy* for join is :last", "*entry-policy* also picks the stack window a master-stack's master swaps with; whether the two part is a separate question (inq-13)"]
+decided_by = "user"
+decided_on = "2026-12-21"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-046"
