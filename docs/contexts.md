@@ -38,8 +38,13 @@ whether its floats are shown. The tiles can't be hidden.
 | `(orrery:show-tier tier)` | show a tier: `:floats`, `:pinned` or `:pad` |
 | `(orrery:hide-tier tier)` | hide it |
 | `(orrery:toggle-show-tier tier)` | hide it, or show it when it's hidden |
-| `(orrery:pin)` | pin the focused window, floating it first if it's a tile, and show the pins |
-| `(orrery:unpin)` | move the focused window from the pins into the current context |
+| `(orrery:pin)` | pin the selection, as one float, and show the pins |
+| `(orrery:unpin)` | move the selection from the pins into the current context, still floating |
+
+The pins and the pads hold only floating windows. Tiles that you send there, with
+`pin` or with [`send-to-pad`](#from-lisp), float first, and several become one
+floating container. A floating container goes whole, in the place and size it
+has. One window of it can leave by itself, but no other part of it can.
 
 Super+F1, Super+F2 and Super+F3 toggle the floats, the pins and the pad, and
 Super+Ctrl+l pins. The others have no key to begin with:
@@ -53,17 +58,18 @@ last used among the rest. `orrery tiers`, on the
 [control socket](control-socket.md), says which tiers are shown.
 
 A command that puts a window in view shows its tier too. `pin` shows the pins.
-`toggle-floating`, `move-window`, `unpin` and the commands that carry a window
-to another context show the floats of the context it floats in.
+`toggle-floating`, `move-window`, `unpin` and the commands that carry the
+selection to another context show the floats of the context it floats in.
+`carry-to-pad` shows the pad.
 `focus-window` and `raise-or-run` show the tier they find the window in, except
 a pad, which `raise-or-run` shows only when told to. `send-to-pad` shows
-nothing, nor does moving a window to a context you aren't in.
+nothing, nor does moving the selection to a context you aren't in.
 
 To do the same and leave the tier hidden, bind the first half of the command:
 
 | function | is |
 |---|---|
-| `(orrery:pin-window [window])` | `pin`, without showing the pins |
+| `(orrery:pin-window [window])` | `pin` for one window, by default the focused one, without showing the pins |
 | `(orrery:toggle-selection-floating)` | `toggle-floating`, without showing the floats |
 | `(orrery:transfer-window window destination source)` | `move-window`, without showing the floats; it takes contexts themselves, not names or positions |
 
@@ -85,7 +91,9 @@ arguments, for use at the REPL or in a [binding](keys.md#binding-keys):
 | `(orrery:detach-window [window context])` | take it out of a context |
 | `(orrery:move-window [window destination source])` | move it from one context to another |
 | `(orrery:move-to-context context)` | move the selection there: the run, else the outlined container, else the focused window. You stay where you are. A name that no context has yet creates one |
-| `(orrery:carry-to-context context)` | the same, and you follow it there |
+| `(orrery:carry-to-context context)` | the same, and you follow it there. A pad and the pins are refused |
+| `(orrery:send-to-pad name)` | send the selection to the pad of that name, as one float. The pad is made if there isn't one, and it is neither shown nor hidden |
+| `(orrery:carry-to-pad name)` | the same, then show the pad; you follow, with the keyboard on the same window |
 | `(orrery:focus-window window)` | focus it, switching to the most recently used context that holds it if it isn't in the current one. An orphan is refused |
 | `(orrery:raise-or-run app-id command [pads])` | focus the next window with that app id, ignoring case, or run the shell command if there isn't one. Windows in a hidden pad are passed over, unless `pads` is `:show`: then the pad is shown for its window, and hidden again when you cycle on to a window outside it |
 

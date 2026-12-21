@@ -60,7 +60,7 @@ See [hiding and showing tiers](contexts.md#hiding-and-showing-tiers).
 
 | Super+ | command | does |
 |---|---|---|
-| Ctrl+l | `pin` | pin the focused window, so that it stays in view in every context |
+| Ctrl+l | `pin` | pin the selection, as one float, so that it stays in view in every context |
 | F1 / F2 / F3 | `toggle-show-tier` with `:floats` / `:pinned` / `:pad` | hide that tier, or show it when it's hidden |
 
 ### Wheel

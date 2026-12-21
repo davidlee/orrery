@@ -20,8 +20,8 @@ It has five kinds:
 - **send**: send the selection (the run, else the outlined container, else the
   focused window) to a context or a pad. The contexts come first, then the
   pads; the current context is greyed. Enter sends it and you stay;
-  Shift+Enter carries it and you follow. A pad takes the focused window only,
-  floating, and carrying it shows the pad. A name nothing has adds rows that
+  Shift+Enter carries it and you follow. A pad takes the selection as one
+  float, and carrying it shows the pad. A name nothing has adds rows that
   make a context or a pad of it.
 - **embed**: show a named context in the current one, as one tile. One embedded there
   already is greyed and can't be chosen.
@@ -118,7 +118,7 @@ notification. A malformed request shows its problem in the panel and runs nothin
 |---|---|---|---|---|
 | `window` | Attach a window | `orrery --json windows` | `orrery attach-window` | — |
 | `context` | Switch context | `orrery --json contexts` | `orrery switch-context` | — |
-| `send` | Send to context | `orrery --json contexts`, then `orrery --json pads` | its own: `move-to-context`, `carry-to-context`, `send-to-pad`, `show-pad` (not the action) | — |
+| `send` | Send to context | `orrery --json contexts`, then `orrery --json pads` | its own: `move-to-context`, `carry-to-context`, `send-to-pad`, `carry-to-pad` (not the action) | — |
 | `embed` | Embed a context | `orrery --json contexts` | `orrery embed-context` | — |
 | `tree` | Focus a window | `orrery --json tree` | `orrery focus-window` | `orrery detach-window` |
 
