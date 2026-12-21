@@ -452,22 +452,36 @@ its INPUTS and values, whose meeting is JOIN-SIBLING. Where nothing is next to i
 nothing it can share a container with, it does what TREE-MOVE does."
   (apply #'tree-travel tree window side #'join-sibling inputs))
 
+(defun kept-run (run from)
+  "RUN, a container of children that left FROM, as the container that keeps them as they
+were arranged there: under FROM's RUN-RULE, with its params, refitted from it
+\(RULE-REFITTED). The children keep their weights, widths and marks."
+  (rule-refitted (rebuild-container
+                  run
+                  :rule (run-rule from (mapcar #'child-item (container-children run)))
+                  :params (container-params from))
+                 from))
+
 (defun settle-run (tree container from)
-  "TREE with CONTAINER, the temporary one a run that left FROM moved in,
-dissolved where its parent has FROM's rule, as it has when the run never left
-it, and where that rule may not be below the root; elsewhere kept, as a
-container of that rule. EDIT-RUN's UNGROUP for TRAVEL-SELECTION."
-  (let ((parent (second (lineage tree container)))
-        (rule (container-rule from)))
-    (if (or (eq rule (container-rule parent)) (rule-root-only-p rule))
+  "TREE with CONTAINER, the temporary one a run that left FROM moved in, settled by
+where it is. It is dissolved where its parent has FROM's rule, as FROM itself has when the
+run never left it, but not where the run entered that parent, a child of FROM before;
+and wherever that rule may not be below the root. Elsewhere it is kept, one item
+\(KEPT-RUN). EDIT-RUN's UNGROUP for TRAVEL-SELECTION."
+  (let* ((lineage (lineage tree container))
+         (parent (second lineage))
+         (rule (container-rule from))
+         (entered (find parent (container-children from)
+                        :key #'child-item :test #'same-item-p)))
+    (if (or (rule-root-only-p rule)
+            (and (eq rule (container-rule parent)) (not entered)))
         (tree-unwrap-spread tree container)
-        (edit-lineage (lineage tree container)
-                      (lambda (run) (container-with-rule run rule))))))
+        (edit-lineage lineage (lambda (run) (kept-run run from))))))
 
 (defun travel-selection (selection tree focus history side edit &rest inputs)
   "Take what SELECTION covers in TREE, given FOCUS and HISTORY, one step towards SIDE
-as EDIT, TREE-MOVE or TREE-JOIN, takes one item, with INPUTS. A run stays loose in its container,
-and one that leaves it keeps its arrangement (SETTLE-RUN). Returns (values
+as EDIT, TREE-MOVE or TREE-JOIN, takes one item, with INPUTS. A run stays loose in its
+container, and one that leaves it keeps its arrangement (SETTLE-RUN). Returns (values
 new-tree new-selection stop), as EDIT-RUN does."
   (edit-run selection tree focus history
             (lambda (tree item) (apply edit tree item side inputs))

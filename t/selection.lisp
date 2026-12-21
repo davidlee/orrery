@@ -1172,7 +1172,7 @@ the tree and the selection it was given."
 (test a-run-that-is-a-whole-column-of-a-master-stack-does-not-hop-but-wraps
   (with-run ((tree history selection) '(master-stack (:left-max 2) a b c d e) 'b 'c
              :stamped t)
-    (is (equal '(share-v () (master-stack (:left-max 2) a d e) (master-stack () b c))
+    (is (equal '(share-v () (master-stack (:left-max 2) a d e) (share-v () b c))
                (tree-form (travel-selection selection tree 'b history :bottom
                                             #'tree-move))))))
 
@@ -1236,16 +1236,16 @@ the tree and the selection it was given."
 (defparameter *run-leave-master-stack-cases*
   '(((share-h () (master-stack (:left-max 2) a b c d e) x)
      b c :left
-     (share-h () (master-stack () b c) (master-stack (:left-max 2) a d e) x)
+     (share-h () (share-v () b c) (master-stack (:left-max 2) a d e) x)
      ((d) a (e)) 2 a)
     ((share-h () (master-stack (:left-max 2) a b c d e) x)
      d e :right
      (share-h () (master-stack (:left-max 2) a b c)
-                 (master-stack () d e) x)
+                 (share-v () d e) x)
      ((b) a (c)) 2 a)
     ((master-stack (:left-max 2) m a b c)
      m a :top
-     (share-v () (master-stack () m a) (master-stack (:left-max 2) b c))
+     (share-v () (master-stack (:left-max :all) m a) (master-stack (:left-max 2) b c))
      (() b (c)) 2 b))
   "A run leaving a master-stack altogether:
 \(FORM ANCHOR END SIDE EXPECTED SHOWN LEFT-MAX-AFTER KEEPER).")
@@ -1637,3 +1637,162 @@ the tree and the selection it was given."
           "the columns shown are ~S" (shown-layout new-tree))
       (is (equal '(a b) (selected-items kept new-tree 'a history))
           "the run is not still selected"))))
+
+;;; Several windows settle (SL-046). The trees are stamped: a settling finds the
+;;; container a run left by its id, so without ids wrong code passes.
+
+(defun travelled-run (form run side edit &rest inputs)
+  "RUN, the windows of siblings of FORM in order, taken towards SIDE by EDIT with
+INPUTS, anchored at its first: (values new-tree stop kept unchanged-p), KEPT being the
+windows the kept selection covers, and UNCHANGED-P true when the tree and the selection
+came back as they were."
+  (let ((anchor (first run))
+        (*column-rule* 'share-v))
+    (with-run ((tree history selection) form anchor (first (last run)) :stamped t)
+      (multiple-value-bind (new-tree kept stop)
+          (apply #'travel-selection selection tree anchor history side edit
+                 :entry-policy :last inputs)
+        (values new-tree
+                stop
+                (selected-items kept new-tree anchor history)
+                (and (eq tree new-tree) (eq selection kept)))))))
+
+(defun check-travelled-run (name form run side edit expected)
+  "Check that EDIT takes RUN of FORM towards SIDE to the tree EXPECTED, RUN still
+selected (see TRAVELLED-RUN). NAME labels the messages. Answers the new tree."
+  (multiple-value-bind (new-tree stop kept) (travelled-run form run side edit)
+    (is (null stop) "~A, ~A: it stopped: ~S" name edit stop)
+    (is (equal expected (tree-form new-tree))
+        "~A, ~A: expected ~S, got ~S" name edit expected (tree-form new-tree))
+    (is (equal run kept) "~A, ~A: ~S is selected, not the run" name edit kept)
+    new-tree))
+
+(defparameter *settled-runs*
+  '(("a window"
+     (share-h () a b s d) (a b) :right
+     (share-h () s a b d)
+     (share-h () (share-v () s (share-h () a b)) d))
+    ("a sibling of the old rule"
+     (share-h () a b (share-h () x y) d) (a b) :right
+     (share-h () (share-h () x y) a b d)
+     (share-h () (share-h () (share-h () a b) x y) d))
+    ("the same in tabs"
+     (tabbed () a b (tabbed () x y) d) (a b) :right
+     (tabbed () (tabbed () x y) a b d)
+     (tabbed () (tabbed () (tabbed () a b) x y) d))
+    ("a sibling of the old rule, the old container gone"
+     (share-v () q (share-h () a b (share-h () x y))) (a b) :right
+     (share-v () q (share-h () (share-h () x y) a b))
+     (share-v () q (share-h () (share-h () a b) x y)))
+    ("a sibling of another rule"
+     (share-h () a b (share-v () x y) d) (a b) :right
+     (share-h () (share-v () x y) a b d)
+     (share-h () (share-v () x y (share-h () a b)) d))
+    ("a column's run next to a window"
+     (master-stack (:left-max 3) m a b e c d) (a b) :bottom
+     (master-stack (:left-max 3) m e a b c d)
+     (master-stack (:left-max 1) m (share-h () e (share-v () a b)) c d))
+    ("a column's run into a column"
+     (master-stack (:left-max 3) m a b (share-v () e f) c d) (a b) :bottom
+     (master-stack (:left-max 3) m (share-v () e f) a b c d)
+     (master-stack (:left-max 1) m (share-v () (share-v () a b) e f) c d))
+    ("a column's run into a master-stack"
+     (master-stack () m a b (master-stack () x y)) (a b) :bottom
+     (master-stack () m (master-stack () x y) a b)
+     (master-stack () m (master-stack () (share-v () a b) x y)))
+    ("a column's run out of its master-stack"
+     (share-h () (master-stack (:left-max 2) a b c d e) x) (b c) :left
+     (share-h () (share-v () b c) (master-stack (:left-max 2) a d e) x)
+     (share-h () (share-v () b c) (master-stack (:left-max 2) a d e) x))
+    ("into an ancestor of the old rule"
+     (share-h () x (share-v () y (share-h () a b c))) (a b) :left
+     (share-h () x (a 1/2) (b 1/2) (share-v () y c))
+     (share-h () x (a 1/2) (b 1/2) (share-v () y c)))
+    ("into a new root of the old rule"
+     (share-h () (share-v () a b c) d) (a b) :top
+     (share-v () (a 1/2) (b 1/2) (share-h () c d))
+     (share-v () (a 1/2) (b 1/2) (share-h () c d)))
+    ("a stack merged into the container above"
+     (share-v () q (share-h () a b c)) (a b) :right
+     (share-v () q (share-h () c a b))
+     (share-v () q (c 1/2) ((share-h () a b) 1/2)))
+    ("not merged: the old container is the root"
+     (share-h () a b c) (a b) :right
+     (share-h () c a b)
+     (share-h () (share-v () c (share-h () a b))))
+    ("widths and weights, kept"
+     (share-h () (b 2 1/3) (c 3 1/4) (s 1 1/5) d) (b c) :right
+     (share-h () (s 1 1/5) (b 2 1/3) (c 3 1/4) d)
+     (share-h () ((share-v () s (share-h () (b 2 1/3) (c 3 1/4))) 1 1/5) d))
+    ("the master and a stack window, their stack merged into the container above"
+     (share-v () x (master-stack (:left-max 1 :ratio 2/3) m a b)) (m a) :right
+     (share-v () x (master-stack (:left-max 0 :ratio 2/3) b m a))
+     (share-v () x (b 1/2)
+              ((master-stack (:left-max :all :ratio 2/3) m a) 1/2))))
+  "What a run's move and its join give: (NAME FORM RUN SIDE MOVED JOINED).")
+
+(test a-run-settles-by-where-it-lands
+  (loop for (name form run side moved joined) in *settled-runs*
+        do (check-travelled-run name form run side 'tree-move moved)
+           (check-travelled-run name form run side 'tree-join joined)))
+
+(defparameter *kept-master-stack-cases*
+  '(("the only stack window taken stays left"
+     (share-h () (master-stack (:left-max 1 :ratio 2/3) m a b) c d) (m a)
+     (share-v () (share-h () b c d) (master-stack (:left-max :all :ratio 2/3) m a))
+     ((a) m ()))
+    ("from all on the left"
+     (share-h () (master-stack (:left-max :all :ratio 2/3) m a b) c d) (m a)
+     (share-v () (share-h () b c d) (master-stack (:left-max :all :ratio 2/3) m a))
+     ((a) m ()))
+    ("from both columns"
+     (share-h () (master-stack (:left-max 1 :ratio 2/3) m a b c) d) (m a b)
+     (share-v () (share-h () c d) (master-stack (:left-max 1 :ratio 2/3) m a b))
+     ((a) m (b)))
+    ("from the right"
+     (share-h () (master-stack (:left-max 0 :ratio 2/3) m a b) d) (m a)
+     (share-v () (share-h () b d) (master-stack (:left-max 0 :ratio 2/3) m a))
+     (() m (a))))
+  "What a run with the master gives, taken down by a move or a join, and the columns
+its master-stack then shows: (NAME FORM RUN EXPECTED SHOWN).")
+
+(test a-kept-master-stack-keeps-its-params-and-sides
+  (loop for (name form run expected shown) in *kept-master-stack-cases*
+        do (dolist (edit '(tree-move tree-join))
+             (let ((new-tree (check-travelled-run name form run :bottom edit expected)))
+               (is (equal shown (butlast (shown-layout (second (lineage new-tree 'm)))))
+                   "~A, ~A: the columns shown" name edit)))))
+
+(defparameter *run-strip-join-cases*
+  '(("a run joins a window neighbour"
+     (run-h () a b s d) (a b) :right
+     (run-h () (share-v () s (a 1/2) (b 1/2)) d))
+    ("a run joins a column neighbour"
+     (run-h () a b (share-v () s u) d) (a b) :right
+     (run-h () (share-v () s u (a 1/2) (b 1/2)) d))
+    ("a run joins with its widths kept"
+     (run-h () (a 1 1/5) (b 2 1/3) (s 1 1/4) d) (a b) :right
+     (run-h () ((share-v () s (a 1/3 1/5) (b 2/3 1/3)) 1 1/4) d))
+    ("a run joins leftwards"
+     (run-h () (share-v () s u) a b d) (a b) :left
+     (run-h () (share-v () s u (a 1/2) (b 1/2)) d)))
+  "A strip's run joining: (NAME FORM RUN SIDE JOINED).")
+
+(test a-run-from-a-strip-joins-as-separate-windows
+  (loop for (name form run side joined) in *run-strip-join-cases*
+        do (check-travelled-run name form run side 'tree-join joined)))
+
+(defparameter *run-stop-cases*
+  '(((share-h () c a b) :right () (:inadmissible :along-axis share-h))
+    ((run-h () a b c) :top () (:inadmissible :root-only run-h))
+    ((share-h () c a b) :top (:wrap nil) (:edge)))
+  "Why the run of a and b goes nowhere: (FORM SIDE INPUTS STOP).")
+
+(test a-run-that-cannot-go-stays-and-says-why
+  (loop for (form side inputs expected) in *run-stop-cases*
+        do (dolist (edit '(tree-move tree-join))
+             (multiple-value-bind (new-tree stop kept unchanged-p)
+                 (apply #'travelled-run form '(a b) side edit inputs)
+               (is (equal expected stop) "~A ~S ~S: ~S" edit form side stop)
+               (is-true unchanged-p "~A ~S ~S: ~S, with ~S selected"
+                        edit form side (tree-form new-tree) kept)))))

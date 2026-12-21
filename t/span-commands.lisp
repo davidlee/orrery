@@ -620,7 +620,7 @@ registered with river."
   (let ((wm (started (history-wm '(master-stack () m s1 s2 s3) 's2))))
     (run-command wm #'span-forward)
     (run-command wm #'move-right)
-    (is (equal '(share-h () (master-stack () m s1) (master-stack () s2 s3))
+    (is (equal '(share-h () (master-stack () m s1) (share-v () s2 s3))
                (cell-form wm)))
     (is (equal '(s2 s3) (wm-run wm)))))
 
@@ -629,7 +629,7 @@ registered with river."
                                  'b))))
     (run-command wm #'span-forward)
     (run-command wm #'move-left)
-    (is (equal '(share-h () (master-stack () b c) (master-stack (:left-max 2) a d e) x)
+    (is (equal '(share-h () (share-v () b c) (master-stack (:left-max 2) a d e) x)
                (cell-form wm)))))
 
 (test group-right-takes-a-neighbour-in-a-tab-group-with-its-group

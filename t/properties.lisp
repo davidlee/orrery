@@ -2525,7 +2525,7 @@ tree. Second value: how many ids left the tree."
 
 ;;; The selection contract over random selections and edits (SL-031, DEC-277)
 ;;;
-;;; Each draw names a focus, an anchor and its run, and one of the four edit
+;;; Each draw names a focus, an anchor and its run, and one of the five edit
 ;;; kinds, and the oracle says what DEC-277 must keep: the item, its run, or the
 ;;; occupant of its place, and which containers survive. The oracle decides each
 ;;; outcome from the edit and the structure of the input tree, never from the
@@ -2571,11 +2571,12 @@ in order."
 
 (defun random-selection-edit ()
   "One edit of the selection contract as data: a container edit under a rule, an
-unwrap, a move towards a side, or a group under a rule."
-  (ecase (alexandria:random-elt '(:rule :unwrap :move :group))
+unwrap, a move or join towards a side, or a group under a rule."
+  (ecase (alexandria:random-elt '(:rule :unwrap :move :join :group))
     (:rule (list :rule (alexandria:random-elt (rules-without-reserve))))
     (:unwrap '(:unwrap))
     (:move (list :move (alexandria:random-elt *sides*)))
+    (:join (list :join (alexandria:random-elt *sides*)))
     (:group (list :group (alexandria:random-elt (rules-without-reserve))))))
 
 (defun random-selection-draw ()
@@ -2640,6 +2641,8 @@ given FOCUS and HISTORY. The selection-contract property's code under test."
     (:unwrap (unwrap-selection selection tree focus history))
     (:move (travel-selection selection tree focus history (second edit)
                              #'tree-move :history history))
+    (:join (travel-selection selection tree focus history (second edit)
+                             #'tree-join :history history))
     (:group (group-selection selection tree focus history (second edit)))))
 
 ;;; The oracle: what the edit must leave, from the edit and the input's shape
@@ -2689,19 +2692,19 @@ with, and any other child 1."
 
 (defun survives-the-run-leaving-p (container run)
   "True when CONTAINER, a container of the input tree, survives RUN's items
-leaving it: a move only takes the run out of an ancestor or adds to it, a step
-that loses a child signalling an error in REPLACED-PARENT, so CONTAINER is left
-neither empty nor collapsible when it keeps two children (see CHILDREN-LEFT), or
-one under an opaque rule. The root is not judged here: NORMALISE never collapses
+leaving it: a move or join only takes the run out of an ancestor or adds to it, a
+step that loses a child signalling an error in REPLACED-PARENT, so CONTAINER is
+left neither empty nor collapsible when it keeps two children (see CHILDREN-LEFT),
+or one under an opaque rule. The root is not judged here: NORMALISE never collapses
 or removes it."
   (let ((left (children-left container run)))
     (or (>= left 2)
         (and (= left 1) (not (transparent-rule-p (container-rule container)))))))
 
 (defun root-wrap-collapse-p (tree run)
-  "True when a move that wrapped the root leaves the former root, TREE, gone: it
-is left holding one child under a transparent rule. It cannot be left holding
-nothing: WRAP-ROOT refuses an old root with no window
+  "True when a move or join that wrapped the root leaves the former root, TREE,
+gone: it is left holding one child under a transparent rule. It cannot be left
+holding nothing: WRAP-ROOT refuses an old root with no window
 \(src/model/direction.lisp:289)."
   (and (= 1 (children-left tree run))
        (transparent-rule-p (container-rule tree))))
@@ -2758,17 +2761,17 @@ left with one child under its transparent rule."
                   fates :group)))))
 
 (defun expected-move-outcome (tree anchor run wrapped)
-  "The (values kept fates branch) a move makes of TREE, whose selection has
-ANCHOR and RUN. The move decides where the run lands, so the oracle abstains on
-the anchor's strict ancestors that the run's leaving leaves empty or collapsible
-(SURVIVES-THE-RUN-LEAVING-P); every other ancestor is left holding something and
-survives. The root is judged apart: it always survives unchallenged, but a move
-that wrapped it, WRAPPED, which only a changed root rule shows, makes it a child,
-and it goes when it keeps one child under a transparent rule
+  "The (values kept fates branch) a move or join makes of TREE, whose selection has
+ANCHOR and RUN. The move or join decides where the run lands, so the oracle
+abstains on the anchor's strict ancestors that the run's leaving leaves empty or
+collapsible (SURVIVES-THE-RUN-LEAVING-P); every other ancestor is left holding
+something and survives. The root is judged apart: it always survives unchallenged,
+but a move or join that wrapped it, WRAPPED, which only a changed root rule shows,
+makes it a child, and it goes when it keeps one child under a transparent rule
 (ROOT-WRAP-COLLAPSE-P). A run keeps its run, as a container edit does. The (:LOST)
 form cannot occur on a normal input, which holds no collapsible container below
-the root and no move rebuilds the item it moves: the named tests, on trees
-stamped and not normalised, carry it (design 794-806)."
+the root and no move or join rebuilds the item it moves: the named tests, on
+trees stamped and not normalised, carry it (design 794-806)."
   (let* ((ancestors (rest (lineage tree anchor)))
          (gone (and wrapped (root-wrap-collapse-p tree run)))
          (abstain (remove-if (lambda (ancestor)
@@ -2785,6 +2788,11 @@ stamped and not normalised, carry it (design 794-806)."
             (fates-of tree :gone (and gone (list tree)) :abstain abstain)
             (and gone :root-wrap-collapse))))
 
+(defun travel-edit-p (edit)
+  "True when EDIT travels the selection by one step towards a side: a move or a
+join."
+  (member (first edit) '(:move :join)))
+
 (defun expected-outcome (edit tree anchor run wrapped)
   "Three values for EDIT, a selection edit, applied to TREE whose focus's lineage
 gives ANCHOR and whose run is RUN: the KEPT form the selection must resolve to,
@@ -2795,7 +2803,7 @@ the result, and never a re-finder under test (SL-031 EX-3)."
     (:rule (expected-rule-outcome tree anchor run (second edit)))
     (:unwrap (expected-unwrap-outcome tree anchor run))
     (:group (expected-group-outcome tree anchor run (second edit)))
-    (:move (expected-move-outcome tree anchor run wrapped))))
+    ((:move :join) (expected-move-outcome tree anchor run wrapped))))
 
 ;;; The defects: what the result has that the oracle did not expect
 
@@ -2860,8 +2868,8 @@ edit let into the cell's tree (EX-7)."
 
 (defun retained-container-p (tree run)
   "True when TREE holds a container with no id whose child items are RUN's, each
-by EQ and in any order: the arrangement a run move that left its container keeps
-(SETTLE-RUN, EX-5)."
+by EQ and in any order: the arrangement a run move or join that left its container
+keeps (SETTLE-RUN, EX-5)."
   (some (lambda (container)
           (and (null (container-id container))
                (= (length run) (length (container-children container)))
@@ -2880,11 +2888,14 @@ took. APPLY is the edit under test."
          (run (run-between tree anchor end)))
     (multiple-value-bind (new-tree kept)
         (funcall apply edit selection tree focus history)
-      (let* ((wrapped (and (eq :move (first edit))
+      (let* ((travelling (travel-edit-p edit))
+             (wrapped (and travelling
                            (not (eq (container-rule new-tree)
                                     (container-rule tree)))))
-             (retained (and (eq :move (first edit)) (rest run)
-                            (retained-container-p new-tree run))))
+             (retained (and travelling (rest run)
+                            (retained-container-p new-tree run)))
+             (joined (and (eq :join (first edit)) (rest run)
+                          (not (eq new-tree tree)))))
         (multiple-value-bind (expected fates branch)
             (expected-outcome edit tree anchor run wrapped)
           (values (append (kept-defects expected kept tree selection
@@ -2892,13 +2903,14 @@ took. APPLY is the edit under test."
                           (fate-defects fates new-tree)
                           (no-token-defects tree new-tree))
                   (remove nil (list branch
-                                    (and retained :retained-run-move)))))))))
+                                    (and retained :retained-run-move)
+                                    (and joined :joined-run)))))))))
 
 (test selections-keep-their-item-across-edits
   ;; DEC-277, SL-031 EX-2/EX-3/EX-5/EX-7: a container edit keeps the item, or,
   ;; only when it has left the tree, the occupant of its place; an unwrap keeps
-  ;; the anchor's parent or its replacement; a move that loses the item falls
-  ;; back to the focus, and a run keeps its run. The oracle computes each
+  ;; the anchor's parent or its replacement; a move or join that loses the item
+  ;; falls back to the focus, and a run keeps its run. The oracle computes each
   ;; outcome from the edit and the input tree's structure, and counts the
   ;; branches each normal tree reaches; the third root holds windows in lone
   ;; opaque containers, so a rule edit replaces the anchor.
@@ -2928,7 +2940,8 @@ took. APPLY is the edit under test."
                         (describe-item end) defects))))))))
       (is (null first-failure) "first failing draw: ~S" first-failure)
       (dolist (branch '(:anchor-kept :anchor-replaced :unwrap-parent-kept
-                        :root-wrap-collapse :group :retained-run-move))
+                        :root-wrap-collapse :group :retained-run-move
+                        :joined-run))
         (let ((count (getf counts branch 0)))
           (is (<= 10 count) "the ~S branch was taken only ~D times"
               branch count))))))
