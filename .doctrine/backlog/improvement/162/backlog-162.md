@@ -183,7 +183,14 @@ Decisions owed (lean in brackets):
   [never; join is the way in]
 - D2 Plain move in an overlay: walk order or leave? [leave]
 - D3 Join towards a minimised neighbour. [pass it]
-- D4 Stacking along a column's own axis (F10). [trial decides]
+- D4 Stacking along a column's own axis (F10). **Settled (user, 2026-12-21):**
+  keep the rule (join stacks across P's axis; in a `share-v` column that makes
+  a `share-h` pair), except where the stack would nest inside a container of
+  its own rule: then flatten. That happens when the pair was all of P (P
+  dissolves) and P's parent has the stack's rule; the pair is spliced into
+  the parent in P's place, in stack order. F10: `(share-v a (share-h b c))`,
+  b joins right → `(share-v a …b, c in stack order)`, not a nested `share-v`.
+  If P keeps other children, no nesting arises and nothing flattens.
 - D5 Where the column rule is resolved. [command input; root param, then style]
 - D6 Ship default join bindings? [yes; no test reads them]
 
