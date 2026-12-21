@@ -115,3 +115,22 @@ the extension protocol, IMP-078 and this card share one input: an
 | engagement | focus history + keyboard_input / window_interaction | window_interaction only |
 | agent state | zmux hooks → control socket attribute (IMP-084) | IMP-084 started |
 | urgency | xdg-activation-v1 via a future river extension | blocked on river (IMP-078) |
+
+## Prototype: `restore-blocked` (2026-12-21)
+
+In the user's config (`~/.config/orrery/commands.lisp`), on `Super+Alt+b`. It
+opens every minimised window whose agent is blocked and leaves the focus alone:
+the counterpart of `minimise-tier` (`Super+Alt+n`). Minimised windows keep their
+places, so attention decides what is folded, not the order.
+
+It needs neither the attribute carrier nor a session-to-window mapping: zmux
+already ends the terminal's title with its state mark, and `🔔` is `blocked`.
+
+Gaps it marks:
+
+- it reaches `orrery.commands::restorable-occurrences`, which is internal;
+- windows of other contexts and of hidden pads stay shaded;
+- a harness that sets its own title (pi: `π - orrery`) is missed. Only
+  `zmx list` has its state, and that needs the mapping (zmux's IDE-006);
+- a timer needs an edge, "became blocked": repeating the command as it is
+  would reopen a blocked window each time the user shaded it.
