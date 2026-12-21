@@ -78,6 +78,13 @@ formats read, and that a param may hold a saved rule. SPEC-005: the exports, and
 what `*entry-policy*` and `*column-rule*` govern. Settle
 ISS-036, ISS-060 and IMP-162.
 
+Added by the implementation (as of 2026-12-22; the user changed no behaviour at the hand check):
+
+- SPEC-002 § rule handlers: a `refit` handler is also called with `:exit` when a window leaves, so it must accept keys.
+- `design.md`: a master container left empty by the window that leaves it, where that window becomes the master (PHASE-03);
+  the shipped rows the table of test changes does not spell out (PHASE-02, PHASE-05, PHASE-07 sections below); and three
+  files beyond the Code impact table: `src/model/side.lisp`, `src/wm/drag.lisp`, `item-leaves` in `src/model/tree.lisp`.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-21 · plan (ready)
@@ -290,7 +297,8 @@ strip follow the column rule. What the prototype hid until now also holds: a nil
 
 ### PHASE-08: what is left for the user
 
-**Progress (2026-12-22):** the user agreed to the switch ("ok switch"). Steps 1 to 3 are done; steps 4 to 6 are the user's.
+**Progress (2026-12-22):** the user agreed to the switch ("ok switch"). Steps 1 to 3 were done by the agent. The user promoted 665b8caf and
+restarted (session up 00:47), then replied "accept" to the hand-check list: EX-4 and VH-1, with nothing named as wrong. PHASE-08 is complete.
 
 - Landed as PHASE-05 1bdcd917, PHASE-06 3af9611e, PHASE-07 69a12ea8; deltas re-recorded, `verify-vt` passes for every phase.
   Outside `.doctrine/` the landed tree is identical to 61492f3b, where the three closing suites ran. Gate on the trunk: 28 770 checks, 0 failed, lint 0.
