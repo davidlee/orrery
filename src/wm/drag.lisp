@@ -544,8 +544,7 @@ after the DROP-EDITS, or NIL without any."
       (destructuring-bind (tree . floating) (shown-forest-after wm cell edits)
         (hint-box drag
                   (plan-inputs-with (shown-plan-inputs wm cell)
-                                    :tree tree :floating floating)
-                  proposal)))))
+                                    :tree tree :floating floating))))))
 
 (defun placing-proposal (wm drag alt-p)
   "(values proposal hint) of DRAG, a placing :move past its threshold, with Alt

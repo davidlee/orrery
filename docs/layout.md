@@ -98,6 +98,33 @@ columns have their widths again. They also survive a
 back to `:width`. Floating its only window and tiling it again does, as a window
 that enters the strip has no width.
 
+**The column rule.** A window put above or below a column of the strip makes a
+new column of the two. Its rule is the column rule: `share-v`, unless you choose
+another. Set `orrery:*column-rule*` in your init file for every strip:
+
+```lisp
+(setf orrery:*column-rule* 'orrery:tabbed)
+```
+
+One strip can have its own, the root's `:column-rule` param, which wins over the
+variable. `nil` gives it up again:
+
+```lisp
+(orrery:call-in-wm
+ (lambda ()
+   (orrery:edit-tree (orrery:presented-cell)
+                     (lambda (tree)
+                       (orrery:tree-set-param tree :root
+                                              :column-rule 'orrery:tabbed)))))
+```
+
+A change affects only the columns made after it. The column rule decides for
+whatever arrives on a split up or down (a new window, a paste, windows sent from
+another context), for a drop on the top or bottom edge of a column, and for a
+window that leaves an embed up or down. It does not apply inside a column, to the
+`group` commands, or to a drop on a title or tab bar, which still makes a
+`tabbed`. A strip can't stand inside a strip, so `run-h` here means `share-v`.
+
 **Sliding.** When the strip scrolls, it slides to its new place. Two params of
 the root say how:
 

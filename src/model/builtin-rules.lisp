@@ -269,6 +269,16 @@ camera step, not by the rule."
     (append (unless (typep duration '(real 0)) (list :duration duration))
             (unless (member easing '(:cubic-out :linear)) (list :easing easing)))))
 
+(defvar *column-rule* 'share-v
+  "The rule of a column made in a strip whose root's :column-rule param is nil or
+unset. A change affects only the columns made after it.")
+
+(defun run-column-rule (params)
+  "The cross-rule handler of run-h: the :column-rule of PARAMS unless nil, else
+*COLUMN-RULE*; share-v in place of a root-only rule, which no column can have."
+  (let ((rule (or (getf params :column-rule) *column-rule*)))
+    (if (rule-root-only-p rule) 'share-v rule)))
+
 (defconstant +widest-column+ 2
   "The width, as a fraction of the viewport, that no column of a run is shown
 beyond.")
@@ -545,4 +555,5 @@ layout, so it passes."
       (make-rule-traits :axis :horizontal :root-only-p t :weightless-p t
                         :collapses t
                         :style-params 'run-params
+                        :cross-rule 'run-column-rule
                         :move-edge 'run-move-edge :run-edge 'outer-item))

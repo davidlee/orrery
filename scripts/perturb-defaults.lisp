@@ -76,6 +76,7 @@ root-keys-mode, which is empty already.")
     ("client-maximize" "orrery.wm:*client-maximize*" "(not old)")
     ("style" "orrery.wm::*style*" ,*style-form*)
     ("entry-policy" "orrery.commands::*entry-policy*" ":last")
+    ("column-rule" "orrery.model:*column-rule*" "'orrery.model:tabbed")
     ("resize-step" "orrery.commands::*resize-step*" "1/10")
     ("column-width-presets" "orrery.commands:*column-width-presets*" "'(3/7 1 9/5)")
     ("pads" "orrery.commands:*pads*"

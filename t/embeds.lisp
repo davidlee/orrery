@@ -586,6 +586,18 @@ name, which tiles SECOND."
              (is (eq home (cell-tree (home-cell wm))))
              (is (eq 'y (keyboard-focus (wm-seat wm) wm))))))
 
+(test a-window-leaving-an-embed-in-a-strip-follows-the-column-rule
+  "Beside the embed, in the host's strip, where the home keeps it."
+  (let ((*column-rule* 'share-v))
+    (let* ((wm (host-wm :tree '(run-h (:column-rule tabbed) a b)
+                        :home '(share-v () x y) :focus '(a y)))
+           (home (cell-tree (home-cell wm))))
+      (run-command wm #'move-down)
+      (is (equal '(run-h (:column-rule tabbed) a b (tabbed () :embed y))
+                 (host-form wm)))
+      (is (eq home (cell-tree (home-cell wm))))
+      (is (eq 'y (keyboard-focus (wm-seat wm) wm))))))
+
 (test a-run-moved-past-the-edge-is-attached-without-what-the-host-holds
   (let ((wm (host-wm :tree '(share-h () a y) :home '(share-v () (share-h () x y) z)
                      :focus '(a x))))

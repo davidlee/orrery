@@ -167,3 +167,60 @@ current cell places it, once arranged."
 (test the-function-split-never-cancels
   (flet ((right () (split :right)))
     (is (eq :right (hint-after-commands (split-strip-wm) #'right #'right)))))
+
+;;; SL-046: what arrives on a pending split follows the strip's column rule
+
+(test what-arrives-on-a-split-down-a-strip-follows-the-column-rule
+  (let* ((*column-rule* 'share-v)
+         (*new-window-policy* :after-focused)
+         (by-name (windows-by-name 'a 'b 'x))
+         (a (cdr (assoc 'a by-name)))
+         (b (cdr (assoc 'b by-name)))
+         (x (cdr (assoc 'x by-name)))
+         (expected '(run-h (:column-rule tabbed) (tabbed () a x) b)))
+    (flet ((arrival-wm (&key (tree '(run-h (:column-rule tabbed) a b))
+                             (focus '(a)) contexts)
+             (let ((wm (make-test-wm
+                        :tree (sublis by-name tree)
+                        :focus (windows-named focus by-name)
+                        :contexts
+                        (loop for (name ct-tree ct-focus) in contexts
+                              collect (list :name name
+                                            :tree (sublis by-name ct-tree)
+                                            :focus (windows-named ct-focus by-name))))))
+               (register-windows wm a b x))))
+      ;; a new window, through place-in-context as adoption does
+      (let ((wm (arrival-wm)))
+        (run-command wm #'split-down)
+        (run-command wm #'place-in-context wm (wm-seat wm) (list x)
+                     (current-context wm) :follow t)
+        (is (equal expected
+                   (named-by-proxy (list a b x) (cell-form wm)))))
+      ;; a paste after cut-windows and after copy-windows
+      (dolist (take (list #'cut-windows #'copy-windows))
+        (let* ((wm (arrival-wm
+                    :tree '(share-h () x) :focus '(x)
+                    :contexts '(("dest" (run-h (:column-rule tabbed) a b) (a)))))
+               (dest (find-context wm "dest")))
+          (run-command wm take)
+          (run-command wm #'switch-context "dest")
+          (run-command wm #'focus-window a)
+          (run-command wm #'split-down)
+          (run-command wm #'paste-windows)
+          (is (equal expected
+                     (named-by-proxy
+                      (list a b x) (tree-form (cell-tree (context-cell dest))))))))
+      ;; items sent from another context by move-to-context
+      (let* ((wm (arrival-wm
+                  :tree '(share-h () x) :focus '(x)
+                  :contexts '(("dest" (run-h (:column-rule tabbed) a b) (a)))))
+             (dest (find-context wm "dest"))
+             (source (current-context wm)))
+        (run-command wm #'switch-context "dest")
+        (run-command wm #'focus-window a)
+        (run-command wm #'split-down)
+        (run-command wm #'switch-context source)
+        (run-command wm #'move-to-context dest)
+        (is (equal expected
+                   (named-by-proxy
+                    (list a b x) (tree-form (cell-tree (context-cell dest))))))))))

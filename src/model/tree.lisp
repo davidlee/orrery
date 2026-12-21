@@ -747,10 +747,19 @@ other TREE-POSITION is itself."
                     (place-child (container-children container)
                                  new container-position)))
 
+(defun beside-rule (container default)
+  "The rule of a container made beside a child of CONTAINER: the answer of its
+cross-rule trait to CONTAINER's params, or DEFAULT when it has none."
+  (let ((cross-rule (rule-cross-rule (container-rule container))))
+    (if cross-rule
+        (funcall cross-rule (rule-params container))
+        default)))
+
 (defun insert-beside (container new target-child side)
   "CONTAINER with the child NEW beside its member TARGET-CHILD on SIDE: at the
 container position its beside handler gives, or, given nil, grouped with
-TARGET-CHILD in a new container of SIDE-RULE (see GROUP-CHILDREN)."
+TARGET-CHILD in a new container of the BESIDE-RULE for CONTAINER and SIDE (see
+GROUP-CHILDREN)."
   (let ((container-position
           (funcall (rule-handler (container-rule container) :beside)
                    container target-child side)))
@@ -760,7 +769,7 @@ TARGET-CHILD in a new container of SIDE-RULE (see GROUP-CHILDREN)."
                           (group-children (container-children container)
                                           target-child
                                           (side-ordered side new target-child)
-                                          (side-rule side))))))
+                                          (beside-rule container (side-rule side)))))))
 
 (defun tree-insert (tree item tree-position)
   "TREE with ITEM, a TREE-WINDOW: a window or a container, added with weight 1

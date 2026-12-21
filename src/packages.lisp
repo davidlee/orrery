@@ -62,7 +62,8 @@ caller-owned memory, shared memory, and statx."))
    #:folded-along
    #:rule-traits #:make-rule-traits #:rule-traits-with #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
-   #:rule-traits-beside #:rule-traits-entry #:rule-traits-mirror
+   #:rule-traits-beside #:rule-traits-entry #:rule-traits-cross-rule
+   #:rule-traits-mirror
    #:rule-traits-reserve #:rule-traits-root-only-p #:rule-traits-style-params
    #:rule-traits-child-insets #:rule-traits-collapses #:rule-collapses-p
    #:rule-traits-weightless-p #:rule-weightless-p
@@ -118,6 +119,7 @@ caller-owned memory, shared memory, and statx."))
    #:master-columns #:master-stack-columns #:with-master #:left-count
    #:left-max-adjusted #:run-h #:run-width #:run-margin #:run-extent
    #:run-duration #:run-easing #:invalid-motion-params #:run-params
+   #:*column-rule*
    ;; resize
    #:clamp-transfer #:trade-weight #:weight-sharers #:tree-move-edge
    #:resize-selection
@@ -675,10 +677,12 @@ mailbox and gate locks."))
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
    #:rule-traits #:make-rule-traits #:rule-traits-with #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
-   #:rule-traits-beside #:rule-traits-entry #:rule-traits-mirror
+   #:rule-traits-beside #:rule-traits-entry #:rule-traits-cross-rule
+   #:rule-traits-mirror
    #:rule-traits-reserve #:rule-traits-style-params
    #:rule-traits-root-only-p #:rule-traits-child-insets
    #:rule-axis #:axis-step
+   #:*column-rule*
    #:entry-predecessor
    ;; the default direction handlers, for a handler that falls back (DEC-292)
    #:default-move-edge #:default-step #:default-beside #:default-entry
@@ -776,6 +780,14 @@ off for that strip:
   (edit-tree (presented-cell)
              (lambda (tree) (tree-set-param tree :root :widths '(1/4 1/2))))
 
+Another param of the root, :column-rule, is the rule of a column made by putting
+something above or below a child of the strip, as a split or an edge drop does. It
+wins over *column-rule*, the rule for every strip, share-v unless set. A root-only
+rule falls back to share-v:
+
+  (edit-tree (presented-cell)
+             (lambda (tree) (tree-set-param tree :root :column-rule 'tabbed)))
+
 With the context's new-window policy :last, a new window joins the strip's
 end. run-h is allowed only at a cell's root: set-rule and group refuse it,
 with a warning, anywhere else, and cycle-rule never offers it there.
@@ -835,4 +847,7 @@ that wheel bindings need, so in a running image reloaded across it wheels do
 nothing.
 
 Start a fresh Lisp image once more after IMP-205 lands: it adds slots to the struct
-style, so a running image cannot be reloaded across it."))
+style, so a running image cannot be reloaded across it.
+
+Start a fresh Lisp image once more after SL-046 lands: it adds a slot to the struct
+rule-traits, so a running image cannot be reloaded across it."))

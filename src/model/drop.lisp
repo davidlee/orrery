@@ -361,8 +361,8 @@ placed bars, when of positive area; else NIL."
                     (shown-item-rect plan (placed-bars plan) resolved))))
     (and rect (has-area-p rect) rect)))
 
-(defun joined-group (plan item)
-  "The container ITEM joined in PLAN's collections: its parent in its holding
+(defun landed-group (plan item)
+  "The container ITEM landed in, in PLAN's collections: its parent in its holding
 tree, or NIL."
   (let ((resolved (resolved-item (plan-tree plan) (plan-floating plan) item)))
     (and resolved
@@ -370,16 +370,17 @@ tree, or NIL."
                                         resolved)
                           resolved)))))
 
-(defun hint-box (drag inputs proposal)
-  "Where DRAG's item lands when PROPOSAL has dropped it: its rect in the SHOWN-PLAN of
-INPUTS, a PLAN-INPUTS whose tree and floating list are what is shown then. A :join whose
-item lands as a hidden tab answers the group's visible rect. NIL when the evaluation
-signals, or no landing rect of positive area shows."
+(defun hint-box (drag inputs)
+  "Where DRAG's item lands in INPUTS, a PLAN-INPUTS whose tree and floating list
+are what is shown then: its rect in the SHOWN-PLAN, or, when it has none and the
+container it landed in is STACKED-P, as when it lands as a hidden tab, that
+container's visible rect. NIL when the evaluation signals, or no landing rect of
+positive area shows."
   (let ((item (drag-item drag))
         (plan (handler-case (shown-plan inputs)
                 (error () nil))))
     (and plan
          (or (landing-rect plan item)
-             (and (eq :join (proposal-operation proposal))
-                  (let ((group (joined-group plan item)))
-                    (and group (landing-rect plan group))))))))
+             (let ((group (landed-group plan item)))
+               (and group (rule-stacked-p (container-rule group))
+                    (landing-rect plan group)))))))

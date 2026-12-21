@@ -205,7 +205,8 @@ reference in a higher layer's file, and files directly under src/, are not."
     tabbed accordion placement rect rect-x rect-y rect-width rect-height
     split-weighted rule-traits make-rule-traits rule-traits-with rule-traits-axis
     rule-traits-transparent-p rule-traits-move-edge rule-traits-step
-    rule-traits-beside rule-traits-entry rule-traits-mirror
+    rule-traits-beside rule-traits-entry rule-traits-cross-rule rule-traits-mirror
+    *column-rule*
     rule-traits-reserve rule-traits-style-params rule-traits-root-only-p
     rule-traits-child-insets rule-axis axis-step entry-predecessor
     default-move-edge default-step default-beside default-entry child-item child-weight container-rule

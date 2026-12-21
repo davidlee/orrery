@@ -113,6 +113,34 @@
         (is (eql 1 (child-weight joined)) "the item enters at weight 1")
         (is (null (child-width joined)) "the item enters with no width")))))
 
+(test an-edge-or-band-drop-in-a-strip-follows-the-column-rule
+  (let ((*column-rule* 'share-v))
+    (let* ((tree (tree-of '(run-h (:column-rule tabbed) a (share-v () b c) w)))
+           (column (tree-container-of tree 'b))
+           (floating (floating-list-of '((p)))))
+      (multiple-value-bind (tree* floating* applied-p)
+          (dropped tree floating 'w
+                   (proposal :beside :target 'a :where :top :window 'w))
+        (is-true applied-p)
+        (is (eq floating floating*) "the floats are unchanged")
+        (is-tree '(run-h (:column-rule tabbed) (tabbed () w a) (share-v () b c))
+                 tree*))
+      (multiple-value-bind (tree* floating* applied-p)
+          (dropped tree floating 'w
+                   (proposal :band :target column :where :top :window 'w))
+        (is-true applied-p)
+        (is (eq floating floating*) "the floats are unchanged")
+        (is-tree '(run-h (:column-rule tabbed) a (tabbed () w (share-v () b c)))
+                 tree*)))
+    (let* ((tree (tree-of '(run-h (:column-rule accordion) a b)))
+           (floating (floating-list-of '((p)))))
+      (multiple-value-bind (tree* floating* applied-p)
+          (dropped tree floating 'a
+                   (proposal :join :target 'b :window 'a))
+        (is-true applied-p)
+        (is (eq floating floating*) "the floats are unchanged")
+        (is-tree '(run-h (:column-rule accordion) (tabbed () b a)) tree*)))))
+
 (test dropped-join-on-a-tab-inserts-item-before-or-after-the-tab
   (flet ((drop-at (where expected)
            (let* ((tree (stamped '(share-h () a (tabbed () b c d))))
@@ -994,6 +1022,82 @@
       (when hint
         (is (equal '(0 0 500 600) (rect-form hint))
             "the visible rect of the tabbed group A joined")))))
+
+(test hint-box-answers-the-groups-rect-for-an-edge-drop-that-lands-hidden
+  ;; (run-h (:column-rule tabbed) a b), history (b a): A dropped on B's top edge
+  ;; joins (tabbed a b) with B still active, so A lands as a hidden tab.
+  (let* ((plan (barred-plan '(run-h (:column-rule tabbed) a b) :history '(b a)))
+         (tile (drop-tile-rect plan 'b))
+         (point (cons (+ (rect-x tile) (floor (rect-width tile) 2))
+                      (+ (rect-y tile) (floor (rect-height tile) 4))))
+         (drag (drop-drag 'a point plan))
+         (proposal (drop-proposal drag plan nil nil
+                                  :band-width 24 :floating-drawn-p t))
+         (tree (plan-tree plan))
+         (floating (plan-floating plan))
+         (inputs (plan-inputs-with (recorded-inputs plan)
+                                   :camera (origin-camera))))
+    (is-proposal proposal :beside 'b :top 'b)
+    (multiple-value-bind (tree* floating* applied-p)
+        (dropped tree floating 'a proposal)
+      (is-true applied-p)
+      (is-tree '(run-h (:column-rule tabbed) (tabbed () a b)) tree*)
+      (let* ((shown (shown-plan (plan-inputs-with inputs :tree tree* :floating floating*)))
+             (group (tree-container-of tree* 'a))
+             (expected (orrery.model::shown-item-rect shown (placed-bars shown) group)))
+        (is-false (orrery.model::shown-item-rect
+                   shown (placed-bars shown)
+                   (resolved-item tree* floating* 'a))
+                  "fixture: A lands as a hidden tab")
+        (is-true expected "fixture: the tabbed group A landed in shows")
+        (let ((hint (dropped-hint drag inputs proposal)))
+          (is (equal (and expected (rect-form expected))
+                     (and hint (rect-form hint)))
+              "the visible rect of the group A landed in")))))
+  ;; The same drop with C fullscreen: the landing is hidden, so no hint.
+  (let* ((plan (marked-plan '(run-h (:column-rule tabbed) a b c)
+                            '((c :fullscreen :on)) :history '(c b a)
+                            :area *wide-area* :style (padded-style)))
+         (tile (drop-tile-rect plan 'b))
+         (point (cons (+ (rect-x tile) (floor (rect-width tile) 2))
+                      (+ (rect-y tile) (floor (rect-height tile) 4))))
+         (drag (drop-drag 'a point plan))
+         (proposal (drop-proposal drag plan nil nil
+                                  :band-width 24 :floating-drawn-p t))
+         (tree (plan-tree plan))
+         (floating (plan-floating plan))
+         (inputs (plan-inputs-with
+                  (recorded-inputs
+                   plan (make-zoom-inputs (requesting '(c . :fullscreen))
+                                          *output-rect*))
+                  :camera (origin-camera))))
+    (is-proposal proposal :beside 'b :top 'b)
+    (multiple-value-bind (tree* floating* applied-p)
+        (dropped tree floating 'a proposal)
+      (is-true applied-p)
+      (is-tree '(run-h (:column-rule tabbed) (tabbed () a b) c) tree*)
+      (let ((shown (shown-plan (plan-inputs-with inputs :tree tree* :floating floating*))))
+        (is-false (orrery.model::shown-item-rect
+                   shown (placed-bars shown)
+                   (resolved-item tree* floating* 'a))
+                  "fixture: A lands as a hidden tab")))
+    (is-false (dropped-hint drag inputs proposal)
+              "a landing a fullscreen tile hides has no hint")))
+
+(test hint-box-answers-a-groups-rect-only-by-the-stacked-trait
+  ;; OVERLAY without the trait: A is hidden in the group that shows B, and nothing says
+  ;; that the group's box is where A is.
+  (with-rule-traits (('overlay :weightless-p t :collapses t))
+    (let* ((plan (barred-plan '(run-h (:column-rule overlay) a b) :history '(b a)))
+           (inputs (plan-inputs-with (recorded-inputs plan) :camera (origin-camera)))
+           (proposal (proposal :beside :target 'b :where :bottom :window 'b))
+           (tree (dropped (plan-tree plan) (plan-floating plan) 'a proposal))
+           (shown (shown-plan (plan-inputs-with inputs :tree tree))))
+      (is-tree '(run-h (:column-rule overlay) (overlay () b a)) tree)
+      (is-true (orrery.model::shown-item-rect shown (placed-bars shown)
+                                              (tree-container-of tree 'a))
+               "fixture: the group shows")
+      (is-false (dropped-hint (drop-drag 'a '(100 . 300) plan) inputs proposal)))))
 
 (test hint-box-is-nil-when-the-drop-is-refused
   ;; A proposal whose target is missing: DROPPED applies nothing, so there is no landing rect.

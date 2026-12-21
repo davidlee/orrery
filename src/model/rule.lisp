@@ -75,6 +75,9 @@ AXIS is :horizontal, :vertical or nil. TRANSPARENT-P: a container of this rule
 with one child collapses into that child. ROOT-ONLY-P: the commands never apply
 the rule below a cell's root. MOVE-EDGE, STEP, BESIDE and ENTRY name the
 handlers answering the four direction questions, or are nil for the default.
+CROSS-RULE names the function (params) -> rule that answers the rule of a
+container made beside a child of one of this rule, or is nil for the default of
+whoever makes it (see BESIDE-RULE).
 MIRROR names the function (container to container) that mirrors a container of
 this rule, or is nil for CONTAINER-MIRRORED. RESERVE names the function (params
 rect style) -> (values reserve content) that cuts a reserve from the
@@ -104,6 +107,7 @@ bar in the slot of each minimised child of any other."
   (step nil :read-only t)
   (beside nil :read-only t)
   (entry nil :read-only t)
+  (cross-rule nil :read-only t)
   (mirror nil :read-only t)
   (reserve nil :read-only t)
   (style-params nil :read-only t)
@@ -166,6 +170,10 @@ layout parameters from the effective style, or nil for none."
 (defun rule-reserve (rule)
   "The name of the reserve function of the symbol RULE, or nil for none."
   (rule-traits-reserve (rule-traits rule)))
+
+(defun rule-cross-rule (rule)
+  "The name of the cross-rule function of the symbol RULE, or nil for none."
+  (rule-traits-cross-rule (rule-traits rule)))
 
 (defun rule-mirror (rule)
   "The name of the mirror function of the symbol RULE: its trait, else

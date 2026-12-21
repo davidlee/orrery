@@ -17,8 +17,7 @@ INPUTS, or NIL when that is refused."
       (dropped (plan-inputs-tree inputs) (plan-inputs-floating inputs)
                (drag-item drag) proposal)
     (and applied-p
-         (hint-box drag (plan-inputs-with inputs :tree tree :floating floating)
-                   proposal))))
+         (hint-box drag (plan-inputs-with inputs :tree tree :floating floating)))))
 
 (defun drop-drag (item point plan &key (start point) floating-p)
   "A placing drag of ITEM at POINT, (x . y), in PLAN, started at START."
