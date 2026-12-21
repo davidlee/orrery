@@ -32,6 +32,25 @@ Three details proposed by the agent:
    the other column, as a move does.
 3. A column rule that is root-only (a strip) falls back to `share-v`.
 
+Three more, from a Codex review of the inquiry (2026-12-21, by postal), checked
+headlessly against the current tree helpers. **Also not accepted.**
+
+4. When the master joins an existing container, that container takes the
+   master's place, as a pair does (DEC-407). With today's entry edit the first
+   stack window becomes the master instead: `(master-stack () m a (share-v () x
+   y))`, m enters -> a is the master.
+5. In a master-stack, windows not involved in a join keep their columns. Today
+   `:left-max 2` with left a b, right c d: making a pair of a and b, or of m and
+   a, pulls c to the left column.
+6. A window that leaves an embed up or down in a strip makes a column through
+   the same `insert-beside`. DEC-411 does not name this case. Agent's
+   proposal: it follows the column rule too, so there is one rule and no
+   exception. The review prefers to keep `share-v` there.
+
+The table's landing line should also say that `*entry-policy*` can change
+"lands at the bottom" (DEC-403, DEC-404: `:last` is the default); tabs from
+above or below, and overlays, ignore it.
+
 ## Inputs for drafting
 
 - `take-step` (`src/model/direction.lisp`) is the one place a move enters a
@@ -53,7 +72,8 @@ Three details proposed by the agent:
 DEC-024 (enter step, overlay row, entry policy), DEC-392 (container tab),
 DEC-175 (join wraps as move does), DEC-026 (rule of a container made in a
 strip), DEC-221 (the `:column-rule` param), DEC-030 (keys); SPEC-002
-§ Directional movement, § Insertion and grouping, the `run-h` row. Settle
+§ Directional movement, § Insertion and grouping, the `run-h` row; REQ-014 and
+REQ-035, which both say a move enters a neighbouring container. Settle
 ISS-036, ISS-060 and IMP-162.
 
 ## Harvest
@@ -69,6 +89,6 @@ fresh-as-of: 2026-12-21 · design (inquiring, rev 28, sufficiency not accepted) 
 - none for memory: the findings are in the records and above
 
 ### Open
-- inq-3 — the behaviour table and three details above, awaiting acceptance
+- inq-3 — the behaviour table and six details above, awaiting acceptance
 - SL-039 — takes over the column rule's default (DEC-410); that slice does not say so yet
 - revisions owed — see above
