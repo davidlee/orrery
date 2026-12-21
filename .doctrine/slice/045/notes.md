@@ -91,18 +91,29 @@ floats, explicit target), SPEC-003 § Move (`move-window-to-context`'s overlap
 contract now via `move-float-to-context`), DEC-395/397 amendments are in
 place.
 
+Added while drafting (run rev 59, RV-270): SPEC-003 also owes `window-place`
+finding windows in hidden groups, `raise-or-run`'s one summon with a target,
+and `carry-to-pad`. User rulings 2026-12-21: selected windows the destination
+already holds are dropped from the source whatever the selection's shape, for
+sends, moves, carries and `unpin` (DEC-394, DEC-397); a run or container
+selected in an embed may be sent (slice Non-Goals).
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-21 · design (inquiring, rev 23, sufficiency accepted) · e434ed7
+fresh-as-of: 2026-12-21 · design (drafting complete, rev 63, ready for reviewing) · on 17d1af6
 
 ### Produced
 - design run inq-1..12 settled — DEC-393..399 minted, DEC-210 adopted, two notes (inq-7, inq-8)
 - minted: ISS-061 — tiled-container moves keep held destination occurrences minimised
+- `design.md` — seven sections; 18 design-target selectors
+- RV-270 — review of the draft by orrery.61: F-1..F-15 verified, F-16 and F-17 answered
+- user rulings recorded in DEC-394, DEC-397 and the slice's Non-Goals
 - research round 1 — `research/research.md` (gitignored), ✓ rows verified
 
 ### Learned
 - none for memory: the gotchas found (carry-to-context to a pad errors; summons see only top-level floats; arrivals append to history) are recorded in DEC-395 and DEC-398 contexts
 
 ### Open
-- REV owed at reconcile — see § Revisions owed at reconcile and § Sufficiency review (DEC-351, DEC-214, DEC-282, DEC-283, SPEC-003)
+- RV-270 F-16, F-17 — both on section 6, await the raiser's verify
+- REV owed at reconcile — see § Revisions owed at reconcile and § Sufficiency review, with its "Added while drafting" note (DEC-351, DEC-214, DEC-282, DEC-283, SPEC-003)
 - ISS-061 — tiled-container overlap opening, outside SL-045

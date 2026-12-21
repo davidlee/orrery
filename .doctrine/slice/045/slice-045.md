@@ -58,7 +58,8 @@ Decisions: DEC-393..399, DEC-210 (adopted). Revisions owed at reconcile:
 
 ## Non-Goals
 
-- Floating containers inside embeds, or an embed's windows as a run.
+- Floating containers inside embeds. (Sending a run selected in an embed is in
+  scope: user, 2026-12-21. It floats in the embed's home and leaves from there.)
 - Rendering an overlay's tree (DEC-257 stays: floats only).
 - Restore-format changes beyond what a moved container already needs
   (format 9 holds a container in a floating entry; SPEC-004).

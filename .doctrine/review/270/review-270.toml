@@ -1,0 +1,513 @@
+id    = 270
+slug  = "sl-045-section-1-whole-float-move-review"
+title = "SL-045 Section 1 whole-float move review"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "codex"
+responder = "orrery.60"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Reviewed Section 1 at run revision 27 (53cb091201b0), including arrival ordering and focus, entry construction, validation, overlap restoration, and departure ordering against the existing Lisp operations and governing decisions. This was a source review of the draft."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Independently checked the original findings against materialised rev 29 (d835240b8483) and replayed partial overlap and insertion into an already shown pad through the existing source helpers. Design verification only."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Reviewed materialised Section 2 at run revision 32 (e73ad89e18e0) against DEC-210, DEC-399 and source normalisation, occurrence restoration and ownership. Also replayed Section 1 fixes F-1 and F-4 against fingerprint 781032b172ad at the shared overlap seam. Design and source verification only."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Reviewed Section 3 at materialised rev 42 (7d074300a2ee) against DEC-351, DEC-393/394/397 and the send preflight, return-value, and embed contracts. Replayed the adjacent Section 2 resolutions F-5 and F-6. Source and draft review only."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Reviewed Section 4 at materialised rev 50 (d4cb75edf846) against DEC-214, DEC-266, DEC-283, DEC-395/396/398, display ownership and the summon/claim focus chain. Verified adjacent Section 3 repairs F-7 through F-10 against the current section and scope. Draft and source review only."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Reviewed Section 5 at materialised rev 53 (8f51509acdeb) against move and unpin resolution, DEC-394/397 scope, layer and keyboard behavior, and the picker dispatch. Replayed and verified adjacent fixes F-11 and F-12 against Section 4 (5ae66a0b7123). Draft and source review only."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Final whole-draft pass across seven materialised sections at rev 60, watermark 6aead991b3115684000ded0f5b586ff875129ce39cba97425767dc48db397447. Replayed F-13 through F-15 against current Section 5 and DEC-394. Checked the test plan and code impact against source behavior and the slice verification commitments, including DEC-284 and DEC-388. Draft and source review only."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-045"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Grouped arrivals must append in source-cell order without taking focus during membership"
+detail = """
+Section 1 steps and invariants (design.md:63,85-87) prescribe WINDOW-ARRIVED in ARRIVAL-ORDER for every arriving window and cite DEC-216. ARRIVAL-ORDER reads SEAT-HISTORY across cells, including a pending preview, and can put a window recently focused in a third context ahead of the most recent source window (membership.lisp:120-128). WINDOW-ARRIVED defaults to taking focus when the destination is current (109-118), raising each occurrence and changing the active cell (seat.lisp:338-344). Moving a selected group from the pins into the current context can therefore take focus inside the membership operation and fail to append as promised. Match the tiled transfer precedent (membership.lisp:470-491) for grouped moves: determine source order before editing, append only the commanding seat's new occurrences before dropping all seats' source occurrences, and leave explicit group focus to the command. Specify the existing single-window current-destination behavior separately if it is to survive delegation. Witness a current-context group move and an away move where cross-context recency disagrees with source recency.
+"""
+disposition = "fix-now"
+response = "Accepted. Section 1, fingerprint 781032b172ad: the order is captured before either cell is written (departure-order, pure), the entry is stored, the arrivals are appended (remember-windows), then the source is detached; the four steps and the ownership reason are stated. Both helpers are extracted from move-items-to-context, which keeps its own compute-before-store order. Added witness for § test plan: base to the shown pad, tree order A,B, source recency B,A."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted on evidence (window-arrived raises per window, membership.lisp:109-118; arrival-order reads cross-cell seat-history, 120-128). Section 1 (rev 29, fingerprint d835240b8483): arrivals go through remember-arrivals, extracted from move-items-to-context's tiled pattern and shared by both; source-cell order read before detach; commanding seat's occurrences appended before every seat's source occurrences are dropped. A group takes no focus in membership; group focus is left to the commands (§ carry, § send). The one-window current-destination rule survives delegation explicitly: a whole float that is one window, arriving in the current context, takes the commanding seat's focus. Witnesses (current-context group move; away move where cross-context recency disagrees) go to § test plan."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+Rev 29 removes group focus writes and cross-cell recency, but step 6 (design.md:64,88-97) reads SEAT-OWNED-HISTORY after adding the destination entry. When moving from a shown base cell into the already shown pad, the new pad membership takes ownership immediately (tiers.lisp:131-152), even before a fresh plan. SEAT-OWNED-HISTORY then filters those arrivals out of the source history (seat.lisp:237-252). With tree order A,B and source recency B,A, the arrivals still append A,B. Capture ordered arrivals before the destination write, append them after publishing it and before dropping source occurrences. The existing tiled mover computes ORDERED before storing either tree (membership.lisp:470-491).
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Section 1, fingerprint 781032b172ad: the order is captured before either cell is written (departure-order, pure), the entry is stored, the arrivals are appended (remember-windows), then the source is detached; the four steps and the ownership reason are stated. Both helpers are extracted from move-items-to-context, which keeps its own compute-before-store order. Added witness for § test plan: base to the shown pad, tree order A,B, source recency B,A."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "At rev 32, Section 1 captures source-owned recency before either cell is written and appends it only after the destination entry is stored. With tree order A,B and source recency B,A, adding the group to the shown pad can no longer perturb the captured B,A order."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "A plain float must bypass container pruning"
+detail = """
+Section 1 (design.md:65-75) presents TREE-REMOVE-WINDOWS on ITEM as the entry construction and claims empty HELD makes it the existing plain-float path. The operation calls NORMALISE even with an empty removal list (tree.lisp:797-800), which calls NORMALISE-CONTAINER and accesses CONTAINER-CHILDREN (1467-1478). A plain window is outside that domain. Apply the pruning only for a container with overlap, and open/freshen the original child directly for a plain float. Check the delegated path with one lone float and a destination that does not hold it, asserting the box, marks, and move outcome.
+"""
+disposition = "fix-now"
+response = "Accepted (tree-remove-windows normalises unconditionally, tree.lisp:797-800). Section 1 rev 29: the arriving entry is (fresh-child (opened-child entry)); tree-remove-windows + settled-entry run only when HELD is non-empty, which in step 6 implies a container. The delegated lone-float witness (box, marks, :moved) goes to § test plan."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted (tree-remove-windows normalises unconditionally, tree.lisp:797-800). Section 1 rev 29: the arriving entry is (fresh-child (opened-child entry)); tree-remove-windows + settled-entry run only when HELD is non-empty, which in step 6 implies a container. The delegated lone-float witness (box, marks, :moved) goes to § test plan."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "In rev 29 a plain float reaches pruning only if HELD is nonempty with some window still arriving, which is impossible for a single-window entry. The no-overlap branch opens and freshens the existing child directly. This verifies the original plain-float defect at design level."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "Both contexts must belong to the WM before the move can write either cell"
+detail = """
+Section 1 (design.md:56-63,97-104) omits CHECK-CONTEXT-MEMBER from the new primitive and delegates after directly inspecting SOURCE. Both existing membership movers validate both context arguments before doing anything (membership.lisp:369-370,442-443). With a valid source and a destination from another WM, ADD-FLOATING can store the arrival in the foreign cell before DETACH-FROM-CONTEXT removes the live membership, defeating the attach-before-detach invariant within this WM. Later refusal also cannot undo that foreign write. State the two checks before same-context/outcome logic, context-cell lookup, departure capture, or mutation on every entry path. A foreign destination should signal with both cells and histories intact.
+"""
+disposition = "fix-now"
+response = "Accepted. Section 1 rev 29: step 0 runs check-context-member on both contexts first, before same-context, cell reads, departure capture or writes; stated as an invariant; move-window-to-context runs its two checks before its delegation test. Foreign-destination witness goes to § test plan."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Section 1 rev 29: step 0 runs check-context-member on both contexts first, before same-context, cell reads, departure capture or writes; stated as an invariant; move-window-to-context runs its two checks before its delegation test. Foreign-destination witness goes to § test plan."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rev 29 step 0, the invariants, and the delegating path all validate both contexts before cell access, departure capture, or a write. The foreign-destination counterexample is ruled out. Step 1 can say no further check for consistency."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "major"
+title = "Partial-overlap pruning must preserve the opened marks of arriving windows"
+detail = """
+Rev 29 design.md:66-78 opens ENTRY into ARRIVING, then replaces the opened child item with TREE-REMOVE-WINDOWS on the original ITEM. The replacement brings back minimised marks from the original descendants: REITEM swaps the item and does not reopen it (tree.lisp:175-194). Example: group A,B has B minimised; the destination already holds A. The partial-overlap path removes A from the original tree, and SETTLED-ENTRY can collapse the remnant to a plain B whose own minimised mark survives (1445-1465). B arrives minimised despite DEC-326 and the primitive's docstring. Prune the opened child item or open the final pruned entry, and require a partial-overlap witness with a minimised genuinely arriving window.
+"""
+disposition = "fix-now"
+response = "Accepted. Section 1, fingerprint 781032b172ad: pruning takes (child-item opened), not the original item. The explicit settled-entry is dropped because add-floating stores through edit-floating, which settles each entry (cell.lisp:159-175). Witness for § test plan: group A,B with B minimised, A already held; B arrives open."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Section 1, fingerprint 781032b172ad: pruning takes (child-item opened), not the original item. The explicit settled-entry is dropped because add-floating stores through edit-floating, which settles each entry (cell.lisp:159-175). Witness for § test plan: group A,B with B minimised, A already held; B arrives open."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "At rev 32, Section 1 prunes CHILD-ITEM of OPENED, so a minimised B cannot regain its old mark when the destination already holds A. ADD-FLOATING settles the one-window remainder through EDIT-FLOATING, retaining the box."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Section 2 must state the actual collapse and weight rules for nested overlap"
+detail = """
+Section 2 (design.md:199-205) promises an arriving window keeps its weight and says a nested one-child container collapses. The specified normalisation collapses only transparent rules (tree.lisp:1426-1443). If the destination holds B from share-h(A,tabbed(B,C)), the remnant still has tabbed(C), because tabbed is not transparent (builtin-rules.lisp:517-539). Conversely the shown share-v example does collapse, in which case ONLY-CHILD-IN-PLACE gives C the former enclosing child's weight and width (tree.lisp:1445-1455). When the whole float becomes a plain float, its outer position comes from the freshened entry. Qualify weight preservation to surviving slots, distinguish transparent nested collapse from the one-window whole-entry rule, and remove the statement about container zoom unless it names a concrete represented effect (the CHILD contract at tree.lisp:109-118 explicitly excludes zoom marks on a container occurrence).
+"""
+disposition = "fix-now"
+response = "Accepted. Section 2 (run rev 37): weights are kept only by items that keep their place; nested collapse is limited to transparent rules, the child taking the container's place and weight; a tabbed remnant stays with one tab, with a worked row; the one-window whole-group rule is stated separately. The container-zoom statement is removed: a container child has no zooms (tree.lisp:109-118)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Section 2 (run rev 37): weights are kept only by items that keep their place; nested collapse is limited to transparent rules, the child taking the container's place and weight; a tabbed remnant stays with one tab, with a worked row; the one-window whole-group rule is stated separately. The container-zoom statement is removed: a container child has no zooms (tree.lisp:109-118)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rev 42 Section 2 limits nested collapse to transparent rules, works the tabbed remnant, and states the slot weight and whole-entry collapse separately. The unsupported container zoom statement is gone."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "The overlap invariant must account for reopening destination ancestors"
+detail = """
+Section 2 correctly says RESTORE-ITEM opens the held occurrence and its suppressing ancestors (design.md:195-198), while Section 1's invariant describes the change as clearing only held windows' minimised marks (134-136). For a minimised destination group containing held B and unmarked sibling D, restoring B also opens the shared parent and can make D visible, with D's own mark and history unchanged. This follows DEC-399 and OPENING-LINEAGE (tree.lisp:350-365). Make this side effect explicit once and align the cross-section invariant so a test of overlap does not demand that D stay suppressed. A sibling independently marked minimised should remain suppressed.
+"""
+disposition = "fix-now"
+response = "Accepted. Section 1's invariant now covers the minimised marks of held windows and of the containers above them. Section 2 states that opening a container can reveal a sibling only that container hid, with the sibling's own marks and history unchanged, so one minimised itself stays so."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Section 1's invariant now covers the minimised marks of held windows and of the containers above them. Section 2 states that opening a container can reveal a sibling only that container hid, with the sibling's own marks and history unchanged, so one minimised itself stays so."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rev 42 Sections 1 and 2 explicitly preserve siblings own marks while allowing restoration of a shared ancestor to bring an otherwise-open sibling into view."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "major"
+title = "Preflight must validate the box for a window leaving a floating group"
+detail = """
+Section 3 (design.md:257-269,291-305) checks a box only for tiled selections. The non-tiled path greenlights one window inside a group, yet the retained move-window-to-context path for that window still computes placement-tile-box from a fresh plan and refuses when no box exists (membership.lisp:399-413). Sending such a window to a fresh name can therefore create the pad and then refuse, violating DEC-397 and the explicit no-pad-on-refusal promise. Include the existing in-group overlay box check in preflight, sharing the computed result/check with execution. Witness a fresh pad name with no liftable placement for the selected in-group window and assert that the source and pad registry stay intact.
+"""
+disposition = "fix-now"
+response = "Accepted. leaving-box, extracted from move-window-to-context, is asked by check-sendable and by the move, so a window leaving a floating container with no box is refused before ensure-pad. Witness for the test plan: a fresh pad name and an in-group window without a placement; source and pads unchanged."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. leaving-box, extracted from move-window-to-context, is asked by check-sendable and by the move, so a window leaving a floating container with no box is refused before ensure-pad. Witness for the test plan: a fresh pad name and an in-group window without a placement; source and pads unchanged."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rev 50 checks leaving-box for a single non-overlap window inside a group before ensure-pad. The original missing-placement case now refuses before creating the pad. The draft uses one geometry helper for preflight and execution. Design verification."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "major"
+title = "Validate selection shape before all-overlap detach and specify the same-context exit"
+detail = """
+Section 3's all-overlap branch (design.md:257-269,291-299) runs before the shape checks. Select two of three windows in a float and give the pad existing occurrences of both selected windows. The draft dispatches to detach-held and removes just those two, despite DEC-394 and the refusal table saying only a whole float or one window can move. A tiled run including an embed also bypasses the refusal if its actual windows overlap, since ITEM-WINDOWS ignores an embed (tree.lisp:335-340). Separate selection eligibility from lift-only checks. Keep the no-box fast path for eligible all-overlap selections, and resolve any intended exception to the partial-float or embed rule explicitly. The execution list also needs the diagram's separate same-context :unchanged exit before calling detach-held, since all windows are held when SOURCE is DESTINATION. Exercise same-pad send and partial-float all-overlap.
+"""
+disposition = "fix-now"
+response = "Accepted in part, then ruled on. The execution list starts with the same-context :unchanged exit. The user ruled that when the overlay already holds every selected window, the source drops them whatever the shape, part of a float included; recorded in DEC-397 and DEC-394. Section 3 (run rev 47, fingerprint 37bc131eda10) states this and that the shape and embed refusals apply only when some window must arrive. Witnesses: same-pad send; partial float, all held, :detached with the rest of the group left settled; partial float, some held, refused."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Eligibility (attachable, not part of a float, not several windows of an embed) always runs; the can-float checks run only when some window will arrive. The execution list starts with the same-context :unchanged exit. Exception made explicit: a tiled item holding an embed is refused only when it must float. DEC-397 places that refusal after the all-held detach, and a context move already leaves the embed behind (t/embeds.lisp:742). Part of a float is refused even when all held, reading DEC-394 as governing; put to the user, since DEC-397's wording can be read the other way. Witnesses: same-pad send; partial float, all held."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "User ruling after the first answer"
+disposition = "fix-now"
+response = "Accepted in part, then ruled on. The execution list starts with the same-context :unchanged exit. The user ruled that when the overlay already holds every selected window, the source drops them whatever the shape, part of a float included; recorded in DEC-397 and DEC-394. Section 3 (run rev 47, fingerprint 37bc131eda10) states this and that the shape and embed refusals apply only when some window must arrive. Witnesses: same-pad send; partial float, all held, :detached with the rest of the group left settled; partial float, some held, refused."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rev 50 execution returns :unchanged before detach-held. For different contexts the draft deliberately allows all-held partial groups and embed-bearing tiled items under the later user ruling documented in the response and the DEC-397 all-held branch, while refusing those shapes when something must arrive. This verifies the explicit resolution, including the later ruling on scope."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "major"
+title = "The one-window overlay branch must supply the arrived item promised to callers"
+detail = """
+Section 3 promises SEND-TO-OVERLAY yields an outcome and the arrived item, then routes a single window through MOVE-WINDOW-TO-CONTEXT (design.md:285-295,347-355). Section 1 preserves that function's existing one-window contract and only delegates whole floats (143-167). A leaf leaving a group takes the retained branch that returns :moved alone (membership.lisp:399-428). The advertised second value is then NIL for a real arrival. Explicitly return the moved window from the adapter after :moved, or specify how the retained branch gains that value while preserving its first value. Witness the one-window extraction from a floating group and assert the actual warning and result.
+"""
+disposition = "fix-now"
+response = "Accepted. The cases move-window-to-context keeps answer (values :moved window), first value unchanged (section 1). Witness: one window extracted from a floating group, asserting both values and the send-to-pad warning."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. The cases move-window-to-context keeps answer (values :moved window), first value unchanged (section 1). Witness: one window extracted from a floating group, asserting both values and the send-to-pad warning."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rev 50 Section 1 explicitly returns the window as the second value of the retained move-window-to-context branches after :moved, covering extraction from a group."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "Align grouped sends from embeds with the accepted scope"
+detail = """
+Section 3 says a home's items float in its cell and leave from there for a container or run (design.md:361-365). SL-045's Non-Goals expressly exclude an embed's windows as a run (slice-045.md:59-62). Existing single-window pin from the home is covered (t/embeds.lisp:762-767), and selection resolution reads the stored holding tree (seat.lisp:317-324), so the proposed grouped path is reachable, not just a wording issue in the example. Preserve the single-window route and state what happens to a wider selection rooted in an embed, or obtain and record a scope change. Separately preserve refusal for a host-side selection that contains the embed itself.
+"""
+disposition = "fix-now"
+response = "The user widened the scope: a run or container selected in an embed may be sent. The slice's Non-Goals line is changed to say so. Section 3 (run rev 47, fingerprint 37bc131eda10) describes the grouped route through the home, its box, and windows the host holds itself. A host-side tiled item that holds an embed is still refused when it must float. Witness: a container selected in an embed, sent to a pad."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Section 3 keeps the one-window route and refuses a wider selection in an embed, per the slice's non-goal. A host-side tiled item that holds an embed is still refused when it must float. The user may widen the scope; none is recorded."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "User widened the scope"
+disposition = "fix-now"
+response = "The user widened the scope: a run or container selected in an embed may be sent. The slice's Non-Goals line is changed to say so. Section 3 (run rev 47, fingerprint 37bc131eda10) describes the grouped route through the home, its box, and windows the host holds itself. A host-side tiled item that holds an embed is still refused when it must float. Witness: a container selected in an embed, sent to a pad."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rev 50 scope now explicitly includes sending a grouped selection rooted in an embed. Section 3 defines the source as its home, the home geometry and the treatment of host-held duplicates. Host-side selections containing an embed do not float it."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "major"
+title = "A shown overlay can intercept focus during a carry into the sequence"
+detail = """
+Section 4 (design.md:403-425) promises to follow the focused window into the destination and keep the new float selected, while reusing FOCUS-IN-CONTEXT. That helper switches and reveals the destination floats, then OPEN-AND-FOCUS addresses SHOWING-CELL, the topmost shown copy (commands.lisp:1236-1244,1294-1301; tiers.lisp:66-105). Example: the shown pad holds group A,B with focus on A, and the shown pins already hold A. Carry the pad group into a sequence context D that holds neither. The group correctly moves in its box, but after the pad loses its occurrence, the pins own A, even after D's floats are revealed. The helper focuses the pin's A and may restore its marks; any selection based on D's tree cannot apply to that keyboard focus (selection.lisp:39-49). Specify precedence when an overlay covers the destination occurrence and align the focus/outline guarantee with that choice. Keep DEC-395's destination selection only when the destination actually gets keyboard focus. Test the source-pad, shared-pin case as well as the ordinary unobstructed carry.
+"""
+disposition = "fix-now"
+response = "Accepted. Section 4 states the precedence: the topmost shown copy keeps the keyboard, as for a one-window carry today; the group still arrives and its floats are shown. select-arrived acts only when the seat's keyboard-focus is in the destination's cell, else leaves no selection. A pad carry cannot meet this, since the pad is the topmost cell (display-cells). Witnesses for the test plan: pad to sequence with the focused window also in the shown pins; the same carry unobstructed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Section 4 states the precedence: the topmost shown copy keeps the keyboard, as for a one-window carry today; the group still arrives and its floats are shown. select-arrived acts only when the seat's keyboard-focus is in the destination's cell, else leaves no selection. A pad carry cannot meet this, since the pad is the topmost cell (display-cells). Witnesses for the test plan: pad to sequence with the focused window also in the shown pins; the same carry unobstructed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rev 53 Section 4 states that the topmost shown overlay copy receives keyboard focus, and gates the outline on keyboard-focus being in the destination cell. In the reported pad-to-sequence case the pin gets focus and no destination outline is written."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "major"
+title = "Raising from a hidden grouped pad must record the requested window as the summon target"
+detail = """
+Section 4 extends WINDOW-PLACE so raise-or-run can now find a window inside a hidden grouped pad (design.md:499-506). Its hidden-pad consumer still calls SUMMON-PAD without a target and then OPEN-AND-FOCUS separately (commands.lisp:1328-1338). With remembered pad window A and requested application window B, the summon focuses A and records A, then the command focuses B. A pending pad claim later sees a mismatched keyboard and skips its intended focus (pads.lisp:79-84,111-130). This is the same split focus sequence DEC-398 avoids for carry-to-pad. Reuse the explicit-target summon for this newly reachable route, preserving raise's ability to open a minimised target and ordinary show-pad's history-based choice. Witness B differing from A and check both the final keyboard and pad-summoner record.
+"""
+disposition = "fix-now"
+response = "Accepted. Section 4: raise-through-pads opens the requested window in the pad (restore-item), then summons with it as the target, so there is one focus request and the summoner record names it. show-pad's history rule is unchanged. Witness: remembered A, requested B, B minimised in a hidden group; check the keyboard, the summoner record and that B is open."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Section 4: raise-through-pads opens the requested window in the pad (restore-item), then summons with it as the target, so there is one focus request and the summoner record names it. show-pad's history rule is unchanged. Witness: remembered A, requested B, B minimised in a hidden group; check the keyboard, the summoner record and that B is open."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rev 53 opens the requested window in the hidden pad and passes it to the one summon, so the requested B is both the final keyboard target and the stored summoner, even when B initially needs restoration."
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "major"
+title = "The all-overlap send exception does not establish partial-float moves to sequence contexts"
+detail = """
+Section 5 case 3 (design.md:562-571) lets every move and carry, and potentially unpin through the same helper, detach a partial floating run whenever the destination already holds its windows. The recorded user ruling in DEC-394 explicitly permits this for a send to an overlay, as does DEC-397. DEC-210 governs a tiled cut and graft and does not extend that ruling to a partial floating run out into a sequence context. A group A,B,C with A,B selected and both already tiled in Work would now lose A,B from its float when moved or carried to Work. The earlier contract refuses that partial group. Keep the exception within its approved command scope or record an explicit ruling covering sequence moves, carries and grouped unpin. Include one witness where the same partial selection is all held on an overlay send and all held on a sequence move.
+"""
+disposition = "fix-now"
+response = 'Accepted; the user has now ruled ("yes, let it drop"): the exception covers sequence moves, carries and unpin. Recorded in DEC-394. Section 5 cites it, and the test plan has the partial float all held on a send and on a sequence move.'
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Accepted; the user has now ruled ("yes, let it drop"): the exception covers sequence moves, carries and unpin. Recorded in DEC-394. Section 5 cites it, and the test plan has the partial float all held on a send and on a sequence move.'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rev 60 Section 5 matches the later user ruling recorded in DEC-394: all-held partial selections may detach on a sequence move, carry or unpin; a partial selection with an arrival is still refused. The test plan exercises all-held overlay send and sequence move."
+
+[[finding]]
+id = "F-14"
+status = "verified"
+severity = "major"
+title = "Grouped unpin must reveal the relevant float when the keyboard window overlaps"
+detail = """
+Section 5 (design.md:554-576,589-592) promises to reveal and follow a grouped unpin, but describes revealing only when some window went there and delegates to REVEAL-FLOAT, which requires a window in a float (tier-visibility.lisp:30-37). In an all-held unpin, nothing arrives, yet the original one-window MOVE-WINDOW reveals an existing destination float even on :detached (commands.lisp:1223-1234). If current floats start hidden and every pinned group member already has a destination float, merely detaching and opening marks leaves them unseen. In partial overlap, the former keyboard window can already be tiled while other members arrive as a float, so revealing via that keyboard window alone misses the new float. Specify the window used for revealing in both cases and keep reveal inside the outer overlay-focus wrapper. Witness hidden floats, an all-held destination float under the former keyboard, and a partial case with that window already tiled.
+"""
+disposition = "fix-now"
+response = "Accepted. Section 5: inside with-overlay-focus, after :moved or :detached into the current context, reveal-float is asked for each window of the items until one answers true. A table gives the four overlap cases, and each row is a test."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Section 5: inside with-overlay-focus, after :moved or :detached into the current context, reveal-float is asked for each window of the items until one answers true. A table gives the four overlap cases, and each row is a test."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rev 60 Section 5 reveals the current context float from any selected window after :moved or :detached, inside the outer overlay-focus wrapper. This covers all-held floats and the case where the old keyboard window is tiled but another window arrived as a float. The test plan commits to each table row."
+
+[[finding]]
+id = "F-15"
+status = "verified"
+severity = "major"
+title = "Refusing a partial float must not create a new sequence context"
+detail = """
+Section 5's move/carry branch refuses a partial floating run with the Section 3 nothing-moved contract (design.md:562-567). The ordinary named command route resolves with CONTEXT-NAMED-OR-NEW before even reading MOVABLE-RUN (commands.lisp:1432-1439), and a fresh string immediately names the trailing context (1073-1080). “Create context” in the picker uses that same fresh name path. A partial float sent to a fresh name will therefore leave a new named context despite refusal unless the draft moves that check ahead of creation. Resolve an existing destination if present, preflight fresh names against an empty destination, and create only after the new floating route is eligible. Test both move and carry from a partial float to a fresh name, with the sequence and source unchanged, and preserve successful creation for a whole float.
+"""
+disposition = "fix-now"
+response = "Accepted. Section 5: run-to-context calls check-movable (attachable, check-float-shape) against the existing destination or NIL before context-named-or-new. Tests: move and carry of a partial float to a fresh name leave the sequence and source unchanged; a whole float to a fresh name succeeds."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Section 5: run-to-context calls check-movable (attachable, check-float-shape) against the existing destination or NIL before context-named-or-new. Tests: move and carry of a partial float to a fresh name leave the sequence and source unchanged; a whole float to a fresh name succeeds."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rev 60 Section 5 runs check-movable against an existing context or an empty destination before context-named-or-new. A partial float to a new name fails without a name mutation. Section 6 now includes rejected move/carry and successful whole-float creation."
+
+[[finding]]
+id = "F-16"
+status = "answered"
+severity = "major"
+title = "The live picker witness required by DEC-388 is missing"
+detail = """
+Section 6 (design.md:734-742) tests argv at the Luau leaf and names automated closing gates only. DEC-388 explicitly requires a manual witness for panel rendering, keyboard and live end-to-end behavior. SL-045 repeats this obligation in Verification / closure intent (slice-045.md:116). The argv test can pass when the live panel runs the key for the wrong seat, drops the selection, fails to dispatch the new command, or still presents the stale hint. Carry the existing manual witness into the test plan. In the live picker, send a multi-window selection with Enter, carry it with Shift+Enter, cover an existing pad and a Create pad row, and check group, visibility and keyboard behavior. Record the result under the slice's usual verification evidence.
+"""
+disposition = "fix-now"
+response = "Accepted. Section 6 has the hand check DEC-388 requires: a multi-window run, Enter and Shift+Enter, on an existing pad and on Create pad, looking at the group, visibility, the keyboard and the hint; the result is recorded with the slice's verification evidence."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Section 6 has the hand check DEC-388 requires: a multi-window run, Enter and Shift+Enter, on an existing pad and on Create pad, looking at the group, visibility, the keyboard and the hint; the result is recorded with the slice's verification evidence."
+
+[[finding]]
+id = "F-17"
+status = "answered"
+severity = "major"
+title = "The pad departure witness must distinguish changed and surviving previews"
+detail = """
+Section 6 (design.md:691) says a preview in a pad ends once. DEC-284 and settle-departures (departures.lisp:51-65) require a more selective result: a candidate whose resolved occurrence changes or disappears is discarded, and one that survives in the same cell remains pending. The current wording permits a test that passes when the implementation indiscriminately drops previews or relies on the commanding seat's explicit focus to end its own gesture. Use a non-commanding seat: exercise both a changed candidate and a surviving candidate on pad-involved moves, with the stored active-cell fallback also observed when its last eligible pad window leaves. For :unchanged or refusal, assert the existing preview and pointer are preserved. Counting settlement calls alone cannot establish these behaviors.
+"""
+disposition = "fix-now"
+response = "Accepted. Section 6 replaces the 'ends once' row with a table for a seat other than the commanding one: a changed or lost candidate is discarded, an untouched one stays pending, the pointer falls back to the base when the pad's last focusable window leaves, and a refusal or :unchanged leaves both as they were."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Section 6 replaces the 'ends once' row with a table for a seat other than the commanding one: a changed or lost candidate is discarded, an untouched one stays pending, the pointer falls back to the base when the pad's last focusable window leaves, and a refusal or :unchanged leaves both as they were."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

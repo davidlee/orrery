@@ -12,19 +12,19 @@ after = []                      # slice→work soft sequence: { to, rank }
 
 [[selector]]
 selector = "src/wm/membership.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/commands/commands.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/commands/tiers.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/commands/pads.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/**"
@@ -40,7 +40,59 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/wm/pads.lisp"
-intent = "scope-relevant"
+intent = "design-target"
+
+[[selector]]
+selector = "src/packages.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "contrib/noctalia/picker/lib/destinations.luau"
+intent = "design-target"
+
+[[selector]]
+selector = "contrib/noctalia/picker/pick.luau"
+intent = "design-target"
+
+[[selector]]
+selector = "contrib/noctalia/picker/test/destinations_test.luau"
+intent = "design-target"
+
+[[selector]]
+selector = "contrib/noctalia/README.md"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/contexts.md"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/keys.md"
+intent = "design-target"
+
+[[selector]]
+selector = "t/floating-containers.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/pads.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/tier-visibility.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/context.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/commands.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/embeds.lisp"
+intent = "design-target"
 
 [[relation]]
 label = "governed_by"
