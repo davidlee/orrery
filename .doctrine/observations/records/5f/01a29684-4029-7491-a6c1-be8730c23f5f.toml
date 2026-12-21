@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a29684-4029-7491-a6c1-be8730c23f5f"
+recorded_at = "2026-12-21T02:52:59.305059796Z"
+kind = "friction"
+summary = "Waiting on a pi run by its transcript.md is noisy: the file does not exist until the run ends"
+detail = "The guide's until-grep wait prints one 'No such file' line per poll; use grep -qs. A foreground Bash wait is also moved to the background at 120 to 180 s, so end the turn and wait for its notification."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

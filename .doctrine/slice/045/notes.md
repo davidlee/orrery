@@ -166,8 +166,9 @@ Commit `ac9256db`. Gate 26354 checks, 0 failed, lint 0; integration 196 tests, 1
   order from any cell, tree order, detach before the store, held windows not opened, pruning the unopened entry, an embed counted as held.
 - **For later phases.** `move-float-to-context` gives a group no focus and does not select it, also when it settles to one
   window: the command must. `departure-order` sees only what SOURCE owns: windows a shown pin or pad also holds
-  fall back to tree order. A floating container given to `move-window-to-context` as WINDOW now moves whole, where it was refused;
-  no caller passes one (its contract is a window). `leaving-box` has no direct test yet; it is
+  fall back to tree order. A floating container given to `move-window-to-context` as WINDOW now moves whole, where it was refused
+  (its docstring does not say so). No caller can pass one, by a search in PHASE-03: `send-to-overlay` and `transfer-window`
+  get the focused window, or the window a caller of `pin-window` or `move-window` names, and a window id resolves to windows only. `leaving-box` has no direct test yet; it is
   covered through the one-window move.
 - **Test helpers** at the end of `t/floating-containers.lisp`: `moving-wm`, `move-whole`, `move-named`, `floated-in`,
   `stored-state`, `refused-p`, `place-context`, over `seated-wm`'s places (:base, :pins, :pad, :there).
@@ -182,8 +183,50 @@ Review passes:
 | code | implement | right structure; dropped `window-arrived` for a group's window sent to an overlay, and no test noticed; focus without the SEAT guard; both fixed, the first now tested |
 | oracle and review | judgement | 11 findings: 6 fixed (tests), 5 tolerated or not a defect |
 
+### PHASE-02 (sub-orchestrator B)
+
+Commit `c9aa2b1b`. Gate 26383 checks, 0 failed, lint 0; integration 196 tests, 1318 checks, 0 failed.
+
+- **Red first**: the five new tests failed (15 checks) before the source changed, each for the missing behaviour.
+- **Controls**: 7, each caught by a new test: a summon or `window-place` that sees only top-level floats, a summon that takes a minimised window,
+  a target unchecked or ignored, `raise-through-pads` that does not open the window, and one that summons without the target
+  and focuses in a second step (caught by the summoner record alone). An eighth, a summon that reads only a window's own mark,
+  was itself broken and shows nothing; the case has a row in `show-pad-focuses-the-first-open-window-of-a-group`.
+- **VA-1**, by reading: `summon-pad` has one `user-focus` and one write of the record; `raise-through-pads` has no focus step after a
+  summon; no existing test edited; `seated-wm` already builds a pad with a group, so no new fixture.
+
+### PHASE-03 (sub-orchestrator B)
+
+Commit `0a2735f2`. Gate 27021 checks, 0 failed, lint 0; integration 196 tests, 1318 checks, 0 failed.
+
+- **Red first**: with every new test written and no source changed, 175 checks failed, across all eleven tests that VT-1 to VT-4 name. The tests added after the review (below) ran only against the code; a control each stands in.
+- **Controls**: 25 in copies. 24 were caught at once; `reveals-after-moved-only` (floats shown after `:moved` but not `:detached`) survived until a
+  row was added for a float the destination already has.
+- **VA-1**, by reading: the shape rule is in `check-float-shape` only, whole-float detection in `whole-float-of` only; one existing test
+  replaced, none edited.
+- **For PHASE-04.** `check-float-shape` and `check-movable` take DESTINATION NIL for a context not yet made. `move-floating-items` must not
+  be given one window: a window of a group that the destination lacks would be detached and lost, since one window passes
+  `check-float-shape`. `move-items` and, by the design, `unpin` send one window through `move-window`. `items-windows (items)` in
+  `commands.lisp` lists the windows of a selection. `move-window` still answers only the outcome.
+- **For PHASE-05.** `run-to-context` takes an optional check of the destination; `check-carry-destination` holds the interim pad message, tested word
+  for word in `carry-to-context-refuses-a-pad-and-the-pins`. `select-arrived` takes the arrived item's `item-windows`.
+- **Test helpers** in `t/floating-containers.lisp`: `group-command-wm`, `select-group`, `select-part`, `*float-parts*`, `context-floats`.
+
+Review passes:
+
+| run | profile | cost | outcome |
+|---|---|---|---|
+| code | implement | $0.08 | right on the first run; `check-movable` had its own wording of `check-attachable`'s refusal, as briefed: the brief's mistake, now `check-attachable` itself |
+| review | judgement | $0.18 | 6 findings, all verified by reading: an unknown position given the shape message (fixed), a precondition of `move-floating-items` (documented), four test gaps (closed) |
+
 ## Autonomy log
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
 - PHASE-01 · the tests are the sub-orchestrator's rewrite of pi's draft (1116 lines, did not compile, own WM builders; now about 330 on `seated-wm`) · a brief for the rewrite cost more than the rewrite · decided
 - PHASE-01 · the fixture `seated-wm` also takes container literals and a further context "there"; `place-cell` names it; no existing test edited (EX-10) · one fixture per idea (STD-003) · decided
 - PHASE-01 · `with-pad-departures` evaluates its context forms more than once, DESTINATION first; left, since all three uses pass variables · decided
+- PHASE-02 · tests and source written by the sub-orchestrator, no worker (about 20 lines of source) · a brief cost more than the work · decided
+- PHASE-03 · the tests are the sub-orchestrator's, the source pi's · contract tests and code by different hands · decided
+- PHASE-03 · `check-attachable` exported from `orrery.wm`, so that a refused move says what it said before · no second wording · decided
+- PHASE-03 · `run-to-context` refuses a position no context has before it judges the selection's shape · "names no context" is the existing contract; the design's NIL means a new name · decided
+- PHASE-03 · `run-to-context` given an optional check, for `carry-to-context`'s refusal between "already there" and `check-movable` (EX-8) · keeps one order of checks · decided
+- PHASE-03 · pi's `run-to-context` flattened and three docstrings rewritten · clarity · decided
