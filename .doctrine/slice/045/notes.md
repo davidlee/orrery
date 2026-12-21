@@ -153,5 +153,37 @@ Preflight, before the first charter:
   `.doctrine/backlog/idea/039-…`, in this same working copy. Commit by explicit path.
 - **Parked in advance**: PHASE-06/VH-1, the picker hand check, needs the user. No promotion, restart or live load.
 
+### PHASE-01 (sub-orchestrator A)
+
+Commit `ac9256db`. Gate 26354 checks, 0 failed, lint 0; integration 196 tests, 1318 checks, 0 failed.
+
+- **VA-1.** `with-pad-departures` reduced to its body: every settling witness fails, those through
+  `move-float-to-context`, `detach-held` and the one-window move. Settling forced after a refusal and after `:unchanged`:
+  `a-refused-group-move-settles-no-seat` fails, for each of the three breakages alone too.
+- **No red run.** pi's draft of the tests did not compile, and the rewrite first ran against the code; the controls
+  stand in for the red evidence.
+- **Controls** (in copies): 30 in all, each caught by a test. Among them: order read after the write (only the shown-pad case catches it),
+  order from any cell, tree order, detach before the store, held windows not opened, pruning the unopened entry, an embed counted as held.
+- **For later phases.** `move-float-to-context` gives a group no focus and does not select it, also when it settles to one
+  window: the command must. `departure-order` sees only what SOURCE owns: windows a shown pin or pad also holds
+  fall back to tree order. A floating container given to `move-window-to-context` as WINDOW now moves whole, where it was refused;
+  no caller passes one (its contract is a window). `leaving-box` has no direct test yet; it is
+  covered through the one-window move.
+- **Test helpers** at the end of `t/floating-containers.lisp`: `moving-wm`, `move-whole`, `move-named`, `floated-in`,
+  `stored-state`, `refused-p`, `place-context`, over `seated-wm`'s places (:base, :pins, :pad, :there).
+- **Control runner** beside `pgate.sh`: `nix develop -c python3 ctl/ctl.py ctl/c1.py [names]`, six copies at a time, 25 MB each,
+  removed after each run; it seeds from `cache-test`, so run the gate first.
+
+Review passes:
+
+| run | profile | outcome |
+|---|---|---|
+| tests | implement | stopped at the 280k context ceiling; coverage right, uncompilable, far too long; rewritten |
+| code | implement | right structure; dropped `window-arrived` for a group's window sent to an overlay, and no test noticed; focus without the SEAT guard; both fixed, the first now tested |
+| oracle and review | judgement | 11 findings: 6 fixed (tests), 5 tolerated or not a defect |
+
 ## Autonomy log
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
+- PHASE-01 · the tests are the sub-orchestrator's rewrite of pi's draft (1116 lines, did not compile, own WM builders; now about 330 on `seated-wm`) · a brief for the rewrite cost more than the rewrite · decided
+- PHASE-01 · the fixture `seated-wm` also takes container literals and a further context "there"; `place-cell` names it; no existing test edited (EX-10) · one fixture per idea (STD-003) · decided
+- PHASE-01 · `with-pad-departures` evaluates its context forms more than once, DESTINATION first; left, since all three uses pass variables · decided
