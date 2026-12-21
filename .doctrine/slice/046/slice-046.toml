@@ -118,6 +118,10 @@ intent = "design-target"
 selector = "t/embeds.lisp"
 intent = "design-target"
 
+[[selector]]
+selector = "t/span.lisp"
+intent = "design-target"
+
 [[relation]]
 label = "governed_by"
 target = "ADR-004"

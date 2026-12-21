@@ -10,6 +10,14 @@ raiser    = "adversarial"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Reviewed all five sections of the SL-046 rolling draft through run revision 50 against DEC-400–413 and amended DEC-408, the movement, selection, drop and restart code, and existing test entry points. Replayed the same-rule selection cases with stamped container IDs and the kept master-stack cases with all-left and finite caps. Checked the tagged save shape against the current plain-data predicate and restricted reader. This pass covers draft behaviour and verification obligations; code implementation and runtime verification belong to later stages. F-9 and F-10 through F-12 remain for response.
+"""
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-046"
@@ -138,7 +146,7 @@ note = "The executable replay falsified this finding. LEFT-COUNT clamps a finite
 
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A stored column-rule symbol is discarded by the restart codec"
 detail = """
@@ -168,6 +176,11 @@ role = "responder"
 disposition = "fix-now"
 response = 'Correct: a proper list with that tag is legal plain data today. sec-3 now writes a rule-valued param as a dotted list, (:rule "ORRERY.MODEL" . "TABBED"). RESTART-DATUM-P accepts proper lists only, so no param saved today can have that shape and your (:layout-data (:rule "ORRERY.MODEL" "TABBED")) comes back verbatim. This keeps the encoding general without naming a rule or key in the codec. It is a new saved shape, so the restart format goes to 12 (sec-3 had missed the bump); 8 to 11 read as before. sec-5 has both cases you ask for, plus the unresolved rule.'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design revision 50. I replayed both shapes against the existing datum predicate and restricted reader: the legacy proper list is valid plain data, the dotted reference cannot occur in an old valid param, and the reader accepts the dotted syntax. Section 3 bumps the format and section 5 requires both round-trip witnesses and missing-rule fallback. This verifies the design repair, pending implementation of the codec."
+
 [[finding]]
 id = "F-7"
 status = "verified"
@@ -196,7 +209,7 @@ note = "Verified at draft revision 44. Section 3 names paste and incoming contex
 
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A selected run spreads when it joins a distinct container of the same rule"
 detail = """
@@ -215,6 +228,11 @@ role = "responder"
 disposition = "fix-now"
 response = "Reproduced. The user ruled for one item (DEC-408, amended). sec-4 has a settling table: a selection whose new parent has its old rule is kept as one item when that parent was a sibling in the old container, that is, when it was entered; it still spreads in the old container, an ancestor or a new root, as move does today, and out of a strip. Checked in .doctrine/state/sl-046/settle-proto.lisp (SETTLE-ACCEPTED), including the old container collapsing round the one entered. sec-5 tests it through travel-selection, not tree-join alone."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design revision 50 against amended DEC-408. I replayed the original same-rule join and the variant in which the source container collapses. SETTLE-ACCEPTED keeps the run nested in the identified entered sibling in both cases. Section 5 exercises the original through TRAVEL-SELECTION, including release."
+
 [[finding]]
 id = "F-9"
 status = "answered"
@@ -224,7 +242,7 @@ detail = """
 Section 4 promises the run keeps its arrangement and uses RUN-RULE to achieve that. For a run that includes the master, MASTER-STACK-RUN-RULE returns MASTER-STACK, but CONTAINER-WITH-RULE retains the temporary overlay’s empty params, not the original master-stack’s entries. I replayed (share-h () (master-stack (:left-max :all :ratio 2/3) m a b) c d), selected [m a], and moved it down. The proposed release creates (master-stack () m a) beside the remaining row: a moved from the left to the right of m and the ratio was lost. The same settle path serves join. Use the existing RUN-CONTAINER approach to preserve relevant params when the kept rule is the source rule, or explicitly specify which geometry the promise excludes. A witness should assert that the selected stack-side window remains on the correct side.
 """
 disposition = "fix-now"
-response = "Reproduced. sec-4: the kept container takes the old container params along with RUN-RULE; your case now gives (master-stack (:left-max :all :ratio 2/3) m a). It does not call RUN-CONTAINER, which clears the widths that the shipped a-kept-run-container-enters-with-no-width keeps. sec-5 has the witness: both params, and the stack window still on the left."
+response = "Correct: LEFT-COUNT reserves a right slot under any finite cap. sec-4 now takes the old params and then refits the kept container from the old one (RULE-REFITTED), so your case gives (master-stack (:left-max :all :ratio 2/3) m a) under both edits. In .doctrine/state/sl-046/kept-master-proto.lisp, 3057 random kept selections that include the master, minimised windows among them, leave every open window on its shown side. sec-5 has the cap-1 witness beside the :all one. Same script: a selection that never leaves its master-stack can still change sides; that is shipped behaviour, filed as ISS-064."
 
 [[finding.turn]]
 act = "raise"
@@ -235,6 +253,80 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Reproduced. sec-4: the kept container takes the old container params along with RUN-RULE; your case now gives (master-stack (:left-max :all :ratio 2/3) m a). It does not call RUN-CONTAINER, which clears the widths that the shipped a-kept-run-container-enters-with-no-width keeps. sec-5 has the witness: both params, and the stack window still on the left."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The original :all example now passes with both edits, but copying the cap leaves the same side-changing defect for finite settings that the new witness misses. I replayed both edits on (share-h () (master-stack (:left-max 1 :ratio 2/3) m a b) c d), selection [m a] down. The original shown columns are (a) | m | (b); the kept run shows m | (a), because finite caps reserve a right slot (LEFT-COUNT), even with :left-max 1 copied. Derive the kept master-stack cap from the selected items’ original shown sides, using :all when they all belong on the left. Add the finite-cap witness alongside the :all case."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct: LEFT-COUNT reserves a right slot under any finite cap. sec-4 now takes the old params and then refits the kept container from the old one (RULE-REFITTED), so your case gives (master-stack (:left-max :all :ratio 2/3) m a) under both edits. In .doctrine/state/sl-046/kept-master-proto.lisp, 3057 random kept selections that include the master, minimised windows among them, leave every open window on its shown side. sec-5 has the cap-1 witness beside the :all one. Same script: a selection that never leaves its master-stack can still change sides; that is shipped behaviour, filed as ISS-064."
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "minor"
+title = "The existing move properties and selection witnesses need an explicit migration"
+detail = """
+Section 5 lists new random properties but its shipped-test table misses active oracles that contradict the new movement contract. t/properties.lisp:1687–1706 requires a generated plain move to :enter, and its depth-based move-kind is not an ancestry oracle (a root wrap can deepen the moved window without entering a sibling). Split the generator coverage into surviving move behaviours and actual join entry, using old sibling identity as the entry witness. Also carry forward t/tree.lisp:1945–1947, where ENTER-CONTAINER-KEEPS-EACH-CONTAINERS-ID still calls TREE-MOVE, and t/span.lisp:221–239, which exercises movement, normalisation and the preserved selection together. The new rows at the pure tree boundary cannot replace those identity and selection guarantees. Add t/span.lisp to the checked test impact and preserve its post-edit selection assertions.
+"""
+disposition = "fix-now"
+response = "Correct. sec-5: the t/tree.lisp id, mark and minimised rows that enter a container become TREE-JOIN rows; the generator guard asks moves for steps and climbs and joins for entering; MOVE-KIND recognises entry by old sibling identity, not depth; the random tree edits and selection edits both gain a join. t/span.lisp passes unchanged and gains the same two anchor cases for join. It is added to the selectors."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct. sec-5: the t/tree.lisp id, mark and minimised rows that enter a container become TREE-JOIN rows; the generator guard asks moves for steps and climbs and joins for entering; MOVE-KIND recognises entry by old sibling identity, not depth; the random tree edits and selection edits both gain a join. t/span.lisp passes unchanged and gains the same two anchor cases for join. It is added to the selectors."
+
+[[finding]]
+id = "F-11"
+status = "answered"
+severity = "minor"
+title = "Shared-travel verification only compares trees and can miss divergent stops"
+detail = """
+Section 1 promises shared stop reasons, and section 4 uses :edge to attach beside an embed and :root-only to emit the refusal. The section 5 equivalence invariant compares only trees; its prototype does not return stops at all. The listed command witnesses cover one root-only case and one embed exit, but a one-sided wrapper that drops :along-axis, :no-candidate or :no-subject could still pass. Compare both values of TREE-MOVE and TREE-JOIN when no sibling is named, and add explicit expected-stop witnesses for no-subject, no-candidate, along-axis, root-only and :wrap nil. Retain command-level assertions on the two stops with visible effects.
+"""
+disposition = "fix-now"
+response = "Correct, and the prototype indeed has no stops. sec-5 invariant 4 now compares the stop as well as the tree, and a stops table gives expected values for no-subject, no-candidate, along-axis, root-only and :wrap nil, for both commands. The command cases for the root-only message and the exit from an embed stay."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct, and the prototype indeed has no stops. sec-5 invariant 4 now compares the stop as well as the tree, and a stops table gives expected values for no-subject, no-candidate, along-axis, root-only and :wrap nil, for both commands. The command cases for the root-only message and the exit from an embed stay."
+
+[[finding]]
+id = "F-12"
+status = "answered"
+severity = "minor"
+title = "The restart-format change needs SPEC-004 in reconciliation"
+detail = """
+Section 3 changes what PARAM-ENTRY-P may accept and bumps the written restart format. Section 5's closure and the slice notes cover movement and insertion authority but omit SPEC-004, whose restart section describes plain-data filtering, the format and its compatible predecessors (spec-004.md:102–129). The existing format paragraph already predates the embed bump. Record the final chosen format, its readable predecessors and the rule-valued param domain in SPEC-004 during reconciliation, and include the spec in the governed impact.
+"""
+disposition = "fix-now"
+response = "Correct; the spec still says format 10. SPEC-004 is now named in the closure text of sec-5, and the slice notes list what to revise at reconcile: the format, the formats read, and the rule-valued param."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct; the spec still says format 10. SPEC-004 is now named in the closure text of sec-5, and the slice notes list what to revise at reconcile: the format, the formats read, and the rule-valued param."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

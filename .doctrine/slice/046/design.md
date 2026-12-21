@@ -465,16 +465,22 @@ master-stack of their own, side by side. The model already knows the answer:
 `run-rule` gives the rule that keeps a run arranged as it is, here `share-v`.
 `settle-run` should ask it.
 
-**A master-stack should keep its params.** A selection that includes the master
-does stay a master-stack, but the temporary container has no params. Its
-`:left-max` and `:ratio` are lost, and a window left of the master crosses to the
-right. So the kept container takes its old container's params along with the
-rule, as floating a selection already does (`run-container`). The windows keep
-their weights and widths, which `run-container` would clear, so `settle-run`
-does not call it.
+**A master-stack should keep its params and its sides.** A selection that
+includes the master does stay a master-stack, but the temporary container has no
+params. Its `:left-max` and `:ratio` are lost, and a window left of the master
+crosses to the right. So the kept container takes its old container's params
+along with the rule, and is then refitted from the old container
+(`rule-refitted`).
+
+The refit is needed because a finite `:left-max` always leaves one stack window
+on the right. Below, a is the only stack window taken along, so a copied
+`:left-max 1` would send it there; the refit makes it `:all`.
+
+`settle-run` does not call `run-container`, which floats a selection in much the
+same way, because that clears the windows' widths.
 
 ```
- (share-h (master-stack (:left-max :all :ratio 2/3) m a b) c d)
+ (share-h (master-stack (:left-max 1 :ratio 2/3) m a b) c d)
    [m a] move or join down → (share-v (share-h b c d)
                                       (master-stack (:left-max :all :ratio 2/3) m a))
 ```
@@ -549,7 +555,7 @@ params test passes even when the code is wrong.
 | `(share-h a b (share-h x y) d)`, `[a b]` joins right | one item inside the inner row |
 | the same, moves right | passes the inner row, `a` and `b` loose |
 | leaves for an outer container of its old rule, by either command | spreads there, as today |
-| master and one stack window, `:left-max :all`, `:ratio 2/3` | the kept master-stack has both params, and the stack window is still on the left |
+| master and one stack window from the left column, `:ratio 2/3`, with `:left-max` 1 and with `:all` | the kept master-stack has the ratio, and the stack window is still on the left |
 | from a strip, joins a window or a column | separate windows sharing one weight |
 | windows with widths, kept | the widths stay on the windows |
 
@@ -576,6 +582,17 @@ band of an existing column, and a window leaving an embed. Then the exceptions:
   comes back as that list
 - a body of format 11 reads as it did
 
+**Stops.** Join gives the same reasons as move for doing nothing. Each is an
+expected value in the table, for both commands:
+
+| Stop | Case |
+|---|---|
+| `(:no-subject)` | the window is not in the tree |
+| `(:no-candidate)` | the only window of the tree |
+| `(:inadmissible :along-axis …)` | the end of a root row, along it |
+| `(:inadmissible :root-only …)` | out of the top of a strip |
+| `(:edge)` | the end of the root, with `:wrap nil` |
+
 **Commands.** `join-right` runs a join with the invoking seat's history and
 `*entry-policy*`. A strip refuses a join out of its top with the message a move
 gets. A window in an embed joins inside its home, and is attached beside the
@@ -589,10 +606,16 @@ embed at the edge. A whole embed joins its neighbour. A whole float's box moves.
 3. When a window in a master-stack's side column enters or stacks with another
    child of a side column, and both columns show before and after, every other
    open window is still in its column.
-4. Where the step handler names no sibling, move and join give the same tree.
+4. Where the step handler names no sibling, move and join give the same tree and
+   the same stop.
 
-The prototype held all four on 20,000 random trees of single-window edits. Only
-68 of those met the third, so its test should generate master-stacks on purpose.
+The prototype held these on 20,000 random trees of single-window edits, except
+that it has no stops to compare. Only 68 of the trees met the third, so its test
+should generate master-stacks on purpose.
+
+In `t/properties.lisp`, the random tree edits and the random selection edits each
+gain a join beside the move. The properties that already hold for any sequence of
+edits then cover join too.
 
 ### Shipped tests that change
 
@@ -608,6 +631,16 @@ becomes a test of join; it is not deleted.
 | `t/commands.lisp`: `move-enters-a-container-…`, history of the invoking seat | the same with `join-right` |
 | `t/commands.lisp`: a move between overlays shows the moved window | the window leaves its overlay |
 | `t/restart-state.lisp`: the format number, the formats read | 12, and 8 to 12 |
+| `t/tree.lisp`: the id, mark and minimised rows where a window moves into a container (`enter-container-keeps-each-containers-id` and others) | the same rows with `tree-join` |
+| `t/properties.lisp`: `move-generator-includes-steps-enters-and-climbs` | moves must include steps and climbs, joins must include entering |
+
+`move-kind` in that last file calls a window that ends up deeper `:enter`. A root
+wrap can do that too. It should ask instead whether the window's new container
+was its sibling before.
+
+`t/span.lisp` should pass unchanged. It checks that the selection survives a move
+and the normalising after it, which no tree table shows. The same two cases, an
+anchor that dissolves and one that is rebuilt, are added there for a join.
 
 A flip that no ruling explains is a defect in the change.
 
@@ -636,6 +669,7 @@ number.
 
 The full gate and the perturbed run are green (POL-002), with no compiler or lint
 warnings (POL-001). The user has tried the shipped commands with `join.lisp`
-removed. The records and specs that say a move enters a container are revised
-at reconcile; the slice notes list them.
+removed. The records and specs that this changes are revised at reconcile; the
+slice notes list them. They are those that say a move enters a container, and
+SPEC-004, which states the restart format and what a param may hold.
 
