@@ -17,9 +17,13 @@ headlessly against the current tree helpers.
   column. `rule-refitted` (`src/model/tree.lisp`) solves this for a gathered
   run. Join's pair needs it too, and so does leaving a side column's container
   (DEC-413 detail 5); `tree-move`'s climb does not refit today.
-- Group weight of a pair: in a row or column today's sum keeps the other
-  windows' space; for a pair in the master's place the master's own weight
-  avoids ISS-063's growth. Not decided.
+- Size of a new stack in its container: the neighbour's weight, not the sum
+  `group` uses (user, 2026-12-21: "keep b's size"). Design section 2.
+- `scripts/perturb-defaults.lisp`: `*entry-policy*` perturbs to `:last`, which
+  becomes the default, so that row needs another value; `*column-rule*` needs a
+  row (STD-001).
+- Prototype of sections 1 to 3: `.doctrine/state/sl-046/join-proto.lisp`
+  (gitignored).
 - The prototype differs from the rulings in: landing (after the recent window),
   stack order (`side-ordered`), master-stack (join did a move), minimised
   neighbours, runs, refusals and embeds. Use it as evidence only.

@@ -223,17 +223,43 @@ It is called in three places:
 | W enters a master-stack | `:left-max 2`, `a b \| m \| c`; w joins → `:left-max 3`, `m a b \| w \| c` |
 | W leaves a container of a side column, up or down (`climb-beside`) | `:left-max 1`, `[b a] \| m \| c d`; a leaves down → `:left-max 2`, `b a \| m \| c d` |
 
-Two conditions keep the refit from doing harm:
+`master-stack-refit` needs two repairs for this.
 
-- **Entering** refits only when the master-stack has a left column. With none,
-  no window can cross, and a refit would overwrite a setting that is waiting for
-  more windows: a lone master with `:left-max :all` would lose it.
-- **Leaving** refits only when W is placed next to the container it left. A
-  window leaving the *master's* container goes to the top of a side column by
-  `column-top`, as shipped. The refit runs after an emptied container is
-  dropped, or that container would be counted.
+**It must count embeds.** It finds the left column again by the *windows* its
+children hold, and an embed holds none. So a joining b in `a b E | m | c d`,
+with E an embed, would send E to the right. It should compare **leaves**, windows
+and embeds both (`tree-leaves`). The same fault exists today when a
+multi-window selection is gathered next to an embed.
 
-`:left-max` is then the number of windows on the left now, not a lasting limit.
+**It must know a newcomer.** When the new master holds nothing that was in the
+container before, W has just entered, and the old master has joined the stack.
+The old master is then involved and the others are not:
+
+| Before W entered | Left count after |
+|---|---|
+| a left column was shown | what was dealt left, plus the old master |
+| only a right column was shown | 1 if `:left-max` allows it, for the old master alone; else 0 |
+| no side column was shown | `:left-max` is left alone |
+
+"Shown" matters. A side column that holds only minimised windows is not shown,
+and its bars are drawn in the other one. With `:left-max 2` and
+`m | [b] [c] d e`, b and c minimised, everything is drawn on the right although
+b and c are dealt left. W entering gives `m | W | [b] [c] d e` with
+`:left-max 1`, so the bars stay where they were seen.
+
+The last row keeps a setting that is waiting for more windows: a lone master
+with `:left-max :all` keeps it.
+
+One case cannot be kept: if an edit takes the last *open* window out of a side
+column, its remaining bars are drawn in the other column, as today.
+
+**Leaving** refits only when W is placed next to the container it left. A window
+leaving the *master's* container goes to the top of a side column by
+`column-top`, as shipped. The refit runs after an emptied container is dropped,
+or that container would be counted.
+
+`:left-max` then follows the number of items on the left now, and is not a
+lasting limit.
 A step that must keep the only side column on the right stores 0, so a limit
 set earlier is lost: with `:left-max 2` and `m | [x y]`, y leaving down gives
 `:left-max 0`.
@@ -241,6 +267,85 @@ set earlier is lost: with `:left-max 2` and `m | [x y]`, y leaving down gives
 ### Evidence
 
 A throwaway prototype of sections 1 and 2 gave every result shown here, and the
-rows of DEC-413's table that act on a single window's tree. Embeds, multi-window
-selections, refusals and the column rule were not in it.
+rows of DEC-413's table that act on a single window's tree, with embeds and
+minimised windows as neighbours. Multi-window selections, refusals and leaving
+an embed were not in it.
+
+<!-- doctrine:section sec-3 -->
+## The column rule: what a strip makes its columns of
+
+In a scrolling strip, a window put above, below or together with another makes a
+column. Today the rule of that column depends only on the side, so it is always
+`share-v`. The column rule makes it a choice, held by the strip (DEC-410):
+
+```
+ (run-h (:column-rule tabbed) a b)     split a, down     → (run-h (tabbed a n) b)
+                                       a joins b         → (run-h (tabbed b a))
+ (run-h a b)                           split a, down     → (run-h (share-v a n) b)
+```
+
+### Where it is decided
+
+A rule may say what the containers made beside its children are. That is one new
+trait, `cross-rule`: the name of a function from the rule's params to a rule, or
+nil. Only `run-h` declares it.
+
+```lisp
+;; src/model/builtin-rules.lisp
+(defvar *column-rule* 'share-v)          ; the default, exported from orrery
+(defun run-column-rule (params))         ; :column-rule in PARAMS, else *COLUMN-RULE*
+
+;; src/model/tree.lisp
+(defun beside-rule (container default))  ; CONTAINER's cross-rule, else DEFAULT
+```
+
+A trait is better than testing for `run-h`, or for `root-only-p`, in shared code.
+The strip states the fact about itself, and a vertical strip could state its own.
+
+The model reads the setting where it makes the container, so no command passes
+it in and none can forget to. `*column-rule*` is that slot's only fallback. When
+SL-039's table of rule defaults exists, the default moves there and the variable
+goes.
+
+**A root-only rule falls back to `share-v`** (DEC-413 detail 3): a strip cannot
+stand inside a strip. `run-column-rule` does this, so every caller gets it. It is
+silent, because the column is made when a window arrives, long after the
+setting was typed.
+
+### Who asks
+
+| A container is made by | Through | Its rule in a strip |
+|---|---|---|
+| join, stacking two windows | `join-sibling` | the column rule |
+| a new window after `split` up or down | `insert-beside` | the column rule |
+| a drop on a window's top or bottom edge | `insert-beside` | the column rule |
+| a window leaving an embed up or down | `insert-beside` | the column rule |
+| `group` | `tree-group` | its own argument, by side as today (DEC-411) |
+| a drop on a title or tab bar | `tree-joined` | `tabbed`, as today |
+| wrapping the root | `wrap-root` | none: a strip refuses to be wrapped |
+
+There are two call sites. `insert-beside` asks for
+`(beside-rule container (side-rule side))`. `join-sibling` asks with the rule
+across the direction of travel as its default. Outside a strip both defaults
+stand, so nothing changes there.
+
+Only the strip itself is asked. In a column *inside* a strip, splitting right
+gives a `share-h`, as today.
+
+### Setting it
+
+- For every strip: `(setf *column-rule* 'tabbed)` in the config.
+- For one strip: the root's `:column-rule` param, which wins. It is stored with
+  the root, so it survives a restart and a change of rule and back. No command
+  sets it yet, as with the strip's other params; it is set from the REPL.
+
+A change affects columns made afterwards. Existing columns keep their rule.
+
+### The drop hint
+
+While a window is dragged, `hint-box` applies the drop to a copy and draws where
+the window lands. If the column rule shows one child at a time, a window dropped
+on an edge may land as a hidden tab, and the hint would vanish. A drop on a title
+bar already has this case and draws the whole group instead. The same answer
+applies whenever the container the window landed in is `stacked-p`.
 

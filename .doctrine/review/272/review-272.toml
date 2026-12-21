@@ -16,7 +16,7 @@ ref   = "SL-046"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Section 1 promises a config callback outside the governed extension surface"
 detail = """
@@ -35,9 +35,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Agreed. sec-1 now says tree-travel and meet are internal, not exported and not an extension point; config goes through rule handlers and commands. meet always answers a new root and cannot decline."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the draft repair at revision 38. Section 1 makes TREE-TRAVEL and MEET internal and requires MEET to return a root. The declined public callback in the original falsifier is no longer part of the design."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "The shared bar-pass branch also applies inside a side column"
 detail = """
@@ -55,6 +60,71 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Agreed. sec-1 now says a side-column step past a minimised neighbour answers :replace wherever in the column it is, and that the one-column case names the sibling instead."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the draft repair at revision 38 against COLUMN-STEP and MASTER-STACK-STEP. Section 1 now covers the interior side-column bar through :replace and distinguishes the master-only column through the ordinary named-sibling branch."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "The proposed refit moves an uninvolved embed across the master"
+detail = """
+DEC-413 detail 5 says uninvolved windows keep their columns. Section 2 relies on the existing RULE-REFITTED for join and side-column exit. MASTER-STACK-REFIT counts ITEM-WINDOWS intersections (src/model/builtin-rules.lisp:154–172), but ITEM-WINDOWS deliberately returns no windows for an EMBED (src/model/tree.lisp:335–340). In the section's prototype, (master-stack (:left-max 3) m a b <embed> c d), a joins down onto b: the shown left changes from [a b <embed>] to [(b a)] and the right changes from [c d] to [<embed> c d]. The correct new left count is 2 and the embedded occurrence and its contents should stay left. Count persistent item membership including embed occurrences in the master-stack refit or use the edit's explicit old and new slot mapping. Add a left-column embed witness that asserts sidedness, not only leaf order.
+"""
+disposition = "fix-now"
+response = "Confirmed. sec-2 now has master-stack-refit compare leaves (tree-leaves: windows and embeds). The prototype keeps the embed left: ((b a) E) | m | (c d) at :left-max 2. A left-column embed witness that asserts sidedness goes into the verification section."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed. sec-2 now has master-stack-refit compare leaves (tree-leaves: windows and embeds). The prototype keeps the embed left: ((b a) E) | m | (c d) at :left-max 2. A left-column embed witness that asserts sidedness goes into the verification section."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "Entry refit must distinguish a shown left column from bars dealt left"
+detail = """
+Section 2 conditions entry refit on the destination having a left column. The prototype's HAS-LEFT-P reads MASTER-COLUMNS, which deals children into columns before visibility, whereas MASTER-STACK-COLUMNS combines a bars-only side into the shown side (src/model/builtin-rules.lisp:117–137). Probe: (master-stack (:left-max 1) m (:minimised b) c) shows m | [b c]. Joining w as master runs the prototype's refit and produces [m b] | w | [c] with :left-max 2. The untouched minimised b moved from the shown right to the left. The same example with refit skipped has [m] | w | [b c] at :left-max 1. Define the condition and ownership of existing bars by shown columns where DEC-413 promises to preserve them, and pin the single-sided case.
+"""
+disposition = "fix-now"
+response = "Confirmed. The entry condition moved out of the caller and into master-stack-refit, which now recognises a newcomer master and decides by shown columns (table in sec-2). Your probe now gives (m) | w | (b c) at :left-max 1. The single-sided case goes into the verification section."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed. The entry condition moved out of the caller and into master-stack-refit, which now recognises a newcomer master and decides by shown columns (table in sec-2). Your probe now gives (m) | w | (b c) at :left-max 1. The single-sided case goes into the verification section."
+
+[[finding]]
+id = "F-5"
+status = "withdrawn"
+severity = "minor"
+title = "The refit helper does not always store :all for an all-left result"
+detail = """
+DEC-413 detail 5 says the revised cap becomes :all when the whole stack remains left. Section 2 relies on RULE-REFITTED and describes the new parameter as a count of the current left side. WITH-LEFT-COUNT compares the requested count with the existing cap already clamped to the new stack size (src/model/builtin-rules.lisp:98–107). For (master-stack (:left-max 2) m a b), a joins down onto b. The requested left count is 1, which equals the old cap clamped to the single resulting slot, so the explicit numeric 2 survives. That matters on later arrivals, which can eventually create a right column under 2 but not :all. Distinguish an edit that recomputes the cap from an unchanged effective count. Either record :all at an actual all-left recomputation or obtain a ruling to preserve a finite cap in this case.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "withdraw"
+role = "raiser"
+note = "The executable replay falsified this finding. LEFT-COUNT clamps a finite cap to N minus one, reserving a right slot (src/model/builtin-rules.lisp:86–92). The proposed input therefore has its second stack item on the right. For a nonempty stack actually recomputed to all-left, a finite old cap cannot satisfy the equality check and WITH-LEFT-COUNT stores :all."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
