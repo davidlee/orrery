@@ -46,3 +46,20 @@ and was back at the small share. The resize evened the two windows' weights;
 on rejoining, the window enters at weight 1 (`fresh-child`) against the
 neighbour's leaked weight, so the resize is lost. With no leak the neighbour
 would be at 1 and the rejoin at half.
+
+## Fix (2026-12-21)
+
+Agreed with the user. A `weightless-p` rule trait (`run-h`, `tabbed`, `overlay`,
+`accordion`; nil by default). Where the incumbent's container has it,
+`tree-group` gives the group the incumbent's weight alone and each member weight
+1. `tree-gather` passes `:keep-weights`, so a run edit gives its weights back.
+DEC-026 and SPEC-002 amended.
+
+- A leaked weight stops mattering when its window is next grouped. A column
+  that is already uneven stays so until it is equalised or regrouped.
+- A run grouped with a neighbour under such a rule enters as one item: two
+  windows joining one get 1/4, 1/4, 1/2, not thirds.
+
+Not fixed: `master-stack` ignores the master's own weight, so grouping the
+master with a stack window can still build up weight unseen. Weights carried
+from one axis to another outside a strip also stay as they were.

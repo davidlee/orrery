@@ -167,7 +167,9 @@ rule's children give up once, at the container's edge, in place of their own
 leaf insets. A rule symbol with no traits
 has no axis or reserve, keeps single-child containers and uses the default
 handlers. A share rule needs its axis to place children. The `root-only-p`
-trait marks a rule allowed only at a cell's root (DEC-217, DEC-222).
+trait marks a rule allowed only at a cell's root (DEC-217, DEC-222). The
+`weightless-p` trait marks a rule that ignores its children's weights: `run-h`,
+`tabbed`, `overlay` and `accordion`.
 
 A rule handler answers for its own container. It names children of that
 container. The tree edit interprets the answer and handles movement
@@ -319,7 +321,12 @@ position. If it gets `nil`, it groups the two windows under `share-h` or
 
 A group takes the sum of the weights of members that were in the incumbent's
 container. If at least two members came from that container, they keep their
-weights inside the group. All other members get weight 1. A
+weights inside the group. All other members get weight 1. Where the
+incumbent's container ignores weights (the `weightless-p` trait), the group
+takes the incumbent's weight alone and every member gets weight 1: weights that
+show nowhere would otherwise grow with each group and show inside it. The
+temporary group of a run edit keeps the sum and the members' weights, because
+it is spread out again. A
 single-member transparent group is a no-op. Regrouping all children of a
 non-root container under its existing transparent rule, in the same order,
 is also a no-op. See DEC-026 and its SL-004 amendment.
