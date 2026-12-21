@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a296a3-d598-7983-836d-9987bf016d31"
+recorded_at = "2026-12-21T03:27:29.176524414Z"
+kind = "friction"
+summary = "pi implement run hit the 60-request ceiling chasing a test fixture whose state cannot exist"
+detail = "SL-045 PHASE-04: one contract-test row hid the floats while expecting the keyboard on a float. pi spent about half its requests tracing it instead of reporting it. A brief should cap the time spent on one failing test."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

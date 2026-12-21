@@ -219,6 +219,36 @@ Review passes:
 | code | implement | $0.08 | right on the first run; `check-movable` had its own wording of `check-attachable`'s refusal, as briefed: the brief's mistake, now `check-attachable` itself |
 | review | judgement | $0.18 | 6 findings, all verified by reading: an unknown position given the shape message (fixed), a precondition of `move-floating-items` (documented), four test gaps (closed) |
 
+### PHASE-04 (sub-orchestrator C)
+
+Commit `fbb8150f`. Gate 27364 checks, 0 failed, lint 0; integration 196 tests, 1318 checks, 0 failed.
+
+- **Red first**: 124 checks failed, in eleven of the twelve first tests, each for the missing behaviour. `leaving-box-is-the-box-a-window-occupies`
+  tests a function that already worked, so it was green from the start; a control stands in. So do controls or reading for the rows added after the code.
+- **Controls**: 26 in copies, each caught in the end. Two first survived and got a test each: `check-sendable` without `leaving-box` (the move
+  refuses later with the same words, so only a new pad shows it), and `leaving-box` reading the current context's plan for any cell.
+- **The single-window trap is gone**: `move-floating-items` hands one window to `move-window`, so no caller can detach a window the destination lacks.
+- **Found and fixed**: `unpin` first asked whether the pins float the selection's first window. A base selection whose first window the hidden pins also
+  hold was then taken as pinned. It now asks whether the keyboard's context is the pins (`focused-context`).
+- **VA-1**, by reading: `send-to-overlay` alone serves `pin`, `pin-window` and `send-to-pad`; the box of a leaving window comes only from `leaving-box`; no
+  existing test edited. Fixtures: `seated-wm`'s windows now have ids, their names, so that a message can be checked for the window it names;
+  `*travel-box*` and `*float-parts*` moved to `t/fixtures/wm.lisp`.
+- **Not reachable**: `pin` of what is pinned with the pins hidden (VT-1), since the keyboard is not on a hidden pin; tested with the pins shown.
+- **For PHASE-05.** `check-sendable`, `send-to-overlay` and `send-to-made-pad` (`pads.lisp`, was `send-window-to-pad`) take `(items source overlay)`; only
+  `send-to-pad` itself still passes `(list (focused-window))`, with `holding-context` for its source. `pin` uses `movable-run` and `focused-context`.
+  `send-to-made-pad` answers the outcome alone; `carry-to-pad` also needs what arrived.
+- **For PHASE-06.** The docstrings of `pin`, `unpin` and `move-window` are up to date; no other document was changed.
+- **Test helpers** at the end of `t/tier-visibility.lisp`: `pin-wm`, `unpin-wm`, `select-tiles`, `selected-names`, `without-area`, `is-refused-whole`,
+  `window-refusal`, `*tiled-selections*`. Control file: `ctl/c4.py`.
+
+Review passes:
+
+| run | worker | cost | outcome |
+|---|---|---|---|
+| tests | Sonnet capsule-worker | 206k tokens | compiled, table-driven, red for the right reasons; one row had a state that cannot exist (floats hidden with the keyboard on one) |
+| code | pi implement | $0.22 | right structure from a precise brief; stopped at the 60-request ceiling chasing that row; an untrue `unpin` docstring; the brief's own mistake made the `unpin` defect above |
+| review | pi judgement | $0.20 | no code defect; 5 test gaps, 4 closed, and `pin` by `holding-context` tolerated (differs only for a window shown twice); it missed the `unpin` defect, fixed before it ran |
+
 ## Autonomy log
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
 - PHASE-01 · the tests are the sub-orchestrator's rewrite of pi's draft (1116 lines, did not compile, own WM builders; now about 330 on `seated-wm`) · a brief for the rewrite cost more than the rewrite · decided
@@ -230,3 +260,8 @@ Review passes:
 - PHASE-03 · `run-to-context` refuses a position no context has before it judges the selection's shape · "names no context" is the existing contract; the design's NIL means a new name · decided
 - PHASE-03 · `run-to-context` given an optional check, for `carry-to-context`'s refusal between "already there" and `check-movable` (EX-8) · keeps one order of checks · decided
 - PHASE-03 · pi's `run-to-context` flattened and three docstrings rewritten · clarity · decided
+- PHASE-04 · `move-floating-items` gives one window to `move-window`; `move-items` left as it was · removes the trap in one place, inside the design · decided
+- PHASE-04 · contract tests by a Sonnet worker, source by pi, repairs and the later rows by the sub-orchestrator · tables of exact messages; small repairs cost less than a brief · decided
+- PHASE-04 · `unpin` tells a pinned selection by `focused-context`, not by who holds its windows · "a wider selection outside the pins is refused" (EX-7) · decided
+- PHASE-04 · `seated-wm` windows get ids and two parameters move to the fixtures; no existing test edited · messages that name a window could not be told apart; load order · decided
+- PHASE-04 · VT-1's "pinned already" case is tested with the pins shown · no keyboard can be on a hidden pin · decided
