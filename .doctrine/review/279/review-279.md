@@ -38,7 +38,7 @@ and d stay on the right. `joining-and-leaving-puts-every-window-back-in-its-colu
 | random edits of several windows | 105 464: five cases of a window changing column, all F-7 |
 | controls of PHASE-05 to 07 | 49 caught; 4 no longer match the final code |
 | three controls written here, for two of those four and for "P is not the root" | caught |
-| the old suite on the new source | 48 tests fail; each was edited, replaced, or reads a table that was |
+| the old suite on the new source | 49 tests fail; each was edited, replaced, or reads a table that was |
 | the eight join keys | resolve to their commands in the default keymap |
 
 The two unmatched controls not rewritten have a counterpart in PHASE-06's set (no refit,

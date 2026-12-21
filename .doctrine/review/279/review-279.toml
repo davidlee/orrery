@@ -17,6 +17,11 @@ act = "conclude"
 role = "raiser"
 note = "The landed source diff of PHASE-01 to PHASE-07 read against design.md, plan.toml and DEC-413; gate, integration and perturbed run repeated; verify-vt and conformance; 746,024 random edits; PHASE-05 to 07 controls; the pre-slice suite on the new source; SPEC-002, SPEC-004, SPEC-005, REQ-014, REQ-035 and six decisions compared with the code. Not repeated: the nested-river run and the PHASE-01 to 04 controls."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "As the earlier conclusion: the landed source diff read against design.md, plan.toml and DEC-413; gate, integration and perturbed run repeated; verify-vt and conformance; 746,024 random edits; PHASE-05 to 07 controls; the pre-slice suite on the new source (49 flips, count corrected on F-9); specs, requirements and six decisions compared with the code. Not repeated: the nested-river run and the PHASE-01 to 04 controls."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-046"
 
@@ -261,9 +266,7 @@ detail = """
 The plan asks for a comparison with the 45 tests the prototype flipped, a flip no row explains being a defect. The notes list the edits but not the comparison.
 """
 disposition = "aligned"
-response = """
-Done in this audit in a stronger form: the whole pre-slice suite was run on the landed source. 48 tests fail, and each was edited, replaced by a named successor, or reads a table that was edited. No flip is unexplained.
-"""
+response = "Done in this audit in a stronger form: the whole pre-slice suite was run on the landed source. 49 tests fail, and each was edited, replaced by a named successor, or reads a table that was edited. No flip is unexplained."
 
 [[finding.turn]]
 act = "raise"
@@ -280,6 +283,22 @@ Done in this audit in a stronger form: the whole pre-slice suite was run on the 
 [[finding.turn]]
 act = "verify"
 role = "raiser"
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "The response miscounts: the run lists 49 failing tests, not 48."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "Done in this audit in a stronger form: the whole pre-slice suite was run on the landed source. 49 tests fail, and each was edited, replaced by a named successor, or reads a table that was edited. No flip is unexplained."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Count corrected."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
