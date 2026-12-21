@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 400
+slug = "sl-046-plain-move-never-enters-a-container"
+title = "SL-046 plain move never enters a container: it swaps past it"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-21"
+updated = "2026-12-21"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-024: a step that names an open container enters it; accordion alone takes the slot (ISS-036, ISS-060, unruled). DEC-392: a step along the tab bar onto a tab holding a container enters it. The IMP-162 trial made plain move swap in the axis rules and gave entering to join, but left master-stack entering."
+choice = "A plain move whose step names a sibling moves among the siblings, whatever that sibling holds: a window, an open container or a minimised one. It never enters a container, in any rule, master-stack and tabbed included. Join is the way in."
+alternatives = ["Never, except in master-stack (the trial's behaviour): smaller change, keeps an exception", "Enter, as shipped (DEC-024)"]
+rationale = "One movement rule in every layout. The accordion's slot-taking becomes the general rule instead of an exception."
+consequences = ["DEC-024's enter step no longer applies to a plain move", "DEC-392's clause that a step onto a container tab enters it no longer applies to a plain move", "ISS-060 answered: slot", "accordion-step is no longer needed as a special case", "SPEC-002 Directional movement rewritten at reconcile"]
+decided_by = "user"
+decided_on = "2026-12-21"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-046"
