@@ -8,9 +8,314 @@ title = "design review of SL-046"
 facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "raiser"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-046"
+
+[[finding]]
+id = "F-1"
+status = "open"
+severity = "major"
+title = "Section 2 gives two answers for a window leaving the master's container"
+detail = """
+Found while checking pi's pass, by running the shipped unit suite over the prototype: the test the-last-open-window-to-leave-the-masters-group-becomes-the-master flips, and no ruling explains it.
+Section 2 says leaving refits "only when W is placed next to the container it left", and then that a window leaving the master's container goes to a side column "by column-top, as shipped". When x leaves the master's container for the left, column-top answers (:after master), which is next to the container it left. So the first sentence refits and the second does not, and the results differ.
+RAN, (master-stack (:left-max 1) (share-v x y) c d), shown c | [x y] | d, x leaves left:
+  as shipped     x | y | c d      c crosses, though nobody moved it
+  refitted       x c | y | d      c stays
+Over 8000 random cases the shipped placement moves an uninvolved open window across in 1456, the prototype's refit in 639.
+DEC-413 detail 5 opens with "windows not involved in an edit keep their columns" but then lists only a join and a leave from a side column's container. How far it reaches is the user's to say.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "open"
+severity = "minor"
+title = "The design does not say what happens to the columns when a window leaves the master-stack itself"
+detail = """
+From pi (two findings, both raised as major), reproduced. DEC-413 detail 5 can be read to cover it.
+(share-h (master-stack (:left-max 2) m a b c) d), c leaves right: a b | m | c becomes a | m | b, so b crosses. The same happens for a run: [a b] leaving (master-stack (:left-max 3) m a b e c d) puts :left-max 3 back and c crosses to the left.
+This is what ships today. Two tests state it on purpose (a-run-leaving-a-master-stack-leaves-its-left-count-as-it-was, a-run-leaving-a-master-stack-in-a-cell-restores-its-left-count), and closing the window does the same. So it is not a defect of the design, but the design is silent where a reader of detail 5 expects an answer.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Newcomer table: with a minimised window before the old master, the left slot goes to the bar"
+detail = """
+From pi, reproduced. Section 2's second row promises "1 if :left-max allows it, for the old master alone". The left column is a prefix of the stack, and minimised windows can stand before the old master.
+(master-stack (:left-max 1) [m] a b), w joins: the table gives count 1, which deals the bar m to the left and leaves the old master a on the right. The bar's column shows nothing until m is restored, and then m opens on the other side from where it was drawn.
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed by running it. The count is 1 only when the old master is first in the stack, so that it goes left alone; otherwise 0, and the bars and the old master stay on the right where they were drawn. Section 2's table and the paragraph under it say so, with this case. The prototype was changed and gives it.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed by running it. The count is 1 only when the old master is first in the stack, so that it goes left alone; otherwise 0, and the bars and the old master stay on the right where they were drawn. Section 2's table and the paragraph under it say so, with this case. The prototype was changed and gives it.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the revised design by a pi pass over the repairs; its three wording defects in section 2 were confirmed and fixed."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Section 2 says :left-max always follows the count; an unreached limit is in fact kept"
+detail = """
+From pi, reproduced; its proposed repair is not taken. "`:left-max` then follows the number of items on the left now, and is not a lasting limit." WITH-LEFT-COUNT returns the container unchanged when it already shows the wanted count (src/model/builtin-rules.lisp:98). (master-stack (:left-max 2) m c), w joins: shown m | w | c, one on the left as the table says, with :left-max still 2. The next window added at the end sends c left.
+No window moves in the edit itself, and the section's own last row keeps a setting that waits for more windows. The sentence is what is wrong.
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+The observation holds; the repair proposed with it (always store the count) is not taken. Keeping a limit that the stack has not reached is deliberate, as in the table's last row, and no window moves in the edit. Section 2 now says that :left-max changes only when the count shown would otherwise be wrong, and that an unreached limit stays.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+The observation holds; the repair proposed with it (always store the count) is not taken. Keeping a limit that the stack has not reached is deliberate, as in the table's last row, and no window moves in the edit. Section 2 now says that :left-max changes only when the count shown would otherwise be wrong, and that an unreached limit stays.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the revised design by a pi pass over the repairs; its three wording defects in section 2 were confirmed and fixed."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "The table of shipped tests that change is incomplete"
+detail = """
+From pi, then measured. The unit suite was run over the prototype on a snapshot of b461b2520, where the unmodified suite is green. 45 tests flip. Section 5 does not name these groups:
+- the master's swap under :entry-policy :last (DEC-404): master-stack-master-steps-right-..., master-stack-entry-policy-picks-the-swap-partner, two rows of *column-moves*, one of the worked moves
+- rules with no axis: default-step-... for overlay (DEC-401), default-entry-... under :last (DEC-403)
+- calls that rely on ENTRY-PREDECESSOR's own default of :after-recent: five entry-predecessor tests and two default-entry tests
+- the entry half of the tests that say entering a master-stack and going beside its master agree: *entry-layouts*, master-stack-overflow-keeps-the-cap, an-arrival-lands-in-the-column-it-was-sent-to
+- a run kept as share-v instead of master-stack (DEC-408): two in t/selection.lisp, and two in t/span-commands.lisp, a file section 5 does not mention
+- the width row in t/tree.lisp
+t/layers.lisp also pins the facade's exports by name, and changes with *column-rule*.
+"A flip that no ruling explains is a defect" only works as a check if the list is whole.
+"""
+disposition = "fix-now"
+route = "refresh"
+response = """
+The design lagged the tests. Section 5's table now has a row for each group, including t/span-commands.lisp and t/layers.lisp, and says what was measured: 45 unit tests fail with the prototype in place, all explained by the rows. Section 2 also says that ENTRY-PREDECESSOR's own default and the variable's both become :last. The run can be repeated from .doctrine/state/sl-046/ (shim-proto.lisp, flips.lisp).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = """
+The design lagged the tests. Section 5's table now has a row for each group, including t/span-commands.lisp and t/layers.lisp, and says what was measured: 45 unit tests fail with the prototype in place, all explained by the rows. Section 2 also says that ENTRY-PREDECESSOR's own default and the variable's both become :last. The run can be repeated from .doctrine/state/sl-046/ (shim-proto.lisp, flips.lisp).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the revised design by a pi pass over the repairs; its three wording defects in section 2 were confirmed and fixed."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "A :column-rule of nil makes a container with no rule"
+detail = """
+From pi, reproduced. Section 3: ":column-rule in PARAMS, else *COLUMN-RULE*". Read as a GETF default, a param present with the value nil wins. RAN on the prototype: (run-h (:column-rule nil) a b), split a down, gives (run-h (nil a n) b), and the evaluator then calls the function NIL, which is undefined. nil is plain data, so it also survives a restart. set-param nil is the obvious way to try to clear the setting.
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed. A param of nil means unset, so the variable decides; section 3 says so and section 5 has the case. Any other symbol is trusted to name a rule, as those in *rules* are.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed. A param of nil means unset, so the variable decides; section 3 says so and section 5 has the case. Any other symbol is trusted to name a rule, as those in *rules* are.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the revised design by a pi pass over the repairs; its three wording defects in section 2 were confirmed and fixed."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "The cross-rule trait has no test that needs a trait, and its reader is not exported"
+detail = """
+From pi, checked. A BESIDE-RULE that tests for run-h by name passes every case in section 5, though section 3 rejects exactly that. And DEC-292 and SPEC-005 say every rule-traits reader is exported from the facade; section 5's exports omit rule-traits-cross-rule, and t/layers.lisp, which pins the list, is not in the impact table.
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Both parts taken. Section 5 adds a rule made for the test that declares cross-rule and is asked by a split and by a join, which a test for run-h by name fails. The reader is exported, by DEC-292, and t/layers.lisp has a row. The shipped facade already omits other readers; that is older than this slice and goes to the backlog.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Both parts taken. Section 5 adds a rule made for the test that declares cross-rule and is asked by a split and by a join, which a test for run-h by name fails. The reader is exported, by DEC-292, and t/layers.lisp has a row. The shipped facade already omits other readers; that is older than this slice and goes to the backlog.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the revised design by a pi pass over the repairs; its three wording defects in section 2 were confirmed and fixed."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "Documents and specs that this changes are missing from the lists"
+detail = """
+From pi, checked.
+- docs/session.md:72 states the restart format (11) and those read; it is not in section 5's impact table.
+- SPEC-005 lists the exports, the policies and the trait readers; it is not among the revisions owed.
+- SPEC-002's text on rule handlers describes the no-axis step by child order, entry into a master-stack at column-top, and the master's swap by the entry policy; the notes list other sections of SPEC-002 only.
+"""
+disposition = "fix-now"
+route = "refresh"
+response = """
+docs/session.md is in the impact table. SPEC-005 and SPEC-002's text on the rule handlers are in section 5's closing list and in the notes' list of revisions owed at reconcile.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = """
+docs/session.md is in the impact table. SPEC-005 and SPEC-002's text on the rule handlers are in section 5's closing list and in the notes' list of revisions owed at reconcile.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the revised design by a pi pass over the repairs; its three wording defects in section 2 were confirmed and fixed."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "Section 4 does not say whether move-selection survives, and t/span.lisp calls it"
+detail = """
+From pi, which raised it as a blocker. Section 4 calls travel-selection "today's MOVE-SELECTION, likewise". MOVE-SELECTION is exported and has one caller in src/ and 25 in t/, four of them in t/span.lisp, which section 5 says "should pass unchanged". A reader cannot tell a rename from a second function.
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+A rename: nothing in src/ would call the old name. Section 4 says so. Section 5 says the tests' callers become travel-selection with tree-move, and that t/span.lisp keeps its expected results.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+A rename: nothing in src/ would call the old name. Section 4 says so. Section 5 says the tests' callers become travel-selection with tree-move, and that t/span.lisp keeps its expected results.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the revised design by a pi pass over the repairs; its three wording defects in section 2 were confirmed and fixed."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "The drop hint is described twice, differently, and hint-box does not apply the drop"
+detail = """
+From pi, checked. Section 3 answers the group's box when the container landed in is stacked-p; section 5 says "wherever the item lands hidden", which would also cover a window hidden by a fullscreen one, where t/drop.lisp expects no hint. Section 3 also says HINT-BOX applies the drop to a copy. Its caller does; HINT-BOX receives the tree with the drop already made (src/model/drop.lisp, HINT-BOX).
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Both places now give one rule: the window has no box of its own and the container it landed in is stacked-p. A window hidden by a fullscreen one still has no hint. The sentence about who applies the drop is corrected.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Both places now give one rule: the window has no box of its own and the container it landed in is stacked-p. A window hidden by a fullscreen one still has no hint. The sentence about who applies the drop is corrected.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the revised design by a pi pass over the repairs; its three wording defects in section 2 were confirmed and fixed."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

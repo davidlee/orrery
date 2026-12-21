@@ -36,8 +36,9 @@ the sketch are evidence; this slice's design decides.
   window. In a strip that is the column rule, for join, split, edge drops and a
   window that leaves an embed up or down. `group` keeps its own default.
 - **Master-stack columns:** windows not involved in an edit keep their columns
-  when a window joins, and when one leaves a side column's container, by join or
-  by plain move (DEC-413 detail 5).
+  when a window joins, and when one leaves a container inside the master-stack,
+  the master's or a side column's, by join or by plain move (DEC-413 detail 5).
+  A window that leaves the master-stack altogether changes nothing there.
 - **Flattening (settled, IMP-162 D4):** join stacks across its container's
   axis; a stack that would sit inside a container of its own rule is merged
   into it.
@@ -55,11 +56,13 @@ the sketch are evidence; this slice's design decides.
 
 ## Affected surface
 
-- `src/model/direction.lisp`, `side.lisp`, `tree.lisp` (`insert-beside`,
-  `group-children`), `builtin-rules.lisp` (traits)
+- `src/model/direction.lisp`, `tree.lisp` (`insert-beside`), `rule.lisp` and
+  `builtin-rules.lisp` (traits), `selection.lisp`, `drop.lisp`,
+  `restart-state.lisp`
 - `src/commands/commands.lisp` (move, group, split), `keymaps.lisp`,
   `src/packages.lisp`
-- `t/direction.lisp` and the command and split tests
+- `scripts/perturb-defaults.lisp`; `docs/keys.md`, `layout.md`, `session.md`
+- the tests listed in the design's section on verification
 - `~/.config/orrery` (outside the repo): `join.lisp`, `init.lisp`,
   `bindings.lisp`
 
@@ -103,7 +106,7 @@ Ruled by the user, 2026-12-21. Each record holds the alternatives.
 - Tests supply their own config, keys and column rule (STD-001).
 - Lint and the full gate are green, including the perturbed run (POL-002).
 - DEC-024, DEC-175 and DEC-392 are amended or superseded as DEC-400 to DEC-413
-  require. SPEC-002 § Directional movement, REQ-014 and REQ-035 match, and
+  require. SPEC-002, SPEC-004, SPEC-005, REQ-014 and REQ-035 match, and
   ISS-036, ISS-060 and IMP-162 are settled.
 - The user confirms the shipped version does what DEC-413's table says, with the
   prototype removed. It differs from the trial where the rulings do.

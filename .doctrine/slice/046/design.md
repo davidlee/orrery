@@ -106,9 +106,9 @@ All in `src/model/direction.lisp`, pure, and still blind to style (ADR-003):
 ### What stays
 
 Leaving is as shipped: the climb, the root wrap, and the refusal by a strip.
-The one addition is that a window leaving a container in a master-stack's side
-column stays in that column (DEC-413 detail 5). The sections on join and on
-master-stack give that rule, and how W is placed, sized and stacked.
+The one addition is that when a window leaves a container inside a master-stack,
+the other windows there keep their columns (DEC-413 detail 5). The next section
+gives that rule, and how W is placed, sized and stacked.
 
 Directional focus, `group`, and the bar and hop answers of master-stack do not
 change.
@@ -152,7 +152,7 @@ one. So its history half becomes a function of its own:
 `master-step` calls it directly, so the master always swaps with the most recent
 window of the column it faces. `tabbed-entry` calls it across the bar, and
 `default-entry` for a rule with no axis. `entry-predecessor` stays exported and
-keeps `:entry-policy`, now `:last` by default.
+keeps `:entry-policy`. Both its own default and the variable's become `:last`.
 
 `master-stack-entry` becomes `:first`. `column-top` stays, for
 `master-stack-beside`.
@@ -215,15 +215,16 @@ made that column, and it stays one.
 A master-stack deals its first `:left-max` stack children to the left column, so
 an edit that changes their number can push an uninvolved window across. The
 existing `rule-refitted` adjusts `:left-max` to prevent that (DEC-413 detail 5).
-It is called in three places:
+It is called when any of these happens inside a master-stack:
 
 | Edit | Before → after |
 |---|---|
 | P loses a child to a join (`join-sibling`) | `:left-max 2`, `a b \| m \| c d`; a joins b → `:left-max 1`, `[b a] \| m \| c d` |
 | W enters a master-stack | `:left-max 2`, `a b \| m \| c`; w joins → `:left-max 3`, `m a b \| w \| c` |
 | W leaves a container of a side column, up or down (`climb-beside`) | `:left-max 1`, `[b a] \| m \| c d`; a leaves down → `:left-max 2`, `b a \| m \| c d` |
+| W leaves the master's container, left or right (`climb-beside`) | `:left-max 1`, `c \| [a b] \| d`; a leaves left → `:left-max 2`, `a c \| b \| d` |
 
-`master-stack-refit` needs two repairs for this.
+`master-stack-refit` needs three repairs for this.
 
 **It must count embeds.** It finds the left column again by the *windows* its
 children hold, and an embed holds none. So a joining b in `a b E | m | c d`,
@@ -238,14 +239,18 @@ The old master is then involved and the others are not:
 | Before W entered | Left count after |
 |---|---|
 | a left column was shown | what was dealt left, plus the old master |
-| only a right column was shown | 1 if `:left-max` allows it, for the old master alone; else 0 |
+| only a right column was shown | 1 if `:left-max` allows it and the old master is first in the stack, so that it goes left alone; else 0 |
 | no side column was shown | `:left-max` is left alone |
 
 "Shown" matters. A side column that holds only minimised windows is not shown,
 and its bars are drawn in the other one. With `:left-max 2` and
 `m | [b] [c] d e`, b and c minimised, everything is drawn on the right although
 b and c are dealt left. W entering gives `m | W | [b] [c] d e` with
-`:left-max 1`, so the bars stay where they were seen.
+`:left-max 1`, so the bars stay where they were seen. The old master is not
+first when minimised windows stand before it: in `[b] a c`, with a the master, W
+entering gives `W | [b] a c` with `:left-max 0`. A count of 1 would deal
+only the bar to the left. It would still be drawn on the right, but would open on
+the left when restored.
 
 The last row keeps a setting that is waiting for more windows: a lone master
 with `:left-max :all` keeps it.
@@ -253,23 +258,54 @@ with `:left-max :all` keeps it.
 One case cannot be kept: if an edit takes the last *open* window out of a side
 column, its remaining bars are drawn in the other column, as today.
 
-**Leaving** refits only when W is placed next to the container it left. A window
-leaving the *master's* container goes to the top of a side column by
-`column-top`, as shipped. The refit runs after an emptied container is dropped,
-or that container would be counted.
+**It must know a window leaving the master.** From the master's container W goes
+to the top of the column on the side it leaves by, and the other windows stay
+where they were shown:
 
-`:left-max` then follows the number of items on the left now, and is not a
-lasting limit.
+```
+ c | [a b] | d , :left-max 1       a leaves left    a c | b | d , :left-max 2
+                          today, for comparison     a | b | c d , :left-max 1
+                                   a leaves right   c | b | a d , :left-max 1
+```
+
+Two things are needed. `master-stack-beside`, which is already told who is
+`:leaving`, finds the top of the column from the columns *shown*, and not from
+what `:left-max` would allow. The refit is told the side W left by, since it
+cannot see it in the result, and sets the left count:
+
+| W left by | Left count after |
+|---|---|
+| the right | as many as were shown left |
+| the left | as many as were shown left, plus W, and any bars that come before W (below) |
+| either, and only bars stay behind | W is the master, as shipped; the bars it left count as one more on the left if a left column was shown, else 0 |
+
+If no left column was shown and minimised windows stand before the master, W
+leaving left takes them along: the left column is the front of the child order,
+and they come before W. Only bars change side then.
+
+The refit runs after an emptied container is dropped, or that container would be
+counted.
+
+**Leaving the master-stack altogether** changes nothing here: its `:left-max`
+stays, as when a window in it closes. The windows that remain are dealt again, so
+one can change sides: with `:left-max 2` and `a b | m | c`, c leaving right gives
+`a | m | b`. The same goes for a multi-window selection.
+
+`:left-max` is changed only when the count shown would otherwise be wrong. It
+then holds the number of items on the left now, or `:all` when that is the whole
+stack, and an earlier limit is lost. A
+limit the stack has not reached stays as it was.
 A step that must keep the only side column on the right stores 0, so a limit
 set earlier is lost: with `:left-max 2` and `m | [x y]`, y leaving down gives
 `:left-max 0`.
 
 ### Evidence
 
-A throwaway prototype of sections 1 and 2 gave every result shown here, and the
+Throwaway prototypes of sections 1 and 2 gave every result shown here, and the
 rows of DEC-413's table that act on a single window's tree, with embeds and
 minimised windows as neighbours. Multi-window selections, refusals and leaving
-an embed were not in it.
+an embed were not in them. On 9,000 random trees where a window leaves the
+master's container, no other open window changed sides.
 
 <!-- doctrine:section sec-3 -->
 ## The column rule: what a strip makes its columns of
@@ -293,7 +329,7 @@ nil. Only `run-h` declares it.
 ```lisp
 ;; src/model/builtin-rules.lisp
 (defvar *column-rule* 'share-v)          ; the default, exported from orrery
-(defun run-column-rule (params))         ; :column-rule in PARAMS, else *COLUMN-RULE*
+(defun run-column-rule (params))         ; PARAMS' :column-rule unless nil, else *COLUMN-RULE*
 
 ;; src/model/tree.lisp
 (defun beside-rule (container default))  ; CONTAINER's cross-rule, else DEFAULT
@@ -301,6 +337,8 @@ nil. Only `run-h` declares it.
 
 A trait is better than testing for `run-h`, or for `root-only-p`, in shared code.
 The strip states the fact about itself, and a vertical strip could state its own.
+Its reader, `rule-traits-cross-rule`, is exported from `orrery` like the others
+(DEC-292).
 
 The model reads the setting where it makes the container, so no command passes
 it in and none can forget to. `*column-rule*` is that slot's only fallback. When
@@ -310,7 +348,8 @@ goes.
 **A root-only rule falls back to `share-v`** (DEC-413 detail 3): a strip cannot
 stand inside a strip. `run-column-rule` does this, so every caller gets it. It is
 silent, because the column is made when a window arrives, long after the
-setting was typed.
+setting was typed. A param of nil means unset, so it follows the variable. Any
+other symbol is trusted to name a rule, as those in `*rules*` are.
 
 ### Who asks
 
@@ -376,11 +415,13 @@ format 12 with no saved rule in its params.
 
 ### The drop hint
 
-While a window is dragged, `hint-box` applies the drop to a copy and draws where
-the window lands. If the column rule shows one child at a time, a window dropped
+While a window is dragged, the drop is applied to a copy of the tree, and
+`hint-box` answers where the window lands in it. If the column rule shows one child at a time, a window dropped
 on an edge may land as a hidden tab, and the hint would vanish. A drop on a title
 bar already has this case and draws the whole group instead. The same answer
-applies whenever the container the window landed in is `stacked-p`.
+applies whenever the window has no box of its own there and the container it
+landed in is `stacked-p`. A window hidden for another reason, as by a fullscreen
+one, still has no hint.
 
 <!-- doctrine:section sec-4 -->
 ## The commands, the keys and the config
@@ -401,7 +442,7 @@ argument:
 
 ;; src/model/direction.lisp
 (defun travel-selection (selection tree focus history side edit &rest inputs))
-                                        ; today's MOVE-SELECTION, likewise
+                                        ; MOVE-SELECTION renamed, with EDIT for TREE-MOVE
 ```
 
 | What is selected | Join does |
@@ -544,6 +585,9 @@ accordion, a master-stack and a strip.
   column it started in, and so are the others
 - a joined pair with the master is the master; so is an existing container that
   the master joins
+- a window leaving the master's container, by each side, with and without a left
+  column shown: it tops that column, and no other open window changes sides
+- a window leaving the master-stack altogether leaves `:left-max` as it was
 
 **Several windows.** These trees must carry container ids. `release-run` finds
 the old container by id, so on a tree without ids, as `tree-of` builds, the
@@ -567,7 +611,9 @@ what they test.
 window, a paste and sent items on a pending split, an edge drop, a drop on the
 band of an existing column, and a window leaving an embed. Then the exceptions:
 
-- without the param, the variable decides
+- without the param, or with a param of nil, the variable decides
+- a rule made for the test that declares `cross-rule` decides for its own
+  children, by a split and by a join: the trait is read, not the name `run-h`
 - a root-only column rule gives `share-v`
 - `group`, and a split inside a column, ignore the column rule
 - a drop that lands as a hidden tab still has a hint
@@ -626,41 +672,53 @@ becomes a test of join; it is not deleted.
 |---|---|
 | `t/direction.lisp`: the rows and tests where a move enters a container | join rows; the move rows expect a swap (DEC-400) |
 | `t/direction.lisp`: `overlay-moves-by-order-on-every-side` | leaves on every side (DEC-401) |
-| `t/direction.lisp`: entering a master-stack | the newcomer is master (DEC-407) |
+| `t/direction.lisp`: entering a master-stack, and the tests that entering it and going beside its master agree (`*entry-layouts*`, the kept cap, an arrival in the column it was sent to) | entering makes the newcomer master (DEC-403); the half about going beside the master stays |
+| `t/direction.lisp`: the master's swap under `:entry-policy :last`, in the handler tests, the worked moves and `*column-moves*` | the swap ignores the policy (DEC-404) |
+| `t/direction.lisp`: the steps and entry of a rule with no axis | `overlay` has no step (DEC-401), and a rule with no traits keeps the default one; entry is after the most recent child under either policy (DEC-403) |
+| `t/direction.lisp`: calls that give no `:entry-policy` and expect `:after-recent` | they pass it |
+| `t/direction.lisp`: `the-last-open-window-to-leave-the-masters-group-…` | the same order of children, with the `:left-max` that keeps the others in place (DEC-413 detail 5) |
 | `t/selection.lisp`: runs entering a sibling container | `travel-selection` with `tree-join` |
+| `t/selection.lisp`, `t/span-commands.lisp`: a run of a master-stack's column that leaves it | kept as a `share-v`, not a master-stack (DEC-408) |
 | `t/commands.lisp`: `move-enters-a-container-…`, history of the invoking seat | the same with `join-right` |
 | `t/commands.lisp`: a move between overlays shows the moved window | the window leaves its overlay |
 | `t/restart-state.lisp`: the format number, the formats read | 12, and 8 to 12 |
-| `t/tree.lisp`: the id, mark and minimised rows where a window moves into a container (`enter-container-keeps-each-containers-id` and others) | the same rows with `tree-join` |
+| `t/tree.lisp`: the id, mark, width and minimised rows where a window moves into a container (`enter-container-keeps-each-containers-id` and others) | the same rows with `tree-join` |
+| `t/layers.lisp`: the facade's exports | two more names |
 | `t/properties.lisp`: `move-generator-includes-steps-enters-and-climbs` | moves must include steps and climbs, joins must include entering |
 
 `move-kind` in that last file calls a window that ends up deeper `:enter`. A root
 wrap can do that too. It should ask instead whether the window's new container
 was its sibling before.
 
-`t/span.lisp` should pass unchanged. It checks that the selection survives a move
+`move-selection` is renamed, so its callers in the tests become
+`travel-selection` with `tree-move`. In `t/span.lisp` nothing else should
+change: its expected results stand. It checks that the selection survives a move
 and the normalising after it, which no tree table shows. The same two cases, an
 anchor that dissolves and one that is rebuilt, are added there for a join.
 
-A flip that no ruling explains is a defect in the change.
+With the prototype in place of the shipped functions, 45 unit tests fail, and the
+rows above explain all of them. The restart, hint and layer rows come on top, as
+the prototype does not cover those. A flip that no row explains is a defect in
+the change.
 
 ### Code impact
 
 | File | Change |
 |---|---|
 | `src/model/direction.lisp` | `tree-travel`, `pass-sibling`, `join-sibling`, `tree-join`, `recent-open-child`; the refit in `climb-beside`; `travel-selection`, `settle-run`. `take-step`, `step-result` and `accordion-step` go |
-| `src/model/tree.lisp` | `beside-rule`, asked by `insert-beside` |
+| `src/model/tree.lisp` | `beside-rule`, asked by `insert-beside`; `rule-refitted` can pass on the side a window left by |
 | `src/model/rule.lisp` | the `cross-rule` trait |
-| `src/model/builtin-rules.lisp` | `*column-rule*`, `run-column-rule`, the overlay's step, `master-stack-entry`, `master-step`, `master-stack-refit` |
+| `src/model/builtin-rules.lisp` | `*column-rule*`, `run-column-rule`, the overlay's step, `master-stack-entry`, `master-step`, `master-stack-beside`, `master-stack-refit` |
 | `src/model/selection.lisp` | `release-run` restores params only when the run has left its container altogether |
-| `src/model/drop.lisp` | `hint-box` answers the group's box wherever the item lands hidden |
+| `src/model/drop.lisp` | `hint-box` answers the group's box when the item lands hidden in a `stacked-p` container |
 | `src/model/restart-state.lisp` | the rule-valued param, format 12 |
 | `src/commands/commands.lisp` | `travel`, `join` and its four commands, the `*entry-policy*` default |
 | `src/commands/keymaps.lisp` | eight bindings |
-| `src/packages.lisp` | exports: `tree-join`, `join`, its four commands, `*column-rule*` |
+| `src/packages.lisp` | exports: `tree-join`, and `travel-selection` for `move-selection`, from the model; `join`, its four commands, `*column-rule*` and `rule-traits-cross-rule` from `orrery` |
 | `scripts/perturb-defaults.lisp` | `*entry-policy*` perturbs to `:after-recent`, as `:last` is now the default; a row for `*column-rule*`, to `tabbed` |
 | `docs/keys.md` | the join row, the move row, and the paragraph on entering, which is now about join |
 | `docs/layout.md` | the column rule, under scrolling strips |
+| `docs/session.md` | the restart format, and those read |
 
 If another slice has taken restart format 12 by then, this one takes the next
 number.
@@ -670,6 +728,7 @@ number.
 The full gate and the perturbed run are green (POL-002), with no compiler or lint
 warnings (POL-001). The user has tried the shipped commands with `join.lisp`
 removed. The records and specs that this changes are revised at reconcile; the
-slice notes list them. They are those that say a move enters a container, and
-SPEC-004, which states the restart format and what a param may hold.
+slice notes list them. They are those that say a move enters a container;
+SPEC-002 on the rule handlers; SPEC-004, which states the restart format and what
+a param may hold; and SPEC-005, which lists the exports.
 

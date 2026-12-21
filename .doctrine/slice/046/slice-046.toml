@@ -122,6 +122,18 @@ intent = "design-target"
 selector = "t/span.lisp"
 intent = "design-target"
 
+[[selector]]
+selector = "docs/session.md"
+intent = "design-target"
+
+[[selector]]
+selector = "t/layers.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/span-commands.lisp"
+intent = "design-target"
+
 [[relation]]
 label = "governed_by"
 target = "ADR-004"
