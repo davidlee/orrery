@@ -1,0 +1,27 @@
+schema = "doctrine.backlog"
+version = 1
+
+id = 63
+slug = "master-stack-ignores-the-masters-own-weight-so-grouping-the-master-with-a-stack-window-can-build-up"
+title = "Master-stack ignores the master's own weight, so grouping the master with a stack window can build up weight unseen"
+kind = "issue"
+status = "open"
+resolution = ""                 # seeded empty so `backlog edit` sets it in place
+created = "2026-12-21"
+updated = "2026-12-21"
+tags = []
+
+# outbound-only. Cross-kind structural edges (e.g. references with a role
+# — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
+# uniform `[[relation]]` rows — author them with
+# `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
+# them. The dep/seq axes below stay typed (they carry per-edge payloads).
+[relationships]
+needs    = []                   # item→item hard prerequisite
+after    = []                   # item→item soft sequence: { to, rank? }
+triggers = []                   # watched source globs: { globs, note? }
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "ISS-062"
