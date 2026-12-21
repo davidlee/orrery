@@ -1,6 +1,6 @@
 ;;;; The tier commands (SL-035): show, hide or toggle one tier of the display, the
-;;;; current context's floats, the pinned windows or the current pad; send a window
-;;;; into an overlay; pin and unpin. See design
+;;;; current context's floats, the pinned windows or the current pad; send a
+;;;; selection into an overlay; pin and unpin. See design
 ;;;; §§ The tier commands, pin and unpin.
 
 (in-package #:orrery.commands)
@@ -28,44 +28,73 @@ whether TIER is shown."
       (hide-tier tier)
       (show-tier tier)))
 
-;;; Sending a window into an overlay, the pins or a pad, which draws no tiles.
+;;; Sending a selection into an overlay, the pins or a pad, which draws no tiles.
 ;;; Nothing here shows a tier.
 
-(defun send-float-first-p (window source overlay)
-  "True when sending WINDOW, which SOURCE shows, into OVERLAY must float it in SOURCE
-first: it tiles there, and OVERLAY is another context that does not hold it
-yet. OVERLAY NIL, a pad not yet made, holds nothing. A window in a floating
-container is already floating."
-  (and (not (eq overlay source))
-       (cell-tile-p (context-cell source) window)
-       (or (null overlay)
-           (not (cell-holds-window-p (context-cell overlay) window)))))
+(defun send-float-first-p (items source overlay)
+  "True when sending ITEMS must float them in SOURCE first: they tile there, and
+OVERLAY, NIL being a pad not yet made, is another context that lacks some
+window of theirs."
+  (and (cell-tile-p (context-cell source) (first items))
+       (not (context-holds-all-p overlay items))))
 
-(defun check-sendable (window source overlay)
-  "True when WINDOW, which SOURCE shows, can go into OVERLAY, NIL being a pad not
-yet made: it is attachable and, when it must float first (SEND-FLOAT-FIRST-P), it is
-not suppressed, so that it does, and a box can be lifted for it. Otherwise refuse and return NIL, so nothing half
-happens (RV-164 F-4)."
-  (cond ((not (and source (attachable-p *wm* window)))
-         (refuse "orrery: window ~A cannot be sent now; nothing moved."
-                 (window-id window)))
-        ((and (send-float-first-p window source overlay)
-              (or (member window (cell-suppressed-windows (context-cell source)))
-                  (null (lift-box *wm* (context-cell source) (list window)))))
-         (refuse "orrery: window ~A could not be floated; nothing moved."
-                 (window-id window)))
-        (t t)))
+(defun sendable-box (window source)
+  "The box WINDOW, which SOURCE holds, would float in elsewhere: its own for a
+plain float, LIFT-BOX's for a tile, LEAVING-BOX's for a window in a floating
+container. NIL when there is none, as for one that is minimised."
+  (let* ((cell (context-cell source))
+         (own (floating-entry (cell-floating cell) window)))
+    (cond (own (child-box own))
+          ((cell-tile-p cell window)
+           (and (not (member window (cell-suppressed-windows cell)))
+                (lift-box *wm* cell (list window))))
+          (t (leaving-box *wm* cell window)))))
 
-(defun send-to-overlay (window source overlay)
-  "Send WINDOW, which SOURCE shows, into OVERLAY, the pinned context or a pad, for
-the current seat: float it first when SEND-FLOAT-FIRST-P says so, then move it
-with the box it was lifted with. Answers MOVE-WINDOW-TO-CONTEXT's outcome, NIL after a
-refusal, which changes nothing (CHECK-SENDABLE)."
-  (when (check-sendable window source overlay)
+(defun check-sendable (items source overlay)
+  "True when ITEMS can go into OVERLAY whole; otherwise refuse, return NIL."
+  (let ((cell (and source (context-cell source)))
+        (unattachable (find-if-not (lambda (window)
+                                     (and source (attachable-p *wm* window)))
+                                   (items-windows items))))
+    (cond (unattachable
+           (refuse "orrery: window ~A cannot be sent now; nothing moved."
+                   (window-id unattachable)))
+          ((context-holds-all-p overlay items) t)
+          ((one-window-p items)
+           (or (and (sendable-box (first items) source) t)
+               (refuse "orrery: window ~A could not be floated; nothing moved."
+                       (window-id (first items)))))
+          ((not (cell-tile-p cell (first items)))
+           (check-float-shape items source overlay))
+          ((some #'item-embeds items)
+           (refuse "orrery: a float shows no embed; nothing moved."))
+          ((some (lambda (item)
+                   (subsetp (item-windows item) (cell-suppressed-windows cell) :test #'eq))
+                 items)
+           (refuse "orrery: a minimised item cannot float; nothing moved."))
+          ((null (lift-box *wm* cell items))
+           (refuse "orrery: the selection could not be floated; nothing moved."))
+          (t t))))
+
+(defun send-to-overlay (items source overlay)
+  "Send ITEMS into OVERLAY as one float. The outcome and what arrived, as
+MOVE-FLOAT-TO-CONTEXT answers; NIL after a refusal."
+  (when (check-sendable items source overlay)
     (let ((seat (current-seat)))
-      (when (send-float-first-p window source overlay)
-        (toggle-floating-in-context *wm* seat (list window) source))
-      (move-window-to-context *wm* seat window overlay source))))
+      (cond ((eq overlay source) :unchanged)
+            ((context-holds-all-p overlay items)
+             (detach-held *wm* (items-windows items) overlay source))
+            (t
+             (when (send-float-first-p items source overlay)
+               (toggle-floating-in-context *wm* seat items source))
+             (if (one-window-p items)
+                 (move-window-to-context *wm* seat (first items) overlay source)
+                 (move-float-to-context
+                  *wm* seat
+                  (child-item (holding-entry
+                               (cell-floating (context-cell source))
+                               (first (items-windows items))))
+                  overlay source)))))))
 
 ;;; pin and unpin (DEC-318)
 
@@ -76,35 +105,56 @@ SEND-TO-OVERLAY did, or NIL, silently, without a window or when no shown cell
 holds it."
   (when-let* ((window window)
               (source (holding-context window)))
-    (send-to-overlay window source (pinned-context *wm*))))
+    (send-to-overlay (list window) source (pinned-context *wm*))))
 
 (defcommand pin ()
-  "Pin the focused window, so that it stays in view in every context, floating it
-first when it is a tile, and show the pins. Answers what PIN-WINDOW did; after a
-refusal, or without a window, the pins stay as they were."
-  (let ((outcome (pin-window)))
-    (when outcome
-      (show-tier :pinned))
-    outcome))
+  "Pin the selection, so that it stays in view in every context, floating it as
+one first when it tiles, and show the pins.
 
-(defun warn-move-outcome (outcome command window destination verb)
-  "Say what a move of WINDOW to DESTINATION, a phrase, did, as COMMAND: :MOVED,
-or :DETACHED when DESTINATION held it already and the move only VERB it, a past
-participle. Answers OUTCOME."
+It is the run, else the outlined container, else the focused window. Answers what
+SEND-TO-OVERLAY did; after a refusal, or without a window, the pins stay as they
+were."
+  (when-let ((items (movable-run)))
+    (let ((outcome (send-to-overlay items (focused-context) (pinned-context *wm*))))
+      (when outcome
+        (show-tier :pinned))
+      outcome)))
+
+(defun warn-move-outcome (outcome command windows arrived destination verb)
+  "Say what moving WINDOWS to DESTINATION, a phrase, did, as COMMAND: :MOVED,
+naming the item ARRIVED, or :DETACHED when DESTINATION held them already and
+the move only VERB them, VERB a past participle. Answers OUTCOME."
   (case outcome
     (:moved
-     (warn "~A: moved window ~A into ~A." command (window-id window) destination))
+     (if (container-p arrived)
+         (warn "~A: moved container ~A (~D windows) into ~A."
+               command (container-id arrived) (length (item-windows arrived))
+               destination)
+         (warn "~A: moved window ~A into ~A."
+               command (window-id arrived) destination)))
     (:detached
-     (warn "~A: ~A already held window ~A; only ~A it."
-           command destination (window-id window) verb)))
+     (if (rest windows)
+         (warn "~A: ~A already held the ~D windows; only ~A them."
+               command destination (length windows) verb)
+         (warn "~A: ~A already held window ~A; only ~A it."
+               command destination (window-id (first windows)) verb))))
   outcome)
 
 (defcommand unpin ()
-  "Move the focused window out of the pinned context into the current one, as
-MOVE-WINDOW does: the keyboard follows it, and a float is brought into view. Says
-whether the window moved or the current context held it already, and answers what
-MOVE-WINDOW did. Nothing without a focused window; one that is not pinned is
-refused. Unbound by default."
-  (when-let ((window (focused-window)))
-    (warn-move-outcome (move-window window (current-context) (pinned-context *wm*))
-                       "unpin" window "the current context" "unpinned")))
+  "Move the selection out of the pinned context into the current one: one window
+as MOVE-WINDOW does, a floating container whole and still floating. The keyboard
+follows it, and a float is brought into view.
+
+It is the run, else the outlined container, else the focused window. Says what
+moved, or that the current context held it already, and answers the outcome of the
+move. Nothing without a focused window; a selection that is not pinned is refused.
+Unbound by default."
+  (when-let ((items (movable-run)))
+    (let ((source (pinned-context *wm*)))
+      (if (or (one-window-p items)
+              (eq (focused-context) source))
+          (multiple-value-bind (outcome arrived)
+              (move-floating-items items (current-context) source)
+            (warn-move-outcome outcome "unpin" (items-windows items) arrived
+                               "the current context" "unpinned"))
+          (refuse "orrery: the selection is not pinned; nothing moved.")))))

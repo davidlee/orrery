@@ -1228,10 +1228,10 @@ TRANSFER-WINDOW did, and leaves the keyboard as it does."
       ;; TRANSFER-WINDOW looks for the keyboard's window before the floats are
       ;; shown; this one looks after.
       (with-overlay-focus
-        (let ((outcome (transfer-window window to from)))
+        (multiple-value-bind (outcome arrived) (transfer-window window to from)
           (when (and outcome (eq to (current-context)))
             (reveal-float window))
-          outcome)))))
+          (values outcome arrived))))))
 
 (defun open-and-focus (window)
   "Open WINDOW, with each container it is in, in the cell that shows it, then focus
@@ -1390,6 +1390,13 @@ DIRECTION of the current one, if there are items and a context."
   "The windows of ITEMS, in order."
   (mapcan #'item-windows items))
 
+(defun context-holds-all-p (context items)
+  "True when CONTEXT, NIL holding nothing, holds every window of ITEMS."
+  (and context
+       (every (lambda (window)
+                (cell-holds-window-p (context-cell context) window))
+              (items-windows items))))
+
 (defun whole-float-of (cell items)
   "The item of CELL's float that ITEMS, siblings, are the whole of: the container
 itself, or a run of two or more that is all its children; a container that is a
@@ -1405,10 +1412,7 @@ theirs. Otherwise refuse."
   (or (not (holding-entry (cell-floating (context-cell source)) (first items)))
       (one-window-p items)
       (whole-float-of (context-cell source) items)
-      (and destination
-           (every (lambda (window)
-                    (cell-holds-window-p (context-cell destination) window))
-                  (items-windows items)))
+      (context-holds-all-p destination items)
       (refuse "orrery: only a whole floating container, or one window of it, ~
 can change context; nothing moved.")))
 
@@ -1421,23 +1425,27 @@ CHECK-FLOAT-SHAPE allows them. Otherwise refuse."
            (check-float-shape items source destination))))
 
 (defun move-floating-items (items destination source)
-  "Move ITEMS, a floating container of SOURCE or siblings in one, to DESTINATION:
-not one window, which is MOVE-WINDOW's. The outcome and what arrived, as
-MOVE-FLOAT-TO-CONTEXT answers. The current context's floats are shown when some
-went there, and the keyboard follows them out of an overlay."
-  (with-overlay-focus
-    (multiple-value-bind (outcome arrived)
-        (cond ((eq destination source) :unchanged)
-              ((not (check-movable items source destination)) nil)
-              (t (let ((whole (whole-float-of (context-cell source) items)))
-                   (if whole
-                       (move-float-to-context *wm* (current-seat) whole
-                                              destination source)
-                       (detach-held *wm* (items-windows items) destination source)))))
-      (when (and (member outcome '(:moved :detached))
-                 (eq destination (current-context)))
-        (some #'reveal-float (items-windows items)))
-      (values outcome arrived))))
+  "Move ITEMS, one window of SOURCE or siblings floating there, to DESTINATION:
+one window by MOVE-WINDOW, a whole float whole, and any other part of a float only
+out of SOURCE, when DESTINATION holds it all; otherwise it is refused. The outcome and what arrived, as MOVE-FLOAT-TO-CONTEXT answers. The current
+context's floats are shown when some went there, and the keyboard follows them
+out of an overlay."
+  (if (one-window-p items)
+      (move-window (first items) destination source)
+      (with-overlay-focus
+        (multiple-value-bind (outcome arrived)
+            (cond ((eq destination source) :unchanged)
+                  ((not (check-movable items source destination)) nil)
+                  (t (let ((whole (whole-float-of (context-cell source) items)))
+                       (if whole
+                           (move-float-to-context *wm* (current-seat) whole
+                                                  destination source)
+                           (detach-held *wm* (items-windows items)
+                                        destination source)))))
+          (when (and (member outcome '(:moved :detached))
+                     (eq destination (current-context)))
+            (some #'reveal-float (items-windows items)))
+          (values outcome arrived)))))
 
 (defun move-items (items context)
   "Move ITEMS, siblings, from the context whose cell the keyboard is in to

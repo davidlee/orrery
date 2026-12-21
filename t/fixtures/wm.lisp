@@ -27,16 +27,16 @@ protocol in this tree declares, high enough for every versioned request the WM
 sends. A test of a gate passes the version the gate turns on."
   (make-instance 'versioned-proxy :version version))
 
-(defun sized-window (proxy node width height)
-  "A window whose proxy is PROXY and node NODE, sized WIDTH by HEIGHT."
-  (let ((window (make-window proxy node)))
+(defun sized-window (proxy node width height &optional id)
+  "A window whose proxy is PROXY, node NODE and id ID, sized WIDTH by HEIGHT."
+  (let ((window (make-window proxy node id)))
     (setf (window-width window) width
           (window-height window) height)
     window))
 
-(defun adopted-window (proxy node &optional (width 0) (height 0))
-  "A window river announced and orrery has adopted, WIDTH by HEIGHT."
-  (let ((window (sized-window proxy node width height)))
+(defun adopted-window (proxy node &optional (width 0) (height 0) id)
+  "A window river announced and orrery has adopted, WIDTH by HEIGHT, with the id ID."
+  (let ((window (sized-window proxy node width height id)))
     (setf (orrery.wm::window-new-p window) nil)
     window))
 
@@ -1036,15 +1036,15 @@ it."
 (defun seated-wm (histories &key (tree '(share-h () :a :b :c)) floats pins pads
                                  there there-floats)
   "A WM with a seat for each of HISTORIES. Windows are named by keywords of one
-letter: TREE is the current context's tree literal, and FLOATS float over it, PINS
-in the pinned cell and PADS in the pad \"pad\", which is shown, each a list of names
-and container literals. With THERE, a tree literal, a further context \"there\" tiles
+letter, the proxy and the id of each. TREE is the current context's tree literal, and
+FLOATS float over it, PINS in the pinned cell and PADS in the pad \"pad\", which is
+shown, each a list of names and container literals. With THERE, a tree literal, a further context \"there\" tiles
 it and floats THERE-FLOATS. One name is one window wherever it stands. A history lists
 \(PLACE NAME...), PLACE being :base, :pins, :pad or :there, in the order the seat focuses them: its keyboard is on the last."
   (let ((windows (make-hash-table)))
     (labels ((window (name)
                (or (gethash name windows)
-                   (setf (gethash name windows) (first (adopted-windows name)))))
+                   (setf (gethash name windows) (adopted-window name name 0 0 name))))
              (named (form)
                (cond ((consp form) (cons (named (car form)) (named (cdr form))))
                      ((and (keywordp form) (= 1 (length (symbol-name form))))
@@ -1116,3 +1116,17 @@ since a proxy here is often a name."
   "WM after SEAT starts a run in it."
   (run-command-as wm seat #'start-span)
   wm)
+
+;;; What the sends and moves of a floating container share (SL-045), read by tests that
+;;; load before t/floating-containers.lisp, where their helpers are.
+
+(defparameter *travel-box* '(1/10 1/5 3/10 2/5)
+  "The box of the float that moves: no other float's, and no default.")
+
+(defparameter *float-parts*
+  '(((share-h () :a :b :c) :run ((:c)))
+    ((share-h () (share-v () :a :b) :c) :container ((:c)))
+    ((share-h () (share-v () :a :b) :c) :run ((:c)))
+    ((tabbed () (tabbed () :a :b)) :container ()))
+  "Each a float, how SELECT-GROUP selects of it a and b, which are only part of it, and
+what is left of it without them.")

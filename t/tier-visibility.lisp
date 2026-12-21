@@ -969,3 +969,343 @@ ONE and TWO, names, most recent last; and the name of the second seat's keyboard
            (is (equal (list (called wm :a) (presented-cell wm))
                       (multiple-value-list (keyboard-focus (wm-seat wm) wm)))
                "~S, ~S: keyboard" tree before)))
+
+;;; Sending a selection into the pins, and unpin of a group (SL-045 PHASE-04). Windows are
+;;; SEATED-WM's. The helpers of t/floating-containers.lisp serve the floating containers.
+
+(defun hiding-pins (wm)
+  "WM, whose pins are hidden."
+  (setf (tier-shown-p :pinned wm) nil)
+  wm)
+
+(defun pin-wm (tree &rest seated-wm-options)
+  "A SEATED-WM of SEATED-WM-OPTIONS tiling TREE, whose pins are hidden. The keyboard of its
+one seat is on a, unless the :HISTORY option, a history of that seat, says otherwise."
+  (hiding-pins (apply #'seated-wm (list (getf seated-wm-options :history '((:base :a))))
+                      :tree tree
+                      (alexandria:remove-from-plist seated-wm-options :history))))
+
+(defun without-area (wm)
+  "WM, whose one output has no area, so that no box can be made."
+  (setf (wm-outputs wm) (list (sized-output 0 0)))
+  wm)
+
+(defun selected-names (wm)
+  "The names of the windows WM's first seat has selected."
+  (mapcar #'window-proxy (run-command wm #'orrery.commands::selected-run-windows)))
+
+(defun select-tiles (wm how)
+  "Select, with the keyboard on the first of the tiles, the container above it
+\(:CONTAINER), or a run of HOW tiles."
+  (if (eq how :container)
+      (select-up wm 1)
+      (dotimes (step (1- how) wm)
+        (run-command (if (zerop step) (started wm) wm) #'span-forward))))
+
+(defun is-refused-whole (wm message thunk label)
+  "Check that THUNK, which acts on WM, answers NIL and says MESSAGE alone, and changes no cell,
+history, seat, selection or hidden tier."
+  (flet ((state ()
+           (list (stored-state wm) (context-state wm) (seat-selection (wm-seat wm))
+                 (tier-shown-p :pinned wm) (tier-shown-p :floats wm))))
+    (let ((before (state)))
+      (multiple-value-bind (warnings answer) (warnings-from thunk)
+        (is (equal (list message) warnings) "~A: said ~S" label warnings)
+        (is (null answer) "~A: answered ~S" label answer))
+      (is-true (equal before (state)) "~A: changed something" label))))
+
+(defparameter *tiled-selections*
+  '(("a run" (share-h () :a :b :c :x) 2 (:a :b) (share-h () :a :b) (share-h () :c :x))
+    ("a container" (share-h () (share-v () :a :b) :c :x) :container (:a :b)
+     (share-v () :a :b) (share-h () :c :x))
+    ("a run of all the root's children" (share-h () :a :b :c) 3 (:a :b :c)
+     (share-h () :a :b :c) (share-h ())))
+  "Each (LABEL TREE HOW SELECTED FLOAT LEFT): tiles; how SELECT-TILES selects some of them
+from a; the names it selects; the float they make; the tiles left.")
+
+(defun pinned-answer (wm)
+  "The warnings and the answer of PIN on WM."
+  (warnings-from (lambda () (run-command wm #'pin))))
+
+(test pin-takes-the-selection-as-one-float
+  (loop for (label tree how selected float left) in *tiled-selections*
+        for wm = (pin-wm tree)
+        for twin = (pin-wm tree)
+        do (select-tiles wm how)
+           (select-tiles twin how)
+           (is (equal selected (selected-names wm)) "fixture: ~A" label)
+           (run-command twin #'toggle-floating)
+           (multiple-value-bind (warnings answer) (pinned-answer wm)
+             (is (null warnings) "~A: said ~S" label warnings)
+             (is (eq :moved answer) "~A: answered ~S" label answer))
+           (is (equal (list (list float)) (floated-in wm :pins)) "~A: pinned" label)
+           (is (equal (floated-in twin :base) (floated-in wm :pins)) "~A: rule" label)
+           (is (equal left (proxy-form wm)) "~A: left" label)
+           (is (null (floated-in wm :base)) "~A: floats" label)
+           (is-true (floating-box-form (current-context twin) (called twin :a))
+                    "fixture: ~A: no box" label)
+           (is (equal (floating-box-form (current-context twin) (called twin :a))
+                      (floating-box-form (pinned-context wm) (called wm :a)))
+               "~A: box" label)
+           (is-true (tier-shown-p :pinned wm) "~A: pins" label))
+  ;; A floating container goes in the box it has.
+  (dolist (how '(:container :run))
+    (let ((wm (hiding-pins (group-command-wm))))
+      (select-group wm how)
+      (multiple-value-bind (warnings answer) (pinned-answer wm)
+        (is (null warnings) "~S: said ~S" how warnings)
+        (is (eq :moved answer) "~S: answered ~S" how answer))
+      (is (equal '(((share-h () (:a 2) :b))) (floated-in wm :pins)) "~S: pinned" how)
+      (is (null (floated-in wm :base)) "~S: floats" how)
+      (is (equal *travel-box* (floating-box-form (pinned-context wm) (called wm :b)))
+          "~S: box" how)
+      (is-true (tier-shown-p :pinned wm) "~S: pins" how)))
+  ;; So does one in a pad.
+  (let ((wm (hiding-pins (seated-wm '(((:base :x) (:pad :b :a))) :tree '(share-h () :x)
+                                    :pads '((share-h () :a :b))))))
+    (select-group wm :container)
+    (is (equal '(() :moved) (multiple-value-list (pinned-answer wm))))
+    (is (equal '(((share-h () :a :b))) (floated-in wm :pins)))
+    (is (null (floated-in wm :pad))))
+  ;; What the pins hold keeps its place there, and the rest arrive as one.
+  (loop for (label wm select) in `(("a run" ,(pin-wm '(share-h () :a :b :c) :pins '(:b))
+                                            ,(lambda (wm) (select-tiles wm 3)))
+                                   ("a floating container"
+                                    ,(hiding-pins (group-command-wm
+                                                   :float '(share-h () :a :b :c) :pins '(:b)))
+                                    ,(lambda (wm) (select-group wm :container))))
+        do (funcall select wm)
+           (is (equal '(() :moved) (multiple-value-list (pinned-answer wm))) "~A" label)
+           (is (equal '((:b) ((share-h () :a :c))) (floated-in wm :pins)) "~A: pinned" label)
+           (is (null (floated-in wm :base)) "~A: floats" label))
+  ;; What is pinned already stays so, and the pins are in view.
+  (let ((wm (seated-wm '(((:pins :b :a))) :tree '(share-h () :x)
+                       :pins '((share-h () :a :b)))))
+    (select-group wm :container)
+    (let ((before (stored-state wm)))
+      (multiple-value-bind (warnings answer) (pinned-answer wm)
+        (is (null warnings))
+        (is (eq :unchanged answer)))
+      (is-true (equal before (stored-state wm)))
+      (is-true (tier-shown-p :pinned wm))))
+  ;; PIN-WINDOW takes one window, from the tiles or from a group, and shows nothing.
+  (loop for (label wm) in `(("a tile" ,(pin-wm '(share-h () :a :b)))
+                            ("a window of a group" ,(hiding-pins (group-command-wm))))
+        do (is (eq :moved (run-command wm #'pin-window)) "~A: not pinned" label)
+           (is (equal (list (pinned-context wm)) (window-contexts wm (called wm :a)))
+               "~A: not in the pins alone" label)
+           (is-false (tier-shown-p :pinned wm) "~A: pins shown" label)))
+
+(test pin-opens-a-minimised-window-of-the-group
+  (let ((wm (pin-wm '(share-h () (share-v () :a (:minimised :b)) :x))))
+    (select-up wm 1)
+    (is (equal '(:b) (suppressed-names (presented-cell wm))) "fixture: b is not minimised")
+    (multiple-value-bind (warnings answer) (pinned-answer wm)
+      (is (null warnings))
+      (is (eq :moved answer)))
+    (is (equal '(((share-v () :a :b))) (floated-in wm :pins)))
+    (is (null (suppressed-names (pinned-cell wm))))
+    (is (equal '(share-h () :x) (proxy-form wm)))))
+
+(test pin-of-a-root-does-nothing
+  (let ((wm (pin-wm '(share-h () :a :b :x))))
+    (select-up wm 3)
+    (is (eq (cell-tree (presented-cell wm))
+            (first (run-command wm #'orrery.commands::selected-run)))
+        "fixture: the root is not selected")
+    (let ((before (list (stored-state wm) (context-state wm))))
+      (multiple-value-bind (warnings answer) (pinned-answer wm)
+        (is (null warnings))
+        (is (null answer)))
+      (is-true (equal before (list (stored-state wm) (context-state wm)))))
+    (is-false (tier-shown-p :pinned wm))))
+
+(defun window-refusal (wm name which)
+  "The text of the refusal that names the window NAME of WM: WHICH :SEND or :FLOAT."
+  (format nil (ecase which
+                (:send "orrery: window ~A cannot be sent now; nothing moved.")
+                (:float "orrery: window ~A could not be floated; nothing moved."))
+          (window-id (called wm name))))
+
+(test pin-refuses-a-selection-whole
+  (flet ((refused (label wm message &optional (thunk (lambda () (run-command wm #'pin))))
+           (is-refused-whole wm message thunk label)))
+    ;; one of three is closed; and the pins hold all three, so that only this applies
+    (dolist (pins '(() (:a :b :c)))
+      (let ((wm (pin-wm '(share-h () :a :b :c :x) :pins pins)))
+        (select-tiles wm 3)
+        (setf (window-closed-p (called wm :b)) t)
+        (refused (format nil "a closed window, pins ~S" pins) wm (window-refusal wm :b :send))))
+    (let ((wm (without-area (pin-wm '(share-h () :a :b)))))
+      (refused "a tile with no box" wm (window-refusal wm :a :float)))
+    (let ((wm (without-area (hiding-pins (group-command-wm)))))
+      (refused "a window leaving a group with no box" wm (window-refusal wm :a :float)))
+    (let ((wm (pin-wm '(share-h () :a :b))))
+      (mark-minimised wm :base :a)
+      (refused "a minimised window that has the keyboard" wm (window-refusal wm :a :float)
+               (lambda () (run-command wm #'pin-window (called wm :a)))))
+    (loop for (item . names) in '(((:minimised :b) :b)
+                                  ((share-v () (:minimised :b) (:minimised :c)) :b :c))
+          do (let ((wm (pin-wm `(share-h () :a ,item :x))))
+               (select-tiles wm 2)
+               (is (equal (cons :a names) (selected-names wm)) "fixture: ~S" item)
+               (refused (format nil "a run with ~S" item) wm
+                        "orrery: a minimised item cannot float; nothing moved.")))
+    (dolist (how '(2 :container))
+      (let ((wm (without-area (pin-wm '(share-h () (share-v () :a :b) :c :x)))))
+        (select-tiles wm how)
+        (refused (format nil "~S with no box" how) wm
+                 "orrery: the selection could not be floated; nothing moved.")))
+    ;; part of a float, which the pins hold none or some of
+    (loop for (float how) in *float-parts*
+          do (dolist (pins '(() (:a)))
+               (let ((wm (hiding-pins (group-command-wm :float float :pins pins))))
+                 (select-part wm how)
+                 (refused (format nil "part of ~S, pins ~S" float pins) wm
+                          (concatenate 'string "orrery: only a whole floating container, "
+                                       "or one window of it, can change context; "
+                                       "nothing moved.")))))))
+
+(test a-window-with-no-box-to-leave-a-group-in-makes-no-pad
+  (let ((wm (without-area (group-command-wm))))
+    (is-refused-whole wm (window-refusal wm :a :float)
+                      (lambda () (run-command wm #'send-to-pad "new")) "a new pad")
+    (is (null (find-context wm "new")))))
+
+(test pin-only-detaches-what-the-pins-hold
+  ;; Every window is pinned, so none arrives and no box is needed. b is minimised in the pins.
+  (flet ((detached (label wm)
+           (without-area wm)
+           (mark-minimised wm :pins :b)
+           (multiple-value-bind (warnings answer) (pinned-answer wm)
+             (is (null warnings) "~A: said ~S" label warnings)
+             (is (eq :detached answer) "~A: answered ~S" label answer))
+           (is-true (tier-shown-p :pinned wm) "~A: pins" label)
+           (is (null (suppressed-names (pinned-cell wm))) "~A: b is minimised" label)
+           (dolist (name '(:a :b))
+             (is (equal (list (pinned-context wm)) (window-contexts wm (called wm name)))
+                 "~A: ~S is not in the pins alone" label name))))
+    (loop for (label tree how selected nil left) in *tiled-selections*
+          for wm = (pin-wm tree :pins selected)
+          do (select-tiles wm how)
+             (is (equal selected (selected-names wm)) "fixture: ~A" label)
+             (detached label wm)
+             (is (equal left (proxy-form wm)) "~A: left" label))
+    (let ((wm (hiding-pins (group-command-wm :float '(share-h () :a :b) :pins '(:a :b)))))
+      (select-group wm :container)
+      (detached "a whole float" wm)
+      (is (null (floated-in wm :base)) "a whole float: left"))
+    (loop for (float how rest) in *float-parts*
+          for wm = (hiding-pins (group-command-wm :float float :pins '(:a :b)))
+          do (select-part wm how)
+             (detached (format nil "part of ~S" float) wm)
+             (is (equal rest (floated-in wm :base)) "~S: what is left" float)
+             (when rest
+               (is (equal *travel-box* (floating-box-form (current-context wm)
+                                                          (called wm :c)))
+                   "~S: c is not a plain float in the box" float))))
+  ;; One window, tiled and in a group, needs no box either.
+  (dolist (wm (list (pin-wm '(share-h () :a :x) :pins '(:a))
+                    (hiding-pins (group-command-wm :pins '(:a)))))
+    (without-area wm)
+    (is (equal '(() :detached) (multiple-value-list (pinned-answer wm))))
+    (is (equal (list (pinned-context wm)) (window-contexts wm (called wm :a))))))
+
+(defun unpin-wm (group &rest seated-wm-options)
+  "A SEATED-WM whose pins float GROUP, a literal over the windows a, b and c. The
+keyboard of its one seat is on a there, and the current context's floats and the pad are
+hidden. SEATED-WM-OPTIONS are the base's :TREE and :FLOATS."
+  (let ((wm (apply #'seated-wm '(((:base :x) (:pins :b :a))) :pins (list group)
+                   seated-wm-options)))
+    (setf (pad-shown-p wm) nil
+          (tier-shown-p :floats wm) nil)
+    wm))
+
+(defun keyboard-on-p (wm name cell)
+  "True when WM's first seat has its keyboard on the window NAME in CELL."
+  (equal (list (called wm name) cell)
+         (multiple-value-list (keyboard-focus (wm-seat wm) wm))))
+
+(defun unpinned-answer (wm)
+  "The warnings and the answer of UNPIN on WM."
+  (warnings-from (lambda () (run-command wm #'unpin))))
+
+(test unpin-brings-a-group-into-view-with-the-keyboard-on-it
+  (dolist (how '(:container :run))
+    (let* ((wm (unpin-wm '(share-h () (:a 2) :b) :tree '(share-h () :x)))
+           (box (floating-box-form (pinned-context wm) (called wm :b))))
+      (select-group wm how)
+      (is-true box "fixture: no box")
+      (is-false (tier-shown-p :floats wm) "fixture: floats shown")
+      (is (eq :moved (nth-value 1 (unpinned-answer wm))) "~S: not moved" how)
+      (is (equal '(((share-h () (:a 2) :b))) (floated-in wm :base)) "~S: floats" how)
+      (is (null (floated-in wm :pins)) "~S: still pinned" how)
+      (is (equal box (floating-box-form (current-context wm) (called wm :b)))
+          "~S: box" how)
+      (is-true (tier-shown-p :floats wm) "~S: floats hidden" how)
+      (is (keyboard-on-p wm :a (presented-cell wm)) "~S: keyboard" how))))
+
+(test unpin-shows-the-floats-only-when-one-is-there
+  ;; each row: the tiles of the current context; its floats before and after; the keyboard
+  ;; is on a in the pins, and then on a tile or a float of the current context.
+  (loop for (tree before floats) in '(((share-h () :x) () (((share-h () :a :b))))
+                                      ((share-h () :x :a) () ((:b)))
+                                      ((share-h () :x :a) (:b) ((:b)))
+                                      ((share-h () :x :a :b) () ()))
+        for wm = (unpin-wm '(share-h () :a :b) :tree tree :floats before)
+        do (select-group wm :container)
+           (is-false (tier-shown-p :floats wm) "fixture: ~S: floats shown" tree)
+           (unpinned-answer wm)
+           (is (equal floats (floated-in wm :base)) "~S, ~S: floats" tree before)
+           (is (null (floated-in wm :pins)) "~S, ~S: still pinned" tree before)
+           (is (eq (and floats t) (tier-shown-p :floats wm)) "~S, ~S: shown" tree before)
+           (is (keyboard-on-p wm :a (presented-cell wm)) "~S, ~S: keyboard" tree before)))
+
+(test unpin-names-what-arrived
+  ;; each row: the group in the pins; the tiles of the current context; what is selected, a
+  ;; window or the container; what unpin says, given the WM, and what it answers.
+  (flet ((container (wm count)
+           (let ((arrived (first (last (cell-floating (presented-cell wm))))))
+             (format nil "unpin: moved container ~A (~D windows) into the current context."
+                     (and arrived (container-p (child-item arrived))
+                          (container-id (child-item arrived)))
+                     count)))
+         (window (wm name)
+           (format nil "unpin: moved window ~A into the current context."
+                   (window-id (called wm name)))))
+    (loop for (label group tree how says answer)
+            in `(("all arrived" (share-h () :a :b :c) (share-h () :x) :container
+                  ,(lambda (wm) (container wm 3)) :moved)
+                 ("two of three arrived" (share-h () :a :b :c) (share-h () :x :a) :container
+                  ,(lambda (wm) (container wm 2)) :moved)
+                 ("one of two arrived" (share-h () :a :b) (share-h () :x :a) :container
+                  ,(lambda (wm) (window wm :b)) :moved)
+                 ("one window of a group" (share-h () :a :b) (share-h () :x) :window
+                  ,(lambda (wm) (window wm :a)) :moved)
+                 ("all held" (share-h () :a :b :c) (share-h () :x :a :b :c) :container
+                  ,(constantly (concatenate 'string
+                                            "unpin: the current context already held the 3 "
+                                            "windows; only unpinned them."))
+                  :detached))
+          for wm = (unpin-wm group :tree tree)
+          do (unless (eq how :window)
+               (select-group wm how))
+             (multiple-value-bind (warnings result) (unpinned-answer wm)
+               (is (equal (list (funcall says wm)) warnings) "~A: said ~S" label warnings)
+               (is (eq answer result) "~A: answered ~S" label result)))))
+
+(test unpin-refuses-a-wider-selection-that-is-not-pinned
+  (flet ((refused (label wm)
+           (is-refused-whole wm "orrery: the selection is not pinned; nothing moved."
+                             (lambda () (run-command wm #'unpin)) label)))
+    ;; the pins hold another window, or one or all of those selected in the base
+    (dolist (pins '((:y) (:a) ((share-h () :a :b))))
+      (dolist (how '(2 :container))
+        (let ((wm (pin-wm '(share-h () (share-v () :a :b) :c :x) :pins pins)))
+          (setf (tier-shown-p :floats wm) nil)
+          (select-tiles wm how)
+          (is (equal '(:a :b) (selected-names wm)) "fixture: ~S" how)
+          (refused (format nil "tiles, ~S, pins ~S" how pins) wm)))
+      (let ((wm (hiding-pins (group-command-wm :pins pins))))
+        (select-group wm :container)
+        (refused (format nil "a floating container, pins ~S" pins) wm)))))

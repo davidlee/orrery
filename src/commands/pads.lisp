@@ -110,11 +110,13 @@ next show launches again (DEC-287)."
           (when (eq (window-claim-by-key pad) claim)
             (remove-window-claim pad)))))))
 
-(defun send-window-to-pad (window source pad)
-  "SEND-TO-OVERLAY of WINDOW, which SOURCE shows, into PAD, reporting :MOVED and
+(defun send-to-made-pad (items source pad)
+  "SEND-TO-OVERLAY of ITEMS, which SOURCE holds, into PAD, reporting :MOVED and
 :DETACHED as `unpin` does. Answers the outcome."
-  (warn-move-outcome (send-to-overlay window source pad) "send-to-pad" window
-                     (format nil "pad ~S" (context-name pad)) "detached"))
+  (multiple-value-bind (outcome arrived)
+      (send-to-overlay items source pad)
+    (warn-move-outcome outcome "send-to-pad" (items-windows items) arrived
+                       (format nil "pad ~S" (context-name pad)) "detached")))
 
 ;;; The commands. Each is unbound by default; a config binds a call:
 ;;; (bind "Super+t" '(toggle-show-pad "term")).
@@ -130,9 +132,9 @@ pad (DEC-282). Unbound by default: bind a call,
     (let ((source (holding-context window)))
       ;; asked before ENSURE-PAD, so a refusal makes no pad
       (when (and (check-pad-name *wm* name)
-                 (check-sendable window source (find-context *wm* name)))
+                 (check-sendable (list window) source (find-context *wm* name)))
         (when-let ((pad (ensure-pad name)))
-          (send-window-to-pad window source pad))))))
+          (send-to-made-pad (list window) source pad))))))
 
 (defcommand show-pad ((name string))
   "Show the pad NAME for the current seat, making the pad when there is none.

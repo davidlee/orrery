@@ -779,9 +779,6 @@ when MINIMISED-P, as (TREE-FORM FLOATS-FORM), n in them by its name."
 ;;; A whole float moves to another context (SL-045). Windows, seats and places are
 ;;; SEATED-WM's; the first seat commands, and a second is watched.
 
-(defparameter *travel-box* '(1/10 1/5 3/10 2/5)
-  "The box of the float that moves: no other float's, and no default.")
-
 (defun moving-wm (float &rest seated-wm-options)
   "A SEATED-WM of SEATED-WM-OPTIONS whose base floats FLOAT alone, in *TRAVEL-BOX*. By
 default the base tiles x, \"there\" tiles y, and two seats remember nothing (:HISTORIES)."
@@ -1105,6 +1102,25 @@ stores, and each seat's history, pointer and switch. Compare with EQUAL."
       (is (refused-p wm :base :pad (called wm :x)) "a tile entered as a whole float")
       (is (equal before (stored-state wm)) "a move that did nothing settled a seat"))))
 
+(test leaving-box-is-the-box-a-window-occupies
+  ;; Two equal windows side by side in the float's box, with no gap or border, take half
+  ;; each, in the current context's cell and in another's.
+  (with-zero-style
+    (let ((wm (moving-wm '(share-h () :a :b) :histories '(((:base :x :a)))
+                                             :there-floats '((share-h () :c :d)))))
+      (flet ((box-of (name &optional (place :base))
+               (let ((box (orrery.wm:leaving-box wm (place-cell wm place) (called wm name))))
+                 (and box (rect-form box)))))
+        (loop for ((x y width height) place left right) in `((,*travel-box* :base :a :b)
+                                                             (,*float-box* :there :c :d))
+              do (is (equal (list x y (/ width 2) height) (box-of left place)))
+                 (is (equal (list (+ x (/ width 2)) y (/ width 2) height)
+                            (box-of right place))))
+        (mark-minimised wm :base :b)
+        (is (null (box-of :b)) "a minimised window has no box")
+        (without-area wm)
+        (is (null (box-of :a)) "no box without an area")))))
+
 ;;; The commands that move a selection to another context, given a floating container
 ;;; (SL-045). The first seat, whose keyboard is on a, commands.
 
@@ -1177,14 +1193,6 @@ keyboard of its one seat on a, by default."
     (is-false (pad-shown-p wm))))
 
 ;;; Part of a floating container
-
-(defparameter *float-parts*
-  '(((share-h () :a :b :c) :run ((:c)))
-    ((share-h () (share-v () :a :b) :c) :container ((:c)))
-    ((share-h () (share-v () :a :b) :c) :run ((:c)))
-    ((tabbed () (tabbed () :a :b)) :container ()))
-  "Each a float, how SELECT-GROUP selects of it a and b, which are only part of it, and
-what is left of it without them.")
 
 (defun select-part (wm how)
   "SELECT-GROUP the windows a and b as HOW, which must not be the whole float."

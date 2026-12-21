@@ -766,6 +766,97 @@ selected."
       (is (equal '(tabbed () x) (home-form wm)))
       (is (equal '(share-h () a b :embed) (host-form wm))))))
 
+(test a-container-sent-from-an-embed-leaves-its-home
+  "As one float, in a box lifted from the home's own plan, with y, which the host tiles
+itself and the embed does not show; the host keeps its embed."
+  (with-drag-session
+    (let* ((wm (hiding-pins
+                (select-up (drawn-host-wm :tree '(share-h () a y)
+                                          :home '(share-v () (tabbed () x y) z)
+                                          :focus '(a x))
+                           1)))
+           (container (child-item (first (container-children (cell-tree (home-cell wm))))))
+           (box (lift-box wm (home-cell wm) (list container))))
+      (is (equal '(x) (mapcar #'window-proxy
+                              (run-command wm #'orrery.commands::selected-run-windows)))
+          "fixture: the embed shows y")
+      (is-false (equal (rect-form box)
+                       (rect-form (lift-box wm (presented-cell wm) (list (called wm 'x)))))
+                "fixture: the host's plan gives the same box")
+      (multiple-value-bind (warnings answer) (warnings-from (lambda () (run-command wm #'pin)))
+        (is (null warnings) "said ~S" warnings)
+        (is (eq :moved answer) "answered ~S" answer))
+      (is (equal '(((tabbed () x y))) (context-floats wm (pinned-context wm))))
+      (is (equal (rect-form box) (floating-box-form (pinned-context wm) (called wm 'x)))
+          "the box is not the home's")
+      (is (equal '(share-v () z) (home-form wm)))
+      (is (equal '(share-h () a y :embed) (host-form wm)))
+      (is-true (tier-shown-p :pinned wm)))))
+
+(test a-run-sent-from-an-embed-leaves-its-home
+  (with-drag-session
+    (let* ((wm (hiding-pins (drawn-host-wm :home '(share-v () x y z) :focus '(a x))))
+           (run (list (called wm 'x) (called wm 'y)))
+           (box (lift-box wm (home-cell wm) run)))
+      (run-command wm #'start-span)
+      (run-command wm #'span-forward)
+      (is (equal run (run-command wm #'orrery.commands::selected-run-windows))
+          "fixture: the run")
+      (is (equal '(() :moved)
+                 (multiple-value-list (warnings-from (lambda () (run-command wm #'pin))))))
+      (is (equal '(((share-v () x y))) (context-floats wm (pinned-context wm))))
+      (is (equal (rect-form box) (floating-box-form (pinned-context wm) (called wm 'x)))
+          "the box is not the home's")
+      (is (equal '(share-v () z) (home-form wm)))
+      (is (equal '(share-h () a b :embed) (host-form wm))))))
+
+(test a-whole-embed-sends-nothing
+  (with-drag-session
+    (let* ((wm (hiding-pins (whole-embed-selected (drawn-host-wm :focus '(a y))))))
+      (let ((before (list (stored-state wm) (context-state wm))))
+        (multiple-value-bind (warnings answer)
+            (warnings-from (lambda () (run-command wm #'pin)))
+          (is (null warnings))
+          (is (null answer)))
+        (is-true (equal before (list (stored-state wm) (context-state wm)))))
+      (is (equal '(tabbed () x y) (home-form wm)))
+      (is (equal '(share-h () a b :embed) (host-form wm)))
+      (is-false (tier-shown-p :pinned wm)))))
+
+(test an-item-with-an-embed-is-sent-only-when-nothing-must-float
+  ;; each row: how the host is made, its form once the item has gone, and the windows of the
+  ;; item, which the pins then hold. The embed shows x and y, which are none of them.
+  (with-drag-session
+    (flet ((run-wm ()
+             (embed-in-run (drawn-host-wm :focus '(y b))))
+           (container-wm ()
+             (let* ((wm (drawn-host-wm :tree '(share-h () z (share-v () a b))
+                                       :focus '(z a)))
+                    (host (presented-cell wm))
+                    (leaf (first (tree-embeds (cell-tree host)))))
+               (edit-tree host (lambda (tree)
+                                 (tree-insert (tree-remove-windows tree (list leaf))
+                                              leaf (list :after (called wm 'b)))))
+               (select-up wm 1))))
+      (loop for (label make left windows) in `(("a run" ,#'run-wm (share-h () a :embed) (b))
+                                               ("a container" ,#'container-wm
+                                                (share-h () z :embed) (a b)))
+            do (let ((wm (hiding-pins (funcall make))))
+                 (is-refused-whole wm "orrery: a float shows no embed; nothing moved."
+                                   (lambda () (run-command wm #'pin)) label)
+                 (is-false (floating-proxies wm) "~A: floated" label)
+                 (let ((wm (hiding-pins (funcall make))))
+                   (add-floats (pinned-cell wm)
+                               (apply #'floats-in-box
+                                      (mapcar (lambda (name) (called wm name)) windows)))
+                   (multiple-value-bind (warnings answer)
+                       (warnings-from (lambda () (run-command wm #'pin)))
+                     (is (null warnings) "~A: said ~S" label warnings)
+                     (is (eq :detached answer) "~A: answered ~S" label answer))
+                   (is (equal left (host-form wm)) "~A: the host" label)
+                   (is (equal '(tabbed () x y) (home-form wm)) "~A: the home" label)
+                   (is-true (tier-shown-p :pinned wm) "~A: pins" label)))))))
+
 (test detach-minimised-takes-an-embeds-from-the-home
   (with-drag-session
     (let ((wm (drawn-host-wm :focus '(y x a))))
