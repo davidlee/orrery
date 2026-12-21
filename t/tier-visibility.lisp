@@ -947,3 +947,25 @@ ONE and TWO, names, most recent last; and the name of the second seat's keyboard
         (is-true (seat-switch previewing) "~A seats: the switch ended" seats)
         (is (equal (list x (pinned-cell wm)) (multiple-value-list (keyboard-focus previewing wm)))
             "~A seats: the preview left the window" seats)))))
+
+(test a-group-moved-into-the-current-context-is-shown-with-the-keyboard-on-it
+  ;; each row: the tiles of the current context, whose floats are hidden; its floats, before
+  ;; and after; the keyboard is on a, a float or a tile there.
+  (loop for (tree before floats) in '(((share-h () :x) () (((share-h () :a :b))))
+                                      ((share-h () :x :a) () ((:b)))
+                                      ((share-h () :x :a) (:b) ((:b)))
+                                      ((share-h () :x :a :b) () ()))
+        for wm = (seated-wm '(((:base :x) (:pins :b :a))) :tree tree :floats before
+                            :pins '((share-h () :a :b)))
+        do (setf (pad-shown-p wm) nil
+                 (tier-shown-p :floats wm) nil)
+           (select-up wm 1)
+           (is (null (command-warnings wm #'move-to-context 1)) "~S, ~S: warned" tree before)
+           (is (equal floats (named-by-proxy (wm-windows wm)
+                                             (floating-form (presented-cell wm))))
+               "~S, ~S: floats" tree before)
+           (is (null (cell-floating (pinned-cell wm))) "~S, ~S: still pinned" tree before)
+           (is (eq (and floats t) (tier-shown-p :floats wm)) "~S, ~S: shown" tree before)
+           (is (equal (list (called wm :a) (presented-cell wm))
+                      (multiple-value-list (keyboard-focus (wm-seat wm) wm)))
+               "~S, ~S: keyboard" tree before)))

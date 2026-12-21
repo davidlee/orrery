@@ -108,7 +108,7 @@ caller-owned memory, shared memory, and statx."))
    #:raise-selection #:lower-selection #:shrunk-selection
    #:edit-through-selection #:selection-in-tree #:outlined-container
    #:unwrap-selection #:selected-item #:selected-items #:selected-windows
-   #:item-windows #:selected-unit
+   #:item-windows #:selected-unit #:run-unit
    #:edit-run #:extended-selection #:selection-far-end
    #:selection-of #:group-selection #:arrived-selection #:sibling-step
    ;; built-in rules
@@ -400,10 +400,11 @@ mailbox and gate locks."))
    #:focusable-windows #:minimise-item #:restore-item #:client-minimises
    #:overlay-context-p #:overlay-cell-p #:overlay-description
    #:shown-cells #:shown-layers #:display-cells #:wm-tiers
-   #:window-contexts #:window-cells #:cell-context #:attachable-p #:orphans
+   #:window-contexts #:window-cells #:cell-context #:attachable-p #:check-attachable
+   #:orphans
    #:attach-to-context #:cell-tile-p
    #:detach-from-context #:move-window-to-context #:move-items-to-context
-   #:move-float-to-context #:detach-held #:leaving-box
+   #:move-float-to-context #:detach-held #:leaving-box #:moved-container-selection
    #:lift-box #:toggle-floating-in-context #:float-from-embed
    #:attach-embed #:detach-embed
    #:last-visited-context

@@ -198,12 +198,6 @@ WINDOWS-BY-NAME gives for X and NAMES."
     (is (null (command-warnings wm #'move-to-context 1)))
     (is (equal '(((share-h () a b))) (floats-form wm)))))
 
-(test a-container-of-a-float-does-not-move-to-another-context
-  (let ((wm (select-up (float-tree-wm '(share-h () a b) '(a b)) 1)))
-    (is (= 1 (length (warnings-from
-                      (lambda () (run-command wm #'move-to-next-context))))))
-    (is (equal '(((share-h () a b))) (floats-form wm)))))
-
 (test pinning-a-window-of-a-float-leaves-its-container-as-a-plain-float
   (with-manage-config
     (let ((*style* (ringed-style)))
@@ -814,9 +808,13 @@ WM's first seat."
   (move-window-to-context wm (wm-seat wm) (called wm name)
                           (place-context wm to) (place-context wm from)))
 
+(defun context-floats (wm context)
+  "The floating literal of CONTEXT's cell, windows by name."
+  (named-by-proxy (wm-windows wm) (floating-form (context-cell context))))
+
 (defun floated-in (wm place)
   "The floating literal of WM's PLACE, windows by name."
-  (named-by-proxy (wm-windows wm) (floating-form (place-cell wm place))))
+  (context-floats wm (place-context wm place)))
 
 (defun last-float (wm place)
   "The item of the last float WM's PLACE stores."
@@ -1106,3 +1104,276 @@ stores, and each seat's history, pointer and switch. Compare with EQUAL."
       (is (refused-p wm :pad :base (called wm :c)) "part of a group left as a whole float")
       (is (refused-p wm :base :pad (called wm :x)) "a tile entered as a whole float")
       (is (equal before (stored-state wm)) "a move that did nothing settled a seat"))))
+
+;;; The commands that move a selection to another context, given a floating container
+;;; (SL-045). The first seat, whose keyboard is on a, commands.
+
+(defun select-group (wm how)
+  "Select the whole of the float that holds the keyboard: as its container (:CONTAINER),
+or as the run (:RUN) of all its children, of which the keyboard has the first of two."
+  (ecase how
+    (:container (select-up wm 1))
+    (:run (run-command (started wm) #'span-forward))))
+
+(defun group-command-wm (&rest moving-wm-options)
+  "A MOVING-WM of MOVING-WM-OPTIONS whose base floats (share-h () (:a 2) :b), the
+keyboard of its one seat on a, by default."
+  (apply #'moving-wm (getf moving-wm-options :float '(share-h () (:a 2) :b))
+         (append (alexandria:remove-from-plist moving-wm-options :float)
+                 '(:histories (((:base :x :b :a)))))))
+
+(test a-floating-container-moves-to-another-context-whole
+  ;; To "there", and from there back home by the commands that go to the previous context.
+  (loop with group = '((share-h () (:a 2) :b))
+        for (command . arguments) in '((move-to-context "there") (move-to-next-context)
+                                       (carry-to-context "there") (carry-to-next-context)
+                                       (move-to-previous-context)
+                                       (carry-to-previous-context))
+        for back-p = (member command '(move-to-previous-context carry-to-previous-context))
+        for carry-p = (member command '(carry-to-context carry-to-next-context
+                                        carry-to-previous-context))
+        do (dolist (how '(:container :run))
+             (let* ((wm (group-command-wm))
+                    (home (place-context wm :base))
+                    (there (place-context wm :there)))
+               (select-group wm how)
+               (when back-p (run-command wm #'carry-to-next-context))
+               (destructuring-bind (from to) (if back-p (list there home) (list home there))
+                 (is (eq from (current-context wm)) "fixture: ~S starts elsewhere" command)
+                 (is (null (apply #'command-warnings wm command arguments))
+                     "~S of a ~S warned" command how)
+                 (is (equal (list group) (context-floats wm to)) "~S of a ~S" command how)
+                 (is (null (context-floats wm from)) "~S of a ~S left it" command how)
+                 (is (equal *travel-box* (floating-box-form to (called wm :b)))
+                     "~S of a ~S changed the box" command how)
+                 (is (eq (if carry-p to from) (current-context wm))
+                     "~S of a ~S: the current context" command how))))))
+
+(test a-whole-float-to-a-new-name-makes-the-context
+  (loop for (command carry-p) in '((move-to-context nil) (carry-to-context t))
+        do (dolist (how '(:container :run))
+             (let* ((wm (group-command-wm))
+                    (home (current-context wm)))
+               (select-group wm how)
+               (is (null (command-warnings wm command "web")) "~S of a ~S warned" command how)
+               (let ((web (find-context wm "web")))
+                 (is (equal '(((share-h () (:a 2) :b))) (context-floats wm web))
+                     "~S of a ~S" command how)
+                 (is (null (context-floats wm home)) "~S of a ~S left it" command how)
+                 (is (eq (if carry-p web home) (current-context wm))
+                     "~S of a ~S: the current context" command how))))))
+
+(test move-to-context-takes-a-whole-float-to-a-hidden-pad-and-no-tiles
+  (let ((wm (group-command-wm)))
+    (setf (pad-shown-p wm) nil)
+    (select-group wm :container)
+    (is (null (command-warnings wm #'move-to-context "pad")))
+    (is (equal '(((share-h () (:a 2) :b))) (floated-in wm :pad)))
+    (is-false (pad-shown-p wm)))
+  (let ((wm (seated-wm '(((:base :a))))))
+    (setf (pad-shown-p wm) nil)
+    (select-group wm :run)
+    (is-refused-unchanged wm "draws no tiles" #'move-to-context "pad")
+    (is-false (pad-shown-p wm))))
+
+;;; Part of a floating container
+
+(defparameter *float-parts*
+  '(((share-h () :a :b :c) :run ((:c)))
+    ((share-h () (share-v () :a :b) :c) :container ((:c)))
+    ((share-h () (share-v () :a :b) :c) :run ((:c)))
+    ((tabbed () (tabbed () :a :b)) :container ()))
+  "Each a float, how SELECT-GROUP selects of it a and b, which are only part of it, and
+what is left of it without them.")
+
+(defun select-part (wm how)
+  "SELECT-GROUP the windows a and b as HOW, which must not be the whole float."
+  (select-group wm how)
+  (is (equal '(:a :b) (mapcar #'window-proxy
+                              (run-command wm #'orrery.commands::selected-run-windows)))
+      "fixture: a and b are not selected")
+  (is (not (eq (first-float wm) (selected-container wm))) "fixture: the whole is selected"))
+
+(test part-of-a-float-does-not-change-context-and-makes-none
+  ;; "there" holds a, so that b alone would have to arrive.
+  (loop for (float how) in *float-parts*
+        do (loop for (command . arguments)
+                   in '((move-to-context "there") (move-to-context "web") (move-to-next-context)
+                        (carry-to-context "there") (carry-to-context "web")
+                        (carry-to-next-context))
+                 for wm = (group-command-wm :float float :there '(share-h () :y :a))
+                 for home = (current-context wm)
+                 do (select-part wm how)
+                    (let ((selection (seat-selection (wm-seat wm))))
+                      (apply #'is-refused-unchanged
+                             wm "only a whole floating container, or one window of it"
+                             command arguments)
+                      (is (eq selection (seat-selection (wm-seat wm)))
+                          "~S changed the selection" command)
+                      (is (eq home (current-context wm)) "~S went elsewhere" command)))))
+
+(test part-of-a-float-leaves-for-a-context-that-holds-it-all
+  ;; A sequence context that tiles them, and the pad; b opens there.
+  (loop for (float how rest) in *float-parts*
+        do (loop for (command name . places)
+                   in '((move-to-context "there" :there (share-h () :y :a (:minimised :b)))
+                        (move-to-context "pad" :pads ((share-h () :a (:minimised :b))))
+                        (carry-to-context "there" :there (share-h () :y :a (:minimised :b))))
+                 for wm = (apply #'group-command-wm :float float places)
+                 for home = (current-context wm)
+                 for to = (find-context wm name)
+                 do (setf (pad-shown-p wm) nil)
+                    (select-part wm how)
+                    (is (null (command-warnings wm command name)) "~S ~S warned" command name)
+                    (is (equal rest (context-floats wm home)) "~S ~S: ~S" command name float)
+                    (dolist (window (list (called wm :a) (called wm :b)))
+                      (is (equal (list to) (window-contexts wm window))
+                          "~S ~S: ~S" command name float))
+                    (is (null (cell-suppressed-windows (context-cell to)))
+                        "~S ~S opened nothing" command name)
+                    (when (eq command 'carry-to-context)
+                      (is (eq to (current-context wm)))
+                      (is (equal '(:a) (keyboards wm)))
+                      (is (null (seat-selection (wm-seat wm)))
+                          "a carry selected windows it did not bring")))))
+
+(test part-of-a-float-leaving-a-pad-settles-another-seat
+  ;; The second seat previews b, which comes to show in the pins; the third has its keyboard
+  ;; in the pad, whose c no seat can focus.
+  (let* ((wm (seated-wm '(((:base :x) (:pad :a)) ((:pad :b :a)) ((:base :x) (:pad :a)))
+                        :tree '(share-h () :x) :there '(share-h () :y :a :b) :pins '(:b)
+                        :pads '((share-h () :a :b (:minimised :c)))))
+         (two (start-switching (second (wm-seats wm)) (place-cell wm :pad)))
+         (three (third (wm-seats wm))))
+    (is (eq (called wm :b) (keyboard-focus two wm)) "fixture: the seat does not preview b")
+    (is (eq (place-cell wm :pad) (seat-stored-cell three)) "fixture: no pointer to the pad")
+    (select-group wm :run)
+    (is (null (command-warnings wm #'move-to-context "there")))
+    (is (equal '((:c :minimised :on)) (floated-in wm :pad)))
+    (is (null (seat-switch two)) "the preview of b outlived its place in the pad")
+    (is (null (seat-stored-cell three)))
+    (is (eq (called wm :x) (keyboard-focus three wm)))))
+
+(test a-closed-window-keeps-a-group-where-it-is-and-makes-no-context
+  ;; b is closed: in a whole float, and in part of one that "there" holds.
+  (loop for (float how) in (cons '((share-h () :a :b) :container) *float-parts*)
+        do (dolist (command '(move-to-context carry-to-context))
+             (dolist (name '("web" "there"))
+               (let ((wm (group-command-wm :float float :there '(share-h () :y :a :b))))
+                 (select-group wm how)
+                 (setf (window-closed-p (called wm :b)) t)
+                 (is-refused-unchanged wm "is not an adopted, open window"
+                                       command name))))))
+
+(test a-part-of-a-float-to-a-position-no-context-has-is-told-so
+  (let ((wm (group-command-wm :float '(share-h () :a :b :c))))
+    (select-part wm :run)
+    (is-refused-unchanged wm "names no context" #'move-to-context 99)))
+
+(test floating-items-that-go-nowhere-show-no-floats
+  ;; Part of a float, one window of which is closed: to its own context, which looks at
+  ;; neither, and from the pins to the current context, which refuses.
+  (loop for (place outcome texts) in '((:floats :unchanged 0) (:pins nil 1))
+        for wm = (seated-wm '(((:base :x))) :tree '(share-h () :x)
+                                            place '((share-h () :a :b :c)))
+        for base = (current-context wm)
+        for source = (if (eq place :pins) (pinned-context wm) base)
+        do (setf (tier-shown-p :floats wm) nil
+                 (window-closed-p (called wm :b)) t)
+           (multiple-value-bind (warnings result)
+               (warnings-from
+                (lambda ()
+                  (run-command wm #'orrery.commands::move-floating-items
+                               (list (called wm :a) (called wm :b)) base source)))
+             (is (eq outcome result) "from ~S" place)
+             (is (= texts (length warnings)) "from ~S: ~S" place warnings))
+           (is-false (tier-shown-p :floats wm) "from ~S" place)))
+
+;;; What follows a carry
+
+(test a-carried-group-stays-selected-and-carries-again
+  (dolist (how '(:container :run))
+    (let* ((wm (group-command-wm))
+           (home (place-context wm :base))
+           (there (place-context wm :there)))
+      (setf (context-floats-shown-p there) nil)
+      (select-group wm how)
+      (loop for (command from to) in (list (list #'carry-to-next-context home there)
+                                           (list #'carry-to-previous-context there home))
+            do (is (null (command-warnings wm command)))
+               (is (eq to (current-context wm)))
+               (is-true (tier-shown-p :floats wm))
+               (is (every (lambda (name) (fresh-visible-p wm (called wm name))) '(:a :b))
+                   "the group a ~S carried is not in view" how)
+               (is (equal (list (called wm :a) (context-cell to))
+                          (multiple-value-list (keyboard-focus (wm-seat wm) wm))))
+               (is (eq (first-float wm) (selected-container wm))
+                   "the group a ~S carried is not outlined" how)
+               (is (null (context-floats wm from)))))))
+
+(test a-carry-outlines-no-group-it-did-not-move
+  ;; "there" holds a in a group of its own: with nothing arriving, one window, and a group.
+  (loop for (float group arrived)
+          in '(((share-h () :a :b) (share-h () :a :b :s) ())
+               ((share-h () :a :b) (share-h () :a :s) ((:b)))
+               ((share-h () :a (share-h () :b :c)) (share-h () :a :s) (((share-h () :b :c)))))
+        for wm = (group-command-wm :float float :there-floats (list group))
+        do (select-group wm :container)
+           (run-command wm #'carry-to-context "there")
+           (is (equal `((,group) ,@arrived) (floated-in wm :base)))
+           (is (equal '(:a) (keyboards wm)))
+           (is (null (seat-selection (wm-seat wm))) "~S over ~S" float group)))
+
+(test a-group-carried-out-of-a-pad-into-the-current-context-is-outlined-there
+  ;; Not when a tiles there already, and only b arrives.
+  (loop for (tree floats outlined-p) in '(((share-h () :x) ((share-h () :a :b)) t)
+                                          ((share-h () :x :a) (:b) nil))
+        for wm = (seated-wm '(((:base :x) (:pad :b :a))) :tree tree
+                            :pads '((share-h () :a :b)))
+        do (select-group wm :container)
+           (is (null (command-warnings wm #'carry-to-context 1)))
+           (is (equal (mapcar #'list floats) (floated-in wm :base)))
+           (is (equal (list (called wm :a) (presented-cell wm))
+                      (multiple-value-list (keyboard-focus (wm-seat wm) wm))))
+           (is (eq (and outlined-p (first-float wm)) (selected-container wm)) "~S" tree)))
+
+(test a-carry-a-shown-pin-covers-outlines-nothing
+  (let* ((group '(share-h () :a :b))
+         (wm (seated-wm '(((:base :x) (:pad :b :a))) :tree '(share-h () :x)
+                        :there '(share-h () :y) :pads (list group) :pins '(:a)))
+         (there (place-context wm :there)))
+    (setf (context-floats-shown-p there) nil)
+    (select-group wm :container)
+    (is (null (command-warnings wm #'carry-to-context "there")))
+    (is (eq there (current-context wm)))
+    (is (equal `((,group)) (context-floats wm there)))
+    (is-true (tier-shown-p :floats wm))
+    (is (equal (list (called wm :a) (place-cell wm :pins))
+               (multiple-value-list (keyboard-focus (wm-seat wm) wm))))
+    (is (null (seat-selection (wm-seat wm))))))
+
+(test carry-to-context-refuses-a-pad-and-the-pins
+  ;; Whatever is selected: a whole float, part of one, one window of it.
+  (loop for (float how) in (list* '((share-h () :a :b) :container)
+                                  '((share-h () :a :b) nil)
+                                  *float-parts*)
+        do (dolist (place '(:pad :pins))
+             (let* ((wm (group-command-wm :float float))
+                    (home (current-context wm))
+                    (seat (wm-seat wm)))
+               (setf (pad-shown-p wm) nil)
+               (when how (select-group wm how))
+               (let ((selection (seat-selection seat)))
+                 (is-refused-unchanged
+                  wm (ecase place
+                       (:pad "context \"pad\" is a pad; send-to-pad sends there; nothing moved.")
+                       (:pins "the pins show in every context; pin sends there; nothing moved."))
+                  #'carry-to-context (place-context wm place))
+                 (is (eq selection (seat-selection seat)))
+                 (is (eq home (current-context wm)))
+                 (is-false (pad-shown-p wm)))))))
+
+(test carry-to-context-to-the-pad-the-keyboard-is-in-says-nothing
+  (let ((wm (seated-wm '(((:pad :b :a))) :pads '((share-h () :a :b)))))
+    (is (null (command-warnings wm #'carry-to-context "pad")))
+    (is (equal '(((share-h () :a :b))) (floated-in wm :pad)))))

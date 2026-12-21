@@ -1386,19 +1386,74 @@ DIRECTION of the current one, if there are items and a context."
   "True when ITEMS is one window."
   (and (null (rest items)) (not (container-p (first items)))))
 
+(defun items-windows (items)
+  "The windows of ITEMS, in order."
+  (mapcan #'item-windows items))
+
+(defun whole-float-of (cell items)
+  "The item of CELL's float that ITEMS, siblings, are the whole of: the container
+itself, or a run of two or more that is all its children; a container that is a
+float's only child is part of that float. NIL for anything else."
+  (when-let ((entry (holding-entry (cell-floating cell) (first items))))
+    (let ((item (child-item entry)))
+      (and (eq item (run-unit item items)) item))))
+
+(defun check-float-shape (items source destination)
+  "True when ITEMS do not float in SOURCE, or are one window or a whole float
+there, or DESTINATION, NIL being one not yet made, holds every window of
+theirs. Otherwise refuse."
+  (or (not (holding-entry (cell-floating (context-cell source)) (first items)))
+      (one-window-p items)
+      (whole-float-of (context-cell source) items)
+      (and destination
+           (every (lambda (window)
+                    (cell-holds-window-p (context-cell destination) window))
+                  (items-windows items)))
+      (refuse "orrery: only a whole floating container, or one window of it, ~
+can change context; nothing moved.")))
+
+(defun check-movable (items source destination)
+  "True when DESTINATION is SOURCE, or every window of ITEMS is attachable and
+CHECK-FLOAT-SHAPE allows them. Otherwise refuse."
+  (or (eq destination source)
+      (and (every (lambda (window) (check-attachable *wm* window))
+                  (items-windows items))
+           (check-float-shape items source destination))))
+
+(defun move-floating-items (items destination source)
+  "Move ITEMS, a floating container of SOURCE or siblings in one, to DESTINATION:
+not one window, which is MOVE-WINDOW's. The outcome and what arrived, as
+MOVE-FLOAT-TO-CONTEXT answers. The current context's floats are shown when some
+went there, and the keyboard follows them out of an overlay."
+  (with-overlay-focus
+    (multiple-value-bind (outcome arrived)
+        (cond ((eq destination source) :unchanged)
+              ((not (check-movable items source destination)) nil)
+              (t (let ((whole (whole-float-of (context-cell source) items)))
+                   (if whole
+                       (move-float-to-context *wm* (current-seat) whole
+                                              destination source)
+                       (detach-held *wm* (items-windows items) destination source)))))
+      (when (and (member outcome '(:moved :detached))
+                 (eq destination (current-context)))
+        (some #'reveal-float (items-windows items)))
+      (values outcome arrived))))
+
 (defun move-items (items context)
   "Move ITEMS, siblings, from the context whose cell the keyboard is in to
-CONTEXT: one window, which may float, by MOVE-WINDOW; a container or a run by
-MOVE-ITEMS-TO-CONTEXT. Either way, the windows that arrived. A container or a run of a
-float is refused."
+CONTEXT: one window, which may float, by MOVE-WINDOW; floating items by
+MOVE-FLOATING-ITEMS; anything else by MOVE-ITEMS-TO-CONTEXT. Answers the windows
+that arrived."
   (cond ((one-window-p items)
          (when (eq :moved (move-window (first items) context))
            (list (first items))))
-        ((holding-entry (cell-floating (focused-cell)) (first items))
-         (refuse "orrery: a floating container cannot change context yet; nothing moved."))
         (t
-         (move-items-to-context *wm* (current-seat) items context
-                                (focused-context)))))
+         (let ((source (focused-context)))
+           (if (holding-entry (cell-floating (context-cell source)) (first items))
+               (multiple-value-bind (outcome arrived)
+                   (move-floating-items items context source)
+                 (and (eq outcome :moved) (item-windows arrived)))
+               (move-items-to-context *wm* (current-seat) items context source))))))
 
 (defun carry-items (items context)
   "Move ITEMS to CONTEXT from the cell that holds the focus, follow them there
@@ -1413,13 +1468,21 @@ selected (DEC-214)."
         (select-arrived arrived focus context)))))
 
 (defun select-arrived (windows window context)
-  "Make the current seat's selection stand for the run WINDOWS arrived in
-CONTEXT's tree as, through WINDOW (see ARRIVED-SELECTION). Nothing without a
-seat."
+  "Make the current seat's selection stand for what WINDOWS arrived in CONTEXT as,
+through WINDOW: the run in its tiles (ARRIVED-SELECTION), or the floating container
+that holds WINDOW, when all of its windows are among WINDOWS. Otherwise no
+selection, and none when a pin or a pad covers WINDOW there. Nothing without a seat."
   (when-let ((seat (current-seat)))
-    (setf (seat-selection seat)
-          (arrived-selection windows (cell-tree (context-cell context)) window
-                             (seat-stored-history seat)))))
+    (let ((cell (context-cell context)))
+      (setf (seat-selection seat)
+            (when (eq cell (focused-cell))
+              (let ((tree (cell-holding-tree cell window))
+                    (history (seat-stored-history seat)))
+                (cond ((eq tree (cell-tree cell))
+                       (arrived-selection windows tree window history))
+                      ((and (container-p tree)
+                            (subsetp (item-windows tree) windows :test #'eq))
+                       (moved-container-selection seat cell tree)))))))))
 
 (define-command-family (direction (move-to-previous-context :previous)
                                   (move-to-next-context :next))
@@ -1429,14 +1492,32 @@ It is the run, else the outlined container, else the focused window. A pin
 unpins when it moves out."
   (run-to-adjacent direction #'move-items))
 
-(defun run-to-context (designator function)
+(defun run-to-context (designator function &optional check)
   "Call FUNCTION with the items of the MOVABLE-RUN and the context DESIGNATOR
 names, made when DESIGNATOR is a new name (CONTEXT-NAMED-OR-NEW), unless there
-are no items or the context is the focused one."
-  (with-resolved-contexts (context-named-or-new (destination designator))
-    (unless (eq destination (focused-context))
-      (when-let ((items (movable-run)))
-        (funcall function items destination)))))
+are no items or the context is the focused one. Nothing is made or moved unless
+CHECK, when given, allows the context DESIGNATOR names already, and then
+CHECK-MOVABLE the items."
+  (let ((known (find-context *wm* designator))
+        (source (focused-context))
+        (items (movable-run)))
+    (when (and (not (eq known source))
+               (or known (stringp designator) (unresolved-context designator))
+               (or (null check) (null known) (funcall check known))
+               (or (null items) (check-movable items source known)))
+      (with-resolved-contexts (context-named-or-new (destination designator))
+        (when items
+          (funcall function items destination))))))
+
+(defun check-carry-destination (context)
+  "True when a carry can follow the selection to CONTEXT: one of the sequence. A
+pad and the pins are refused."
+  (cond ((sequence-context-p *wm* context) t)
+        ((pad-context-p *wm* context)
+         (refuse "orrery: context ~S is a pad; send-to-pad sends there; nothing moved."
+                 (context-name context)))
+        (t
+         (refuse "orrery: the pins show in every context; pin sends there; nothing moved."))))
 
 (defcommand move-to-context ((designator context))
   "Move the selection to the context DESIGNATOR names; the user stays. A string
@@ -1444,7 +1525,6 @@ no context has makes a new context of that name, as SWITCH-CONTEXT does.
 
 It is the run, else the outlined container, else the focused window. A pin
 unpins when it moves out. Nothing happens when the selection is already there."
-  ;; MOVE-ITEMS refuses a container of a float wherever it goes.
   (run-to-context designator #'move-items))
 
 (defcommand carry-to-context ((designator context))
@@ -1453,8 +1533,8 @@ A string no context has makes a new context of that name, as SWITCH-CONTEXT
 does.
 
 It is the run, else the outlined container, else the focused window. Nothing
-happens when the selection is already there."
-  (run-to-context designator #'carry-items))
+happens when the selection is already there. A pad and the pins are refused."
+  (run-to-context designator #'carry-items #'check-carry-destination))
 
 (define-command-family (direction (carry-to-previous-context :previous)
                                   (carry-to-next-context :next))
