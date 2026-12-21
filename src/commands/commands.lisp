@@ -25,7 +25,7 @@ command off. A strip whose root has a :widths param uses that list instead, nil
 included. Read when the command runs.")
 
 (defvar *entry-policy* :last
-  "Where a window that MOVE carries into a container across its axis lands
+  "Where a window that JOIN carries into a container across its axis lands
 among the container's open children: :last, after the last one, or :after-recent,
 after the one holding the invoking seat's most recently focused window (the first
 when it focused none there). Tabs, an overlay and a master-stack do not ask. See
@@ -807,17 +807,17 @@ their home keeps them (RFC-003 section 2.7). Those the cell holds already stay."
     (edit-with-embed embed (lambda (tree embed)
                              (tree-insert-run tree children (list :beside embed side))))))
 
-(defun move (side)
-  "Move the selection, a run as one item, towards SIDE in the tree: it steps
-among its siblings, or climbs to the nearest ancestor with a place beside the
-subtree it left, or, with no place, wraps the root. A run that leaves its
-container stays together, under that container's rule (MOVE-SELECTION). An item
-carried into a container across its axis lands where *ENTRY-POLICY* says, judged by the invoking seat's
-focus history. A whole float has no tree to move in, so with one selected SIDE is the
+(defun travel (side edit)
+  "Take the selection, a run as one item, towards SIDE by EDIT, TREE-MOVE or
+TREE-JOIN, which differ where it is next to a sibling. With no sibling there it climbs
+to the nearest ancestor with a place beside the subtree it left, or, with no place,
+wraps the root. A run that leaves its container stays together, under that container's
+rule (TRAVEL-SELECTION). EDIT has the invoking seat's focus history and *ENTRY-POLICY*.
+A whole float has no tree to travel in, so with one selected SIDE is the
 direction its box moves, by *RESIZE-STEP* of its own extent (NUDGE-FLOAT). A whole
-embed moves in the focused cell's tiles; what is selected inside one moves there, and at
-its edge is attached beside it (MOVE-OUT-OF-EMBED).
-Return TREE-MOVE's stop: nil when an outcome was taken, else (:no-subject),
+embed travels in the focused cell's tiles; what is selected inside one travels there, and
+at its edge is attached beside it (MOVE-OUT-OF-EMBED).
+Return EDIT's stop: nil when an outcome was taken, else (:no-subject),
 \(:no-candidate) or (:inadmissible CONSTRAINT RULE). Only a root-only refusal
 says so, as a refusal; the others are silent, so a held key does not speak."
   (if (whole-float-selected-p)
@@ -827,16 +827,25 @@ says so, as a refusal; the others are silent, so a held key does not speak."
                            :entry-policy *entry-policy*))
              (embed (focused-embed))
              (stop (if (selected-embed)
-                       (apply #'edit-with-embed embed #'tree-move side inputs)
+                       (apply #'edit-with-embed embed edit side inputs)
                        (edit-through-seat-selection
                         (lambda (selection tree focus history)
-                          (apply #'move-selection selection tree focus history side
-                                 :wrap (null embed) inputs))))))
+                          (apply #'travel-selection selection tree focus history side
+                                 edit :wrap (null embed) inputs))))))
         (case (first stop)
           (:edge (move-out-of-embed embed side))
           (t (when (eq :root-only (second stop))
                (refuse-root-only (third stop)))
              stop)))))
+
+(defun move (side)
+  "Move the selection past whatever is next to it on SIDE (TRAVEL, TREE-MOVE)."
+  (travel side #'tree-move))
+
+(defun join (side)
+  "Put the selection together with what is next to it on SIDE: into an open container
+there, where *ENTRY-POLICY* says when that is across its axis (TRAVEL, TREE-JOIN)."
+  (travel side #'tree-join))
 
 (defun split (side)
   "Hint that the focused cell's next new window goes on SIDE of the focused
@@ -911,6 +920,12 @@ stop lies that way."
 
 A float's box moves instead of an item among its siblings."
   (move side))
+
+(define-side-commands join (side)
+                      "Join the selection with what is on its ~A side; with nothing there, move it.
+
+It goes into an open container, and past a minimised window or an embedded context."
+  (join side))
 
 (define-side-commands split (side)
                       "Put the next new window on the ~A side of the focused one; again, cancel it."

@@ -522,6 +522,15 @@ name, which tiles SECOND."
     (is (equal '(share-v () x y) (home-form wm)))
     (is (equal '(share-h () a b :embed) (host-form wm)))))
 
+(test a-whole-embed-joins-a-container-as-one-item
+  (let* ((wm (whole-embed-selected
+              (host-wm :tree '(share-h () a (share-v () b c)) :focus '(a y))))
+         (home (cell-tree (home-cell wm)))
+         (*entry-policy* :last))
+    (run-command wm #'join-left)
+    (is (equal '(share-h () a (share-v () b c :embed)) (host-form wm)))
+    (is (eq home (cell-tree (home-cell wm))))))
+
 (test an-embed-moves-round-another-embed
   "An embed is enough to move beside: a host need hold no window."
   (let ((wm (whole-embed-selected
@@ -574,17 +583,36 @@ name, which tiles SECOND."
 
 ;;; Across the edge
 
+(defparameter *embed-edge-cases*
+  '((move-left join-left (share-h () a b y :embed))
+    (move-right join-right (share-h () a b :embed y))
+    (move-down join-down (share-h () a b (share-v () :embed y))))
+  "A window leaving an embed past its edge: (MOVE-COMMAND JOIN-COMMAND EXPECTED-HOST).")
+
+(defun check-embed-edge (command expected)
+  "Check that COMMAND leaves EXPECTED in the host, the home unchanged, y focused."
+  (let* ((wm (host-wm :home '(share-v () x y) :focus '(a y)))
+         (home (cell-tree (home-cell wm))))
+    (run-command wm command)
+    (is (equal expected (host-form wm)) "~S" command)
+    (is (eq home (cell-tree (home-cell wm))))
+    (is (eq 'y (keyboard-focus (wm-seat wm) wm)))))
+
 (test a-window-moved-past-the-edge-of-an-embed-is-attached-in-the-host
   "Beside the embed, where the home keeps it (RFC-003 section 2.7)."
-  (loop for (command expected) in '((move-left (share-h () a b y :embed))
-                                    (move-right (share-h () a b :embed y))
-                                    (move-down (share-h () a b (share-v () :embed y))))
-        do (let* ((wm (host-wm :home '(share-v () x y) :focus '(a y)))
-                  (home (cell-tree (home-cell wm))))
-             (run-command wm command)
-             (is (equal expected (host-form wm)) "~S" command)
-             (is (eq home (cell-tree (home-cell wm))))
-             (is (eq 'y (keyboard-focus (wm-seat wm) wm))))))
+  (loop for (command nil expected) in *embed-edge-cases*
+        do (check-embed-edge command expected)))
+
+(test a-window-in-an-embed-joins-inside-its-home
+  (let* ((wm (host-wm :home '(share-v () x (share-h () y z)) :focus '(a x)))
+         (host (cell-tree (presented-cell wm)))
+         (*entry-policy* :last))
+    (run-command wm 'join-down)
+    (is (equal '(share-v () (share-h () y z x)) (home-form wm))
+        "join-down in the home")
+    (is (eq host (cell-tree (presented-cell wm))) "the host's tree changed"))
+  (loop for (nil command expected) in *embed-edge-cases*
+        do (check-embed-edge command expected)))
 
 (test a-window-leaving-an-embed-in-a-strip-follows-the-column-rule
   "Beside the embed, in the host's strip, where the home keeps it."

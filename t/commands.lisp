@@ -683,7 +683,7 @@ muffled, oldest first."
 ;;; move: the invoking seat's history and *entry-policy*
 
 (defparameter *entry-form* '(share-h () a (share-v () b c d) e)
-  "A tree that moving a to the right sends into the column b c d.")
+  "A tree that joining a to the right sends into the column b c d.")
 
 (defun entry-form-after (seats invoking command)
   "The literal for the tree of *ENTRY-FORM* after COMMAND runs with *SEAT*
@@ -692,28 +692,50 @@ bound to INVOKING, in a WM with SEATS."
     (run-command-as wm invoking command)
     (cell-form wm)))
 
-(test move-enters-a-container-after-its-recent-child
+(test move-passes-a-container
+  (is (equal '(share-h () (share-v () b c d) a e)
+             (entry-form-after (list (make-focused-seat :one 'a 'c)) nil 'move-right))))
+
+(test join-enters-a-container
   (let ((seat (make-focused-seat :one 'a 'c))
         (*entry-policy* :after-recent))
     (is (equal '(share-h () (share-v () b c a d) e)
-               (entry-form-after (list seat) nil 'move-right)))))
-
-(test move-enters-a-container-at-the-end-when-the-entry-policy-is-last
+               (entry-form-after (list seat) nil 'join-right))
+        "join-right under :after-recent"))
   (let ((seat (make-focused-seat :one 'a 'c))
         (*entry-policy* :last))
     (is (equal '(share-h () (share-v () b c d a) e)
-               (entry-form-after (list seat) nil 'move-right)))))
+               (entry-form-after (list seat) nil 'join-right))
+        "join-right under :last")))
 
-(test move-takes-the-history-of-the-invoking-seat
+(test join-takes-the-history-of-the-invoking-seat
   ;; Recent children: primary c, invoking d; the first child is b, the last f.
   (let ((*entry-form* '(share-h () a (share-v () b c d f) e))
         (*entry-policy* :after-recent)
         (primary (make-focused-seat :primary 'a 'c))
         (invoking (make-focused-seat :invoking 'a 'd)))
     (is (equal '(share-h () (share-v () b c d a f) e)
-               (entry-form-after (list primary invoking) invoking 'move-right)))
+               (entry-form-after (list primary invoking) invoking 'join-right))
+        "join-right follows the invoking seat's history")
     (is (equal '(share-h () (share-v () b c a d f) e)
-               (entry-form-after (list primary invoking) nil 'move-right)))))
+               (entry-form-after (list primary invoking) nil 'join-right))
+        "join-right without an invoking seat follows the primary seat")))
+
+(test a-strip-refuses-a-join-out-of-its-top
+  (let ((form '(run-h () a b)))
+    (loop for (move join) in '((move-up join-up) (move-down join-down))
+          do (is-refused form 'a join)
+             (multiple-value-bind (moved-after move-warnings)
+                 (refusal-after form 'a move)
+               (declare (ignore moved-after))
+               (multiple-value-bind (joined-after join-warnings)
+                   (refusal-after form 'a join)
+                 (declare (ignore joined-after))
+                 (is (= 1 (length join-warnings))
+                     "~S signalled ~S" join join-warnings)
+                 (is (equal move-warnings join-warnings)
+                     "~S warns ~S where ~S warns ~S"
+                     join join-warnings move move-warnings))))))
 
 ;;; define-side-commands
 
@@ -881,27 +903,21 @@ primary seat invokes); check the stored plan is the same object afterwards."
 (defparameter *two-overlays* '(share-h () (overlay () a b c) (overlay () d e))
   "A row of two overlays: tabs at both ends.")
 
-(test a-move-between-overlays-shows-the-moved-window-and-the-next-recent-tab
+(test a-window-moved-from-an-overlay-leaves-it-and-shows
   ;; The primary seat's history, most recent first, is (b c d a e): the source
-  ;; shows b, and after b leaves its next most recent tab c, not its first
-  ;; child a. Three presses of move-right:
-  ;;  1. overlay order: b steps past c within the source: (overlay a c b)
-  ;;  2. climb: b is last and the overlay has no beside answer, so the row
-  ;;     places it after the source: (overlay a c) b (overlay d e)
-  ;;  3. enter: b steps into the destination after its recent tab d
-  ;; The stored plan still shows b in the source and d in the destination.
+  ;; shows b. The overlay has no step, so one press of move-right leaves it for
+  ;; the row beside the source, (overlay a c) b (overlay d e), and the source
+  ;; shows its next most recent tab c, not its first child a.
   (let ((wm (focus-seats-in-cell
              (make-test-wm :tree *two-overlays*
                            :seats (list (make-focused-seat :primary 'b 'c 'd 'a 'e))
                            :area *plan-area*)))
         (*entry-policy* :after-recent))
-    (run-on-stored-plan wm '(move-right move-right move-right))
-    (is (equal '(share-h () (overlay () a c) (overlay () d b e)) (cell-form wm)))
+    (run-on-stored-plan wm '(move-right))
+    (is (equal '(share-h () (overlay () a c) b (overlay () d e)) (cell-form wm)))
     (is (fresh-visible-p wm 'c) "the source does not show its next most recent tab")
     (is (not (fresh-visible-p wm 'a)) "the source shows its first child")
-    (is (fresh-visible-p wm 'b) "the destination does not show the moved window")
-    (is (not (fresh-visible-p wm 'd)))
-    (is (not (fresh-visible-p wm 'e)))))
+    (is (fresh-visible-p wm 'b) "the moved window is not visible")))
 
 ;;; set-style, with orrery not running
 
@@ -2244,13 +2260,16 @@ so no presented cell shows it."
         (is (eq tree (cell-tree (presented-cell wm))))
         (is (equal (list 'share-h nil a) (cell-form wm)))))))
 
-(test each-move-command-moves-a-focused-floats-box-by-the-step-of-its-extent
+(test each-move-and-join-command-moves-a-focused-floats-box-by-the-step-of-its-extent
   ;; A float has no sibling to step among, so the key moves the box: a tenth of
-  ;; 400 is 40 across, of 300 is 30 down, and the size never changes.
+  ;; 400 is 40 across, of 300 is 30 down, and the size never changes. Join
+  ;; treats a float as move does.
   (let ((*style* (bare-float-style))
         (*resize-step* 1/10)
         (cases '((move-right 240 150 400 300) (move-left 160 150 400 300)
-                 (move-up 200 120 400 300) (move-down 200 180 400 300))))
+                 (move-up 200 120 400 300) (move-down 200 180 400 300)
+                 (join-right 240 150 400 300) (join-left 160 150 400 300)
+                 (join-up 200 120 400 300) (join-down 200 180 400 300))))
     (loop for (command x y width height) in cases
           do (multiple-value-bind (wm f) (float-resize-wm)
                (run-command wm (symbol-function command))

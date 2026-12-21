@@ -1,7 +1,8 @@
 (in-package #:orrery.model)
 
-;;;; Direction: the default and per-rule direction handlers, entry-predecessor
-;;;; and tree-move. See design § Rules and direction, § Directional move.
+;;;; Direction: the default and per-rule direction handlers, entry-predecessor,
+;;;; and the two edits that take a window towards a side, tree-move and tree-join.
+;;;; See design § Rules and direction, § Directional move.
 ;;;;
 ;;;; A handler answers for its own container only, with child structs (EQ): step
 ;;;; answers a container position, a (:replace CHILDREN ENTRY) reordering the
@@ -9,8 +10,8 @@
 ;;;; a container position or nil; entry always a container position. Handlers
 ;;;; take the move's inputs as &rest/&key: :history is read by RECENT-OPEN-CHILD
 ;;;; alone, and :entry-policy by ENTRY-PREDECESSOR. No handler
-;;;; tests whether a sibling is a container: tree-move enters one when a step
-;;;; names it.
+;;;; tests whether a sibling is a container: where a step names one, tree-move
+;;;; passes it and tree-join asks what it is (JOIN-SIBLING).
 
 ;;; Container positions toward a direction
 
@@ -239,30 +240,20 @@ CONTAINER itself for a lone master, with no child open, and for no children."
                               (t (length right)))))
           container))))
 
-;;; accordion
+;;; overlay
 
-(defun accordion-step (container child side &rest inputs &key &allow-other-keys)
-  "The step handler of accordion: CHILD changes places with the neighbour
-towards SIDE along the axis, as (:replace CHILDREN ENTRY) with the rule's own
-params. An accordion's children are its slots, so a step along its axis takes a
-slot, whether that slot holds a window or a container, where a step otherwise
-enters a container it names (SPEC-002 § Directional movement; ISS-036). Nil at
-an end and across the axis, leaving the climb and the root wrap to answer."
-  (declare (ignore inputs))
-  (let* ((children (container-children container))
-         (direction (side-direction (container-rule container) side))
-         (neighbour (and direction (neighbour children child direction))))
-    (and neighbour
-         (list :replace (swap-members children child neighbour)
-               (rule-params container)))))
+(defun no-step (container child side &key &allow-other-keys)
+  "The step handler of overlay: nil on every side. Its children have no places on
+screen to step between, so the climb and the root wrap answer."
+  (declare (ignore container child side))
+  nil)
 
 ;;; tabbed
 
 (defun tabbed-step (container child side &rest inputs &key &allow-other-keys)
   "The step handler of tabbed: the neighbouring tab towards SIDE along the tab
-bar (+TAB-BAR-AXIS+), which TREE-MOVE enters when it holds a container; nil
-across the bar and at an end, leaving the climb and the root wrap to answer
-\(DEC-392)."
+bar (+TAB-BAR-AXIS+); nil across the bar and at an end, leaving the climb and the
+root wrap to answer (DEC-392)."
   (declare (ignore inputs))
   (step-toward (container-children container) child
                (axis-step +tab-bar-axis+ side)))
@@ -291,20 +282,44 @@ Not normalised."
     (replant lineage
              (replace-children parent (remove child (container-children parent))))))
 
-(defun take-step (parent child answer side inputs)
-  "PARENT after CHILD takes the step ANSWER, which names a sibling: CHILD moves
-among the children, keeping its weight and width, when the sibling holds a
-window or is minimised; otherwise it leaves PARENT and enters the sibling's container at weight
-1 with no width, at that container's entry answer towards SIDE."
-  (let* ((children (container-children parent))
+(defun pass-sibling (lineage child answer side inputs)
+  "The root of LINEAGE, (P . above), after CHILD, a member of P, passes the sibling
+ANSWER names, whatever that holds: it moves among P's children, keeping its weight
+and width. TREE-MOVE's meeting with a sibling."
+  (declare (ignore side inputs))
+  (let ((parent (first lineage)))
+    (replant lineage
+             (replace-children parent (move-child (container-children parent)
+                                                  child answer)))))
+
+(defun slots-merged (children child sibling merged)
+  "CHILDREN with MERGED in the earlier of the slots of CHILD and SIBLING, and the
+other slot gone."
+  (let* ((pair (list child sibling))
+         (earlier (find-if (lambda (member) (member member pair)) children)))
+    (substitute merged earlier
+                (remove-if (lambda (member)
+                             (and (member member pair) (not (eq member earlier))))
+                           children))))
+
+(defun join-sibling (lineage child answer side inputs)
+  "The root of LINEAGE, (P . above), after CHILD, a member of P, goes together with
+the sibling ANSWER names: TREE-JOIN's meeting with a sibling. CHILD enters an open
+container (ENTER-CONTAINER), which keeps its weight and width and takes the earlier
+of the two slots; P is refitted (RULE-REFITTED). CHILD passes any other sibling, as
+PASS-SIBLING has it."
+  (let* ((parent (first lineage))
          (sibling (second answer))
          (target (child-item sibling)))
-    (replace-children
-     parent
-     (if (and (container-p target) (not (minimised-p sibling)))
-         (with-item (remove child children) sibling
-           (enter-container target child side inputs))
-         (move-child children child answer)))))
+    (if (and (container-p target) (not (minimised-p sibling)))
+        (let ((entered (reitem sibling (enter-container target child side inputs))))
+          (replant lineage
+                   (rule-refitted
+                    (replace-children parent
+                                      (slots-merged (container-children parent)
+                                                    child sibling entered))
+                    parent)))
+        (pass-sibling lineage child answer side inputs))))
 
 (defun replaced-parent (parent answer)
   "PARENT with the (:replace CHILDREN ENTRY) ANSWER applied: its children in
@@ -316,14 +331,6 @@ bug."
       (error "the step handler of ~S lost or duplicated a child"
              (container-rule parent)))
     (container-with-rule-params (replace-children parent children) entry)))
-
-(defun step-result (parent child answer side inputs)
-  "PARENT after CHILD takes the step ANSWER: a (:replace CHILDREN ENTRY)
-rebuilds PARENT's children and params entry; every other answer names a
-sibling, which TAKE-STEP takes."
-  (if (eq :replace (first answer))
-      (replaced-parent parent answer)
-      (take-step parent child answer side inputs)))
 
 (defun climb-beside (lineage child side inputs)
   "The root of LINEAGE, (P . above), with CHILD, a member of P, taken out of P
@@ -370,19 +377,19 @@ holds no leaf. Not normalised."
                      :children (side-ordered side (fresh-child child)
                                              (child old-root))))))))
 
-(defun tree-move (tree window side &rest inputs &key (wrap t) &allow-other-keys)
-  "TREE with WINDOW moved one step towards SIDE (:left, :right, :top or
-:bottom), normalised once. Its container's step handler moves it among its
-siblings, into a sibling container, or, as (:replace CHILDREN ENTRY), with the
-parent's children and its rule's params entry rebuilt; with no step, it climbs
-to the nearest ancestor with a place beside the subtree it left; with neither,
-it wraps the root, a new root of SIDE's rule beside the whole arrangement, but not
-without WRAP. Return (values TREE STOP): STOP nil when an outcome was taken, else why not:
-\(:no-subject) when WINDOW is not in TREE, (:edge) where it would wrap the root without
-WRAP, (:no-candidate) when no other leaf
-would remain beside it (judged before the root's rule), and (:inadmissible
-CONSTRAINT RULE) when the root's RULE refuses the wrap, CONSTRAINT from
-WRAP-CONSTRAINT.
+(defun tree-travel (tree window side meet &rest inputs &key (wrap t) &allow-other-keys)
+  "TREE with WINDOW taken one step towards SIDE (:left, :right, :top or :bottom),
+normalised once. Where its container's step handler names a sibling, MEET answers the
+new root: a function of the lineage (P . above) of WINDOW's child in P, that child, the
+answer, SIDE and INPUTS, which cannot decline. A (:replace CHILDREN ENTRY) answer
+rebuilds the children of P and its rule's params entry. With no step, WINDOW climbs to
+the nearest ancestor with a place beside the subtree it left; with neither, it wraps
+the root, a new root of SIDE's rule beside the whole arrangement, but not without
+WRAP. Return (values TREE STOP): STOP nil when an outcome was taken, else why not:
+\(:no-subject) when WINDOW is not in TREE, (:edge) where it would wrap the root
+without WRAP, (:no-candidate) when no other leaf would remain beside it (judged before
+the root's rule), and (:inadmissible CONSTRAINT RULE) when the root's RULE refuses the
+wrap, CONSTRAINT from WRAP-CONSTRAINT.
 INPUTS (:history, :entry-policy) go to the handlers unread. TREE itself with
 STOP when nothing has a place for WINDOW; a type error when WINDOW is nil or
 :root; an error when a (:replace …) answer loses or duplicates a child."
@@ -394,10 +401,10 @@ STOP when nothing has a place for WINDOW; a type error when WINDOW is nil or
                (child (find-child (container-children parent) window))
                (answer (apply (rule-handler (container-rule parent) :step)
                               parent child side inputs))
-               (moved (if answer
-                          (replant lineage
-                                   (step-result parent child answer side inputs))
-                          (climb-beside lineage child side inputs))))
+               (moved (case (first answer)
+                        ((nil) (climb-beside lineage child side inputs))
+                        (:replace (replant lineage (replaced-parent parent answer)))
+                        (t (funcall meet lineage child answer side inputs)))))
           (cond (moved (values (normalise moved) nil))
                 ((not wrap) (values tree '(:edge)))
                 (t
@@ -409,11 +416,22 @@ STOP when nothing has a place for WINDOW; a type error when WINDOW is nil or
                                              (wrap-constraint rule side) rule)))
                          (t (values tree '(:no-candidate)))))))))))
 
+(defun tree-move (tree window side &rest inputs)
+  "TREE with WINDOW moved past whatever is next to it on SIDE, never into it: a
+TREE-TRAVEL, with its INPUTS and values, whose meeting is PASS-SIBLING."
+  (apply #'tree-travel tree window side #'pass-sibling inputs))
+
+(defun tree-join (tree window side &rest inputs)
+  "TREE with WINDOW put together with what is next to it on SIDE: a TREE-TRAVEL, with
+its INPUTS and values, whose meeting is JOIN-SIBLING. Where nothing is next to it, or
+only a bar or an embed, it does what TREE-MOVE does."
+  (apply #'tree-travel tree window side #'join-sibling inputs))
+
 (defun settle-run (tree container from)
   "TREE with CONTAINER, the temporary one a run that left FROM moved in,
 dissolved where its parent has FROM's rule, as it has when the run never left
 it, and where that rule may not be below the root; elsewhere kept, as a
-container of that rule. EDIT-RUN's UNGROUP for MOVE-SELECTION."
+container of that rule. EDIT-RUN's UNGROUP for TRAVEL-SELECTION."
   (let ((parent (second (lineage tree container)))
         (rule (container-rule from)))
     (if (or (eq rule (container-rule parent)) (rule-root-only-p rule))
@@ -421,11 +439,11 @@ container of that rule. EDIT-RUN's UNGROUP for MOVE-SELECTION."
         (edit-lineage (lineage tree container)
                       (lambda (run) (container-with-rule run rule))))))
 
-(defun move-selection (selection tree focus history side &rest inputs)
-  "Move what SELECTION covers in TREE, given FOCUS and HISTORY, one step towards
-SIDE as TREE-MOVE moves one item, with INPUTS. A run stays loose in its container,
+(defun travel-selection (selection tree focus history side edit &rest inputs)
+  "Take what SELECTION covers in TREE, given FOCUS and HISTORY, one step towards SIDE
+as EDIT, TREE-MOVE or TREE-JOIN, takes one item, with INPUTS. A run stays loose in its container,
 and one that leaves it keeps its arrangement (SETTLE-RUN). Returns (values
 new-tree new-selection stop), as EDIT-RUN does."
   (edit-run selection tree focus history
-            (lambda (tree item) (apply #'tree-move tree item side inputs))
+            (lambda (tree item) (apply edit tree item side inputs))
             #'settle-run))

@@ -315,13 +315,13 @@ UNGROUP."
   "EDITED, a tree with a run gathered (TREE-GATHER) out of FROM, its container
 before the gathering, and edited, with the gathered container, the one TOKEN
 names (FIND-CONTAINER), dissolved by UNGROUP, which is told FROM. FROM has its
-params as before the gathering again when it is not the container UNGROUP left
-in place: only the gathering had refitted them. TOKEN's life ends here: a
+params as before the gathering again when it no longer holds the run, at any depth:
+then only the gathering had refitted them. TOKEN's life ends here: a
 container UNGROUP keeps, as SETTLE-RUN may, comes back with id nil, for the cell
 to mint (DEC-087)."
   (let* ((gathered (find-container edited token))
-         (home (second (lineage edited gathered)))
-         (restored (if (same-item-p from home)
+         (restored (if (member from (rest (lineage edited gathered))
+                               :test #'same-item-p)
                        edited
                        (with-params-of edited from)))
          (released (funcall ungroup restored (find-container restored token)

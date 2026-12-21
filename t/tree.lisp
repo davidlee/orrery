@@ -1967,7 +1967,7 @@ the rule of the container holding WINDOW to RULE: the selection's route."
                         (lambda (tree) (tree-to-end tree 'd :first))
                         (lambda (tree) (tree-insert tree 'e :last))
                         (lambda (tree) (tree-remove-windows tree '(a)))
-                        (lambda (tree) (tree-move tree 'a :right))
+                        (lambda (tree) (tree-join tree 'a :right))
                         (lambda (tree) (tree-move tree 'b :left))
                         (lambda (tree) (tree-group tree 'a '(a d) 'tabbed))))
       (is (eql 1 (container-id (funcall edit tree)))))))
@@ -2027,7 +2027,7 @@ the rule of the container holding WINDOW to RULE: the selection's route."
 
 (test enter-container-keeps-each-containers-id
   (is-ids-edited '(1 a (2 b c) (3 d)) '(1 (2 b c a) (3 d))
-                 (lambda (tree) (tree-move tree 'a :right :entry-policy :last))))
+                 (lambda (tree) (tree-join tree 'a :right :entry-policy :last))))
 
 (test vacate-keeps-each-containers-id
   (is-ids-edited '(1 a (2 b c e) (3 d)) '(1 a b (2 c e) (3 d))
@@ -2390,9 +2390,9 @@ marks the toggle sets; the other dimension keeps its mark.")
     ("move: a step among siblings"
      (share-h () a b c)
      ,(lambda (tree) (tree-move tree 'b :right)))
-    ("move: into a sibling container"
+    ("join: into a sibling container"
      (share-h () a (share-v () b c) d)
-     ,(lambda (tree) (tree-move tree 'a :right :history '(b c))))
+     ,(lambda (tree) (tree-join tree 'a :right :history '(b c))))
     ("move: out of a container, leaving one window to collapse"
      (share-h () a (share-v () b c) d)
      ,(lambda (tree) (tree-move tree 'b :right)))
@@ -2637,9 +2637,9 @@ weight equals a width.")
      (accordion () (a 2 1/5) (b 3 1/3) (c 1 1/4))
      ,(lambda (tree) (tree-move tree 'a :bottom))
      (accordion () (b 3 1/3) (a 2 1/5) (c 1 1/4)))
-    ("move: into a sibling container, entering with no width"
+    ("join: into a sibling container, entering with no width"
      ,*widths-form*
-     ,(lambda (tree) (tree-move tree 'b :right :entry-policy :after-recent))
+     ,(lambda (tree) (tree-join tree 'b :right :entry-policy :after-recent))
      (share-h () (a 2 1/5) ((share-v () (c 5 1/4) b (d 1 1/2)) 4 2/3) (e 1 1/6)))
     ("move: out of a container, entering with no width and leaving a collapse"
      ,*widths-form*
@@ -3083,9 +3083,9 @@ EXPECTED EXPECTED-MARKS-OF-B). The child keeps the column's weight 3 and width
   `(("move among siblings" (share-h () (:minimised a) b c)
      ,(lambda (tree) (tree-move tree 'a :right))
      (share-h () b (:minimised a) c))
-    ("move into a sibling container"
+    ("join into a sibling container"
      (share-h () (:minimised a) (share-v () b c) d)
-     ,(lambda (tree) (tree-move tree 'a :right :entry-policy :after-recent))
+     ,(lambda (tree) (tree-join tree 'a :right :entry-policy :after-recent))
      (share-h () (share-v () b (:minimised a) c) d))
     ("move out beside its container"
      (share-h () a (share-v () (:minimised b) c) d)

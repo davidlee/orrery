@@ -780,7 +780,7 @@ by id, across moves towards SIDES, each of which changes the tree."
       (is (not (orrery.model::selection-applies-p selection edited 'w history))
           "fixture: the selection no longer applies")
       (multiple-value-bind (moved kept)
-          (move-selection selection edited 'w history :right)
+          (travel-selection selection edited 'w history :right #'tree-move)
         (is (equal '(y w)
                    (mapcar #'child-item
                            (container-children (second (lineage moved 'w)))))
@@ -1020,7 +1020,8 @@ in TREE, focused at ANCHOR."
   (with-run ((tree history selection)
              '(share-h () (a 1) (b 2) (c 3) (share-v () d e)) 'b 'c)
     (multiple-value-bind (new-tree kept)
-        (move-selection selection tree 'b history :right :entry-policy :after-recent)
+        (travel-selection selection tree 'b history :right #'tree-join
+                          :entry-policy :after-recent)
       (is-tree '(share-h () a (share-v () d (share-h () (b 2) (c 3)) e)) new-tree)
       (is (equal '(b c) (selected-items kept new-tree 'b history))))))
 
@@ -1030,14 +1031,14 @@ in TREE, focused at ANCHOR."
   (with-run ((tree history selection)
              '(share-h () (a 1) (share-v () (b 2) (c 3) (d 1))) 'b 'c)
     (multiple-value-bind (new-tree kept)
-        (move-selection selection tree 'b history :right)
+        (travel-selection selection tree 'b history :right #'tree-move)
       (is-tree '(share-h () a d (share-v () (b 2) (c 3))) new-tree)
       (is (equal '(b c) (selected-items kept new-tree 'b history))))))
 
 (test a-run-wraps-the-root-as-one-item
   (with-run ((tree history selection) *row* 'b 'c)
     (multiple-value-bind (new-tree kept)
-        (move-selection selection tree 'b history :top)
+        (travel-selection selection tree 'b history :top #'tree-move)
       (is-tree '(share-v () (share-h () (b 2) (c 3)) (share-h () a (d 4))) new-tree)
       (is (equal '(b c) (selected-items kept new-tree 'b history))
           "the run is found again under the new root"))))
@@ -1045,14 +1046,14 @@ in TREE, focused at ANCHOR."
 (test a-run-moved-within-its-container-stays-loose
   (with-run ((tree history selection) *row* 'b 'c)
     (is-tree '(share-h () a (d 4) (b 2) (c 3))
-             (move-selection selection tree 'b history :right))))
+             (travel-selection selection tree 'b history :right #'tree-move))))
 
 (test a-run-moved-into-a-container-of-the-rule-it-left-joins-it-weighing-1
   ;; the overlay has no place on its left, so the run climbs to the outer row
   (with-run ((tree history selection)
              '(share-h () x (overlay () (share-h () (a 3) (b 5) c) y)) 'a 'b)
     (multiple-value-bind (new-tree kept)
-        (move-selection selection tree 'a history :left)
+        (travel-selection selection tree 'a history :left #'tree-join)
       (is-tree '(share-h () x (a 3/8) (b 5/8) (overlay () c y)) new-tree)
       (is (equal '(a b) (selected-items kept new-tree 'a history))))))
 
@@ -1061,7 +1062,8 @@ in TREE, focused at ANCHOR."
   (with-run ((tree history selection)
              '(run-h () (a 3) (b 5) (share-v () c d)) 'a 'b)
     (multiple-value-bind (new-tree kept)
-        (move-selection selection tree 'a history :right :entry-policy :after-recent)
+        (travel-selection selection tree 'a history :right #'tree-join
+                          :entry-policy :after-recent)
       (is-tree '(run-h () (share-v () c (a 3/8) (b 5/8) d)) new-tree)
       (is (equal '(a b) (selected-items kept new-tree 'a history))))))
 
@@ -1074,12 +1076,12 @@ in TREE, focused at ANCHOR."
   (with-run ((tree history selection)
              '(share-h () (a 1) (b 2 1/3) (c 3 1/4) ((share-v () d e) 1 1/2)) 'b 'c)
     (is-tree '(share-h () a ((share-v () d (share-h () (b 2 1/3) (c 3 1/4)) e) 1 1/2))
-             (move-selection selection tree 'b history :right
-                             :entry-policy :after-recent)))
+             (travel-selection selection tree 'b history :right #'tree-join
+                               :entry-policy :after-recent)))
   (with-run ((tree history selection)
              '(share-h () (a 1) (b 2 1/3) (c 3 1/4) (d 4 1/5)) 'b 'c)
     (is-tree '(share-v () (share-h () (b 2 1/3) (c 3 1/4)) (share-h () a (d 4 1/5)))
-             (move-selection selection tree 'b history :top))))
+             (travel-selection selection tree 'b history :top #'tree-move))))
 
 (test a-dissolved-run-keeps-its-childrens-widths
   ;; a strip's rule is never below the root, so the run is dissolved into the
@@ -1087,38 +1089,39 @@ in TREE, focused at ANCHOR."
   (with-run ((tree history selection)
              '(run-h () (a 1 1/5) (b 2 1/3) (c 3 1/4) (share-v () d e)) 'b 'c)
     (is-tree '(run-h () (a 1 1/5) (share-v () d (b 2/5 1/3) (c 3/5 1/4) e))
-             (move-selection selection tree 'b history :right
-                             :entry-policy :after-recent)))
+             (travel-selection selection tree 'b history :right #'tree-join
+                               :entry-policy :after-recent)))
   ;; and one moved within its own strip
   (with-run ((tree history selection)
              '(run-h () (a 1 1/5) (b 2 1/3) (c 3 1/4) (d 4 1/6)) 'b 'c)
     (is-tree '(run-h () (a 1 1/5) (d 4 1/6) (b 2 1/3) (c 3 1/4))
-             (move-selection selection tree 'b history :right))))
+             (travel-selection selection tree 'b history :right #'tree-move))))
 
 (test a-run-moved-within-its-strip-keeps-its-weights-every-time
   ;; the strip shows no weights, but gathering the run to move it is not a
   ;; group: nothing is lost, however often it moves (ISS-062)
   (with-run ((tree history selection) '(run-h () (a 2) b c d) 'a 'b)
     (multiple-value-bind (once kept)
-        (move-selection selection tree 'a history :right)
+        (travel-selection selection tree 'a history :right #'tree-move)
       (is-tree '(run-h () c (a 2) b d) once)
       (is-tree '(run-h () c d (a 2) b)
-               (move-selection kept once 'a history :right)))))
+               (travel-selection kept once 'a history :right #'tree-move)))))
 
 (test a-run-moved-out-and-back-acts-as-its-container
   (with-run ((tree history selection) '(share-h () a b c) 'a 'b)
     (multiple-value-bind (up kept)
-        (move-selection selection tree 'a history :top)
+        (travel-selection selection tree 'a history :top #'tree-move)
       (is-tree '(share-v () (share-h () a b) c) up)
       (is-tree '(share-v () c (share-h () a b))
-               (move-selection kept up 'a history :bottom)))))
+               (travel-selection kept up 'a history :bottom #'tree-move)))))
 
 (test a-selection-of-one-moves-as-its-item
   (let ((tree (tree-of '(share-h () a b c)))
         (history (row-history 'a)))
     (is-tree '(share-v () a (share-h () b c))
-             (move-selection nil tree 'a history :top))
-    (is (eq tree (move-selection nil tree nil history :top)) "no focus")))
+             (travel-selection nil tree 'a history :top #'tree-move))
+    (is (eq tree (travel-selection nil tree nil history :top #'tree-move))
+        "no focus")))
 
 ;;; A run in a master-stack: its columns are read from the tree as it is, not
 ;;; from the one where the run is a single child.
@@ -1126,7 +1129,7 @@ in TREE, focused at ANCHOR."
 (defun moved-in-stack (form anchor end side)
   "The literal for FORM after the run from ANCHOR to END moves towards SIDE."
   (with-run ((tree history selection) form anchor end)
-    (tree-form (move-selection selection tree anchor history side))))
+    (tree-form (travel-selection selection tree anchor history side #'tree-move))))
 
 (defun resized-run (form anchor end edge delta)
   "The run of FORM from ANCHOR to END with its EDGE moved by DELTA: (values
@@ -1170,7 +1173,8 @@ the tree and the selection it was given."
   (with-run ((tree history selection) '(master-stack (:left-max 2) a b c d e) 'b 'c
              :stamped t)
     (is (equal '(share-v () (master-stack (:left-max 2) a d e) (master-stack () b c))
-               (tree-form (move-selection selection tree 'b history :bottom))))))
+               (tree-form (travel-selection selection tree 'b history :bottom
+                                            #'tree-move))))))
 
 (test a-run-steps-within-its-column-of-a-master-stack
   (is (equal '(master-stack (:left-max 3) a d b c e f)
@@ -1220,8 +1224,9 @@ the tree and the selection it was given."
   (loop for (form anchor end side shown left-max-after)
           in *gathered-run-embed-cases*
         do (with-run ((tree history selection) form anchor end :stamped t)
-             (let* ((result (tree-form (move-selection selection tree anchor
-                                                       history side)))
+             (let* ((result (tree-form
+                             (travel-selection selection tree anchor history side
+                                               #'tree-move)))
                     (expected (append shown (list left-max-after)))
                     (actual (shown-layout (tree-of result))))
                (is (equal expected actual)
@@ -1250,8 +1255,9 @@ the tree and the selection it was given."
   (loop for (form anchor end side expected-form shown left-max-after keeper)
           in *run-leave-master-stack-cases*
         do (with-run ((tree history selection) form anchor end :stamped t)
-             (let* ((result (tree-form (move-selection selection tree anchor
-                                                       history side)))
+             (let* ((result (tree-form
+                             (travel-selection selection tree anchor history side
+                                               #'tree-move)))
                     (stack (find-if
                             (lambda (container)
                               (and (eq 'master-stack (container-rule container))
@@ -1612,3 +1618,22 @@ the tree and the selection it was given."
       (is (= 1 (selection-level new-selection new-tree 'b history)))
       (is (same-item-p parent
                        (selected-item new-selection new-tree 'b history))))))
+
+;;; A run joining within its master-stack (SL-046)
+
+(test a-run-joining-within-its-master-stack-moves-no-other-window
+  ;; The tree must carry container ids: RELEASE-RUN finds the master-stack the run
+  ;; came from by its id, so without one it never puts back the old :left-max, and
+  ;; code that does so wrongly passes.
+  (with-run ((tree history selection)
+             '(master-stack (:left-max 3) m a b (share-v () e f) c d)
+             'a 'b :stamped t)
+    (multiple-value-bind (new-tree kept stop)
+        (travel-selection selection tree 'a history :bottom #'tree-join)
+      (is (null stop) "the join stopped: ~S" stop)
+      (is (equal '(((a b e f)) m (c d) 1)
+                 (destructuring-bind (left . others) (shown-layout new-tree)
+                   (cons (mapcar #'literal-windows left) others)))
+          "the columns shown are ~S" (shown-layout new-tree))
+      (is (equal '(a b) (selected-items kept new-tree 'a history))
+          "the run is not still selected"))))

@@ -85,14 +85,16 @@ EXPECTED), that the answer is EXPECTED when the handler is given INPUTS."
       (funcall function rule))))
 
 (test default-step-of-a-rule-with-no-axis-goes-by-order
-  (call-with-no-axis-rules
-   (lambda (rule)
-     (is-answers `(,rule () a b c)
-                 '((:step b :right (:after c)) (:step b :bottom (:after c))
-                   (:step b :left (:before a)) (:step b :top (:before a))
-                   (:step c :right nil) (:step c :bottom nil)
-                   (:step a :left nil) (:step a :top nil)
-                   (:step a :right (:after b)) (:step c :top (:before b)))))))
+  (with-rules ((untraited))
+    (is-answers `(,untraited () a b c)
+                '((:step b :right (:after c)) (:step b :bottom (:after c))
+                  (:step b :left (:before a)) (:step b :top (:before a))
+                  (:step c :right nil) (:step c :bottom nil)
+                  (:step a :left nil) (:step a :top nil)
+                  (:step a :right (:after b)) (:step c :top (:before b)))))
+  ;; overlay has no step on any side (DEC-401)
+  (is-answers '(overlay () a b c)
+              (loop for side in *sides* collect `(:step b ,side nil))))
 
 (test default-beside-of-a-rule-with-no-axis-is-nil-on-every-side
   (call-with-no-axis-rules
@@ -496,12 +498,22 @@ its right.")
 
 (def-suite* directional-move :in :unit)
 
+(defun edit-outcome (edit form window side &rest inputs)
+  "What EDIT does to the tree FORM: :UNCHANGED when it returns the tree itself,
+else the literal of the result. EDIT is a function designator."
+  (let* ((tree (tree-of form))
+         (moved (apply edit tree window side inputs)))
+    (if (eq tree moved) :unchanged (tree-form moved))))
+
 (defun move-outcome (form window side &rest inputs)
   "What TREE-MOVE does to the tree FORM: :UNCHANGED when it returns the tree
 itself, else the literal of the result."
-  (let* ((tree (tree-of form))
-         (moved (apply #'tree-move tree window side inputs)))
-    (if (eq tree moved) :unchanged (tree-form moved))))
+  (apply #'edit-outcome 'tree-move form window side inputs))
+
+(defun join-outcome (form window side &rest inputs)
+  "What TREE-JOIN does to the tree FORM: :UNCHANGED when it returns the tree
+itself, else the literal of the result."
+  (apply #'edit-outcome 'tree-join form window side inputs))
 
 (defun entered-container (form side &key minimised history
                                       (entry-policy :after-recent))
@@ -514,7 +526,7 @@ above it in a share-v for :bottom, below it for :top. MINIMISED makes w a bar."
                    (:left `(share-h () ,form ,child))
                    (:bottom `(share-v () ,child ,form))
                    (:top `(share-v () ,form ,child)))))
-    (third (move-outcome around 'w side
+    (third (join-outcome around 'w side
                          :history history :entry-policy entry-policy))))
 
 (defparameter *worked-moves*
@@ -524,10 +536,6 @@ above it in a share-v for :bottom, below it for :top. MINIMISED makes w a bar."
      ,(named-form :flat-row) c :right () :unchanged)
     ("across the axis, no ancestor"
      ,(named-form :flat-row) b :top () (share-v () b (share-h () a c)))
-    ("enter the column, after its active child b"
-     (share-h () a (share-v () b c) d) a :right
-     (:history (b c) :entry-policy :after-recent)
-     (share-h () (share-v () b a c) d))
     ("climb beside the column; c takes the column's 5"
      (share-h () a ((share-v () (b 2) (c 3)) 5) d) b :right ()
      (share-h () a (c 5) b d))
@@ -535,9 +543,6 @@ above it in a share-v for :bottom, below it for :top. MINIMISED makes w a bar."
      ,(named-form :row-in-row) b :left () (share-h () a b c d))
     ("end of the tab order, climb; a one-tab overlay stays"
      ,(named-form :tabs-in-row) c :right () (share-h () a (overlay () b) c d))
-    ("enter the overlay"
-     (share-h () a (overlay () b) c d) c :left ()
-     (share-h () a (overlay () b c) d))
     ("first in the order, the row has no place above"
      ,(named-form :tabs-in-row) b :top ()
      (share-v () b (share-h () a (overlay () c) d)))
@@ -557,10 +562,6 @@ above it in a share-v for :bottom, below it for :top. MINIMISED makes w a bar."
      (master-stack () (s1 5) m s2))
     ("master-stack step within the stack"
      ,(named-form :master-stack) s3 :top () (master-stack () m s1 s3 s2))
-    ("enter the left column after its active child l1"
-     ,(named-form :centred) m :left
-     (:history (l1 l2) :entry-policy :after-recent)
-     (share-h () (share-v () l1 m l2) (share-v () r1 r2 r3)))
     ("accordion: a step onto a tab group takes its slot, not a tab"
      (accordion () a (tabbed () b c) d) a :bottom ()
      (accordion () (tabbed () b c) a d))
@@ -578,7 +579,22 @@ above it in a share-v for :bottom, below it for :top. MINIMISED makes w a bar."
      (share-v () a c (tabbed () b d) e))
     ("tabbed: down leaves the tabs, below"
      (share-v () a (tabbed () b c d) e) c :bottom ()
-     (share-v () a (tabbed () b d) c e))
+     (share-v () a (tabbed () b d) c e)))
+  "The worked moves of design § Directional move: (NAME FORM WINDOW SIDE INPUTS
+EXPECTED), EXPECTED a literal or :UNCHANGED.")
+
+(defparameter *worked-joins*
+  `(("enter the column, after its active child b"
+     (share-h () a (share-v () b c) d) a :right
+     (:history (b c) :entry-policy :after-recent)
+     (share-h () (share-v () b a c) d))
+    ("enter the overlay"
+     (share-h () a (overlay () b) c d) c :left ()
+     (share-h () a (overlay () b c) d))
+    ("enter the left column after its active child l1"
+     ,(named-form :centred) m :left
+     (:history (l1 l2) :entry-policy :after-recent)
+     (share-h () (share-v () l1 m l2) (share-v () r1 r2 r3)))
     ("tabbed: entry travelling right lands first"
      (share-h () a (tabbed () b c) d) a :right (:history (c))
      (share-h () (tabbed () a b c) d))
@@ -592,34 +608,243 @@ above it in a share-v for :bottom, below it for :top. MINIMISED makes w a bar."
      (tabbed () a (share-v () k1 k2)) a :right
      (:history (k1) :entry-policy :after-recent)
      (tabbed () (share-v () k1 a k2))))
-  "The worked cases of design § Directional move: (NAME FORM WINDOW SIDE INPUTS
+  "The worked joins of design § Directional move: (NAME FORM WINDOW SIDE INPUTS
 EXPECTED), EXPECTED a literal or :UNCHANGED.")
 
-(test tree-move-worked-cases
-  (loop for (name form window side inputs expected) in *worked-moves*
-        do (is (equal expected (apply #'move-outcome form window side inputs))
+(defun check-worked-table (edit table)
+  "Check each (NAME FORM WINDOW SIDE INPUTS EXPECTED) row of TABLE by EDIT."
+  (loop for (name form window side inputs expected) in table
+        do (is (equal expected (apply #'edit-outcome edit form window side inputs))
                "~A: ~S ~S towards ~S with ~S" name form window side inputs)))
 
-(test a-step-onto-a-container-enters-it-outside-the-accordion
-  ;; SPEC-002 § Directional movement: a step to a container enters it. The
-  ;; accordion is the one rule whose children are slots, so a step along its
-  ;; axis trades places with the neighbour instead (ISS-036).
-  (is (equal '(share-h () a (overlay () b c) d)
+(test worked-moves-and-joins-give-the-table
+  (check-worked-table 'tree-move *worked-moves*)
+  (check-worked-table 'tree-join *worked-joins*))
+
+(defparameter *move-and-join-cases*
+  (with-rules ((rowish :axis :horizontal :transparent-p t)
+               (stacked :axis :horizontal :stacked-p t)
+               (plain))
+    (let ((e (embed "k")))
+      `(("enter the column from the left, across its axis"
+         (share-h () a (share-v () b c) d) a :right (:entry-policy :last)
+         (share-h () (share-v () b c) a d)
+         (share-h () (share-v () b c a) d))
+        ("enter the column from the right, across its axis"
+         (share-h () a (share-v () b c) d) d :left (:entry-policy :last)
+         (share-h () a d (share-v () b c))
+         (share-h () a (share-v () b c d)))
+        ("enter the row from below, across its axis"
+         (share-v () a (share-h () b c) d) a :bottom (:entry-policy :last)
+         (share-v () (share-h () b c) a d)
+         (share-v () (share-h () b c a) d))
+        ("enter the row from its left, along its axis"
+         (share-h () a (share-h () b c) d) a :right ()
+         (share-h () (share-h () b c) a d)
+         (share-h () (share-h () a b c) d))
+        ("the first row under a transparent row rule"
+         (,rowish () a (share-v () b c) d) a :right (:entry-policy :last)
+         (,rowish () (share-v () b c) a d)
+         (,rowish () (share-v () b c a) d))
+        ("the first row under a rule with no traits"
+         (,plain () a (share-v () b c) d) a :right (:entry-policy :last)
+         (,plain () (share-v () b c) a d)
+         (,plain () (share-v () b c a) d))
+        ("pass a bar in the row"
+         (share-h () a (:minimised b) c) a :right ()
+         (share-h () (:minimised b) a c)
+         (share-h () (:minimised b) a c))
+        ("pass a minimised container"
+         (share-h () a (:minimised (share-v () x y)) c) a :right ()
+         (share-h () (:minimised (share-v () x y)) a c)
+         (share-h () (:minimised (share-v () x y)) a c))
+        ("pass an embed"
+         (share-h () a ,e c) a :right ()
+         (share-h () ,e a c)
+         (share-h () ,e a c))
+        ("a window leaves its column to climb beside it"
+         (share-h () a (share-v () b c) d) b :left ()
+         (share-h () a b c d)
+         (share-h () a b c d))
+        ("wrap the root above the row"
+         (share-h () a b) b :top ()
+         (share-v () b a)
+         (share-v () b a))
+        ("a window leaves its row to climb beside it"
+         (share-v () (share-h () a b) c) b :right ()
+         (share-h () (share-v () a c) b)
+         (share-h () (share-v () a c) b))
+        ("step within a tabbed bar"
+         (tabbed () a b c) a :right ()
+         (tabbed () b a c)
+         (tabbed () b a c))
+        ("a stacked rule enters a container beside it"
+         (,stacked () a (share-v () b c)) a :right (:entry-policy :last)
+         (,stacked () (share-v () b c) a)
+         (,stacked () (share-v () b c a)))
+        ("tabbed enters a container tab beside it"
+         (tabbed () a (share-v () k1 k2)) a :right (:entry-policy :last)
+         (tabbed () (share-v () k1 k2) a)
+         (tabbed () (share-v () k1 k2 a)))
+        ("a tabbed window climbs out to the row"
+         (share-h () (tabbed () a b) c) b :right ()
+         (share-h () (tabbed () a) b c)
+         (share-h () (tabbed () a) b c))
+        ("a tabbed window climbs out to the column"
+         (share-v () (tabbed () a b) c) b :bottom ()
+         (share-v () (tabbed () a) b c)
+         (share-v () (tabbed () a) b c))
+        ("accordion enters a tabbed slot from below"
+         (accordion () a (tabbed () b c) d) a :bottom ()
+         (accordion () (tabbed () b c) a d)
+         (accordion () (tabbed () b a c) d))
+        ("a window climbs out of an accordion"
+         (share-h () x (accordion () a b)) a :left ()
+         (share-h () x a (accordion () b))
+         (share-h () x a (accordion () b)))
+        ("a run rule enters a container beside it"
+         (run-h () a (share-v () b c) d) a :right (:entry-policy :last)
+         (run-h () (share-v () b c) a d)
+         (run-h () (share-v () b c a) d))
+        ("weight and width stay on the container as the window joins"
+         (share-h () (a 2 1/5) ((share-v () (b 2) c) 3 1/4) (d 4)) a :right
+         (:entry-policy :last)
+         (share-h () ((share-v () (b 2) c) 3 1/4) (a 2 1/5) (d 4))
+         (share-h () ((share-v () (b 2) c a) 3 1/4) (d 4)))
+        ("hop from the right column to the top of the left"
+         (master-stack (:left-max 2) m l1 l2 r1 r2) r1 :top ()
+         (master-stack (:left-max 3) m r1 l1 l2 r2)
+         (master-stack (:left-max 3) m r1 l1 l2 r2))
+        ("pass a bar below in the stack column"
+         (master-stack () m c (:minimised b) d) c :bottom ()
+         (master-stack () m (:minimised b) c d)
+         (master-stack () m (:minimised b) c d))
+        ("the master passes a bar below it"
+         (master-stack () m (:minimised b)) m :bottom ()
+         (master-stack () (:minimised b) m)
+         (master-stack () (:minimised b) m))
+        ("master swaps right with a container, joining into it"
+         (master-stack (:left-max 1) m l (share-v () x y) r) m :right
+         (:entry-policy :last)
+         (master-stack (:left-max 1) (share-v () x y) l m r)
+         (master-stack (:left-max 1) (share-v () x y m) l r))
+        ("master swaps left with a container, joining into it"
+         (master-stack (:left-max 1) m (share-v () x y) r1 r2) m :left
+         (:entry-policy :last)
+         (master-stack (:left-max 1) (share-v () x y) m r1 r2)
+         (master-stack (:left-max 0) (share-v () x y m) r1 r2))
+        ("a side window swaps with a container master, joining into it"
+         (master-stack (:left-max 1) (share-v () m1 m2) l r1 r2) l :right
+         (:entry-policy :last)
+         (master-stack (:left-max 1) l (share-v () m1 m2) r1 r2)
+         (master-stack (:left-max 0) (share-v () m1 m2 l) r1 r2))
+        ("a right window joins a container master, which keeps the first slot"
+         (master-stack (:left-max 1) (share-v () m1 m2) l r1 r2) r1 :left
+         (:entry-policy :last)
+         (master-stack (:left-max 1) r1 l (share-v () m1 m2) r2)
+         (master-stack (:left-max 1) (share-v () m1 m2 r1) l r2)))))
+  "Worked moves and joins: (NAME FORM WINDOW SIDE INPUTS MOVE-EXPECTED JOIN-EXPECTED).
+EXPECTED is a literal, as in *WORKED-MOVES*.")
+
+(test move-and-join-give-the-table
+  (loop for (name form window side inputs move-expected join-expected)
+          in *move-and-join-cases*
+        do (is (equal move-expected
+                      (apply #'edit-outcome 'tree-move form window side inputs))
+               "~A: move ~S ~S towards ~S with ~S: expected ~S"
+               name form window side inputs move-expected))
+  (loop for row in *move-and-join-cases*
+        do (destructuring-bind (name form window side inputs move-expected
+                                join-expected)
+               row
+             (declare (ignore move-expected))
+             (is (equal join-expected
+                        (apply #'edit-outcome 'tree-join form window side inputs))
+                 "~A: join ~S ~S towards ~S with ~S: expected ~S"
+                 name form window side inputs join-expected))))
+
+(test an-overlay-is-left-on-every-side
+  (let ((cases
+          '(("b leaves the root overlay to the left"
+             (overlay () a b c) b :left (share-h () b (overlay () a c)))
+            ("b leaves the root overlay to the right"
+             (overlay () a b c) b :right (share-h () (overlay () a c) b))
+            ("b leaves the root overlay to the top"
+             (overlay () a b c) b :top (share-v () b (overlay () a c)))
+            ("b leaves the root overlay to the bottom"
+             (overlay () a b c) b :bottom (share-v () (overlay () a c) b))
+            ("b leaves an overlay in a row to the left"
+             (share-h () x (overlay () a b) y) b :left
+             (share-h () x b (overlay () a) y))
+            ("b leaves an overlay in a row to the right"
+             (share-h () x (overlay () a b) y) b :right
+             (share-h () x (overlay () a) b y))
+            ("b leaves an overlay in a row to the top"
+             (share-h () x (overlay () a b) y) b :top
+             (share-v () b (share-h () x (overlay () a) y)))
+            ("a leaves an overlay beside a container"
+             (overlay () a (share-v () b c)) a :right
+             (share-h () (overlay () (share-v () b c)) a))
+            ("a leaves an overlay beside a bar"
+             (overlay () a (:minimised b)) a :right
+             (share-h () (overlay () (:minimised b)) a)))))
+    (dolist (edit '(tree-move tree-join))
+      (loop for (name form window side expected) in cases
+            do (is (equal expected (edit-outcome edit form window side))
+                   "~A: ~S ~S towards ~S by ~S: expected ~S"
+                   name form window side edit expected)))))
+
+(test move-and-join-stop-for-the-same-reasons
+  (loop for (name form window side inputs stop)
+          in '(("an absent window" (share-h () a b) absent :right () (:no-subject))
+               ("a lone window" (share-h () a) a :right () (:no-candidate))
+               ("at the end of the row" (share-h () a b) b :right ()
+                 (:inadmissible :along-axis share-h))
+               ("at the edge of a root-only root" (run-h () a b) b :top ()
+                 (:inadmissible :root-only run-h))
+               ("at the edge with :wrap nil" (share-h () a b) b :top (:wrap nil)
+                 (:edge)))
+        do (dolist (edit '(tree-move tree-join))
+             (let* ((tree (tree-of form))
+                    (moved (apply edit tree window side inputs))
+                    (actual (apply #'edit-stop edit form window side inputs)))
+               (is (eq tree moved)
+                   "~A: ~S by ~S returned a new tree" name form edit)
+               (is (equal stop actual)
+                   "~A: ~S ~S towards ~S with ~S by ~S: expected ~S, got ~S"
+                   name form window side inputs edit stop actual)))))
+
+(test a-step-onto-a-container-passes-it-in-every-rule-by-move-and-enters-it-by-join
+  ;; Moving past a container swaps with its slot in every rule; joining enters
+  ;; it. The accordion has no special case (DEC-401).
+  (is (equal '(share-h () a c (overlay () b) d)
              (move-outcome '(share-h () a (overlay () b) c d) 'c :left)))
-  (is (equal '(share-h () (share-v () b a c) d)
+  (is (equal '(share-h () a (overlay () b c) d)
+             (join-outcome '(share-h () a (overlay () b) c d) 'c :left)))
+  (is (equal '(share-h () (share-v () b c) a d)
              (move-outcome '(share-h () a (share-v () b c) d) 'a :right
                            :history '(b c) :entry-policy :after-recent)))
+  (is (equal '(share-h () (share-v () b a c) d)
+             (join-outcome '(share-h () a (share-v () b c) d) 'a :right
+                           :history '(b c) :entry-policy :after-recent)))
   (is (equal '(accordion () (tabbed () b c) a d)
-             (move-outcome '(accordion () a (tabbed () b c) d) 'a :bottom))))
+             (move-outcome '(accordion () a (tabbed () b c) d) 'a :bottom)))
+  (is (equal '(accordion () (tabbed () b a c) d)
+             (join-outcome '(accordion () a (tabbed () b c) d) 'a :bottom))))
 
 (test tree-move-of-an-absent-window-returns-its-input
   (let ((tree (tree-of (named-form :flat-row))))
     (is (eq tree (tree-move tree 'absent :right)))))
 
+(defun edit-stop (edit form window side &rest inputs)
+  "EDIT's second value for the tree FORM, WINDOW and SIDE, with INPUTS: why
+nothing moved, nil when an outcome was taken. EDIT is a function designator."
+  (nth-value 1 (apply edit (tree-of form) window side inputs)))
+
 (defun move-stop (form window side &rest inputs)
   "TREE-MOVE's second value for the tree FORM, WINDOW and SIDE, with INPUTS:
 why nothing moved, nil when an outcome was taken."
-  (nth-value 1 (apply #'tree-move (tree-of form) window side inputs)))
+  (apply #'edit-stop 'tree-move form window side inputs))
 
 (test tree-move-of-an-absent-window-stops-with-no-subject
   (is (equal '(:no-subject) (move-stop (named-form :flat-row) 'absent :right))))
@@ -663,7 +888,7 @@ why nothing moved, nil when an outcome was taken."
     (signals type-error
       (tree-move (tree-of (named-form :flat-row)) window :right))))
 
-(test tree-move-enters-along-the-targets-axis-by-the-side-it-travels
+(test tree-join-enters-along-the-targets-axis-by-the-side-it-travels
   (loop for (form window side expected)
           in '(((share-h () a (master-stack () m s1)) a :right
                 (share-h () (master-stack () a m s1)))
@@ -673,7 +898,7 @@ why nothing moved, nil when an outcome was taken."
                 (share-h () (share-h () a b c)))
                ((share-h () a (overlay ()) d) a :right
                 (share-h () (overlay () a) d)))
-        do (is (equal expected (move-outcome form window side))
+        do (is (equal expected (join-outcome form window side))
                "~S towards ~S in ~S" window side form)))
 
 (test tree-move-climbs-past-more-than-one-level
@@ -683,15 +908,15 @@ why nothing moved, nil when an outcome was taken."
   (is (equal '(share-h () a (share-v () (overlay () b) d) c e)
              (move-outcome '(share-h () a (share-v () (overlay () b c) d) e) 'c :right))))
 
-(test tree-move-entry-is-decided-by-the-history-input
+(test tree-join-entry-is-decided-by-the-history-input
   (let ((form '(share-h () a (share-v () b c d) e)))
     (is (equal '(share-h () (share-v () b c a d) e)
-               (move-outcome form 'a :right :history '(c b)
+               (join-outcome form 'a :right :history '(c b)
                              :entry-policy :after-recent)))
     (is (equal '(share-h () (share-v () b c d a) e)
-               (move-outcome form 'a :right :history '(d) :entry-policy :last)))
+               (join-outcome form 'a :right :history '(d) :entry-policy :last)))
     (is (equal '(share-h () (share-v () b a c d) e)
-               (move-outcome form 'a :right :entry-policy :after-recent)))))
+               (join-outcome form 'a :right :entry-policy :after-recent)))))
 
 (defparameter *entering-window-cases*
   (with-rules ((untraited))
@@ -748,17 +973,17 @@ children after w enters from each of SIDES under both policies.")
                      "~A: ~S towards ~S, history ~S, ~S: expected ~S, got ~S"
                      name form side history policy expected actual))))))
 
-(test tree-move-enters-a-container-one-level-only
+(test tree-join-enters-a-container-one-level-only
   ;; the column's own children are windows and a row: a lands in the column
   (is (equal '(share-h () (share-v () b a (share-h () c d)))
-             (move-outcome '(share-h () a (share-v () b (share-h () c d))) 'a :right
+             (join-outcome '(share-h () a (share-v () b (share-h () c d))) 'a :right
                            :history '(b) :entry-policy :after-recent))))
 
-(test tree-move-weights-travel-within-a-container-and-reset-across
+(test tree-move-and-join-weights-travel-within-a-container-and-reset-across
   (is (equal '(share-h () a (c 3) (b 2))
              (move-outcome '(share-h () a (b 2) (c 3)) 'b :right)))
   (is (equal '(share-h () (share-v () x b y) c)
-             (move-outcome '(share-h () (b 2) (share-v () x y) c) 'b :right
+             (join-outcome '(share-h () (b 2) (share-v () x y) c) 'b :right
                            :entry-policy :after-recent))))
 
 (test tree-move-collapse-gives-its-weight-to-the-survivor
@@ -782,14 +1007,18 @@ children after w enters from each of SIDES under both policies.")
 ;;; place.
 
 (defun move-chain (form presses)
-  "The outcomes, as MOVE-OUTCOME gives them, of PRESSES, each (WINDOW SIDE
-...), made in turn on the tree of FORM: a press acts on the tree the one before
-it gave."
+  "The outcomes, as EDIT-OUTCOME gives them, of PRESSES made in turn on the tree
+of FORM: each press is (WINDOW SIDE EXPECTED), or (WINDOW SIDE EDIT EXPECTED) with
+EDIT defaulting to TREE-MOVE; a press acts on the tree the one before it gave."
   (let ((tree (tree-of form)))
-    (loop for (window side) in presses
-          for moved = (tree-move tree window side)
-          collect (if (eq tree moved) :unchanged (tree-form moved))
-          do (setf tree moved))))
+    (loop for press in presses
+          collect (let* ((window (first press))
+                         (side (second press))
+                         (edit (if (<= (length press) 3) #'tree-move (third press)))
+                         (moved (funcall edit tree window side))
+                         (outcome (if (eq tree moved) :unchanged (tree-form moved))))
+                    (setf tree moved)
+                    outcome))))
 
 (defparameter *no-place-moves*
   '(("the decided example"
@@ -833,7 +1062,7 @@ it gave."
        (s2 :bottom (share-v () (master-stack () m s1) s2))
        (s2 :left (share-h () s2 (master-stack () m s1)))
        (s2 :top (share-v () s2 (master-stack () m s1)))
-       (s2 :bottom (share-v () (master-stack () s2 m s1))))))
+       (s2 :bottom tree-join (share-v () (master-stack () s2 m s1))))))
     ("as today: the step handler answers, the master exchanges with a stack child"
      (master-stack () m s1 s2)
      (((m :right (master-stack () s1 m s2)))))
@@ -856,7 +1085,8 @@ EXPECTED a literal or :UNCHANGED, the tree before the press.")
 (test a-move-with-no-place-gives-the-table-of-wraps
   (loop for (name form sequences) in *no-place-moves*
         do (dolist (presses sequences)
-             (is (equal (mapcar #'third presses) (move-chain form presses))
+             (is (equal (mapcar (lambda (press) (car (last press))) presses)
+                        (move-chain form presses))
                  "~A: ~S, pressing ~S" name form
                  (mapcar (lambda (press) (subseq press 0 2)) presses)))))
 
@@ -875,11 +1105,6 @@ EXPECTED a literal or :UNCHANGED, the tree before the press.")
 (test moving-the-wrapped-item-back-is-an-ordinary-move
   (is (equal '((share-v () b a) (share-v () a b))
              (move-chain '(share-h () a b) '((b :top) (b :bottom))))))
-
-(test overlay-moves-by-order-on-every-side
-  (is (equal '((share-h () a (overlay () b c)))
-             (move-chain '(overlay () a b c) '((a :left)))))
-  (is (equal '((overlay () b a c)) (move-chain '(overlay () a b c) '((b :left))))))
 
 (test a-second-press-along-the-new-roots-axis-at-its-end-changes-nothing
   (is (equal '((share-v () (share-h () a c d) b) :unchanged)
@@ -936,14 +1161,6 @@ EXPECTED a literal or :UNCHANGED, the tree before the press.")
     ("the master's :last swap ignores the policy and takes the right recent window"
      ,(columns '(l1 l2) 'm '(r1 r2)) m :right (:history (r1) :entry-policy :last)
      ,(columns '(l1 l2) 'r1 '(m r2)))
-    ("a move towards a container master enters it; the emptied column is gone"
-     ,(columns '(l) '(share-v () m1 m2) '(r)) l :right
-     (:entry-policy :after-recent)
-     (master-stack (:left-max 1) (share-v () m1 l m2) r))
-    ("a master entering a column's container hands over to the next child"
-     ,(columns '(l) 'm '((share-v () r1 r2))) m :right
-     (:entry-policy :after-recent)
-     (master-stack (:left-max 1) l (share-v () r1 m r2)))
     ("the outer side of the left column climbs, as out of a share-h"
      (share-h () a ,(columns '(l1 l2) 'm '(r1)) b) l1 :left ()
      (share-h () a l1 (master-stack (:left-max 2) m l2 r1) b))
@@ -965,10 +1182,21 @@ EXPECTED a literal or :UNCHANGED, the tree before the press.")
   "Moves in a master-stack with columns: (NAME FORM WINDOW SIDE INPUTS
 EXPECTED), EXPECTED a literal.")
 
-(test tree-move-over-columns
-  (loop for (name form window side inputs expected) in *column-moves*
-        do (is (equal expected (apply #'move-outcome form window side inputs))
-               "~A: ~S ~S towards ~S with ~S" name form window side inputs)))
+(defparameter *column-joins*
+  `(("a join towards a container master enters it; the emptied column is gone"
+     ,(columns '(l) '(share-v () m1 m2) '(r)) l :right
+     (:entry-policy :after-recent)
+     (master-stack (:left-max 1) (share-v () m1 l m2) r))
+    ("a master joining a column's container makes it the master; l stays left"
+     ,(columns '(l) 'm '((share-v () r1 r2))) m :right
+     (:entry-policy :after-recent)
+     ,(columns '(l) '(share-v () r1 m r2) '())))
+  "Joins in a master-stack with columns: (NAME FORM WINDOW SIDE INPUTS
+EXPECTED), EXPECTED a literal.")
+
+(test tree-move-and-join-over-columns
+  (check-worked-table 'tree-move *column-moves*)
+  (check-worked-table 'tree-join *column-joins*))
 
 (test tree-move-the-same-hop-again-undoes-it
   (flet ((twice (form window side)
@@ -1069,36 +1297,37 @@ nothing."
 (test a-window-passes-a-minimised-neighbour-in-one-step
   (dolist (inputs (list '(:history (b x) :entry-policy :after-recent)
                         '(:entry-policy :last)))
-    (loop for (rule earlier later) in '((share-h :left :right)
-                                       (share-v :top :bottom)
-                                       (run-h :left :right)
-                                       (accordion :top :bottom)
-                                       (overlay :left :right)
-                                       (tabbed :left :right))
-          do (dolist (neighbour '((:minimised b)
-                                  (:minimised (tabbed () x y))))
-               (let ((form `(,rule () a ,neighbour c)))
-                 (is (equal `(,rule () ,neighbour a c)
-                            (apply #'move-outcome form 'a later inputs)))
-                 (is (equal `(,rule () a c ,neighbour)
-                            (apply #'move-outcome form 'c earlier inputs))))))))
+    (dolist (edit '(tree-move tree-join))
+      (loop for (rule earlier later) in '((share-h :left :right)
+                                         (share-v :top :bottom)
+                                         (run-h :left :right)
+                                         (accordion :top :bottom)
+                                         (tabbed :left :right))
+            do (dolist (neighbour '((:minimised b)
+                                    (:minimised (tabbed () x y))))
+                 (let ((form `(,rule () a ,neighbour c)))
+                   (is (equal `(,rule () ,neighbour a c)
+                              (apply #'edit-outcome edit form 'a later inputs)))
+                   (is (equal `(,rule () a c ,neighbour)
+                              (apply #'edit-outcome edit form 'c earlier inputs)))))))))
 
-(test a-window-never-enters-a-minimised-container
+(test a-window-joining-never-enters-a-minimised-container
   (let ((m '(:minimised (tabbed () x y))))
     (is (equal `(share-h () (share-v () b a ,m c))
-               (move-outcome `(share-h () a (share-v () b ,m c)) 'a :right
+               (join-outcome `(share-h () a (share-v () b ,m c)) 'a :right
                              :history '(x) :entry-policy :after-recent)))
     (is (equal `(share-h () (share-v () b ,m c a))
-               (move-outcome `(share-h () a (share-v () b ,m c)) 'a :right
+               (join-outcome `(share-h () a (share-v () b ,m c)) 'a :right
                              :entry-policy :last)))
     (dolist (inputs (list '(:history (x)) '(:entry-policy :last)))
       (is (equal `(share-h () (share-v () (:minimised b) ,m a))
-                 (apply #'move-outcome
+                 (apply #'join-outcome
                         `(share-h () a (share-v () (:minimised b) ,m))
                         'a :right inputs))))
-    (is (equal `(share-h () b a ,m c)
-               (move-outcome `(share-h () (share-v () a b) ,m c)
-                             'a :right)))))
+    (dolist (edit '(tree-move tree-join))
+      (is (equal `(share-h () b a ,m c)
+                 (edit-outcome edit `(share-h () (share-v () a b) ,m c)
+                               'a :right))))))
 
 ;;; master-stack with bars
 
@@ -1294,6 +1523,27 @@ LEFT-MAX-AFTER W-BAR-P). SHOWN is (LEFT MASTER RIGHT).")
                (is (equal expected actual)
                    "~S towards ~S (w a bar ~S): expected ~S, got ~S"
                    form side w-bar-p expected actual)))))
+
+(defparameter *join-column-cases*
+  (let ((e (embed "k")))
+    `(((master-stack (:left-max 2) m a (share-v () x y) c d)
+       a :bottom (((share-v () a x y)) m (c d)) 1)
+      ((master-stack (:left-max 3) m a (share-v () x y) ,e c d)
+       a :bottom (((share-v () a x y) ,e) m (c d)) 2)
+      ((master-stack (:left-max 2) m (share-v () x y) a c d)
+       a :top (((share-v () x y a)) m (c d)) 1)
+      ((master-stack (:left-max 1) m l a (share-v () x y) d)
+       a :bottom ((l) m ((share-v () a x y) d)) 1)))
+  "A window joining into a side column's container:
+(FORM WINDOW SIDE SHOWN LEFT-MAX).")
+
+(test a-window-that-joins-in-a-side-column-moves-no-other
+  (loop for (form window side shown left-max) in *join-column-cases*
+        for expected = (append shown (list left-max))
+        for actual = (shown-layout (tree-of (join-outcome form window side)))
+        do (is (equal expected actual)
+               "~S ~S towards ~S: expected ~S, got ~S"
+               form window side expected actual)))
 
 (defparameter *swap-master-cases*
   '(((master-stack () a c (:minimised b))

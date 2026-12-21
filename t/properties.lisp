@@ -187,10 +187,11 @@ windows when the group is applied, and sometimes :ghost, a window in no tree."
   (loop repeat (random-between 0 3)
         collect (if (chance-p 8) :ghost (random 1000))))
 
-(defun random-move ()
-  "One directional move as data: a window by its index among the tree's, a side,
-a focus history and an entry policy."
-  (list :move :nth (random 1000)
+(defun random-move (&optional (kind (alexandria:random-elt '(:move :join))))
+  "One directional move or join as data: KIND (:move or :join, drawn by default),
+a window by its index among the tree's, a side, a focus history and an entry
+policy."
+  (list kind :nth (random 1000)
         (alexandria:random-elt *sides*)
         :history (random-pool-history)
         :entry-policy (alexandria:random-elt '(:after-recent :last))))
@@ -211,8 +212,8 @@ level above the window, as an unwrap edit reads them (see APPLY-EDIT)."
   (let ((window (alexandria:random-elt *window-pool*)))
     (ecase (alexandria:random-elt '(:insert :insert :insert :remove :remove
                                     :swap :to-end :set-rule :set-param
-                                    :set-weight :move-edge :move :move :move
-                                    :adopt :group :group :focus :split
+                                    :set-weight :move-edge :move :move
+                                    :join :join :adopt :group :group :focus :split
                                     :unwrap))
       (:insert (list :insert window (random-position)))
       (:remove (list :remove (random-windows)))
@@ -228,7 +229,8 @@ level above the window, as an unwrap edit reads them (see APPLY-EDIT)."
       (:move-edge (list :move-edge window
                         (alexandria:random-elt *sides*)
                         (random-delta)))
-      (:move (random-move))
+      (:move (random-move :move))
+      (:join (random-move :join))
       (:adopt (list :adopt (random-placed-window) (random-policy)))
       (:group (list :group :nth (random 1000) (random-group-others) (random 10)
                     (alexandria:random-elt (rules-without-reserve))))
@@ -344,13 +346,13 @@ at INDEX; TREE itself when it draws none."
 window from the tree it is applied to. Nil when TREE has none."
   (window-at (tree-windows tree) index))
 
-(defun apply-move (tree index side &key history entry-policy)
-  "TREE with the window at INDEX (see NTH-WINDOW) moved towards SIDE; TREE
-itself when it has no window."
+(defun apply-move (edit tree index side &key history entry-policy)
+  "TREE with the window at INDEX (see NTH-WINDOW) moved or joined towards SIDE
+by EDIT, TREE-MOVE or TREE-JOIN; TREE itself when it has no window."
   (apply-at-window tree index #'nth-window
                    (lambda (tree window)
-                     (tree-move tree window side
-                                :history history :entry-policy entry-policy))))
+                     (funcall edit tree window side
+                              :history history :entry-policy entry-policy))))
 
 (defun master-stack-window (tree index)
   "A window held directly by a master-stack with a stack window, chosen by INDEX
@@ -373,16 +375,17 @@ none."
 
 (defun apply-edit (tree edit)
   "TREE with EDIT, a list (KIND . ARGUMENTS), applied: the arguments are those
-of the tree function of that kind, but a move, (:MOVE :NTH INDEX SIDE . INPUTS),
-names its window by its INDEX among the windows of TREE, a group is
-APPLY-GROUP's, and an unwrap, (:UNWRAP :NTH INDEX LEVEL), unwraps the
+of the tree function of that kind, but a move or join, (:MOVE or :JOIN :NTH INDEX
+SIDE . INPUTS), names its window by its INDEX among the windows of TREE, a group
+is APPLY-GROUP's, and an unwrap, (:UNWRAP :NTH INDEX LEVEL), unwraps the
 container LEVEL above that window among the containers above it below the root,
 modulo, or that window's root when it has no other, which the unwrap refuses. The
 kinds that change nothing but the tree: every kind but :FOCUS, :SPLIT, :ADOPT and
 :REMOVE, which STEP-WM takes."
   (destructuring-bind (kind . arguments) edit
     (case kind
-      (:move (apply #'apply-move tree (rest arguments)))
+      (:move (apply #'apply-move 'tree-move tree (rest arguments)))
+      (:join (apply #'apply-move 'tree-join tree (rest arguments)))
       (:unwrap (apply-at-window
                 tree (third edit) #'nth-window
                 (lambda (tree window)
@@ -1664,46 +1667,195 @@ to depth 2, none empty, and an edge move of one of its windows."
 ;;; Directional move
 
 (defun edit-with-history (edit history)
-  "EDIT, with HISTORY as the :history input when it is a move."
-  (if (eq (first edit) :move)
-      (destructuring-bind (nth index side &key entry-policy &allow-other-keys)
-          (rest edit)
-        (list :move nth index side :history history :entry-policy entry-policy))
+  "EDIT, with HISTORY as the :history input when it is a move or a join."
+  (if (member (first edit) '(:move :join))
+      (destructuring-bind (kind nth index side &key entry-policy &allow-other-keys)
+          edit
+        (list kind nth index side :history history :entry-policy entry-policy))
       edit))
+
+(defun entered-sibling-p (old new)
+  "True when the new container of the window belonging to OLD, a lineage, in
+NEW, its lineage after an edit, was its sibling before: a container child of
+the old parent with the same id as the new parent."
+  (let* ((window (first old))
+         (old-parent (second old))
+         (new-parent (second new))
+         (id (and (container-p new-parent) (container-id new-parent))))
+    (and id
+         (some (lambda (sibling)
+                 (let ((item (child-item sibling)))
+                   (and (not (eq item window))
+                        (container-p item)
+                        (equal (container-id item) id))))
+               (container-children old-parent)))))
 
 (defun move-kind (before after window)
   "How WINDOW moved from the tree BEFORE to the tree AFTER: :unchanged,
-:within (its container holds the same items, reordered), :enter (it is deeper)
-or :climb (it is shallower); nil for the rest."
+:within (its container holds the same items, reordered), :enter (its new
+container was its sibling before), :wrap (it is deeper without entering a
+sibling) or :climb (it is shallower); nil for the rest."
   (let ((old (lineage before window))
         (new (lineage after window)))
     (cond ((eq before after) :unchanged)
           ((null (and old new)) nil)
           ((null (set-exclusive-or (child-items (second old)) (child-items (second new))))
            :within)
-          ((> (length new) (length old)) :enter)
+          ((entered-sibling-p old new) :enter)
+          ((> (length new) (length old)) :wrap)
           ((< (length new) (length old)) :climb))))
 
-(test move-generator-includes-steps-enters-and-climbs
-  ;; guards the move properties against passing for want of real moves
+(test move-and-join-generators-include-steps-enters-and-climbs
+  ;; guards the move and join properties against passing for want of real moves
   (with-fixed-random-state
     (with-centred-reach ()
       (let ((roots (gen-nested-edit-root))
             (sequences (gen-edit-sequence))
-            (kinds '()))
+            (moves '())
+            (joins '()))
         (dotimes (trial *property-trials*)
           (let ((root (funcall roots)))
             (note-centred root)
             (loop for (edit before after)
                     in (run-steps (tree-of root) (funcall sequences))
                   for tree = (edit-snapshot-tree before)
-                  when (eq (first edit) :move)
-                    do (pushnew (move-kind tree (edit-snapshot-tree after)
-                                           (nth-window tree (third edit)))
-                                kinds))))
-        (dolist (kind '(:within :enter :climb))
-          (is (member kind kinds) "no generated move was a ~S in ~D trials"
-              kind *property-trials*))))))
+                  when (member (first edit) '(:move :join))
+                    do (let ((kind (move-kind tree (edit-snapshot-tree after)
+                                              (nth-window tree (third edit)))))
+                         (if (eq (first edit) :move)
+                             (pushnew kind moves)
+                             (pushnew kind joins))))))
+        (dolist (kind '(:within :climb))
+          (is (member kind moves) "no generated move was a ~S in ~D trials"
+              kind *property-trials*))
+        (is (not (member :enter moves)) "a generated move entered a container")
+        (is (member :enter joins) "no generated join entered a container in ~D trials"
+            *property-trials*)))))
+
+;;; Move and join keep every leaf, never enter, and agree where no sibling is named
+
+(test move-and-join-keep-every-leaf
+  (with-fixed-random-state
+    (let ((move-changed 0)
+          (join-changed 0))
+      (for-all ((form (gen-tree-literal :max-depth 2 :allow-empty nil))
+                (side (lambda () (random-side)))
+                (policy (lambda () (alexandria:random-elt '(:after-recent :last))))
+                (history (gen-history))
+                (index (lambda () (random 1000))))
+        (let* ((tree (normalise (tree-of (mark-some-children-minimised form))))
+               (leaves (orrery.model::tree-leaves tree))
+               (window (nth-window tree index)))
+          (when window
+            (dolist (edit '(tree-move tree-join))
+              (let ((moved (funcall edit tree window side
+                                    :history history :entry-policy policy)))
+                (when (not (eq moved tree))
+                  (if (eq edit 'tree-move)
+                      (incf move-changed)
+                      (incf join-changed)))
+                (is (same-windows-p (orrery.model::tree-leaves moved) leaves)
+                    "~S of ~S by ~S with ~S changed leaves ~S to ~S"
+                    edit (tree-form tree) window side leaves
+                    (orrery.model::tree-leaves moved))
+                (is (canonical-form-p moved)
+                    "~S of ~S by ~S with ~S left ~S not normalised"
+                    edit (tree-form tree) window side (tree-form moved)))))))
+      (is (plusp move-changed) "no move changed a tree in ~D trials"
+          *property-trials*)
+      (is (plusp join-changed) "no join changed a tree in ~D trials"
+          *property-trials*))))
+
+(defun directional-step-answer (tree window side history policy)
+  "The step answer of WINDOW's container in TREE towards SIDE, with HISTORY and
+POLICY."
+  (let ((parent (tree-container-of tree window)))
+    (funcall (rule-handler (container-rule parent) :step)
+             parent (tree-child tree window) side
+             :history history :entry-policy policy)))
+
+(defun step-names-open-container-p (tree window side history policy)
+  "True when the step handler of WINDOW's container in TREE towards SIDE, with
+HISTORY and POLICY, names an open sibling container."
+  (destructuring-bind (&optional kind sibling &rest entry)
+      (directional-step-answer tree window side history policy)
+    (declare (ignore entry))
+    (and (member kind '(:before :after :swap))
+         (container-p (child-item sibling))
+         (not (minimised-p sibling)))))
+
+(test a-move-never-enters-a-container
+  (with-fixed-random-state
+    (let ((open-container-steps 0))
+      (for-all ((form (gen-tree-literal :max-depth 2 :max-children 5
+                                        :allow-empty nil))
+                (side (lambda () (random-side)))
+                (policy (lambda () (alexandria:random-elt '(:after-recent :last))))
+                (history (gen-history))
+                (index (lambda () (random 1000))))
+        (let* ((tree (stamp-ids (normalise (tree-of form)) (counting-minter)))
+               (window (nth-window tree index))
+               (defects '()))
+          (when window
+            (when (step-names-open-container-p tree window side history policy)
+              (incf open-container-steps))
+            (let ((moved (tree-move tree window side
+                                    :history history :entry-policy policy)))
+              (dolist (container (tree-containers tree))
+                (unless (member window (orrery.model::tree-leaves container))
+                  (let ((found (find-container moved (container-id container)))
+                        (before (orrery.model::tree-leaves container)))
+                    (cond ((null found)
+                           (push (list :lost (container-id container) before)
+                                 defects))
+                          ((not (equal before (orrery.model::tree-leaves found)))
+                           (push (list :changed (container-id container) before
+                                       (orrery.model::tree-leaves found))
+                                 defects))))))))
+          (is (null defects)
+              "moving ~S towards ~S in ~S: ~S"
+              window side (tree-form tree) (nreverse defects))))
+      (is (plusp open-container-steps)
+          "no random step named an open container in ~D trials"
+          *property-trials*))))
+
+(test move-and-join-agree-where-no-sibling-is-named
+  (with-fixed-random-state
+    (let ((nil-answers 0)
+          (replace-answers 0))
+      (for-all ((form (gen-tree-literal :max-depth 2 :max-children 5
+                                        :allow-empty nil))
+                (history (gen-history))
+                (policy (lambda () (alexandria:random-elt '(:after-recent :last))))
+                (index (lambda () (random 1000))))
+        (let* ((tree (normalise (tree-of (mark-some-children-minimised form))))
+               (window (nth-window tree index))
+               (defects '()))
+          (when window
+            (dolist (side *sides*)
+              (let ((answer (directional-step-answer tree window side
+                                                     history policy)))
+                (when (or (null answer) (eq :replace (first answer)))
+                  (if (null answer)
+                      (incf nil-answers)
+                      (incf replace-answers))
+                  (multiple-value-bind (moved move-stop)
+                      (tree-move tree window side
+                                 :history history :entry-policy policy)
+                    (multiple-value-bind (joined join-stop)
+                        (tree-join tree window side
+                                 :history history :entry-policy policy)
+                      (unless (tree-equal-p moved joined)
+                        (push (list :tree window side answer
+                                    (tree-form moved) (tree-form joined))
+                              defects))
+                      (unless (equal move-stop join-stop)
+                        (push (list :stop window side answer
+                                    move-stop join-stop)
+                              defects))))))))
+          (is (null defects) "in ~S: ~S" (tree-form tree) (nreverse defects))))
+      (is (plusp nil-answers) "no trial had a nil step answer")
+      (is (plusp replace-answers) "no trial had a :replace step answer"))))
 
 ;;; Handlers agree with geometry (DEC-022)
 
@@ -2395,8 +2547,8 @@ given FOCUS and HISTORY. The selection-contract property's code under test."
             selection tree focus history
             (lambda (container) (container-with-rule container (second edit)))))
     (:unwrap (unwrap-selection selection tree focus history))
-    (:move (move-selection selection tree focus history (second edit)
-                           :history history))
+    (:move (travel-selection selection tree focus history (second edit)
+                             #'tree-move :history history))
     (:group (group-selection selection tree focus history (second edit)))))
 
 ;;; The oracle: what the edit must leave, from the edit and the input's shape
@@ -4178,20 +4330,21 @@ column."
                (open (open-windows tree))
                (history (subseq (alexandria:shuffle (copy-list windows))
                                 0 (random-between 0 (length windows))))
-               (window (and open (alexandria:random-elt open)))
-               (moved (if window
-                          (tree-move tree window side
-                                     :history history :entry-policy policy)
-                          tree)))
+               (window (and open (alexandria:random-elt open))))
           (when (some (lambda (child)
                         (and (container-p (child-item child)) (minimised-p child)))
                       (tree-children tree))
             (incf minimised-containers))
-          (unless (eq moved tree) (incf changed))
-          (is (and (or (null window) (member window (open-windows moved)))
-                   (same-windows-p (tree-windows moved) windows))
-              "~S: ~S ~S by ~S with ~S gave ~S" (tree-form tree) window side policy
-              history (tree-form moved))))
+          (dolist (edit '(tree-move tree-join))
+            (let ((moved (if window
+                             (funcall edit tree window side
+                                      :history history :entry-policy policy)
+                             tree)))
+              (unless (eq moved tree) (incf changed))
+              (is (and (or (null window) (member window (open-windows moved)))
+                       (same-windows-p (tree-windows moved) windows))
+                  "~S: ~S ~S by ~S with ~S by ~S gave ~S" (tree-form tree) window side
+                  policy history edit (tree-form moved))))))
       (is (plusp minimised-containers) "no tree held a minimised container")
       (is (plusp changed) "no move changed the tree"))))
 

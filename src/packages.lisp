@@ -124,7 +124,8 @@ caller-owned memory, shared memory, and statx."))
    #:clamp-transfer #:trade-weight #:weight-sharers #:tree-move-edge
    #:resize-selection
    ;; direction
-   #:entry-predecessor #:column-top #:tree-move #:move-selection #:plan-neighbour
+   #:entry-predecessor #:column-top #:tree-move #:tree-join #:travel-selection
+   #:plan-neighbour
    #:group-partner
    #:focus-stop #:focus-stop-p #:focus-stop-subject #:focus-stop-window
    #:focus-stop-rect #:focus-stop-strip #:step-towards #:bar-item-rects #:subject-window
@@ -611,6 +612,7 @@ mailbox and gate locks."))
    #:focus-next-sibling #:focus-previous-sibling
    #:rotate-next #:rotate-previous #:mirror #:equalise #:adjust-left-max
    #:*entry-policy* #:move #:move-left #:move-right #:move-up #:move-down
+   #:join #:join-left #:join-right #:join-up #:join-down
    #:split #:split-left #:split-right #:split-up #:split-down
    #:group #:group-left #:group-right #:group-up #:group-down
    #:start-span #:span-forward #:span-backward #:group-span #:apply-rule
