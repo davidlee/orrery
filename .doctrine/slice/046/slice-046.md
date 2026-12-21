@@ -54,8 +54,7 @@ the sketch are evidence; this slice's design decides.
   `group-children`), `builtin-rules.lisp` (traits)
 - `src/commands/commands.lisp` (move, group, split), `keymaps.lisp`,
   `src/packages.lisp`
-- `src/model/style.lisp`, if the column rule becomes a style key
-- `t/direction.lisp` and the command, split and style tests
+- `t/direction.lisp` and the command and split tests
 - `~/.config/orrery` (outside the repo): `join.lisp`, `init.lisp`,
   `bindings.lisp`
 

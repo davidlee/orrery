@@ -214,3 +214,9 @@ SL-044 promoted the tabbed part of the trial (DEC-392), and the `tabbed-step`
 and `tabbed-entry` prototype is gone from `join.lisp`. `+tab-bar-axis+` does
 not make tabbed an axis rule: the `cross-rule` sketch reads `rule-axis`, which
 stays nil for tabbed. D2 (overlay) stays open here.
+
+## Note (2026-12-21): promoted to SL-046
+
+The user promoted the trial. SL-046 carries it; its design inquiry settled the
+decisions owed above, in places against the leans and the prototype: DEC-400 to
+DEC-412. The prototype stays in the config until SL-046 ships.
