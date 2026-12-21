@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 410
+slug = "sl-046-the-column-rule-is-a-param-of-the-strip"
+title = "SL-046 the column rule is a param of the strip, with one configurable default"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-21"
+updated = "2026-12-21"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A strip (a run-h root) needs a rule for the containers made across it. Tree edits see no style. Strip params have a style-derived default for some keys (DEC-221 as amended); SL-039, in design, plans a rule-defaults table that readers consult after stored and style-derived params."
+choice = "The column rule is run-h's param :column-rule, share-v by default. A root's own value wins. The model reads it where it makes the container, so nothing is passed in. SL-039's table holds the default once it exists; if SL-046 ships first, one variable holds it until then."
+alternatives = ["A style key :strip-column-rule, which gives a default per context but must be resolved and passed in by every command, arrival and drop that makes a column"]
+rationale = "One place decides, and no caller can forget to pass it."
+consequences = ["No per-context default", "SL-039 takes the default over: tell that slice", "A root-only column rule must not nest a strip: refuse it or fall back (drafting)"]
+decided_by = "user"
+decided_on = "2026-12-21"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-046"
