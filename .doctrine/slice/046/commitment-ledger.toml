@@ -1524,8 +1524,8 @@ kind = "implicit"
 source = { section = "sec-4", heading = "Several windows at once" }
 quote = '''**The refit must survive it.** `release-run` puts back the params that the
 container had before the gathering, unless the windows are still directly in it.'''
-satisfied_by = ["PHASE-07/EX-1"]
-how = "release-run restores params"
+satisfied_by = ["PHASE-05/EX-10", "PHASE-07/EX-1"]
+how = "release-run asks whether the run left at any depth; a new stack is one level deeper"
 verdict = "proportionate"
 note = ""
 
@@ -1933,8 +1933,8 @@ source = { section = "sec-5", heading = "Key cases" }
 quote = '''These trees must carry container ids. `release-run` finds
 the old container by id, so on a tree without ids, as `tree-of` builds, the
 params test passes even when the code is wrong.'''
-satisfied_by = ["PHASE-07/EX-1"]
-how = "P7/VT-1 requires container ids; VA-1 proves the test reaches EX-1"
+satisfied_by = ["PHASE-05/EX-10", "PHASE-07/EX-1"]
+how = "PHASE-05/VT-5 and PHASE-07/VT-1 use trees with ids; PHASE-07/VA-1 breaks the code to show the test sees it"
 verdict = "proportionate"
 note = ""
 
@@ -2195,8 +2195,8 @@ id = "C-190"
 kind = "explicit"
 source = { section = "sec-5", heading = "Invariants on random trees" }
 quote = '''1. Move and join keep every leaf, once each, and the result is normalised.'''
-satisfied_by = ["PHASE-05/EX-8"]
-how = "P5/VT-2 keeps every leaf once and normalised"
+satisfied_by = ["PHASE-05/EX-5"]
+how = "EX-5 states it; PHASE-05/VT-2 tests it on random trees"
 verdict = "proportionate"
 note = ""
 
@@ -2442,7 +2442,7 @@ quote = '''`move-selection` is renamed, so its callers in the tests become
 `travel-selection` with `tree-move`. In `t/span.lisp` nothing else should
 change: its expected results stand.'''
 satisfied_by = ["PHASE-05/EX-6", "PHASE-07/EX-6"]
-how = "rename; span.lisp changes only the call"
+how = "every caller moves in PHASE-05; no expected result in t/span.lisp changes in either phase"
 needs = ["C-115"]
 gated_by = ["PHASE-07/EN-1"]
 verdict = "proportionate"
@@ -2517,7 +2517,7 @@ id = "C-219"
 kind = "explicit"
 source = { section = "sec-5", heading = "Code impact" }
 quote = '''| `src/model/selection.lisp` | `release-run` restores params only when the run has left its container altogether |'''
-satisfied_by = ["PHASE-07/EX-1"]
+satisfied_by = ["PHASE-05/EX-10", "PHASE-07/EX-1"]
 how = "release-run"
 verdict = "proportionate"
 note = ""
@@ -2769,3 +2769,38 @@ proves = ["PHASE-08/EX-1", "PHASE-08/EX-2", "PHASE-08/EX-3", "PHASE-08/EX-5"]
 [[proof]]
 criterion = "PHASE-08/VH-1"
 proves = ["PHASE-08/EX-4"]
+
+[[proof]]
+criterion = "PHASE-05/VT-5"
+proves = ["PHASE-05/EX-10"]
+
+[[proof]]
+criterion = "PHASE-04/VA-2"
+proves = ["PHASE-04/EX-8"]
+
+[[variance]]
+commitment = "C-201"
+class = "realisation"
+change = "Calls in t/selection.lisp and t/tree.lisp give no policy either and expect :after-recent; they pass it too."
+basis = "RV-278 F-3"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-202"
+class = "realisation"
+change = "Two rows change the order of children too: a group of two bars stays behind and x leaves left with no left column shown. Section 2's table for leaving the master decides them, and the accepted prototype gives the same trees."
+basis = "RV-278 F-8"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-207"
+class = "realisation"
+change = "A third test of t/restart-state.lisp changes: a param whose value is a symbol with a home package is now saved, by section 3's rule for encode-param-entry (C-104)."
+basis = "RV-277 F-1, RV-278 F-4"
+phase = "plan"
+retires = false
+successor = ""

@@ -1,0 +1,291 @@
+id    = 277
+slug  = "sl-046-plan-review-commitments"
+title = "SL-046 plan review: commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+pi (deepseek-flash, judgement profile), recorded verbatim by the plan's author: every EX and VT against design.md; ledger rows against their EX. Counts and names checked out: 45 flips, 68/20,000, 8–12, eight bindings, five stops, four newcomer rows, `the-last-open-window-to-leave-the-masters-group-becomes-the-master`, `two more names`, and the worked examples of §1, the merge, the strip and the inward examples all match (except where noted above).
+
+Tables compared row by row: landing (4); master-stack edits (4); newcomer (3); leaving-the-master left-count (3); who asks (7); settling (4); stops (5); several-windows tests (7); shipped tests that change (17+); code impact (17); plus the worked tree examples of §1, §2 merge, §3 strip and §4 several windows."""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-046"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "the shipped-test condition in PHASE-02/EX-6 contradicts EX-1 and the codebase"
+detail = """
+Design §3 *Saving a rule as a param*: "`encode-param-entry` writes a symbol that has a home package this way. Keywords, `t` and `nil` stay as they are. Only a param's whole value is treated so, not a symbol inside a list."
+PHASE-02/EX-1 repeats this, but PHASE-02/EX-6 says: "The only existing tests edited are those of the format number and the formats read."
+`t/restart-state.lisp:494` (`a-param-whose-value-is-a-non-keyword-symbol-is-left-out-and-noted`) round-trips `(list :ratio 3/5 :mode 'tile)` and expects `:mode` left out and noted. `tile` is in ORRERY/TESTS (has a home package), so EX-1 writes `(:rule "ORRERY/TESTS" . "TILE")` with no note and that test fails; it must be edited, which EX-6 forbids. PHASE-02/VT-1 also has no case for "not a symbol inside a list" or "still left out with a note", so EX-1's second clause is unshown.
+"""
+disposition = "fix-now"
+response = "Confirmed against t/restart-state.lisp:494. PHASE-02/EX-6 now lists that test, moved to an uninterned symbol; VT-1 covers the symbol with no home package and the symbol inside a list. Ledger variance on C-207."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed against t/restart-state.lisp:494. PHASE-02/EX-6 now lists that test, moved to an uninterned symbol; VT-1 covers the symbol with no home package and the symbol inside a list. Ledger variance on C-207."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "two of the four §4 examples are claimed by no EX and covered by no VT"
+detail = """
+Design §4 *Several windows at once*: `(share-h a b s d) [a b] join right → (share-h (share-v s (share-h a b)) d)`; `(master-stack m a b e | c d) [a b] join down → e and (share-v a b), side by side`.
+PHASE-07/VT-1 says it covers "the four examples of § Several windows at once: the master-stack column joining down; `[a b]` joining and moving past the inner row; leaving for an outer container of the old rule, by both commands; … from a strip into a window and a column; widths kept."
+That list is the table rows plus examples 2–3; neither the first example's result (the kept `(share-h a b)` inside the new `share-v` around s) nor the fourth's is stated anywhere (PHASE-07/EX-2 is only the spread/kept table; EX-3 is run-rule/params). Ledger C-125 (satisfied_by PHASE-07/EX-2) and C-128 (PHASE-07/EX-3) are too generous.
+"""
+disposition = "fix-now"
+response = "PHASE-07/EX-1 and EX-2 now state the fourth and first examples with their results; VT-1 asks for each example with the tree given in the design."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-07/EX-1 and EX-2 now state the fourth and first examples with their results; VT-1 asks for each example with the tree given in the design."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "the `c | [a b] | d` worked examples are unclaimed"
+detail = """
+Design §2: "`c | [a b] | d , :left-max 1` … a leaves left → `a c | b | d , :left-max 2` … a leaves right → `c | b | a d , :left-max 1`".
+PHASE-03/EX-4 states only the count table ("leaving right, as many as were shown left; leaving left, those plus W and any bars that come before W"); PHASE-03/VT-1 only "by each side, with and without a left column shown, with bars before the master and with only bars left behind". Neither states the example results; ledger C-56/C-68 are proportionate although C-68's own note admits "EX-4 gives the table, not these cases".
+"""
+disposition = "fix-now"
+response = "PHASE-03/EX-4 states both worked examples."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-4 states both worked examples."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "leaving the master-stack altogether: the re-deal example is unclaimed"
+detail = """
+Design §2: "The windows that remain are dealt again, so one can change sides: with `:left-max 2` and `a b | m | c`, c leaving right gives `a | m | b`."
+PHASE-03/EX-5: "Leaving the master-stack altogether, alone or as a run, leaves its `:left-max` as it was." PHASE-03/VT-1: "leaving the master-stack altogether keeps :left-max". The re-dealing and its example appear in no EX or VT (ledger C-76).
+"""
+disposition = "fix-now"
+response = "PHASE-03/EX-5 states the re-deal and its example."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-5 states the re-deal and its example."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "kept master-stack: `:left-max :all`, the resulting tree, and plain move are unstated"
+detail = """
+Design §4: "Plain move settles through the same function, so the last two reach it too," and `[m a] move or join down → (share-v (share-h b c d) (master-stack (:left-max :all :ratio 2/3) m a))`.
+PHASE-07/EX-3: "refitted from that container: `:ratio` stays, and a window left of the master stays left"; PHASE-07/VT-1: "with :ratio 2/3 and :left-max 1 and :all". No criterion states the `:left-max :all` result, the output tree, or that move gets it. Ledger C-130 (EX-2 states only the settle-run table and sharing), C-142 and C-144 (EX-3) are too generous.
+"""
+disposition = "fix-now"
+response = "PHASE-07/EX-3 gives the resulting tree with :left-max :all, for move and join."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-07/EX-3 gives the resulting tree with :left-max :all, for move and join."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "PHASE-04/VT-1 drops an input from the newcomer example"
+detail = """
+Design §2: "With `:left-max 2` and `m | [b] [c] d e`, b and c minimised, … W entering gives `m | W | [b] [c] d e` with `:left-max 1`."
+PHASE-04/VT-1: "`m | [b] [c] d e`, b and c minimised, gives `:left-max 1`" — without the input `:left-max 2`, the example no longer exercises the "1 if `:left-max` allows it" clause it is cited for.
+"""
+disposition = "fix-now"
+response = "PHASE-04/VT-1 names :left-max 2 as the input."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/VT-1 names :left-max 2 as the input."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "PHASE-01/EX-4's first sentence is never verified"
+detail = """
+Design §3 *Setting it*: "A change affects columns made afterwards. Existing columns keep their rule."
+PHASE-01/EX-4 states both halves, but PHASE-01/VT-1 only checks "the param is still there after a change of rule and back"; no VT checks that an existing column keeps its rule when `*column-rule*` changes, though the proof table maps VT-1 to EX-4.
+"""
+disposition = "fix-now"
+response = "PHASE-01/VT-1 checks that an existing column keeps its rule when the param or the variable changes."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/VT-1 checks that an existing column keeps its rule when the param or the variable changes."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "the STD-001 binding obligation is verified only for PHASE-01"
+detail = """
+Design §5: "Every test that reads `*column-rule*` or `*entry-policy*` binds it, or passes the input itself (STD-001)."
+Only PHASE-01/VA-1 reads the diff for it; PHASE-04/VA-1 omits the same clause that PHASE-04/EX-7 states; PHASE-06/VT-1 explicitly adds tests "by the variable" (reading `*column-rule*`) while PHASE-06/EX-8, VA-1 and PHASE-07 state nothing about it.
+"""
+disposition = "fix-now"
+response = "PHASE-04/VA-1, PHASE-06/VA-1 and PHASE-07/VA-1 now check the binding."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/VA-1, PHASE-06/VA-1 and PHASE-07/VA-1 now check the binding."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "minor"
+title = '"rules by trait, not only by name" is unclaimed'
+detail = """
+Design §5 *Key cases*: "The rows use rules by trait, not only by name: a row, a column, tabs, an overlay, an accordion, a master-stack and a strip."
+PHASE-05/VT-1 lists the layouts but never requires trait-declared rules; ledger C-158 cites behaviour EXs (PHASE-05/EX-2, EX-3). A table using only the built-in names satisfies VT-1.
+"""
+disposition = "fix-now"
+response = "PHASE-05/VT-1 asks for rules made for the test that declare the trait."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/VT-1 asks for rules made for the test that declare the trait."
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "minor"
+title = "PHASE-02/EX-6's parenthetical is false, and its integration requirement has no design basis"
+detail = """
+Design §5: "No river test is added, as nothing here depends on river (STD-005)" / "The full gate and the perturbed run are green (POL-002)".
+PHASE-02/EX-6 requires "`just integration` passes (the restart tests drive river)". The new P2 tests are in `t/restart-state.lisp`, a `:unit` suite over string streams; the river-driving restart suite is `t/restart-headless.lisp`, untouched by P2.
+"""
+disposition = "fix-now"
+response = "The parenthesis named the wrong reason. Kept, with the right one: t/restart-headless.lisp restarts a client through the file whose format changes. EX-6 says no river test is added."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The parenthesis named the wrong reason. Kept, with the right one: t/restart-headless.lisp restarts a client through the file whose format changes. EX-6 says no river test is added."
+
+[[finding]]
+id = "F-11"
+status = "answered"
+severity = "minor"
+title = "two criteria have no matching verification"
+detail = """
+PHASE-03/EX-7's "each named in the notes with its ruling" — PHASE-03/VA-1 checks neither notes nor rulings. PHASE-04/EX-4's "`docs/keys.md` gives the new default" — PHASE-04/VA-1 and PHASE-06/VA-1 never mention `docs/keys.md`, and PHASE-08/VA-1 reads against a Code impact row ("the join row, the move row, and the paragraph on entering") that omits the default. (PHASE-04/VA-1 also never checks `entry-predecessor`'s own default.) — inference from VA texts.
+"""
+disposition = "fix-now"
+response = "PHASE-03/VA-1 checks the notes; PHASE-04/VA-1 checks both defaults and docs/keys.md."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/VA-1 checks the notes; PHASE-04/VA-1 checks both defaults and docs/keys.md."
+
+[[finding]]
+id = "F-12"
+status = "answered"
+severity = "minor"
+title = "ledger rows whose satisfied_by EX carries a test-method quote only a VT/VA states"
+detail = """
+C-159 "These assert the columns *shown*, from `master-stack-columns`" → PHASE-03/EX-4; C-167 "These trees must carry container ids…" → PHASE-07/EX-1 (ids are only in PHASE-07/VT-1, which its own `how` cites); C-175 "They run through `travel-selection`, not `tree-join` alone" → PHASE-05/EX-6 (rename only; running is PHASE-07/VT-1); C-190 invariant 1 → PHASE-05/EX-8 (generator guard; invariant 1 is PHASE-05/VT-2). The verdicts read too generous for satisfied_by as recorded.
+"""
+disposition = "tolerated"
+response = "satisfied_by can name only exit criteria. How a test is built is a property of the VT that proves the exit, which each row names in its `how`. C-190 is now stated by PHASE-05/EX-5, and C-167 points at the exits its tests prove."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "satisfied_by can name only exit criteria. How a test is built is a property of the VT that proves the exit, which each row names in its `how`. C-190 is now stated by PHASE-05/EX-5, and C-167 points at the exits its tests prove."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

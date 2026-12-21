@@ -40,7 +40,9 @@ in a jj workspace, landed together
   refit, so PHASE-05 builds that path with its simpler case, and PHASE-06 adds
   the container made around a window, its rule and the merge. PHASE-05 mostly
   changes tests; PHASE-06 mostly adds logic.
-- **Several windows after both.** Most rows of the settling table need a join
+- **Several windows after both.** One part comes early: PHASE-05 already lets a run
+  enter a container of its own master-stack, so it brings the change to
+  `release-run` with it. Most other rows of the settling table need a join
   that enters or stacks.
 - **Docs and exports go with their feature**, so no phase leaves them wrong.
   Keys wait for PHASE-06, when join is complete.
@@ -54,14 +56,22 @@ strip at `accordion-step`, which PHASE-05 removes. It also defines a `join` of
 its own, which would overwrite the shipped one. If `main` held PHASE-05 and
 were promoted for another reason, every plain move along an axis would fail.
 So the three phases are committed in a workspace and `main` moves in PHASE-08,
-once the user has agreed to switch. PHASE-01 to PHASE-04 are safe to promote:
-`join.lisp` replaces `insert-beside` and some traits, and still works over them.
+once the user has agreed to switch. PHASE-01 to PHASE-04 can be promoted
+with `join.lisp` loaded: it replaces `insert-beside` and some traits, and works
+over them as it does today. It also keeps its own reading of the column rule, so
+a nil or root-only setting is not caught until it is gone. PHASE-04/VA-2 tries
+this with the user's config.
 
 ## Risks and mitigations
 
 - **A flipped test hides a defect.** The design's table says which shipped tests
   change and why. Each phase lists its edits against that table in the notes,
   and a flip with no row is a defect.
+- **Flips the design's table does not list.** Planning found three kinds: tests
+  that read a new default without naming it (PHASE-01, PHASE-04), the restart
+  test of a symbol param (PHASE-02), and two rows of the last-window-to-leave
+  test (PHASE-03). Each follows from a rule the design states; the commitment
+  ledger records them as variances.
 - **Side changes that leaf order does not show.** The master-stack tests read
   the columns shown, through the fixtures in `t/fixtures/rules.lisp`.
 - **Tests that pass on trees without ids.** `release-run` finds the old container
