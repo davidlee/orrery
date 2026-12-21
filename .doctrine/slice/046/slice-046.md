@@ -80,9 +80,9 @@ Leanings are proposals from the sketch or the trial, not rulings.
 - **Q8.** What size does it get: an equal share, half of the window it lands
   beside, or the column's average? Today it gets weight 1. ISS-062 explains
   the reported quarter height and is fixed, so recheck the need first.
-- **Q9.** When stacking with a lone window, which goes on top? The order
-  depends on the side W came from; the card's prose and the probe output
-  disagree about which way, so establish it first.
+- **Q9.** When stacking with a lone window, which goes on top? Today the side
+  decides (`side-ordered`): joining left puts W on top, joining right puts it
+  below. Keep that, or always one end, as niri does (the bottom)?
 
 ## Risks & Assumptions
 
