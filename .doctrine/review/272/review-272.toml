@@ -19,6 +19,13 @@ note = """
 Reviewed all five sections of the SL-046 rolling draft through run revision 50 against DEC-400–413 and amended DEC-408, the movement, selection, drop and restart code, and existing test entry points. Replayed the same-rule selection cases with stamped container IDs and the kept master-stack cases with all-left and finite caps. Checked the tagged save shape against the current plain-data predicate and restricted reader. This pass covers draft behaviour and verification obligations; code implementation and runtime verification belong to later stages. F-9 and F-10 through F-12 remain for response.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Concluded the rolling five-section SL-046 draft review through revision 55. Verified the outstanding corrections against the original witnesses and current source: the selected master-stack run with finite and all-left caps under both edits, migration of the existing tree identity and span selection checks, the public two-value travel contract and expected stops, and the SPEC-004 reconciliation obligation. The four kept-run replays used the draft prototype with stamped containers and explicit assertions on shown sides, cap and ratio. The in-place spread issue is tracked separately as ISS-064. This closes the draft review ledger.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-046"
 
@@ -235,7 +242,7 @@ note = "Verified at design revision 50 against amended DEC-408. I replayed the o
 
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Choosing run-rule alone loses the arrangement of a run containing the master"
 detail = """
@@ -265,9 +272,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Correct: LEFT-COUNT reserves a right slot under any finite cap. sec-4 now takes the old params and then refits the kept container from the old one (RULE-REFITTED), so your case gives (master-stack (:left-max :all :ratio 2/3) m a) under both edits. In .doctrine/state/sl-046/kept-master-proto.lisp, 3057 random kept selections that include the master, minimised windows among them, leave every open window on its shown side. sec-5 has the cap-1 witness beside the :all one. Same script: a selection that never leaves its master-stack can still change sides; that is shipped behaviour, filed as ISS-064."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified revision 55. I independently gathered [m a] from the stamped source with anchor a and ran both edits down for source caps 1 and :all. With the refitted kept container, all four replays give left [a], master m, no right column, :left-max :all and :ratio 2/3. Section 5 carries both source caps through travel-selection. The in-place spread case remains separately recorded as ISS-064."
+
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The existing move properties and selection witnesses need an explicit migration"
 detail = """
@@ -286,9 +298,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Correct. sec-5: the t/tree.lisp id, mark and minimised rows that enter a container become TREE-JOIN rows; the generator guard asks moves for steps and climbs and joins for entering; MOVE-KIND recognises entry by old sibling identity, not depth; the random tree edits and selection edits both gain a join. t/span.lisp passes unchanged and gains the same two anchor cases for join. It is added to the selectors."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the revision-55 design obligation. Section 5 migrates the entering identity/mark cases in t/tree.lisp to join, replaces the generator guard with move step/climb plus join entry checked by old sibling identity, and keeps the existing move anchor cases while adding both join variants in t/span.lisp. The latter is a recorded design-target selector."
+
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Shared-travel verification only compares trees and can miss divergent stops"
 detail = """
@@ -307,9 +324,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Correct, and the prototype indeed has no stops. sec-5 invariant 4 now compares the stop as well as the tree, and a stops table gives expected values for no-subject, no-candidate, along-axis, root-only and :wrap nil, for both commands. The command cases for the root-only message and the exit from an embed stay."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the revision-55 design obligation against TREE-MOVE’s two-value contract and branch order. Invariant 4 now compares both outputs, the table gives concrete expected stops for no-subject, no-candidate, along-axis, root-only and wrap-disabled edge in both modes, and command cases retain the root-only message and embed exit. The prototype is explicitly excluded as stop evidence."
+
 [[finding]]
 id = "F-12"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The restart-format change needs SPEC-004 in reconciliation"
 detail = """
@@ -327,6 +349,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Correct; the spec still says format 10. SPEC-004 is now named in the closure text of sec-5, and the slice notes list what to revise at reconcile: the format, the formats read, and the rule-valued param."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the revision-55 reconciliation obligation. Section 5 names SPEC-004 in the closure text, and the slice notes name the restart section and explicitly require the final format, readable predecessor formats, and rule-valued param domain. This is a design commitment for reconciliation."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
