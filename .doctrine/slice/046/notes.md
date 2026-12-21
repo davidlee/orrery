@@ -157,6 +157,46 @@ Preflight, before the first charter:
   the restore instead of at the save (`resolve-rule` in `src/wm/restore.lisp`), by the design's rule. Promoting this phase changes
   the user's state file to format 12: going back to an older build then starts fresh.
 
+### PHASE-03: windows keep their columns when one leaves (2026-12-21)
+
+- Commit 4898129c, on the trunk. Host gate: 28 115 checks, 0 failed; lint 0 warnings; luau green.
+- **Shape**: `climb-beside` normalises the ancestor (so an emptied container is gone) and refits it with `:exit side`; `rule-refitted` hands further
+  inputs to the rule's `refit` handler, which must now accept them. `exit-left-count` holds the design's table for leaving the master.
+  `item-leaves` in `src/model/tree.lisp`; `item-windows` is it without the embeds.
+- **A case the design does not name**: a master container that holds x alone (an accordion or tabs of one). Nothing stays behind, so x is the master, and
+  the left count is the one shown. By the design's rules x leaving right would have made the first window of the left column the master.
+- **Shipped tests edited**: `the-last-open-window-to-leave-the-masters-group-becomes-the-master` (EX-7: `:left-max` after each row, new children in the two rows
+  of RV-278 F-8, ledger C-202) and `a-run-leaving-a-master-stack-leaves-its-left-count-as-it-was`, now a table with two more cases, its first unchanged. No other.
+- **Controls** (`ctl/p3.py`), 15, all caught: no refit, no exit side, the refit before the emptied container goes, windows for leaves, `column-top` or the
+  columns dealt for the place, each clause of the count dropped or swapped, a `share-v` of two bars taken as a bar.
+
+### PHASE-04: where an entering window lands (2026-12-21)
+
+- Commit 3e274b94, on the trunk. Host gate: 28 331 checks, 0 failed; lint 0 warnings; luau green. `just perturb entry-policy` passes.
+- **Shape**: `recent-open-child` is the one reader of the history in `src/model/direction.lisp`; `entry-along` takes the predecessor. `enter-container` refits.
+  `master-stack-refit` picks one of three counts: `kept-left-count` (gathered, spread, left a side column), `entry-left-count` (a newcomer is the master),
+  `exit-left-count` (PHASE-03). `kept-left-count` now counts up to the last kept child, so that a bar that enters does not push a window across.
+- **Shipped tests edited**, each by a row of the design's table (all in `t/direction.lisp` unless named):
+  - *a call with no policy now passes `:after-recent`, expectation unchanged*: `default-entry-lands-at-the-near-end-…`, `default-answers-follow-axis-trait`, five
+    `entry-predecessor-…`, `tree-move-enters-a-container-one-level-only`, `tree-move-entry-is-decided-by-the-history-input`, `tree-move-weights-travel-…`,
+    `a-step-onto-a-container-…`, `a-window-never-enters-a-minimised-container`, three rows of `*worked-moves*`, two of `*column-moves*`; `t/selection.lisp`: the four tests of runs
+    that enter a column; `t/tree.lisp`: `child-width-follows-the-design-table`, `moves-and-swaps-carry-the-minimised-mark`.
+  - *entering a master-stack*: `master-stack-entry-is-first-from-every-side` (was `…-is-after-the-master-towards-the-left-…`), `master-stack-lone-child-…`,
+    `master-stack-beside-the-master-places-the-newcomer-in-each-layout` (its entering half gone), `master-stack-entry-is-first-for-every-cap-and-size` (was: entry and
+    beside agree), `master-stack-overflow-keeps-the-cap`, `a-window-put-beside-the-master-lands-in-the-column-it-was-sent-to` (was `an-arrival-lands-…`; its entering rows moved to
+    `*master-stack-entry-cases*`), one row of `tree-move-enters-along-the-targets-axis-…`. `master-stack-entry-from-above-or-below-…` merged into the first of these.
+  - *the master's swap*: `master-stack-master-steps-right-by-…`, one row of `*worked-moves*`, two of `*column-moves*`; `master-stack-entry-policy-picks-the-swap-partner`
+    replaced by `the-masters-swap-ignores-the-entry-policy`.
+  - *a rule with no axis*: `default-entry-of-a-rule-with-no-axis-is-after-the-most-recent-child`.
+- **Controls** (`ctl/p4.py`), 17, all caught. One got through at first, the default of `entry-predecessor` itself; `entry-predecessor-last-is-the-last-child` now checks it.
+- **VA-2** passes. `va2/drive-moves.lisp`, loaded by `drive.lisp`, puts 23 trees in place in the nested river and runs the move and join commands with
+  `join.lisp` in force: row, strip, column, tabs, master-stack. The same driver on 9db71f0a (before PHASE-03) differs in six rows only: the five where a join
+  enters a row or column (EX-8) and the one where a window leaves the master (PHASE-03). Not run: a nil or root-only `:column-rule`, which the plan does not
+  require while the prototype replaces `insert-beside`.
+- **For PHASE-05**: `enter-container` and its refit are what `join-sibling` needs; `rule-refitted` takes `:exit` from `climb-beside` alone. `accordion-step` is untouched, so
+  `join.lisp` still loads. In `t/direction.lisp`, `entered-container` and the `:entry-policy` rows of `*worked-moves*` and `*column-moves*` go through `tree-move` and move to join.
+  The trunk is safe to promote here; the next phase is not, and goes to the workspace.
+
 ### Review passes, charter A (pi, profile `implement`)
 
 | run | task | cost | outcome |
@@ -167,6 +207,16 @@ Preflight, before the first charter:
 | p2-t2 | PHASE-02 code | $0.05 | right but bulky, reduced by the orchestrator; reported the unlisted test instead of working round it |
 
 A brief that forbids special-casing the source for a doubtful fixture (p2-t2) got a report; one that only said "report it" (p1-t2) got both.
+
+### Review passes, charter B (pi, profile `implement`)
+
+| run | task | cost | outcome |
+|---|---|---|---|
+| p3-t1 | PHASE-03 tests | $0.19 | right; its random property left out the cases where the window becomes the master, widened by the orchestrator |
+| p4-t1 | PHASE-04 new tests | $0.12 | clean |
+| p4-t2 | PHASE-04 shipped tests | $0.08 | clean, each edit reported against its cause |
+
+A table of expected values in the phase sheet, worked out by hand from the design, gave tests that needed no rework.
 
 ## Autonomy log
 
@@ -179,3 +229,8 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
 - PHASE-01: one test beyond VT-2, for the `stacked-p` condition of EX-5. decided
 - PHASE-02: a fourth shipped test edited, beyond EX-6's list (above): the value it calls unsaveable is saveable by EX-1. Expectation unchanged. decided
 - PHASE-02: an unresolved param reports a change, as `tree-from-saved` says every drop does; the design asks only for the note. decided
+- PHASE-03, PHASE-04: the source, about 40 and 80 lines, was written by the orchestrator, as a brief would have been the code. pi wrote the tests first. decided
+- PHASE-03: a master container left empty by the window that leaves it: that window is the master, and the left count stays. The design's table speaks only
+  of bars staying behind; its aim, that no other open window moves, decides. decided
+- PHASE-03: `refit` handlers are now called with `:exit` when a window leaves, so a config's own handler must accept keys. None exists here. decided
+- PHASE-04: `kept-left-count` counts to the last kept child, not how many there are, for a minimised window that enters. Same result for every edit before. decided
