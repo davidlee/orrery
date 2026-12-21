@@ -94,3 +94,31 @@
         (mapcar #'live-context-style-changes (snapshot-contexts (state-snapshot wm)))
       (is (equal '(:title-bars t) current))
       (is (every #'null others) "another context has a style: ~S" others))))
+
+;;; The pinned context's plans read the global style's pinned changes (IMP-150);
+;;; the sequence's do not, and a snapshot does not keep them.
+
+(test the-pinned-contexts-plan-reads-the-pinned-changes
+  (let* ((*style* (gap-of-20-style :bar-focused '(1 2)
+                                   :pinned '(:bar-focused (5 6))))
+         (wm (make-pinned-wm))
+         (pinned (pinned-context wm)))
+    (flet ((bar-of (context)
+             (style-bar-focused
+              (plan-inputs-style (plan-inputs wm (context-cell context))))))
+      (is (equal '(5 6) (bar-of pinned)))
+      (is (equal '(1 2) (bar-of (current-context wm))) "the sequence took the pin's look")
+      (is (eq (plan-inputs-style (plan-inputs wm (context-cell pinned)))
+              (plan-inputs-style (plan-inputs wm (context-cell pinned))))
+          "a second reading made a new style")
+      (setf (context-style-changes pinned) '(:inner-gap 3))
+      (is (equal '((5 6) 3) (list (bar-of pinned)
+                                  (style-inner-gap
+                                   (plan-inputs-style
+                                    (plan-inputs wm (context-cell pinned))))))
+          "the pin's own changes and its look did not combine")
+      (is (equal '(:inner-gap 3)
+                 (live-context-style-changes
+                  (find :pinned (snapshot-contexts (state-snapshot wm))
+                        :key #'live-context-role)))
+          "a snapshot kept the pin's look"))))

@@ -26,7 +26,8 @@
                        pad-dim float-offset float-margin
                        float-shadow inner-border outer-border
                        container-border embed-border nested-gap
-                       strip-centre strip-centre-fitting))
+                       strip-centre strip-centre-fitting
+                       title-badge pinned))
                   (:copier nil))
   "Chrome sizes, colours and fonts. Immutable: make one with `make-style`
 or `style-with`. Readers return the stored values, which are shared with
@@ -60,7 +61,16 @@ the style and must not be modified."
   (embed-border nil :read-only t)
   (nested-gap nil :read-only t)
   (strip-centre :never :read-only t)
-  (strip-centre-fitting nil :read-only t))
+  (strip-centre-fitting nil :read-only t)
+  (title-badge nil :read-only t)
+  (pinned '() :read-only t))
+
+;;; A context's own settings: its style changes, a plist STYLE-WITH takes, over
+;;; the global style. One it does not give follows that style.
+
+(alexandria:define-constant +context-style-keys+ '(:inner-gap :nested-gap :title-bars)
+  :test #'equal
+  :documentation "The settings a context may have its own value for.")
 
 ;;; Checks. Each returns the value to store, or signals an error naming
 ;;; the slot and the value.
@@ -150,6 +160,26 @@ included, is repeated across its 32-bit channel."
       (bad-value :rings value "reserved rings before unreserved ones")))
   (copy-list value))
 
+(defun checked-title-badge (value)
+  "VALUE, given for :title-badge, as a fresh string, or nil."
+  (cond ((null value) nil)
+        ((stringp value) (copy-seq value))
+        (t (bad-value :title-badge value "nil or a string"))))
+
+(defun checked-pinned (value)
+  "VALUE, given for :pinned, as a fresh plist of style changes. It may not
+change :pinned, nor a setting a context has its own value for."
+  (unless (and (alexandria:proper-list-p value) (evenp (length value)))
+    (bad-value :pinned value "a plist of style changes"))
+  (loop for key in value by #'cddr
+        when (member key (cons :pinned +context-style-keys+))
+          do (bad-value :pinned value
+                        (format nil "changes to any setting but ~S" key)))
+  (when value
+    (handler-case (apply #'make-style value)
+      (error (e) (bad-value :pinned value (format nil "valid style changes (~A)" e)))))
+  (copy-list value))
+
 (defun checked-font-family (value)
   "VALUE, given for :font-family, as a fresh string, or nil."
   (cond ((null value) nil)
@@ -214,7 +244,8 @@ window. Signals an error on an invalid value."
                      (float-offset '(16 16))
                      (float-margin 32) (float-shadow '((3 6) "#00000014"))
                      inner-border outer-border container-border embed-border nested-gap
-                     (strip-centre :never) strip-centre-fitting)
+                     (strip-centre :never) strip-centre-fitting
+                     title-badge pinned)
   "A style; with no arguments, the zero style: no gap, padding, rings or
 chrome, and the float values and the pad dim at their defaults. PADDING is (top right bottom
 left); RINGS are `ring`s, innermost first, reserved before unreserved; each
@@ -244,7 +275,10 @@ of what it shows are drawn clear inside it, and its bar is of the same colour.
 NESTED-GAP is the inner gap between the children of a nested container, or nil for INNER-GAP.
 STRIP-CENTRE and STRIP-CENTRE-FITTING are a scrolling strip's :centre and
 :centre-fitting where its root gives none (RUN-CENTRE, RUN-CENTRE-FITTING): :never,
-:always or :on-overflow, and t or nil. Lists and strings are copied. Signals an error on an invalid
+:always or :on-overflow, and t or nil. TITLE-BADGE is nil or a string put before
+the label of every bar and tab. PINNED is a plist of style changes laid over the
+style of the pinned context (PINNED-STYLE): any setting but PINNED itself and those
+a context has its own value for. Lists and strings are copied. Signals an error on an invalid
 value."
   (%make-style (checked-count :inner-gap inner-gap)
                (checked-padding padding)
@@ -277,7 +311,9 @@ value."
                (if (member strip-centre '(:never :always :on-overflow))
                    strip-centre
                    (bad-value :strip-centre strip-centre ":never, :always or :on-overflow"))
-               (checked-boolean :strip-centre-fitting strip-centre-fitting)))
+               (checked-boolean :strip-centre-fitting strip-centre-fitting)
+               (checked-title-badge title-badge)
+               (checked-pinned pinned)))
 
 (defun style-with (style &rest changes)
   "A style like STYLE with the slots named in the keyword plist CHANGES
@@ -313,7 +349,15 @@ replaced. Checked as by `make-style`; an unknown keyword signals an error."
                        :embed-border (style-embed-border style)
                        :nested-gap (style-nested-gap style)
                        :strip-centre (style-strip-centre style)
-                       :strip-centre-fitting (style-strip-centre-fitting style)))))
+                       :strip-centre-fitting (style-strip-centre-fitting style)
+                       :title-badge (style-title-badge style)
+                       :pinned (style-pinned style)))))
+
+(defun pinned-style (style)
+  "STYLE with its pinned changes laid over it: what the pinned context's plans
+read, less the context's own changes. STYLE itself when it has none."
+  (let ((changes (style-pinned style)))
+    (if changes (apply #'style-with style changes) style)))
 
 ;;; Derived values
 
@@ -384,13 +428,6 @@ STYLE: some do even where it has a gap, as in an accordion."
           (and (zerop (style-inner-gap style)) (null (style-nested-gap style))))
       style
       (style-with style :inner-gap 0 :nested-gap nil)))
-
-;;; A context's own settings: its style changes, a plist STYLE-WITH takes, over
-;;; the global style. One it does not give follows that style.
-
-(alexandria:define-constant +context-style-keys+ '(:inner-gap :nested-gap :title-bars)
-  :test #'equal
-  :documentation "The settings a context may have its own value for.")
 
 (defun toggled-gaps (changes style)
   "CHANGES, a context's over STYLE, with its gaps closed when any shows, else

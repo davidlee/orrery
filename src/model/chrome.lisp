@@ -1186,14 +1186,15 @@ child through PLAN's container entries; nil when there is none."
 (defun item-label (item plan label-of)
   "The label of ITEM in PLAN's bar: the LABEL-OF of its BAR-CAPTION-WINDOW,
 followed by \" +N\" when it holds N other windows, or \"\" when it has none. An
-embed's is its own LABEL-OF."
-  (let ((window (bar-caption-window item plan))
-        (others (1- (length (item-windows item)))))
-    (cond ((embedded-p item) (funcall label-of item))
-          ((null window) "")
-          ((plusp others)
-           (format nil "~A +~D" (funcall label-of window) others))
-          (t (funcall label-of window)))))
+embed's is its own LABEL-OF. A label that is not \"\" follows the title badge of
+PLAN's style, if it has one."
+  (let* ((embed-p (embedded-p item))
+         (labelled (if embed-p item (bar-caption-window item plan)))
+         (others (if embed-p 0 (1- (length (item-windows item))))))
+    (if labelled
+        (format nil "~@[~A~]~A~@[ +~D~]" (style-title-badge (plan-style plan))
+                (funcall label-of labelled) (and (plusp others) others))
+        "")))
 
 (defun tab-label (child plan label-of)
   "The label of the tab of CHILD, a child of a container of PLAN."

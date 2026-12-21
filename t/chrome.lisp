@@ -1043,6 +1043,12 @@ CONTAINERS."
     (is (equal '("title of a" "title of b +2" "title of e" "title of h +2" "")
                (labels-for '(h))))))
 
+(test a-title-badge-goes-before-every-label-but-an-empty-one
+  (is (equal '("p title of a" "p title of b +1" "")
+             (tab-texts (barred-plan '(tabbed () a (share-h () b c) (share-v ()))
+                                     :style (barred-style :title-badge "p "))
+                        0))))
+
 ;;; Narrow bars
 
 ;;; Where chrome takes a press (SL-024, CHR-036). River hit tests the frame on

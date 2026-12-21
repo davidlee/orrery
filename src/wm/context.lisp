@@ -48,21 +48,29 @@
 when it has none. The one reader of the policy."
   (or (context-new-window-policy context) *new-window-policy*))
 
+(defun context-tier-style (context style)
+  "STYLE as CONTEXT's tier draws it: with the pinned changes laid over it for the
+pinned context (PINNED-STYLE), as it is for any other. A value that is not a
+style is passed on for ARRANGE to report."
+  (if (and (eq :pinned (context-role context)) (style-p style))
+      (pinned-style style)
+      style))
+
 (defun context-style (context)
-  "The style in force in CONTEXT: *STYLE* itself, or with CONTEXT's own changes
-over it. The same object until either is replaced, since plans and drags compare
-styles with EQ. On the WM thread only."
+  "The style in force in CONTEXT: *STYLE* as its tier draws it
+\(CONTEXT-TIER-STYLE), with CONTEXT's own changes over that; *STYLE* itself when
+neither changes it. The same object until either is replaced, since plans and
+drags compare styles with EQ. On the WM thread only."
   (let ((global *style*)
         (changes (context-style-changes context)))
-    (if (null changes)
-        global
-        (destructuring-bind (&optional old-global old-changes style)
-            (context-derived-style context)
-          (if (and (eq global old-global) (eq changes old-changes))
-              style
-              (let ((style (apply #'style-with global changes)))
-                (setf (context-derived-style context) (list global changes style))
-                style))))))
+    (destructuring-bind (&optional old-global old-changes style)
+        (context-derived-style context)
+      (if (and style (eq global old-global) (eq changes old-changes))
+          style
+          (let* ((tier (context-tier-style context global))
+                 (style (if changes (apply #'style-with tier changes) tier)))
+            (setf (context-derived-style context) (list global changes style))
+            style)))))
 
 (defun context-blank-p (context)
   "True when CONTEXT has no name and nothing in its cell: no window, tiled or

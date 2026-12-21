@@ -618,3 +618,35 @@ differs from the defaults in the shadow only."
       (is (eql #x11223344
                (style-pad-dim (style-with with :inner-gap 7)))
           "an unrelated style-with lost the pad dim colour"))))
+
+;;; The pinned tier's look (IMP-150): :pinned is a plist of changes laid over the
+;;; pinned context's style; :title-badge is a string put before every bar label.
+
+(test pinned-changes-are-checked-and-carried-by-make-style-and-style-with
+  (let ((changes '(:bar-focused ("#af3a03" "#ffffff") :title-badge "p ")))
+    (dolist (bad (list '(:bar-focused "#af3a03")   ; a bad value
+                       '(:no-such-key 1)           ; an unknown key
+                       '(:bar-focused)             ; not a plist
+                       '(:pinned ())               ; nested
+                       '(:title-bars t)            ; a context's own setting
+                       "#af3a03"))
+      (signals error (make-style :pinned bad)))
+    (is (equal changes (style-pinned (make-style :pinned changes))))
+    (is (equal changes
+               (style-pinned (style-with (make-style :pinned changes) :inner-gap 7)))
+        "an unrelated style-with lost the pinned changes")))
+
+(test title-badge-is-nil-or-a-string
+  (is (null (style-title-badge (make-style))))
+  (is (equal "p " (style-title-badge (style-with (make-style) :title-badge "p "))))
+  (signals error (make-style :title-badge 'pin)))
+
+(test pinned-style-lays-the-pinned-changes-over-a-style
+  (let ((style (make-style :inner-gap 3 :bar-focused '(1 2)
+                           :pinned '(:bar-focused (5 6) :title-badge "p "))))
+    (let ((plain (make-style :inner-gap 3)))
+      (is (eq plain (pinned-style plain)) "a style without pinned changes was copied"))
+    (let ((pinned (pinned-style style)))
+      (is (equal '(5 6) (style-bar-focused pinned)))
+      (is (equal "p " (style-title-badge pinned)))
+      (is (eql 3 (style-inner-gap pinned)) "an unrelated setting was lost"))))
