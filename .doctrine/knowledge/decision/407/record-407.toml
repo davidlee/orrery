@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 407
+slug = "sl-046-join-stacks-inside-master-stack"
+title = "SL-046 join stacks two windows inside master-stack too; with the master, the pair takes the master's place"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-21"
+updated = "2026-12-21"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "In the IMP-162 trial, join inside master-stack did what a move does. In rows, columns and strips it stacks the window with a neighbouring window."
+choice = "Inside master-stack, join towards a window stacks the two in one slot, across the direction of travel: side by side when joining up or down a stack column, one above the other when joining between the master and a stack column. A pair that includes the master, whichever of the two joined, takes the master's place. Any other pair takes the neighbour's place."
+alternatives = ["Join does what a move does inside master-stack, as in the trial"]
+rationale = "Join means the same thing in every layout."
+consequences = ["The master joins the stack window its move would swap with (DEC-404)", "The neighbour comes first in the pair (DEC-406)", "Put to the user in the same question, not commented on: join enters a container met inside master-stack; inside tabbed it steps along the bar as a move does and enters a tab that holds a container; inside overlay it leaves on every side"]
+decided_by = "user"
+decided_on = "2026-12-21"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-046"
