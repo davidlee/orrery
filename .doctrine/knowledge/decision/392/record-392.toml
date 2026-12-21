@@ -7,7 +7,7 @@ title = "The tab bar is tabbed's axis for directional move and entry; rule-axis 
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-20"
-updated = "2026-12-20"
+updated = "2026-12-21"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

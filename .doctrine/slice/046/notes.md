@@ -87,7 +87,7 @@ Added by the implementation (as of 2026-12-22; the user changed no behaviour at 
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-22 · audit done (RV-279) · b24f8977
+fresh-as-of: 2026-12-22 · reconcile done (REV-051)
 
 ### Produced
 - design run: 14 of 14 inquiries settled — DEC-400..413
@@ -100,6 +100,7 @@ fresh-as-of: 2026-12-22 · audit done (RV-279) · b24f8977
 - research round 1 — `research/research.md` (gitignored), ✓ rows verified
 - implementation, eight phases — 1385329b, 392eafb7, 4898129c, 3e274b94, 1bdcd917, 3af9611e, 69a12ea8, switch 665b8caf; see § Implementation run
 - minted: ISS-067 — floating a selection that includes the master sends a left-column window right
+- REV-051 — the reconcile: three specs, two requirements, six decision notes; ISS-036, ISS-060, IMP-162 settled
 - RV-279 — the audit: nine findings, all verified; two docstrings fixed in b24f8977; its Reconciliation Brief is the input to /reconcile
 - minted: ISS-068 — a tab group whose only open content is an embed counts as minimised
 
@@ -108,9 +109,7 @@ fresh-as-of: 2026-12-22 · audit done (RV-279) · b24f8977
 - none other for memory: the findings are in the records and above
 
 ### Open
-- revisions owed — RV-279 § Reconciliation Brief, which includes § Revisions owed at reconcile
 - IMP-210, ISS-063, ISS-064, ISS-065, ISS-067, ISS-068 — left outside the slice
-- ISS-036, ISS-060, IMP-162 — to settle at reconcile
 
 ## Implementation run (super-orchestrator, 2026-12-21)
 

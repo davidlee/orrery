@@ -73,3 +73,9 @@ enters it".
 2. Then make the records and code agree: keep `accordion-step` and give it a
    DEC and a SPEC-002 exception, or remove it and its four test rows.
    Either way, update ISS-036.
+
+## Resolved (2026-12-22, SL-046 reconcile, REV-051)
+
+Answer to question 1: it takes the slot, and so does a move in every other rule
+(DEC-400). Question 2: `accordion-step` is gone, as the accordion is no longer an
+exception. SPEC-002 § Directional movement says so.

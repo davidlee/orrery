@@ -144,3 +144,9 @@ side. It steps along its tab bar (left and right) and leaves the tabs up and
 down. The constraint "No non-accordion movement may change" no longer covers
 tabbed, and neither do this item's statements that tabbed's non-axis step walks
 tab order. Accordion slot-taking itself is ISS-060's question.
+
+## Resolved (2026-12-22, SL-046 reconcile, REV-051)
+
+A move passes a container in every rule, not only in an accordion (DEC-400), which
+replaces the constraint that no other rule's movement may change. Entering is
+what join does. The focus half of the report is IMP-135.

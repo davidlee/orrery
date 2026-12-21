@@ -283,8 +283,12 @@ If no left column was shown and minimised windows stand before the master, W
 leaving left takes them along: the left column is the front of the child order,
 and they come before W. Only bars change side then.
 
+When W leaves the master's container empty, W is the master itself, and the left
+count shown stays.
+
 The refit runs after an emptied container is dropped, or that container would be
-counted.
+counted. A `refit` handler is called with `:exit` and the side when an item leaves,
+so it must accept keys.
 
 **Leaving the master-stack altogether** changes nothing here: its `:left-max`
 stays, as when a window in it closes. The windows that remain are dealt again, so
@@ -511,11 +515,21 @@ includes the master does stay a master-stack, but the temporary container has no
 params. Its `:left-max` and `:ratio` are lost, and a window left of the master
 crosses to the right. So the kept container takes its old container's params
 along with the rule, and is then refitted from the old container
-(`rule-refitted`).
+(`rule-refitted`). Every kept selection takes them, whatever its rule: a
+`share-v` that came from a master-stack carries `:left-max` and `:ratio` unseen until
+its rule changes back.
 
 The refit is needed because a finite `:left-max` always leaves one stack window
 on the right. Below, a is the only stack window taken along, so a copied
 `:left-max 1` would send it there; the refit makes it `:all`.
+
+A selection's new stack is merged into the container above as a window's is
+(section 2), and the selection stays one item there:
+
+```
+ (share-v q (share-h a b c))      [a b] join right
+   → (share-v q (c 1/2) ((share-h a b) 1/2))
+```
 
 `settle-run` does not call `run-container`, which floats a selection in much the
 same way, because that clears the windows' widths.
@@ -673,6 +687,7 @@ becomes a test of join; it is not deleted.
 | `t/direction.lisp`: the rows and tests where a move enters a container | join rows; the move rows expect a swap (DEC-400) |
 | `t/direction.lisp`: `overlay-moves-by-order-on-every-side` | leaves on every side (DEC-401) |
 | `t/direction.lisp`: entering a master-stack, and the tests that entering it and going beside its master agree (`*entry-layouts*`, the kept cap, an arrival in the column it was sent to) | entering makes the newcomer master (DEC-403); the half about going beside the master stays |
+| `t/direction.lisp`: `l \| m \| [r1 r2]`, m going right into the column | a join, with the result `l \| [r1 m r2]`: the container takes the master's place (DEC-413 detail 4), and m lands after r1, the recent window, under `:after-recent` |
 | `t/direction.lisp`: the master's swap under `:entry-policy :last`, in the handler tests, the worked moves and `*column-moves*` | the swap ignores the policy (DEC-404) |
 | `t/direction.lisp`: the steps and entry of a rule with no axis | `overlay` has no step (DEC-401), and a rule with no traits keeps the default one; entry is after the most recent child under either policy (DEC-403) |
 | `t/direction.lisp`: calls that give no `:entry-policy` and expect `:after-recent` | they pass it |
@@ -682,6 +697,8 @@ becomes a test of join; it is not deleted.
 | `t/commands.lisp`: `move-enters-a-container-…`, history of the invoking seat | the same with `join-right` |
 | `t/commands.lisp`: a move between overlays shows the moved window | the window leaves its overlay |
 | `t/restart-state.lisp`: the format number, the formats read | 12, and 8 to 12 |
+| `t/restart-state.lisp`: `a-param-whose-value-is-a-non-keyword-symbol-is-left-out-and-noted` | the symbol has no home package; one that has is saved as a rule |
+| `t/restart-state.lisp`: `what-a-floating-container-cannot-save-is-noted-as-in-the-tiles` | the param holds a symbol inside a list, which is still not saved |
 | `t/tree.lisp`: the id, mark, width and minimised rows where a window moves into a container (`enter-container-keeps-each-containers-id` and others) | the same rows with `tree-join` |
 | `t/layers.lisp`: the facade's exports | two more names |
 | `t/properties.lisp`: `move-generator-includes-steps-enters-and-climbs` | moves must include steps and climbs, joins must include entering |
@@ -706,7 +723,8 @@ the change.
 | File | Change |
 |---|---|
 | `src/model/direction.lisp` | `tree-travel`, `pass-sibling`, `join-sibling`, `tree-join`, `recent-open-child`; the refit in `climb-beside`; `travel-selection`, `settle-run`. `take-step`, `step-result` and `accordion-step` go |
-| `src/model/tree.lisp` | `beside-rule`, asked by `insert-beside`; `rule-refitted` can pass on the side a window left by |
+| `src/model/tree.lisp` | `beside-rule`, asked by `insert-beside`; `rule-refitted` can pass on the side a window left by; `item-leaves` |
+| `src/model/side.lisp` | `across-rule`, the default rule of a join's new stack |
 | `src/model/rule.lisp` | the `cross-rule` trait |
 | `src/model/builtin-rules.lisp` | `*column-rule*`, `run-column-rule`, the overlay's step, `master-stack-entry`, `master-step`, `master-stack-beside`, `master-stack-refit` |
 | `src/model/selection.lisp` | `release-run` restores params only when the run has left its container altogether |
@@ -714,6 +732,8 @@ the change.
 | `src/model/restart-state.lisp` | the rule-valued param, format 12 |
 | `src/commands/commands.lisp` | `travel`, `join` and its four commands, the `*entry-policy*` default |
 | `src/commands/keymaps.lisp` | eight bindings |
+| `src/wm/drag.lisp`, `t/fixtures/drops.lisp` | one argument fewer to `hint-box` |
+| `t/fixtures/rules.lisp` | `shown-layout`, the columns a master-stack shows |
 | `src/packages.lisp` | exports: `tree-join`, and `travel-selection` for `move-selection`, from the model; `join`, its four commands, `*column-rule*` and `rule-traits-cross-rule` from `orrery` |
 | `scripts/perturb-defaults.lisp` | `*entry-policy*` perturbs to `:after-recent`, as `:last` is now the default; a row for `*column-rule*`, to `tabbed` |
 | `docs/keys.md` | the join row, the move row, and the paragraph on entering, which is now about join |

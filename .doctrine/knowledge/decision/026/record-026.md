@@ -26,3 +26,9 @@ Note 2026-12-14 (ISS-038, REV-033; DEC-280, user reply "lock it"): PRD-002's *an
 
 
 Amended 2026-12-21 (ISS-062; user reply "yes" to the proposal): weight rules (1) and (2) hold only where the incumbent's container uses weights. Under a rule that ignores them (the `weightless-p` trait: `run-h`, `tabbed`, `overlay`, `accordion`), the group takes the incumbent's weight alone and every member enters at weight 1. The group stands in for the member it replaces, as it does for width (DEC-313). Before this, unseen weights grew with each group and collapse in a strip, and showed inside the next column. The trait is nil by default, so a custom rule keeps the first form. `tree-gather`, the temporary group of a run edit, passes `:keep-weights`: `tree-unwrap-spread` restores the members' weights only from their sum.
+
+
+
+## Amended 2026-12-22 (SL-046 reconcile, RV-279 F-6; user reply "yes")
+
+The hint's container-making case no longer always takes its rule from the side. In a scrolling strip it takes the column rule: the root's `:column-rule` param, else `*column-rule*` (DEC-410). Split, edge drops and join follow it. `tree-group` and the `group` commands do not: their rule is still the argument, by side as here (DEC-411).

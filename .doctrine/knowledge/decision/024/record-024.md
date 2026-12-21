@@ -73,3 +73,16 @@ The step answer vocabulary gains `(:replace CHILDREN ENTRY)` (DEC-205). The mast
 The built-in answers given here for "overlay, and any rule with neither axis
 nor handler" no longer cover `tabbed`. Tabbed declares its own step and entry
 handlers along its tab bar; DEC-392 states their answers.
+
+
+
+## Amended 2026-12-22 (SL-046 reconcile, RV-279 F-6; user reply "yes")
+
+These parts no longer hold:
+
+- "It names a sibling that is a container: W leaves P and enters it." A move passes the container (DEC-400). Entering is what the second command, join, does.
+- The overlay's step in child order. An overlay has no step, so W leaves it on every side (DEC-401). A rule with neither axis nor handler keeps the order.
+- Entry by the entry policy. `:last` is now the default, and it places only a window that joins a container across its axis. A rule with no axis takes the newcomer after its most recent open child, whatever the policy (DEC-403).
+- The master-stack's entry and swap. A newcomer is the master from every side (DEC-403), and the master swaps with the most recent window of the column, whatever the policy (DEC-404).
+
+The climb, the handler questions and the weights stand, for join too.

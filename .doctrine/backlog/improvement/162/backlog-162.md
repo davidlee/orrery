@@ -220,3 +220,8 @@ stays nil for tabbed. D2 (overlay) stays open here.
 The user promoted the trial. SL-046 carries it; its design inquiry settled the
 decisions owed above, in places against the leans and the prototype: DEC-400 to
 DEC-412. The prototype stays in the config until SL-046 ships.
+
+## Done (2026-12-22, SL-046 reconcile, REV-051)
+
+SL-046 shipped it: join, the column rule and their keys (DEC-400 to DEC-413). The
+config prototype is retired. Join into an embed is IMP-210.

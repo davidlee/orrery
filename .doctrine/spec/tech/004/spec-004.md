@@ -78,7 +78,7 @@ Two forms, each on its own line (the body is wrapped here), under
 `$XDG_RUNTIME_DIR`:
 
 ```
-(:orrery-restart-state :format 10 :session (DEVICE INODE CTIME-S CTIME-NS))
+(:orrery-restart-state :format 12 :session (DEVICE INODE CTIME-S CTIME-NS))
 (:contexts (CONTEXT ...) :windows (WINDOW ...)
  :focus ((CONTEXT-ID . IDENTIFIER) ...) :pad PAD)
 
@@ -87,8 +87,9 @@ CONTEXT   (:id :role :ordinal :name :policy :visited :floats-shown :style :tree 
           :style is a plist of :inner-gap, :nested-gap, :title-bars, any left out
 WINDOW    (:identifier :id :box :attributes :fullscreen-requested :maximize-requested)
 tree      (:container ID (PACKAGE-NAME SYMBOL-NAME) PARAMS (CHILD ...))
+PARAMS    (RULE-KEY (KEY VALUE ...) ...)  VALUE: plain data | (:rule PACKAGE-NAME . SYMBOL-NAME)
 CHILD     (WEIGHT MARKS WIDTH ITEM)      WIDTH: ratio | integer | nil
-ITEM      identifier | :gone | tree
+ITEM      identifier | :gone | (:embed CONTEXT-ID) | tree
 floating  ((WEIGHT MARKS BOX ITEM) ...)   ITEM: identifier | tree, never :gone
           box: (X Y WIDTH HEIGHT); a window's may be nil
 ```
@@ -106,16 +107,21 @@ The file is at most `+restart-state-max-bytes+` (16 MiB), and a tree nests
 at most `+restart-state-max-depth+` (64) containers. Both bounds apply to
 the reader and the writer.
 
-Encoding is total and never signals. A param entry that is not plain data
-is dropped, and a rule with no home package is written `nil`; each gives a
+Encoding is total and never signals. A param's value may be plain data or a
+**saved rule**: a symbol with a home package, such as a strip's `:column-rule`, is
+written as its two names under `:rule`, in a dotted list, which no plain data is.
+Only a param's whole value is saved so, not a symbol inside a list. Any other
+param is dropped, and a rule with no home package is written `nil`; each gives a
 note. A leaf whose window has no facts is written `:gone`, inside a floating
 container as in a tree, and a plain floating or focus entry whose window has no
 facts is left out, without a note. The
 encoder neither prunes nor normalises.
 
-**Format.** `+restart-state-format+` is 10. Every change to a saved shape
-bumps it (DEC-194). Files of formats 8 and 9 are read as they are
-(`restart-format-readable-p`): a body of format 9 is one of format 10 whose
+**Format.** `+restart-state-format+` is 12. Every change to a saved shape
+bumps it (DEC-194). Files of formats 8 to 11 are read as they are
+(`restart-format-readable-p`): a body of format 11 is one of format 12 with no
+saved rule in its params, a body of format 10 is one of format 11 with no embed,
+a body of format 9 is one of format 10 whose
 contexts leave out `:style`, and a body of format 8 is one of format 9 that
 floats no container (DEC-353). A file of any other format is reported, with both
 numbers, and orrery starts fresh. No migration exists. If a change is ever
@@ -126,7 +132,8 @@ gained its role (DEC-262); 4 when the body gained `:pad` (DEC-290); 5 when
 every tree child gained its width (DEC-306); 6 when a context gained
 `:floats-shown` (SL-035, DEC-317); 7 when a child's marks could say that it is
 minimised (SL-036, DEC-325); 8 when a floating entry gained its box (IMP-094); 9 when a floating entry could
-hold a container (SL-038, DEC-353); 10 when a context gained `:style` (IMP-192).
+hold a container (SL-038, DEC-353); 10 when a context gained `:style` (IMP-192);
+11 when a tree could hold an embed (SL-043); 12 when a param could hold a saved rule (SL-046, DEC-410).
 A width above 2 is valid, since
 only its display is capped (SPEC-002). A floating entry has no width. A
 saved context may leave out two fields: its role, read as `:sequence`, and its
@@ -154,7 +161,7 @@ block the start.
 | No file | fresh start, reported | no |
 | Not a regular file, or over the size bound | fresh start, reported | yes |
 | Header unreadable or malformed | fresh start, reported | yes |
-| Another format, not 8 | fresh start, reported with both numbers; body not read | no |
+| A format other than 8 to 12 | fresh start, reported with both numbers; body not read | no |
 | Another river session | fresh start, reported; body not read | no |
 | Body unreadable or malformed | fresh start, reported | yes |
 | Any other fault while reading | fresh start, reported with the condition's type | yes |
@@ -214,7 +221,8 @@ Repaired:
 - **Rules.** A rule that does not resolve to a function (the package
   exists, the symbol is fbound, and it is neither a macro nor a special
   operator) takes the default rule, the first of `*rules*`, and is
-  reported with its container's id (DEC-194).
+  reported with its container's id (DEC-194). A param that holds a saved rule which
+  does not resolve is left out, with a note, so a strip then follows `*column-rule*`.
 - **Trees.** A tree is normalised only when something was dropped or a rule
   fell back, so an intact tree comes back exactly as saved, container ids
   included.
@@ -377,7 +385,7 @@ tests use a private runtime directory (ISS-022).
   partition), DEC-290 and DEC-291 (format 4, the pad), DEC-306 (format 5, the
   width of a tree child), DEC-317 (format 6, the flag of a context's floats),
   DEC-325 (format 7, the minimised mark), DEC-180's note (format 8, a float's box),
-  DEC-353 (format 9, a floating container),
+  DEC-353 (format 9, a floating container), DEC-410 (format 12, a saved rule),
   DEC-085 and DEC-090
   (ids in the file).
 - Restore: DEC-195, DEC-199, DEC-200, DEC-257, DEC-258, DEC-261, DEC-285,

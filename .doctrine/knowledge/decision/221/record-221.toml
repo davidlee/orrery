@@ -7,7 +7,7 @@ title = "SL-020 column width and camera margin are params of the run-h root, not
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-07"
-updated = "2026-12-07"
+updated = "2026-12-21"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

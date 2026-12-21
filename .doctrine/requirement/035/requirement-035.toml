@@ -18,6 +18,6 @@ acceptance_criteria = [
   "A step, beside or move-edge answer of nil makes the caller climb to the next container on the lineage; no ancestor answering leaves the tree unchanged.",
   "A move-edge answer eq to its container means the edge is that container's but cannot move: the climb stops and the tree is unchanged.",
   "entry never answers nil.",
-  "No handler tests whether a sibling is a container; tree-move enters a container that a step answer names.",
+  "No handler tests whether a sibling is a container; tree-move passes what a step answer names, and tree-join asks what it is.",
   "A step answer (:replace CHILDREN ENTRY) is accepted only when CHILDREN are the container's children, each once; tree-move builds the container from them and ENTRY, keeping its id, its rule and its other rules' entries.",
 ]

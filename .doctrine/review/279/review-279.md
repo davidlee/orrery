@@ -104,3 +104,27 @@ F-6, a dated note in each, pointing to the later ruling:
   **DEC-175** (join wraps as move does), **DEC-221** (DEC-410), **DEC-392** (DEC-400).
 
 Settle with them: ISS-036, ISS-060, IMP-162.
+
+## Reconciliation Outcome
+
+The user approved all of it on 2026-12-22 (reply "yes").
+
+### Direct edits applied
+- Selectors: `side.lisp`, `drag.lisp`, `drops.lisp` and `rules.lisp` are design targets (F-3).
+- `design.md` § Code impact: those four files and `item-leaves` (F-3).
+- `design.md` § Master-stack keeps the other windows in place, § Several windows at
+  once and § Shipped tests that change: the results the design was silent on (F-4).
+
+### REVs completed
+- REV-051 (`reconcile-sl-046`): done. SPEC-002, SPEC-004, SPEC-005, REQ-014 and REQ-035
+  amended (F-5). Beyond the brief: REQ-014 criterion 6 names join, SPEC-004 shows the saved
+  form of an embed, and SPEC-005 names the functions `move` and `join`, not the four
+  join commands, which it leaves to the command table.
+- Dated notes in DEC-024, DEC-026, DEC-030, DEC-175, DEC-221 and DEC-392 (F-6), which a
+  revision's rows cannot name.
+
+### Settled
+- ISS-036 and ISS-060: resolved, fixed. IMP-162: resolved, done.
+
+### No write needed
+- F-1, F-2: fixed during the audit. F-7: follow-up, ISS-068. F-8, F-9: aligned.

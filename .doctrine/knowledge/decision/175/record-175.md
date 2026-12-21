@@ -14,3 +14,9 @@ A root whose rule has no axis (`master-stack`, `tabbed`, `overlay`) now wraps to
 **Accepted cost.** A two-window master-stack dissolves into a row or column in one press; a three-window one takes two. Put to the user with the simulation before the answer.
 
 **Refused:** wrapping but not where the old root would collapse at once; keeping the refusal and shipping the tail as a separate command or option.
+
+
+
+## Amended 2026-12-22 (SL-046 reconcile, RV-279 F-6; user reply "yes")
+
+A join with no place wraps the root, or is refused, exactly as a move is: both run through `tree-travel`. An overlay now has no step (DEC-401), so a move or a join in an overlay root wraps on every side at once and no longer walks the child order first.

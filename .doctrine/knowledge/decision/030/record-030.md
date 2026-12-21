@@ -30,3 +30,9 @@ Note 2026-12-05 (SL-008 reconcile, RV-041 F-8; user reply "agreed"): amended (DE
 
 
 Amended 2026-12-19 (SL-041 reconcile, user agreed; DEC-362): the Super+Alt+arrow family is `reach-<side>`, directional focus that can also land on an inactive tab or a minimised bar. `split-<side>` is in `split-mode` (Super+s), not on the root keymap.
+
+
+
+## Amended 2026-12-22 (SL-046 reconcile, RV-279 F-6; user reply "yes")
+
+The default root keymap gains `join-<side>`, on Super+Shift+Alt+arrow and on Super+Ctrl+arrow (DEC-412).

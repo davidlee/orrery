@@ -85,7 +85,7 @@ The curated list, by group, as `src/packages.lisp` has it.
 | Session | `start` `stop` `refresh` `call-in-wm` `spawn` `*wm*` `main` `not-running` `no-answer` `start-control-socket` `stop-control-socket` `recent-errors` `skipped-error-condition` `skipped-error-backtrace` `skipped-error-time` |
 | Command authoring | `defcommand` `defquery` `refuse` |
 | Keymaps and modes | `bind` `bind-keys` `unbind` `defkeymap` `*root-keymap*` `parse-key` `invalid-key` `enter-keymap` `leave-keymap` `*cancel-keys*` `entered-keymap` |
-| Rules | `share-h` `run-h` `share-v` `master-stack` `overlay` `tabbed` `accordion` `placement` `rule-params` `rule-params-key` `container-with-rule-params` `rect` `rect-x` `rect-y` `rect-width` `rect-height` `split-weighted` `rule-traits` `make-rule-traits` `rule-traits-with` `rule-traits-axis` `rule-traits-transparent-p` `rule-traits-move-edge` `rule-traits-step` `rule-traits-beside` `rule-traits-entry` `rule-traits-mirror` `rule-traits-reserve` `rule-traits-style-params` `rule-traits-root-only-p` `rule-traits-child-insets` `rule-axis` `axis-step` `entry-predecessor` `default-move-edge` `default-step` `default-beside` `default-entry` |
+| Rules | `share-h` `run-h` `share-v` `master-stack` `overlay` `tabbed` `accordion` `placement` `rule-params` `rule-params-key` `container-with-rule-params` `rect` `rect-x` `rect-y` `rect-width` `rect-height` `split-weighted` `rule-traits` `make-rule-traits` `rule-traits-with` `rule-traits-axis` `rule-traits-transparent-p` `rule-traits-move-edge` `rule-traits-step` `rule-traits-beside` `rule-traits-entry` `rule-traits-cross-rule` `rule-traits-mirror` `rule-traits-reserve` `rule-traits-style-params` `rule-traits-root-only-p` `rule-traits-child-insets` `rule-axis` `axis-step` `entry-predecessor` `default-move-edge` `default-step` `default-beside` `default-entry` `*column-rule*` |
 | Style | `*style*` `*cursor-theme*` `make-style` `style-with` `make-ring` `ring-width` `ring-focused` `ring-unfocused` `ring-reserved-p`, and a `style-` reader per slot: `inner-gap` `padding` `rings` `bar-height` `title-bars` `tab-focused` `tab-active` `tab-inactive` `bar-focused` `bar-active` `bar-inactive` `bar-minimised` `bar-border` `font-family` `font-size` `selection-width` `selection-colour` `pad-dim` `float-offset` `float-margin` `float-shadow` `inner-border` `outer-border` `container-border` `nested-gap` |
 | Reading a rule's children and a plan | `child-item` `child-weight` `container-rule` `container-children` `container-params` `placement-rect` `placement-visible-p` `plan-placement` `clamp-transfer` `trade-weight` |
 | The cell | `presented-cell` `showing-cell` `cell-tree` `cell-plan` `edit-tree` `*rules*` `*new-window-policy*` `*double-click-interval*` |
@@ -98,7 +98,7 @@ include the defining forms and defaults `define-pad`, `pad-definition`,
 `define-shell-commands`, `*pads*`, `*default-pad-box*`, `*entry-policy*`,
 `*resize-step*`, `*column-width-presets*`, `*switcher-keymap*`,
 `*passthrough-keymap*` and the mode
-keymaps, and the functions `set-rule`, `group-span`, `apply-rule`, `set-style`, `pin-window`,
+keymaps, and the functions `move`, `join`, `set-rule`, `group-span`, `apply-rule`, `set-style`, `pin-window`,
 `transfer-window` and `toggle-selection-floating`. The commands
 themselves are listed by the command table, not here.
 
@@ -196,8 +196,12 @@ defining form, the opt-out, and how a command names its cycle.
 Today a policy is a keyword. The new-window policy is one of `:first`,
 `:last`, `:after-focused` and `:first-in-focused` (the `new-window-policy`
 type), global in `*new-window-policy*` and per context in
-`context-new-window-policy`. The entry policy is `:after-recent` or `:last`, in
-`*entry-policy*`. A one-shot insertion hint from `split` wins over the
+`context-new-window-policy`. The entry policy is `:last` (the default) or
+`:after-recent`, in `*entry-policy*`. It says where a join puts a window into a
+container across its axis, and nothing else (DEC-404). The column rule is a rule's
+name and not a keyword: what a scrolling strip makes its columns of, in
+`*column-rule*`, or for one strip in its root's `:column-rule` param (DEC-410).
+A one-shot insertion hint from `split` wins over the
 new-window policy while its target is focused. Intended (REQ-041, IMP-107): a policy is a function under a
 stated contract, the built-in keywords become entries, and a policy that
 signals places the window by the built-in default and reports the error.
@@ -269,7 +273,7 @@ them past it today:
 | Key bindings and modes | `*root-keymap*`, `*switcher-keymap*`, `*passthrough-keymap*`, the mode keymaps, `*cancel-keys*` | `bind`, `bind-keys`, `unbind`, `defkeymap`, `setf` |
 | Style | `*style*`, `*cursor-theme*` | `set-style`, `setf` |
 | Rule cycle | `*rules*` | `setf` |
-| Policies | `*new-window-policy*`, `*entry-policy*` | `setf`; per context, `context-new-window-policy` |
+| Policies | `*new-window-policy*`, `*entry-policy*`, `*column-rule*` | `setf`; per context, `context-new-window-policy`; per strip, its root's `:column-rule` param |
 | Commands | the command table | `defcommand` with the same name |
 | Pads | `*pads*`, `*default-pad-box*` | `define-pad`, `setf` |
 | Tunables | `*resize-step*`, `*column-width-presets*`, `*minimum-share*`‡, `*client-maximize*`‡, `*double-click-interval*` (milliseconds, 300 by default) | `setf` |
@@ -305,7 +309,7 @@ User documentation: `docs/session.md` (the init file), `docs/layout.md`
 - The model: DEC-223 (supersedes DEC-019).
 - The facade: DEC-292 (rule-author API), DEC-293 (style readers).
 - Rules: DEC-294 (registry and cycles).
-- Policies today: DEC-065, DEC-097.
+- Policies today: DEC-065, DEC-097, DEC-404, DEC-410.
 
 ## Concerns
 

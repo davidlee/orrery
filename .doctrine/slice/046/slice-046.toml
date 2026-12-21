@@ -16,7 +16,7 @@ intent = "design-target"
 
 [[selector]]
 selector = "src/model/side.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/tree.lisp"
@@ -132,6 +132,18 @@ intent = "design-target"
 
 [[selector]]
 selector = "t/span-commands.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/drag.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/drops.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/rules.lisp"
 intent = "design-target"
 
 [[relation]]

@@ -7,7 +7,7 @@ title = "A move with no place wraps any root but a root-only one, across its axi
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-06"
-updated = "2026-12-20"
+updated = "2026-12-21"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

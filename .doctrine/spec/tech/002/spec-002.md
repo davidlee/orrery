@@ -178,24 +178,35 @@ between containers (REQ-035).
 | Handler | Arguments | Answer |
 |---|---|---|
 | `move-edge` | `(container child edge delta)` | The replacement container. Returning the original container claims the edge and stops the move. `nil` passes the edge up. |
-| `step` | `(container child side &rest inputs)` | `(:swap sibling)`, `(:before sibling)` or `(:after sibling)`. `nil` means there is no step here. `(:replace CHILDREN ENTRY)` reorders the container: CHILDREN are its children in a new order and ENTRY, which may be nil, is the rule's new params entry (DEC-205). `tree-move` builds the container itself and signals an error unless CHILDREN are the container's children, each once. |
+| `step` | `(container child side &rest inputs)` | `(:swap sibling)`, `(:before sibling)` or `(:after sibling)`. `nil` means there is no step here. `(:replace CHILDREN ENTRY)` reorders the container: CHILDREN are its children in a new order and ENTRY, which may be nil, is the rule's new params entry (DEC-205). The edit builds the container itself and signals an error unless CHILDREN are the container's children, each once. |
 | `beside` | `(container child side &rest inputs)` | `(:before child)` or `(:after child)`. `nil` means this container has no place on that side. |
 | `entry` | `(container side &rest inputs)` | A container position: `:first`, `:last`, `(:before child)` or `(:after child)`. |
 
 Default handlers use the rule's axis. Along it, a step goes to a
 neighbour, a beside answer gives a container position relative to the
-child, and entry uses the near end. Across it, entry can use the most
-recent child or the last child, depending on the caller's entry policy.
-Without an axis, the default step handler uses child order and the beside and
-edge handlers have no answer. `tabbed` names its own step and entry handlers,
+child, and entry uses the near end. Across it, entry follows the caller's
+entry policy: after the last open child (`:last`, the default) or after the most
+recent one (`:after-recent`; DEC-403). Without an axis, the default step handler
+uses child order, the beside and edge handlers have no answer, and entry is after
+the most recent open child whatever the policy. `overlay` names a step handler
+that answers nil on every side (DEC-401). `tabbed` names its own step and entry handlers,
 `tabbed-step` and `tabbed-entry`: the default handlers run along its tab bar's
 axis, `+tab-bar-axis+` (horizontal), so a step goes to the neighbouring tab on
 the left or right and has no answer above or below, and a newcomer from the
-side enters at the near end of the bar (DEC-392). Directional handlers accept additional keyword
-inputs. `entry-predecessor` interprets the supplied focus history and entry
-policy (the `:history` and `:entry-policy` inputs). Its most recent child
-comes from `recent-child`, the same derivation the evaluator uses for the
-active child.
+side enters at the near end of the bar (DEC-392). One from above or below enters
+after the most recent open tab, whatever the policy (DEC-403). Directional handlers
+accept additional keyword inputs. `recent-open-child` reads the focus history
+(`:history`), through `recent-child`, the same derivation the evaluator uses for
+the active child. `entry-predecessor` reads the entry policy (`:entry-policy`),
+which governs one thing: where a join puts a window into a container across its
+axis (DEC-404).
+
+Two more traits name functions that an edit calls:
+
+| Trait | Called as | Answer |
+|---|---|---|
+| `cross-rule` | `(params)` | The rule of a container made beside a child of this one (`beside-rule`). Nil leaves the choice to the edit. Only `run-h` declares it (DEC-410). |
+| `refit` | `(container from &key exit &allow-other-keys)` | CONTAINER, with its params changed so that the windows FROM showed stay where they were. It is called when children are gathered into one or spread out of one, when an item enters, when a join merges two children, and when an item leaves a child to stand beside it; then `:exit` is the side it left by. A handler must accept other keys. Only `master-stack` declares it. |
 
 | Built-in rule | Placement | Axis and transparency |
 |---|---|---|
@@ -205,7 +216,7 @@ active child.
 | `overlay` | All children get the full rect. Only the active child is visible. | No axis, keeps one child |
 | `tabbed` | Same visibility as `overlay`, in the rect below a reserve for its tab bar. Its step and entry handlers run along the tab bar (`tabbed-step`, `tabbed-entry`; DEC-392). | No axis, keeps one child |
 | `accordion` | The active child takes the remaining height. A bar for each child retains tree order above and below the open content. | Vertical, keeps one child |
-| `run-h` | Columns left to right from the rect's left edge, each with the rect's full height; weights are ignored. A column is as wide as its own width, else the root's `:width` (default 1/2), times the rect's width, and is shown at most 2 rects wide. The cap changes no stored width. The strip may run past the rect's right edge. The camera step follows the focus and keeps the view within the strip, whose extent is the sum of the widths shown. It also reads three params that the rule does not: `:margin` (default 32 px); `:centre`, when the focused column is centred: `:never` (the default, and for any other value), `:always`, or `:on-overflow`, when it and its neighbour on the side the focus came from cannot share the viewport; and `:centre-fitting`, which centres a strip that fits (default nil). Where the root gives no `:centre` or `:centre-fitting`, the style's `:strip-centre` and `:strip-centre-fitting` stand (`run-params`; shipped `:never` and nil). A centred column may show space beyond the strip's ends; a column wider than the viewport is always followed (IMP-163). While a seat is selecting, the camera instead follows its run's far end, whatever `:centre` says, unless that item is wider than the viewport or a strip that fits is centred (IMP-175). Render's motion step reads two more that the rule does not: `:duration`, in milliseconds (default 180; 0 turns the slide off), and `:easing`, `:cubic-out` (the default) or `:linear`. With any other value the strip moves at once, with one warning for that scroll (DEC-330, DEC-342). | Horizontal, keeps one child, root only |
+| `run-h` | Columns left to right from the rect's left edge, each with the rect's full height; weights are ignored. A column is as wide as its own width, else the root's `:width` (default 1/2), times the rect's width, and is shown at most 2 rects wide. The cap changes no stored width. The strip may run past the rect's right edge. The camera step follows the focus and keeps the view within the strip, whose extent is the sum of the widths shown. It also reads three params that the rule does not: `:margin` (default 32 px); `:centre`, when the focused column is centred: `:never` (the default, and for any other value), `:always`, or `:on-overflow`, when it and its neighbour on the side the focus came from cannot share the viewport; and `:centre-fitting`, which centres a strip that fits (default nil). Where the root gives no `:centre` or `:centre-fitting`, the style's `:strip-centre` and `:strip-centre-fitting` stand (`run-params`; shipped `:never` and nil). A centred column may show space beyond the strip's ends; a column wider than the viewport is always followed (IMP-163). While a seat is selecting, the camera instead follows its run's far end, whatever `:centre` says, unless that item is wider than the viewport or a strip that fits is centred (IMP-175). Render's motion step reads two more that the rule does not: `:duration`, in milliseconds (default 180; 0 turns the slide off), and `:easing`, `:cubic-out` (the default) or `:linear`. With any other value the strip moves at once, with one warning for that scroll (DEC-330, DEC-342). Edits read one more, `:column-rule`: the rule of a column made in the strip, else `*column-rule*` (shipped `share-v`). A root-only rule there gives `share-v` (DEC-410, DEC-413). | Horizontal, keeps one child, root only |
 
 In `master-stack` the master is the first open child. The others are dealt left
 and right in child order under `:left-max`, minimised ones counted, so minimising
@@ -220,17 +231,27 @@ another window.
 
 `master-stack` supplies all four handlers and a mirror, written once over
 its columns. A column window's step towards the master swaps with it; the
-master's step towards a column swaps with that column's entry predecessor.
+master's step towards a column swaps with that column's most recent open child,
+whatever the entry policy (DEC-404).
 A step off the top or bottom of a side column hops to the same end of the
 other column when that column holds a window and its own holds two,
-answering `(:replace …)` with the new order and cap. Entry, and beside the
-master, put a newcomer at the top of the column on its side if that column
-will exist once it is in; otherwise the newcomer becomes the master, as it does
-entering from above or below (IMP-120). Its
+answering `(:replace …)` with the new order and cap. Entry is first from every
+side, so the newcomer is the master (DEC-403). Beside the master, a newcomer goes
+to the top of the column on its side if that column will exist once it is in;
+otherwise it becomes the master (IMP-120). A window that leaves the master's
+container goes to the top of the column on the side it leaves by, and is the
+master when it leaves nothing open behind. Its
 edge handler moves the divider (both dividers when centred) or trades
 height inside a column (DEC-022, DEC-024). Its mirror swaps the columns and
 keeps the master (DEC-209). An edge move on an `overlay` or `tabbed`
 child can pass through to the parent.
+
+An edit inside a master-stack keeps the open windows it does not involve in the
+column they were shown in (DEC-413). `master-stack-refit` changes `:left-max`
+to the new left count, or to `:all` when that is the whole stack, and only when
+the count shown would otherwise be wrong. Nothing is refitted when an item leaves the
+master-stack altogether, as when a window closes. A selection of several that
+includes the master can still push another window across (ISS-064).
 
 `run-h` names one handler, `run-move-edge`, which edits widths (DEC-306,
 DEC-308). Its delta is a fraction of the viewport, and it works from the widths
@@ -277,7 +298,9 @@ The cell calls these pure edits through `edit-tree`, or, for a move between two 
 | `tree-set-rule`, `tree-set-param` | Set the container's rule symbol, or a param in the current rule's entry. A rule change keeps every rule's entry, so a rule finds its params intact when the container returns to it. `tree-set-rule` applies `container-with-rule`. |
 | `left-max-adjusted` | A master-stack with its visible left count moved by a delta, clamped to the stack and stored as `:left-max` (`:all` at the top); the container itself when the count does not move. The `adjust-left-max` command applies it to the nearest master-stack at or above the selection's container (DEC-208). |
 | `tree-group` | Replace the incumbent's place with a container holding the members in the supplied order; the incumbent is one of them (PRD-002). Move the other members there from their former containers. |
-| `tree-move` | Take one directional step within, into or out of a container. |
+| `tree-move` | Take one directional step: past the neighbour, whatever it holds, or out of the container (DEC-400). |
+| `tree-join` | Take the same step, but go together with the neighbour: into an open container, or into a new stack with a window. |
+| `travel-selection` | Take a seat selection one step by either edit. Several items travel as one. Where they leave their container they stay one item, arranged as they were (`run-rule`) and with its params. They are spread out again when they never left it, when they left for an outer container of its rule, and when that rule is root-only (DEC-408). |
 | `tree-move-edge` | Move an edge in the nearest container that can answer for it. |
 | `tree-cycle-column-width` | Give the column of a strip that holds a window its next preset width (DEC-310). The presets are the root's `:widths` param, or the list the caller passes when the root has none. They are distinct positive rationals of at most 2, and nil turns the edit off. The step goes in list order from the width shown, and to the first preset from a width not in the list. The second value is `:changed`, `:unchanged` or `:invalid-presets`. |
 
@@ -289,6 +312,7 @@ The cell calls these pure edits through `edit-tree`, or, for a move between two 
 | `tree-swap-items` | Stays with the place, as the weight does. Marks go with the item. |
 | Equalise, or a spread of weight | Kept. Only weights change. |
 | A new occurrence in a container (insert, entering, climbing) | Nil. |
+| A join | The container joined, or the new stack, has the neighbour's width and weight in its place. Inside, the joining item is at nil and weight 1, and in a new stack so is the neighbour (DEC-405). |
 | A group | The group takes the incumbent's width, nil included. Members from the incumbent's container keep their widths inside, and other members get nil. |
 | Unwrap | The children that take the container's place keep their own. |
 | Wrapping the root | Nil for both new children. Widths inside the old root stay. When only one child is left there, the old root collapses and that child gets nil. |
@@ -316,8 +340,11 @@ the primary seat's focus at adoption. The first adoption consumes the hint
 (DEC-025). Without a match, the new-window policy (`*new-window-policy*`)
 chooses after the focused window, first or last.
 A beside insertion asks the target window's container for a container
-position. If it gets `nil`, it groups the two windows under `share-h` or
-`share-v` for that side.
+position. If it gets `nil`, it groups the two under the container's `cross-rule`
+answer, which in a strip is the column rule, else under `share-h` or `share-v` for
+that side. So a split, an edge drop and a window leaving an embed (a leaf that shows
+another context) make a strip's columns by the column rule, as a join does.
+`tree-group` and a drop on a title or tab bar do not ask it (DEC-411).
 
 A group takes the sum of the weights of members that were in the incumbent's
 container. If at least two members came from that container, they keep their
@@ -331,28 +358,41 @@ single-member transparent group is a no-op. Regrouping all children of a
 non-root container under its existing transparent rule, in the same order,
 is also a no-op. See DEC-026 and its SL-004 amendment.
 
-**Directional movement.** First ask the window's container for a step.
-A step to a window reorders siblings, keeping their weights. A step to a
-container enters it at the container position its entry handler gives.
+**Directional movement.** `tree-move` and `tree-join` share one path,
+`tree-travel`, and differ only where a step names a sibling. First ask the
+window's container for a step. A move passes the sibling it names, a window or a
+whole container, and the siblings keep their weights (DEC-400). For a join it
+depends on the sibling:
+
+| Sibling | Join |
+|---|---|
+| An open container | Enters it, at the container position its entry handler gives. |
+| A window | Makes a new stack in its place, the sibling first (DEC-406). The stack's rule is the container's `cross-rule` answer, else the share rule across the direction of travel. |
+| A window, where the container shows one child at a time | Passes it, as a move does (DEC-407). |
+| A minimised item, or an embed | Passes it (DEC-402, DEC-409). |
+
+The container the two share takes the earlier of their two slots, so a pair with a
+master is the master (DEC-407). A new stack that would stand for its container
+inside one of the stack's own rule is merged into that one (DEC-413).
 
 If the first handler returns `nil`, ask each ancestor's beside handler in turn for a
 place next to the subtree the window came from. Entering or climbing inserts
-with weight 1. With neither a step nor a climb, a move wraps the root: a new root
+with weight 1. With neither a step nor a climb, a move or a join wraps the root: a new root
 of the side's rule holds the old root and the item, both at weight 1. It does so
 unless the side runs along the root rule's axis, the rule is root-only
 (`run-h`), or no other window remains; then the tree is returned unchanged. A
 rule with no axis (`master-stack`, `tabbed`, `overlay`) wraps on every side, and
 a transparent one left with one window collapses (DEC-175 as revised, IMP-120).
 
-Inside `tabbed`, a move follows the tab bar, which is drawn across (DEC-392).
+Inside `tabbed`, a move or a join follows the tab bar, which is drawn across (DEC-392).
 Left and right step between tabs and leave the tabs at the bar's ends; up and
 down leave the tabs, above or below, through the climb or the root wrap. A
 newcomer travelling left enters as the last tab, travelling right as the
-first, and from above or below after the recent tab. A step onto a tab that
-holds a container enters it. Only tabbed's handlers and `reach-step` (DEC-391)
+first, and from above or below after the recent tab. A move passes the next tab,
+whatever it holds. A join goes into a tab that holds a container. Only tabbed's handlers and `reach-step` (DEC-391)
 read the bar's axis, `+tab-bar-axis+`. `rule-axis` of `tabbed` stays nil, so
 placement, beside, edge moves and the wrap are unchanged, and a tabbed root
-still wraps on every side. `overlay` keeps child order on every side.
+still wraps on every side. A move or a join leaves an `overlay` on every side (DEC-401).
 Directional movement edits the tree and leaves each seat's focus history as
 it was.
 
@@ -534,9 +574,9 @@ later chrome steps.
 
 Commands use the invoking seat's focus as the starting point for directional
 focus and grouping. They query a fresh plan, whose visibility uses
-the primary seat's effective history (DEC-032). Directional move instead
-passes the invoking seat's history and the entry policy (`*entry-policy*`)
-to the tree handlers.
+the primary seat's effective history (DEC-032). Move and join instead
+pass the invoking seat's history and the entry policy (`*entry-policy*`)
+to the tree handlers. The policy changes only a join.
 The split command sets an insertion hint for the next adoption.
 
 ## Source boundaries and verification
@@ -596,9 +636,10 @@ each shipped default changed to another legal value.
   rects partitioning the container is false. Evaluation also consults
   the current rule and reserve definitions, so repeatability assumes
   those definitions and traits stay fixed (REQ-034).
-- **Handler fallback (REQ-035).** In a directional move, a missing step
+- **Handler fallback (REQ-035).** In a move or a join, a missing step
   starts a search using ancestor beside handlers. During beside insertion,
-  a missing beside answer creates a group in place. The requirement's
+  a missing beside answer creates a group in place, by the `cross-rule` trait
+  where the container's rule has one. The requirement's
   generic climb criterion needs both cases.
 - **Rule changes (PRD-001 REQ-008, REQ-037).** Changing a nested one-child
   `overlay` or `tabbed` container to a transparent rule collapses it.
