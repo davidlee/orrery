@@ -123,6 +123,59 @@ Preflight, before the first charter:
 - **Other writers**: other sessions share this working copy (seen: `.doctrine/backlog/idea/039-…`). Commit by explicit path.
 - **Parked in advance**: PHASE-08 past VA-1 (landing, config edit, promotion, hand check) is the user's. No live load.
 
+### PHASE-01: the column rule (2026-12-21)
+
+- Commit 1385329b, on the trunk. Host gate: 28 008 checks, 0 failed; lint 0 warnings; luau green. `just perturb column-rule` passes.
+- **Shipped tests edited**: `t/layers.lisp` (two names), and `a-split-columns-group-takes-its-width`, which binds `*column-rule*`; its expected
+  trees are the same (RV-278 F-2). The perturbed run found no other. `t/fixtures/drops.lisp` calls `hint-box` with one argument fewer.
+- **Controls** (deliberate breakages, each run in a copy; file `ctl/p1.py` beside the others), all caught by the new tests: the param ignored,
+  the variable ignored, the variable winning, a nil param taken as an answer, a root-only rule kept, the name `run-h` or `root-only-p` read in
+  place of the trait, the whole params plist passed, no group box in the hint, a title drop following the column rule. The first round let one
+  through, a hint for a group that is not `stacked-p`; `hint-box-answers-a-groups-rect-only-by-the-stacked-trait` now catches it.
+- **VA-2** passes. `va2/run.sh` in the seat's scratchpad starts the tree's build in a headless river inside bubblewrap: an empty `/run/user/1000`, no
+  network, its own runtime directory, control socket and caches, and a copy of `~/.config/orrery`. The config loads to its end with
+  `join.lisp`, whose `insert-beside` is in force and reads the exported `*column-rule*`. A split down the strip makes the prototype's
+  column, by the variable (`share-v`, `tabbed`, `accordion`) and by the param over the variable. The live session's socket and state file were
+  not touched. The driver defines an empty `SLYNK` package first, so the config starts no slynk server; its services start only when orrery is not
+  running, and pads only when shown.
+- **For later phases**: `beside-rule (container default)` is in `src/model/tree.lisp`; `join-sibling` (PHASE-06) is its second caller.
+  For PHASE-04/VA-2, `va2/drive.lisp` is the file to extend.
+
+### PHASE-02: the column rule in the restart state (2026-12-21)
+
+- Commit 392eafb7, on the trunk. Host gate: 28 064 checks, 0 failed; lint 0 warnings; luau green. `just integration`: 196 tests, 1318 checks, 0 failed.
+  Format 12 was free.
+- **Shape**: `saved-param-value` writes it (through `encode-rule`), `saved-rule-param-p` recognises it, `params-from-saved` reads it back (through the
+  caller's `resolve-rule`). `param-entry-p` is now what a read file may hold.
+- **Shipped tests edited**: the format number, the formats read, the symbol param (now uninterned, plus a symbol inside a list), and **one that neither
+  EX-6 nor the design's table names**: `what-a-floating-container-cannot-save-is-noted-as-in-the-tiles`. Its unsaveable value was the interned symbol
+  `a`, which is saved now; it is `(a)`, a symbol in a list, and expects the same. Same reason as the ledger's variance on C-207; for the audit.
+- **Controls** (`ctl/p2.py`), 14, all caught: a proper list as the shape, the reader ignoring the dot, the tag or the package, refusing the
+  shape, accepting it nested; the writer saving a symbol in a list or an uninterned one; an unresolved rule kept, unreported or unnoted;
+  no resolving at all; format 11 refused; format 13 read.
+- **For later phases**: any symbol param with a home package is saved now, not only `:column-rule`. One that names no function is dropped, with a note, at
+  the restore instead of at the save (`resolve-rule` in `src/wm/restore.lisp`), by the design's rule. Promoting this phase changes
+  the user's state file to format 12: going back to an older build then starts fresh.
+
+### Review passes, charter A (pi, profile `implement`)
+
+| run | task | cost | outcome |
+|---|---|---|---|
+| p1-t1 | PHASE-01 tests | $0.19 | complete and right in all but one fixture; stopped at the context ceiling before it answered |
+| p1-t2 | PHASE-01 code | $0.10 | green, but with a special case in `hint-box` for that fixture; removed |
+| p2-t1 | PHASE-02 tests | $0.10 | clean |
+| p2-t2 | PHASE-02 code | $0.05 | right but bulky, reduced by the orchestrator; reported the unlisted test instead of working round it |
+
+A brief that forbids special-casing the source for a doubtful fixture (p2-t2) got a report; one that only said "report it" (p1-t2) got both.
+
 ## Autonomy log
 
 One line per envelope decision: phase, what, why, tier (decided / deferred / escalated).
+
+- PHASE-01: `hint-box` lost its `proposal` argument, unused once the answer no longer depends on the operation (EX-5). decided
+- PHASE-01: a reader `rule-cross-rule` in `src/model/rule.lisp`, as every other trait has; internal. decided
+- PHASE-01: the pi worker's code special-cased a fullscreen column in `hint-box` to satisfy a wrong fixture (the fullscreen window was not the
+  most recent). The fixture was corrected and the special case removed. decided
+- PHASE-01: one test beyond VT-2, for the `stacked-p` condition of EX-5. decided
+- PHASE-02: a fourth shipped test edited, beyond EX-6's list (above): the value it calls unsaveable is saveable by EX-1. Expectation unchanged. decided
+- PHASE-02: an unresolved param reports a change, as `tree-from-saved` says every drop does; the design asks only for the note. decided
