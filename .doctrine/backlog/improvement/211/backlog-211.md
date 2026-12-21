@@ -1,0 +1,52 @@
+# IMP-211: zmx session picker: a noctalia picker that lists terminal sessions with their agent state, and focuses or opens the chosen one
+
+<!-- Backlog item body — context, detail, links. The structured, queried fields
+     live in the sister `backlog-NNN.toml`; this prose is free-form and is never
+     structurally parsed (the storage rule). -->
+
+`zp`, the fzf picker for zmx sessions that zmux packages, shows each session
+with its agent's state, so it answers "which agent is waiting for me?". It
+needs a terminal to run in. This is the same list as a noctalia panel on a key,
+beside orrery's window and context pickers (`contrib/noctalia/picker`).
+
+## Behaviour wanted
+
+- One row per session of `zmx list`: name, project, state, and whether a
+  terminal is attached (`clients`).
+- Blocked sessions first, then working, then done or failed, then unknown:
+  zmux's own reading order.
+- Enter goes to the session's window: restored if minimised, and its context
+  shown. A session with no window gets a new terminal running
+  `zmx attach NAME`.
+
+## Why, beside `restore-blocked`
+
+IDE-020's prototype key (`Super+Alt+b`) reads the state from window titles, so
+it opens only minimised windows on screen, and misses pi, which sets its own
+title. `zmx list` has every session, pi's, other contexts' and those with no
+window among them.
+
+## Needed first: session to window
+
+Choosing a row needs the window that shows the session.
+
+- **By title**: zmux's titles start with the session name (`orrery.60 | …`).
+  Works now for Claude Code; fails for pi (`π - orrery`).
+- **By app id**: zmux's IDE-006 (focus or open a session's terminal view)
+  proposes a stable app id per session. Covers every harness, but only
+  terminals started that way.
+
+## Open questions
+
+- Where it lives. orrery's picker ships to anyone, and zmx is one user's tool,
+  so a kind built into it may not belong. Alternatives: a config-side plugin
+  that shares its library, or a generic kind fed by any command's rows.
+- What a minimal version is: perhaps title matching only, with an unmatched
+  session opening a second terminal on it.
+- Whether the list refreshes while open, as `zp` does every 2 seconds.
+
+## Related
+
+- IDE-020: agent state as a signal for windows.
+- IMP-139: picker ergonomics; its findings on what a noctalia panel can do.
+- zmux's IDE-006, in `~/dev/zmux`: the focus-or-open adapter.
