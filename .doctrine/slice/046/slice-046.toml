@@ -1,7 +1,7 @@
 id = 46
 slug = "move-and-join"
 title = "Move and join: one movement rule in every layout, and a column rule for strips"
-status = "started"
+status = "reconcile"
 created = "2026-12-21"
 updated = "2026-12-21"
 tags = []

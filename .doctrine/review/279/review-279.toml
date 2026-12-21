@@ -1,0 +1,285 @@
+id    = 279
+slug  = "reconciliation-review-of-sl-046"
+title = "reconciliation review of SL-046"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The landed source diff of PHASE-01 to PHASE-07 read against design.md, plan.toml and DEC-413; gate, integration and perturbed run repeated; verify-vt and conformance; 746,024 random edits; PHASE-05 to 07 controls; the pre-slice suite on the new source; SPEC-002, SPEC-004, SPEC-005, REQ-014, REQ-035 and six decisions compared with the code. Not repeated: the nested-river run and the PHASE-01 to 04 controls."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-046"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "The refit contract in rule-traits names two arguments; a refit handler is now also called with :exit"
+detail = """
+Expected: the docstring of the struct rule-traits states how a handler is called. Observed: REFIT is described as (container from), for gathering and spreading only. Since PHASE-03 rule-refitted passes :exit SIDE when an item leaves, and since PHASE-04 and PHASE-05 it also runs when one enters or joins. A config handler written to the documented contract would signal an argument error on the first move out of a container.
+"""
+disposition = "fix-now"
+response = """
+Fixed in b24f8977: the docstring gives the lambda list and all four edits. SPEC-002's text is in the reconciliation brief under F-5.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed in b24f8977: the docstring gives the lambda list and all four edits. SPEC-002's text is in the reconciliation brief under F-5.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "nit"
+title = "The facade's text on :column-rule leaves out join"
+detail = """
+Expected: the orrery package text names what makes a column by the rule, as docs/layout.md does since PHASE-06. Observed: it names split and edge drop only, and says "above or below", which a join beside a window is not.
+"""
+disposition = "fix-now"
+response = """
+Fixed in b24f8977.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed in b24f8977.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Conformance: four files changed that no design-target selector declares"
+detail = """
+Observed: src/model/side.lisp (across-rule), src/wm/drag.lisp (one argument fewer to hint-box), t/fixtures/drops.lisp (the same) and t/fixtures/rules.lisp (shown-layout). Each was read: all serve planned criteria and none is scope creep. notes.md is also listed, which is the slice's own record. The Code impact table does not name the four, nor item-leaves in tree.lisp.
+"""
+disposition = "design-wrong"
+response = """
+The selectors and the Code impact table are incomplete, not the code. Reconciliation Brief, Per-slice: slice selector add for the four files, mirrored in design.md.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The selectors and the Code impact table are incomplete, not the code. Reconciliation Brief, Per-slice: slice selector add for the four files, mirrored in design.md.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "The design is silent on five results the implementation had to choose"
+detail = """
+(1) A master container left empty by the window that leaves it: that window is the master and the left count shown stays (PHASE-03). (2) A refit handler is called with :exit. (3) A kept run takes its old container's params whatever its rule; the text speaks of a kept master-stack. (4) A run's stack can merge into the container above, where the run stays one item: (share-v q (share-h a b c)), [a b] joining right, gives (share-v q (c 1/2) ((share-h a b) 1/2)). (5) The table of shipped tests that change omits what-a-floating-container-cannot-save-is-noted-as-in-the-tiles, the symbol param of variance C-207, and the changed expected tree of l | m | [r1 r2], m joining right. Each result was checked against DEC-413 and its tests and follows from the rulings; (5) also from the plan criteria. The record is what is missing.
+"""
+disposition = "design-wrong"
+response = """
+The results stand; the design text does not state them. Reconciliation Brief, Per-slice, three entries for design.md.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The results stand; the design text does not state them. Reconciliation Brief, Per-slice, three entries for design.md.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "major"
+title = "SPEC-002, SPEC-004, SPEC-005, REQ-014 and REQ-035 still describe the behaviour before the slice"
+detail = """
+Observed, read 2026-12-22: SPEC-002 says a step to a container enters it, overlay keeps child order on every side, a newcomer to a master-stack tops a column, and the master swaps with the entry predecessor. SPEC-004 says format 10 and that a param is plain data. SPEC-005's export list lacks the join commands, *column-rule* and rule-traits-cross-rule. REQ-014's third criterion says a window enters a neighbouring container it meets. REQ-035's fifth says tree-move enters a container that a step names. The code follows DEC-400 to DEC-413; the governance text is behind.
+"""
+disposition = "design-wrong"
+response = """
+The governance text is behind the accepted rulings. Reconciliation Brief, Governance/spec, one entry per artefact.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The governance text is behind the accepted rulings. Reconciliation Brief, Governance/spec, one entry per artefact.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Six older decisions do not record what DEC-400 to DEC-413 changed"
+detail = """
+DEC-024 (enter step, overlay, entry policy), DEC-026 (rule of a container made in a strip), DEC-030 (default keys), DEC-175 (join wraps as move does), DEC-221 (params of the run-h root) and DEC-392 (a step onto a tab that holds a container enters it) read as current and carry no pointer to the later rulings.
+"""
+disposition = "design-wrong"
+response = """
+Reconciliation Brief, Governance/spec: a dated note in each of the six decisions.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Reconciliation Brief, Governance/spec: a dated note in each of the six decisions.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "A tab group or run whose only open content is an embed is treated as minimised"
+detail = """
+Expected: join goes into an open container. Observed: (share-h a (tabbed (:minimised x) EMBED) b), a joining right, passes the group. A run of a minimised window and an embed also sends an uninvolved window across a master-stack: 5 of 105,464 random run edits. Cause: all-minimised-p counts windows only. The slice did not change it.
+"""
+disposition = "follow-up"
+response = """
+Outside this slice: the predicate is older and serves every caller that asks whether something is minimised, and its fix needs a look at how such a group is drawn. Captured as ISS-068 with both cases.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Outside this slice: the predicate is older and serves every caller that asks whether something is minimised, and its fix needs a look at how such a group is drawn. Captured as ISS-068 with both cases.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "The hand check is recorded as a bare accept"
+detail = """
+PHASE-08/VH-1 and EX-4: the user replied "accept" to a list of cases and gave no result per case. No test reads the bindings, by design.
+"""
+disposition = "aligned"
+response = """
+EX-4 asks for the user's confirmation and the user gave it, naming nothing wrong. It is not used as evidence for any single case. The table tests, the random trees and a lookup of the eight keys carry those.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+EX-4 asks for the user's confirmation and the user gave it, naming nothing wrong. It is not used as evidence for any single case. The table tests, the random trees and a lookup of the eight keys carry those.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "PHASE-05/VA-1: the edited tests were never compared with the tests that flip"
+detail = """
+The plan asks for a comparison with the 45 tests the prototype flipped, a flip no row explains being a defect. The notes list the edits but not the comparison.
+"""
+disposition = "aligned"
+response = """
+Done in this audit in a stronger form: the whole pre-slice suite was run on the landed source. 48 tests fail, and each was edited, replaced by a named successor, or reads a table that was edited. No flip is unexplained.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+Done in this audit in a stronger form: the whole pre-slice suite was run on the landed source. 48 tests fail, and each was edited, replaced by a named successor, or reads a table that was edited. No flip is unexplained.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
