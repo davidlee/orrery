@@ -4086,6 +4086,87 @@ there were."
       (is (plusp passed) "no step passed a bar")
       (is (plusp bar-before) "no step had a bar before the master"))))
 
+;;; A window leaving the master's container moves no other window (SL-046)
+
+(defun random-open-or-bar (window)
+  "WINDOW as a child form: minimised half the time."
+  (if (chance-p 2) (list :minimised window) window))
+
+(defun random-master-container-form (others)
+  "A container literal holding x, open, and the child forms OTHERS, shuffled: a
+share-v, an accordion, or either with x and one of OTHERS in a container inside it."
+  (case (random-between 0 2)
+    (0 (let ((children (alexandria:shuffle (cons 'x others))))
+         `(share-v () ,@children)))
+    (1 (let ((children (alexandria:shuffle (cons 'x others))))
+         `(accordion () ,@children)))
+    (t (let* ((inner-count (random-between 0 (min 1 (length others))))
+              (inner-others (subseq others 0 inner-count))
+              (outer-others (subseq others inner-count))
+              (inner-rule (alexandria:random-elt '(share-h share-v accordion)))
+              (outer-rule (alexandria:random-elt '(share-v accordion)))
+              (inner (alexandria:shuffle (cons 'x inner-others))))
+         `(,outer-rule () (,inner-rule () ,@inner) ,@outer-others)))))
+
+(defun gen-leaving-masters-container-form ()
+  "A generator of master-stack literals with x inside a master container, 0 to 2
+bars before it, 0 to 4 stack windows after it and :left-max of 0 to 3 or :all."
+  (lambda ()
+    (let* ((names (alexandria:shuffle '(w0 w1 w2 w3 w4 w5 w6 w7)))
+           (before (loop repeat (random-between 0 2)
+                         for window = (pop names)
+                         collect (list :minimised window)))
+           (others (loop repeat (random-between 0 2)
+                         for window = (pop names)
+                         collect (random-open-or-bar window)))
+           (stack (loop repeat (random-between 0 4)
+                        for window = (pop names)
+                        collect (random-open-or-bar window)))
+           (group (random-master-container-form others))
+           (left-max (alexandria:random-elt '(0 1 2 3 :all))))
+      `(master-stack (:left-max ,left-max) ,@before ,group ,@stack))))
+
+(defun shown-open-side-columns (tree)
+  "The (WINDOW . SIDE) of each open window TREE, a master-stack, shows in a side
+column."
+  (destructuring-bind (left master right) (shown-columns tree)
+    (declare (ignore master))
+    (loop for (column . side) in (list (cons left :left) (cons right :right))
+          nconc (loop for item in column
+                      for child = (find item (container-children tree)
+                                        :key #'child-item :test #'eq)
+                      unless (and child (minimised-p child))
+                        append (mapcar (lambda (window) (cons window side))
+                                       (open-windows item))))))
+
+(test leaving-the-masters-container-moves-no-other-window
+  (with-fixed-random-state
+    (let ((cases 0))
+      (for-all ((form (gen-leaving-masters-container-form))
+                (side (lambda () (alexandria:random-elt '(:left :right)))))
+        (let* ((tree (tree-of form))
+               (moved (tree-move tree 'x side))
+               (before (shown-open-side-columns tree))
+               (after (shown-open-side-columns moved))
+               (changed '()))
+          (when (and (eq 'master-stack (container-rule moved))
+                     (not (member 'x (mapcar #'child-item
+                                            (container-children tree))))
+                     (member 'x (mapcar #'child-item
+                                        (container-children moved))))
+            (incf cases)
+            (dolist (entry before)
+              (destructuring-bind (window . column) entry
+                (unless (or (eq window 'x)
+                            (eq column (cdr (assoc window after))))
+                  (push (list window column (cdr (assoc window after)))
+                        changed)))))
+          (is (null changed)
+              "~S, x towards ~S: open windows changed side columns: ~S; result ~S"
+              form side changed (tree-form moved))))
+      (is (plusp cases)
+          "no trial moved x out of the master's container beside it"))))
+
 (test an-open-window-never-enters-a-minimised-container
   (with-fixed-random-state
     (let ((minimised-containers 0) (changed 0))

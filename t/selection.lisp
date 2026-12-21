@@ -1205,13 +1205,64 @@ the tree and the selection it was given."
              (resized-in-stack '(master-stack (:left-max 1) a b c d) 'a 'b :right))
       "master and left column: the right divider is the run's edge"))
 
+(defparameter *gathered-run-embed-cases*
+  (let ((e (embed "k")))
+    `(((master-stack (:left-max 3) m a b ,e c d)
+       a b :bottom ((,e a b) m (c d)) 3)
+      ((master-stack (:left-max 3) m ,e a b c d)
+       a b :top ((a b ,e) m (c d)) 3)))
+  "A run moved within a master-stack with an embed:
+\(FORM ANCHOR END SIDE SHOWN LEFT-MAX-AFTER).")
+
+(test a-gathered-run-leaves-an-embed-in-its-column
+  (loop for (form anchor end side shown left-max-after)
+          in *gathered-run-embed-cases*
+        do (with-run ((tree history selection) form anchor end :stamped t)
+             (let* ((result (tree-form (move-selection selection tree anchor
+                                                       history side)))
+                    (expected (append shown (list left-max-after)))
+                    (actual (shown-layout (tree-of result))))
+               (is (equal expected actual)
+                   "~S run ~S..~S towards ~S: expected ~S, got ~S"
+                   form anchor end side expected actual)))))
+
+(defparameter *run-leave-master-stack-cases*
+  '(((share-h () (master-stack (:left-max 2) a b c d e) x)
+     b c :left
+     (share-h () (master-stack () b c) (master-stack (:left-max 2) a d e) x)
+     ((d) a (e)) 2 a)
+    ((share-h () (master-stack (:left-max 2) a b c d e) x)
+     d e :right
+     (share-h () (master-stack (:left-max 2) a b c)
+                 (master-stack () d e) x)
+     ((b) a (c)) 2 a)
+    ((master-stack (:left-max 2) m a b c)
+     m a :top
+     (share-v () (master-stack () m a) (master-stack (:left-max 2) b c))
+     (() b (c)) 2 b))
+  "A run leaving a master-stack altogether:
+\(FORM ANCHOR END SIDE EXPECTED SHOWN LEFT-MAX-AFTER KEEPER).")
+
 (test a-run-leaving-a-master-stack-leaves-its-left-count-as-it-was
   ;; the stored tree has ids, as a cell's has
-  (with-run ((tree history selection)
-             '(share-h () (master-stack (:left-max 2) a b c d e) x) 'b 'c
-             :stamped t)
-    (is (equal '(share-h () (master-stack () b c) (master-stack (:left-max 2) a d e) x)
-               (tree-form (move-selection selection tree 'b history :left))))))
+  (loop for (form anchor end side expected-form shown left-max-after keeper)
+          in *run-leave-master-stack-cases*
+        do (with-run ((tree history selection) form anchor end :stamped t)
+             (let* ((result (tree-form (move-selection selection tree anchor
+                                                       history side)))
+                    (stack (find-if
+                            (lambda (container)
+                              (and (eq 'master-stack (container-rule container))
+                                   (member keeper (tree-windows container))))
+                            (tree-containers (tree-of result))))
+                    (expected (append shown (list left-max-after)))
+                    (actual (and stack (shown-layout stack))))
+               (is (equal expected-form result)
+                   "~S run ~S..~S towards ~S: expected ~S, got ~S"
+                   form anchor end side expected-form result)
+               (is (equal expected actual)
+                   "~S run ~S..~S towards ~S: expected shown ~S, got ~S"
+                   form anchor end side expected actual)))))
 
 (test a-run-grows-and-shrinks-as-one-tile-and-shares-the-change
   (with-run ((tree history selection) *row* 'b 'c)

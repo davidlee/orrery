@@ -332,12 +332,15 @@ window."
                        (append (mapcar #'child-item (container-children item))
                                pending))))
 
+(defun item-leaves (item)
+  "The windows and embeds ITEM stands for: a container's TREE-LEAVES, else ITEM
+itself."
+  (if (container-p item) (tree-leaves item) (list item)))
+
 (defun item-windows (item)
   "The windows ITEM stands for: itself when it is a window, its tree's when it
 is a container. An embed has none: they are its home's."
-  (cond ((container-p item) (tree-windows item))
-        ((embed-p item) '())
-        (t (list item))))
+  (remove-if #'embed-p (item-leaves item)))
 
 (defun open-windows (item)
   "The windows of ITEM, in tree order, that are neither minimised nor inside a
@@ -924,11 +927,12 @@ TREE itself; on success the normalised tree and NIL."
 
 ;;; A run of siblings gathered into one container, and spread out again
 
-(defun rule-refitted (container from)
-  "CONTAINER as its rule keeps FROM's windows in place (the refit trait):
-CONTAINER is FROM with children gathered into one, or one spread out."
+(defun rule-refitted (container from &rest inputs)
+  "CONTAINER as its rule keeps FROM's leaves in place (the refit trait), which
+is given INPUTS: CONTAINER is FROM with children gathered into one, one spread out,
+or an item that left one of them placed beside it, towards :EXIT in INPUTS."
   (let ((refit (rule-traits-refit (rule-traits (container-rule container)))))
-    (if refit (funcall refit container from) container)))
+    (if refit (apply refit container from inputs) container)))
 
 (defun tree-gather (tree incumbent items)
   "TREE with ITEMS, siblings with INCUMBENT among them, in one new container of

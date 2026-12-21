@@ -151,25 +151,54 @@ that comes sooner, so that MASTER is still the first open child."
   (insert-nth others master
               (min index (or (position-if-not #'minimised-p others) index))))
 
-(defun master-stack-refit (container from)
-  "CONTAINER, a master-stack of the windows of the master-stack FROM with some
-children gathered into one or spread out of one, keeping the windows in the
-columns FROM deals them to. A child gathered from both columns goes left; what is
-spread out of FROM's master goes left when FROM has a left column, so that it
-stays beside the new master. CONTAINER itself when nothing in it is open: it shows no
-columns."
+(defun holding-any (children leaves)
+  "Those of CHILDREN that hold one of LEAVES, windows and embeds."
+  (remove-if-not (lambda (child) (intersection (item-leaves (child-item child)) leaves))
+                 children))
+
+(defun exit-left-count (from side held stack)
+  "How many of STACK, the stack children of a master-stack, sit left of its master
+now that an item has left the master's container in FROM, the master-stack before,
+towards SIDE, so that every other open window stays in the column FROM shows it in.
+HELD is what the old master's windows are now: the rest of it, unless nothing is,
+and then the item. The item is the master when no more than a bar stays behind."
+  (destructuring-bind (rest &optional gone) held
+    (let ((shown (length (master-stack-columns (container-children from)
+                                               (rule-params from)))))
+      (cond ((or (null gone) (minimised-p rest))
+             (if (plusp shown) (+ shown (if gone 1 0)) 0))
+            ((eq side :right) shown)
+            ;; GONE tops the left column, below the bars that stood before the master
+            (t (1+ (max shown (position gone stack))))))))
+
+(defun master-stack-refit (container from &key exit &allow-other-keys)
+  "CONTAINER, a master-stack of the leaves of the master-stack FROM with some
+children gathered into one or spread out of one, or an item that left one placed
+beside it, keeping the others in the columns they were in. A child gathered from
+both columns goes left; what is spread out of FROM's master goes left when FROM has a
+left column, so that it stays beside the new master. EXIT is the side the item left
+by: at :left and :right it left the master (EXIT-LEFT-COUNT). CONTAINER itself when
+nothing in it is open: it shows no columns."
   (multiple-value-bind (left master)
       (master-columns (container-children from) (rule-params from))
-    (let ((lefts (mapcan (lambda (child) (item-windows (child-item child)))
-                         (if (and left master) (cons master left) left))))
-      (multiple-value-bind (left master right)
-          (master-columns (container-children container) (rule-params container))
-        (if master
-            (with-left-count container
-              (count-if (lambda (child)
-                          (intersection (item-windows (child-item child)) lefts))
-                        (append left right)))
-            container)))))
+    (multiple-value-bind (new-left new-master new-right)
+        (master-columns (container-children container) (rule-params container))
+      (let ((stack (append new-left new-right)))
+        (flet ((leaves (children)
+                 (mapcan (lambda (child) (copy-list (item-leaves (child-item child))))
+                         children)))
+          (cond ((null new-master) container)
+                ((member exit '(:left :right))
+                 (with-left-count container
+                   (exit-left-count from exit
+                                    (holding-any (container-children container)
+                                                 (leaves (list master)))
+                                    stack)))
+                (t (with-left-count container
+                     (length (holding-any stack
+                                          (leaves (if (and left master)
+                                                      (cons master left)
+                                                      left))))))))))))
 
 (defun outer-item (container items edge)
   "Whose EDGE is that of ITEMS, items of CONTAINER side by side in screen order:

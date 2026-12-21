@@ -57,6 +57,15 @@ COLUMN-ITEMS answers them; they are the ones it shows while nothing is minimised
   "The item of the master of the master-stack CONTAINER, nil with nothing open."
   (second (shown-columns container)))
 
+(defun shown-layout (container)
+  "The columns the master-stack CONTAINER shows, as item literals, and its
+:left-max param: (LEFT MASTER RIGHT LEFT-MAX)."
+  (destructuring-bind (left master right) (shown-columns container)
+    (list (mapcar #'item-form left)
+          (and master (item-form master))
+          (mapcar #'item-form right)
+          (getf (rule-params container) :left-max))))
+
 ;;; Rules written as data in the tests, and a reserve, that ask for bars
 ;;; (SL-024). A bar request rides a placement, so a rule may ask for one for any
 ;;; child it places, leaf or container. These leave container children alone

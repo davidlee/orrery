@@ -1030,48 +1030,139 @@ nothing."
                "~S via ~S from ~S" form via side)))
 
 (defparameter *group-leave-cases*
-  '((1 ((share-v () x (:minimised y)) c d) :left ((:minimised y) x c d))
-    (1 ((share-v () x (:minimised y)) c d) :right ((:minimised y) x c d))
-    (0 ((share-v () x (:minimised y)) c d) :left ((:minimised y) x c d))
-    (0 ((share-v () x (:minimised y)) c d) :right ((:minimised y) x c d))
+  '((1 ((share-v () x (:minimised y)) c d) :left ((:minimised y) x c d) 2)
+    (1 ((share-v () x (:minimised y)) c d) :right ((:minimised y) x c d) 2)
+    (0 ((share-v () x (:minimised y)) c d) :left ((:minimised y) x c d) 0)
+    (0 ((share-v () x (:minimised y)) c d) :right ((:minimised y) x c d) 0)
     (1 ((:minimised b) (share-v () x (:minimised y)) c d) :left
-     ((:minimised b) (:minimised y) x c d))
+     ((:minimised b) (:minimised y) x c d) 0)
     (1 ((:minimised b) (share-v () x (:minimised y)) c d) :right
-     ((:minimised b) (:minimised y) x c d))
+     ((:minimised b) (:minimised y) x c d) 0)
     (1 ((share-v () x (:minimised (tabbed () y z))) c d) :left
-     ((:minimised (tabbed () y z)) x c d))
+     ((:minimised (tabbed () y z)) x c d) 2)
     (1 ((share-v () x (:minimised (tabbed () y z))) c d) :right
-     ((:minimised (tabbed () y z)) x c d))
+     ((:minimised (tabbed () y z)) x c d) 2)
     (1 ((share-v () (accordion () x) (:minimised y)) c d) :left
-     ((:minimised y) x c d))
+     ((:minimised y) x c d) 2)
     (1 ((share-v () (accordion () x) (:minimised y)) c d) :right
-     ((:minimised y) x c d))
+     ((:minimised y) x c d) 2)
     (1 ((share-v () x (:minimised y) (:minimised z)) c d) :left
-     ((share-v () (:minimised y) (:minimised z)) x c d))
+     ((share-v () (:minimised y) (:minimised z)) x c d) 2)
     (1 ((share-v () x (:minimised y) (:minimised z)) c d) :right
-     ((share-v () (:minimised y) (:minimised z)) c x d))
+     ((share-v () (:minimised y) (:minimised z)) c x d) 1)
     (0 ((share-v () x (:minimised y) (:minimised z)) c d) :left
-     (x (share-v () (:minimised y) (:minimised z)) c d))
+     ((share-v () (:minimised y) (:minimised z)) x c d) 1)
     (0 ((share-v () x (:minimised y) (:minimised z)) c d) :right
-     ((share-v () (:minimised y) (:minimised z)) x c d))
+     ((share-v () (:minimised y) (:minimised z)) x c d) 0)
     (1 ((:minimised b) (share-v () x (:minimised y) (:minimised z)) c d)
      :left
-     ((:minimised b) x (share-v () (:minimised y) (:minimised z)) c d))
+     ((:minimised b) (share-v () (:minimised y) (:minimised z)) x c d) 2)
     (1 ((:minimised b) (share-v () x (:minimised y) (:minimised z)) c d)
      :right
-     ((:minimised b) (share-v () (:minimised y) (:minimised z)) x c d))
+     ((:minimised b) (share-v () (:minimised y) (:minimised z)) x c d) 0)
     (1 ((share-v () (share-h () x (:minimised z)) (:minimised y)) c d)
      :left
-     ((share-v () (:minimised z) (:minimised y)) x c d))
-    (1 ((share-v () x y) c d) :right (y c x d)))
-  "x leaves the master-stack group: (LEFT-MAX CHILDREN SIDE EXPECTED).")
+     ((share-v () (:minimised z) (:minimised y)) x c d) 2)
+    (1 ((share-v () x y) c d) :right (y c x d) 1))
+  "x leaves the master-stack group: (LEFT-MAX CHILDREN SIDE EXPECTED LEFT-MAX-AFTER).")
 
 (test the-last-open-window-to-leave-the-masters-group-becomes-the-master
-  (loop for (left-max children side expected-children) in *group-leave-cases*
+  (loop for (left-max children side expected-children left-max-after)
+          in *group-leave-cases*
         for form = `(master-stack (:left-max ,left-max) ,@children)
-        do (is (equal (restacked form expected-children)
+        do (is (equal `(master-stack (:left-max ,left-max-after) ,@expected-children)
                       (move-outcome form 'x side))
                "~S ~S towards ~S" form 'x side)))
+
+(defparameter *master-container-leave-cases*
+  '((1 ((share-v () x y) c d) :left ((x c) y (d)) 2)
+    (1 ((share-v () x y) c d) :right ((c) y (x d)) 1)
+    (0 ((share-v () x y) c d) :left ((x) y (c d)) 1)
+    (0 ((share-v () x y) c d) :right (() y (x c d)) 0)
+    (:all ((share-v () x y) c d) :left ((x c d) y ()) :all)
+    (:all ((share-v () x y) c d) :right ((c d) y (x)) 2)
+    (5 ((share-v () x y) c d) :left ((x c) y (d)) 5)
+    (5 ((share-v () x y) c d) :right ((c) y (x d)) 1)
+    (5 ((share-v () x y) c) :left ((x) y (c)) 5)
+    (5 ((share-v () x y) c) :right (() y (x c)) 0)
+    (1 ((:minimised b) (share-v () x y) c d) :left ((b x) y (c d)) 2)
+    (1 ((:minimised b) (share-v () x y) c d) :right (() y (b x c d)) 0)
+    (2 ((:minimised b) (share-v () x y) c d) :left ((b x c) y (d)) 3)
+    (2 ((:minimised b) (share-v () x y) c d) :right ((b c) y (x d)) 2)
+    (1 ((share-v () x y) c (:minimised d)) :left ((x c d) y ()) :all)
+    (1 ((share-v () x y) c (:minimised d)) :right ((c d) y (x)) 2)
+    (1 ((share-v () x (:minimised y)) c d) (:left :right) ((y c) x (d)) 2)
+    (0 ((share-v () x (:minimised y)) c d) (:left :right) (() x (y c d)) 0)
+    (1 ((share-v () x (tabbed () (:minimised y) (:minimised z))) c d)
+     (:left :right)
+     (((tabbed () (:minimised y) (:minimised z)) c) x (d)) 2)
+    (1 ((tabbed () (:minimised y) (:minimised z) x) c d) :right
+     (((tabbed () (:minimised y) (:minimised z)) c) x (d)) 2)
+    (1 ((share-v () x (:minimised y) (:minimised z)) c d) :left
+     ((x c) (share-v () (:minimised y) (:minimised z)) (d)) 2)
+    (1 ((share-v () x (:minimised y) (:minimised z)) c d) :right
+     ((c) (share-v () (:minimised y) (:minimised z)) (x d)) 1)
+    (0 ((share-v () x (:minimised y) (:minimised z)) c d) :left
+     ((x) (share-v () (:minimised y) (:minimised z)) (c d)) 1)
+    (0 ((share-v () x (:minimised y) (:minimised z)) c d) :right
+     (() (share-v () (:minimised y) (:minimised z)) (x c d)) 0)
+    (1 ((accordion () x) c d) (:left :right) ((c) x (d)) 1)
+    (0 ((accordion () x) c d) (:left :right) (() x (c d)) 0))
+  "x leaves the master container: (LEFT-MAX CHILDREN SIDE SHOWN LEFT-MAX-AFTER).")
+
+(test a-window-leaving-the-masters-container-moves-no-other-window
+  (loop for (left-max children side shown left-max-after)
+          in *master-container-leave-cases*
+        for form = `(master-stack (:left-max ,left-max) ,@children)
+        do (dolist (direction (if (listp side) side (list side)))
+             (let ((expected (append shown (list left-max-after)))
+                   (actual (shown-layout (tree-of (move-outcome form 'x direction)))))
+               (is (equal expected actual)
+                   "~S towards ~S: expected ~S, got ~S"
+                   form direction expected actual)))))
+
+(defparameter *side-column-leave-cases*
+  (let ((e (embed "k")))
+    `((1 (m (share-h () b a) c d) :bottom ((b a) m (c d)) 2)
+      (1 (m (share-h () b a) c d) :top ((a b) m (c d)) 2)
+      (1 (m c (share-h () b a) d) :bottom ((c) m (b a d)) 1)
+      (1 (m c (share-h () b a) d) :top ((c) m (a b d)) 1)
+      (:all (m (share-h () b a) c) :bottom ((b a c) m ()) :all)
+      (2 (m (share-h () b a)) :bottom (() m (b a)) 0)
+      (1 (m (share-h () (:minimised b) a) c d) :bottom ((b a) m (c d)) 2)
+      (1 (m (share-h () ,e a) c d) :bottom ((,e a) m (c d)) 2)
+      (1 (m (accordion () a) c d) :top ((a) m (c d)) 1)))
+  "a leaves a side column's container: (LEFT-MAX CHILDREN SIDE SHOWN LEFT-MAX-AFTER).")
+
+(test a-window-leaving-a-side-columns-container-stays-in-that-column
+  (loop for (left-max children side shown left-max-after)
+          in *side-column-leave-cases*
+        for form = `(master-stack (:left-max ,left-max) ,@children)
+        do (let ((expected (append shown (list left-max-after)))
+                 (actual (shown-layout (tree-of (move-outcome form 'a side)))))
+             (is (equal expected actual)
+                 "~S towards ~S: expected ~S, got ~S"
+                 form side expected actual))))
+
+(defparameter *master-stack-leave-cases*
+  '(((share-h () (master-stack (:left-max 2) m a b c) z)
+     c :right ((a) m (b)) 2)
+    ((master-stack (:left-max 2) m a b c)
+     c :right ((a) m (b)) 2)
+    ((master-stack (:left-max 2) (share-v () x y) a b c)
+     x :top ((a b) y (c)) 2))
+  "A window leaves the master-stack altogether: (FORM WINDOW SIDE SHOWN LEFT-MAX-AFTER).")
+
+(test a-window-leaving-a-master-stack-leaves-its-left-count-as-it-was
+  (loop for (form window side shown left-max-after) in *master-stack-leave-cases*
+        for result = (move-outcome form window side)
+        for stack = (find 'master-stack (tree-containers (tree-of result))
+                          :key #'container-rule)
+        for expected = (append shown (list left-max-after))
+        for actual = (and stack (shown-layout stack))
+        do (is (equal expected actual)
+               "~S ~S towards ~S: expected ~S, got ~S"
+               form window side expected actual)))
 
 (defparameter *swap-master-cases*
   '(((master-stack () a c (:minimised b))

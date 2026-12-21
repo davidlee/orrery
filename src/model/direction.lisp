@@ -180,27 +180,30 @@ size, after the child at index A or M, whichever is later."
           (:right (and (< left stack-size)
                        (list :after (nth (max left index) children)))))))))
 
-(defun minimised-without-p (child leaving)
-  "True when CHILD, a container's, is a bar once LEAVING, a child somewhere in
-it, is gone: its one other child is minimised, and takes its place."
-  (let ((left (normalise-child
+(defun nothing-open-without-p (child leaving)
+  "True when CHILD, a container's, is a bar (MINIMISED-P) or gone once LEAVING, a
+child somewhere in it, has left it."
+  (let ((rest (normalise-child
                (reitem child (remove-item (child-item child)
                                           (child-item leaving))))))
-    (and left (minimised-p left))))
+    (or (null rest) (minimised-p rest))))
 
 (defun master-stack-beside (container child side &key leaving &allow-other-keys)
   "The beside handler of master-stack: :left and :right of the master, at
 COLUMN-TOP of that side, else before the master; :top and :bottom of a column
 window, before and after it; nil on the other sides and in an empty container.
-LEAVING is the child on its way out of the master, if any: where that leaves a
-bar there (MINIMISED-WITHOUT-P), it goes just after it, and is the master."
-  (let ((master (nth-value 1 (master-columns (container-children container)
-                                             (rule-params container)))))
+LEAVING is the child on its way out of the master, if any. It goes to the top of the
+column shown on that side, which its arrival can only lengthen; but where it leaves
+nothing open behind (NOTHING-OPEN-WITHOUT-P), it takes the master's place."
+  (multiple-value-bind (left master)
+      (master-stack-columns (container-children container) (rule-params container))
     (cond ((null child) nil)
           ((not (eq child master)) (toward (axis-step :vertical side) child))
           ((not (member side '(:left :right))) nil)
-          ((and leaving (minimised-without-p master leaving)) (list :after master))
-          (t (or (column-top container side) (list :before master))))))
+          ((null leaving) (or (column-top container side) (list :before master)))
+          ((and left (eq side :right) (not (nothing-open-without-p master leaving)))
+           (list :after (first (last left))))
+          (t (list :after master)))))
 
 (defun master-stack-entry (container side &rest inputs &key &allow-other-keys)
   "The entry handler of master-stack: a window travelling :right arrives on the
@@ -319,9 +322,10 @@ sibling, which TAKE-STEP takes."
 (defun climb-beside (lineage child side inputs)
   "The root of LINEAGE, (P . above), with CHILD, a member of P, taken out of P
 and its item placed at weight 1 with no width beside the subtree holding it in
-the nearest ancestor whose beside handler has a place towards SIDE. Nil when
-none has. The handlers are told that CHILD is :leaving, as what it leaves behind
-can decide the place."
+the nearest ancestor whose beside handler has a place towards SIDE. That ancestor is
+refitted (RULE-REFITTED), with SIDE as its :exit, once a container left empty is
+gone. Nil when no ancestor has a place. The handlers are told that CHILD is
+:leaving, as what it leaves behind can decide the place."
   (multiple-value-bind (answer tail)
       (apply #'climb-answer lineage :beside side :leaving child inputs)
     (when answer
@@ -332,8 +336,10 @@ can decide the place."
                                     (fresh-child child) answer))
                (vacated (vacate (ldiff lineage (rest tail)) child)))
           (replant (cons ancestor above)
-                   (replace-children ancestor
-                                     (with-item placed holder-child vacated))))))))
+                   (rule-refitted (normalise-container
+                                   (replace-children
+                                    ancestor (with-item placed holder-child vacated)))
+                                  ancestor :exit side)))))))
 
 (defun wrap-constraint (rule side)
   "The constraint of RULE that refuses a wrap on SIDE, nil when its traits
