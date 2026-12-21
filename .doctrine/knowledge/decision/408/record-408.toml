@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 408
+slug = "sl-046-join-treats-selections-and-refusals-as-move-does"
+title = "SL-046 join treats a multi-window selection and a refusal as move does"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-21"
+updated = "2026-12-21"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The IMP-162 prototype's join has its own command path: it spreads a selected run that leaves its container (F3) and drops the strip's refusal (F4). Move keeps the run together under its old container's rule, except a root-only one, and says why a strip refuses."
+choice = "Join shares move's command path. A selected run joins as one item and keeps its arrangement; a run from a strip joins as separate windows, since a strip cannot nest. A refusal is shown as move shows it."
+alternatives = ["A joined run is always spread into separate members of the container"]
+rationale = "One path, and a user who wants the run spread can unwrap it."
+consequences = ["The prototype's F3 and F4 are not carried over", "Embeds are a separate question (inq-14)"]
+decided_by = "user"
+decided_on = "2026-12-21"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-046"

@@ -15,7 +15,7 @@ context = "In the IMP-162 trial, join inside master-stack did what a move does. 
 choice = "Inside master-stack, join towards a window stacks the two in one slot, across the direction of travel: side by side when joining up or down a stack column, one above the other when joining between the master and a stack column. A pair that includes the master, whichever of the two joined, takes the master's place. Any other pair takes the neighbour's place."
 alternatives = ["Join does what a move does inside master-stack, as in the trial"]
 rationale = "Join means the same thing in every layout."
-consequences = ["The master joins the stack window its move would swap with (DEC-404)", "The neighbour comes first in the pair (DEC-406)", "Put to the user in the same question, not commented on: join enters a container met inside master-stack; inside tabbed it steps along the bar as a move does and enters a tab that holds a container; inside overlay it leaves on every side"]
+consequences = ["The master joins the stack window its move would swap with (DEC-404)", "The neighbour comes first in the pair (DEC-406)", "Confirmed by the user ('the related cases from last q look right'): join enters a container met inside master-stack; inside tabbed it steps along the bar as a move does and enters a tab that holds a container; inside overlay it leaves on every side"]
 decided_by = "user"
 decided_on = "2026-12-21"
 
