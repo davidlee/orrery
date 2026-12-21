@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 406
+slug = "sl-046-the-joining-window-comes-second"
+title = "SL-046 when join stacks two windows, the joining window comes second"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-21"
+updated = "2026-12-21"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "side-ordered puts the moving window first for :left and :top, so joining left onto a lone window put it on top, while joining left into a column puts it at the bottom (DEC-403)."
+choice = "When join stacks a window with a neighbouring window, the new container holds the neighbour first and the joining window second, whatever the side: below it in a column, on its right in a row."
+alternatives = ["The side decides (side-ordered), as in the trial"]
+rationale = "The same landing whether the neighbour is a lone window or already a column (DEC-403), and which window moves decides the order."
+consequences = ["group keeps side-ordered: it keeps windows in their order on screen", "Holds after flattening too (IMP-162 D4): the pair is merged in this order"]
+decided_by = "user"
+decided_on = "2026-12-21"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-046"
