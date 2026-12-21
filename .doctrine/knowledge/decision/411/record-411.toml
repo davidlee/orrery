@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 411
+slug = "sl-046-who-follows-the-column-rule"
+title = "SL-046 join, split and edge drops follow the column rule; group and tab drops do not"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-21"
+updated = "2026-12-21"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "In a strip, several commands make a container beside a window. Join's stacks and, in the IMP-162 trial, splits follow the column rule; group and drops used side-rule."
+choice = "In a strip, a container made by join, by a split's new window, or by a drop on the top or bottom edge of a window takes the column rule. group keeps its default, side by side for left and right, and a drop on a title or tab bar still makes tabbed. Outside a strip nothing changes."
+alternatives = ["group follows the column rule too, which would make it almost join"]
+rationale = "group puts windows together where they are; it stays the one-step way to put two windows side by side in a column."
+consequences = ["The seam is insert-beside, which splits and edge drops share, and join's stacking", "The prototype's F9 is answered: group is meant to differ", "The rows other than group were shown to the user with this question and drew no objection"]
+decided_by = "user"
+decided_on = "2026-12-21"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-046"
