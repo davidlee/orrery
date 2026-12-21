@@ -1093,6 +1093,16 @@ in TREE, focused at ANCHOR."
     (is-tree '(run-h () (a 1 1/5) (d 4 1/6) (b 2 1/3) (c 3 1/4))
              (move-selection selection tree 'b history :right))))
 
+(test a-run-moved-within-its-strip-keeps-its-weights-every-time
+  ;; the strip shows no weights, but gathering the run to move it is not a
+  ;; group: nothing is lost, however often it moves (ISS-062)
+  (with-run ((tree history selection) '(run-h () (a 2) b c d) 'a 'b)
+    (multiple-value-bind (once kept)
+        (move-selection selection tree 'a history :right)
+      (is-tree '(run-h () c (a 2) b d) once)
+      (is-tree '(run-h () c d (a 2) b)
+               (move-selection kept once 'a history :right)))))
+
 (test a-run-moved-out-and-back-acts-as-its-container
   (with-run ((tree history selection) '(share-h () a b c) 'a 'b)
     (multiple-value-bind (up kept)

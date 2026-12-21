@@ -1387,6 +1387,26 @@ result literal, or :UNCHANGED for the very tree it was given."
   (check-group '(share-h () (a 2) (share-v () b c) d) 'a '(a b) 'share-h
                '(share-h () ((share-h () a b) 2) c d)))
 
+(test tree-group-under-a-weightless-rule-lets-no-weight-in
+  ;; the parent shows no weights, so the group stands in for the incumbent
+  ;; alone and its members start even (ISS-062)
+  (with-rules ((blind :weightless-p t) (group))
+    (check-group `(,blind () (a 2) (b 3) c) 'a '(a b) group
+                 `(,blind () ((,group () a b) 2) c))
+    (check-group `(,blind () (a 2) (b 3) c) 'b '(a b) group
+                 `(,blind () ((,group () a b) 3) c)))
+  (dolist (rule '(run-h tabbed overlay accordion))
+    (check-group `(,rule () (a 2) b c) 'a '(a b) 'share-v
+                 `(,rule () ((share-v () a b) 2) c))))
+
+(test grouping-and-leaving-over-and-over-in-a-strip-keeps-every-weight-at-one
+  (let ((tree (tree-of '(run-h () a b c))))
+    (loop repeat 3
+          do (setf tree (tree-group tree 'c '(b c) 'share-v))
+             (is-tree '(run-h () a (share-v () b c)) tree)
+             (setf tree (tree-move tree 'b :left))
+             (is-tree '(run-h () a b c) tree))))
+
 (test tree-group-prunes-a-container-its-members-leave-empty
   (check-group '(outer () a (inner () b) c) 'a '(a b) 'share-v
                '(outer () (share-v () a b) c)))

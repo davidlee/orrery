@@ -772,7 +772,7 @@ bound to INVOKING, in a WM with SEATS."
 
 (test group-down-takes-a-folded-container-as-a-unit
   ;; the strip stands for the container, so its tabs come along together
-  (is (equal '(accordion () ((share-v () a (tabbed () b c)) 2) d)
+  (is (equal '(accordion () (share-v () a (tabbed () b c)) d)
              (form-after *fold-beside-an-open-child* '(c a) 'group-down
                          :area *plan-area*))))
 

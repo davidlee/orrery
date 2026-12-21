@@ -209,7 +209,7 @@ sibling order."
     (run-command wm #'span-forward)
     (run-command wm #'group-span 'share-v)
     (let ((tree (cell-tree cell)))
-      (is (equal '(accordion () ((share-v () a (tabbed () b c)) 2) d)
+      (is (equal '(accordion () (share-v () a (tabbed () b c)) d)
                  (tree-form tree)))
       (is (eq 'a (seat-focus seat cell)) "focus stays where the gesture began")
       (is (eq (second (lineage tree 'a)) (selected-container wm))
@@ -224,7 +224,7 @@ sibling order."
     (run-command wm #'group-span 'share-v)
     (let* ((tree (cell-tree (presented-cell wm)))
            (group (selected-container wm)))
-      (is (equal '(share-h () (tabbed () ((share-v () a b) 2)) d) (tree-form tree)))
+      (is (equal '(share-h () (tabbed () (share-v () a b)) d) (tree-form tree)))
       (is (eq 'share-v (container-rule group)) "the new share-v")
       (is (eq (second (lineage tree 'a)) group) "level 1, not the tabbed at level 2")
       (is (not (seat-selecting-p seat))))))
@@ -398,7 +398,8 @@ sibling order."
     (run-command wm #'span-forward)
     (is (equal '(x a) (wm-run wm)) "fixture: a run of two")
     (run-command wm #'group-down)
-    (is (equal '(accordion () ((share-v () x (a 2) (tabbed () b c)) 4) d)
+    ;; the run enters as one item, its windows sharing that item's weight
+    (is (equal '(accordion () ((share-v () (x 1/3) (a 2/3) (tabbed () b c)) 3) d)
                (cell-form wm))
         "the folded container joined the run as one child, tabs and all")))
 

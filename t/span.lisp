@@ -157,7 +157,7 @@ anchor, covers in TREE under HISTORY."
   (let ((tree (tree-of *fold-beside-an-open-child*)))
     (multiple-value-bind (new kept)
         (grouped 'a 1 tree 'share-v)
-      (is (equal '(accordion () ((share-v () a (tabbed () b c)) 2) d)
+      (is (equal '(accordion () (share-v () a (tabbed () b c)) d)
                  (tree-form new)))
       (is (eq (second (lineage new 'a)) (selected-item kept new 'a '())))
       (is (= 1 (selection-level kept new 'a '()))

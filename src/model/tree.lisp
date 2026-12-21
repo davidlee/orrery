@@ -700,7 +700,8 @@ nil when ITEM is the root or absent."
   "WINDOW's child in TREE, or nil when WINDOW is not in TREE."
   (find-child (sibling-children tree window) window))
 
-(defun group-children (children incumbent-child member-children rule &key id)
+(defun group-children (children incumbent-child member-children rule
+                       &key id weightless-p)
   "CHILDREN with their member INCUMBENT-CHILD replaced by a child holding a
 container of RULE over MEMBER-CHILDREN, in order, and the other member children
 of CHILDREN removed. INCUMBENT-CHILD is one of MEMBER-CHILDREN and one of
@@ -708,7 +709,10 @@ CHILDREN. The group takes the incumbent's width and the summed weight of the
 siblings (the member children that were in CHILDREN). Inside, siblings keep
 their widths and, when there are two or more, their weights; a sole sibling
 keeps its width at weight 1; every other member enters at weight 1 with no
-width. Members keep their marks; the group child has none. The group has no
+width. WEIGHTLESS-P says that CHILDREN's weights show nowhere: the group then
+takes the incumbent's weight alone and every member enters at weight 1, or
+unseen weights would grow with each group and show inside it (ISS-062).
+Members keep their marks; the group child has none. The group has no
 params and takes ID as its id (nil by default)."
   (let* ((siblings (remove-if-not (lambda (member-child)
                                     (member member-child children :test #'eq))
@@ -716,11 +720,13 @@ params and takes ID as its id (nil by default)."
          (inside (mapcar (lambda (member-child)
                            (cond ((not (member member-child siblings :test #'eq))
                                   (fresh-child member-child))
-                                 ((rest siblings) member-child)
+                                 ((and (rest siblings) (not weightless-p)) member-child)
                                  (t (child-with member-child :weight 1))))
                          member-children))
          (group (child (container rule :id id :children inside)
-                       (reduce #'+ siblings :key #'child-weight)
+                       (if weightless-p
+                           (child-weight incumbent-child)
+                           (reduce #'+ siblings :key #'child-weight))
                        '()
                        (child-width incumbent-child))))
     (loop for candidate in children
@@ -813,13 +819,15 @@ container holding the group's incumbent."
                 (every #'eq members
                        (mapcar #'child-item (container-children parent)))))))
 
-(defun tree-group (tree incumbent members rule &key id)
+(defun tree-group (tree incumbent members rule &key id keep-weights)
   "TREE with INCUMBENT, a window or a container, replaced by a new container of
 RULE (no params) holding MEMBERS, items of the tree in order that include
 INCUMBENT once: the group takes the incumbent's place (DEC-280) and width
 \(DEC-313). The other members move there from where they were, keeping their
-marks (see GROUP-CHILDREN for weights and widths). A caller's mistake (MEMBERS
-without INCUMBENT or with a repeat) is an error. Members not in TREE are
+marks (see GROUP-CHILDREN for weights and widths). Where the incumbent's
+container ignores weights (RULE-WEIGHTLESS-P), none enters the group, unless
+KEEP-WEIGHTS, for a group that will be spread out again. A caller's mistake
+\(MEMBERS without INCUMBENT or with a repeat) is an error. Members not in TREE are
 ignored. TREE itself when INCUMBENT is absent or the edit would change nothing
 \(see ALREADY-GROUPED-P).
 
@@ -839,6 +847,8 @@ when TREE is returned unchanged or normalisation dissolved the new container."
             (already-grouped-p members rule parent (null (cddr lineage))))
         (values tree nil)
         (let* ((token (make-symbol "GROUP"))
+               (weightless-p (and (not keep-weights)
+                                  (rule-weightless-p (container-rule parent))))
                (others (remove-if (lambda (window)
                                     (find-child (container-children parent) window))
                                   members))
@@ -857,7 +867,8 @@ when TREE is returned unchanged or normalisation dissolved the new container."
                                                     (fresh-child
                                                      (tree-child tree window))))
                                               members)
-                                      rule :id token))))))))
+                                      rule :id token
+                                      :weightless-p weightless-p))))))))
           (tree-rename normalised token id)))))
 
 (defun tree-joined (tree target child rule)
@@ -914,13 +925,14 @@ CONTAINER is FROM with children gathered into one, or one spread out."
   "TREE with ITEMS, siblings with INCUMBENT among them, in one new container of
 rule OVERLAY in INCUMBENT's place (TREE-GROUP), their container refitted
 \(RULE-REFITTED).
-OVERLAY is not transparent, so no normalise dissolves the container. Returns
+OVERLAY is not transparent, so no normalise dissolves the container. The items'
+weights are kept, so that TREE-UNWRAP-SPREAD gives them back. Returns
 \(values tree token): TOKEN, a fresh symbol, names the gathered container in the
 returned tree until RELEASE-RUN takes the name away again."
   (let ((from (second (lineage tree incumbent)))
         (token (make-symbol "GATHER")))
     (multiple-value-bind (grouped group)
-        (tree-group tree incumbent items 'overlay :id token)
+        (tree-group tree incumbent items 'overlay :id token :keep-weights t)
       (values (replant-with (rest (lineage grouped group))
                             (lambda (container) (rule-refitted container from)))
               token))))

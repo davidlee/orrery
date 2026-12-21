@@ -65,6 +65,7 @@ caller-owned memory, shared memory, and statx."))
    #:rule-traits-beside #:rule-traits-entry #:rule-traits-mirror
    #:rule-traits-reserve #:rule-traits-root-only-p #:rule-traits-style-params
    #:rule-traits-child-insets #:rule-traits-collapses #:rule-collapses-p
+   #:rule-traits-weightless-p #:rule-weightless-p
    #:rule-axis #:rule-mirror #:rule-handler #:rule-reserve #:rule-root-only-p
    #:rule-style-params #:rule-child-insets
    ;; sides

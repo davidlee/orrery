@@ -530,17 +530,19 @@ layout, so it passes."
                         :run-edge 'master-stack-run-edge
                         :run-rule 'master-stack-run-rule)
       (rule-traits 'overlay)
-      (make-rule-traits :stacked-p t :collapses t)
+      (make-rule-traits :stacked-p t :weightless-p t :collapses t)
       (rule-traits 'tabbed)
-      (make-rule-traits :stacked-p t :collapses t :reserve 'tab-reserve
+      (make-rule-traits :stacked-p t :weightless-p t :collapses t
+                        :reserve 'tab-reserve
                         :step 'tabbed-step :entry 'tabbed-entry)
       (rule-traits 'accordion)
-      (make-rule-traits :axis :vertical :collapses t
+      (make-rule-traits :axis :vertical :weightless-p t :collapses t
                         :step 'accordion-step
                         :move-edge 'accordion-move-edge
                         :style-params 'accordion-params
                         :child-insets 'accordion-child-insets)
       (rule-traits 'run-h)
-      (make-rule-traits :axis :horizontal :root-only-p t :collapses t
+      (make-rule-traits :axis :horizontal :root-only-p t :weightless-p t
+                        :collapses t
                         :style-params 'run-params
                         :move-edge 'run-move-edge :run-edge 'outer-item))
