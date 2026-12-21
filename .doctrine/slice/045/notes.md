@@ -112,7 +112,7 @@ and a pending claim during `carry-to-pad`.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-21 · plan reviewed, awaiting the user's approval · on 0166f20
+fresh-as-of: 2026-12-21 · plan approved by the user, slice ready, no phase started · on 03a5735
 
 ### Produced
 - design run inq-1..12 settled — DEC-393..399 minted, DEC-210 adopted, two notes (inq-7, inq-8)
@@ -128,5 +128,6 @@ fresh-as-of: 2026-12-21 · plan reviewed, awaiting the user's approval · on 016
 - none for memory: the gotchas found (carry-to-context to a pad errors; summons see only top-level floats; arrivals append to history) are recorded in DEC-395 and DEC-398 contexts
 
 ### Open
+- PHASE-06/VH-1 needs the user: promote the build, then check the picker's four pad rows by hand
 - REV owed at reconcile — see § Revisions owed at reconcile and § Sufficiency review, with its "Added while drafting" note (DEC-351, DEC-214, DEC-282, DEC-283, SPEC-003)
 - ISS-061 — tiled-container overlap opening, outside SL-045
