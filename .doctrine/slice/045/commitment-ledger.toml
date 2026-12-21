@@ -1,0 +1,1586 @@
+schema = "commitment-ledger/1"
+
+[[extracted]]
+section = "sec-1"
+fingerprint = "7e088bed8602"
+
+[[extracted]]
+section = "sec-2"
+fingerprint = "f2e1ae5ab477"
+
+[[extracted]]
+section = "sec-3"
+fingerprint = "26d879b91939"
+
+[[extracted]]
+section = "sec-4"
+fingerprint = "1d47a9766168"
+
+[[extracted]]
+section = "sec-5"
+fingerprint = "a0936157c4b7"
+
+[[extracted]]
+section = "sec-6"
+fingerprint = "6a2a987d830d"
+
+[[extracted]]
+section = "sec-7"
+fingerprint = "b8739611b504"
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and the whole-float move" }
+quote = '''A floating container — windows grouped under one rule, floating in one box —
+can now move to another context as one: by `move-to-context`,
+`carry-to-context`, their next/previous forms, `unpin`, `pin` and
+`send-to-pad`. A tiled run or container sent to a pin or a pad floats as one
+container first, then moves the same way, so a pad can hold a group. Today
+both are refused ("a floating container cannot change context yet") and a pad
+takes one window at a time.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-5", "PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-6", "PHASE-04/EX-7"]
+how = "move/carry via move-floating-items, pin/unpin/send via the send path; the refusal is gone (P3/EX-5)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and the whole-float move" }
+quote = '''The boundary: one new membership primitive in `src/wm/membership.lisp` does
+the move; the commands in `src/commands/` choose what to move and report it;
+the model (`src/model/`) gains nothing new. No restore-format change: format 9
+already stores a container in a floating entry (SPEC-004, DEC-353).'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-9", "PHASE-03/EX-1"]
+how = "primitive lives in membership.lisp; run-unit export changes no behaviour"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-03"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and the whole-float move" }
+quote = '''Every route that moves a whole float ends in `move-float-to-context`. The
+one-window move keeps its tile case and its "window inside a floating
+container" case (DEC-351: that window leaves its group as a plain float, or
+tiles), and hands its plain-float case over.'''
+satisfied_by = ["PHASE-01/EX-8", "PHASE-03/EX-2", "PHASE-04/EX-1"]
+how = "plain-float hand-over, move-floating-items and send-to-overlay all end in move-float-to-context"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-04"
+kind = "explicit"
+source = { section = "sec-1", heading = "`move-float-to-context` (DEC-394)" }
+quote = '''  "Move ITEM, a whole float of SOURCE's cell (a window floating alone or a
+floating container), to DESTINATION whole: its layout, its marks and its box.
+It arrives open (OPENED-CHILD, DEC-326) and floating, whatever DESTINATION
+draws (DEC-396). Answers :MOVED, :DETACHED, :UNCHANGED or NIL (DEC-269), and
+after :MOVED, second, the item of the float that arrived, as DESTINATION's cell
+stores it."'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+how = "steps and outcomes in EX-1; whole, open, floating, box in EX-2"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-05"
+kind = "explicit"
+source = { section = "sec-1", heading = "`move-float-to-context` (DEC-394)" }
+quote = '''| 0 | DESTINATION or SOURCE is not a context of WM (`check-context-member`, both, first) | signals; neither cell is read or written |'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "both contexts checked first, foreign signals, no cell touched"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-06"
+kind = "explicit"
+source = { section = "sec-1", heading = "`move-float-to-context` (DEC-394)" }
+quote = '''| 1 | DESTINATION is SOURCE | `:unchanged`; no further check runs (DEC-104, DEC-266) |
+| 2 | ITEM is not a whole float of SOURCE's cell (`floating-entry`) | refuse, NIL |
+| 3 | a window of ITEM is not attachable (`check-attachable`) | NIL, nothing changes |'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = ":unchanged with no further check; non-float and unattachable refuse with NIL"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-07"
+kind = "explicit"
+source = { section = "sec-1", heading = "`move-float-to-context` (DEC-394)" }
+quote = '''| 4 | split ITEM's windows: HELD, those DESTINATION's cell holds; ARRIVING, the rest | — |
+| 5 | ARRIVING is empty | `detach-held` (below); `:detached` |
+| 6 | otherwise | read the arrivals' order in SOURCE; add the arriving entry to DESTINATION's floating list; append the arrivals to the commanding seat's history in that order (both below); open each HELD occurrence there (DEC-399); then detach every window from SOURCE; `:moved` and the arrived item |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-3", "PHASE-01/EX-4"]
+how = "partition into held/arriving in EX-3, detach in EX-4, :moved and arrived item in EX-1"
+needs = ["C-10"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-1", heading = "`move-float-to-context` (DEC-394)" }
+quote = '''The arriving entry is the source entry, opened, and pruned only when some
+window overlaps:
+
+```lisp
+(let ((opened (fresh-child (opened-child entry))))
+  (if held
+      (reitem opened (tree-remove-windows (child-item opened) held))
+      opened))
+```
+
+Pruning works on the opened item, so no arriving window gets its minimised
+mark back. In step 6 HELD is non-empty only for a container, since step 5
+takes a plain float that is held; a plain float therefore never reaches
+`tree-remove-windows`, which takes a container. `add-floating` stores through
+`edit-floating`, which settles the entry (`settled-entry`): a container left
+with one window becomes a plain float in the same box (DEC-210).'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-3"]
+how = "entry opened, pruned on the opened item so none is minimised; settling in the table rows"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-09"
+kind = "explicit"
+source = { section = "sec-1", heading = "`move-float-to-context` (DEC-394)" }
+quote = '''The second value is a window when the entry settled to one. A container keeps
+its id across the move (`stamp-ids` gives one only where it is missing).'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+how = "second value is a window when settled (EX-1); container id kept (EX-2)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-10"
+kind = "explicit"
+source = { section = "sec-1", heading = "`move-float-to-context` (DEC-394)" }
+quote = '''**Nothing arrives.** Step 5 is a function of its own. `move-window-to-context`
+uses it for its `:detached` case, and a send uses it for tiled items, which
+need not float first (§ Sending a selection):
+
+```lisp
+(defun detach-held (wm windows destination source)
+  "Detach WINDOWS, all of which DESTINATION holds, from SOURCE in one pass, and
+open each in DESTINATION (RESTORE-ITEM, DEC-399). Runs in WITH-PAD-DEPARTURES
+itself, so a caller adds none. Answers :DETACHED."
+  ...)'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-04/EX-1"]
+how = "detach-held with its contract; move-window-to-context and the send path use it"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-11"
+kind = "explicit"
+source = { section = "sec-1", heading = "`move-float-to-context` (DEC-394)" }
+quote = '''**Arrivals in history.** Membership records a group's arrivals without
+taking focus, as the tiled path does (`move-items-to-context`). Both paths
+share two helpers extracted from that function:
+
+```lisp
+(defun departure-order (wm seat cell windows)
+  "WINDOWS, which are about to leave CELL, most recently used by SEAT there
+first (SEAT-OWNED-HISTORY), the rest after them in their own order."
+  (recent-first windows (seat-owned-history seat cell wm)))
+
+(defun remember-windows (seat cell windows)
+  "Append WINDOWS to SEAT's history in CELL, in order. Nothing without SEAT."
+  ...)'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-01/EX-6"]
+how = "departure-order and remember-windows extracted; arrivals take no focus"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-12"
+kind = "explicit"
+source = { section = "sec-1", heading = "`move-float-to-context` (DEC-394)" }
+quote = '''1. `departure-order` reads SOURCE before either cell is written. A shown pad
+   owns a window as soon as its cell holds it, and `seat-owned-history` would
+   then leave that window out of SOURCE's history.
+2. The entry is stored in DESTINATION.
+3. `remember-windows` appends the arrivals there, for the commanding seat only.
+4. The detach drops every seat's occurrences in SOURCE (DEC-216).'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "departure-order read before any write; commanding seat only; every seat loses source occurrences after"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-13"
+kind = "explicit"
+source = { section = "sec-1", heading = "`move-float-to-context` (DEC-394)" }
+quote = '''Use in a third context does not reorder the arrivals.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "order holds when a third context disagrees"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-14"
+kind = "explicit"
+source = { section = "sec-1", heading = "`move-float-to-context` (DEC-394)" }
+quote = '''Focus stays with the commands for a group (§ carry, § the send path). The
+one-window move keeps its current contract: a plain float arriving in the
+current context takes the commanding seat's focus, as `window-arrived` gives
+it today. `move-float-to-context` keeps that rule for a whole float that is
+one window, and only for it:'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "group takes no focus; one-window float takes it in the current context only"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-1", heading = "`move-float-to-context` (DEC-394)" }
+quote = '''The box is carried unchanged: it is stored as fractions of the padded area and scaled and
+clamped when placed (DEC-184, DEC-185, DEC-192), and a context has one cell
+(DEC-093), so there is no destination output to choose (inq-7; IMP-004 owns
+per-output cells).'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "box stored as it was, no output chosen"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-1", heading = "`move-float-to-context` (DEC-394)" }
+quote = '''- Attach before detach (DEC-187): the arrival is stored before SOURCE loses
+  anything, so no window is in no context midway.
+- Only the commanding SEAT's history gains the arrivals, in source-cell
+  order (`departure-order`); every seat loses its SOURCE occurrences in one
+  pass (`detach-from-context`), after the arrivals are recorded (DEC-216).'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-5"]
+how = "history order and loss after arrivals recorded"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-1", heading = "`move-float-to-context` (DEC-394)" }
+quote = '''- Both contexts are checked as WM's before any branch reads a cell, captures
+  departures or writes; a foreign context signals and changes nothing.
+- DESTINATION's cell never holds a window twice (ADR-005): HELD windows stay
+  in their own place there, with their own layer and zoom marks. The
+  only marks the move clears there are the minimised marks of HELD windows and
+  of the containers above them (DEC-210, DEC-399).
+- A pad at either end makes this a pad operation: departures are captured
+  before and settled after `:moved` or `:detached`, never after `:unchanged`
+  or a refusal (DEC-284).'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-3", "PHASE-01/EX-7"]
+how = "contexts checked first; held window keeps place and marks; pad departures only after :moved/:detached"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-1", heading = "The one-window move hands over" }
+quote = '''`move-window-to-context` keeps its contract, docstring outcomes included. It
+runs both `check-context-member` checks first, as today, then delegates when
+WINDOW is a plain float of SOURCE:
+
+```lisp
+(if (floating-entry (cell-floating (context-cell source)) window)
+    (move-float-to-context wm seat window destination source)
+    …the tile and window-of-a-group cases, as today…)
+```
+
+It keeps no plain-float case of its own, and its `:detached` branch calls
+`detach-held`. The pad rule becomes one macro over the existing'''
+satisfied_by = ["PHASE-01/EX-8", "PHASE-01/EX-4"]
+how = "checks both contexts, hands plain float over, :detached branch uses detach-held"
+needs = ["C-07"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-1", heading = "The one-window move hands over" }
+quote = '''  "Run BODY, which writes a move from SOURCE to DESTINATION, inside
+WITH-DEPARTURES when either is a pad (DEC-284). Answers BODY's values."'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "with-pad-departures ((wm destination source) &body body) over with-departures"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-1", heading = "The one-window move hands over" }
+quote = '''The cases it keeps answer the window as a second value after `:moved`, so every
+arrival names what arrived; the first value does not change.
+
+Every check and refusal comes before the macro, the box check for a window of a
+group included (`leaving-box`, § Sending a selection), so it wraps only writes.
+There are three places, each with its own use of the macro: the body of
+`detach-held`, step 6, and the two arrivals that `move-window-to-context` keeps.
+None of these calls another, so departures settle once per move. The commands
+that call `detach-held` directly (`send-to-overlay`, `move-floating-items`) need
+no wrapper of their own.'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-01/EX-8"]
+how = "second value after :moved, first unchanged; checks before the macro; three uses, none nested"
+needs = ["C-19"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-21"
+kind = "implicit"
+source = { section = "sec-1", heading = "The one-window move hands over" }
+quote = '''`move-items-to-context` (tiled items) behaves as today. Its overlap rule keeps the
+destination's minimised marks (DEC-210); the difference from whole-float
+moves is ISS-061, outside this slice.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-03/EX-5"]
+how = "move-items-to-context otherwise behaves as before; ISS-061 untouched; tiled items move as today"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-22"
+kind = "explicit"
+source = { section = "sec-2", heading = "When the destination already holds some of the windows" }
+quote = '''| `G` | the destination holds | the destination gains | outcome |
+|---|---|---|---|
+| `(share-h () a b c)` | nothing | `(share-h () a b c)` in `B` | `:moved` |
+| `(share-h () a b c)` | `b`, tiled | `(share-h () a c)` in `B` | `:moved` |
+| `(share-h () a b c)` | `b` and `c` | plain float `a` in `B` | `:moved` |
+| `(share-h () a (share-v () b c))` | `b` | `(share-h () a c)` in `B` | `:moved` |
+| `(share-h () a (tabbed () b c))` | `b` | `(share-h () a (tabbed () c))` in `B` | `:moved` |
+| `(share-h () a (tabbed () b))` | `a` | plain float `b` in `B` | `:moved` |
+| `(share-h () a b c)` | `a`, `b` and `c` | nothing; no box is used | `:detached` |
+| plain float `a` | `a` | nothing, as today | `:detached` |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "each row of the table gives its result and outcome"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-2", heading = "When the destination already holds some of the windows" }
+quote = '''In every row the source loses the whole of `G`: `edit-floating` settles each
+entry it stores and drops one with no window left.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-3"]
+how = "rows give the stated result"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-2", heading = "When the destination already holds some of the windows" }
+quote = '''- **A held window** keeps its place in the destination, tiled or floating,
+  alone or in another group, and keeps its zoom marks. It opens, and so does
+  each container that hides it there (`restore-item`, DEC-399). It gains no
+  history entry from the move. Opening a container can also bring a sibling
+  into view: one that only that container hid. The sibling's own marks and
+  history do not change, so one minimised itself stays minimised.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "held window keeps place, layer, marks; opens with its containers; no history; sibling stays minimised"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-25"
+kind = "explicit"
+source = { section = "sec-2", heading = "When the destination already holds some of the windows" }
+quote = '''- **An arriving window** keeps its zoom marks and its order among the windows
+  that remain. It arrives open, whatever was minimised in the
+  source (DEC-326).
+- **The group** keeps its rule, parameters and box. Items that keep their
+  place in it keep their weights.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-3"]
+how = "zoom marks, rule, parameters, weights kept; arrives open"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-26"
+kind = "explicit"
+source = { section = "sec-2", heading = "When the destination already holds some of the windows" }
+quote = '''- **A nested container left with one child**, in a group that keeps two windows
+  or more, collapses only when its rule is transparent, such as `share-h` (`normalise`). The child then takes the
+  container's place, with that place's weight. A `tabbed` one stays, with one
+  tab.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "table rows with nested share-v and tabbed"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-27"
+kind = "explicit"
+source = { section = "sec-2", heading = "When the destination already holds some of the windows" }
+quote = '''- **A group left with one window** in all becomes a plain float in the group's
+  box, whatever its rules and however deep the window sat (`settled-entry`).'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-3"]
+how = "settled to a plain float in the box"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-2", heading = "When the destination already holds some of the windows" }
+quote = '''"Holds" means the destination's own cell (`cell-holds-window-p`). A window
+the destination only shows through an embed is not held: it arrives with the
+group.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "embed-only window is not held"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-29"
+kind = "implicit"
+source = { section = "sec-2", heading = "When the destination already holds some of the windows" }
+quote = '''A tiled container or run moved by `move-items-to-context` follows the same
+partition but leaves held occurrences minimised. That difference is ISS-061
+and does not change here.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "ISS-061 untouched"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-30"
+kind = "explicit"
+source = { section = "sec-3", heading = "Sending a selection to a pin or a pad" }
+quote = '''`pin`, `send-to-pad` and `carry-to-pad` send the selection into an overlay
+through one function, `send-to-overlay` (`src/commands/tiers.lisp`). An
+overlay draws floats only (DEC-257), so what arrives is always one float
+(DEC-393). Today the function and its check take one window; now they take
+ITEMS, the selected siblings, and SOURCE, the context that holds them.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+how = "functions take (items source overlay); a tiled selection arrives as one float"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-31"
+kind = "explicit"
+source = { section = "sec-3", heading = "Sending a selection to a pin or a pad" }
+quote = '''Everything is checked before anything moves (DEC-397). What is checked depends
+on whether some window will arrive:
+
+```mermaid
+flowchart TD
+  A{"every window attachable?"} -- no --> R["refuse, nothing changes"]
+  A -- yes --> S{"overlay is the source?"}
+  S -- yes --> U[":unchanged"]
+  S -- no --> H{"overlay holds every window?"}
+  H -- yes --> D["detach-held (:detached)"]
+  H -- no --> C{"can arrive as one float: see the table"}
+  C -- no --> R
+  C -- yes --> M["float in the source if tiled, then move (:moved)"]'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-3"]
+how = "four cases in order; whole selection checked, nothing changes"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-32"
+kind = "explicit"
+source = { section = "sec-3", heading = "Sending a selection to a pin or a pad" }
+quote = '''| the selection | can arrive as one float when |
+|---|---|
+| tiled | no item holds an embed, none is wholly minimised, and `lift-box` gives a box |
+| one window inside a floating container | `leaving-box` (below) gives a box |
+| a whole float | always: it has its box |
+| any other part of a floating container | never (DEC-394) |'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-8", "PHASE-03/EX-3"]
+how = "refusal messages, embed, minimised, shape rule in check-float-shape"
+verdict = "proportionate"
+note = "The can-arrive table is met through its refusals; no criterion restates the table itself."
+
+[[commitment]]
+id = "C-33"
+kind = "explicit"
+source = { section = "sec-3", heading = "Sending a selection to a pin or a pad" }
+quote = '''When the overlay already holds every window, nothing has to arrive, so the
+source only drops them, whatever their shape. That includes part of a floating
+container: the rest of it stays, settled. Tiled items that hold an embed leave
+it behind in the source, as a move to a context does.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-3", "PHASE-04/EX-8"]
+how = "detach-held whatever the shape, only the first refusal applies, embed left behind"
+needs = ["C-10"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-34"
+kind = "explicit"
+source = { section = "sec-3", heading = "The functions" }
+quote = '''(defun send-float-first-p (items source overlay)
+  "True when sending ITEMS must float them in SOURCE first: they tile there, and
+OVERLAY, NIL being a pad not yet made, is another context that lacks some
+window of theirs."
+  ...)
+
+(defun check-sendable (items source overlay)
+  "True when ITEMS can go into OVERLAY whole; otherwise refuse, return NIL."
+  ...)
+
+(defun send-to-overlay (items source overlay)
+  "Send ITEMS into OVERLAY as one float. The outcome and what arrived, as
+MOVE-FLOAT-TO-CONTEXT answers; NIL after a refusal."
+  ...)'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "signatures (items source overlay)"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-35"
+kind = "explicit"
+source = { section = "sec-3", heading = "The functions" }
+quote = '''1. The overlay is the source: `:unchanged`. It holds every window, so this
+   comes before case 2.
+2. The overlay holds every window: `detach-held`, tiled or floating alike.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "cases 1 and 2 in order"
+needs = ["C-10"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-36"
+kind = "explicit"
+source = { section = "sec-3", heading = "The functions" }
+quote = '''3. One window: float it when it tiles, then `move-window-to-context`. One
+   window of a floating container still leaves its group (DEC-351).
+4. Anything else: float the items when they tile
+   (`toggle-floating-in-context`), then `move-float-to-context` with the item of
+   the entry that holds their first window (`holding-entry`). The toggle
+   answers only T, so the entry is found again this way.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "cases 3 and 4 with toggle-floating-in-context and holding-entry; leaving-box for a window leaving a group"
+needs = ["C-04", "C-39"]
+gated_by = ["PHASE-04/EN-1", "PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-37"
+kind = "explicit"
+source = { section = "sec-3", heading = "The functions" }
+quote = '''One window that leaves a floating container for an overlay floats in the box it
+occupies there. `move-window-to-context` works that box out and refuses without
+one. The check must ask the same question first, or a send to a new name would
+make the pad and then refuse. Both call one function, extracted from the move:
+
+```lisp
+(defun leaving-box (wm cell window)
+  "The box WINDOW, inside a floating container of CELL, takes as a plain float
+elsewhere: the one it occupies in a fresh plan, or NIL (PLACEMENT-TILE-BOX)."'''
+satisfied_by = ["PHASE-01/EX-8", "PHASE-04/EX-3"]
+how = "leaving-box extracted; the check asks it before a pad is made"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-38"
+kind = "explicit"
+source = { section = "sec-3", heading = "The functions" }
+quote = '''For tiled items the box is the one `lift-box` gives. The rule of a new container
+is the one `toggle-floating` gives (DEC-347, DEC-350).
+
+`send-to-pad` still calls `check-sendable` before `ensure-pad`, with OVERLAY
+NIL when the pad does not exist, so a refusal makes no pad.'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-4"]
+how = "box and rule as toggle-floating gives; check before ensure-pad"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-39"
+kind = "explicit"
+source = { section = "sec-3", heading = "A whole float" }
+quote = '''A selection is a whole floating container when it is the container itself or a
+run of two or more that is all its children. One item stands for itself, as
+everywhere (`run-unit`): a container that is a float's only child is part of that
+float. One predicate says so, for the sends here and the
+moves in § The commands:
+
+```lisp
+(defun whole-float-of (cell items)
+  "The item of CELL's float that ITEMS, siblings, are the whole of, or NIL."
+  (when-let ((entry (holding-entry (cell-floating cell) (first items))))
+    (let ((item (child-item entry)))
+      (and (eq item (run-unit item items)) item))))'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "whole-float-of as designed, built on run-unit"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-40"
+kind = "explicit"
+source = { section = "sec-3", heading = "A whole float" }
+quote = '''`run-unit` exists in `src/model/selection.lisp`; the model package now exports
+it.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "model exports run-unit"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-41"
+kind = "explicit"
+source = { section = "sec-3", heading = "Refusals" }
+quote = '''Each refuses the whole selection and changes nothing.
+
+| cause | message |
+|---|---|
+| a window cannot be attached | `window W cannot be sent now; nothing moved.` (as today) |
+| one window, tiled or in a floating container, that is minimised or has no box | `window W could not be floated; nothing moved.` (as today) |'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "the six messages of the Refusals table"
+verdict = "proportionate"
+note = "EX-3 cites the design table instead of restating the texts; message texts are checked by VT-2."
+
+[[commitment]]
+id = "C-42"
+kind = "explicit"
+source = { section = "sec-3", heading = "Refusals" }
+quote = '''| a tiled item holds an embed | `a float shows no embed; nothing moved.` |
+| a tiled item is wholly minimised | `a minimised item cannot float; nothing moved.` |
+| no box for a run or a container | `the selection could not be floated; nothing moved.` |'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-8"]
+how = "embed, minimised and no-box refusals"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-43"
+kind = "explicit"
+source = { section = "sec-3", heading = "Refusals" }
+quote = '''| part of a floating container, more than one window or a nested container | `only a whole floating container, or one window of it, can change context; nothing moved.` |'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-04/EX-3"]
+how = "message text matches"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-44"
+kind = "explicit"
+source = { section = "sec-3", heading = "Refusals" }
+quote = '''Only the first applies when the overlay already holds every window.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "only the first applies when the overlay holds every window"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-45"
+kind = "explicit"
+source = { section = "sec-3", heading = "Refusals" }
+quote = '''A minimised item is refused because `toggle-floating-in-context` passes over
+it and would leave it behind. A container with some windows open is sent, and
+its minimised windows open on arrival (DEC-326).'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-3"]
+how = "partly minimised container sent, arrives open; wholly minimised refused"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-46"
+kind = "implicit"
+source = { section = "sec-3", heading = "Refusals" }
+quote = '''A cell's root is never among ITEMS (`movable-run`), so selecting a whole
+context sends nothing, silently, as for a move. A run of all the root's
+children is not the root and is sent.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "root sends nothing silently; run of all children sent"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-47"
+kind = "explicit"
+source = { section = "sec-3", heading = "What the user is told" }
+quote = '''`warn-move-outcome` names the one float that moved. It takes the windows sent
+and what arrived, `move-float-to-context`'s second value:
+
+| outcome | message, for `send-to-pad` |
+|---|---|
+| one window arrived | `send-to-pad: moved window W into pad "notes".` |
+| a container arrived | `send-to-pad: moved container C (3 windows) into pad "notes".` |
+| the pad held the one window | `send-to-pad: pad "notes" already held window W; only detached it.` |
+| the pad held them all | `send-to-pad: pad "notes" already held the 3 windows; only detached them.` |'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "four messages"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-48"
+kind = "explicit"
+source = { section = "sec-3", heading = "What the user is told" }
+quote = '''The count is of the windows that arrived. After a partial overlap it is
+smaller than the selection. `unpin` uses the same helper; `pin` stays silent
+on success, as today.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "count of windows that arrived; unpin uses it; pin silent"
+needs = ["C-47"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-49"
+kind = "explicit"
+source = { section = "sec-3", heading = "In an embed" }
+quote = '''SOURCE is the embed's home, as for one window today. A run or a container
+selected in an embed floats in the home's cell and leaves from there; the host
+keeps its embed. This needs no special case: `move-to-context` takes a wider
+selection from an embed the same way. Two consequences, both as today:
+
+- The box is lifted from the home's own plan, not from the smaller place the embed gives it in the host.
+- A selected container goes whole, with any window the host holds itself and so
+  does not show in the embed.'''
+satisfied_by = ["PHASE-04/EX-8"]
+how = "floats in home, box from home plan, host keeps embed"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-50"
+kind = "explicit"
+source = { section = "sec-3", heading = "In an embed" }
+quote = '''A whole embed selected is its home's root, which sends nothing.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "a whole embed sends nothing"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-51"
+kind = "explicit"
+source = { section = "sec-4", heading = "Carry: move, follow, stay selected" }
+quote = '''A carry moves the selection and the user follows it. The focus stays on the
+window that had it, and a moved container stays selected (DEC-214, DEC-395).'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "focus stays on the window that had it; container selected"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-52"
+kind = "implicit"
+source = { section = "sec-4", heading = "To a context of the sequence" }
+quote = '''`carry-items` keeps its steps: note the focused window, `move-items`, then
+`focus-in-context`, which switches, shows the destination's floats when the
+window is one, and focuses it. Nothing follows when the move was refused.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "nothing follows a refused move"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-53"
+kind = "explicit"
+source = { section = "sec-4", heading = "To a context of the sequence" }
+quote = '''| the focused window arrived | the selection becomes |
+|---|---|
+| in the tiles | as today (`arrived-selection`) |
+| in a floating container, all of whose windows just arrived | that container (`moved-container-selection`) |
+| in any other float | none |'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "three cases of select-arrived"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-54"
+kind = "explicit"
+source = { section = "sec-4", heading = "To a context of the sequence" }
+quote = '''The third row covers an overlap. When the destination already held the focused
+window, it may sit there in a different group, which the user did not move. The
+test "all of whose windows arrived" keeps that group from being outlined.
+`move-items` therefore answers the windows that arrived for a floating
+container too, as it does for tiled items.'''
+satisfied_by = ["PHASE-03/EX-7", "PHASE-03/EX-5"]
+how = "container selected only when all its windows arrived; move-items answers arrived windows"
+needs = ["C-09"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-55"
+kind = "explicit"
+source = { section = "sec-4", heading = "To a context of the sequence" }
+quote = '''`select-arrived` keeps its first argument, a list of the windows that arrived.
+What a move or a send answers second is one item, so `move-items` and
+`carry-to-pad` pass on its `item-windows` after `:moved`, and an empty list after
+`:detached`.'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-05/EX-1"]
+how = "item-windows after :moved, none after :detached; carry-to-pad passes the arrived windows"
+needs = ["C-09"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-56"
+kind = "explicit"
+source = { section = "sec-4", heading = "To a context of the sequence" }
+quote = '''**When a pin or a pad covers the arrival.** The pins and the shown pad are drawn
+above the current context, and a window shown twice belongs to the topmost
+(`showing-cell`). So when a shown overlay also holds the focused window, the
+keyboard goes to that copy, where the user sees the window, as for one window
+today. The group still arrives in the destination and its floats are shown. The
+keyboard is not on it, so nothing there is outlined: `select-arrived` acts only
+when the seat's `keyboard-focus` is in the destination's cell, and otherwise
+leaves no selection. A carry to a pad never meets this, because the pad is the
+topmost cell.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "no selection when a pin or pad covers the keyboard"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-57"
+kind = "explicit"
+source = { section = "sec-4", heading = "To a context of the sequence" }
+quote = '''`carry-to-context` naming a pin or a pad refuses before anything moves:
+
+- a pad: `context "notes" is a pad; carry-to-pad carries there; nothing moved.`
+- the pins, which only an id can name: `the pins show in every context; pin
+  sends there; nothing moved.`'''
+satisfied_by = ["PHASE-03/EX-8"]
+how = "both refusal messages, texts identical"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-58"
+kind = "explicit"
+source = { section = "sec-4", heading = "To a context of the sequence" }
+quote = '''The check comes after the existing "already there" test, which stays silent, and
+before `check-movable` (§ The commands), so for part of a floating container this
+message is the one shown.
+`move-to-context` has no such check, since it does not switch.'''
+satisfied_by = ["PHASE-03/EX-8", "PHASE-03/EX-4"]
+how = "after the silent already-there test, before check-movable; move-to-context has no check"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-59"
+kind = "explicit"
+source = { section = "sec-4", heading = "To a pad" }
+quote = '''`carry-to-pad NAME` sends, summons the pad and focuses the window that had the
+focus:
+
+```mermaid
+sequenceDiagram
+  participant C as carry-to-pad
+  participant S as send path
+  participant P as summon-pad
+  C->>C: note the focused window
+  C->>S: check name and selection, then ensure-pad, then send
+  S-->>C: outcome, what arrived
+  Note over C: refused or :unchanged: stop
+  C->>P: the pad, the seat, the focused window as target
+  P->>P: show the pad, settle departures, focus the target, record the summoner
+  C->>C: select-arrived in the pad'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
+how = "note focus, send, summon with target, select-arrived after"
+needs = ["C-36", "C-55", "C-65"]
+gated_by = ["PHASE-05/EN-1", "PHASE-05/EN-2", "PHASE-05/EN-3"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-60"
+kind = "explicit"
+source = { section = "sec-4", heading = "To a pad" }
+quote = '''- `send-to-pad` and `carry-to-pad` share the first part, a function that does
+  everything `send-to-pad` does today and also answers the pad. They differ in
+  the name their messages carry and in what follows.
+- The focused window is always one of those sent, because a selection always
+  contains the focus. So DEC-395's fallback, the first sent window, never
+  arises and needs no code.'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-05/EX-1"]
+how = "shared send-selection-to-pad answering the pad; own name in messages"
+verdict = "proportionate"
+note = "a stated absence: no code needed"
+
+[[commitment]]
+id = "C-61"
+kind = "explicit"
+source = { section = "sec-4", heading = "To a pad" }
+quote = '''- After `:detached` the pad is summoned too: the user asked to go where the
+  window is, and it is there.
+- After `:unchanged` the selection is in that pad already and the keyboard is on
+  it, so nothing happens, as for `carry-to-context`.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "summon after :moved/:detached; nothing after refusal or :unchanged"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-62"
+kind = "explicit"
+source = { section = "sec-4", heading = "To a pad" }
+quote = '''- The selection is set after the summon, because taking the focus changes the
+  history a selection is tied to (`selection-applies-p`).
+
+It answers the outcome. `show-pad` is unchanged: it still returns to the window
+last used in the pad.'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-02/EX-3"]
+how = "select-arrived after the summon; answers the outcome; show-pad unchanged"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-63"
+kind = "explicit"
+source = { section = "sec-4", heading = "Summoning a pad that holds a group" }
+quote = '''Today a summon sees only windows that float alone, so a pad holding just a
+group would open without the keyboard. Three changes in `src/wm/pads.lisp`
+(DEC-398):
+
+```lisp
+(defun summonable-p (wm cell window)
+  "True when a summon may give the keyboard to WINDOW in CELL, a pad's: CELL
+floats it, alone or in a floating container, nothing minimises it, and it is
+ATTACHABLE-P."
+  (and (holding-entry (cell-floating cell) window)
+       (not (member window (cell-suppressed-windows cell) :test #'eq))
+       (attachable-p wm window)))'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "summonable-p over holding-entry, suppressed marks, attachable-p"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-64"
+kind = "explicit"
+source = { section = "sec-4", heading = "Summoning a pad that holds a group" }
+quote = '''- `cell-suppressed-windows` covers the window's own mark and that of every
+  container above it, nested ones included.
+- `front-float` still walks the entries from the top. From each it takes the
+  first summonable window in tree order, so a plain float gives itself.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
+how = "cell-suppressed-windows; front-float first summonable in tree order"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-65"
+kind = "explicit"
+source = { section = "sec-4", heading = "Summoning a pad that holds a group" }
+quote = '''- `summon-pad` takes a target after its optional WM:
+  `(pad seat &optional (wm *wm*) target)`. It focuses TARGET when that is
+  summonable, else what `summon-target` finds, and records the summoner from
+  the result. One focus request, one record, so a window the pad is waiting for
+  still follows the right keyboard (DEC-283).'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "target argument, one focus request, one summoner record"
+needs = ["C-63"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-66"
+kind = "explicit"
+source = { section = "sec-4", heading = "Finding a window in a hidden group" }
+quote = '''`window-place` has the same blind spot: it finds a window in the hidden pins or
+a hidden pad only when it floats alone. `focus-window` would refuse a window in
+a hidden pinned group, and `raise-or-run` with `show` would start a second copy
+of an application that is in a pad's group. Groups become ordinary there with
+this slice, so `window-place` asks `holding-entry` in place of `floating-entry`.
+A tile of an overlay is still not found.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "holding-entry in place of floating-entry; tiles still not found"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-67"
+kind = "explicit"
+source = { section = "sec-4", heading = "Finding a window in a hidden group" }
+quote = '''`raise-through-pads` then has to show the pad with the keyboard on the window it
+was asked for. Today it summons, which focuses the window last used there, then
+focuses the other one in a second step, and the summoner record names the wrong
+window. It now opens the window first and passes it as the target:
+
+```lisp
+(restore-item (context-cell place) window)
+(summon-pad place seat *wm* window)
+```
+
+Opening first keeps a minimised window reachable, since a summon takes only an
+open one.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "restore-item then summon-pad with the window as target"
+needs = ["C-65"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-68"
+kind = "explicit"
+source = { section = "sec-5", heading = "The commands and the picker" }
+quote = '''Each command takes the selection: the run, else the outlined container, else
+the focused window (`movable-run`). With one window selected each behaves as it
+does today.'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-04/EX-6", "PHASE-04/EX-9"]
+how = "one window behaves as before; pin uses movable-run"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-69"
+kind = "explicit"
+source = { section = "sec-5", heading = "The commands and the picker" }
+quote = '''| command | a whole floating container | a tiled run or container |
+|---|---|---|
+| `move-to-context`, `move-to-next-context`, `move-to-previous-context` | moves whole; you stay | as today |
+| `carry-to-context`, `carry-to-next-context`, `carry-to-previous-context` | moves whole; you follow | as today |
+| `pin` | moves whole into the pins, then shows them | floats as one, then the same |
+| `unpin` | moves whole into the current context, still floating (DEC-396) | refused: not pinned |
+| `send-to-pad NAME` | moves whole into the pad | floats as one, then moves |
+| `carry-to-pad NAME` (new) | the same, then shows the pad and follows | the same |
+
+`carry-to-pad` is unbound by default, like the other pad commands.'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-03/EX-7", "PHASE-04/EX-6", "PHASE-04/EX-7", "PHASE-04/EX-4", "PHASE-05/EX-1"]
+how = "one criterion per command row; carry-to-pad unbound by default in P5/EX-1"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-70"
+kind = "explicit"
+source = { section = "sec-5", heading = "Moves between contexts" }
+quote = '''`move-items` replaces its refusal with a branch for floating items, those that a
+float of the source context's cell holds:
+
+```lisp
+(defun move-floating-items (items destination source)
+  "Move ITEMS, siblings of one of SOURCE's floating containers, to DESTINATION.
+The outcome and what arrived, as MOVE-FLOAT-TO-CONTEXT answers. The current
+context's floats are shown when some went there, and the keyboard follows them
+out of an overlay."'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-03/EX-2", "PHASE-03/EX-6"]
+how = "move-items branch; move-floating-items; shown floats and keyboard"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-71"
+kind = "explicit"
+source = { section = "sec-5", heading = "Moves between contexts" }
+quote = '''1. The same context: `:unchanged`.
+2. Refuse unless `check-movable` (below) allows it.
+3. The items are a whole float (`whole-float-of`): `move-float-to-context`.
+4. Otherwise DESTINATION holds every window: `detach-held`.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "four steps in the design order"
+needs = ["C-04", "C-73"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-72"
+kind = "explicit"
+source = { section = "sec-5", heading = "Moves between contexts" }
+quote = '''Part of a floating container is refused only when something must arrive, for a
+move as for a send (DEC-394, DEC-397). A tiled run already works this way
+(DEC-210).'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "refused only when some window must arrive"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-73"
+kind = "explicit"
+source = { section = "sec-5", heading = "Moves between contexts" }
+quote = '''**Checking before a context is made.** `run-to-context` resolves a new name by
+naming the trailing context, before it reads the selection. A refused move to a
+new name would leave a new context behind. So it checks floating items first,
+against the context the name already has, or NIL, which holds nothing:
+
+```lisp
+(defun check-float-shape (items source destination)
+  "True when ITEMS do not float in SOURCE, or are one window or a whole float
+there, or DESTINATION, NIL being one not yet made, holds every window of
+theirs. Otherwise refuse."
+  ...)
+
+(defun check-movable (items source destination)
+  "True when DESTINATION is SOURCE, or every window of ITEMS is attachable and
+CHECK-FLOAT-SHAPE allows them. Otherwise refuse."
+  ...)'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-4"]
+how = "check-float-shape and check-movable before a context is made"
+needs = ["C-39"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-74"
+kind = "explicit"
+source = { section = "sec-5", heading = "Moves between contexts" }
+quote = '''`run-to-context` calls `check-movable` before `context-named-or-new`, and
+`move-floating-items` calls it for the callers that name no context.
+`check-sendable` uses `check-float-shape` for the last row of its table. A
+whole float sent to a new name makes the context, as a tiled selection does.'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-2", "PHASE-04/EX-3"]
+how = "run-to-context, move-floating-items and check-sendable use the checks; whole float to a new name makes it"
+needs = ["C-73"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-75"
+kind = "explicit"
+source = { section = "sec-5", heading = "Moves between contexts" }
+quote = '''**Showing the floats.** The whole body runs in `with-overlay-focus`, as in
+`move-window`. When DESTINATION is the current context and the outcome is
+`:moved` or `:detached`, `reveal-float` is asked for each window of ITEMS until
+one answers true, since any of them may be the one that floats there:
+
+| after the move, in the current context | its floats |
+|---|---|
+| the group arrived | shown |
+| nothing arrived; some window already floated there | shown |
+| the focused window was tiled there; others arrived as a float | shown; the keyboard is on the tile |
+| every window was already tiled there | left as they were |'''
+satisfied_by = ["PHASE-03/EX-6", "PHASE-04/EX-7"]
+how = "with-overlay-focus and reveal-float; table rows held for unpin"
+needs = ["C-71"]
+verdict = "proportionate"
+note = "The four-row table is cited by P4/EX-7 (unpin) and P4/VT-4; P3 proves one row."
+
+[[commitment]]
+id = "C-76"
+kind = "explicit"
+source = { section = "sec-5", heading = "Moves between contexts" }
+quote = '''The keyboard is settled after that, so a group unpinned while the floats are
+hidden comes into view with the keyboard on it.'''
+satisfied_by = ["PHASE-03/EX-6", "PHASE-04/EX-7"]
+how = "keyboard settled after the reveal"
+needs = ["C-75"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-77"
+kind = "explicit"
+source = { section = "sec-5", heading = "Moves between contexts" }
+quote = '''`move-items` answers the windows that arrived, which only a carry reads.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "move-items answers arrived windows"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-78"
+kind = "explicit"
+source = { section = "sec-5", heading = "Moves between contexts" }
+quote = '''`move-to-context` naming a pad takes a floating container there, as it takes
+one float today. A tiled selection is still refused there, since only the sends
+float first.'''
+satisfied_by = ["PHASE-03/EX-8"]
+how = "whole float to a hidden pad, tiled run refused"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-79"
+kind = "explicit"
+source = { section = "sec-5", heading = "pin and unpin" }
+quote = '''- `pin` sends the `movable-run` from `focused-context` to the pins, then shows
+  them after any outcome but a refusal.
+- `pin-window` stays a function for one window that shows nothing (DEC-393).'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "pin sends movable-run and shows; pin-window shows nothing"
+needs = ["C-36"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-80"
+kind = "explicit"
+source = { section = "sec-5", heading = "pin and unpin" }
+quote = '''- `unpin` moves one window by `move-window`, as today, and anything wider by
+  `move-floating-items`. `move-window` now passes on both values of the move, so
+  that `unpin` can name what arrived. A wider selection outside the pins is refused:
+  `the selection is not pinned; nothing moved.` Both report through
+  `warn-move-outcome`.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "move-window for one, move-floating-items wider; refusal message; warn-move-outcome"
+needs = ["C-71"]
+gated_by = ["PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-81"
+kind = "explicit"
+source = { section = "sec-5", heading = "The pad commands" }
+quote = '''(defun send-selection-to-pad (name command)
+  "Send the selection into the pad NAME, made when there is none, and say what
+happened as COMMAND. The outcome, what arrived and the pad; NIL after a refusal,
+which makes no pad."
+  ...)
+```
+
+It takes the place of `send-window-to-pad`. `send-to-pad` answers its outcome;
+`carry-to-pad` goes on to summon (§ Carry).'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "send-selection-to-pad replaces send-window-to-pad; checks before ensure-pad"
+needs = ["C-35", "C-36"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-82"
+kind = "explicit"
+source = { section = "sec-5", heading = "The picker" }
+quote = '''The picker already runs orrery's commands for the seat that opened it, so it
+gains a command name and loses a special case. In `destinations.luau`:
+
+```lua
+if isPad(item) then
+  return { { "orrery", carry and "carry-to-pad" or "send-to-pad", item.name } }
+end'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "one command per pad row"
+needs = ["C-59"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-83"
+kind = "explicit"
+source = { section = "sec-5", heading = "The picker" }
+quote = '''- Both pad rows, an existing pad and "Create pad", take this path. Enter sends,
+  Shift+Enter carries.
+- `pick.luau`: the hint loses "a pad takes the focused window", and the header
+  comment says that a pad takes the selection as one float.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "both pad rows; hint and header comment"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-84"
+kind = "explicit"
+source = { section = "sec-5", heading = "The picker" }
+quote = '''- `contrib/noctalia/README.md`: the `send` row lists `carry-to-pad` in place of
+  `show-pad`.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "send row lists carry-to-pad"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-85"
+kind = "explicit"
+source = { section = "sec-5", heading = "Documentation" }
+quote = '''`docs/contexts.md`: the pad and pin text says "selection" where it says
+"window", and the command table gains `carry-to-pad`. Its list of commands that leave the tier
+hidden says that `pin-window` pins one window. In `docs/keys.md`
+the row for `pin` says "selection".'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "contexts.md and keys.md wording"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-86"
+kind = "explicit"
+source = { section = "sec-6", heading = "Test plan" }
+quote = '''Almost everything here is a change to stored cells and histories, so unit tests
+on a WM without a compositor cover it (`make-pad-wm`, `float-tree-wm`,
+`pinned-base-wm`, `drawn-host-wm`). River adds no evidence of its own, so no new
+river test is planned (STD-005). The picker's panel is checked by hand. Tests supply the pads, style and box they read
+(STD-001), and state what the user would see (STD-002).'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "no river test; STD-001 and STD-002 stated"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-87"
+kind = "explicit"
+source = { section = "sec-6", heading = "Test plan" }
+quote = '''One existing test is reversed, as the point of the slice:
+`a-container-of-a-float-does-not-move-to-another-context` becomes
+`a-floating-container-moves-to-another-context-whole`.'''
+satisfied_by = ["PHASE-03/EX-9"]
+how = "the test is replaced by the named one"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-88"
+kind = "explicit"
+source = { section = "sec-6", heading = "The whole-float move (`t/floating-containers.lisp`)" }
+quote = '''**Departures** (DEC-284), with a pad at either end. The seat watched is not the
+one that gives the command, so its own focus request cannot hide a fault:
+
+| the other seat | after the move |
+|---|---|
+| previews a window that leaves the cell it was previewed in, or shows in another | the preview is discarded |
+| previews a window the move does not touch | the preview is still pending |
+| has its keyboard in a pad whose last window it can focus leaves | its pointer to the pad goes, and the keyboard is in the base |
+| any of these, when the move is refused or `:unchanged` | its preview and pointer are as before |'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "departures settle after :moved/:detached, never after :unchanged or refusal"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-89"
+kind = "explicit"
+source = { section = "sec-6", heading = "The whole-float move (`t/floating-containers.lisp`)" }
+quote = '''The first row is shown also for a send whose pad holds every window, and for part
+of a floating container moved out of a pad to a context that holds it: these
+detach without `move-float-to-context`.'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-03/EX-3", "PHASE-04/EX-1"]
+how = "detach without move-float-to-context"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-90"
+kind = "explicit"
+source = { section = "sec-6", heading = "Moves, unpin and carry (`t/floating-containers.lisp`, `t/context.lisp`, `t/tier-visibility.lisp`)" }
+quote = '''| `move-to-context` naming a hidden pad | a whole float goes there and the pad stays hidden; a tiled run is refused and stays |'''
+satisfied_by = ["PHASE-03/EX-8"]
+how = "whole float into a hidden pad, pad stays hidden; tiled run refused"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-91"
+kind = "explicit"
+source = { section = "sec-6", heading = "Moves, unpin and carry (`t/floating-containers.lisp`, `t/context.lisp`, `t/tier-visibility.lisp`)" }
+quote = '''| carry of a group | the focus follows, and the group is outlined; a second carry moves it again |'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "carried container selected"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-92"
+kind = "explicit"
+source = { section = "sec-6", heading = "Pads (`t/pads.lisp`, `t/commands.lisp`)" }
+quote = '''| a claim pending when it runs | the late window takes the keyboard from the carried one, and from nothing else |'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "late window takes the keyboard from the carried one, nothing else"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-93"
+kind = "explicit"
+source = { section = "sec-6", heading = "Pads (`t/pads.lisp`, `t/commands.lisp`)" }
+quote = '''| `show-pad` on a pad with only a group | its first open window has the keyboard; a wholly minimised group gives none |'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3"]
+how = "first open window of a group; wholly minimised group none"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-94"
+kind = "explicit"
+source = { section = "sec-6", heading = "Pads (`t/pads.lisp`, `t/commands.lisp`)" }
+quote = '''| `raise-or-run` with `show`, into a hidden group | the requested window, minimised before, is open and has the keyboard; the summoner record names it; nothing is spawned |
+| `focus-window` in a hidden pinned group | the pins are shown and it has the keyboard |'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5"]
+how = "window-place and raise-through-pads"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-95"
+kind = "explicit"
+source = { section = "sec-6", heading = "The picker (`contrib/noctalia/picker/test/destinations_test.luau`)" }
+quote = '''A pad row, existing or new, runs `send-to-pad NAME`, and `carry-to-pad NAME` for
+a carry.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "pad rows run send-to-pad / carry-to-pad NAME"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-96"
+kind = "explicit"
+source = { section = "sec-6", heading = "The picker (`contrib/noctalia/picker/test/destinations_test.luau`)" }
+quote = '''That test stops at the command line it builds. The panel itself, its keys and
+the seat it acts for need a person (DEC-388). By hand, in the live session, with
+a run of several windows selected and the existing pad hidden:
+
+| row | key | look for |
+|---|---|---|
+| an existing pad | Enter | the pad holds the run as one group; it is not shown; the keyboard stays |
+| an existing pad | Shift+Enter | the pad is shown, the group is in it, and the window that had the keyboard still has it |
+| "Create pad" | Enter | the pad is made and holds the group; it is not shown |
+| "Create pad" | Shift+Enter | the pad is made and shown, with the keyboard on the same window |
+
+The hint under the list no longer says that a pad takes the focused window. The
+result goes with the slice's verification evidence.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "hand check recorded in notes.md"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-97"
+kind = "explicit"
+source = { section = "sec-6", heading = "Closing evidence" }
+quote = '''`just gate`, `just integration` and `just perturb` are green on the final tree
+(POL-002), with no compiler warning (POL-001).'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "gate, integration, perturb green with zero warnings"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-98"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact" }
+quote = '''| `src/packages.lisp` | exports: `run-unit`, `move-float-to-context`, `detach-held`, `leaving-box`, `moved-container-selection`, `carry-to-pad` |'''
+satisfied_by = ["PHASE-01/EX-9", "PHASE-03/EX-1", "PHASE-03/EX-7", "PHASE-05/EX-1"]
+how = "each export named in the phase that adds it"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-99"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact" }
+quote = '''`src/model/` changes in no behaviour. The restart format does not change.'''
+satisfied_by = ["PHASE-01/EX-9", "PHASE-03/EX-1"]
+how = "run-unit export changes no behaviour"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact" }
+quote = '''Governance changes wait for reconcile, in one revision: DEC-351, DEC-214,
+DEC-282, DEC-283 and SPEC-003 (see `notes.md`). ISS-061, minimised windows
+already held when a tiled container arrives, stays open.'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "reconcile writes the revision; notes.md § Revisions owed at reconcile"
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-6", "PHASE-01/EX-8"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VT-4"
+proves = ["PHASE-01/EX-1"]
+
+[[proof]]
+criterion = "PHASE-01/VT-5"
+proves = ["PHASE-01/EX-4", "PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-2", "PHASE-01/EX-5", "PHASE-01/EX-7", "PHASE-01/EX-9", "PHASE-01/EX-10"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-4", "PHASE-02/EX-5"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-3", "PHASE-02/EX-5", "PHASE-02/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-4", "PHASE-03/EX-5", "PHASE-03/EX-8"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-3", "PHASE-03/EX-4"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-7", "PHASE-03/EX-8"]
+
+[[proof]]
+criterion = "PHASE-03/VT-4"
+proves = ["PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-3", "PHASE-03/EX-9"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-3", "PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-3", "PHASE-04/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VT-4"
+proves = ["PHASE-04/EX-6", "PHASE-04/EX-7"]
+
+[[proof]]
+criterion = "PHASE-04/VT-5"
+proves = ["PHASE-04/EX-2", "PHASE-04/EX-8"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-9"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-3"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-5", "PHASE-05/EX-7"]
+
+[[proof]]
+criterion = "PHASE-05/VH-1"
+proves = ["PHASE-05/EX-3", "PHASE-05/EX-6"]
