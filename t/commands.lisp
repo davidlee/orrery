@@ -3734,6 +3734,17 @@ lines of the windows in a minimised container."
                                   collect tier))
                    "~A ~A: shown" places hidden)))))
 
+(test focus-window-shows-the-pins-for-a-window-of-a-hidden-group
+  (let* ((wm (seated-wm '(((:pins :a) (:base :x))) :tree '(share-h () :x)
+                        :pins '((share-h () :a (:minimised :b)))))
+         (home (current-context wm)))
+    (setf (pad-shown-p wm) nil
+          (tier-shown-p :pinned wm) nil)
+    (is (null (command-warnings wm #'focus-window (called wm :b))))
+    (is-true (tier-shown-p :pinned wm))
+    (is (equal '(:b) (keyboards wm)))
+    (is (eq home (current-context wm)))))
+
 (test raise-or-run-brings-back-a-window-in-a-hidden-tier
   (loop for (place tier) in '((:pin :pinned) (:float :floats))
         do (multiple-value-bind (wm a x) (placed-window-wm (list place) :hidden (list tier))
@@ -3794,6 +3805,23 @@ lines it spawned. Fails on a warning."
         (setf (wm-windows wm) (list a p1 p2))
         (is (equal (list (list p1 t '()) (list p2 t '()) (list p1 t '()))
                    (raise-trail wm 3 :show)))))))
+
+(test raise-or-run-told-to-show-pads-opens-the-window-asked-for-in-a-group
+  ;; The pad's group last had the keyboard on another window, and the one asked for is
+  ;; minimised, itself or with the container it is in.
+  (dolist (wrap (list #'identity (lambda (window) (list 'tabbed '() window))))
+    (destructuring-bind (wanted) (windows-of-app "kitty" :wanted)
+      (destructuring-bind (a used) (adopted-windows :a :used)
+        (multiple-value-bind (wm pad seat)
+            (base-pad-wm (list a)
+                         `(((share-h () ,used (:minimised ,(funcall wrap wanted)))))
+                         :shown nil)
+          (focus-in-order seat (context-cell pad) (list used))
+          (focus-in-order seat (presented-cell wm) (list a))
+          (is (equal (list (list wanted t '())) (raise-trail wm 1 :show)))
+          (is (null (cell-suppressed-windows (context-cell pad))))
+          (is (equal (list seat wanted (context-cell pad))
+                     (orrery.wm::wm-pad-summoner wm))))))))
 
 (test raise-or-run-cycles-out-of-a-pad-the-user-shows
   ;; Told to skip pads, the key leaves the user's pad up; its window is still in

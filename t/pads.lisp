@@ -2831,3 +2831,44 @@ unwinds abnormally without signalling an error."))
                    "seat ~D, remembering ~S, with ~S shaded" index remembered shaded)
                (is (eq (place-cell wm (if expected :pad :base)) (seat-stored-cell seat)))
                (is (eq :b (nth (- 1 index) (keyboards wm))) "the other seat moved")))))
+
+;;; A summon of a pad that holds a group (SL-045)
+
+(test show-pad-focuses-the-first-open-window-of-a-group
+  ;; each row: the pad's floats, what the seat remembers in the pad, and the window it gets
+  (loop for (pads remembered expected)
+          in '((((share-h () :a :b)) () :a)
+               (((share-h () (:minimised :a) :b :c)) () :b)
+               (((share-h () (:minimised (tabbed () :a :b)) (share-v () :c :d))) () :c)
+               ((:d (share-h () :a :b)) () :a)
+               (((share-h () :a :b) :d) () :d)
+               ((:d (share-h () (:minimised :a) (:minimised :b))) () :d)
+               (((share-h () :a (share-v () :b :c)) :d) (:d :c) :c))
+        for wm = (seated-wm (list (list (cons :pad remembered) '(:base :x)))
+                            :tree '(share-h () :x) :pads pads)
+        for *pads* = '()
+        do (run-command wm #'show-pad "pad")
+           (is (equal (list expected) (keyboards wm))
+               "~S, remembering ~S" pads remembered)))
+
+(test a-wholly-minimised-group-takes-no-keyboard
+  (let* ((*pads* '())
+         (wm (seated-wm '(((:pad :a :b) (:base :x))) :tree '(share-h () :x)
+                        :pads '((share-h () (:minimised :a) (:minimised (tabbed () :b :c))))))
+         (seat (wm-seat wm)))
+    (run-command wm #'show-pad "pad")
+    (is (equal '(:x) (keyboards wm)))
+    (is (equal (list seat (called wm :x) (place-cell wm :base)) (wm-pad-summoner wm)))))
+
+(test a-summon-focuses-the-target-it-is-given
+  ;; The seat last used a there. A target the summon cannot focus, minimised or not in the
+  ;; pad, gives way to a.
+  (loop for (target expected) in '((:b :b) (:d :d) (:c :a) (:x :a))
+        for wm = (seated-wm '(((:pad :a) (:base :x))) :tree '(share-h () :x)
+                            :pads '(:d (share-h () :a :b (:minimised :c))))
+        for seat = (wm-seat wm)
+        do (summon-pad (find-context wm "pad") seat wm (called wm target))
+           (is (equal (list expected) (keyboards wm)) "asked for ~S" target)
+           (is (equal (list seat (called wm expected) (place-cell wm :pad))
+                      (wm-pad-summoner wm))
+               "asked for ~S: the summoner" target)))

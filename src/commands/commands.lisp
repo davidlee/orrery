@@ -1252,8 +1252,7 @@ when there is none."
     (flet ((floated-in (role)
              (find-if (lambda (context)
                         (and (eq role (context-role context))
-                             (floating-entry (cell-floating (context-cell context))
-                                             window)))
+                             (holding-entry (cell-floating (context-cell context)) window)))
                       holding)))
       (cond ((showing-cell window) :shown)
             ((find :sequence holding :key #'context-role))
@@ -1331,8 +1330,9 @@ which is shown. A pad the keyboard leaves is hidden (LEAVE-PAD-FOR)."
   (when-let ((seat (current-seat)))
     (let ((place (window-place window)))
       (cond ((hidden-pad-p place)
-             (summon-pad place seat)
-             (open-and-focus window))
+             ;; Opened first: a summon focuses only an open window.
+             (restore-item (context-cell place) window)
+             (summon-pad place seat *wm* window))
             (t
              (leave-pad-for window)
              (focus-window window))))))

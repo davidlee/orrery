@@ -32,26 +32,24 @@ refusal leaves no unnamed pad behind."
 ;;; Summoning a pad
 
 (defun summonable-p (wm cell window)
-  "True when a summon may give the keyboard to WINDOW in CELL, a pad's: it is an
-open float there, neither shaded nor closed by river before the next reap
-\(ATTACHABLE-P)."
-  (let ((entry (floating-entry (cell-floating cell) window)))
-    (and entry
-         (not (minimised-p entry))
-         (attachable-p wm window))))
+  "True when a summon may give the keyboard to WINDOW in CELL, a pad's: CELL floats it,
+alone or in a floating container, nothing minimises it, and river has not closed it
+before the next reap (ATTACHABLE-P)."
+  (and (holding-entry (cell-floating cell) window)
+       (not (member window (cell-suppressed-windows cell) :test #'eq))
+       (attachable-p wm window)))
 
 (defun front-float (cell wm)
-  "The window of the float CELL draws on top, among those SUMMONABLE-P allows:
-the last such entry of FLOATING-ORDER over CELL's floating list, ordered by the
-stacking CELL's plan is built from (PLAN-INPUTS). NIL when there is none (design
-§ Focus, DEC-283)."
-  (loop for entry in (reverse (floating-order
-                               (cell-floating cell)
-                               (history-positions
-                                (plan-inputs-stacking (plan-inputs wm cell)))))
-        for window = (child-item entry)
-        when (summonable-p wm cell window)
-          return window))
+  "The first window, in tree order, that SUMMONABLE-P allows in the topmost float of
+CELL that has one: the last such entry of FLOATING-ORDER over CELL's floating list,
+ordered by the stacking CELL's plan is built from (PLAN-INPUTS). NIL when there is none
+\(design § Focus, DEC-283)."
+  (some (lambda (entry)
+          (find-if (lambda (window) (summonable-p wm cell window))
+                   (item-windows (child-item entry))))
+        (reverse (floating-order (cell-floating cell)
+                                 (history-positions
+                                  (plan-inputs-stacking (plan-inputs wm cell)))))))
 
 (defun summon-target (pad seat wm)
   "The window a summon of PAD gives the keyboard to SEAT, or NIL: the first of
@@ -64,21 +62,23 @@ is only previewed."
                  (history-windows (seat-stored-history seat) cell))
         (front-float cell wm))))
 
-(defun summon-pad (pad seat &optional (wm *wm*))
+(defun summon-pad (pad seat &optional (wm *wm*) target)
   "Make PAD, a :PAD member of WM's overlays, WM's current pad and show it, and
 return PAD, running the departures over the display the summon leaves
-\(design § Focus, DEC-284). After them, focus PAD's window for SEAT, one request
-for that seat only, and record the seat and where its keyboard then is in
-WM-PAD-SUMMONER (DEC-283). Summoning the pad already shown focuses it again.
-Signals an error, changing nothing, for a context that is not a pad of WM
-\(design § The shown pad)."
+\(design § Focus, DEC-284). After them, focus TARGET for SEAT when SUMMONABLE-P
+allows it in PAD, else PAD's own window (SUMMON-TARGET): one request, for that
+seat only. Record the seat and where its keyboard then is in WM-PAD-SUMMONER
+\(DEC-283). Summoning the pad already shown focuses it again. Signals an error,
+changing nothing, for a context that is not a pad of WM (design § The shown pad)."
   (check-pad-context wm pad)
   (with-departures (wm)
     (setf (wm-current-pad wm) pad
           (wm-pad-shown-p wm) t))
-  (let ((target (and seat (summon-target pad seat wm))))
-    (when target
-      (user-focus seat target wm))
+  (let ((window (cond ((null seat) nil)
+                      ((and target (summonable-p wm (context-cell pad) target)) target)
+                      (t (summon-target pad seat wm)))))
+    (when window
+      (user-focus seat window wm))
     (setf (wm-pad-summoner wm)
           (and seat (multiple-value-call #'list seat (keyboard-focus seat wm)))))
   pad)
