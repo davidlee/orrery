@@ -38,7 +38,8 @@ checked).
 
 ## Until then
 
-The user's config names a font that has the marks, `Iosevka Nerd Font Mono`.
+The user's config names a font that has the marks, `Iosevka`. It lacks the Nerd Font
+icons, which `Iosevka Nerd Font Mono` has too.
 
 ## Related
 
