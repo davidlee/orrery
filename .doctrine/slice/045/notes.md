@@ -309,10 +309,10 @@ A success also shows a notification, `send-to-pad: moved container … (2 window
 Result: accepted. Asked to confirm the remaining rows, with the list in front of them, the user replied "yeah ok VH seems good"
 (2026-12-21): an acceptance of the whole check, not a report row by row, so the boxes stay unticked.
 
-**Correction, same day:** the user then said that they did not see the refusal for part of a floating group sent to a new pad.
-That row is **not confirmed**. Not yet known: whether the windows moved, or only the message was missing. Seen so far: no pad `vh3` in
-`orrery pads`; the checklist's keys, replayed as commands on a test WM (`share-h`, `share-v`, `master-stack`, `tabbed`; send and carry),
-refuse with the message, move nothing and make no pad. A picker's command leaves no line in `session.log`, so the log cannot settle it.
+**The refused-selection row, same day:** the user first reported not seeing the refusal. From a terminal, the live session answered
+"refused: orrery: only a whole floating container, or one window of it, can change context; nothing moved." Through the picker the
+notification had been hidden behind the windows of a shown pad, and the user had looked for it in the picker itself. No defect in SL-045's
+commands. The user's ruling: "VH pass".
 
 On the way: 2026-12-21, promoted at b32a1900: Shift+Enter did nothing, because noctalia had started before IMP-208's
 `capture_keys` change and does not hot-reload `plugin.toml`. The user ran `noctalia msg config-reload` and reported that it then worked (ISS-066).
