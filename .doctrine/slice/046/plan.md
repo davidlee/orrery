@@ -58,9 +58,10 @@ were promoted for another reason, every plain move along an axis would fail.
 So the three phases are committed in a workspace and `main` moves in PHASE-08,
 once the user has agreed to switch. PHASE-01 to PHASE-04 can be promoted
 with `join.lisp` loaded: it replaces `insert-beside` and some traits, and works
-over them as it does today. It also keeps its own reading of the column rule, so
-a nil or root-only setting is not caught until it is gone. PHASE-04/VA-2 tries
-this with the user's config.
+over them as it does today, but for where a joining window lands, which
+PHASE-04 changes for it too. It also keeps its own reading of the column rule, so
+a nil or root-only setting is not caught until it is gone. PHASE-01/VA-2 and
+PHASE-04/VA-2 try this with the user's config.
 
 ## Risks and mitigations
 

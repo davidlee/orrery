@@ -49,6 +49,20 @@ Evidence, not proposed code; gitignored, in `.doctrine/state/sl-046/`:
 The user's own `~/.config/orrery/join.lisp` is older than the rulings and
 differs from them. It stays until the user agrees to switch (section 4).
 
+## Plan: reviewed (2026-12-21)
+
+Eight phases; `plan.md` gives the order and why. Reviewed by RV-277 (pi, wording
+against the design) and RV-278 (Codex, phases against the code), all findings
+verified. For whoever executes it:
+
+- PHASE-05 to PHASE-07 are committed in a jj workspace, not on `main`: the user's
+  `join.lisp` calls `accordion-step`, which PHASE-05 removes.
+- Three variances in `commitment-ledger.toml` (C-201, C-202, C-207) are shipped
+  tests that change beyond the design's table. C-202 is the one with visible
+  behaviour: x leaving left past a `share-v` of two bars, with no left column shown,
+  now lands below the group in the child order. The design's rule for leaving the
+  master decides it, and the accepted prototype does the same.
+
 ## Revisions owed at reconcile
 
 DEC-024 (enter step, overlay row, entry policy), DEC-392 (container tab),
@@ -65,13 +79,14 @@ ISS-036, ISS-060 and IMP-162.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-21 · design (locked)
+fresh-as-of: 2026-12-21 · plan (ready)
 
 ### Produced
 - design run: 14 of 14 inquiries settled — DEC-400..413
 - minted: IMP-210 — join into an embed; ISS-063 — master-stack weight leak, left from ISS-062; ISS-064 — a selection with the master changes sides within its master-stack
 - RV-272 — Codex's rolling review of the draft: F-1 to F-4 verified, F-5 withdrawn, F-6 to F-12 verified; done
 - RV-275 — pi's review of the whole design: F-1 to F-10 verified; done
+- RV-277, RV-278 — plan reviews: 12 and 8 findings, all verified; done
 - minted: ISS-065 — rule-traits readers missing from the facade
 - DEC-405, DEC-408 — amended by the user while drafting; DEC-413 — detail 5 amended at RV-275
 - research round 1 — `research/research.md` (gitignored), ✓ rows verified

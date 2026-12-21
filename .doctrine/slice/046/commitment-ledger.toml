@@ -2778,6 +2778,10 @@ proves = ["PHASE-05/EX-10"]
 criterion = "PHASE-04/VA-2"
 proves = ["PHASE-04/EX-8"]
 
+[[proof]]
+criterion = "PHASE-01/VA-2"
+proves = ["PHASE-01/EX-7"]
+
 [[variance]]
 commitment = "C-201"
 class = "realisation"

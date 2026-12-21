@@ -17,17 +17,27 @@ act = "conclude"
 role = "raiser"
 note = "Reviewed PHASE-01 through PHASE-08 against the locked design, plan rationale, commitment dependencies, shipped Lisp and test fixtures, the perturbation runner and the live prototype source. Raised F-1 through F-8 as reached. Isolated SBCL probes reproduced the PHASE-01 split-rule test failure, four PHASE-04 default-only selection test failures, PHASE-03 changes concentrated in the named master-group leave test, and the PHASE-05 refit overwritten by release-run. The proposed phase gates themselves were not executed. The commitment dependency graph is acyclic. The named VT files are registered in the test system and the fixtures and package paths are available. PHASE-02 and PHASE-03 can be implemented independently, and the phase order supplies the handlers, column-rule seam and commands needed by PHASE-06. Keeping PHASE-05 to PHASE-07 off main is justified by the live accordion-step substitution and command-name collisions. Only the review ledger was changed."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Rechecked all eight answers at cfa6410f and confirmed that the three working plan artifacts match that commit. Verified F-2, F-4, F-6 and F-7. Contested F-1, F-3, F-5 and F-8. Used code tracing and isolated SBCL replays for the omitted-policy tree tests, both move-anchor contracts by source, all 18 master-group exit rows plus the tabbed control, and the old versus ancestor-aware run release. The selection and span suites passed 525 checks with the isolated release change. No new finding was necessary. The implementation gates and the proposed nested-river promotion check were not run. Only RV-278 was changed through review verbs."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Verified F-1, F-3, F-5 and F-8 against the uncommitted SL-046 plan.toml and plan.md. Rechecked each against its recorded counterexample: the cold-start gate and prototype join entry policy, all omitted-policy fixture sites including the width and minimised-mark rows, the PHASE-05 caller migrations, and the shown master after a one-bar, tabbed or share-v remainder. No new findings. This verifies the plan repairs. Runtime phase evidence remains for execution."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-046"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-01 promotion leaves the live split override on incompatible column-rule semantics"
 detail = "plan.md:50-58 calls PHASE-01 through PHASE-04 safe to promote. PHASE-01/EX-1 and EX-6 (plan.toml:39,44) require nil to fall back, a root-only answer to become share-v, and *column-rule* to be exported. ~/.config/orrery/init.lisp:13-14,26 uses ORRERY and loads join.lisp. That file redefines the exact ORRERY.MODEL::INSERT-BESIDE entry point (join.lisp:177-201), and its COLUMN-RULE uses GETF with a missing-key default, which returns an explicitly stored nil unchanged and never checks root-only answers (44-49). Inference from these call paths: a cold promotion with the prototype loaded can still pass nil or RUN-H into GROUP-CHILDREN instead of producing the column required by the phase, even though the same tree passes the clean-config gate. In an image where the prototype already interned ORRERY-USER::*COLUMN-RULE*, exporting the different symbol into a used package can also conflict. Qualify the promotion claim and decide at PHASE-01 how the prototype stops replacing the shipped split path, or keep that promotion behind the config cutover. A check should exercise the actual config in a separate image with explicit nil and a root-only setting."
 disposition = "fix-now"
-response = "Accepted in part. The prototype already ignores a nil or root-only setting today, so promotion is no regression; plan.md now says those fallbacks apply only once it is gone. PHASE-04/EX-8 and VA-2 try the build with the real config in a nested river before the last promotable phase ends. The symbol conflict needs a running image: a promotion takes effect on restart, where join.lisp reads the exported symbol."
+response = "Right: the prototype's join uses the same handlers and *entry-policy*, so it lands last from PHASE-04 on, which is the behaviour the user ruled for (DEC-403). PHASE-04/EX-8 and VA-2 now expect that, and PHASE-01/VA-2 tries a cold start with the real config before that promotion."
 
 [[finding.turn]]
 act = "raise"
@@ -39,9 +49,25 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted in part. The prototype already ignores a nil or root-only setting today, so promotion is no regression; plan.md now says those fallbacks apply only once it is gone. PHASE-04/EX-8 and VA-2 try the build with the real config in a nested river before the last promotable phase ends. The symbol conflict needs a running image: a promotion takes effect on restart, where join.lisp reads the exported symbol."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The revised plan correctly describes the pre-existing split override (plan.md:59-63), and a fresh image avoids the old package-symbol collision. The new PHASE-04/EX-8 and VA-2 (plan.toml:123,128) nevertheless require the actual prototype join to do what it does today, which contradicts PHASE-04/EX-4. join.lisp:164-169 passes ORRERY.COMMANDS::*ENTRY-POLICY* to its join; lines 85-100 then invoke the target entry handler, and src/model/direction.lisp:57-71 applies that policy to cross-axis entry. With (share-h () a (share-v () b c) d), focus a and b recent in the column, prototype join-right lands a after b today (:after-recent), and after c once PHASE-04 sets :last. This is inference directly from the call path, on ordinary defaults and with the exact config VA-2 asks for. Keep the cold-start check and state the intended PHASE-04 behavior change in its expected results. If this is meant to protect PHASE-01 promotion too, run the cold compatibility check before that promotion as well."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Right: the prototype's join uses the same handlers and *entry-policy*, so it lands last from PHASE-04 on, which is the behaviour the user ruled for (DEC-403). PHASE-04/EX-8 and VA-2 now expect that, and PHASE-01/VA-2 tries a cold start with the real config before that promotion."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against the working-copy plan. PHASE-01/EX-7 and VA-2 put the fresh nested start and prototype split witness before the first affected promotion. PHASE-04/EX-8 and VA-2 now require the prototype join to land after c in the row/column witness, matching the :last policy that join.lisp:85-100,164-169 forwards to the shipped entry handler. plan.md:58-65 preserves the cold-start path and explicitly scopes the nil and root-only fallback to the shipped split path after cutover. This verifies the plan repair. The planned River checks remain execution evidence."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "PHASE-01 cannot pass its own column-rule perturbation with the allowed test edits"
 detail = "PHASE-01/EX-6 and EX-7 (plan.toml:44-45) perturb the column rule to tabbed, require that run green and allow only the facade list to change among existing tests. t/tree.lisp:1285-1291 already inserts x :beside b :bottom in a RUN-H with no column-rule param, asserts an exact SHARE-V group, and neither injects a param nor can already bind the new variable. The driver actually changes the global then reruns both suites (scripts/perturb-defaults.lisp:116-143). Inference directly from those paths and EX-1/EX-2: under the mandated perturbation the assertion sees TABBED where it requires SHARE-V. Allow the affected existing tests to set their own rule (or assert an invariant independent of it) in PHASE-01, and enumerate them by running that perturbation before ending the phase."
@@ -58,14 +84,19 @@ role = "responder"
 disposition = "fix-now"
 response = "Confirmed (t/tree.lisp, a-split-columns-group-takes-its-width). PHASE-01/EX-7 allows such tests to state their column rule with the same expected tree, and names the perturbed run as the way to find them."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at cfa6410f. PHASE-01/EX-7 (plan.toml:45) now authorizes the exact fixture edit that the counterexample needed. t/tree.lisp:1286-1294 reaches the new setting without supplying one and assumes SHARE-V. Binding the rule in this phase retains the existing tree and strip-width assertions while the perturbation binds the shipped default to TABBED."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "PHASE-04 flips run-entry tests before their scheduled PHASE-05 migration"
 detail = "PHASE-04/EX-4 changes ENTRY-PREDECESSOR’s own default to :last, but EX-7 (plan.toml:119-122) restricts edits to its shipped-test rows. The design’s omitted-policy row names t/direction.lisp (design.md:678); the run-entry row names t/selection.lisp and assigns it the later travel-selection/tree-join migration (680; plan.toml:145,148). Inference from the existing call chain: move-selection forwards no inputs in t/selection.lisp:1017-1025, direction.lisp:412-419 forwards that absence to TREE-MOVE, and cross-axis DEFAULT-ENTRY passes it on to ENTRY-PREDECESSOR (57-71). The asserted target column d,[b c],e becomes d,e,[b c] as soon as PHASE-04 changes the default. The same dependency appears in the strip and width cases at t/selection.lisp:1059-1089; t/tree.lisp:2310-2312 also supplies history without a policy for entering a column. Authorize the cross-file fixture edits in PHASE-04, while the tests still call move, to pass :after-recent where that is the behavior under test."
 disposition = "fix-now"
-response = "PHASE-04/EX-7 authorises :after-recent in t/selection.lisp and t/tree.lisp. Ledger variance on C-201."
+response = "PHASE-04/EX-7 now states the rule for every test file, with a history or without, and names the width and minimised-mark rows of t/tree.lisp."
 
 [[finding.turn]]
 act = "raise"
@@ -77,9 +108,25 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-04/EX-7 authorises :after-recent in t/selection.lisp and t/tree.lisp. Ledger variance on C-201."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "PHASE-04/EX-7 now includes the selection fixtures but singles out only the history case in t/tree.lisp (plan.toml:122). I ran two existing FiveAM tests before and after changing only the model entry default to :last in an isolated Lisp image. Both were green before. CHILD-WIDTH-FOLLOWS-THE-DESIGN-TABLE failed at t/tree.lisp:2557-2560 (c,b,d became c,d,b); MOVES-AND-SWAPS-CARRY-THE-MINIMISED-MARK failed at 3003-3006 (b,minimised-a,c became b,c,minimised-a). Neither row supplies a history input. The C-201 variance states the broader correction, but the authored test-edit criterion still names only the history case in that file. Make the criterion explicitly cover every omitted-policy exact-order assertion in t/tree.lisp, including these width and minimised-mark rows."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/EX-7 now states the rule for every test file, with a history or without, and names the width and minimised-mark rows of t/tree.lisp."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against the working-copy plan. PHASE-04/EX-7 applies the omitted-policy fixture edit to every test file and explicitly covers calls with no history. That includes the two reproduced t/tree.lisp rows at 2557-2560 and 3003-3006, as well as the original t/selection.lisp examples. The assertions can retain their expected order by passing :after-recent in PHASE-04."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "PHASE-02 forbids updating the existing symbol-param rejection test"
 detail = "PHASE-02/EX-1 requires every whole symbol value with a home package (apart from the stated plain-data exceptions) to be encoded as a saved rule. EX-6 restricts edits to format and formats-read tests (plan.toml:67-72). t/restart-state.lisp:472-479 checks the encoded/decoded params before restore, and its A-PARAM-WHOSE-VALUE-IS-A-NON-KEYWORD-SYMBOL-IS-LEFT-OUT-AND-NOTED test uses the interned ORRERY/TESTS::TILE at 494-498. Inference: with EX-1 it sees a saved rule marker and no encoder omission note; EX-3’s later resolver cannot make that old assertion green. Authorize and assign its update in PHASE-02, preserving the rejection check with an uninterned symbol and adding a positive encoded-marker assertion."
@@ -96,14 +143,19 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-02/EX-6 lists the test and what it becomes; VT-1 has the positive case. Ledger variance on C-207."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at cfa6410f. PHASE-02/EX-6 now assigns the test at t/restart-state.lisp:494-498 to the codec phase and changes the fixture to a symbol with no home package, preserving both omission and note checks. VT-1 separately requires an interned symbol to encode as a saved rule. This repairs the test-scope gap at the encode/decode boundary."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "PHASE-05 retires move-selection before all caller migrations are authorized"
 detail = "PHASE-05/EX-6 renames the exported function, while EX-9 permits edits only to tests matching rows in the design table (plan.toml:145-148). The caller-only edits are described separately below that table (design.md:693-697); the plan assigns the t/span.lisp call change to PHASE-07/EX-6 (plan.toml:203), and commitment-ledger.toml:2438-2447 maps it to both phases with only the PHASE-07 entry gate. There are already four direct calls in t/span.lisp:215,230,274,312, and the random selection edit dispatcher still calls it at t/properties.lisp:2398; PHASE-05/EX-8 concerns the separate random tree generator. The files are in the unit ASDF system (orrery.asd:173-187). Inference: a PHASE-05 build that retires the old definition and defers the caller-only edits has undefined calls as soon as the existing unit tests run. Explicitly migrate every production and test caller in PHASE-05 and reserve PHASE-07 for the additional join cases and settling semantics."
 disposition = "fix-now"
-response = "PHASE-05/EX-6 moves every caller, tests included, and EX-9 allows edits of the call alone. PHASE-07/EX-6 only says that no expected result in t/span.lisp changes."
+response = "PHASE-05/EX-6 now separates the three: a step, climb or wrap passes tree-move, an entering run passes tree-join (or shows move passing), and the command body forwards its edit."
 
 [[finding.turn]]
 act = "raise"
@@ -115,9 +167,25 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-05/EX-6 moves every caller, tests included, and EX-9 allows edits of the call alone. PHASE-07/EX-6 only says that no expected result in t/span.lisp changes."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The phase now names all four caller locations, and t/span.lisp and the random selection dispatcher are assigned early enough. The new PHASE-05/EX-6 (plan.toml:147) still requires every caller to use tree-move with the same expected results, while EX-9 (150) requires the entering tests to use join. The same call at t/selection.lisp:1017-1025 is covered by both: it calls move-selection and asserts the selected run inside its former sibling. In PHASE-05, using tree-move there passes the sibling (EX-2), so its unchanged expected tree requires tree-join. src/commands/commands.lisp:825-833 likewise needs the selected EDIT forwarded for the shared command path per EX-7. Limit the tree-move and unchanged-results clause to rename-only test calls and explicitly preserve the join and command wiring exceptions. C-212 records the intended phase but does not resolve the contradictory criteria."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EX-6 now separates the three: a step, climb or wrap passes tree-move, an entering run passes tree-join (or shows move passing), and the command body forwards its edit."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against the working-copy plan. PHASE-05/EX-6 now allows tree-join for the existing entering run at t/selection.lisp:1017-1025 and says the command body must forward the supplied edit, as src/commands/commands.lisp:825-833 needs. EX-9 retains the join witness for existing entry behavior. Rename-only move tests, including t/span.lisp, and the random dispatcher migrate in PHASE-05. No later phase is needed for the caller migration."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "PHASE-07 demands a surviving selection after the shared path loses its anchor"
 detail = "PHASE-07/EX-5 and VT-2 (plan.toml:202,207) require a join to keep the same selected windows when its anchor dissolves. The existing stamped witness deliberately asserts the opposite for a dissolved anchor: item-in-tree cannot find it and KEPT is nil (t/span.lisp:206-219, DEC-176); the rebuilt-anchor case keeps its id (221-239). The design calls for adding the same two cases for join (design.md:693-697). Both commands go through EDIT-RUN, whose post-edit selection is REFOUND-SELECTION (src/model/selection.lisp:353-360). It returns nil when the old anchor cannot be found (252-259). Inference: changing only RELEASE-RUN and SETTLE-RUN as scheduled cannot make the outline survive in a test that really destroys the anchor. Keeping it would require a new selection-recovery behavior and a decision about shared move semantics, beyond the planned settling and contrary to leaving the existing assertion intact. Set the join witnesses to assert the distinct lost and rebuilt outcomes, or explicitly resolve and schedule a selection-contract change."
@@ -134,9 +202,14 @@ role = "responder"
 disposition = "fix-now"
 response = "The criterion was wrong; the design asks for the same two cases as move. PHASE-07/EX-5 and VT-2 now expect the outline to drop with a dissolved anchor (DEC-176) and to stay with a rebuilt one."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at cfa6410f. PHASE-07/EX-5 and VT-2 (plan.toml:206,211) now require NIL for the dissolved anchor and selection by id for the rebuilt one. Those are the two contracts already established in t/span.lisp:206-239 and returned by refound-selection through edit-run (src/model/selection.lisp:252-259,353-360). No new selection recovery is needed."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-05 run joins can undo the column refit until PHASE-07"
 detail = "PHASE-05/EX-3 promises that the other windows of P keep their columns after entry; EX-6 and EX-7 route selection joins through the unchanged settling path (plan.toml:142,145-146). RELEASE-RUN restores FROM’s params as soon as its gathered run is no longer an immediate child (src/model/selection.lisp:314-329); only PHASE-07/EX-1 changes that (plan.toml:198). I reproduced the boundary in an isolated Lisp image by wrapping today’s TAKE-STEP result with RULE-REFITTED and running the existing MOVE-SELECTION entry and release path. In a stamped (master-stack (:left-max 3) m a b (share-v () e f) c d), select a through b and travel down into the e/f column. The refit leaves c and d on the right; release restores :left-max 3 and moves c to the left. This is an entry into an existing container, so PHASE-05 alone exposes it, before PHASE-06 stacking. The design anticipates the same overwrite for stacking (design.md:481-486). Either bring forward the release fix with a stamped entry witness, or qualify the PHASE-05/06 exit promises and explicitly defer the run-level column invariant behind the existing PHASE-07 promotion gate."
@@ -153,14 +226,19 @@ role = "responder"
 disposition = "fix-now"
 response = "Brought forward: PHASE-05/EX-10 holds the release-run change, with your tree as its example and VT-5 on a tree with ids. PHASE-07/EX-1 keeps the new-stack case."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at cfa6410f. PHASE-05/EX-10 and VT-5 (plan.toml:151,159) advance the ancestor-aware release and require a stamped existing-container witness before stacking. In an isolated Lisp image I replayed the original stamped entry through the current travel path with a post-step refit: the old release left only D on the right, and the ancestor-aware release left C and D on the right. With the step hook removed, the existing selection and span suites passed all 525 checks with the release change alone. PHASE-07/EX-1 and VA-1 retain the deeper-stack regression and its mutation check."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "PHASE-03 cannot preserve the old child order in every last-open-window case"
 detail = "PHASE-03/EX-4 says W becomes master when it leaves only bars behind, while EX-7 says the named test keeps the same child order and only changes :left-max (plan.toml:93-96). Its existing :right row with cap 1 and (share-v () x (:minimised y) (:minimised z)) followed by c and d expects the residual group, c, x, d in that order (t/direction.lisp:1049-1052,1069-1074). MASTER-COLUMNS always picks the first non-minimised child as master before it looks at :left-max (src/model/builtin-rules.lisp:117-125). Inference: even if the residual group is made a bar, c still precedes x and is open, so no cap makes x master in the prescribed order. The current SHARE-V wrapper is itself not treated as a closed stack (src/model/tree.lisp:367-383), which also needs to be accounted for in the witness. Permit changed order for the genuinely affected rows and assert the shown master and columns, or explicitly settle whether the bars-only exception covers that case. The targeted leaving-prototype probe flipped assertions in this test alone among the two direction suites, but the cap-independent counterexample does not rely on the prototype."
 disposition = "fix-now"
-response = "Checked by running the accepted prototype over all 18 rows. The row cited keeps its order: a group of two bars is an open child, so it stays the master and x tops the right column. Two other rows do change order, both leaving left past such a group with no left column shown (:left-max 0, and :left-max 1 with a bar first). Section 2 decides them. PHASE-03/EX-4 states how such a group counts and EX-7 names the two rows; ledger variance on C-202."
+response = "PHASE-03/EX-4 now uses minimised-p as the test of only bars staying behind, and VT-1 asks for the one-bar, tabbed and share-v witnesses."
 
 [[finding.turn]]
 act = "raise"
@@ -171,6 +249,22 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Checked by running the accepted prototype over all 18 rows. The row cited keeps its order: a group of two bars is an open child, so it stays the master and x tops the right column. Two other rows do change order, both leaving left past such a group with no left column shown (:left-max 0, and :left-max 1 with a bar first). Section 2 decides them. PHASE-03/EX-4 states how such a group counts and EX-7 names the two rows; ledger variance on C-202."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "I independently replayed all 18 shipped rows through leave-master-proto.lisp. Only rows 13 and 15 change child order, as revised EX-7 says, and the originally cited SHARE-V row keeps its order. But revised EX-4 (plan.toml:93) now says every group left with at least two bars is an open child. src/model/tree.lisp:367-383 makes a stacked container with all windows minimised a closed stack, counted as a bar, and src/model/builtin-rules.lisp:532-537 marks TABBED and OVERLAY stacked. Reproduction in the accepted leaving prototype: x moving right from (master-stack (:left-max 1) (tabbed () (:minimised y) (:minimised z) x) c d) leaves the residual TABBED group before x, and SHOWN-MASTER is x. Limit the new exception to a residual group the actual minimised-p rule treats as open, and cover both the SHARE-V and TABBED witnesses. The two existing order edits and C-202 variance themselves hold."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-4 now uses minimised-p as the test of only bars staying behind, and VT-1 asks for the one-bar, tabbed and share-v witnesses."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against the working-copy plan. PHASE-03/EX-4 now uses minimised-p on the residual child and VT-1 requires the single-bar, closed tabbed and open share-v cases. This matches src/model/tree.lisp:367-383 and keeps the tabbed counterexample within the bars-only branch, with x master. The share-v group stays master and the two changes to shipped child-order expectations remain permitted by EX-7."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
