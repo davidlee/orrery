@@ -290,7 +290,15 @@ strip follow the column rule. What the prototype hid until now also holds: a nil
 
 ### PHASE-08: what is left for the user
 
-EX-3, EX-4, EX-5 and VH-1. Nothing below has been done. **Do not land the workspace and then restart with `join.lisp` still loaded**: it calls `accordion-step`, which is gone, and every plain move along a row, a column or a strip would fail. Until you
+**Progress (2026-12-22):** the user agreed to the switch ("ok switch"). Steps 1 to 3 are done; steps 4 to 6 are the user's.
+
+- Landed as PHASE-05 1bdcd917, PHASE-06 3af9611e, PHASE-07 69a12ea8; deltas re-recorded, `verify-vt` passes for every phase.
+  Outside `.doctrine/` the landed tree is identical to 61492f3b, where the three closing suites ran. Gate on the trunk: 28 770 checks, 0 failed, lint 0.
+- `join.lisp`, its load line and its four bindings are out of `~/.config/orrery`. The three files as they were:
+  `.doctrine/state/sl-046/config-before/` (gitignored).
+- The landed build with a copy of the config as it now stands, in the isolated nested river: 60 of 60 checks. No key was pressed.
+
+As written before the switch: EX-3, EX-4, EX-5 and VH-1. Nothing below had been done. **Do not land the workspace and then restart with `join.lisp` still loaded**: it calls `accordion-step`, which is gone, and every plain move along a row, a column or a strip would fail. Until you
 land, `just promote` is safe: it takes PHASE-01 to 04 and the notes. From `~/dev/orrery`:
 
 1. **Agree to switch.**
