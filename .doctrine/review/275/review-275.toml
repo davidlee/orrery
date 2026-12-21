@@ -10,13 +10,19 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The whole design, by two pi threads (tree mechanics; column rule, tests and governance), the shipped unit suite run over the prototype, and a pi pass over the repairs. Ten findings, all verified; F-1 and F-2 on the user's ruling."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-046"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "verified"
 severity = "major"
 title = "Section 2 gives two answers for a window leaving the master's container"
 detail = """
@@ -28,14 +34,33 @@ RAN, (master-stack (:left-max 1) (share-v x y) c d), shown c | [x y] | d, x leav
 Over 8000 random cases the shipped placement moves an uninvolved open window across in 1456, the prototype's refit in 639.
 DEC-413 detail 5 opens with "windows not involved in an edit keep their columns" but then lists only a join and a leave from a side column's container. How far it reaches is the user's to say.
 """
+disposition = "fix-now"
+route = "review"
+response = """
+The user ruled (2026-12-21) that the other windows keep their columns here too; DEC-413 detail 5 is amended. Section 2 gives one answer: W tops the column on the side it leaves by, placed by the columns shown, and the refit is told that side. In a prototype no other open window changed sides in 9062 random cases. Section 5 has the case, and the row for the shipped test that flips.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+The user ruled (2026-12-21) that the other windows keep their columns here too; DEC-413 detail 5 is amended. Section 2 gives one answer: W tops the column on the side it leaves by, placed by the columns shown, and the refit is told that side. In a prototype no other open window changed sides in 9062 random cases. Section 5 has the case, and the row for the shipped test that flips.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The user's ruling is in DEC-413 and section 2 states it; pi checked the text and its wording defects were fixed."
+
 [[finding]]
 id = "F-2"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "The design does not say what happens to the columns when a window leaves the master-stack itself"
 detail = """
@@ -43,10 +68,29 @@ From pi (two findings, both raised as major), reproduced. DEC-413 detail 5 can b
 (share-h (master-stack (:left-max 2) m a b c) d), c leaves right: a b | m | c becomes a | m | b, so b crosses. The same happens for a run: [a b] leaving (master-stack (:left-max 3) m a b e c d) puts :left-max 3 back and c crosses to the left.
 This is what ships today. Two tests state it on purpose (a-run-leaving-a-master-stack-leaves-its-left-count-as-it-was, a-run-leaving-a-master-stack-in-a-cell-restores-its-left-count), and closing the window does the same. So it is not a defect of the design, but the design is silent where a reader of detail 5 expects an answer.
 """
+disposition = "fix-now"
+route = "review"
+response = """
+The user ruled (2026-12-21) that this stays as shipped; DEC-413 says so. Section 2 states it, with the example and the case of several windows, and section 5 has the case. The two shipped tests keep their left counts.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+The user ruled (2026-12-21) that this stays as shipped; DEC-413 says so. Section 2 states it, with the example and the case of several windows, and section 5 has the case. The two shipped tests keep their left counts.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The user's ruling is in DEC-413 and section 2 states it; pi checked the text and its wording defects were fixed."
 
 [[finding]]
 id = "F-3"

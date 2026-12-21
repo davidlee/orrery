@@ -33,3 +33,11 @@ Six details:
    changes.
 6. A window that leaves an embed up or down in a strip makes a column by the
    column rule too.
+
+Amended 2026-12-21 (user: "Yep lock it", to both recommendations on RV-275 F-1
+and F-2): detail 5 also holds when a window leaves the *master's* container, left
+or right. It tops the column on that side and the other windows stay where they
+were shown: `c | [a b] | d`, a leaving left, gives `a c | b | d`. It does not
+hold when a window, or a selection of several, leaves the master-stack
+altogether: `:left-max` stays as it was, as when a window closes, and the windows
+that remain are dealt again.

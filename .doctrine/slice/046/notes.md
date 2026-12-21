@@ -8,25 +8,22 @@ DEC-413 holds the table and its six details, accepted by the user. Details 4 to
 6 came from a Codex review of the inquiry (by postal). Its claims were checked
 headlessly against the current tree helpers.
 
-## Reviewing: where it stands (2026-12-21)
+## Design: locked (2026-12-21)
 
-The design run is at `reviewing`. All five sections of `design.md` are written
-and the design-target selectors recorded.
+Reviewed twice, every finding verified or withdrawn: RV-272 (Codex, rolling, on
+the draft) and RV-275 (pi, on the whole design, with the shipped unit suite run
+over the prototype). The user accepted all five sections and the design, and
+ruled how far DEC-413 detail 5 reaches (amended there).
 
-- **RV-272**, Codex's rolling review of the draft, is done: every finding is
-  verified or withdrawn.
-- **The user has approved each section in conversation**, but no section review
-  or design acceptance is recorded in the run. Sections 1 to 4: "lgtm",
-  "lgtm" (with "keep b's size"), "otherwise looks good", "agree, yes". Section
-  5: "looks good". Sections 1 to 4 were revised for RV-272 findings after some
-  of these replies.
-- **RV-275**, the pi review: two threads (tree mechanics; column rule, tests and
-  governance), then a run of the shipped unit suite over the prototype. Ten
-  findings; F-3 to F-10 answered. F-1 and F-2 wait for the user: how far
-  DEC-413 detail 5 reaches when a window leaves the master's container, or the
-  master-stack. The design holds the recommended answer.
-- **Then**: verify, conclude RV-275, discharge the reviewing runbook, and ask for
-  the section reviews and the acceptance. Every section was edited for RV-275.
+**A further pass** is not needed before planning. The tree edits have been run on
+random trees and under the shipped suite, and what is left is better shown by the
+code. If one is run, it should probe what no prototype covers:
+
+- the saved rule in the restart state, and format 12
+- the drop hint for a window that lands as a hidden tab
+- a window leaving an embed, and a whole embed joining
+- the minimised windows before a master when a window leaves its container to the
+  left: they change side with it, by design
 
 ### Prototypes
 
@@ -68,18 +65,19 @@ ISS-036, ISS-060 and IMP-162.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-21 · design (reviewing, before the pi review)
+fresh-as-of: 2026-12-21 · design (locked)
 
 ### Produced
 - design run: 14 of 14 inquiries settled — DEC-400..413
 - minted: IMP-210 — join into an embed; ISS-063 — master-stack weight leak, left from ISS-062; ISS-064 — a selection with the master changes sides within its master-stack
 - RV-272 — Codex's rolling review of the draft: F-1 to F-4 verified, F-5 withdrawn, F-6 to F-12 verified; done
-- DEC-405, DEC-408 — amended by the user while drafting
+- RV-275 — pi's review of the whole design: F-1 to F-10 verified; done
+- minted: ISS-065 — rule-traits readers missing from the facade
+- DEC-405, DEC-408 — amended by the user while drafting; DEC-413 — detail 5 amended at RV-275
 - research round 1 — `research/research.md` (gitignored), ✓ rows verified
 
 ### Learned
 - none for memory: the findings are in the records and above
 
 ### Open
-- the pi review of the whole design, on RV-275 — see above
 - revisions owed — see above
