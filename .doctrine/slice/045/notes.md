@@ -131,3 +131,27 @@ fresh-as-of: 2026-12-21 · plan approved by the user, slice ready, no phase star
 - PHASE-06/VH-1 needs the user: promote the build, then check the picker's four pad rows by hand
 - REV owed at reconcile — see § Revisions owed at reconcile and § Sufficiency review, with its "Added while drafting" note (DEC-351, DEC-214, DEC-282, DEC-283, SPEC-003)
 - ISS-061 — tiled-container overlap opening, outside SL-045
+
+## Implementation run (super-orchestrator, 2026-12-21)
+
+Preflight, before the first charter:
+
+- **Baseline green** on the host at b461b252: unit 26 185 checks, lint 0 warnings, integration 196 tests.
+  The unit check count varies by one between green runs.
+- **Host gate, parallel**: `/tmp/claude-1000/s/254516808890/scratchpad/pgate.sh`, run from the tree: `just test`, `just lint` and
+  `just luau-test` at once, about 20 s. `pgate.sh integration` adds `just integration`, about 25 s in all.
+  The same recipes as `just gate`, in a fresh `nix develop`. test and lint each have a fasl cache of their own;
+  integration uses the normal one. Logs in `pgate-logs/` beside it. One host gate at a time.
+  Fallback: `nix develop -c just gate`.
+- **pi**: both forms approved. In the write form `just test`, `just lint` and `just luau-test` all pass, no
+  sandbox-only failures; run them at once, each compile with its own `XDG_CACHE_HOME` under `/tmp` (about 20 s).
+  The read form cannot write to the repo. pi's caches are its own, so it cannot break a host compile, but its edits
+  can: no host gate while pi edits.
+- **Background tasks** are on and spawn depth is unset: a spawn wakes its parent.
+- **Disk**: / is 99% full (25 GB free). Copies for controls go one at a time, and only their maker removes them.
+- **Other writers**: SL-046 (design, `.doctrine/slice/046`, `.doctrine/review/272`, `275`) and
+  `.doctrine/backlog/idea/039-…`, in this same working copy. Commit by explicit path.
+- **Parked in advance**: PHASE-06/VH-1, the picker hand check, needs the user. No promotion, restart or live load.
+
+## Autonomy log
+<!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
