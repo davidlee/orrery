@@ -87,7 +87,7 @@ Added by the implementation (as of 2026-12-22; the user changed no behaviour at 
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-22 · reconcile done (REV-051)
+fresh-as-of: 2026-12-22 · closed; gate green
 
 ### Produced
 - design run: 14 of 14 inquiries settled — DEC-400..413
