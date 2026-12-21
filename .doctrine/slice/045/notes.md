@@ -90,3 +90,19 @@ Revisions owed, added to the reconcile REV: DEC-283 (summon wording: grouped
 floats, explicit target), SPEC-003 § Move (`move-window-to-context`'s overlap
 contract now via `move-float-to-context`), DEC-395/397 amendments are in
 place.
+
+## Harvest
+<!-- single-copy: updated in place each harvest; ids only, never restated content -->
+fresh-as-of: 2026-12-21 · design (inquiring, rev 23, sufficiency accepted) · e434ed7
+
+### Produced
+- design run inq-1..12 settled — DEC-393..399 minted, DEC-210 adopted, two notes (inq-7, inq-8)
+- minted: ISS-061 — tiled-container moves keep held destination occurrences minimised
+- research round 1 — `research/research.md` (gitignored), ✓ rows verified
+
+### Learned
+- none for memory: the gotchas found (carry-to-context to a pad errors; summons see only top-level floats; arrivals append to history) are recorded in DEC-395 and DEC-398 contexts
+
+### Open
+- REV owed at reconcile — see § Revisions owed at reconcile and § Sufficiency review (DEC-351, DEC-214, DEC-282, DEC-283, SPEC-003)
+- ISS-061 — tiled-container overlap opening, outside SL-045
