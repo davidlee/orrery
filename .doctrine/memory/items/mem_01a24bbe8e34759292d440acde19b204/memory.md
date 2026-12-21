@@ -21,3 +21,7 @@ Added at SL-041's audit (2026-12-19):
 
 - **After landing, the workspace's `@` can be `main`'s commit.** SL-041 was landed by moving `main` to the workspace's working-copy commit, so `jj log` there shows `@ … main* stable*`. Writing in that state rewrites `main`'s commit and rebases every commit stacked on it in the default workspace. Run `jj new` in the workspace before the audit writes anything.
 - **Phase status is runtime state per checkout.** `doctrine slice status <n>` in the default checkout read `phases: 0/6` for a slice whose six phases were completed in its workspace. Audit and reconcile from the workspace that ran the phases.
+
+Added at SL-046 (2026-12-22):
+
+- **A second phase state can be avoided.** SL-046 ran PHASE-05 to PHASE-07 in `.worktrees/sl-046` but ran every doctrine verb, and edited notes, plan and design, in the default checkout, on its line; the workspace held only source, tests and docs. Phase status stayed in one place, ids were minted from one tree, and the audit can run from the default checkout. Costs: `slice verify-vt` reports the workspace's phases as FAIL until they land, `record-delta` needs `--commit <sha> --force` by hand after every rebase, and a pi run rooted in the workspace cannot see the phase sheet unless it is copied in.

@@ -87,7 +87,7 @@ Added by the implementation (as of 2026-12-22; the user changed no behaviour at 
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-21 · plan (ready)
+fresh-as-of: 2026-12-22 · PHASE-08 (all phases done) · d07dbd7e
 
 ### Produced
 - design run: 14 of 14 inquiries settled — DEC-400..413
@@ -98,12 +98,17 @@ fresh-as-of: 2026-12-21 · plan (ready)
 - minted: ISS-065 — rule-traits readers missing from the facade
 - DEC-405, DEC-408 — amended by the user while drafting; DEC-413 — detail 5 amended at RV-275
 - research round 1 — `research/research.md` (gitignored), ✓ rows verified
+- implementation, eight phases — 1385329b, 392eafb7, 4898129c, 3e274b94, 1bdcd917, 3af9611e, 69a12ea8, switch 665b8caf; see § Implementation run
+- minted: ISS-067 — floating a selection that includes the master sends a left-column window right
 
 ### Learned
-- none for memory: the findings are in the records and above
+- mem.pattern.jj.slice-in-own-workspace — extended: doctrine kept in the main checkout, source in the workspace, needs no second phase state
+- none other for memory: the findings are in the records and above
 
 ### Open
-- revisions owed — see above
+- revisions owed — see § Revisions owed at reconcile, with what the implementation added
+- IMP-210, ISS-063, ISS-064, ISS-065, ISS-067 — left outside the slice
+- ISS-036, ISS-060, IMP-162 — to settle at reconcile
 
 ## Implementation run (super-orchestrator, 2026-12-21)
 
