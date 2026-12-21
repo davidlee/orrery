@@ -112,7 +112,7 @@ and a pending claim during `carry-to-pad`.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-21 · all six phases complete, VH-1 accepted by the user · on 125946d0
+fresh-as-of: 2026-12-21 · audit concluded, reconcile next · on 035eaaf6
 
 ### Produced
 - design run inq-1..12 settled — DEC-393..399 minted, DEC-210 adopted, two notes (inq-7, inq-8)
@@ -123,17 +123,21 @@ fresh-as-of: 2026-12-21 · all six phases complete, VH-1 accepted by the user ·
 - `plan.toml`, `plan.md` — six phases; `commitment-ledger.toml` — 100 commitments
 - RV-273 (commitments, by pi), RV-274 (sequencing, by Codex) — plan review; all 17 findings verified
 - research round 1 — `research/research.md` (gitignored), ✓ rows verified
+- RV-276 — the audit: nine findings, all verified; holds the reconciliation brief
+- minted: IMP-214 — `toggle-floating` on a group in an overlay splits it
 - implementation — ac9256db, c9aa2b1b, 0a2735f2, fbb8150f, 1c10651e, documents 125946d0; see § Implementation run
 
 ### Learned
-- `mem.fact.orrery.perturb-16way-timing-flake` is out of date: since ISS-027 `just perturb` runs one child, not one per row
+- `mem.fact.orrery.perturb-16way-timing-flake` archived: since ISS-027 `just perturb` runs one child, not one per row
 - none new for memory from the design: the gotchas found (carry-to-context to a pad errors; summons see only top-level floats; arrivals append to history) are recorded in DEC-395 and DEC-398 contexts
 
 ### Open
 - ISS-066 — a promotion that changes a noctalia plugin manifest needs a config reload
-- pi is out of balance at its provider since PHASE-05's review; audit needs another reviewer or a top-up
-- for audit: PHASE-04/VT-1's "pinned already" case is shown only with the pins shown
-- REV owed at reconcile — see § Revisions owed at reconcile and § Sufficiency review, with its "Added while drafting" note (DEC-351, DEC-214, DEC-282, DEC-283, SPEC-003)
+- pi is out of balance at its provider since PHASE-05's review
+- REV owed at reconcile — RV-276 § Reconciliation Brief is the complete list; it adds REQ-049, REQ-051 and more of SPEC-003 to the lists above
+- IMP-214 — needs a ruling on part of a group and on windows two overlays hold
+- IMP-093 — a window opened from a group in an overlay doesn't join it; split its line at close
+- IMP-213 — a refusal through the picker can be hidden
 - ISS-061 — tiled-container overlap opening, outside SL-045
 
 ## Implementation run (super-orchestrator, 2026-12-21)

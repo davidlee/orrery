@@ -2,11 +2,11 @@ memory_uid = "mem_01a24d2211917382a528cf92f972f684"
 memory_key = "mem.fact.orrery.perturb-16way-timing-flake"
 schema_version = 1
 memory_type = "fact"
-status = "active"
+status = "archived"
 title = "Whole-set perturbation flakes on a timing test under 16-way load"
 summary = "just perturb (all rows at once) can redden SWITCH-TIMING-IS-UNDER-THE-BOUND from load, not code; the same rows pass serially or at ≤4 concurrent"
 created = "2026-12-06"
-updated = "2026-12-06"
+updated = "2026-12-21"
 
 [scope]
 paths = []

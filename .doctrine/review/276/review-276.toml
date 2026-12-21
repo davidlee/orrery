@@ -1,0 +1,234 @@
+id    = 276
+slug  = "reconciliation-review-of-sl-045"
+title = "reconciliation review of SL-045"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+SL-045's source delta b461b252..125946d0 read against design.md sec-1 to sec-7, DEC-393 to DEC-399, the plan's criteria and the 100 commitments; slice conformance, verify-vt, the gate, integration and perturb run again; commands outside the slice probed on a group in the pins; SPEC-003, REQ-049 to REQ-051 and DEC-351, DEC-214, DEC-282, DEC-283 read for text the slice made stale.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-045"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Expected every edited path declared as a design target; observed two undeclared and one undelivered"
+detail = "`doctrine slice conformance 45`: 17 conformant. Undeclared: `src/wm/departures.lisp` (header comment only: it named `move-window-to-context` as the caller of `with-departures`, now `with-pad-departures`) and `t/fixtures/wm.lisp` (`seated-wm` gains ids, container literals and a further context; three shared parameters, STD-003). Undelivered: `t/context.lisp`; the design's `run-to-context` tests are in `t/floating-containers.lisp`, beside the group helpers they use. No scope creep and no dropped test: every row of design.md § Moves, unpin and carry has one."
+disposition = "design-wrong"
+response = "The edits are right and the declaration is stale. Reconcile corrects the selector registry (`doctrine slice selector add`/`rm`) and mirrors it in design.md § Code impact and § Test plan. Reconciliation brief, per-slice item 1."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "The edits are right and the declaration is stale. Reconcile corrects the selector registry (`doctrine slice selector add`/`rm`) and mirrors it in design.md § Code impact and § Test plan. Reconciliation brief, per-slice item 1."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "nit"
+title = "Expected docstrings wrapped like their neighbours; observed two with lines of 126 to 146 characters"
+detail = "`move-floating-items` (`src/commands/commands.lisp`) and `seated-wm` (`t/fixtures/wm.lisp`), both edited in this slice, had a sentence appended without rewrapping."
+disposition = "fix-now"
+response = "Rewrapped in 035eaaf6; wording unchanged. Unit 27949 checks, 0 failed; lint 0 warnings; Luau tests pass."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Rewrapped in 035eaaf6; wording unchanged. Unit 27949 checks, 0 failed; lint 0 warnings; Luau tests pass."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Expected design.md to describe the command functions as built; observed three differences"
+detail = "Behaviour matches; the prose does not. (1) § Moves between contexts: `move-floating-items` also takes one window and hands it to `move-window`, so no caller can detach a window the destination lacks; `unpin` therefore calls it for every selection, where § pin and unpin has `unpin` choose. (2) `run-to-context` takes an optional check of the destination, which is how `carry-to-context` refuses a pad between the 'already there' test and `check-movable`. (3) `sendable-box` (`src/commands/tiers.lisp`) gives the box of one window for `check-sendable`; the design names only `leaving-box` and `lift-box`."
+disposition = "design-wrong"
+response = "The implementation is the better shape: (1) closes a data-loss trap in one place. The design text changes. Reconciliation brief, per-slice item 2."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "The implementation is the better shape: (1) closes a data-loss trap in one place. The design text changes. Reconciliation brief, per-slice item 2."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "major"
+title = "Expected accepted decisions and SPEC-003 to agree with the shipped behaviour; observed DEC-351, DEC-214, DEC-282, DEC-283 and SPEC-003 out of date"
+detail = "Known and planned (commitment C-100, deferred to reconcile). Read against the code: DEC-351's consequence 'A container or a run is still refused a move to another context', and its rejected alternative's reason, are false now. DEC-214 says 'in the destination tree'; a carried group can be a float (`select-arrived`). DEC-282 says `send-to-pad` moves a window; it moves the selection. DEC-283 has no grouped floats and no explicit target (`summonable-p`, `summon-pad`). SPEC-003 § Move, § Summon and § Pads describe one-window sends."
+disposition = "design-wrong"
+response = "Governance is stale, the code follows DEC-393 to DEC-399. One REV at reconcile. Reconciliation brief, governance items 1 to 5."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Governance is stale, the code follows DEC-393 to DEC-399. One REV at reconcile. Reconciliation brief, governance items 1 to 5."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Expected notes.md's list of owed revisions to be complete; observed further stale SPEC-003 text"
+detail = "Found by reading SPEC-003 whole for the changed functions. (a) The table under 'Moving and showing are separate' says `pin` moves by `pin-window`; it now calls `send-to-overlay`, and `pin-window` is `pin` without the show for one window only, so 'the first call is exported, so a key can be bound to the move alone' no longer holds for `pin` with a wider selection, nor for `unpin`'s row. (b) § Departure rules: '`move-window-to-context` captures and settles by hand'; it uses `with-pad-departures`, as do `move-float-to-context` and `detach-held`; § Pads repeats it. (c) § Pads: 'Four unbound commands'; there are five. (d) The evidence table has no row for `t/floating-containers.lisp`. (e) § Focusing a window does not say that the hidden pins are shown for a window of a group too."
+disposition = "design-wrong"
+response = "Added to the same REV. Reconciliation brief, governance item 5 (b) to (g)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Added to the same REV. Reconciliation brief, governance item 5 (b) to (g)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The detail says SPEC-003 was read whole. When it was raised only the passages naming the changed functions had been read; the rest was read afterwards. That added one edit, the list under § Decisions (governance item 5 (h)), and led to F-9."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Expected toggle-floating to act on the selection in an overlay as elsewhere; observed it splits a selected group and tiles one window"
+detail = "Run in a test WM: the pins float `(share-h () a b c)`, the container is outlined, the keyboard is on a. `toggle-floating` tiles a alone in the current context and leaves `(share-h () b c)` pinned, silently. This is what DEC-278 and the docstring say, and the code is unchanged by this slice; but a group in an overlay is ordinary only since SL-045, and the neighbouring commands now act on the selection (DEC-393). No design commitment covers it. The other commands probed on a pinned group behave as documented: detach, attach and minimise. A saved pinned group is restored whole."
+disposition = "follow-up"
+response = "Outside the slice's scope and against no commitment; it needs a ruling on part of a group and on windows two overlays hold, and an amendment to DEC-278. Captured as IMP-214. Until then `unpin`, then `toggle-floating`, tiles the group as one."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Outside the slice's scope and against no commitment; it needs a ruling on part of a group and on windows two overlays hold, and an amendment to DEC-278. Captured as IMP-214. Until then `unpin`, then `toggle-floating`, tiles the group as one."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "Expected PHASE-04/VT-1 to show pin of a pinned selection revealing hidden pins; observed the case tested with the pins shown"
+detail = "The criterion reads 'pin of what is pinned already is :unchanged and shows the pins'. The keyboard cannot be on a pin that is hidden (a hidden tier gives up the keyboard, DEC-263), so `pin` never has a hidden pinned selection as its source, and the reveal has nothing to do."
+disposition = "tolerated"
+response = "The state the criterion's last words need cannot exist. What can be observed, `:unchanged` with the pins still shown, is tested, and the reveal after any outcome but a refusal is shown by the other rows. Plan criteria are immutable, so nothing is edited."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The state the criterion's last words need cannot exist. What can be observed, `:unchanged` with the pins still shown, is tested, and the reveal after any outcome but a refusal is shown by the other rows. Plan criteria are immutable, so nothing is edited."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "Expected IMP-093's line on groups in a pad or a pin to be settled by this slice; observed its second half still open"
+detail = "IMP-093 lists 'A floating container in a pad or on a pin (IMP-114), with R2's case of a window opened there'. SL-045 delivers the first half. Run in a test WM: with the keyboard on a group in the pins, or in a pad, a new window tiles in the current context and takes the keyboard; it does not join the group, as R2 has it for a group in the base. The slice's Follow-Ups line can be read as closing both halves."
+disposition = "follow-up"
+response = "Owned by IMP-093, which stays open for it. The slice's Follow-Ups line is made exact at reconcile (per-slice item 3), and IMP-093's line is split when the slice closes."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Owned by IMP-093, which stays open for it. The slice's Follow-Ups line is made exact at reconcile (per-slice item 3), and IMP-093's line is split when the slice closes."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "Expected the acceptance criteria of REQ-049 and REQ-051 to hold as written; observed one false and one incomplete"
+detail = "REQ-049 (SPEC-003 FR-002) requires that 'a :detached move leaves the destination occurrence and its marks unchanged'. `detach-held` opens it with `restore-item`: DEC-399 for every whole-float move; for one window the same since ISS-054, so the criterion was stale before this slice. It also says nothing of a floating container. REQ-051 (FR-004) allows a summon two targets, the seat's most recent live pad window and the front float; `summon-pad` now takes an explicit one first (DEC-398), and the front float can be a group. Neither is in notes.md's list of owed revisions."
+disposition = "design-wrong"
+response = "The code follows DEC-398 and DEC-399; the requirement text changes, in the same REV. Reconciliation brief, governance item 6."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "The code follows DEC-398 and DEC-399; the requirement text changes, in the same REV. Reconciliation brief, governance item 6."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
