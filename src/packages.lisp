@@ -783,9 +783,9 @@ off for that strip:
              (lambda (tree) (tree-set-param tree :root :widths '(1/4 1/2))))
 
 Another param of the root, :column-rule, is the rule of a column made by putting
-something above or below a child of the strip, as a split or an edge drop does. It
-wins over *column-rule*, the rule for every strip, share-v unless set. A root-only
-rule falls back to share-v:
+something above or below a child of the strip, as a split or an edge drop does, or
+by joining a window with the one beside it. It wins over *column-rule*, the rule
+for every strip, share-v unless set. A root-only rule falls back to share-v:
 
   (edit-tree (presented-cell)
              (lambda (tree) (tree-set-param tree :root :column-rule 'tabbed)))

@@ -88,10 +88,11 @@ key. CHILD-INSETS names the function (params style) -> (top right bottom left),
 or nil, that says what a container of this rule gives up at its own edge in
 place of its children's leaf insets, or is nil for none. STACKED-P: a
 container of this rule shows one child at a time, in one place. REFIT names
-the function (container from) -> container that keeps the windows of CONTAINER
-where FROM shows them, when FROM's children were gathered into one child or one
-was spread out (see RULE-REFITTED), or is nil for none needed. RUN-EDGE names
-the function (container run edge) -> item that says whose EDGE is that of RUN,
+the function (container from &key exit &allow-other-keys) -> container that keeps
+the leaves of CONTAINER where FROM shows them, when FROM's children were gathered
+into one child or one was spread out, an item entered, or an item left one of the
+children towards the side EXIT (see RULE-REFITTED), or is nil for none needed.
+RUN-EDGE names the function (container run edge) -> item that says whose EDGE is that of RUN,
 items of the container, or is nil when it is always the run's as one child's.
 RUN-RULE names the function (container run) -> rule that says which rule keeps RUN
 arranged as it is in a container of its own, or is nil for the container's (see
