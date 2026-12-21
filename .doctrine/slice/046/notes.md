@@ -199,7 +199,7 @@ Preflight, before the first charter:
 
 ### PHASE-05: move passes, join enters (2026-12-21)
 
-- Commit eb0928c4 (change luqlzwnr), **in the workspace `.worktrees/sl-046`, not on the trunk**; its parent is 511209ca. No bookmark. Host gate: 28 499 checks, 0 failed;
+- Commit 21adc773 (change luqlzwnr; eb0928c4 before PHASE-06's rebase), **in the workspace `.worktrees/sl-046`, not on the trunk**. No bookmark. Host gate: 28 499 checks, 0 failed;
   lint 0 warnings; luau green. `just integration`, the first since PHASE-02: 196 tests, 1318 checks, 0 failed (run before two last test rows). `just perturb entry-policy` passes.
 - **Shape**: `tree-travel` holds the path and calls `meet` in one place. `pass-sibling` and `join-sibling` are the two meetings; `slots-merged` puts what they made in the earlier slot.
   `no-step` is overlay's step handler. `release-run` looks for the old container among all the containers around the run.
@@ -220,6 +220,23 @@ Preflight, before the first charter:
 - **For PHASE-06**: rebase onto the trunk first (it gained only `.doctrine` commits). Stacking goes in `join-sibling`, in the branch that now passes an open window; the container it makes goes through the same
   `slots-merged` and refit, and `beside-rule` gives its rule. The merge needs the lineage, which `meet` has. No test of this phase shows a join that passes a window, but for `tabbed`, which stays so. `docs/keys.md` still says a
   move enters. The embed test has its helpers: `whole-embed-selected`, `a-whole-embed-joins-a-container-as-one-item`.
+
+### PHASE-06: join stacks (2026-12-21)
+
+- Commit e200112d (change rykymryx), **in the workspace, not on the trunk**, on PHASE-05 (21adc773), on trunk head 02e7b107. No bookmark. Host gate: 28 612 checks, 0 failed;
+  lint 0 warnings; luau green. `pgate.sh integration`: 196 tests, 1318 checks, 0 failed (before a last change of two docstrings).
+- **Shape**: `shared-container` answers the container W and S share, entered or new, or nil where W passes; `join-sibling` has one path after it, but for the merge, `merges-into-p`, which only a
+  new stack can take. The merge puts the stack in P's place, then `tree-unwrap-spread`; no normalise in between. `across-rule` in `src/model/side.lisp` is the default rule.
+- **Shipped tests edited**: none, no expected result changed. The body of `move-and-join-give-the-table` is now `check-move-and-join-table`, shared with the stacking table, and `*join-column-cases*` gained rows.
+- **Controls** (`ctl/p6.py`), 21, all caught: the order, the rule (by side, ignoring the column rule, swapped), tabs (stacking, by name), a bar, an embed, weights inside and the slot's, the slot,
+  no refit, no merge, each merge condition left out (rule above, third child, a third child that is a bar, a rule that does not collapse), the merge by side, an entered container merged, no spread, the whole embed.
+  "P is not the root" has no control: without a container above there is nothing to merge into. A row shows its result.
+- **The property** (VT-2) meets 260 joins that enter and 472 that stack, in 300 generated master-stacks; its floors are 130 and 236.
+- **Hand-worked values that were wrong**, three, all from a number in `:left-max` leaving at least one stack child on the right (`left-count`): `m a b` with 2 shows a left and b right. The rows were corrected, not the code.
+- **Docs**: `docs/keys.md`, and one sentence in `docs/layout.md` (the column rule decides for a join too).
+- **For PHASE-07**: a run that joins a window is one level deeper than one that enters, in a new container with no id until the cell mints one; `release-run` already looks at any depth. A run can also be merged into the
+  container above with its stack (`merges-into-p`): no test shows a run doing so. `tree-join` of a run passes the same way as of a window. Rebase first if the trunk gained more than `.doctrine`, and record PHASE-05's and PHASE-06's
+  deltas again after any rebase (`record-delta … --commit`, with `--force` where a doctrine commit moved the start).
 
 ### Review passes, charter A (pi, profile `implement`)
 
@@ -250,6 +267,12 @@ A table of expected values in the phase sheet, worked out by hand from the desig
 | p5-t1b | tests of runs, commands, embeds, properties | $0.20 | two faults, fixed by the orchestrator: a literal read as a container, the wrong policy generator |
 | p5-t2 | shipped tests | $0.18 | clean, but reached its request ceiling before it answered; the edits were read against the table by the orchestrator |
 
+### Review passes, charter D (pi, profile `implement`)
+
+| run | task | cost | outcome |
+|---|---|---|---|
+| p6-t1 | PHASE-06 tests | $0.16 | complete, each table row as given; the property was deeply nested and rewritten by the orchestrator, same cases and floors |
+
 ## Autonomy log
 
 One line per envelope decision: phase, what, why, tier (decided / deferred / escalated).
@@ -269,3 +292,7 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
 - PHASE-05: the source, about 120 lines and mostly moved, was written by the orchestrator, for the reason given at PHASE-03. pi wrote the tests first. decided
 - PHASE-05: the expected tree of one shipped row, the master joining a column's container, follows DEC-413 detail 4 (above). decided
 - PHASE-05: tests beyond the VTs: `move-passes-a-container` and `a-whole-embed-joins-a-container-as-one-item`, for controls nothing else would catch. decided
+- PHASE-06: the source, about 45 lines, was written by the orchestrator, for the reason given at PHASE-03. pi wrote the tests first. decided
+- PHASE-06: three expected values of the sheet corrected after the first run, by the shipped meaning of `:left-max` (above). decided
+- PHASE-06: a sentence in `docs/layout.md` and two docstrings of the join commands, beyond EX-7, as they no longer told all. decided
+- PHASE-06: PHASE-05's delta recorded with `--force`: the tool saw its new start drop commit 02e7b107, which holds notes only; PHASE-06's likewise, whose dropped commit is PHASE-05. decided
