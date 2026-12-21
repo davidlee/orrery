@@ -1,0 +1,2303 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "8f878c2f-aa25-4c3f-8053-a963eb68bc36"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "258d5dc0-a347-4b1c-bdfa-06c4c5b69820"
+seq = 0
+a = "CHR-027"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "29f9fde6-ed06-4f4a-9fc2-f1293dbf8f00"
+seq = 1
+a = "CHR-031"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "7e1e5d8b-d9ff-4953-9f68-507490c48c0e"
+seq = 2
+a = "CHR-033"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "f3ca08a7-87ab-406d-b7a6-7bc197f3790f"
+seq = 3
+a = "CHR-039"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 14.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "f1411908-23ee-445e-a895-7befd469b966"
+seq = 4
+a = "IDE-001"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 16.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "2c9582ff-e306-44bc-9851-d053c7dc65e3"
+seq = 5
+a = "IDE-002"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "fe7cc0ca-dbca-4898-b949-9087a3675a5a"
+seq = 6
+a = "IDE-003"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 14.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "cd3abaf0-9ec2-47b6-a3e0-e016eaa2da2a"
+seq = 7
+a = "IDE-005"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "ec74a8c8-7244-4041-b5ab-f80c110ebd34"
+seq = 8
+a = "IDE-006"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 8.0
+est_upper = 20.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "525281da-b6ba-42ca-8f7a-43aca5a86af0"
+seq = 9
+a = "IDE-008"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 10.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "514794aa-7282-42ee-82ca-c8572399f4bd"
+seq = 10
+a = "IDE-009"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 14.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "d89890b3-6543-4180-b082-40eea126e877"
+seq = 11
+a = "IDE-010"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 6.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "04552f05-8a97-4783-966f-3e2762475259"
+seq = 12
+a = "IDE-011"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 12.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "b4aef54e-de5e-43af-82f0-333a4277308f"
+seq = 13
+a = "IDE-012"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "c958483a-3abf-495c-bc25-704df241170b"
+seq = 14
+a = "IDE-013"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 14.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "56d6d406-e587-42a4-ad2a-ce4726e0c0a9"
+seq = 15
+a = "IDE-014"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 12.0
+est_upper = 30.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "00715da1-a69c-4493-a991-2b709354c2d7"
+seq = 16
+a = "IDE-016"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 14.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "de277fc0-c2f3-4da6-b2d5-77f190eece54"
+seq = 17
+a = "IDE-018"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 6.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "63aff6d9-5d59-4302-8785-4173d945f43d"
+seq = 18
+a = "IDE-019"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 4.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "6747b31b-ef9c-4b80-a294-fa57d68215e8"
+seq = 19
+a = "IDE-020"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 14.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "c0368243-78d5-4cf9-ab0f-1775afb934a2"
+seq = 20
+a = "IDE-022"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 6.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "109df9c1-a390-4f4f-921d-7d84d7dca372"
+seq = 21
+a = "IDE-023"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 14.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "0d4dd25f-521d-4805-8ca8-8a2aec079968"
+seq = 22
+a = "IDE-024"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 10.0
+est_upper = 20.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "47edeacf-c75b-42a0-a5d0-cf2b0ff59a95"
+seq = 23
+a = "IDE-025"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "9dd7ff04-6b97-4ac4-9eb4-92dba0325e18"
+seq = 24
+a = "IDE-026"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 10.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "1399903f-dd35-44f3-a1db-ab3ab7504716"
+seq = 25
+a = "IDE-028"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 14.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "cc824751-a2a5-4df4-859f-20f2a8dd45b3"
+seq = 26
+a = "IDE-030"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 10.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "310e9226-a1c3-44a2-a0eb-0a708fb3f8e9"
+seq = 27
+a = "IDE-031"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 10.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "c332644f-24c1-4b1c-8702-535f3283db87"
+seq = 28
+a = "IDE-032"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "9b5c914c-23d4-44e1-910f-0512e6c2a9dd"
+seq = 29
+a = "IDE-034"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "ea2ae138-9e9a-4ca6-ba52-d906202cd0f3"
+seq = 30
+a = "IDE-037"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "82818d76-7a4f-41e0-b580-59566e13fa0b"
+seq = 31
+a = "IMP-004"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 12.0
+est_upper = 28.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "cea40f7e-97f7-498b-a6df-6f4be3c5f70b"
+seq = 32
+a = "IMP-010"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "83c2f1b7-2d73-4a86-a127-e11f0ffbd6d5"
+seq = 33
+a = "IMP-013"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "8ed4b865-5ea0-4cad-a2f1-74ef049d0d70"
+seq = 34
+a = "IMP-014"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "2ba91a6d-1be0-43a9-806c-904839c0dcf3"
+seq = 35
+a = "IMP-015"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "cb706c18-bb5a-4ba6-b668-2c5c04f5a9ff"
+seq = 36
+a = "IMP-017"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "4af593e8-3e0e-4d36-b453-1f134126b34c"
+seq = 37
+a = "IMP-018"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "c71cfd80-2dbe-4dd6-929e-eb2b0369f823"
+seq = 38
+a = "IMP-022"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "eca4aadb-c0ae-4e9d-89f4-ea0028f98fe6"
+seq = 39
+a = "IMP-026"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "eb116757-f622-4422-9475-0ee50f3d03a0"
+seq = 40
+a = "IMP-032"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "cb952656-9a5c-4324-9445-656478a00226"
+seq = 41
+a = "IMP-033"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 14.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "cd67a2f8-dff8-4467-9982-d0bc0c1af933"
+seq = 42
+a = "IMP-037"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "cdd2cea8-5ed7-4ce3-92b6-e8de944f4f58"
+seq = 43
+a = "IMP-038"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "d3cb77f6-8fb1-4867-8994-1c514e559823"
+seq = 44
+a = "IMP-040"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 4.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "c34c4a60-a08d-4238-a0d1-63c8e9f8cdbe"
+seq = 45
+a = "IMP-043"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "7aa16a98-1e7d-4b28-a6bc-72fedd0a3c29"
+seq = 46
+a = "IMP-046"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "bcff1f5f-f68a-421d-8c9b-6ae76da8e819"
+seq = 47
+a = "IMP-048"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "ff531e00-f0ff-43b9-bdef-3ab64f49d513"
+seq = 48
+a = "IMP-049"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 10.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "75201c42-bed6-4a58-a229-94892f97aa77"
+seq = 49
+a = "IMP-050"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "0e1ab8ad-c2bf-4f01-87ca-afc9b41e09b0"
+seq = 50
+a = "IMP-051"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 14.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "a3aa606d-7c80-423d-83e6-58f470d8442e"
+seq = 51
+a = "IMP-052"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "86e0966a-5eef-4d8f-b2c4-ea561720532a"
+seq = 52
+a = "IMP-055"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "0cec0f73-4c77-4665-adda-2a022fd87840"
+seq = 53
+a = "IMP-064"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "0a89406d-86ea-4f66-9c05-06d2fd27ef37"
+seq = 54
+a = "IMP-066"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "4a2c31c8-dbaf-4b4b-acd8-f7ae7c98f5d7"
+seq = 55
+a = "IMP-068"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 4.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "c64c76fb-7491-4231-9bfa-e175af239d6a"
+seq = 56
+a = "IMP-069"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 14.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "f6dfc290-2316-45fd-ab08-408b300fc484"
+seq = 57
+a = "IMP-072"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "4fadc589-ac57-493d-a80b-497de7d54953"
+seq = 58
+a = "IMP-073"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "4027a3b8-4e28-46cd-ab37-355adb3b778d"
+seq = 59
+a = "IMP-075"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 10.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "c47120a4-239e-41e3-aaae-60e10035f5d9"
+seq = 60
+a = "IMP-076"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 10.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "806bf157-b1be-4a7f-9dae-a2e93ca2215c"
+seq = 61
+a = "IMP-078"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 10.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "cef987da-06a6-4667-a3b8-96258686cc0a"
+seq = 62
+a = "IMP-081"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "fb90cefc-fbe8-4b95-90ff-bf2cb1a3f0ea"
+seq = 63
+a = "IMP-082"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 2.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "130af665-dd57-4dcf-a7db-95de658ee23b"
+seq = 64
+a = "IMP-083"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 6.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "970ce4b7-c113-410b-8552-59ad2f819a1a"
+seq = 65
+a = "IMP-085"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 2.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "927f9c6f-ba21-4fa9-b86d-a4f8388dacf0"
+seq = 66
+a = "IMP-086"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "311ed65b-d65f-4fff-9e86-7fde752ad54a"
+seq = 67
+a = "IMP-090"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "c0ecd626-ef19-4887-9869-52d48277f53c"
+seq = 68
+a = "IMP-091"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 12.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "7506cb11-cade-40e2-a39c-e2df73e42ee3"
+seq = 69
+a = "IMP-092"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "6e1d2b76-371f-4593-bdc9-6cf2be730b24"
+seq = 70
+a = "IMP-093"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 14.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "344fe91b-4869-4bbf-a890-31c89069c28f"
+seq = 71
+a = "IMP-099"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "44bc7157-74c0-43ed-8fe4-789a00a41585"
+seq = 72
+a = "IMP-100"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 2.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "e36ea238-6f60-4bbc-a3f1-4f8142b03cf9"
+seq = 73
+a = "IMP-102"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "c8f907ee-a70a-4215-b2a8-033ad65f4134"
+seq = 74
+a = "IMP-103"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 10.0
+est_upper = 24.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "78c3274f-c6be-4bdf-971f-6b462744dcd5"
+seq = 75
+a = "IMP-104"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "bc56db0a-c58a-4d36-895c-64b557cc340f"
+seq = 76
+a = "IMP-105"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 12.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "e9911e41-c7f3-4c78-a564-32b47957b91d"
+seq = 77
+a = "IMP-106"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 6.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "9639f0fa-afeb-43c4-ae40-2c23d5e77f6e"
+seq = 78
+a = "IMP-107"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "67e1f620-b189-486e-9599-2b0d80994305"
+seq = 79
+a = "IMP-108"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 6.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "d61464c5-a6e1-4fdc-87a0-4471d9b55ee1"
+seq = 80
+a = "IMP-117"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 12.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "cf0bda6e-8b4d-4f47-8fa3-f492d8915a63"
+seq = 81
+a = "IMP-118"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 6.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "6d780e30-10c5-4dd8-b3fc-462d70d94e40"
+seq = 82
+a = "IMP-119"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "2e8e8232-5884-414d-9be9-98901e32371f"
+seq = 83
+a = "IMP-123"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "42d81027-fa3b-421d-9f70-012c963b6f29"
+seq = 84
+a = "IMP-124"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "09ce1bf4-f770-481e-a453-ee33c409b29a"
+seq = 85
+a = "IMP-125"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 10.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "6e28e3b7-0a91-4e57-b566-8d74bb29baa5"
+seq = 86
+a = "IMP-126"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "fbf0eee0-1c04-4c3d-bd10-057bea266747"
+seq = 87
+a = "IMP-128"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "55225acd-4985-4e04-bc55-bb3470bcdb7f"
+seq = 88
+a = "IMP-129"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "b866edcd-2214-4ff0-963d-c1ce48ecf464"
+seq = 89
+a = "IMP-130"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "7ebe4117-2f2d-4bb7-8e3d-716a08fdb173"
+seq = 90
+a = "IMP-134"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "c048208c-dee2-4d95-abf3-edb0cf34b81f"
+seq = 91
+a = "IMP-139"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "95ec79a8-daa2-4c80-95d5-8e2a04fd2c98"
+seq = 92
+a = "IMP-143"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 10.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "0206fb57-8b39-4c43-97af-cd23fb12d466"
+seq = 93
+a = "IMP-144"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 14.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "79705774-fdd7-4eef-b71a-d8b72647fb02"
+seq = 94
+a = "IMP-145"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "8d45f2d1-7227-4616-b2ac-b40c3f219429"
+seq = 95
+a = "IMP-150"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "d15d50c5-3a3a-4967-89b0-63d0317bfbd9"
+seq = 96
+a = "IMP-151"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 6.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "6b478897-b9f2-47a2-9c6f-51f7f285b0d3"
+seq = 97
+a = "IMP-152"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "7bceab40-2be7-4155-a02c-6d5df0c79abb"
+seq = 98
+a = "IMP-154"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "ff434416-b5e3-466a-a532-00f27d83075b"
+seq = 99
+a = "IMP-156"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "de80db9d-ce3c-4710-8b81-d5d3f9eff6a6"
+seq = 100
+a = "IMP-159"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "206e9b09-99c4-4f13-bd5f-fe31f720143b"
+seq = 101
+a = "IMP-161"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "9eeb22a8-607a-4d48-84a5-9fcc2db91f3f"
+seq = 102
+a = "IMP-162"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 8.0
+est_upper = 16.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "2b41884f-85cd-4d6e-a417-5d5e7fe4cad5"
+seq = 103
+a = "IMP-164"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "3b7747fb-71a2-4d9b-972e-2196b271f193"
+seq = 104
+a = "IMP-165"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 4.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "e3d3b46c-6234-46cd-b9d7-5bc69f87712f"
+seq = 105
+a = "IMP-166"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "b8fdf5be-0769-46df-bfad-062f869605f6"
+seq = 106
+a = "IMP-167"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "50b6dbc9-e5af-4c09-9d84-0ed202a77a7a"
+seq = 107
+a = "IMP-169"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "95dcdb37-8fbd-4c53-bebf-847ffaa5aa23"
+seq = 108
+a = "IMP-170"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "b18050c6-d577-4b0c-8f27-cab89c4754c4"
+seq = 109
+a = "IMP-171"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "e376e72d-67e3-4e3c-868a-063732e62917"
+seq = 110
+a = "IMP-172"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 4.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "6cbb01b7-e60f-4d26-8a47-1c68afd4b339"
+seq = 111
+a = "IMP-173"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 10.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "5901bf44-fb73-4177-ba6b-ec6551b9ded2"
+seq = 112
+a = "IMP-174"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 4.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "0dfc4365-d0cc-4255-8f0c-6767f6ac13a2"
+seq = 113
+a = "IMP-176"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 2.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "7e07418b-d48b-4ff7-af44-d0e3c9113971"
+seq = 114
+a = "IMP-177"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "542ac4f4-cbe8-4eb7-aa2c-86df53d1982d"
+seq = 115
+a = "IMP-178"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "4bd90e8b-a63c-43d4-9420-f639d28c0dbf"
+seq = 116
+a = "IMP-179"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "f8551392-01ec-48f8-bb65-f5fa5468896c"
+seq = 117
+a = "IMP-182"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "5bfae401-9830-4a0d-b406-308bf20f86c6"
+seq = 118
+a = "IMP-184"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 10.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "e769608a-829b-4c0b-8105-066b54f8ca2a"
+seq = 119
+a = "IMP-185"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "3b0d3035-cda4-4068-8aa2-4c15f4fe04d9"
+seq = 120
+a = "IMP-186"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 6.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "b1638de3-1fa5-4960-8c77-018d08bb7396"
+seq = 121
+a = "IMP-189"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 6.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "cdbe2d87-d337-4b77-968e-2959bc6b0326"
+seq = 122
+a = "IMP-190"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 4.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "953f1362-3efa-4f94-bd85-d189525000b8"
+seq = 123
+a = "IMP-207"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 4.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "e8008ba4-9c9e-4a0c-9d21-6bbd2ce8bfe2"
+seq = 124
+a = "IMP-209"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 10.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "cdfd4c63-91bb-473f-bb15-195ae821a339"
+seq = 125
+a = "IMP-210"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 6.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "1d597260-f0c7-49db-a9dc-2ef6f37d485d"
+seq = 126
+a = "ISS-003"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "087104a6-421f-41a6-b122-8f8b048b2719"
+seq = 127
+a = "ISS-009"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "a66b270b-f128-4a78-add9-851d5f191628"
+seq = 128
+a = "ISS-010"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "ad61aae3-3345-4caa-9de1-a797603495bb"
+seq = 129
+a = "ISS-012"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "e75c0a85-0d4c-4791-8c92-8e5df28b7c0c"
+seq = 130
+a = "ISS-013"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 2.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "613468f6-ec12-4f39-bec7-058655d47ce2"
+seq = 131
+a = "ISS-019"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 4.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "9e234f9e-1022-4342-9a09-d711e356b2db"
+seq = 132
+a = "ISS-020"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 4.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "ade69b64-33e3-4007-84c5-556de1175c79"
+seq = 133
+a = "ISS-021"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "65928329-92ca-4fb7-a2fe-19f598f0ba68"
+seq = 134
+a = "ISS-026"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 4.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "17f2007c-3b8f-483e-b699-c628392907da"
+seq = 135
+a = "ISS-030"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 4.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "6fc3537f-c5f9-436a-99a7-eb6dbac7e1df"
+seq = 136
+a = "ISS-031"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 6.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "7ee46e40-5f40-4567-9ae6-06cdcdb782b0"
+seq = 137
+a = "ISS-036"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "c663805d-94bd-453b-aaad-95832e058cdf"
+seq = 138
+a = "ISS-039"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "6b56139d-1f40-4c41-9cd7-71844af5be46"
+seq = 139
+a = "ISS-040"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 2.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "fb562840-f577-49b7-975d-fe984b5ad550"
+seq = 140
+a = "ISS-041"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 4.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "fdccf9c3-137c-4007-9197-30817a06f7d8"
+seq = 141
+a = "ISS-043"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "73e4b185-5a46-460b-871a-ea3b3f6cb42f"
+seq = 142
+a = "ISS-044"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "f7ed07c6-4290-4312-9c63-9b7167bc589b"
+seq = 143
+a = "ISS-046"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 2.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "f4d4c387-10c7-4b80-9faf-61580075650a"
+seq = 144
+a = "ISS-047"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 2.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "6e5b775e-7ce0-44f5-8e77-b24b71e023b9"
+seq = 145
+a = "ISS-049"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 4.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "b81da96c-86c8-4afe-a315-f5e4f65e9a71"
+seq = 146
+a = "ISS-050"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 2.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "0f22ce6b-bd89-4a03-ac70-cc4c71b620d3"
+seq = 147
+a = "ISS-051"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "7cf12ce8-7f51-47a2-81ba-dc4c68350a50"
+seq = 148
+a = "ISS-052"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 2.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "796b5520-0cff-4cf5-95b9-7c93d63b6692"
+seq = 149
+a = "ISS-053"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 2.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "99169c7f-5277-4e00-8954-de27938bdbd1"
+seq = 150
+a = "ISS-055"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "d5b94120-f752-4a36-bf39-b69ee0d26471"
+seq = 151
+a = "ISS-056"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "0ca90959-ba01-49e6-bde5-1a967659d9ee"
+seq = 152
+a = "ISS-057"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "eb5d6f9a-65ef-4cbf-b732-a7abeea966f4"
+seq = 153
+a = "ISS-059"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "a6082d26-f537-4268-8cd0-01d6a3d9fd10"
+seq = 154
+a = "ISS-060"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "1963ddd2-d8bc-4435-a60b-63f4eb014be7"
+seq = 155
+a = "ISS-061"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "cbf59177-af05-41bf-8a2c-928bf89f7e4b"
+seq = 156
+a = "ISS-063"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "1dc06606-09e0-45cd-ab41-9a5d25746945"
+seq = 157
+a = "ISS-064"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 4.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "dee9b1b3-90c4-4276-b816-b91f2d934532"
+seq = 158
+a = "ISS-065"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 2.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "0893c47d-45b6-44c7-bc4b-f841746e1700"
+seq = 159
+a = "RSK-001"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 8.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "3a952bd1-fe2d-4568-88ca-ce868fd2ce3e"
+seq = 160
+a = "RSK-005"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "3669f2c8-ea0f-44c3-850b-f437a212fb14"
+seq = 161
+a = "RSK-006"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "2091b319-2205-4b2e-98ee-bff3c90f3429"
+seq = 162
+a = "RSK-007"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "e05a4ecf-3dc4-48ef-a163-93b95a592121"
+seq = 163
+a = "RSK-013"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 4.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"

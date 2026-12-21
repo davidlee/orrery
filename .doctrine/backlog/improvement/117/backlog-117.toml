@@ -8,8 +8,8 @@ kind = "improvement"
 status = "open"
 resolution = ""                 # seeded empty so `backlog edit` sets it in place
 created = "2026-12-08"
-updated = "2026-12-08"
-tags = ["area:chrome", "area:keys", "area:protocol", "scope:v1"]
+updated = "2026-12-21"
+tags = ["area:chrome", "area:keys", "area:protocol", "next", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
 # — `originates_from` for backlog→slice provenance — governed_by, related, drift) are

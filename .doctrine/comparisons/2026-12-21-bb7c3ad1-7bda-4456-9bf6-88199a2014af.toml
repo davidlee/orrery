@@ -1,0 +1,88 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "bb7c3ad1-7bda-4456-9bf6-88199a2014af"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "8e9c09ce-38f0-4f8a-8f40-66874f2b539d"
+seq = 0
+a = "IMP-005"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 10.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "e441f7d7-d739-4981-807c-ed363e1db390"
+seq = 1
+a = "IMP-044"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "9140d920-8b4b-485d-923e-ab46f8040b81"
+seq = 2
+a = "IMP-061"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 4.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; effort range from title, tags and existing notes"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "74e80472-8577-484d-8770-01aa4fa7fd8c"
+seq = 3
+a = "IMP-005"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "abb016a3-5b65-4c23-99c9-8b9aec66f4cd"
+seq = 4
+a = "IMP-044"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.5
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "3c51c6ca-7340-4056-be0b-dca005f50717"
+seq = 5
+a = "IMP-061"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 2.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"

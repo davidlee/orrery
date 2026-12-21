@@ -1,0 +1,2087 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "6ba0a687-579a-4d31-8616-29eaeab27745"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "6193ab6a-ccd3-4dfb-8b73-92a36856303f"
+seq = 0
+a = "CHR-027"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "7daff52a-86ea-46e6-a19d-1e701c5199aa"
+seq = 1
+a = "CHR-031"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "e500ee44-3aa0-4663-836c-3e5419a4cc06"
+seq = 2
+a = "CHR-033"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.7
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "fd9db1be-e745-4944-b087-8c28df2ce190"
+seq = 3
+a = "CHR-039"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "0091dc62-326d-4f52-a0b3-1ed9b9b40d29"
+seq = 4
+a = "IDE-001"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "46bd1ab5-1aa5-4f80-9a02-5213c9e9a8e1"
+seq = 5
+a = "IDE-002"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "5a2d4ebd-6fe8-45be-aa3d-f21ffc935412"
+seq = 6
+a = "IDE-003"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.9
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "b1dc6a34-6f50-4fb2-9579-fa93aed998f0"
+seq = 7
+a = "IDE-005"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "dcf6ca3f-bbe9-403e-b099-06baa45355db"
+seq = 8
+a = "IDE-006"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "a38c0748-60e5-4ae2-9f63-f7cf53a7e60a"
+seq = 9
+a = "IDE-008"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "842c0f31-5841-4cc9-8f18-3de09852665f"
+seq = 10
+a = "IDE-009"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.6
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "66237e98-aaa0-4c6e-b7ad-c50ae7e7f703"
+seq = 11
+a = "IDE-010"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.5
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "c592b8ad-3be8-4b93-81e1-abd8df2d01c4"
+seq = 12
+a = "IDE-011"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "20655b8d-5003-43ef-847e-6d259d4a70d4"
+seq = 13
+a = "IDE-012"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "11e6b023-2c0f-43df-bb8f-08799371f8f8"
+seq = 14
+a = "IDE-013"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.6
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "d2cdac94-656b-44f2-8885-f37fa754a594"
+seq = 15
+a = "IDE-014"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "a82d2b0e-5681-4519-87d5-99cbae82594c"
+seq = 16
+a = "IDE-016"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.6
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "8d495d5d-5097-4c3e-b700-b239ee42219f"
+seq = 17
+a = "IDE-018"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.5
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "3e4b417f-6fca-44aa-a828-e376db72c065"
+seq = 18
+a = "IDE-019"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.7
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "25ba036b-709a-4070-a338-6511d63ae23e"
+seq = 19
+a = "IDE-020"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "d15616b9-2e6f-4964-9676-2601493b930e"
+seq = 20
+a = "IDE-022"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.4
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "53332611-130e-4bf8-8ee5-2377d91d61ee"
+seq = 21
+a = "IDE-023"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "df13a085-94e0-4632-b7cc-44287e7600ce"
+seq = 22
+a = "IDE-024"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 6.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "352e738f-e93a-4c21-aaeb-16afb1d7a9ed"
+seq = 23
+a = "IDE-025"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.4
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "c3a12ce7-5d3b-4004-86b0-387c9d659f31"
+seq = 24
+a = "IDE-026"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.6
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "1b93cdc8-f46f-4280-b952-f4392fe978ac"
+seq = 25
+a = "IDE-028"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "f3150b5d-eaa2-48a9-bf06-ab5ea00a6845"
+seq = 26
+a = "IDE-030"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "af46265d-5eff-4d0e-b569-49119bc0f341"
+seq = 27
+a = "IDE-031"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.6
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "1dade3a6-ab24-413a-b10e-fa85a6a28046"
+seq = 28
+a = "IDE-032"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.5
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "94809bb9-234a-4691-8c9b-4a7b6fb4d7ac"
+seq = 29
+a = "IDE-034"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.5
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "04b19661-2eb8-479e-bffe-b539d412ec17"
+seq = 30
+a = "IDE-037"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.6
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "89de8cf5-0945-4e64-bffb-29ac5f585396"
+seq = 31
+a = "IMP-004"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "c52cf459-a9c7-4c74-a046-b0e9c449718c"
+seq = 32
+a = "IMP-010"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "65bfae81-3273-4e7c-b6b6-6482f95b6e75"
+seq = 33
+a = "IMP-013"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "c5e2f60a-78bf-4671-bcce-7790e5e101e6"
+seq = 34
+a = "IMP-014"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.7
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "c041d9a8-7024-4251-b65e-47d35c916c2f"
+seq = 35
+a = "IMP-015"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.7
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "d9cd78b8-5d84-4b84-925e-75f925b86d02"
+seq = 36
+a = "IMP-017"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "ed3b4962-9bed-4b02-bd02-2125a648153b"
+seq = 37
+a = "IMP-018"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "2ea97a3e-9c53-4733-82b9-0374ddc850ff"
+seq = 38
+a = "IMP-022"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "4cbd9829-485f-4d9f-9f54-92865191dcee"
+seq = 39
+a = "IMP-024"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.3
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "717a4a1f-801d-4412-b894-b0b79da8cb39"
+seq = 40
+a = "IMP-026"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "3d26eb01-867e-4ea2-8bab-cb1fdb6541ef"
+seq = 41
+a = "IMP-032"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "0d1bee17-67c3-453a-a228-c38b701beb22"
+seq = 42
+a = "IMP-034"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "6633da59-8438-4e92-8370-b5f374c87c15"
+seq = 43
+a = "IMP-037"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "2585c39d-84cf-4af5-9531-8e1d7fb63035"
+seq = 44
+a = "IMP-038"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "0b6a03cb-af5e-4b61-881f-613ef84e9cae"
+seq = 45
+a = "IMP-040"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "926af6d6-a4d5-4e55-baa6-6aae9954fdeb"
+seq = 46
+a = "IMP-043"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "665929d0-8c69-4857-8364-db4ddcc9fd87"
+seq = 47
+a = "IMP-046"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "8107fcc0-565e-4563-bfc5-f4f42b35e5fc"
+seq = 48
+a = "IMP-048"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "4509c2c7-0bef-4f64-9730-0dde902f1d93"
+seq = 49
+a = "IMP-049"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.9
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "d38192c6-89fe-4cdc-b8f9-fd0aa636091a"
+seq = 50
+a = "IMP-050"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.7
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "6c869ca9-308b-4cc3-9f22-047f539f76be"
+seq = 51
+a = "IMP-051"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "ac7e98a7-1f59-42fe-a95c-6866bb18c7a7"
+seq = 52
+a = "IMP-052"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "613f03eb-2b8f-439d-b7e2-506dd695dba1"
+seq = 53
+a = "IMP-055"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 4.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "32572bce-5357-46eb-a203-a7c9d711f033"
+seq = 54
+a = "IMP-064"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "47ae134b-6cb4-44fd-8b80-50ac7fc50ae4"
+seq = 55
+a = "IMP-066"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.6
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "63435943-b4f9-4a65-b9b4-4331395a7ccb"
+seq = 56
+a = "IMP-068"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.6
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "f9b062bf-e3b7-4be7-bd27-b2fac20abb44"
+seq = 57
+a = "IMP-069"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "cd39c440-01fa-4eb2-a31b-750d4771e3c1"
+seq = 58
+a = "IMP-072"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.5
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "d7f8da2f-9645-481c-b254-5673dfbe6a54"
+seq = 59
+a = "IMP-073"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "a054275b-2691-4b35-aca7-3d9fa109b82b"
+seq = 60
+a = "IMP-075"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.3
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "b9568399-c8dd-4318-b298-82aabb37e2b1"
+seq = 61
+a = "IMP-076"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.4
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "e68f413b-85f4-4158-88b4-53c0508bec5a"
+seq = 62
+a = "IMP-078"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.6
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "ad407ad9-ae20-4a2a-ab11-8df6440f1744"
+seq = 63
+a = "IMP-081"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "5982a61d-330e-4d22-b167-4de7233f07d1"
+seq = 64
+a = "IMP-082"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "5b439956-740e-408d-9d4b-249be2f405d3"
+seq = 65
+a = "IMP-083"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "a1422a50-640c-4fa5-9c74-acc9c4bd1748"
+seq = 66
+a = "IMP-085"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "03635ffa-35e2-42da-92e9-6ac9b4152f5a"
+seq = 67
+a = "IMP-086"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "af75e995-1cae-422a-b869-410430b888a9"
+seq = 68
+a = "IMP-090"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.7
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "d9fca70a-3edd-4ccd-8ff5-fe8fb2018b4d"
+seq = 69
+a = "IMP-091"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "306eb7af-4dfe-4c60-a5aa-67301e97728f"
+seq = 70
+a = "IMP-092"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.7
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "04341d8f-6795-40cd-ab7d-c5cbfe4592a5"
+seq = 71
+a = "IMP-093"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "ff21990e-a19a-417a-b9af-612def89b188"
+seq = 72
+a = "IMP-099"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "989c7c8e-e421-4b52-93dc-99cf1b8ba50c"
+seq = 73
+a = "IMP-100"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "88408bc5-f456-4212-ab32-c0cf4df62cdd"
+seq = 74
+a = "IMP-102"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "0cc53469-b970-448f-a32b-ef3e2e75477c"
+seq = 75
+a = "IMP-103"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "7952d3d8-7b59-4b1d-b0b2-9cc1f243261e"
+seq = 76
+a = "IMP-104"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.5
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "f2a1732f-260b-4968-9a87-18e9f1dd2f5b"
+seq = 77
+a = "IMP-105"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "32d7ad51-abb9-4385-85c3-5ab00fe912c4"
+seq = 78
+a = "IMP-106"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.5
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "696b7b5a-5b7e-41fc-8d44-6958fc42b730"
+seq = 79
+a = "IMP-107"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.5
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "1ed52ced-0723-4605-b629-4d1001579cd9"
+seq = 80
+a = "IMP-108"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "500558f7-0c26-48c9-8f85-437d0f7837c1"
+seq = 81
+a = "IMP-118"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.6
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "b3d7f95b-1d05-476a-8cab-f23ad2c55325"
+seq = 82
+a = "IMP-119"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "0aac9f66-6fef-4f4b-beb7-bc920c181f82"
+seq = 83
+a = "IMP-123"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.4
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "b3d9526d-bd50-4631-8b68-f051531edf88"
+seq = 84
+a = "IMP-124"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.4
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "a0496512-0f93-4439-b76e-cbff754c38ad"
+seq = 85
+a = "IMP-125"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "83348306-1a5b-4b13-9976-b8bc93230f94"
+seq = 86
+a = "IMP-126"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "a0d78dd8-cc1b-444c-a6bb-0eb923c76c70"
+seq = 87
+a = "IMP-128"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.5
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "7abb7575-a09b-4528-a8eb-611f3573939f"
+seq = 88
+a = "IMP-129"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "b55e51bc-8459-4e84-8bc2-248bd66e5079"
+seq = 89
+a = "IMP-130"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "83793244-b541-4308-9277-0c537ebfd7a7"
+seq = 90
+a = "IMP-134"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "6622dbf2-6818-47f9-bd04-b167eb7f402a"
+seq = 91
+a = "IMP-139"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "dd6d3c60-69df-4007-9ea2-1bbe1e041f2d"
+seq = 92
+a = "IMP-143"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.6
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "fcd23324-3911-4dd7-92c6-55bfa677dc5a"
+seq = 93
+a = "IMP-144"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.3
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "338b26d8-d5fc-4762-8dda-7fd85e9206fb"
+seq = 94
+a = "IMP-145"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "15ccfe41-b888-4393-82a4-23a03860055c"
+seq = 95
+a = "IMP-150"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "41c93161-cad1-4e4b-be5e-26516592337f"
+seq = 96
+a = "IMP-151"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "45758383-db19-47f8-be71-6e736ff0349a"
+seq = 97
+a = "IMP-152"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.7
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "d9ac380e-4e85-49e9-ad11-1afa5389d120"
+seq = 98
+a = "IMP-154"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "ec56c19a-3bd6-4274-acb6-03ce60f6b03b"
+seq = 99
+a = "IMP-156"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "77d95634-c895-4f9f-a712-91b3c18cce56"
+seq = 100
+a = "IMP-159"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "582fd004-edd0-47d4-bc51-40ab55988c3f"
+seq = 101
+a = "IMP-161"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "fb914d09-e4d0-4aa5-8310-003644281ae7"
+seq = 102
+a = "IMP-162"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 5.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "5d7371b6-781f-414a-993f-eab7ac227edc"
+seq = 103
+a = "IMP-164"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "abe7a438-fcac-42cd-8f01-df92fe392376"
+seq = 104
+a = "IMP-165"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "a317b4d3-fd74-48c9-bb92-177a69562437"
+seq = 105
+a = "IMP-166"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.6
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "4a45cf49-5465-4ee0-b8a4-fb832a8102aa"
+seq = 106
+a = "IMP-167"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "98bf9d8e-b24d-468c-b3ca-4ae08b463314"
+seq = 107
+a = "IMP-169"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.5
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "54f9fac1-e9fa-4db9-8518-35122938c0a3"
+seq = 108
+a = "IMP-170"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.6
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "41732373-81b7-47d2-a88d-53e9d14c785b"
+seq = 109
+a = "IMP-171"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 2.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "36db004f-da00-4ec7-9f59-c60a2b9789bb"
+seq = 110
+a = "IMP-172"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "a60d322b-89e7-48aa-9596-94d1f0c640bd"
+seq = 111
+a = "IMP-173"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "fa1235eb-5af1-4869-8796-8d68d1348490"
+seq = 112
+a = "IMP-174"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "f26ba51a-8220-4be2-9939-4f62369406d8"
+seq = 113
+a = "IMP-176"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "00910b93-9091-4189-9e25-a123d1baa2f2"
+seq = 114
+a = "IMP-177"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "2102dded-c01b-423b-b3a7-d31fc371f4b3"
+seq = 115
+a = "IMP-178"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "0bdf576f-0dc5-41af-982c-ef07652a5137"
+seq = 116
+a = "IMP-179"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.5
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "8283965c-65b6-4290-9cb2-39b33504ecc5"
+seq = 117
+a = "IMP-182"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "3f69730d-d2c6-4730-9abc-a85241b2d63e"
+seq = 118
+a = "IMP-184"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "945bceca-7931-4746-ace4-8925e11a6569"
+seq = 119
+a = "IMP-185"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "c2bbc3e6-4394-4c93-9ee4-c4b142015ad0"
+seq = 120
+a = "IMP-186"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "4bdd74f6-db4f-4b63-b15f-c355c4887284"
+seq = 121
+a = "IMP-189"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "460f7863-376e-4820-8dd7-edeecb64746f"
+seq = 122
+a = "IMP-190"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "487f9d84-07cd-46ab-836b-e747f3fc99a7"
+seq = 123
+a = "IMP-207"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "d386b780-094d-4a9f-8635-7f972a7f447a"
+seq = 124
+a = "IMP-209"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 4.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "ec8f6a65-1ee3-4fc2-95c3-1615fff6e1ae"
+seq = 125
+a = "IMP-210"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "445c635d-4006-4f8b-ba70-c48360d4be99"
+seq = 126
+a = "ISS-003"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "f98006c6-d256-41fe-8a9b-c053056d9c90"
+seq = 127
+a = "ISS-009"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "ae84375e-e0a1-4512-86a3-e2fc10c829ee"
+seq = 128
+a = "ISS-010"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 2.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "77ec5922-b7c7-4920-80b7-4e03bec4dc1c"
+seq = 129
+a = "ISS-011"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.5
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "7686835d-7d4e-426f-96e5-90c778f75847"
+seq = 130
+a = "ISS-012"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "c64301e6-651b-4647-80b6-38c7e9c3af80"
+seq = 131
+a = "ISS-013"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "ff944806-3c97-43a0-9578-72b620eeea3b"
+seq = 132
+a = "ISS-019"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "9feac06c-ec30-4811-a7da-b7b4930d605d"
+seq = 133
+a = "ISS-020"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "bd997e5f-a247-4451-bb3e-ab5bbdc21acd"
+seq = 134
+a = "ISS-021"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.4
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "df2f1ea8-5ba3-4808-8fb7-c34f3ffd9ea4"
+seq = 135
+a = "ISS-026"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.4
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "050e7f00-924e-458c-9e45-5730082d722d"
+seq = 136
+a = "ISS-030"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "ba7e4c94-c590-4a23-bec7-f5dbc681fb31"
+seq = 137
+a = "ISS-031"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.5
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "568f27c5-2326-4317-8205-9f0dac6081a6"
+seq = 138
+a = "ISS-036"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.3
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "d346a235-9fe4-413a-8895-1f1379aa013b"
+seq = 139
+a = "ISS-039"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 3.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "c60aa8d4-d2c9-426c-b57f-b9f979e016fc"
+seq = 140
+a = "ISS-040"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "6d4e6262-f582-4710-9fcd-2e8474842572"
+seq = 141
+a = "ISS-041"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.5
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "e2e5609b-b182-48a4-b309-8a9f27eea48a"
+seq = 142
+a = "ISS-043"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "2d524a8d-cf6b-4c16-aa6c-8b66c689b486"
+seq = 143
+a = "ISS-044"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.3
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "6ead89bf-b3a0-4317-8dd3-500c7eae7e63"
+seq = 144
+a = "ISS-046"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "7d700eba-c1df-4df2-a9d8-7b5d99fbe7ab"
+seq = 145
+a = "ISS-047"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "e21c7f05-f3d1-4b14-aded-2ff9ffae6ef9"
+seq = 146
+a = "ISS-049"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.6
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "571f9ca3-e35e-4e52-837d-02bfa06dac16"
+seq = 147
+a = "ISS-050"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "0b321c85-ef0f-47c4-ab1c-e005e3119780"
+seq = 148
+a = "ISS-051"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 2.2
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "ecdd2d38-f2b0-4094-bd15-38d6f60b9c80"
+seq = 149
+a = "ISS-052"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "528e550d-959a-409f-ab0b-98adcedaf60d"
+seq = 150
+a = "ISS-053"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "7e5862e7-2e10-4218-b505-5d50a170a748"
+seq = 151
+a = "ISS-055"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "f47d0fc8-a24b-404a-87bd-5332820dc285"
+seq = 152
+a = "ISS-056"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "bc85f307-7470-4cb9-840c-0e9374478446"
+seq = 153
+a = "ISS-057"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "1906bdca-a1ed-4e27-a349-ca3a02bd3ae7"
+seq = 154
+a = "ISS-059"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 2.5
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "352bf7d7-5ca7-4e5a-928c-3fb5e3c45d9d"
+seq = 155
+a = "ISS-060"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.3
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "0ad0a154-9e31-48a0-878c-aea03b84ba29"
+seq = 156
+a = "ISS-061"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "4c4ab84d-9e93-4012-abb3-092b3e3b2e58"
+seq = 157
+a = "ISS-063"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.9
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "d66778d2-d526-4c3e-9801-47035830e3e7"
+seq = 158
+a = "ISS-064"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.0
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"
+
+[[judgement]]
+uid = "9fa5eb7d-065f-4032-9e85-2d8890e5527e"
+seq = 159
+a = "ISS-065"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.8
+rater = "agent"
+by = "pi"
+note = "agent triage 2026-12-21; relative value: 0.1 risk, 0.5 nice/post-v1, 1 routine, 1.5 useful, 2 valuable, 3 high, 4+ major"
+date = "2026-12-21"

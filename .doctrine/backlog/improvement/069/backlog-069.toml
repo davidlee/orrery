@@ -8,8 +8,8 @@ kind = "improvement"
 status = "triaged"
 resolution = ""
 created = "2026-12-06"
-updated = "2026-12-06"
-tags = ["area:plan"]
+updated = "2026-12-21"
+tags = ["area:plan", "area:tree", "next", "scope:post-v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
 # — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
