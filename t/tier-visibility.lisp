@@ -1014,15 +1014,6 @@ history, seat, selection or hidden tier."
         (is (null answer) "~A: answered ~S" label answer))
       (is-true (equal before (state)) "~A: changed something" label))))
 
-(defparameter *tiled-selections*
-  '(("a run" (share-h () :a :b :c :x) 2 (:a :b) (share-h () :a :b) (share-h () :c :x))
-    ("a container" (share-h () (share-v () :a :b) :c :x) :container (:a :b)
-     (share-v () :a :b) (share-h () :c :x))
-    ("a run of all the root's children" (share-h () :a :b :c) 3 (:a :b :c)
-     (share-h () :a :b :c) (share-h ())))
-  "Each (LABEL TREE HOW SELECTED FLOAT LEFT): tiles; how SELECT-TILES selects some of them
-from a; the names it selects; the float they make; the tiles left.")
-
 (defun pinned-answer (wm)
   "The warnings and the answer of PIN on WM."
   (warnings-from (lambda () (run-command wm #'pin))))

@@ -66,15 +66,16 @@ check.test("commands-send-or-carry-to-a-context", function()
   check.eq(dest.commands(new, true), { { "orrery", "carry-to-context", "new" } }, "a new one")
 end)
 
-check.test("commands-send-to-a-pad-by-name-and-carry-shows-it", function()
-  local p = dest.padItems(pads())[2]
-  check.eq(dest.commands(p, false), { { "orrery", "send-to-pad", "notes" } }, "send")
-  check.eq(dest.commands(p, true), {
-    { "orrery", "send-to-pad", "notes" },
-    { "orrery", "show-pad", "notes" },
-  }, "carry")
-  local new = { create = "pad", name = "scratch" }
-  check.eq(dest.commands(new, false), { { "orrery", "send-to-pad", "scratch" } }, "a new pad")
+check.test("commands-send-or-carry-to-a-pad-by-name", function()
+  local rows = {
+    { "an existing pad", dest.padItems(pads())[2], "notes" },
+    { "a new pad", { create = "pad", name = "scratch" }, "scratch" },
+  }
+  for _, row in rows do
+    local label, item, name = row[1], row[2], row[3]
+    check.eq(dest.commands(item, false), { { "orrery", "send-to-pad", name } }, label .. ": send")
+    check.eq(dest.commands(item, true), { { "orrery", "carry-to-pad", name } }, label .. ": carry")
+  end
 end)
 
 check.test("renamable-is-a-context-the-list-holds", function()

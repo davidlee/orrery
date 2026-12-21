@@ -286,8 +286,8 @@ Needs the orrery/picker plugin (contrib/noctalia).")
   (pick-send-panel (picker-panel-line "send")
                    "Choose a context or a pad in orrery's noctalia picker, and send the
 selection there: Enter moves it and the user stays (MOVE-TO-CONTEXT), Shift+Enter
-carries it and the user follows (CARRY-TO-CONTEXT). A pad takes the focused
-window (SEND-TO-PAD). A name nothing has makes a context or a pad of it. Needs
+carries it and the user follows (CARRY-TO-CONTEXT). A pad takes it as one float
+\(SEND-TO-PAD, CARRY-TO-PAD). A name nothing has makes a context or a pad of it. Needs
 the orrery/picker plugin (contrib/noctalia).")
   (pick-embed-panel (picker-panel-line "embed")
                     "Choose a named context in orrery's noctalia picker, and embed it here.
@@ -1522,7 +1522,7 @@ CHECK-MOVABLE the items."
 pad and the pins are refused."
   (cond ((sequence-context-p *wm* context) t)
         ((pad-context-p *wm* context)
-         (refuse "orrery: context ~S is a pad; send-to-pad sends there; nothing moved."
+         (refuse "orrery: context ~S is a pad; carry-to-pad carries there; nothing moved."
                  (context-name context)))
         (t
          (refuse "orrery: the pins show in every context; pin sends there; nothing moved."))))

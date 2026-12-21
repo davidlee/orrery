@@ -2369,6 +2369,455 @@ ARGUMENTS are further MAKE-PINNED-WM keywords. Return the WM and A."
         (is (equal overlays (wm-overlays wm))
             "a refused send changed the overlays")))))
 
+;;; Sending a selection to a pad, and carrying it there (SL-045 PHASE-05). The helpers of
+;;; t/tier-visibility.lisp and t/floating-containers.lisp, which load later, serve here: a
+;;; function is read when a test runs, a parameter when its body is compiled, so the tables
+;;; (*TILED-SELECTIONS*, *FLOAT-PARTS*) must come from a file that loads first.
+
+(defun hiding-pad (wm)
+  "WM, whose pad \"pad\" is hidden."
+  (setf (pad-shown-p wm) nil)
+  wm)
+
+(defun pad-wm (tree &rest pin-wm-options)
+  "A PIN-WM of PIN-WM-OPTIONS, whose pad \"pad\" is hidden too."
+  (hiding-pad (apply #'pin-wm tree pin-wm-options)))
+
+(defun carrying-wm (kind &key pads (history '((:base :a))))
+  "A hidden-pad WM, PADS and HISTORY as for PAD-WM, whose first seat has selected KIND: a run
+\(:RUN) or the container (:CONTAINER) of a and b, a floating container of them (:GROUP), or
+only the window a (:TILE)."
+  (ecase kind
+    (:run (select-tiles (pad-wm '(share-h () :a :b :c :x) :pads pads :history history) 2))
+    (:container (select-tiles (pad-wm '(share-h () (share-v () :a :b) :c :x)
+                                      :pads pads :history history)
+                              :container))
+    (:tile (pad-wm '(share-h () :a :b) :pads pads :history history))
+    (:group (select-group (hiding-pad (group-command-wm :pads pads :histories (list history)))
+                          :container))))
+
+(defun sent (wm command name)
+  "The warnings and the answer of COMMAND, 'SEND-TO-PAD or 'CARRY-TO-PAD, given the pad NAME,
+run by WM's first seat."
+  (warnings-from (lambda () (run-command wm command name))))
+
+(defun pad-floats (wm name)
+  "The floating literal of the pad NAME of WM."
+  (context-floats wm (find-context wm name)))
+
+(defun pad-float (wm name window)
+  "The item that floats the window WINDOW, a name, in the pad NAME of WM."
+  (child-item (holding-entry (cell-floating (context-cell (find-context wm name)))
+                             (called wm window))))
+
+(defun is-summoned (wm name focus label)
+  "Check that WM shows the pad NAME, that its first seat's keyboard is on the window FOCUS, a
+name, in that pad, and that the summoner is recorded as so."
+  (let* ((seat (wm-seat wm))
+         (pad (find-context wm name))
+         (window (called wm focus))
+         (cell (context-cell pad)))
+    (is (eq pad (shown-pad wm)) "~A: the pad is not shown" label)
+    (is (equal (list window cell) (multiple-value-list (keyboard-focus seat wm)))
+        "~A: the keyboard" label)
+    (is (equal (list seat window cell) (wm-pad-summoner wm)) "~A: the summoner" label)))
+
+(defun is-refused-to-pad (wm command name message label)
+  "Check that COMMAND, given the pad NAME, refuses on WM with MESSAGE and changes nothing: it
+shows no pad, makes none called \"new\", and leaves the summoner as it was."
+  (let ((summoner (wm-pad-summoner wm))
+        (shown (shown-pad wm)))
+    (is-refused-whole wm message (lambda () (run-command wm command name)) label)
+    (is (null (find-context wm "new")) "~A: made a pad" label)
+    (is (eq shown (shown-pad wm)) "~A: changed the shown pad" label)
+    (is (equal summoner (wm-pad-summoner wm)) "~A: the summoner" label)))
+
+(defparameter *part-of-a-float-refusal*
+  (concatenate 'string "orrery: only a whole floating container, or one window of it, can "
+               "change context; nothing moved.")
+  "What a send or a move of part of a floating container says.")
+
+(test send-to-pad-sends-tiles-as-one-float
+  (let ((*pads* '()))
+    (loop for (label tree how selected float left) in *tiled-selections*
+          do (dolist (name '("pad" "notes"))
+               (let ((wm (select-tiles (pad-wm tree) how))
+                     (twin (select-tiles (pad-wm tree) how))
+                     (label (format nil "~A, ~S" label name)))
+                 (is (equal selected (selected-names wm)) "fixture: ~A" label)
+                 (run-command twin #'toggle-floating)
+                 (is-true (floating-box-form (current-context twin) (called twin :a))
+                          "fixture: ~A: no box" label)
+                 (is (eq :moved (nth-value 1 (sent wm 'send-to-pad name)))
+                     "~A: not moved" label)
+                 (is (equal (list (list float)) (pad-floats wm name)) "~A: floated" label)
+                 (is (equal (floated-in twin :base) (pad-floats wm name)) "~A: rule" label)
+                 (is (equal (floating-box-form (current-context twin) (called twin :a))
+                            (floating-box-form (find-context wm name) (called wm :a)))
+                     "~A: box" label)
+                 (is (equal left (proxy-form wm)) "~A: left" label)
+                 (is (null (floated-in wm :base)) "~A: floats" label)
+                 (is-false (pad-shown-p wm) "~A: pad shown" label)
+                 (multiple-value-bind (window where) (keyboard-focus (wm-seat wm) wm)
+                   (if (tree-windows (cell-tree (presented-cell wm)))
+                       (is (eq (presented-cell wm) where) "~A: keyboard" label)
+                       (is (null window) "~A: keyboard" label)))))))
+  ;; The keyboard is on b; the shown pins hold a, the first of the run, as well. Both leave
+  ;; the tiles, and a stays pinned.
+  (let ((*pads* '())
+        (wm (pad-wm '(share-h () :a :b :x) :pins '(:a) :history '((:base :b)))))
+    (setf (tier-shown-p :pinned wm) t)
+    (run-command (started wm) #'span-backward)
+    (is (equal '(:a :b) (selected-names wm)) "fixture: a run of a and b")
+    (is (equal '(:b) (keyboards wm)) "fixture: the keyboard is not on b")
+    (is (eq (place-cell wm :pins) (showing-cell (called wm :a) wm)) "fixture: a is not pinned")
+    (is (eq :moved (nth-value 1 (sent wm 'send-to-pad "notes"))))
+    (is (equal '(((share-h () :a :b))) (pad-floats wm "notes")))
+    (is (equal '(share-h () :x) (proxy-form wm)))
+    (is (equal '((:a)) (floated-in wm :pins)))))
+
+(test send-to-pad-sends-a-floating-container-whole
+  (let ((*pads* '()))
+    (loop for (label name hidden-p) in '(("a hidden pad" "pad" t) ("the shown pad" "pad" nil)
+                                         ("a new pad" "notes" nil))
+          do (dolist (how '(:container :run))
+               (let ((wm (group-command-wm))
+                     (label (format nil "~A, ~S" label how)))
+                 (when hidden-p (hiding-pad wm))
+                 (select-group wm how)
+                 (let ((shown (shown-pad wm)))
+                   (is (eq :moved (nth-value 1 (sent wm 'send-to-pad name)))
+                       "~A: not moved" label)
+                   (is (eq shown (shown-pad wm)) "~A: shown pad" label))
+                 (is (equal '(((share-h () (:a 2) :b))) (pad-floats wm name))
+                     "~A: the form" label)
+                 (is (equal *travel-box* (floating-box-form (find-context wm name) (called wm :b)))
+                     "~A: box" label)
+                 (is (null (floated-in wm :base)) "~A: floats" label))))))
+
+(test send-to-pad-of-a-root-makes-no-pad
+  (let ((*pads* '()))
+    (with-drag-session
+      (dolist (command '(send-to-pad carry-to-pad))
+        (loop for (label make) in `(("a context's root"
+                                     ,(lambda () (select-up (pad-wm '(share-h () :a :b :x)) 3)))
+                                    ("a whole embed"
+                                     ,(lambda () (select-up (drawn-host-wm :focus '(a y)) 1))))
+              do (let* ((wm (funcall make))
+                        (label (format nil "~A, ~(~A~)" label command))
+                        (before (list (stored-state wm) (context-state wm)
+                                      (seat-selection (wm-seat wm)))))
+                   (is (null (run-command wm #'orrery.commands::movable-run))
+                       "fixture: ~A: something can move" label)
+                   (multiple-value-bind (warnings answer) (sent wm command "new")
+                     (is (null warnings) "~A: said ~S" label warnings)
+                     (is (null answer) "~A: answered ~S" label answer))
+                   (is-true (equal before (list (stored-state wm) (context-state wm)
+                                                (seat-selection (wm-seat wm))))
+                            "~A: changed something" label)
+                   (is (null (find-context wm "new")) "~A: made a pad" label)
+                   (is (null (shown-pad wm)) "~A: showed a pad" label)))))))
+
+(test send-to-pad-to-the-pad-it-is-in-is-unchanged
+  (let ((*pads* '()))
+    (dolist (command '(send-to-pad carry-to-pad))
+      (loop for (label how) in '(("a group" :container) ("one window of a group" nil))
+            do (let* ((wm (seated-wm '(((:base :x) (:pad :b :a))) :tree '(share-h () :x)
+                                     :pads '((share-h () :a :b))))
+                      (seat (wm-seat wm))
+                      (label (format nil "~A, ~(~A~)" label command)))
+                 (when how (select-group wm how))
+                 (is (eq (place-cell wm :pad) (nth-value 1 (keyboard-focus seat wm)))
+                     "fixture: ~A: the keyboard is not in the pad" label)
+                 (is (eq (find-context wm "pad") (shown-pad wm)) "fixture: ~A: hidden" label)
+                 (let ((before (list (stored-state wm) (context-state wm) (seat-selection seat)
+                                     (wm-pad-summoner wm))))
+                   (multiple-value-bind (warnings answer) (sent wm command "pad")
+                     (is (null warnings) "~A: said ~S" label warnings)
+                     (is (eq :unchanged answer) "~A: answered ~S" label answer))
+                   (is-true (equal before (list (stored-state wm) (context-state wm)
+                                                (seat-selection seat) (wm-pad-summoner wm)))
+                            "~A: changed something" label)))))))
+
+(test a-refused-send-to-pad-makes-no-pad
+  (let ((*pads* '()))
+    (flet ((refused (label wm message &optional (name "new"))
+             (is-refused-to-pad wm 'send-to-pad name message label)))
+      ;; one of three is closed; the pad holds all three, so that only this applies
+      (loop for (name pads) in '(("new" ()) ("pad" (:a :b :c)))
+            do (let ((wm (pad-wm '(share-h () :a :b :c :x) :pads pads)))
+                 (select-tiles wm 3)
+                 (setf (window-closed-p (called wm :b)) t)
+                 (refused (format nil "a closed window, pad ~S" name) wm
+                          (window-refusal wm :b :send) name)))
+      (let ((wm (without-area (pad-wm '(share-h () :a :b)))))
+        (refused "a tile with no box" wm (window-refusal wm :a :float)))
+      (let ((wm (without-area (hiding-pad (group-command-wm)))))
+        (refused "a window leaving a group with no box" wm (window-refusal wm :a :float)))
+      (loop for (item . names) in '(((:minimised :b) :b)
+                                    ((share-v () (:minimised :b) (:minimised :c)) :b :c))
+            do (let ((wm (pad-wm `(share-h () :a ,item :x))))
+                 (select-tiles wm 2)
+                 (is (equal (cons :a names) (selected-names wm)) "fixture: ~S" item)
+                 (refused (format nil "a run with ~S" item) wm
+                          "orrery: a minimised item cannot float; nothing moved.")))
+      (dolist (how '(2 :container))
+        (let ((wm (without-area (pad-wm '(share-h () (share-v () :a :b) :c :x)))))
+          (select-tiles wm how)
+          (refused (format nil "~S with no box" how) wm
+                   "orrery: the selection could not be floated; nothing moved.")))
+      ;; part of a float, which the pad holds none or some of
+      (loop for (float how) in *float-parts*
+            do (loop for (name pads) in '(("new" ()) ("pad" (:a)))
+                     do (let ((wm (hiding-pad (group-command-wm :float float :pads pads))))
+                          (select-part wm how)
+                          (refused (format nil "part of ~S, pad ~S" float name) wm
+                                   *part-of-a-float-refusal* name))))
+      (with-drag-session
+        (refused "a run with an embed" (embed-in-run (drawn-host-wm :focus '(y b)))
+                 "orrery: a float shows no embed; nothing moved."))
+      (refused "the name of a sequence context"
+               (pad-wm '(share-h () :a :b) :there '(share-h () :y))
+               "orrery: \"there\" is already the name of a context that is not a pad."
+               "there"))))
+
+(test send-to-pad-only-detaches-what-the-pad-holds
+  (let ((*pads* '()))
+    ;; Every window is in the pad, so none arrives and no box is needed. b is minimised there.
+    (flet ((detached (label wm)
+             (without-area wm)
+             (mark-minimised wm :pad :b)
+             (multiple-value-bind (warnings answer) (sent wm 'send-to-pad "pad")
+               (is (= 1 (length warnings)) "~A: said ~S" label warnings)
+               (is (eq :detached answer) "~A: answered ~S" label answer))
+             (is-false (pad-shown-p wm) "~A: pad shown" label)
+             (is (null (suppressed-names (place-cell wm :pad))) "~A: b is minimised" label)
+             (dolist (name '(:a :b))
+               (is (equal (list (find-context wm "pad")) (window-contexts wm (called wm name)))
+                   "~A: ~S is not in the pad alone" label name))))
+      (loop for (label tree how selected nil left) in *tiled-selections*
+            for wm = (pad-wm tree :pads selected)
+            do (select-tiles wm how)
+               (is (equal selected (selected-names wm)) "fixture: ~A" label)
+               (detached label wm)
+               (is (equal left (proxy-form wm)) "~A: left" label))
+      (let ((wm (hiding-pad (group-command-wm :float '(share-h () :a :b) :pads '(:a :b)))))
+        (select-group wm :container)
+        (detached "a whole float" wm)
+        (is (null (floated-in wm :base)) "a whole float: left"))
+      (loop for (float how rest) in *float-parts*
+            for wm = (hiding-pad (group-command-wm :float float :pads '(:a :b)))
+            do (select-part wm how)
+               (detached (format nil "part of ~S" float) wm)
+               (is (equal rest (floated-in wm :base)) "~S: what is left" float)
+               (when rest
+                 (is (equal *travel-box* (floating-box-form (current-context wm)
+                                                            (called wm :c)))
+                     "~S: c is not a plain float in the box" float))))
+    ;; One window, tiled and in a group, needs no box either.
+    (dolist (wm (list (pad-wm '(share-h () :a :x) :pads '(:a))
+                      (hiding-pad (group-command-wm :pads '(:a)))))
+      (without-area wm)
+      (multiple-value-bind (warnings answer) (sent wm 'send-to-pad "pad")
+        (is (= 1 (length warnings)) "one window: said ~S" warnings)
+        (is (eq :detached answer) "one window: answered ~S" answer))
+      (is (equal (list (find-context wm "pad")) (window-contexts wm (called wm :a)))
+          "one window: not in the pad alone"))
+    ;; Another seat previews b in the shown pad, which a second pad holds as well. The send
+    ;; takes b out of the shown pad, to show in the pins: its preview ends, which plain detach
+    ;; cleanup would not do (see A-GROUP-LEAVING-OR-ENTERING-A-PAD-SETTLES-ANOTHER-SEAT).
+    (let* ((group '(share-h () :a :b))
+           (wm (moving-wm group :histories '(((:pad :b :a)) ((:pad :b :a)))
+                                :pads (list group) :pins '(:b)))
+           (b (called wm :b))
+           (other (ensure-pad "other" wm)))
+      (is (eq :moved (move-float-to-context wm (wm-seat wm) (first-float wm) other
+                                            (place-context wm :base)))
+          "fixture: the second pad holds no group")
+      (let ((two (start-switching (second (wm-seats wm)) (place-cell wm :pad))))
+        (select-group wm :container)
+        (is (eq b (keyboard-focus two wm)) "fixture: the seat does not preview b")
+        (is (eq (place-cell wm :pad) (showing-cell b wm)) "fixture: b is not shown by the pad")
+        (is (eq :detached (nth-value 1 (sent wm 'send-to-pad "other"))))
+        (is (eq (place-cell wm :pins) (showing-cell b wm)) "b does not show in the pins")
+        (is (null (seat-switch two)) "the preview of b outlived its place in the pad")))))
+
+(test send-to-pad-names-what-arrived
+  ;; each row: how the WM is made and its selection, the pad, what is said once the command's
+  ;; own name is put before it, and from the WM the arguments of that
+  (let ((*pads* '()))
+    (flet ((id (wm name) (window-id (called wm name)))
+           (container-of-a (wm name)
+             (let ((item (pad-float wm name :a)))
+               (and (container-p item) (container-id item)))))
+      (let ((rows `(("one tile" ,(lambda () (pad-wm '(share-h () :a :b))) "notes"
+                     "moved window ~A into pad \"notes\"." ,(lambda (wm) (list (id wm :a))))
+                    ("one window leaving a group" ,(lambda () (hiding-pad (group-command-wm)))
+                     "notes" "moved window ~A into pad \"notes\"."
+                     ,(lambda (wm) (list (id wm :a))))
+                    ("a container of three"
+                     ,(lambda ()
+                        (select-tiles (pad-wm '(share-h () (share-v () :a :b :c) :x))
+                                      :container))
+                     "notes" "moved container ~A (3 windows) into pad \"notes\"."
+                     ,(lambda (wm) (list (container-of-a wm "notes"))))
+                    ("a partial overlap"
+                     ,(lambda ()
+                        (select-tiles (pad-wm '(share-h () :a :b :c :x) :pads '(:b)) 3))
+                     "pad" "moved container ~A (2 windows) into pad \"pad\"."
+                     ,(lambda (wm) (list (container-of-a wm "pad"))))
+                    ("all three held"
+                     ,(lambda ()
+                        (select-tiles (pad-wm '(share-h () :a :b :c :x) :pads '(:a :b :c)) 3))
+                     "pad" "pad \"pad\" already held the 3 windows; only detached them."
+                     ,(constantly '()))
+                    ("one held" ,(lambda () (pad-wm '(share-h () :a :b) :pads '(:a))) "pad"
+                     "pad \"pad\" already held window ~A; only detached it."
+                     ,(lambda (wm) (list (id wm :a)))))))
+        (dolist (command '(send-to-pad carry-to-pad))
+          (loop for (label make name control arguments) in rows
+                do (let* ((wm (funcall make))
+                          (warnings (sent wm command name)))
+                     (is (equal (list (format nil "~(~A~): ~?" command control
+                                              (funcall arguments wm)))
+                                warnings)
+                         "~A, ~(~A~): said ~S" label command warnings))))))))
+
+(test carry-to-pad-shows-the-pad-and-keeps-the-keyboard-and-the-group
+  (let ((*pads* '()))
+    (flet ((carried (label wm name names &optional (focus :a))
+             (is (eq :moved (nth-value 1 (sent wm 'carry-to-pad name))) "~A: not moved" label)
+             (is-summoned wm name focus label)
+             (if names
+                 (progn
+                   (is (equal names (selected-names wm)) "~A: selected" label)
+                   (is (eq (pad-float wm name :a)
+                           (call-with-selection #'outlined-container (wm-seat wm)
+                                                (context-cell (find-context wm name))))
+                       "~A: the group is not outlined" label))
+                 (is (null (seat-selection (wm-seat wm))) "~A: selected" label))))
+      ;; the pad last used p, and the seat a
+      (loop for (label kind names) in '(("a tiled run" :run (:a :b))
+                                        ("a tiled container" :container (:a :b))
+                                        ("a floating container" :group (:a :b))
+                                        ("one tile" :tile ()))
+            do (dolist (name '("pad" "notes"))
+                 (let ((wm (carrying-wm kind :pads '(:p) :history '((:pad :p) (:base :a)))))
+                   (when (equal name "pad")
+                     (is (eq (called wm :p) (seat-focus (wm-seat wm) (place-cell wm :pad) wm))
+                         "fixture: ~A: the seat did not last use p" label))
+                   (carried (format nil "~A, ~S" label name) wm name names))))
+      ;; the focus is on the last of the run
+      (dolist (name '("pad" "notes"))
+        (let ((wm (pad-wm '(share-h () :a :b :c :x) :pads '(:p)
+                                                     :history '((:pad :p) (:base :b)))))
+          (run-command (started wm) #'span-backward)
+          (is (equal '(:a :b) (selected-names wm)) "fixture: a run of a and b")
+          (is (equal '(:b) (keyboards wm)) "fixture: the keyboard is not on b")
+          (carried (format nil "a run focused on its last, ~S" name) wm name '(:a :b) :b)))
+      ;; from the shown pad
+      (let ((wm (seated-wm '(((:base :x) (:pad :b :a))) :tree '(share-h () :x)
+                           :pads '((share-h () :a :b)))))
+        (select-group wm :container)
+        (carried "from the shown pad" wm "notes" '(:a :b)))
+      ;; from the pins, while another seat stays where it is
+      (let ((wm (hiding-pad (seated-wm '(((:base :x) (:pins :b :a)) ((:base :x)))
+                                       :tree '(share-h () :x) :pins '((share-h () :a :b))))))
+        (select-group wm :container)
+        (carried "from the pins" wm "notes" '(:a :b))
+        (is (null (floated-in wm :pins)) "from the pins: still pinned")
+        (is (equal '(:a :x) (keyboards wm)) "from the pins: the other seat"))
+      ;; from the home of an embed
+      (with-drag-session
+        (let ((wm (drawn-host-wm :home '(share-v () x y z) :focus '(a x))))
+          (run-command (started wm) #'span-forward)
+          (is (eq :moved (nth-value 1 (sent wm 'carry-to-pad "notes"))) "from an embed: not moved")
+          (is-summoned wm "notes" 'x "from an embed")
+          (is (equal '(((share-v () x y))) (pad-floats wm "notes")) "from an embed: floated")
+          (is (equal '(x y) (selected-names wm)) "from an embed: selected"))))))
+
+(test carry-to-pad-of-what-the-pad-holds-outlines-nothing
+  (let ((*pads* '()))
+    (loop for (label kind pads minimised)
+            in '(("a tiled run" :run (:a :b) ())
+                 ("a tiled container" :container (:a :b) ())
+                 ("a whole float" :group (:a :b) ())
+                 ("one tile" :tile (:a) ())
+                 ("a run held in one group with p" :run ((share-h () :a :b :p)) ())
+                 ("a window minimised in the pad" :tile (:a) (:a)))
+          do (let ((wm (carrying-wm kind :pads pads)))
+               (dolist (name minimised)
+                 (mark-minimised wm :pad name))
+               (is (eq :detached (nth-value 1 (sent wm 'carry-to-pad "pad")))
+                   "~A: not detached" label)
+               (is-summoned wm "pad" :a label)
+               (is (null (seat-selection (wm-seat wm))) "~A: selected" label)
+               (is (null (suppressed-names (place-cell wm :pad))) "~A: minimised" label)))
+    ;; The pad holds the focused window, and only the rest arrives.
+    (let ((wm (carrying-wm :run :pads '(:a))))
+      (is (eq :moved (nth-value 1 (sent wm 'carry-to-pad "pad"))) "a partial overlap: not moved")
+      (is-summoned wm "pad" :a "a partial overlap")
+      (is (null (seat-selection (wm-seat wm))) "a partial overlap: selected"))))
+
+(test a-refused-carry-to-pad-makes-and-shows-no-pad
+  (let ((*pads* '()))
+    (flet ((refused (label wm message &optional (name "new"))
+             (is-refused-to-pad wm 'carry-to-pad name message label)))
+      (dolist (name '("new" "pad"))
+        (let ((wm (carrying-wm :run :pads '(:p))))
+          (setf (window-closed-p (called wm :b)) t)
+          (refused (format nil "a closed window, pad ~S" name) wm
+                   (window-refusal wm :b :send) name)))
+      (let ((wm (without-area (carrying-wm :tile))))
+        (refused "a tile with no box" wm (window-refusal wm :a :float)))
+      (loop for (float how) in *float-parts*
+            do (let ((wm (hiding-pad (group-command-wm :float float))))
+                 (select-part wm how)
+                 (refused (format nil "part of ~S" float) wm *part-of-a-float-refusal*)))
+      (refused "the name of a sequence context"
+               (pad-wm '(share-h () :a :b) :there '(share-h () :y))
+               "orrery: \"there\" is already the name of a context that is not a pad."
+               "there"))))
+
+(test a-late-window-takes-the-keyboard-from-a-carried-one-only
+  ;; The pad "term" is launched and hidden, its claim still pending; then a group, or a tile,
+  ;; is carried there. Each row: what is carried, the window the user moves the keyboard to
+  ;; before the late one arrives, and who has the keyboard once it has.
+  (let ((*pads* '()))
+    (loop for (label kind moved-to has) in '(("a group" :group nil :late)
+                                             ("a group, the keyboard moved in the base"
+                                              :group :x :x)
+                                             ("a group, the keyboard moved in the group"
+                                              :group :b :b)
+                                             ("one tile" :tile nil :late)
+                                             ("one tile, the keyboard moved in the base"
+                                              :tile :x :x))
+          do (multiple-value-bind (spawn launches) (recording-spawn)
+               (define-pad "term" :app-id "term-app" :box '(1/8 1/8 3/4 3/4) :spawn spawn)
+               (let* ((wm (if (eq kind :group)
+                              (hiding-pad (group-command-wm))
+                              (pad-wm '(share-h () :a :x))))
+                      (seat (wm-seat wm)))
+                 (run-command wm #'show-pad "term")
+                 (run-command wm #'hide-pad)
+                 (let ((pad (find-context wm "term")))
+                   (is (= 1 (funcall launches)) "fixture: ~A: not launched" label)
+                   (is-true (orrery.wm:window-claim-pending-p pad wm)
+                            "fixture: ~A: no claim is pending" label)
+                   (when (eq kind :group)
+                     (select-group wm :container))
+                   (is (eq :moved (nth-value 1 (sent wm 'carry-to-pad "term")))
+                       "~A: not moved" label)
+                   (is-summoned wm "term" :a label)
+                   (when moved-to
+                     (run-command wm #'focus-window (called wm moved-to)))
+                   (let ((late (arriving-window wm "term-app")))
+                     (adopt-windows wm)
+                     (is (floating-in-p pad late) "~A: the late window did not join" label)
+                     (is (eq (if (eq has :late) late (called wm has))
+                             (keyboard-focus seat wm))
+                         "~A: the keyboard" label))))))))
+
 ;;; show-pad, hide-pad and toggle-show-pad (EX-3).
 
 (test hide-pad-hides-the-shown-pad-and-keeps-it-current

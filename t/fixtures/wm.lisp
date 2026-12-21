@@ -1130,3 +1130,12 @@ since a proxy here is often a name."
     ((tabbed () (tabbed () :a :b)) :container ()))
   "Each a float, how SELECT-GROUP selects of it a and b, which are only part of it, and
 what is left of it without them.")
+
+(defparameter *tiled-selections*
+  '(("a run" (share-h () :a :b :c :x) 2 (:a :b) (share-h () :a :b) (share-h () :c :x))
+    ("a container" (share-h () (share-v () :a :b) :c :x) :container (:a :b)
+     (share-v () :a :b) (share-h () :c :x))
+    ("a run of all the root's children" (share-h () :a :b :c) 3 (:a :b :c)
+     (share-h () :a :b :c) (share-h ())))
+  "Each (LABEL TREE HOW SELECTED FLOAT LEFT): tiles; how SELECT-TILES selects some of them
+from a; the names it selects; the float they make; the tiles left.")

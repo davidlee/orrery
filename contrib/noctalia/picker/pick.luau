@@ -15,8 +15,8 @@
 -- The send kind (IMP-208) lists the contexts, then the pads, and runs its own
 -- commands (lib/destinations.luau), not ACTION: Enter sends the selection (the
 -- run, else the outlined container, else the focused window) there and the user
--- stays; Shift+Enter carries it, and the user follows. A pad takes the focused
--- window only (IMP-209 is the run as a container). In the send and context kinds,
+-- stays; Shift+Enter carries it, and the user follows. A pad takes the
+-- selection as one float, and a carry shows the pad. In the send and context kinds,
 -- a query that names nothing adds a row that makes a context of that name (and,
 -- in send, a pad). Ctrl+R on a context, in every kind that lists contexts, asks
 -- for its new name in place of the query: Enter renames it, Escape closes the
@@ -316,7 +316,7 @@ kinds.embed.views = {
 -- The contexts, then the pads, to send the selection to. The current context is
 -- inactive. A query that names nothing adds rows that make a context or a pad.
 kinds.send = table.clone(kinds.context)
-kinds.send.hint = "Enter send · Shift+Enter carry, and follow · Ctrl+R rename · Tab view · a pad takes the focused window"
+kinds.send.hint = "Enter send · Shift+Enter carry, and follow · Ctrl+R rename · Tab view"
 kinds.send.create = { "context", "pad" }
 kinds.send.load = Destinations.sendChoices
 kinds.send.row = Rows.destinationRow

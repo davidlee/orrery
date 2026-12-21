@@ -1374,7 +1374,7 @@ keyboard of its one seat on a, by default."
                (let ((selection (seat-selection seat)))
                  (is-refused-unchanged
                   wm (ecase place
-                       (:pad "context \"pad\" is a pad; send-to-pad sends there; nothing moved.")
+                       (:pad "context \"pad\" is a pad; carry-to-pad carries there; nothing moved.")
                        (:pins "the pins show in every context; pin sends there; nothing moved."))
                   #'carry-to-context (place-context wm place))
                  (is (eq selection (seat-selection seat)))

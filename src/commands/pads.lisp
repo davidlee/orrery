@@ -1,5 +1,5 @@
 ;;;; The pad commands (SL-030, DEC-289): the definitions a user's config gives
-;;;; its named scratchpads, and the four commands that send to, show, hide and
+;;;; its named scratchpads, and the commands that send and carry to, show, hide and
 ;;;; toggle one. A pad's name is a context name, and a pad is a context outside
 ;;;; the sequence. See design § Commands.
 
@@ -74,7 +74,7 @@ The commands are unbound by default; a config binds a call:
                       :command ,command :spawn ,spawn))
 
 ;;; What the commands share: a definition found by name, the box it launches at,
-;;; whether a pad is empty, one launch, and one send (SEND-TO-OVERLAY).
+;;; whether a pad is empty, one launch, and one send of the selection.
 
 (defun find-pad-definition (name)
   "The definition of the pad NAME in *PADS*, or NIL."
@@ -110,31 +110,48 @@ next show launches again (DEC-287)."
           (when (eq (window-claim-by-key pad) claim)
             (remove-window-claim pad)))))))
 
-(defun send-to-made-pad (items source pad)
-  "SEND-TO-OVERLAY of ITEMS, which SOURCE holds, into PAD, reporting :MOVED and
-:DETACHED as `unpin` does. Answers the outcome."
-  (multiple-value-bind (outcome arrived)
-      (send-to-overlay items source pad)
-    (warn-move-outcome outcome "send-to-pad" (items-windows items) arrived
-                       (format nil "pad ~S" (context-name pad)) "detached")))
+(defun send-selection-to-pad (name command)
+  "Send the selection (MOVABLE-RUN) into the pad NAME, made when there is none, and say
+what happened as COMMAND. The outcome, what arrived and the pad; NIL after a refusal,
+which makes no pad, and without a selection."
+  (when-let ((items (movable-run)))
+    (let ((source (focused-context)))
+      ;; asked before ENSURE-PAD, so a refusal makes no pad
+      (when (and (check-pad-name *wm* name)
+                 (check-sendable items source (find-context *wm* name)))
+        (let ((pad (ensure-pad name)))
+          (multiple-value-bind (outcome arrived) (send-to-overlay items source pad)
+            (warn-move-outcome outcome command (items-windows items) arrived
+                               (format nil "pad ~S" name) "detached")
+            (values outcome arrived pad)))))))
 
 ;;; The commands. Each is unbound by default; a config binds a call:
 ;;; (bind "Super+t" '(toggle-show-pad "term")).
 
 (defcommand send-to-pad ((name string))
-  "Send the focused window into the pad NAME, making the pad when there is none:
-float it first when it tiles in the context that shows it, then move it there
-with the box it was lifted with, as `pin` does. Answers :moved, or :detached
-when the pad already held the window, as `unpin` does; never shows or hides a
-pad (DEC-282). Unbound by default: bind a call,
+  "Send the selection into the pad NAME as one float, making the pad when there is
+none: tiles float first, as `toggle-floating` floats them, and a floating container
+goes whole, in its box.
+
+It is the run, else the outlined container, else the focused window. Says what moved,
+or that the pad held it already, and answers :moved, :detached or :unchanged, or NIL
+after a refusal; never shows or hides a pad (DEC-282). Unbound by default: bind a call,
 \(bind \"Super+n\" '(send-to-pad \"notes\"))."
-  (when-let ((window (focused-window)))
-    (let ((source (holding-context window)))
-      ;; asked before ENSURE-PAD, so a refusal makes no pad
-      (when (and (check-pad-name *wm* name)
-                 (check-sendable (list window) source (find-context *wm* name)))
-        (when-let ((pad (ensure-pad name)))
-          (send-to-made-pad (list window) source pad))))))
+  (values (send-selection-to-pad name "send-to-pad")))
+
+(defcommand carry-to-pad ((name string))
+  "Send the selection into the pad NAME, as `send-to-pad` does, then show the pad; the
+user follows, the keyboard on the window it was on and a container still selected
+\(DEC-395). Nothing is shown after a refusal, or when the selection is in that pad
+already. Answers what `send-to-pad` does. Unbound by default: bind a call,
+\(bind \"Super+Shift+n\" '(carry-to-pad \"notes\"))."
+  (let ((focus (focused-window)))
+    (multiple-value-bind (outcome arrived pad) (send-selection-to-pad name "carry-to-pad")
+      (when (member outcome '(:moved :detached))
+        (summon-pad pad (current-seat) *wm* focus)
+        ;; after the summon: a change of focus ends a selection
+        (select-arrived (and (eq outcome :moved) (item-windows arrived)) focus pad))
+      outcome)))
 
 (defcommand show-pad ((name string))
   "Show the pad NAME for the current seat, making the pad when there is none.

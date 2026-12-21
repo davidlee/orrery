@@ -642,7 +642,7 @@ mailbox and gate locks."))
    #:minimise #:minimise-tier #:restore-last #:detach-minimised
    ;; pads
    #:pad-definition #:*pads* #:*default-pad-box* #:define-pad
-   #:send-to-pad #:show-pad #:hide-pad #:toggle-show-pad
+   #:send-to-pad #:carry-to-pad #:show-pad #:hide-pad #:toggle-show-pad
    ;; the style
    #:set-style #:toggle-gaps #:toggle-title-bars)
   (:documentation "L5: commands and the default keymap."))

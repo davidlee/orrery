@@ -68,14 +68,10 @@ local function isPad(item)
 end
 
 -- The commands, run in order, that send ITEM's selection there, or CARRY it
--- (the user follows). A pad takes the focused window by name, and carrying shows it.
+-- (the user follows). A pad goes by name.
 function M.commands(item, carry)
   if isPad(item) then
-    local out = { { "orrery", "send-to-pad", item.name } }
-    if carry then
-      table.insert(out, { "orrery", "show-pad", item.name })
-    end
-    return out
+    return { { "orrery", carry and "carry-to-pad" or "send-to-pad", item.name } }
   end
   local verb = carry and "carry-to-context" or "move-to-context"
   return { { "orrery", verb, M.designator(item) } }
