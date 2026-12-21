@@ -492,10 +492,87 @@ decode fails the calling test."
     (is (note-mentions-p "stretch" notes) "notes: ~S" notes)))
 
 (test a-param-whose-value-is-a-non-keyword-symbol-is-left-out-and-noted
+  ;; rejects: writing a symbol with no home package as a saved rule
   (multiple-value-bind (params notes)
-      (params-after-round-trip (list :ratio 3/5 :mode 'tile))
+      (params-after-round-trip (list :ratio 3/5 :mode (make-symbol "TILE")))
+    (is (equal '(:share-h (:ratio 3/5)) params))
+    (is (note-mentions-p "mode" notes) "notes: ~S" notes))
+  ;; only a param's whole value may be a saved rule, never a symbol in a list
+  (multiple-value-bind (params notes)
+      (params-after-round-trip (list :ratio 3/5 :mode '(tile 1)))
     (is (equal '(:share-h (:ratio 3/5)) params))
     (is (note-mentions-p "mode" notes) "notes: ~S" notes)))
+
+(test a-param-that-only-looks-like-a-saved-rule-comes-back-as-it-was
+  ;; rejects: treating a proper list tagged :rule as a saved rule
+  (dolist (value (list '(:rule "ORRERY.MODEL" "TABBED")
+                       '(:rule "ORRERY.MODEL")))
+    (let* ((snapshot (snapshot-of
+                      :contexts
+                      (list (list :tree
+                                  (list 'share-h (list :shape value) 'a 'b)))))
+           (windows (snapshot-window-alist snapshot)))
+      (multiple-value-bind (saved notes) (round-trip snapshot)
+        (is (not (null saved)) "~S: the text did not decode" value)
+        (is (null notes) "~S: notes ~S" value notes)
+        (when saved
+          (is (equal (list :share-h (list :shape value))
+                     (fourth (saved-tree-of saved)))
+              "~S: the saved params differ" value)
+          (multiple-value-bind (tree floating changed-p rebuild-notes)
+              (rebuild-context (first (saved-state-contexts saved)) windows)
+            (declare (ignore floating))
+            (is-false changed-p "~S: the rebuild reports a change" value)
+            (is (null rebuild-notes) "~S: rebuild notes ~S" value rebuild-notes)
+            (is (equal (list :share-h (list :shape value))
+                       (container-params tree))
+                "~S: the rebuilt params differ" value)))))))
+
+(test a-strips-column-rule-survives-a-restart
+  ;; rejects: dropping the symbol at save, or not resolving the saved rule back
+  (let ((*column-rule* 'share-v))
+    (let* ((snapshot (snapshot-of
+                      :contexts
+                      (list (list :tree '(run-h (:column-rule tabbed :width 1/3)
+                                              a b)))))
+           (windows (snapshot-window-alist snapshot)))
+      (multiple-value-bind (saved notes) (round-trip snapshot)
+        (is (not (null saved)) "the text did not decode")
+        (is (null notes) "notes: ~S" notes)
+        (when saved
+          (is (equal '(:run-h (:column-rule
+                               (:rule "ORRERY.MODEL" . "TABBED")
+                               :width 1/3))
+                     (fourth (saved-tree-of saved))))
+          (multiple-value-bind (tree floating changed-p rebuild-notes)
+              (rebuild-context (first (saved-state-contexts saved)) windows)
+            (declare (ignore floating))
+            (is-false changed-p "the rebuild reports a change")
+            (is (null rebuild-notes) "rebuild notes: ~S" rebuild-notes)
+            (is (equal '(:run-h (:column-rule tabbed :width 1/3))
+                       (container-params tree)))
+            (is (eq 'tabbed (getf (second (container-params tree))
+                                  :column-rule)))
+            (is-tree '(run-h (:column-rule tabbed :width 1/3)
+                             (tabbed () a x) b)
+                     (tree-insert tree 'x '(:beside a :bottom)))))))
+    ;; a container below the root resolves its saved rule too
+    (let* ((snapshot (snapshot-of
+                      :contexts
+                      '((:tree (share-h () (run-h (:column-rule tabbed) a b)
+                                        c)))))
+           (windows (snapshot-window-alist snapshot)))
+      (multiple-value-bind (saved notes) (round-trip snapshot)
+        (is (not (null saved)) "the nested text did not decode")
+        (is (null notes) "nested notes: ~S" notes)
+        (when saved
+          (multiple-value-bind (tree floating changed-p rebuild-notes)
+              (rebuild-context (first (saved-state-contexts saved)) windows)
+            (declare (ignore floating))
+            (is-false changed-p "the nested rebuild reports a change")
+            (is (null rebuild-notes) "nested notes: ~S" rebuild-notes)
+            (is (equal '(:run-h (:column-rule tabbed))
+                       (container-params (tree-container-of tree 'a))))))))))
 
 (test a-param-with-a-non-keyword-key-is-left-out-and-noted
   ;; a user rule's private key, with a value that is itself plain data
@@ -686,6 +763,31 @@ decode fails the calling test."
      (in-context :tree (saved-tree-literal :params '("ratio" 3/5))))
     ("a param whose value is a dotted pair"
      (in-context :tree (saved-tree-literal :params '(:ratio (1 . 2)))))
+    ("a saved rule whose symbol is not a string"
+     (in-context :tree (saved-tree-literal
+                        :params '(:master-stack
+                                  (:column-rule (:rule "A" . 5))))))
+    ("a saved rule whose package is not a string"
+     (in-context :tree (saved-tree-literal
+                        :params '(:master-stack
+                                  (:column-rule (:rule 5 . "B"))))))
+    ("a saved rule with no package"
+     (in-context :tree (saved-tree-literal
+                        :params '(:master-stack
+                                  (:column-rule (:rule . "B"))))))
+    ("a saved rule with an extra part"
+     (in-context :tree (saved-tree-literal
+                        :params '(:master-stack
+                                  (:column-rule (:rule "A" "B" . "C"))))))
+    ("a dotted pair under another tag"
+     (in-context :tree (saved-tree-literal
+                        :params '(:master-stack
+                                  (:column-rule (:other "A" . "B"))))))
+    ("a saved rule nested in a list value"
+     (in-context :tree (saved-tree-literal
+                        :params '(:master-stack
+                                  (:column-rule
+                                   ((:rule "ORRERY.MODEL" . "TABBED")))))))
     ("children that are not a list" (in-context :tree (saved-tree-literal :children 5)))
     ("a child that is not a list" (in-context :tree (saved-tree-literal :children '(5))))
     ("a child of two parts"
@@ -1122,6 +1224,38 @@ text names ran, even with *READ-EVAL* true outside the codec."
       (is (eq 'master-stack (container-rule tree)))
       (is (null notes))
       (is-false changed-p))))
+
+(test a-saved-rule-that-does-not-resolve-is-dropped-with-a-note
+  ;; rejects: keeping the param, dropping the rest of the entry, or no change
+  (flet ((rebuilt (rule)
+           (tree-from-saved
+            (saved-tree-literal
+             :id "p7w4n8d" :rule '("ORRERY.MODEL" "RUN-H")
+             :params (list :run-h (list :column-rule rule :width 1/3))
+             :children (list (saved-child-literal "a")
+                             (saved-child-literal "b")))
+            #'resolve-saved-rule (window-resolver '(("a" . a) ("b" . b))))))
+    (loop for (description rule rule-name) in
+          (list (list "a missing symbol"
+                      '(:rule "ORRERY.MODEL" . "NO-SUCH-RULE")
+                      "NO-SUCH-RULE")
+                (list "a missing package"
+                      '(:rule "NO-SUCH-PACKAGE" . "TABBED")
+                      "TABBED"))
+          do (multiple-value-bind (tree notes changed-p) (rebuilt rule)
+               (is (eq 'run-h (container-rule tree))
+                   "~A: the strip's own rule was lost" description)
+               (is (equal '(:run-h (:width 1/3)) (container-params tree))
+                   "~A: params ~S" description (container-params tree))
+               (is-true changed-p "~A: no change reported" description)
+               (is (note-mentions-p "column-rule" notes)
+                   "~A: notes ~S do not name the param" description notes)
+               (is (note-mentions-p rule-name notes)
+                   "~A: notes ~S do not name the rule" description notes)
+               (when (equal '(:run-h (:width 1/3)) (container-params tree))
+                 (let ((*column-rule* 'accordion))
+                   (is-tree '(run-h (:width 1/3) (accordion () a x) b)
+                            (tree-insert tree 'x '(:beside a :bottom)))))))))
 
 (test a-leaf-that-resolves-to-no-window-is-dropped-and-the-rest-stands
   (let ((windows '(("a" . a) ("b" . b))))
@@ -1696,17 +1830,32 @@ back as data, as the codec reads it, not scanned for its print."
                  (is (null pad) "~A came back as the current pad" description)
                  (is (and note (search id note)) "~A: the note is ~S" description note))))))
 
-(test the-restart-state-format-is-eleven
-  (is (= 11 +restart-state-format+))
+(test the-restart-state-format-is-twelve
+  (is (= 12 +restart-state-format+))
   (with-input-from-string (stream (encode-snapshot (snapshot-of)))
-    (is (= 11 (nth-value 0 (read-restart-header stream)))
-        "the header the encoder writes is not format 11")))
+    (is (= 12 (nth-value 0 (read-restart-header stream)))
+        "the header the encoder writes is not format 12")))
 
-(test the-formats-read-are-eight-to-eleven
-  ;; a body of format 8 is one of format 9 that floats no container, and a body of
-  ;; format 9 one of format 10 whose contexts leave out their style, and a body of
-  ;; format 10 one of format 11 with no embed
-  (is (equal '(8 9 10 11) (remove-if-not #'restart-format-readable-p (alexandria:iota 12)))))
+(test the-formats-read-are-eight-to-twelve
+  ;; format 8 floats no container; 9 leaves out context style; 10 has no embed;
+  ;; 11 has no saved rule in a param
+  (is (equal '(8 9 10 11 12)
+             (remove-if-not #'restart-format-readable-p
+                            (alexandria:iota 14)))))
+
+(test a-body-of-format-11-reads-as-it-did
+  ;; a format 11 file had no saved rule in a param; it still reads as before
+  (let* ((body (body-literal
+                :contexts (list (context-literal
+                                 :tree (saved-tree-literal
+                                        :rule '("ORRERY.MODEL" "RUN-H")
+                                        :params '(:run-h (:width 1/3)))))))
+         (saved (decode-restart-text
+                 (restart-file-text body (header-for :format 11)))))
+    (is (restart-format-readable-p 11))
+    (is (not (null saved)) "a format 11 body did not decode")
+    (when saved
+      (is (equal body (saved-state-form saved))))))
 
 (test an-embed-round-trips-with-its-place
   (let ((saved (round-trip (snapshot-of
@@ -1763,7 +1912,7 @@ back as data, as the codec reads it, not scanned for its print."
           "a new id could be one of the float's"))))
 
 (test what-a-floating-container-cannot-save-is-noted-as-in-the-tiles
-  (let ((form '(share-h (:ratio a) b c)))
+  (let ((form '(share-h (:ratio (a)) b c)))
     (flet ((notes (context)
              (nth-value 1 (round-trip (snapshot-of :contexts (list context))))))
       (is (= 1 (length (notes (list :floating (list (list form)))))))

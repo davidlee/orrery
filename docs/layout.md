@@ -107,7 +107,7 @@ another. Set `orrery:*column-rule*` in your init file for every strip:
 ```
 
 One strip can have its own, the root's `:column-rule` param, which wins over the
-variable. `nil` gives it up again:
+variable and survives a restart. `nil` gives it up again:
 
 ```lisp
 (orrery:call-in-wm

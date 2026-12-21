@@ -8,15 +8,16 @@
 
 ;;; Bounds and the format number
 
-(defconstant +restart-state-format+ 11
-  "The format number a restart-state header carries: 11 since a tree may hold an
-embed. Every change to the saved shapes bumps it.")
+(defconstant +restart-state-format+ 12
+  "The format number a restart-state header carries: 12 since a param may hold a
+saved rule. Every change to the saved shapes bumps it.")
 
 (defun restart-format-readable-p (format)
-  "True when the decoder reads a body of FORMAT: the one the encoder writes; 10, whose
-every body is one of format 11 with no embed; 9, whose
-every body is one of format 10 whose contexts leave out their style; or 8, whose every
-body is one of format 9 that floats no container."
+  "True when the decoder reads a body of FORMAT: the one the encoder writes; 11,
+whose every body is one of format 12 with no saved rule in its params; 10, whose
+every body is one of format 11 with no embed; 9, whose every body is one of format
+10 whose contexts leave out their style; or 8, whose every body is one of format 9
+that floats no container."
   (<= 8 format +restart-state-format+))
 
 (defconstant +restart-state-max-bytes+ (* 16 1024 1024)
@@ -140,10 +141,20 @@ a finite float, a keyword, T, NIL, or a proper list of such."
         ((alexandria:proper-list-p datum) (every #'restart-datum-p datum))
         (t nil)))
 
+(defun saved-rule-param-p (value)
+  "True when VALUE, a param's, is a saved rule: the dotted list (:rule PACKAGE-NAME .
+SYMBOL-NAME), two strings. The dot tells it from plain data, whose lists are proper."
+  (and (consp value)
+       (eq :rule (car value))
+       (consp (cdr value))
+       (stringp (cadr value))
+       (stringp (cddr value))))
+
 (defun param-entry-p (key value)
-  "True when KEY and VALUE are plain data: KEY a keyword and VALUE a
-RESTART-DATUM-P."
-  (and (keywordp key) (restart-datum-p value)))
+  "True when a file may hold KEY and VALUE as a param: KEY a keyword and VALUE plain
+data or a saved rule."
+  (and (keywordp key)
+       (or (restart-datum-p value) (saved-rule-param-p value))))
 
 (defun boolean-p (value)
   "True when VALUE is T or NIL."
@@ -250,7 +261,8 @@ two strings; nil when it is."
 
 (defun params-entry-problem (rule-key entry)
   "A problem string when ENTRY, the params of the rule named RULE-KEY, holds a
-key that is not a keyword or a value that is not plain data; nil when it is."
+key that is not a keyword or a value that is neither plain data nor a saved
+rule; nil when it is."
   (loop for (key value) on entry by #'cddr
         unless (param-entry-p key value)
           return (format nil "the param ~S of ~A is not plain data"
@@ -258,9 +270,9 @@ key that is not a keyword or a value that is not plain data; nil when it is."
 
 (defun params-problem (params)
   "A problem string when PARAMS is not the params type (see PARAMS-P), or an
-entry holds a key that is not a keyword or a value that is not plain data; nil
-when it is. Plain data is not enough: (:master-stack (:left-max)) is plain data
-and reading it with GETF signals."
+entry holds a key that is not a keyword or a value that is neither plain data
+nor a saved rule; nil when it is. Plain data is not enough: (:master-stack
+\(:left-max)) is plain data and reading it with GETF signals."
   (cond ((not (params-p params))
          "the params are not a plist of rule-keyed plists")
         (t (loop for (rule-key entry) on params by #'cddr
@@ -827,25 +839,35 @@ package: (values rule-form note). A nil RULE, the default, is nil with no note."
                      (format nil "the rule ~A has no home package; written as nil"
                              (param-name rule)))))))
 
+(defun saved-param-value (value)
+  "VALUE, a param's, as a file holds it: (values form savable-p). Plain data is
+itself, and a symbol with a home package a saved rule (SAVED-RULE-PARAM-P)."
+  (if (restart-datum-p value)
+      (values value t)
+      (let ((names (and (symbolp value) (encode-rule value))))
+        (values (and names (apply #'list* :rule names))
+                (and names t)))))
+
 (defun encode-param-entry (rule-key entry)
-  "ENTRY, the params of the rule named RULE-KEY, with every param that fails
-PARAM-ENTRY-P left out and noted: (values entry notes). One unsaveable param
-costs only itself, not the rest of its rule's entry."
+  "ENTRY, the params of the rule named RULE-KEY, as a file holds them: (values
+entry notes). A param whose key is no keyword, or whose value has no
+SAVED-PARAM-VALUE, is left out and noted: it costs only itself, not the rest of
+its rule's entry."
   (let ((kept '())
         (notes '()))
     (loop for (key value) on entry by #'cddr
-          do (if (param-entry-p key value)
-                 (setf kept (nconc kept (list key value)))
-                 (push (format nil "the param ~A of ~A is not plain data; left out"
-                               (param-name key) (param-name rule-key))
-                       notes)))
+          do (multiple-value-bind (form savable-p) (saved-param-value value)
+               (if (and (keywordp key) savable-p)
+                   (setf kept (nconc kept (list key form)))
+                   (push (format nil "the param ~A of ~A is not plain data; left out"
+                                 (param-name key) (param-name rule-key))
+                         notes))))
     (values kept (nreverse notes))))
 
 (defun encode-params (params)
   "PARAMS, every rule's entries, with every value that cannot be saved left out
 and noted: (values kept notes). A top-level value that is not a plist is left
-out whole; inside an entry each param that fails PARAM-ENTRY-P is left out and
-the rest of the entry is kept."
+out whole; an entry is kept but for what ENCODE-PARAM-ENTRY leaves out."
   (let ((kept '())
         (notes '()))
     (loop for (key value) on params by #'cddr
@@ -998,6 +1020,27 @@ default rule ~A"
                           container-id saved-rule (param-name default))
                   t)))))
 
+(defun params-from-saved (saved-params resolve-rule)
+  "SAVED-PARAMS, every rule's entries as a file holds them, with each saved rule the
+symbol RESOLVE-RULE answers for its names: (values params notes). A param whose rule
+does not resolve is left out, with a note."
+  (let ((notes '()))
+    (flet ((entry-from-saved (rule-key entry)
+             (loop for (key value) on entry by #'cddr
+                   for rule = (and (saved-rule-param-p value)
+                                   (funcall resolve-rule (cadr value) (cddr value)))
+                   if (or rule (not (saved-rule-param-p value)))
+                     append (list key (or rule value))
+                   else
+                     do (push (format nil "the param ~A of ~A names the rule ~A:~A, ~
+which does not resolve; left out"
+                                      (param-name key) (param-name rule-key)
+                                      (cadr value) (cddr value))
+                              notes))))
+      (let ((params (loop for (rule-key entry) on saved-params by #'cddr
+                          append (list rule-key (entry-from-saved rule-key entry)))))
+        (values params (nreverse notes))))))
+
 (defun item-from-saved (item resolve-rule resolve-window)
   "What ITEM, a saved item, describes: (values item notes changed-p). Nil for a window
 that resolves to nothing and for :gone: a closed window is dropped, which is a change
@@ -1029,18 +1072,21 @@ changed-p). RESOLVE-RULE is a function of (package-name symbol-name) answering
 a rule, and of (nil nil) the default; RESOLVE-WINDOW a function of an
 identifier answering a window or nil. Containers keep their saved ids, params
 and child weights, marks, widths and order; leaves that resolve to no window and
-:gone leaves are dropped, and a container whose rule does not resolve takes the
-default rule. Each drop and fallback sets CHANGED-P, and every fallback adds a
-note. It never normalises and reads no rule trait: the caller normalises, once,
-when CHANGED-P."
-  (destructuring-bind (id saved-rule params saved-children) (rest saved-tree)
+:gone leaves are dropped, a container whose rule does not resolve takes the
+default rule, and a param whose saved rule does not is left out
+\(PARAMS-FROM-SAVED). Each drop and fallback sets CHANGED-P, and every one but a
+leaf's adds a note. It never normalises and reads no rule trait: the caller
+normalises, once, when CHANGED-P."
+  (destructuring-bind (id saved-rule saved-params saved-children) (rest saved-tree)
     (multiple-value-bind (rule rule-note rule-changed-p)
         (rule-from-saved saved-rule id resolve-rule)
-      (multiple-value-bind (children notes children-changed-p)
-          (children-from-saved saved-children #'child resolve-rule resolve-window)
-        (values (container rule :id id :params params :children children)
-                (if rule-note (cons rule-note notes) notes)
-                (or rule-changed-p children-changed-p))))))
+      (multiple-value-bind (params param-notes)
+          (params-from-saved saved-params resolve-rule)
+        (multiple-value-bind (children notes children-changed-p)
+            (children-from-saved saved-children #'child resolve-rule resolve-window)
+          (values (container rule :id id :params params :children children)
+                  (append (and rule-note (list rule-note)) param-notes notes)
+                  (or rule-changed-p (and param-notes t) children-changed-p)))))))
 
 (defun floating-from-saved (saved-entries resolve-rule resolve-window)
   "The floating list SAVED-ENTRIES, ((weight marks box item) ...), describes: (values
