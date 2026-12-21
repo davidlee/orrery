@@ -98,27 +98,27 @@ already holds are dropped from the source whatever the selection's shape, for
 sends, moves, carries and `unpin` (DEC-394, DEC-397); a run or container
 selected in an embed may be sent (slice Non-Goals).
 
-## Further review passes (run rev 68, 2026-12-21)
+## Further review passes (2026-12-21, after RV-271)
 
-None recommended. RV-270 covered every section and then the whole draft (rev
-60): 17 findings, all verified. Since its last verify only the hand check's
-precondition changed (the existing pad starts hidden), from the raiser's own
-verify note. RV-271, the pass opened on entering reviewing, holds no findings.
+None needed before planning. RV-270 (orrery.61) covered every section and the
+whole draft: 17 findings, verified. RV-271 (two pi reviewers, code fit and
+behaviour) then found 13: 11 repaired, 2 rejected on evidence, all verified at
+run rev 71 with no new defect.
 
-A further pass would probe what prose settles poorly and the planned tests
-cover: the order of history writes when the pad is shown (`departure-order`),
-that departures settle once per move (`with-pad-departures`), and a pending
-claim during `carry-to-pad`.
+For the plan: what the implementation has to prove, because prose settles it
+poorly, is the order of history writes when the pad is shown
+(`departure-order`), departures settling once per move (`with-pad-departures`),
+and a pending claim during `carry-to-pad`.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-21 · design (reviewing; awaiting the user's section review and acceptance) · on 2747eb0
+fresh-as-of: 2026-12-21 · design locked (run rev 73), slice at plan · on a1baf85
 
 ### Produced
 - design run inq-1..12 settled — DEC-393..399 minted, DEC-210 adopted, two notes (inq-7, inq-8)
 - minted: ISS-061 — tiled-container moves keep held destination occurrences minimised
 - `design.md` — seven sections; 18 design-target selectors
-- RV-270 — review of the draft by orrery.61: all 17 findings verified; RV-271 — the reviewing pass, no findings
+- RV-270 — review of the draft by orrery.61: all 17 findings verified; RV-271 — the reviewing pass by pi, all 13 verified, concluded
 - user rulings recorded in DEC-394, DEC-397 and the slice's Non-Goals
 - research round 1 — `research/research.md` (gitignored), ✓ rows verified
 
@@ -126,6 +126,5 @@ fresh-as-of: 2026-12-21 · design (reviewing; awaiting the user's section review
 - none for memory: the gotchas found (carry-to-context to a pad errors; summons see only top-level floats; arrivals append to history) are recorded in DEC-395 and DEC-398 contexts
 
 ### Open
-- the user's review of the design, disposal of RV-271, and the lock
 - REV owed at reconcile — see § Revisions owed at reconcile and § Sufficiency review, with its "Added while drafting" note (DEC-351, DEC-214, DEC-282, DEC-283, SPEC-003)
 - ISS-061 — tiled-container overlap opening, outside SL-045

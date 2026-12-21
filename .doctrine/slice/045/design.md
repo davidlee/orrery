@@ -92,7 +92,8 @@ need not float first (§ Sending a selection):
 ```lisp
 (defun detach-held (wm windows destination source)
   "Detach WINDOWS, all of which DESTINATION holds, from SOURCE in one pass, and
-open each in DESTINATION (RESTORE-ITEM, DEC-399). Answers :DETACHED."
+open each in DESTINATION (RESTORE-ITEM, DEC-399). Runs in WITH-PAD-DEPARTURES
+itself, so a caller adds none. Answers :DETACHED."
   ...)
 ```
 
@@ -182,9 +183,12 @@ The cases it keeps answer the window as a second value after `:moved`, so every
 arrival names what arrived; the first value does not change.
 
 Every check and refusal comes before the macro, the box check for a window of a
-group included (`leaving-box`, § Sending a selection), so it wraps only writes: `detach-held`, step 6, and the two arrivals
-that `move-window-to-context` keeps. None of these calls another, so departures
-settle once per move.
+group included (`leaving-box`, § Sending a selection), so it wraps only writes.
+There are three places, each with its own use of the macro: the body of
+`detach-held`, step 6, and the two arrivals that `move-window-to-context` keeps.
+None of these calls another, so departures settle once per move. The commands
+that call `detach-held` directly (`send-to-overlay`, `move-floating-items`) need
+no wrapper of their own.
 
 `move-items-to-context` (tiled items) behaves as today. Its overlap rule keeps the
 destination's minimised marks (DEC-210); the difference from whole-float
@@ -209,6 +213,7 @@ Let the source float `G` in box `B`:
 | `(share-h () a b c)` | `b` and `c` | plain float `a` in `B` | `:moved` |
 | `(share-h () a (share-v () b c))` | `b` | `(share-h () a c)` in `B` | `:moved` |
 | `(share-h () a (tabbed () b c))` | `b` | `(share-h () a (tabbed () c))` in `B` | `:moved` |
+| `(share-h () a (tabbed () b))` | `a` | plain float `b` in `B` | `:moved` |
 | `(share-h () a b c)` | `a`, `b` and `c` | nothing; no box is used | `:detached` |
 | plain float `a` | `a` | nothing, as today | `:detached` |
 
@@ -228,12 +233,12 @@ What happens to each part:
   source (DEC-326).
 - **The group** keeps its rule, parameters and box. Items that keep their
   place in it keep their weights.
-- **A nested container left with one child** collapses only when its rule is
-  transparent, such as `share-h` (`normalise`). The child then takes the
+- **A nested container left with one child**, in a group that keeps two windows
+  or more, collapses only when its rule is transparent, such as `share-h` (`normalise`). The child then takes the
   container's place, with that place's weight. A `tabbed` one stays, with one
   tab.
-- **A group left with one window** becomes a plain float in the group's box,
-  whatever its rules (`settled-entry`).
+- **A group left with one window** in all becomes a plain float in the group's
+  box, whatever its rules and however deep the window sat (`settled-entry`).
 
 "Holds" means the destination's own cell (`cell-holds-window-p`). A window
 the destination only shows through an embed is not held: it arrives with the
@@ -331,7 +336,9 @@ NIL when the pad does not exist, so a refusal makes no pad.
 ### A whole float
 
 A selection is a whole floating container when it is the container itself or a
-run of all its children. One predicate says so, for the sends here and the
+run of two or more that is all its children. One item stands for itself, as
+everywhere (`run-unit`): a container that is a float's only child is part of that
+float. One predicate says so, for the sends here and the
 moves in § The commands:
 
 ```lisp
@@ -426,6 +433,11 @@ test "all of whose windows arrived" keeps that group from being outlined.
 `move-items` therefore answers the windows that arrived for a floating
 container too, as it does for tiled items.
 
+`select-arrived` keeps its first argument, a list of the windows that arrived.
+What a move or a send answers second is one item, so `move-items` and
+`carry-to-pad` pass on its `item-windows` after `:moved`, and an empty list after
+`:detached`.
+
 **When a pin or a pad covers the arrival.** The pins and the shown pad are drawn
 above the current context, and a window shown twice belongs to the topmost
 (`showing-cell`). So when a shown overlay also holds the focused window, the
@@ -442,7 +454,9 @@ topmost cell.
 - the pins, which only an id can name: `the pins show in every context; pin
   sends there; nothing moved.`
 
-The check comes after the existing "already there" test, which stays silent.
+The check comes after the existing "already there" test, which stays silent, and
+before `check-movable` (§ The commands), so for part of a floating container this
+message is the one shown.
 `move-to-context` has no such check, since it does not switch.
 
 ### To a pad
@@ -548,7 +562,8 @@ does today.
 
 ### Moves between contexts
 
-`move-items` replaces its refusal with a branch for floating items:
+`move-items` replaces its refusal with a branch for floating items, those that a
+float of the source context's cell holds:
 
 ```lisp
 (defun move-floating-items (items destination source)
@@ -618,7 +633,8 @@ float first.
   them after any outcome but a refusal.
 - `pin-window` stays a function for one window that shows nothing (DEC-393).
 - `unpin` moves one window by `move-window`, as today, and anything wider by
-  `move-floating-items`. A wider selection outside the pins is refused:
+  `move-floating-items`. `move-window` now passes on both values of the move, so
+  that `unpin` can name what arrived. A wider selection outside the pins is refused:
   `the selection is not pinned; nothing moved.` Both report through
   `warn-move-outcome`.
 
@@ -680,6 +696,7 @@ One existing test is reversed, as the point of the slice:
 | a group moves whole | rule, weights, zoom marks and box unchanged; the source has no float left |
 | it arrives open | a window minimised in the source is open |
 | overlap | each row of the table in § When the destination already holds some of the windows |
+| the destination shows a window only through an embed | it is not held: the whole group arrives |
 | an overlap keeps nothing minimised | group a, b with b minimised, a already held: b arrives open |
 | a held window opens | so does its container; a sibling minimised itself stays minimised |
 | a lone float moves as before | box, marks, outcome and focus, through `move-window-to-context` |
@@ -699,6 +716,10 @@ one that gives the command, so its own focus request cannot hide a fault:
 | has its keyboard in a pad whose last window it can focus leaves | its pointer to the pad goes, and the keyboard is in the base |
 | any of these, when the move is refused or `:unchanged` | its preview and pointer are as before |
 
+The first row is shown also for a send whose pad holds every window, and for part
+of a floating container moved out of a pad to a context that holds it: these
+detach without `move-float-to-context`.
+
 ### Sends (`t/pads.lisp`, `t/tier-visibility.lisp`, `t/embeds.lisp`)
 
 | behaviour | what the test shows |
@@ -706,6 +727,9 @@ one that gives the command, so its own focus request cannot hide a fault:
 | a tiled run, and a container, go to a pad and to the pins | one floating container, in the box `toggle-floating` would give |
 | a floating container goes whole | box unchanged |
 | each refusal in § Sending a selection | its message; source, sequence and pads unchanged, and no pad made for a new name |
+| a tiled container with one window minimised | sent; that window arrives open |
+| a cell's root, or a whole embed | nothing moves, nothing is said, and no pad is made |
+| a run of all the root's children | sent as one float |
 | a window leaving a group with no box | refused before the pad is made |
 | the pad holds every window | `:detached`, with no box available: tiled, a whole float, and part of a float, whose rest stays |
 | the pad holds some of part of a float | refused |
@@ -721,12 +745,13 @@ one that gives the command, so its own focus request cannot hide a fault:
 | move and carry of part of a float | refused; to a new name, no context is made |
 | the same, when the destination holds every window | they leave the source, to a sequence context as to a pad |
 | a whole float to a new name | the context is made and holds it |
+| `move-to-context` naming a hidden pad | a whole float goes there and the pad stays hidden; a tiled run is refused and stays |
 | `unpin` of a group | floating, shown with the floats hidden before, the keyboard on it |
 | `unpin` with overlaps | each row of the table in § The commands |
 | carry of a group | the focus follows, and the group is outlined; a second carry moves it again |
 | carry when the focused window was in another group there | that group is not outlined |
 | carry from a pad while the shown pins hold the focused window | the pin has the keyboard; the group arrived and is shown; nothing is outlined |
-| `carry-to-context` naming a pad or the pins | refused; nothing moves |
+| `carry-to-context` naming a pad or the pins | refused with the message of § Carry, for part of a float too; nothing moves |
 
 ### Pads (`t/pads.lisp`, `t/commands.lisp`)
 
@@ -771,10 +796,10 @@ result goes with the slice's verification evidence.
 |---|---|
 | `src/wm/membership.lisp` | new `move-float-to-context`, `detach-held`, `leaving-box`, `with-pad-departures`; `departure-order` and `remember-windows` extracted from `move-items-to-context`; `move-window-to-context` hands over its plain-float case |
 | `src/wm/pads.lisp` | `summonable-p` and `front-float` see groups; `summon-pad` takes a target |
-| `src/commands/commands.lisp` | `whole-float-of`, `check-float-shape`, `check-movable`, `move-floating-items`; changes to `move-items`, `run-to-context`, `carry-to-context`, `carry-items`, `select-arrived`, `window-place`, `raise-through-pads` |
+| `src/commands/commands.lisp` | `whole-float-of`, `check-float-shape`, `check-movable`, `move-floating-items`; changes to `move-window`, `move-items`, `run-to-context`, `carry-to-context`, `carry-items`, `select-arrived`, `window-place`, `raise-through-pads` |
 | `src/commands/tiers.lisp` | the send functions take a selection; `pin`, `unpin`, `warn-move-outcome` |
 | `src/commands/pads.lisp` | `send-selection-to-pad` in place of `send-window-to-pad`; new `carry-to-pad` |
-| `src/packages.lisp` | exports: `run-unit`, `move-float-to-context`, `detach-held`, `leaving-box`, `carry-to-pad` |
+| `src/packages.lisp` | exports: `run-unit`, `move-float-to-context`, `detach-held`, `leaving-box`, `moved-container-selection`, `carry-to-pad` |
 | `contrib/noctalia/picker/lib/destinations.luau`, `contrib/noctalia/picker/pick.luau`, `contrib/noctalia/README.md` | the pad rows, the hint and the documentation |
 | `docs/contexts.md`, `docs/keys.md` | sends take a selection; `carry-to-pad` |
 | `t/floating-containers.lisp`, `t/pads.lisp`, `t/tier-visibility.lisp`, `t/context.lisp`, `t/commands.lisp`, `t/embeds.lisp`, `contrib/noctalia/picker/test/destinations_test.luau` | the test plan |

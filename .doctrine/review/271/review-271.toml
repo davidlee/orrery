@@ -8,9 +8,337 @@ title = "design review of SL-045"
 facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "raiser"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Two pi reviewers read the whole design: one against the source (named functions, callers, write order, load order), one for consistency, unspecified cases, seats and test coverage. 13 findings; repairs re-read in full at run rev 71, F-1..F-7 by a fresh reviewer; no new defect."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-045"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "select-arrived calls moved-container-selection, which orrery.wm does not export"
+detail = "pi, code fit. Section 4 has select-arrived (src/commands/commands.lisp:1415) outline a floating container with moved-container-selection (src/wm/membership.lisp:290). src/packages.lisp does not export it and section 7 does not list it."
+disposition = "fix-now"
+route = "review"
+response = "Section 7 lists moved-container-selection among the exports."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Section 7 lists moved-container-selection among the exports."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a pi reviewer against design run rev 71 and the source it cites."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "move-window drops the second value that unpin reports from"
+detail = "pi, code fit. src/commands/commands.lisp:1231 binds only the outcome, so unpin of one window has no arrived item for warn-move-outcome (sections 3 and 5). move-window is not in section 7."
+disposition = "fix-now"
+route = "review"
+response = "Section 5 says move-window passes on both values; section 7 lists it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Section 5 says move-window passes on both values; section 7 lists it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a pi reviewer against design run rev 71 and the source it cites."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "It is unclear that a direct detach-held settles departures"
+detail = "pi, both briefs. send-to-overlay case 2 and move-floating-items step 4 call detach-held directly. Section 1 names detach-held among what the macro wraps, but not that the function wraps itself. Read the other way, a send to a pad that holds every window settles no seat (DEC-284), and section 6 has no row that would show it."
+disposition = "fix-now"
+route = "review"
+response = "Section 1: detach-held runs in with-pad-departures itself, in its docstring and in the list of the three uses; direct callers add none. Section 6 shows the discarded preview for both direct routes."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Section 1: detach-held runs in with-pad-departures itself, in its docstring and in the list of the three uses; direct callers add none. Section 6 shows the discarded preview for both direct routes."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a pi reviewer against design run rev 71 and the source it cites."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "move-items's floating branch does not say which cell it reads"
+detail = "pi, code fit, raised as MAJOR: with the focus in an embed, today's test reads the host's cell (focused-cell), so a home's floating container would not be recognised."
+disposition = "aligned"
+response = "The failing case cannot arise: an embed shows its home's tree alone (shown-forest, showing-embed, src/wm/embeds.lisp:33-68), so no float of a home can be selected through one. Section 5 now says the test reads the source context's cell, which is also what check-float-shape takes."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "The failing case cannot arise: an embed shows its home's tree alone (shown-forest, showing-embed, src/wm/embeds.lisp:33-68), so no float of a home can be selected through one. Section 5 now says the test reads the source context's cell, which is also what check-float-shape takes."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a pi reviewer against design run rev 71 and the source it cites."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "A lone child container of a float is not the whole float, though the prose says so"
+detail = "pi, code fit. Section 3: the container itself or a run of all its children. run-unit (src/model/selection.lisp:175) answers a single item as itself, so the only child of a floating tabbed container is refused as part of a float."
+disposition = "fix-now"
+response = "The code is right: one item stands for itself everywhere. Section 3 now says a run of two or more, and that a float's only child container is part of that float."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The code is right: one item stands for itself everywhere. Section 3 now says a run of two or more, and that a float's only child container is part of that float."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a pi reviewer against design run rev 71 and the source it cites."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "major"
+title = "select-arrived takes a list of windows, but a move or a send answers an item"
+detail = "pi, both briefs. Sections 4 and 5 give the arrived item as the second value, while arrived-selection (src/model/selection.lisp:437) does subsetp on a list. Nothing states the conversion for move-items or carry-to-pad."
+disposition = "fix-now"
+route = "review"
+response = "Section 4: move-items and carry-to-pad pass the item's item-windows after :moved, an empty list after :detached."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Section 4: move-items and carry-to-pad pass the item's item-windows after :moved, an empty list after :detached."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a pi reviewer against design run rev 71 and the source it cites."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "A minimised window of a floating container is said to be refused as today"
+detail = "pi, code fit: claims pin-window accepts such a window today and it arrives open."
+disposition = "aligned"
+response = "Wrong on the facts. Run against the source on 2026-12-21: a window minimised in a floating share-h of three, given to pin-window, is refused with 'could not be floated; nothing moved' and the float is unchanged. placement-tile-box answers NIL for it. The table stands."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "Wrong on the facts. Run against the source on 2026-12-21: a window minimised in a floating share-h of three, given to pin-window, is refused with 'could not be floated; nothing moved' and the float is unchanged. placement-tile-box answers NIL for it. The table stands."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a pi reviewer against design run rev 71 and the source it cites."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "Section 2 gives two answers for a nested tabbed container that holds the last window"
+detail = "pi, behaviour. (share-h () a (tabbed () b)) with a held: one point keeps the tabbed container, the next makes a plain float (settled-entry, src/model/tree.lisp:1469)."
+disposition = "fix-now"
+response = "Section 2: the nested rule applies in a group that keeps two windows or more; the table has the row, and section 6 tests each row."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Section 2: the nested rule applies in a group that keeps two windows or more; the table has the row, and section 6 tests each row."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a pi reviewer against design run rev 71 and the source it cites."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "No test sends a partly minimised tiled container"
+detail = "pi, behaviour. Section 3 promises it is sent and its minimised window opens. A check that refuses any minimised window passes every listed test."
+disposition = "fix-now"
+response = "Section 6 has the row."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Section 6 has the row."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a pi reviewer against design run rev 71 and the source it cites."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "No test covers a selected root, a whole embed, or a run of all the root's children"
+detail = "pi, behaviour. Section 3 promises that the first two send nothing and the third is sent."
+disposition = "fix-now"
+response = "Section 6 has a row for each promise."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Section 6 has a row for each promise."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a pi reviewer against design run rev 71 and the source it cites."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "minor"
+title = "No test shows that a window shown only through an embed is not held"
+detail = "pi, behaviour. Section 2 promises it; a test of held by what is shown would pass every listed test and drop the window."
+disposition = "fix-now"
+response = "Section 6 has the row."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Section 6 has the row."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a pi reviewer against design run rev 71 and the source it cites."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "minor"
+title = "No test covers move-to-context naming a pad"
+detail = "pi, behaviour. Section 5 promises that a whole float goes there and a tiled selection is refused."
+disposition = "fix-now"
+response = "Section 6 has the row, with the pad staying hidden."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Section 6 has the row, with the pad staying hidden."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a pi reviewer against design run rev 71 and the source it cites."
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "minor"
+title = "Two refusals apply to carry-to-context of part of a float into a pad, with no order"
+detail = "pi, behaviour. Section 4's overlay refusal and section 5's check-movable both match."
+disposition = "fix-now"
+response = "Section 4: the overlay refusal comes first; section 6 tests its message for part of a float too."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Section 4: the overlay refusal comes first; section 6 tests its message for part of a float too."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a pi reviewer against design run rev 71 and the source it cites."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
