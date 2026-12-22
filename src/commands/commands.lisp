@@ -764,21 +764,25 @@ manage sequence. An invalid value signals here, and nothing is changed."
     (call-in-wm-if-running #'update)))
 
 (defun edit-context-style (function)
-  "Set the current context's style changes to (FUNCTION CHANGES STYLE), STYLE the
-global one they go over, and return the style then in force there."
-  (let ((context (current-context)))
+  "Set the style changes of the context the toggles act on, the pinned context or
+the pad when the keyboard is in it and the current context otherwise, to (FUNCTION
+CHANGES STYLE), STYLE the global one they go over, and return the style then in
+force there."
+  (let ((context (if (keyboard-on-overlay-p) (focused-context) (current-context))))
     (setf (context-style-changes context)
           (funcall function (context-style-changes context) *style*))
     (context-style context)))
 
 (defcommand toggle-gaps ()
   "Close the gaps between the current context's windows, or open them again as wide
-as the style has them. The padding stays. A restart keeps the choice. Answers whether
+as the style has them; with the keyboard in the pinned context or a pad, that
+context's. The padding stays. A restart keeps the choice. Answers whether
 gaps are shown, which they are not when the style has none."
   (gaps-shown-p (edit-context-style #'toggled-gaps)))
 
 (defcommand toggle-title-bars ()
-  "Give the current context's windows title bars, or take them away. The context
+  "Give the current context's windows title bars, or take them away; with the
+keyboard in the pinned context or a pad, that context's. The context
 keeps the choice when the style changes, and a restart keeps it. Answers whether
 title bars are shown."
   (style-title-bars (edit-context-style #'toggled-title-bars)))

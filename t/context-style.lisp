@@ -122,3 +122,17 @@
                   (find :pinned (snapshot-contexts (state-snapshot wm))
                         :key #'live-context-role)))
           "a snapshot kept the pin's look"))))
+
+;;; With the keyboard in the pinned context or a pad, the toggles act on that
+;;; context, not on the current one under it.
+
+(test toggle-title-bars-acts-on-the-overlay-the-keyboard-is-in
+  (dolist (place '(:pin :pad))
+    (let ((*style* (gap-of-20-style :title-bars t)))
+      (let* ((wm (placed-window-wm (list place) :focused-p t))
+             (overlay (keyboard-context wm)))
+        (is (overlay-context-p overlay) "fixture: the keyboard is not in the ~A" place)
+        (is (eq nil (run-command wm #'toggle-title-bars)))
+        (is (equal '(20 0 nil) (planned-settings wm overlay))
+            "the ~A kept its title bars" place)
+        (is (equal '(20 0 t) (planned-settings wm)) "the current context lost its title bars")))))
