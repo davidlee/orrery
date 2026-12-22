@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 425
+slug = "once-orrery-is-stopping-sigterm-is-ignored-set-in-mains-own-sigterm-handler-and-at-the-cleanups"
+title = "Once orrery is stopping, SIGTERM is ignored: set in main's own SIGTERM handler and at the cleanup's start"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-22"
+updated = "2026-12-22"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "ISS-043: a second SIGTERM during main's cleanup (src/session/main.lisp:100-109) exits SBCL mid-cleanup, skipping the saver's last write and the socket file's removal (24 of 30 runs). No orrery code handles signals; SBCL's default sigterm-handler applies. Experiment (SL-049 research F10): 0/5 cleanups complete today, 5/5 with either without-interrupts or enable-interrupt :ignore. Mutex audit (F11): no holder blocks while holding; the saver's final write is the only unbounded wait."
+choice = "(1) main installs its own SIGTERM handler: on the first signal it sets SIGTERM ignored, then does what SBCL's default handler does (end the session, exit); the ignore is set inside the handler, where SIGTERM is blocked, so no second signal lands while the first unwinds. (2) The cleanup also begins by ignoring SIGTERM, covering the path where river ends the WM thread with no signal. One function, ignore-sigterm, serves both. (3) enable-interrupt :ignore, not without-interrupts. (4) Accepted residual: a saver final write (write, fsync, rename of a local file) that hangs in the kernel needs SIGKILL; every other wait is bounded (2 s joins, 1 s socket writes, exit :timeout 2). (5) docs/control-socket.md:512 is narrowed and SPEC-001 § Shutdown updated at reconcile."
+alternatives = ["sb-sys:without-interrupts around the cleanup: also defers SIGINT and interrupts aimed at the main thread", "Ignore only at the cleanup's start: a second signal during the first's unwind still cuts it short", "A deadline on the saver's final write: a hung local fsync is a system fault, not worth the machinery"]
+rationale = "States exactly the intent (a stopping orrery takes no new SIGTERM), closes the unwind window, and is safe because the cleanup's waits are bounded (F11)."
+consequences = ["A hung kernel write during cleanup needs SIGKILL.", "The handler wraps an SBCL internal (sb-unix::sigterm-handler) or reproduces it; the design states which."]
+decided_by = "user"
+decided_on = "2026-12-23"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-049"

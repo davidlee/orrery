@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 426
+slug = "the-launcher-removes-the-control-socket-file-only-when-it-is-the-users-socket-and-a-non-blocking"
+title = "The launcher removes the control socket file only when it is the user's socket and a non-blocking connect is refused"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-22"
+updated = "2026-12-22"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "IMP-082: a crash leaves the control socket file; orrery never removes a file it finds (DEC-121 point 5), so the next session runs without a socket. The user agreed on 2026-12-06 that the launcher should remove a stale file. The init loop runs the launcher at every restart, serially (SL-049 research F9). DEC-121's objections to a connect probe: a regular file also refuses; a live process may have bound and not yet listened."
+choice = "(1) A function in src/session/control.lisp beside the path rule (e.g. remove-stale-control-socket), called only by scripts/session.lisp just before main; start-control-socket, the REPL and tests' starts never call it, so DEC-121 point 5 holds for orrery's own start. (2) The file is unlinked only when lstat shows a socket owned by the user AND a non-blocking connect fails ECONNREFUSED; EAGAIN (a live server with a full backlog) counts as live; any other outcome leaves the file, and orrery's start reports as today. (3) One session-log line names a removed file. (4) Residual, written into DEC-121's amendment: a second launcher for the same WAYLAND_DISPLAY and XDG_RUNTIME_DIR could unlink a live orrery's socket in its bind-to-listen moment; the init loop is serial, so only a manual launch in that window can; accepted. (5) IMP-082's premise 'the launcher runs once' is corrected to 'the init loop is serial'."
+alternatives = ["Check in scripts/session (sh): needs an external tool such as socat", "Remove in start-control-socket: breaks DEC-121 point 5 for every start, REPL and tests included", "A lock file with an ownership record: DEC-121's rejected option B"]
+rationale = "Shares the path rule, keeps orrery's own start conservative, and answers both DEC-121 objections (socket type; serial launcher)."
+consequences = ["DEC-121 is amended at reconcile with a launcher-only carve-out and the residual.", "A live socket is never removed by this check unless in the bind-to-listen window above."]
+decided_by = "user"
+decided_on = "2026-12-23"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-049"

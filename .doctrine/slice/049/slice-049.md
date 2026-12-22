@@ -114,8 +114,9 @@ for what a unit test cannot show) shape the tests.
 - River tests for what only river shows: a stop while river sends no
   sequences, an unwind in each stop phase, two SIGTERMs, a stale socket at
   launch. Each waits on an event, not on a sleep (STD-004).
-- ISS-059: a reproduction recorded on the item, then a check after the fix
-  (live, by the user, if headless river cannot show noctalia).
+- ISS-059: the cause evidenced on the item from the session log and journal, in
+  place of a reproduction (DEC-427, user agreed 2026-12-23), then a live check
+  by the user after the fix.
 - The gate, lint at zero warnings (POL-001), and the default-perturbation run
   (POL-002), all green.
 

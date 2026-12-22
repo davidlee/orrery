@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 423
+slug = "stop-answers-an-outcome-signals-still-running-when-the-wm-thread-outlives-it-and-never-clears-wm"
+title = "stop answers an outcome, signals still-running when the WM thread outlives it, and never clears *wm*"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-22"
+updated = "2026-12-22"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "ISS-020: stop CASes *wm* to NIL after a join that may have timed out (src/session/session.lisp:284), orphaning a WM thread that holds river's one WM binding. tear-down, the WM thread's last step under unwind-protect, already clears *wm* (session.lisp:179, 186-189). Callers (with-orrery, t/shutdown.lisp, the REPL) ignore stop's value."
+choice = "(1) stop never clears *wm*; tear-down is its only clearer. (2) stop answers :stopped (two-phase), :last-resort (DEC-422's path), or NIL when nothing was running. (3) When the WM thread outlives both waits, stop writes one line to the session log (*error-output*) saying the WM thread is still running and keeps river's binding, then signals a new error still-running, beside not-running and no-answer. (4) :timeout bounds each stage, the ordinary call and the last-resort join; the worst case is twice it, documented. (5) Called on the WM thread, stop returns without waiting, as today."
+alternatives = ["Return :still-running instead of signalling: every caller ignores the value, repeating ISS-020's silence", "Keep the CAS only after a successful join: redundant with tear-down"]
+rationale = "One owner for clearing *wm*; a failure that leaves an unreachable WM must be loud; effectful operations answer what happened (memory pattern)."
+consequences = ["The control socket maps still-running to failed.", "quit (src/commands/commands.lisp:306) only posts end-session and does nothing when river withholds sequences: a backlog item, outside SL-049."]
+decided_by = "user"
+decided_on = "2026-12-23"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-049"

@@ -36,3 +36,25 @@ does not recreate them. So it starts noctalia once, after the first
 - Remedy, whichever the cause: river's init could restart noctalia when orrery
   starts again, or noctalia could recreate its surfaces when an output returns
   (upstream).
+
+## Cause, evidenced (2026-12-23, SL-049 research C5, DEC-427)
+
+Corrects "Seen" above: noctalia *did* create a new bar and wallpaper, at
+08:50:02.4 (`session.log:146568-70`).
+
+- 08:46:16.141: the kernel raised DRM subsystem events (journal, lact daemon).
+  swaybg, flameshot and the KDE portal lost DP-3 in the same second. The
+  monitor's connector dropped; no orrery restart happened then (the last was
+  08:45:51).
+- 08:50:01: orrery exited 0. 08:50:02.4: noctalia created its surfaces on DP-3.
+  The next orrery was still compiling and had not bound. River closes a layer
+  surface created while no WM is bound (river `LayerShell.zig:131-135`).
+- River keeps mapped layer surfaces when the WM disconnects
+  (`WindowManager.zig:137-160`), so the ~25 earlier restarts, with no output
+  event in the gap, kept the bar.
+- Inferred, not verified: DP-3 returned while the broken orrery's sequences
+  failed and could not be committed until orrery exited.
+
+This evidence stands in for a reproduction (user agreed, SL-049 inq-6). Fix:
+`~/.config/river/init` restarts noctalia after every "orrery: managing"
+(DEC-427), verified live by the user.

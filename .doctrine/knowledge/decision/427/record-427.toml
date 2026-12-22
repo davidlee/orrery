@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 427
+slug = "the-river-init-restarts-noctalia-after-every-orrery-managing-line"
+title = "The river init restarts noctalia after every 'orrery: managing' line"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-22"
+updated = "2026-12-22"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "ISS-059: on 2026-12-21 DP-3 dropped (kernel DRM event, 08:46:16); noctalia recreated its bar and wallpaper at 08:50:02.4, in the gap between one orrery's exit and the next one's bind; river closes a layer surface created while no WM is bound (river LayerShell.zig:131-135) and keeps mapped ones on WM disconnect (WindowManager.zig:137-160). Every restart has such a gap (init: sleep 1, SBCL start, compile, bind). ~/.config/river/init:53-56 starts noctalia once, after the first 'orrery: managing'. The user agreed on 2026-12-23 to change the init."
+choice = "(1) A watcher replaces the one-shot block: it follows session.log (tail -n0 -F | grep --line-buffered '^orrery: managing') and on every match stops the noctalia it started, by its recorded pid, and starts a new one; the comment states the gap rule. (2) Accepted cost: each orrery restart restarts noctalia (bar flicker, transient noctalia state lost). (3) Verified live by the user after promotion: orrery quit brings the bar and wallpaper back; the log shows one noctalia start per 'orrery: managing'. No headless check. (4) ISS-059 records the log and journal evidence in place of a reproduction, with its 'Seen' text corrected; mem.fact.orrery.layer-shell-startup-race is updated (river keeps mapped surfaces on WM disconnect)."
+alternatives = ["Restart noctalia only after an output event in the gap: fragile log parsing in the init", "Shorten the restart gap: narrows the window, does not close it", "noctalia recreates surfaces upstream: a non-goal of SL-049", "A headless reproduction: needs an output-management tool and a layer-shell client the dev shell lacks"]
+rationale = "Closes the gap whatever opens it, in the one place that owns noctalia's lifecycle, at the cost of a flicker on a rare event."
+consequences = ["The fix lives outside the repository (~/.config/river/init, managed with the project); it takes effect at the next river session or init reload.", "SL-049's Verification for ISS-059 is met by recorded evidence plus the user's live check."]
+decided_by = "user"
+decided_on = "2026-12-23"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-049"

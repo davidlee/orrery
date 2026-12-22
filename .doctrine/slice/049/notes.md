@@ -41,3 +41,39 @@ fresh-as-of: 2026-12-23 · design (research done) · fb0a7bc4
   failure it rebuilds the tools before the next start, so a restart after a
   crash is slow (why RSK-013 went post-v1). noctalia starts once, at
   `:49-56`, after the first "orrery: managing" line.
+
+## Design surface triage (2026-12-23, design run dr-01a29e75)
+
+Evidence: `research/research.md` (cited below by its ids F*, R*, C*).
+
+Open questions (design inquiry nodes):
+- OQ-1 last-resort stop: how the WM thread learns of a stop with no manage
+  sequence. Lead: flag + `wl_display.sync` wakeup, WM thread sends `stop` (C1).
+- ISS-020 report: what a stop that cannot finish returns, and `*wm*` kept (F1, C2).
+- OQ-2 re-request bound for an unwinding stop sequence, and its sites (F5, C3).
+- OQ-3 SIGTERM during `main`'s cleanup: masking mechanism, and each wait bounded (F6, F7).
+- OQ-4 stale socket at launch: where the probe lives, what proves stale (F8, F9, C4).
+- OQ-5 noctalia restart in `~/.config/river/init` (C5). User agreed to change the
+  init on 2026-12-23 ("yes, i agree").
+- Test seams: a stop with no manage sequence needs an orrery seam (C6).
+
+Risks:
+- A last-resort `stop` skips DEC-062's first phase: river's key-eating flag
+  survives `stop` and a cancel applies only at `manage_finish`, so one key may
+  be eaten after it (memory: river's key-eating flag).
+- Ignoring SIGTERM makes a hung cleanup need SIGKILL; holds only if each
+  mutex holder never blocks while holding (F7).
+- A refused connect on a regular file: check the socket type first (C4).
+
+Assumptions:
+- River answers `wl_display.sync` while it withholds manage sequences (river's
+  core protocol is outside the WM state machine; inferred, R6).
+- The init loop is serial, so no orrery from it is alive at launch (F9).
+
+Shaping decisions to make: OQ-1 mechanism; bound form; signal mechanism;
+stale-probe home; init shape.
+
+Constraining governance: ADR-002, ADR-003, REQ-027, REQ-028, REQ-032, DEC-062,
+DEC-121, DEC-197/203, DEC-204, DEC-298/303, ASM-003, STD-004, STD-005.
+Amendment candidates at reconcile: DEC-062, DEC-121, REQ-027, SPEC-001 § Shutdown,
+`docs/control-socket.md:512`.

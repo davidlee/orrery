@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 422
+slug = "a-stop-river-withholds-sequences-from-escalates-a-stop-flag-a-sync-wakeup-and-the-wm-thread-sends"
+title = "A stop river withholds sequences from escalates: a stop flag, a sync wakeup, and the WM thread sends stop"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-22"
+updated = "2026-12-22"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "orrery:stop asks the WM thread for end-session through the mailbox, which runs only inside a manage sequence. When river sends none (ISS-020, 2026-12-07), the call times out no-answer and the WM thread stays blocked in wl_display_dispatch (SL-049 research F1, F2). ADR-002: the WM thread owns all state; river's reply is the wakeup."
+choice = "Only when the ordinary two-phase stop (DEC-062) gets no-answer, stop sets a stop flag the WM thread reads and sends wl_display.sync through the gate, as request-manage sends manage_dirty. River's core answers done whatever its window-management state; that reply wakes the dispatch. The WM thread, seeing the flag, sends river stop itself outside any sequence (river accepts it there, river WindowManager.zig:169-173); river answers finished, the loop ends and tears down. The stop's report says the last resort was taken."
+alternatives = ["The caller sends river stop through the gate: races a running sequence, which can send after stop (ISS-005's invalid object), breaking REQ-032", "Close the display fd from another thread: races libwayland's use of the fd; against ADR-002"]
+rationale = "Keeps every WM-state change and the stop request on the WM thread, and the wakeup a river reply (ADR-002); adds one shared datum."
+consequences = ["DEC-062's first phase is skipped on this path: no eat cancel or mode exits, since a cancel applies only at manage_finish; river may eat one key after a last-resort stop. DEC-062 gains a last-resort clause at reconcile.", "REQ-027's shared-state list gains the stop flag.", "A river that answers no sync either is inq-2's case: the stop reports the WM still running."]
+decided_by = "user"
+decided_on = "2026-12-23"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-049"

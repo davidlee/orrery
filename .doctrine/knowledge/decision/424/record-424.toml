@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 424
+slug = "a-stop-sequence-does-its-stop-work-first-one-bounded-re-request-per-stop-the-last-resort-ends-what"
+title = "A stop sequence does its stop work first; one bounded re-request per stop; the last resort ends what stays stranded"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-22"
+updated = "2026-12-22"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "ISS-021: an unwind in a stop sequence strands river's stop. A sequence starting in :leaving runs clear-ended-drags, settle-restore and the drain before sending stop, none guarded (src/wm/wm.lisp:422-431); leave-for-stop's send-manage-dirty is unguarded (:397); the drain's :on-stranded asks again only when messages remain queued (src/model/mailbox.lisp:41-63)."
+choice = "(a) A sequence that starts in :leaving sends river stop first and nothing else: no drag clearing, restore or drain. Messages still queued are dropped; their callers get not-running when the gate closes. (b) A sequence that starts in :requested runs leave-for-stop first, so the eat cancel and mode exits still precede stop (DEC-062). (c) manage's cleanup consults a pure L1 decision: a sequence that ends in :requested, in a stop that has re-requested fewer than once, asks (guarded) for one more sequence. The count lives on the WM: the bound is one re-request per stop. (d) A stop still stranded is ended by DEC-422's last resort, whose trigger widens: the ordinary stop has not ended the WM thread within the timeout, by no-answer or by a join that timed out."
+alternatives = ["Re-request on every unwind with a per-phase bound, keeping today's order: more unwind points to cover, and a recurring fault before stop still needs the bound", "Request on every unwind with no bound: spins on a recurring fault"]
+rationale = "Reordering removes the unwind points before the stop work, so the bound rarely acts; the decision is pure (ADR-003); DEC-422 already ends what nothing else can."
+consequences = ["DEC-422's trigger is amended to 'the ordinary stop has not ended the WM thread within the timeout'.", "DEC-204 holds: settle-keyboards and publish-state still run at every sequence's exit.", "A :leaving sequence drops queued mailbox items, including post-to-manage items, whose docstring says never dropped: amend that docstring to except a stop."]
+decided_by = "user"
+decided_on = "2026-12-23"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-049"
