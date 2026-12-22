@@ -4,6 +4,15 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
+## Resolved 2026-12-23
+
+Resolved as done by SL-036 (minimise: shade, fold and shelve), which took this
+item's agreed model whole. Shade is `shaded-tile` and `minimised-p`
+(`src/model/plan.lisp`); double-click on a title bar is `src/model/gesture.lisp`
+(DEC-344). OQ-4 (drag on a shaded bar) was settled in SL-036 notes.md: the
+drag moves the bar.
+
+
 Asked for by the user (2026-12-13): minimise-in-place for floating and
 vertically stacked windows, triggered by double-clicking the title bar. The
 window does not leave its position — it *shades*: keeps its x/y, collapses to
