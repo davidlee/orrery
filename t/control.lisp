@@ -1717,6 +1717,169 @@ the request error validation answers before any call is made."
     (is (= 8481 (compact-json-octets (attribute-payload-text wide))))
     (is (null (within-record-bounds-p wide)))))
 
+;;; Context attributes: the shipped command and query (SL-048 PHASE-03).
+
+(defun context-record-of (wm designator)
+  "The attribute record of the context DESIGNATOR names in WM, read natively."
+  (run-command wm #'context-attributes designator))
+
+(defun valid-key-count-payload (count)
+  "The JSON text of an object of COUNT distinct keys, each holding \"v\"."
+  (attribute-payload-text
+   (loop for n below count collect (cons (format nil "k~2,'0D" n) "v"))))
+
+(test context-attribute-parameter-errors
+  ;; rejects: a payload the attributes type should refuse reaching the writer
+  ;; (a written record, or a reply that is not bad-arguments); a refused merge
+  ;; or an unknown context answering ok, or creating a context for the name
+  (let* ((wm (query-world))
+         (count (length (context-sequence wm))))
+    (dolist (text (list "not json" "[]" "\"x\"" "{\"k\":3}"
+                        "{\"a b\":\"v\"}"
+                        (valid-key-count-payload 33)
+                        (attribute-payload-text
+                         (attribute-32-key-pairs
+                          (make-string 223 :initial-element #\a) "x"))))
+      (let ((result (wire-reply wm "set-context-attributes" "work" text)))
+        (is (bad-attributes-arguments-p result) "~S gave ~S" text result)))
+    (is (null (context-record-of wm "work")) "a bad payload wrote a record")
+    ;; the merged record, not the payload, overflows
+    (let ((reply (wire-reply wm "set-context-attributes" "work"
+                             (valid-key-count-payload 32))))
+      (is (eq 'null (gethash "ok" reply)) "~S" reply))
+    (let ((reply (wire-reply wm "set-context-attributes" "work"
+                             "{\"extra\":\"v\"}")))
+      (is (equal "refused" (gethash "err" reply)) "~S" reply))
+    (is (= 32 (length (context-record-of wm "work")))
+        "the overflowing merge changed the record")
+    (dolist (designator '("nowhere" "@no-such-id"))
+      (let ((reply (wire-reply wm "set-context-attributes" designator
+                               "{\"k\":\"v\"}")))
+        (is (equal "refused" (gethash "err" reply)) "~S: ~S" designator reply)))
+    (is (= count (length (context-sequence wm))) "a name made a context")
+    (is (null (find-context wm "nowhere")))
+    ;; a valid write answers the ordinary command ack, {"ok":null}
+    (let ((reply (wire-reply wm "set-context-attributes" "3"
+                             "{\"role\":\"editor\"}")))
+      (is (eq 'null (gethash "ok" reply)) "~S" reply)
+      (is (equal '("ok") (alexandria:hash-table-keys reply))))
+    (is (equal "editor" (cdr (assoc "role" (context-record-of wm 3)
+                                    :test #'equal))))))
+
+(defun set-query-world-attributes (wm)
+  "Write records on WM's second and third contexts, through the production
+command: a verbatim key with a string and with an array on \"work\", one on the
+unnamed context."
+  (run-command wm #'set-context-attributes "work"
+               '(("org.acme/Project" "acme" "orrery") ("role" . "editor")))
+  (run-command wm #'set-context-attributes 3 '(("tag" . "x"))))
+
+(defun shared-conses-p (a b)
+  "True when the trees A and B have a cons in common."
+  (let ((seen (make-hash-table :test 'eq)))
+    (labels ((mark (tree)
+               (when (consp tree)
+                 (setf (gethash tree seen) t)
+                 (mark (car tree))
+                 (mark (cdr tree))))
+             (hit (tree)
+               (and (consp tree)
+                    (or (gethash tree seen) (hit (car tree)) (hit (cdr tree))))))
+      (mark a)
+      (hit b))))
+
+(test contexts-query-attributes-and-targets
+  ;; rejects: an item without attributes, null for none, a snake-cased key, a
+  ;; changed ordinal listing or picker line, a designator that is ignored or
+  ;; served as the whole sequence, an overlay given a position or recency, an
+  ;; unknown designator answering ok, and a plist that aliases the live record
+  (let* ((wm (query-world))
+         (ids (context-ids wm)))
+    (set-query-world-attributes wm)
+    (let ((items (served-items wm "contexts")))
+      (is (equal ids (mapcar (lambda (item) (item-field item "id")) items)))
+      (dolist (item items)
+        (is (hash-table-p (item-field item "attributes"))))
+      (is (zerop (hash-table-count (field-of items (first ids) "attributes"))))
+      (let ((work (field-of items (second ids) "attributes")))
+        (is (equal "editor" (gethash "role" work)))
+        (is (equal '("acme" "orrery")
+                   (array-list (gethash "org.acme/Project" work)))))
+      (is (equal "x" (gethash "tag" (field-of items (third ids) "attributes")))))
+    (is (equal (list (tab-joined "" "1" (format nil "@~A" (first ids)))
+                     (tab-joined "work" "2" (format nil "@~A" (second ids)))
+                     (tab-joined "" "3" (format nil "@~A" (third ids)))
+                     (tab-joined "" "4" (format nil "@~A" (fourth ids))))
+               (served-items wm "contexts" :lines-p t)))
+    ;; a designator serves one item, whatever names it
+    (dolist (designator (list "work" 2 (parse-context-designator
+                                        (format nil "@~A" (second ids)))))
+      (let ((items (served-items wm "contexts" :arguments (list designator))))
+        (is (= 1 (length items)) "~S gave ~D items" designator (length items))
+        (let ((item (first items)))
+          (is (equal (second ids) (item-field item "id")))
+          (is (= 2 (item-field item "position")))
+          (is (= 1 (item-field item "recency")))
+          (is (eq t (item-field item "current")))
+          (is (equal '("c" "d" "x")
+                     (sort (array-list (item-field item "windows")) #'string<)))
+          (is (equal "editor" (gethash "role" (item-field item "attributes")))))))
+    (is (equal '("a" "b" "x")
+               (sort (array-list
+                      (item-field (first (served-items wm "contexts"
+                                                       :arguments '(1)))
+                                  "windows"))
+                     #'string<))))
+  (let* ((a (identified-window "a"))
+         (p (identified-window "p"))
+         (q (identified-window "q"))
+         (wm (make-pad-wm :minter (string-minter)
+                          :tree `(share-h nil ,a)
+                          :focus (list a)
+                          :pinned (floats-in-box q)
+                          :pads (floats-in-box p)
+                          :area '(0 0 100 100))))
+    (run-command wm #'set-context-attributes (pinned-context wm)
+                 '(("tier" . "pinned")))
+    (run-command wm #'set-context-attributes "pad" '(("tier" . "pad")))
+    (loop for (overlay window tier) in (list (list (pinned-context wm) "q" "pinned")
+                                             (list (find-context wm "pad") "p" "pad"))
+          do (let* ((designator (parse-context-designator
+                                 (format nil "@~A" (context-id overlay))))
+                    (items (served-items wm "contexts"
+                                         :arguments (list designator))))
+               (is (= 1 (length items)))
+               (let ((item (first items)))
+                 (is (equal (context-id overlay) (item-field item "id")))
+                 (is (eq 'null (item-field item "position")))
+                 (is (eq 'null (item-field item "recency")))
+                 (is (null (item-field item "current")))
+                 (is (equal (list window)
+                            (array-list (item-field item "windows"))))
+                 (is (equal tier (gethash "tier" (item-field item "attributes")))))))
+    ;; a position selects sequence contexts only, never an overlay
+    (is (equal "refused"
+               (gethash "err" (served-reply wm "contexts" :arguments '(9))))))
+  (let ((wm (query-world)))
+    (dolist (designator '("nowhere" 9))
+      (let ((reply (served-reply wm "contexts" :arguments (list designator))))
+        (is (equal "refused" (gethash "err" reply)) "~S: ~S" designator reply)
+        (is (null (reply-items reply)))))
+    (is (equal "refused" (gethash "err" (wire-reply wm "contexts" "@no-such-id"))))
+    (is (= 4 (length (context-sequence wm))) "a query created a context"))
+  ;; natively the result shares nothing with the live record
+  (let ((wm (query-world)))
+    (set-query-world-attributes wm)
+    (let* ((work (find-context wm "work"))
+           (live (context-extension-record work))
+           (copy (getf (second (run-command wm #'contexts)) :attributes)))
+      (is (equal live copy))
+      (is (not (eq live copy)))
+      (is (not (shared-conses-p live copy)))
+      (let ((targeted (getf (first (run-command wm #'contexts work)) :attributes)))
+        (is (equal live targeted))
+        (is (not (shared-conses-p live targeted)))))))
+
 ;;; The plan query (SL-042 PHASE-03, DEC-365).
 
 (test plan-serves-the-output-area-containers-and-windows-in-plan-order

@@ -8,8 +8,9 @@
 (defun context-item (context position recency)
   "CONTEXT as a plist for the CONTEXTS query, at its 1-based POSITION in the
 sequence and its 1-based RECENCY rank by recent use, 1 for the current context,
-with the ids of the windows in its cell, the tree's then the floats, and of the
-contexts its tree embeds."
+both NIL for an overlay, with the ids of the windows in its cell, the tree's then
+the floats, the contexts its tree embeds, and a detached copy of its attributes,
+an alist that shares nothing with the live record."
   (list :id (context-id context)
         :position position
         :recency recency
@@ -18,22 +19,36 @@ contexts its tree embeds."
         :windows (mapcar #'window-id
                          (cell-windows (context-cell context)))
         :embeds (mapcar #'embed-context-id
-                        (tree-embeds (cell-tree (context-cell context))))))
+                        (tree-embeds (cell-tree (context-cell context))))
+        :attributes (copy-attribute-record (context-extension-record context))))
 
-(defquery contexts ()
-  "Every context of the WM, in sequence order, with its 1-based position, its
-recency rank by recent use (1 for the current context), its name (null when it
-has none), whether it is current, the ids of the windows in its cell, the
-tree's, then the floats, and the ids of the contexts it embeds."
+(defun ranked-context-item (context)
+  "The CONTEXTS query item of CONTEXT, with the position and recency rank of a
+context of the sequence; an overlay has neither."
+  (if (sequence-context-p *wm* context)
+      (context-item context
+                    (1+ (position context (context-sequence *wm*)))
+                    (1+ (position context (recent-contexts *wm*))))
+      (context-item context nil nil)))
+
+(defquery contexts (&optional (context context nil))
+  "Every context of the WM, in sequence order, or only the one CONTEXT names (a
+context, its name, its 1-based position, or @id), which may be an overlay, the
+pinned context or a pad. Each item has the context's 1-based position, its
+recency rank by recent use (1 for the current context), both null for an overlay,
+its name (null when it has none), whether it is current, the ids of the windows in
+its cell, the tree's, then the floats, the ids of the contexts it embeds, and its
+attributes: a JSON object of key to a string or an array of strings, {} when the
+context has none. A name or a position that names no context is refused."
   (:fields (id :id) (position :integer) (recency :integer) (name :string)
-           (current :boolean) (windows :ids) (embeds :ids))
+           (current :boolean) (windows :ids) (embeds :ids)
+           (attributes :attributes))
   (:line name position id)               ; the designator last (DEC-178)
   (check-wm-thread *wm*)
-  (let ((recent (recent-contexts *wm*)))
-    (loop for context in (context-sequence *wm*)
-          for position from 1
-          collect (context-item context position
-                                (1+ (position context recent))))))
+  (if context
+      (with-contexts ((target context))
+        (list (ranked-context-item target)))
+      (mapcar #'ranked-context-item (context-sequence *wm*))))
 
 (defun context-attributes (designator)
   "A copy of the attribute record of the context DESIGNATOR names, a context, its

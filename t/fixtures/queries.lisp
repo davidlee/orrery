@@ -10,19 +10,37 @@
   "The items of a decoded ok reply, as a list."
   (coerce (gethash "ok" reply) 'list))
 
+(defun shipped-table (wire-name)
+  "A table holding the shipped entry WIRE-NAME and the parameter types the
+shipped queries and context commands take."
+  (reduce #'table-add-type '("context" "keymap" "attributes")
+          :key #'shipped-type
+          :initial-value (table-add-entry (make-table) (shipped-entry wire-name))))
+
 (defun served-reply (wm wire-name &key lines-p (arguments '()))
   "The decoded reply of the shipped query WIRE-NAME, served from a table holding
 it and the context and keymap parameter types, over WM with *WM* bound as on the WM thread.
 ARGUMENTS is the call's parsed arguments, as MAKE-CALL :arguments takes them:
 a list of designators."
-  (let* ((table (reduce #'table-add-type '("context" "keymap")
-                        :key #'shipped-type
-                        :initial-value (table-add-entry (make-table)
-                                                        (shipped-entry wire-name))))
+  (let* ((table (shipped-table wire-name))
          (call (make-call :entry (find-entry table wire-name)
                           :arguments arguments :lines-p lines-p))
          (*wm* wm))
     (com.inuoe.jzon:parse (reply-json call (perform-call call table)))))
+
+(defun wire-reply (wm wire-name &rest arguments)
+  "The decoded reply of the shipped WIRE-NAME to a request with the wire
+ARGUMENTS, text as a client sends it, validated and performed over WM with *WM*
+bound as on the WM thread; or the request error validation answers before any
+call is made."
+  (let* ((table (shipped-table wire-name))
+         (call (validate-request (make-request :command wire-name
+                                               :arguments arguments)
+                                 table))
+         (*wm* wm))
+    (if (request-error-p call)
+        call
+        (com.inuoe.jzon:parse (reply-json call (perform-call call table))))))
 
 (defun served-items (wm wire-name &key lines-p (arguments '()))
   "The decoded items of the shipped query WIRE-NAME, served from a table holding
