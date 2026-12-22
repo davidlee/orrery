@@ -1469,6 +1469,24 @@ included."
                              (manage wm)))
             wm)))
 
+(test quit-ends-window-management-over-the-next-two-sequences
+  "QUIT posts the stop and asks for a sequence, so a key press, which runs after
+the sequence has read the stop, reaches river's stop as the control socket does:
+the next sequence leaves for the stop, the one after sends it (IMP-215)."
+  (with-test-root ((test-keymap))
+    (let ((wm (session-wm 4))
+          (*cursor-theme* nil))
+      (setf (slot-value wm 'orrery.wm::display) :display) ; SEND flushes it
+      (let ((sent (kinds (requests-sent
+                          (acons :flush 'wl:wl-display-flush *manage-requests*)
+                          (lambda ()
+                            (run-command wm #'quit)
+                            (manage wm)
+                            (manage wm))))))
+        (is (equal '(:manage-dirty :flush) (subseq sent 0 2))
+            "the command did not ask for a sequence: ~S" sent)
+        (is (eq :stop (car (last sent))) "river's stop was not sent last: ~S" sent)))))
+
 (test exit-session-only-asks-the-manage-sequence-to-end-the-session
   "The command itself sends nothing: the request waits for the end of a manage
 sequence, so nothing orrery sends follows the exit (ISS-005)."

@@ -298,6 +298,16 @@ See EMBED-CONTEXT. Needs the orrery/picker plugin (contrib/noctalia).")
 Choose a window to focus it, or press Delete to detach it from the context.
 Needs the orrery/picker plugin (contrib/noctalia)."))
 
+(defcommand quit ()
+  "End window management: orrery leaves every mode, sends river stop and exits.
+A session script that runs orrery in a loop starts it again, restoring the saved
+state, so this is the way back from bindings gone wrong: `orrery quit` from a
+terminal. River and its clients stay; EXIT-SESSION ends those. Posted, so the
+stop starts at the next manage sequence whether a key or the control socket
+asks."
+  (let ((wm *wm*))
+    (post-to-manage wm (lambda () (end-session wm)))))
+
 (defcommand exit-session ()
   "End the Wayland session: river exits, and every client with it. The protocol
 asks a window manager to ask for this only when the user explicitly asks, so no

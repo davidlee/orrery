@@ -534,6 +534,7 @@ mailbox and gate locks."))
   (:import-from #:com.andrewsoutar.cl-wayland-client/core #:version)
   (:export
    #:start #:stop #:refresh #:call-in-wm #:call-in-wm-if-running #:spawn
+   #:post-to-manage
    #:spawn-environment #:main
    #:not-running #:no-answer
    #:bind #:bind-keys #:unbind #:defkeymap #:*keymap-names*
@@ -585,7 +586,7 @@ mailbox and gate locks."))
   ;; the ORPHANS query, beside orrery.wm's function of that name
   (:shadow #:orphans)
   (:export
-   #:spawn-terminal #:toggle-bar #:close-window #:exit-session
+   #:spawn-terminal #:toggle-bar #:close-window #:exit-session #:quit
    ;; shell commands
    #:define-shell-commands #:raise-volume #:lower-volume #:toggle-mute
    #:toggle-mic-mute #:toggle-playback #:previous-track #:next-track
