@@ -1,8 +1,24 @@
-# ISS-040: Lint misses a style warning that only a cold build shows: context-cell is used in wm.lisp before context.lisp defines its struct
+# ISS-040: Lint runs on a warm cache, so a warning only a cold build shows passes it
 
 <!-- Backlog item body — context, detail, links. The structured, queried fields
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
+
+## Where it stands (2026-12-23)
+
+Retitled from "Lint misses a style warning that only a cold build shows:
+context-cell is used in wm.lisp before context.lisp defines its struct".
+
+- **The warning is gone.** A cold `asdf:load-system "orrery"` in a fresh
+  `XDG_CACHE_HOME` (2026-12-23) shows no warning from orrery's own code. The
+  call site now declares `(notinline context-cell)` (`src/wm/wm.lisp:893`).
+  The only warnings left are vendored: 13 generated `wl-*-destroy` functions
+  call an undefined `destroy-proxy` (ISS-047; orrery calls none of them).
+- **The gap stays.** `scripts/lint.lisp` still compiles against a warm cache,
+  so the next warning of this class would pass lint too. The fix is the one
+  the "Likely cause" section below gives: lint compiles cold, or in a fresh
+  cache. Not v1: no warning of this class exists today.
+
 
 ## Evidence (2026-12-15, found while running SL-033)
 

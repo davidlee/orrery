@@ -3,7 +3,7 @@ version = 1
 
 id = 40
 slug = "lint-misses-a-style-warning-that-only-a-cold-build-shows-context-cell-is-used-in-wmlisp-before"
-title = "Lint misses a style warning that only a cold build shows: context-cell is used in wm.lisp before context.lisp defines its struct"
+title = "Lint runs on a warm cache, so a warning only a cold build shows passes it"
 kind = "issue"
 status = "open"
 resolution = ""                 # seeded empty so `backlog edit` sets it in place

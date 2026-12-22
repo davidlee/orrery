@@ -4,6 +4,14 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
+## Into v1 (2026-12-23)
+
+Moved into `scope:v1` with the user's agreement (RFC-009, theme A2). Unlikely:
+it needs a runaway command, such as a recursion bug in the user's config. Kept
+because the first option below, widening `run-contained` to
+SERIOUS-CONDITION, is about one line.
+
+
 From RV-045 F-1 (code review of branch `session-wm`, IMP-005).
 
 `run-contained` (src/model/mailbox.lisp) handles only ERROR. `manage`
