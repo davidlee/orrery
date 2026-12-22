@@ -8,13 +8,14 @@
 
 ;;; Bounds and the format number
 
-(defconstant +restart-state-format+ 12
-  "The format number a restart-state header carries: 12 since a param may hold a
-saved rule. Every change to the saved shapes bumps it.")
+(defconstant +restart-state-format+ 13
+  "The format number a restart-state header carries: 13 since a context may hold
+an extension record. Every change to the saved shapes bumps it.")
 
 (defun restart-format-readable-p (format)
-  "True when the decoder reads a body of FORMAT: the one the encoder writes; 11,
-whose every body is one of format 12 with no saved rule in its params; 10, whose
+  "True when the decoder reads a body of FORMAT: the one the encoder writes; 12,
+whose every body is one of format 13 whose contexts leave out their attributes;
+11, whose every body is one of format 12 with no saved rule in its params; 10, whose
 every body is one of format 11 with no embed; 9, whose every body is one of format
 10 whose contexts leave out their style; or 8, whose every body is one of format 9
 that floats no container."
@@ -38,8 +39,9 @@ and a reader the file's own size."
   "Facts that mean the same in a snapshot and in a saved state: the context's
 ID, its ROLE (:SEQUENCE, or :PINNED or :PAD outside the sequence), its ORDINAL,
 NAME (a string or nil), new-window POLICY (nil or a NEW-WINDOW-POLICY),
-VISITED-P, FLOATS-SHOWN-P (whether its floats are shown) and STYLE-CHANGES (a plist
-of its own values for +CONTEXT-STYLE-KEYS+)."
+VISITED-P, FLOATS-SHOWN-P (whether its floats are shown), STYLE-CHANGES (a plist
+of its own values for +CONTEXT-STYLE-KEYS+) and ATTRIBUTES (its extension record,
+an alist sorted by key, never modified)."
   (id nil :read-only t)
   (role :sequence :read-only t)
   (ordinal 1 :read-only t)
@@ -47,7 +49,8 @@ of its own values for +CONTEXT-STYLE-KEYS+)."
   (policy nil :read-only t)
   (visited-p nil :read-only t)
   (floats-shown-p t :read-only t)
-  (style-changes nil :read-only t))
+  (style-changes nil :read-only t)
+  (attributes nil :read-only t))
 
 (defstruct (window-facts (:copier nil))
   "One window's saved facts: river's IDENTIFIER, orrery's ID, the BOX it
@@ -525,14 +528,15 @@ values for some of +CONTEXT-STYLE-KEYS+; nil when it is."
 (defun saved-context (form facts ids)
   "The saved-context FORM describes, its id registered in IDS:
 \(values context problem). FACTS maps window identifiers to their window-facts.
-A context without a :ROLE is a :SEQUENCE one, and one without a :STYLE has no
-style of its own. No other field may be left out."
+A context without a :ROLE is a :SEQUENCE one, one without a :STYLE has no
+style of its own, and one without :ATTRIBUTES has an empty extension record; a
+present record is sorted by key. No other field may be left out."
   (let ((problem
           (fields-problem form
                           '(:id :role :ordinal :name :policy :visited
-                            :floats-shown :style :tree :floating)
+                            :floats-shown :style :attributes :tree :floating)
                           "context"
-                          :optional '(:role :style))))
+                          :optional '(:role :style :attributes))))
     (if problem
         (values nil problem)
         (let* ((id (getf form :id))
@@ -543,6 +547,7 @@ style of its own. No other field may be left out."
                (visited (getf form :visited))
                (floats-shown (getf form :floats-shown))
                (style-changes (getf form :style))
+               (attributes (getf form :attributes))
                (tree (getf form :tree))
                (floating (getf form :floating)))
           (setf problem
@@ -561,6 +566,8 @@ style of its own. No other field may be left out."
                        "a context's floats-shown flag is not a boolean")
                       ((and (eq role :pad) (not floats-shown))
                        "a pad is saved with its floats hidden")
+                      ((not (attribute-record-p attributes))
+                       "a context's attributes are outside the grammar")
                       (t (or (context-style-problem style-changes)
                              (register-id id ids "context")
                              (saved-tree-problem tree ids 1)
@@ -577,6 +584,7 @@ style of its own. No other field may be left out."
                       :visited-p visited
                       :floats-shown-p floats-shown
                       :style-changes style-changes
+                      :attributes (merge-attributes nil attributes)
                       :tree tree
                       :floating floating)
                       nil))))))
@@ -674,6 +682,7 @@ CONTEXTS."
                                      :visited-p (saved-context-visited-p context)
                                      :floats-shown-p t
                                      :style-changes (saved-context-style-changes context)
+                                     :attributes (saved-context-attributes context)
                                      :tree (saved-context-tree context)
                                      :floating (saved-context-floating context))))
               pin
@@ -956,6 +965,7 @@ leaving out entries whose window has no facts."
                     :visited (live-context-visited-p context)
                     :floats-shown (live-context-floats-shown-p context)
                     :style (live-context-style-changes context)
+                    :attributes (live-context-attributes context)
                     :tree tree
                     :floating floating)
               (nconc notes floating-notes)))))
@@ -1120,8 +1130,8 @@ compares by slot, EQUAL on a structure being EQ."
 
 (defun context-facts-equal-p (left right)
   "True when contexts LEFT and RIGHT, live or saved, share every fact by value:
-id, role, ordinal, name, policy, visited-p, floats-shown-p and style-changes,
-strings compared case-sensitively."
+id, role, ordinal, name, policy, visited-p, floats-shown-p, style-changes and
+attributes, strings compared case-sensitively."
   (and (equal (context-facts-id left) (context-facts-id right))
        (eq (context-facts-role left) (context-facts-role right))
        (eql (context-facts-ordinal left) (context-facts-ordinal right))
@@ -1131,7 +1141,9 @@ strings compared case-sensitively."
        (eql (context-facts-floats-shown-p left)
             (context-facts-floats-shown-p right))
        (equal (context-facts-style-changes left)
-              (context-facts-style-changes right))))
+              (context-facts-style-changes right))
+       (equal (context-facts-attributes left)
+              (context-facts-attributes right))))
 
 (defun live-context-equal-p (left right)
   "True when live-contexts LEFT and RIGHT have the same facts, and the same tree

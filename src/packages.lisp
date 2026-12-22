@@ -314,6 +314,7 @@ caller-owned memory, shared memory, and statx."))
    #:context-facts-id #:context-facts-role #:context-facts-ordinal
    #:context-facts-name #:context-facts-policy #:context-facts-visited-p
    #:context-facts-floats-shown-p #:context-facts-style-changes
+   #:context-facts-attributes
    #:window-facts #:make-window-facts #:window-facts-p
    #:window-facts-identifier #:window-facts-id #:window-facts-box
    #:window-facts-attributes #:window-facts-fullscreen-requested-p
@@ -325,7 +326,7 @@ caller-owned memory, shared memory, and statx."))
    #:live-context-id #:live-context-role #:live-context-ordinal
    #:live-context-name
    #:live-context-policy #:live-context-visited-p #:live-context-floats-shown-p
-   #:live-context-style-changes
+   #:live-context-style-changes #:live-context-attributes
    #:live-context-tree #:live-context-floating
    #:live-window-facts #:make-live-window-facts #:live-window-facts-p
    #:live-window-facts-title #:live-window-facts-app-id
@@ -336,7 +337,7 @@ caller-owned memory, shared memory, and statx."))
    #:saved-context-id #:saved-context-role #:saved-context-ordinal
    #:saved-context-name
    #:saved-context-policy #:saved-context-visited-p #:saved-context-floats-shown-p
-   #:saved-context-style-changes
+   #:saved-context-style-changes #:saved-context-attributes
    #:saved-context-tree #:saved-context-floating
    #:restart-datum-p #:param-entry-p
    #:encode-restart-state #:read-restart-header #:decode-restart-state

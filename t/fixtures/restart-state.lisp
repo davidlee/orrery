@@ -36,7 +36,7 @@ by default at weight 1 without marks, in *FLOAT-BOX*."
 window, no floating entries, of role :SEQUENCE."
   (literal-with
    (list :id "k3m9q2x" :role :sequence :ordinal 1 :name nil :policy nil :visited t
-         :floats-shown t :style ()
+         :floats-shown t :style () :attributes ()
          :tree (list :container "p7w4n8d" '("ORRERY.MODEL" "MASTER-STACK") ()
                      (list (saved-child-literal "a1b2c3d4e5f6")))
          :floating ())
@@ -147,12 +147,12 @@ holding the default window. The root is depth 1."
 (defun saved-context-from-literal (literal)
   "The saved-context of the context literal LITERAL."
   (destructuring-bind (&key id role ordinal name policy visited floats-shown
-                         style tree floating)
+                         style attributes tree floating)
       literal
     (make-saved-context :id id :role role :ordinal ordinal :name name
                         :policy policy :visited-p visited
                         :floats-shown-p floats-shown :style-changes style
-                        :tree tree :floating floating)))
+                        :attributes attributes :tree tree :floating floating)))
 
 (defun saved-contexts-of (&rest literals)
   "The saved-contexts the context LITERALS describe, in order."
@@ -189,6 +189,7 @@ holding the default window. The root is depth 1."
    :visited (saved-context-visited-p context)
    :floats-shown (saved-context-floats-shown-p context)
    :style (saved-context-style-changes context)
+   :attributes (saved-context-attributes context)
    :tree (saved-context-tree context)
    :floating (saved-context-floating context)))
 
@@ -227,7 +228,7 @@ symbol's name. A box is \(x y width height)."
 
 (defun live-context-of (literal position mint)
   "The live-context of the context LITERAL, a plist (:tree :floating :name
-:policy :visited-p :floats-shown-p :style-changes :id :role :ordinal), at POSITION. :tree is a
+:policy :visited-p :floats-shown-p :style-changes :attributes :id :role :ordinal), at POSITION. :tree is a
 tree-of form, or a container; its containers get ids from MINT. :floating is a
 list of (item [weight [marks [box]]]), in *FLOAT-BOX* by default, an item a window or
 a container literal. :role is :SEQUENCE unless the literal says
@@ -235,14 +236,14 @@ otherwise, and :ordinal overrides POSITION, as an overlay's saved state says 0.
 The id defaults to ctxa for the first context, ctxb for the second and so on: a
 valid minted id, which c1 would not be. :floats-shown-p defaults to T."
   (destructuring-bind (&key (tree '(master-stack ())) floating name policy
-                         (visited-p t) (floats-shown-p t) style-changes (role :sequence)
+                         (visited-p t) (floats-shown-p t) style-changes attributes (role :sequence)
                          (ordinal position)
                          (id (format nil "ctx~A" (char "abcdefghijk" (1- position)))))
       literal
     (make-live-context
      :id id :role role :ordinal ordinal :name name :policy policy
      :visited-p visited-p :floats-shown-p floats-shown-p
-     :style-changes style-changes
+     :style-changes style-changes :attributes attributes
      :tree (if (container-p tree) (stamp-ids tree mint) (stamped tree mint))
      :floating (loop for entry in floating
                      collect (destructuring-bind (window &optional (weight 1) marks (box *float-box*))
@@ -371,7 +372,8 @@ share, as a list."
         (context-facts-ordinal context) (context-facts-name context)
         (context-facts-policy context) (context-facts-visited-p context)
         (context-facts-floats-shown-p context)
-        (context-facts-style-changes context)))
+        (context-facts-style-changes context)
+        (context-facts-attributes context)))
 
 (defun window-facts-forms (facts-list)
   "FACTS-LIST as window literals, in identifier order."
@@ -408,7 +410,7 @@ of each kind, and focus in more than one context."
 
 (defun context-with (context &rest overrides)
   "A new live-context like CONTEXT with OVERRIDES (:id :role :ordinal :name
-:policy :visited-p :floats-shown-p :style-changes :tree :floating)."
+:policy :visited-p :floats-shown-p :style-changes :attributes :tree :floating)."
   (destructuring-bind (&key (id (live-context-id context))
                          (role (live-context-role context))
                          (ordinal (live-context-ordinal context))
@@ -417,13 +419,14 @@ of each kind, and focus in more than one context."
                          (visited-p (live-context-visited-p context))
                          (floats-shown-p (live-context-floats-shown-p context))
                          (style-changes (live-context-style-changes context))
+                         (attributes (live-context-attributes context))
                          (tree (live-context-tree context))
                          (floating (live-context-floating context)))
       overrides
     (make-live-context :id id :role role :ordinal ordinal :name name
                        :policy policy :visited-p visited-p
                        :floats-shown-p floats-shown-p
-                       :style-changes style-changes
+                       :style-changes style-changes :attributes attributes
                        :tree tree :floating floating)))
 
 (defun facts-with (facts &rest overrides)
@@ -555,7 +558,11 @@ not EQ to it."
    (list "context visited-p" (with-first-context base :visited-p nil))
    (list "context floats-shown-p" (with-first-context base :floats-shown-p nil))
    (list "context style-changes"
-         (with-first-context base :style-changes '(:title-bars t)))))
+         (with-first-context base :style-changes '(:title-bars t)))
+   (list "context attributes"
+         (with-first-context base :attributes '(("role" . "notes"))))
+   (list "context attribute value case"
+         (with-first-context base :attributes '(("role" . "Notes"))))))
 
 (defun tree-and-floating-changes (base)
   "Each change to BASE that gives a context a new tree or floating list of the

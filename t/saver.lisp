@@ -784,7 +784,8 @@ not marked, and is replaced by the first save with no .bad."
                                   "7" (princ-to-string +restart-state-format+)))
 
 (test an-older-readable-file-is-read
-  ;; a context there has no :style, and follows the global style
+  ;; a context there has no :style, and follows the global style; nor
+  ;; :attributes, which it reads as none
   (dolist (format '(8 9))
     (with-state-path (path)
       (flet ((body (context)
@@ -795,7 +796,7 @@ not marked, and is replaced by the first save with no .bad."
                                                :box '(1/4 1/4 1/2 1/2))))))
         (let ((context (context-literal :floating (list (floating-literal "f")))))
           (put-text path (restart-file-text
-                          (body (alexandria:remove-from-plist context :style))
+                          (body (alexandria:remove-from-plist context :style :attributes))
                           (header-for :format format)))
           (multiple-value-bind (saved lines) (read-result path (constantly nil))
             (is (equal (body context) (and saved (saved-state-form saved)))

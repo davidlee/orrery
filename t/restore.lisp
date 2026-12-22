@@ -3290,3 +3290,66 @@ back, each window by its identifier; then the first float's id, NIL for a window
     (is (equal `((((share-h () ,b ,d))) "kb2") (floats-restored "a" "b" "d")))
     (is (equal `(((,c)) nil) (floats-restored "a" "c")) "one window is a plain float")
     (is (equal '(() nil) (floats-restored "a")))))
+
+;;; Context attributes (SL-048)
+
+(defun context-records (wm)
+  "The extension record of each context of WM, as (id . record), the sequence
+then the overlays."
+  (mapcar (lambda (context)
+            (cons (context-id context) (context-extension-record context)))
+          (all-contexts wm)))
+
+(test restored-contexts-keep-extension-attributes
+  ;; every role keeps its id and record, also when a window did not come back
+  (let ((saved (saved-state-named
+                (list (context-literal :id "cxa" :ordinal 1
+                                       :attributes '(("role" . "one"))
+                                       :tree (container-literal "ka2" '("a" "b")))
+                      (context-literal :id "cxb" :ordinal 2
+                                       :attributes '(("tags" "x" "y"))
+                                       :tree (container-literal "kb2" '("c")))
+                      (context-literal :id "cxp" :role :pinned :ordinal 0
+                                       :attributes '(("role" . "pin"))
+                                       :floating (entries-named "p"))
+                      (context-literal :id "cxt" :role :pad :name "term"
+                                       :ordinal 0
+                                       :attributes '(("role" . "pad"))
+                                       :floating (entries-named "w")))
+                (list "a" "b" "c" (list "p" :box '(1/4 1/4 1/2 1/2))
+                      (list "w" :box '(1/4 1/4 1/2 1/2))))))
+    (let ((wm (restored-wm saved '("a" "c" "p"))))
+      (is (equal '(("cxa" . (("role" . "one")))
+                   ("cxb" . (("tags" "x" "y")))
+                   ("cxp" . (("role" . "pin")))
+                   ("cxt" . (("role" . "pad"))))
+                 (sort (remove-if (lambda (entry)
+                                    (not (member (car entry) '("cxa" "cxb" "cxp" "cxt")
+                                                 :test #'string=)))
+                                  (context-records wm))
+                       #'string< :key #'car))
+          "a restored context lost its id or record")
+      (is (every (lambda (entry)
+                   (or (null (cdr entry))
+                       (member (car entry) '("cxa" "cxb" "cxp" "cxt") :test #'string=)))
+                 (context-records wm))
+          "a context the file did not hold has a record"))))
+
+(test demoted-overlay-keeps-context-attributes
+  ;; a tagged overlay of an unknown role, with nothing in it, joins the
+  ;; sequence and stays, occupied by its record; an untagged one is blank
+  (let ((saved (saved-state-named
+                (list (context-literal :id "cxa" :ordinal 1
+                                       :tree (container-literal "ka2" '("a")))
+                      (context-literal :id "cxs" :role :scratch :ordinal 0
+                                       :attributes '(("role" . "kept"))
+                                       :tree (container-literal "ks2" '())))
+                '("a"))))
+    (is (equal '(("role" . "kept"))
+               (cdr (assoc "cxs" (context-records (restored-wm saved '("a")))
+                           :test #'string=)))
+        "the demoted overlay lost its record or its place")
+    (is (equal '(("role" . "kept"))
+               (saved-context-attributes
+                (second (first (multiple-value-list (partitioned-contexts (saved-state-contexts saved)))))))
+        "the demotion dropped the record")))

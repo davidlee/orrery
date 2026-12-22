@@ -1830,16 +1830,16 @@ back as data, as the codec reads it, not scanned for its print."
                  (is (null pad) "~A came back as the current pad" description)
                  (is (and note (search id note)) "~A: the note is ~S" description note))))))
 
-(test the-restart-state-format-is-twelve
-  (is (= 12 +restart-state-format+))
+(test the-restart-state-format-is-thirteen
+  (is (= 13 +restart-state-format+))
   (with-input-from-string (stream (encode-snapshot (snapshot-of)))
-    (is (= 12 (nth-value 0 (read-restart-header stream)))
-        "the header the encoder writes is not format 12")))
+    (is (= 13 (nth-value 0 (read-restart-header stream)))
+        "the header the encoder writes is not format 13")))
 
-(test the-formats-read-are-eight-to-twelve
+(test the-formats-read-are-eight-to-thirteen
   ;; format 8 floats no container; 9 leaves out context style; 10 has no embed;
-  ;; 11 has no saved rule in a param
-  (is (equal '(8 9 10 11 12)
+  ;; 11 has no saved rule in a param; 12 has no context attributes
+  (is (equal '(8 9 10 11 12 13)
              (remove-if-not #'restart-format-readable-p
                             (alexandria:iota 14)))))
 
@@ -1851,7 +1851,8 @@ back as data, as the codec reads it, not scanned for its print."
                                         :rule '("ORRERY.MODEL" "RUN-H")
                                         :params '(:run-h (:width 1/3)))))))
          (saved (decode-restart-text
-                 (restart-file-text body (header-for :format 11)))))
+                 (restart-file-text (without-context-attributes body)
+                                    (header-for :format 11)))))
     (is (restart-format-readable-p 11))
     (is (not (null saved)) "a format 11 body did not decode")
     (when saved
@@ -1933,3 +1934,124 @@ back as data, as the codec reads it, not scanned for its print."
                  (rebuilt (saved-tree-literal :rule '("ORRERY.MODEL" "NO-SUCH-RULE")
                                               :children (list (saved-child-literal "a")
                                                               (saved-child-literal "b")))))))))
+
+;;; Context attributes (SL-048)
+
+(defparameter *context-attributes* '(("role" . "notes") ("tags" "x" "y"))
+  "An extension record: one string and one list value.")
+
+(defun body-from-text (text)
+  "The body form TEXT, a restart-state file, holds, read as the decoder reads it."
+  (with-standard-io-syntax
+    (let ((*package* (find-package :keyword)))
+      (with-input-from-string (stream text)
+        (read stream)
+        (read stream)))))
+
+(defun without-context-attributes (body)
+  "BODY, a body literal, with the :ATTRIBUTES key taken out of every context, as
+a file before format 13 holds it."
+  (let ((copy (copy-list body)))
+    (setf (getf copy :contexts)
+          (mapcar (lambda (context)
+                    (alexandria:remove-from-plist context :attributes))
+                  (getf body :contexts)))
+    copy))
+
+(defun decoded-context-attributes (body &optional (format +restart-state-format+))
+  "The attributes of each context of BODY, a body literal written as a file of
+FORMAT and decoded, or :REFUSED."
+  (let ((saved (decode-restart-text
+                (restart-file-text body (header-for :format format)))))
+    (if saved
+        (mapcar #'saved-context-attributes (saved-state-contexts saved))
+        :refused)))
+
+(test context-attributes-participate-in-snapshot-and-saved-equality
+  (let* ((base (comparison-snapshot))
+         (tagged (with-first-context base :attributes *context-attributes*))
+         (equal-tagged (with-first-context
+                        base :attributes (copy-tree *context-attributes*))))
+    (is-snapshots-unequal base "context attributes added" tagged)
+    (is-true (snapshot-equal tagged equal-tagged)
+             "equal records in other conses are a change")
+    (is-true (same-saved-state-p tagged equal-tagged)
+             "equal records in other conses are a saved change")
+    (is-snapshots-unequal tagged "context attributes changed"
+                          (with-first-context
+                           tagged :attributes '(("role" . "other"))))
+    (is-snapshots-unequal tagged "context attributes cleared"
+                          (with-first-context tagged :attributes nil))))
+
+(test an-earlier-snapshot-keeps-the-record-it-gathered
+  (let* ((wm (make-test-wm))
+         (context (current-context wm))
+         (first-snapshot (state-snapshot wm)))
+    (is-true (merge-context-attributes wm context '(("role" . "notes"))))
+    (let ((second-snapshot (state-snapshot wm))
+          (facts (first (snapshot-contexts first-snapshot))))
+      (is (null (live-context-attributes facts))
+          "a later write changed an earlier snapshot")
+      (is (equal '(("role" . "notes"))
+                 (live-context-attributes (first (snapshot-contexts second-snapshot)))))
+      (is-false (snapshot-equal first-snapshot second-snapshot))
+      (is-false (same-saved-state-p first-snapshot second-snapshot)))))
+
+(test format-thirteen-context-attributes
+  (let* ((snapshot (snapshot-of
+                    :contexts (list (list :attributes *context-attributes*)
+                                    ()
+                                    (list :role :pinned :ordinal 0
+                                          :attributes '(("a" . "1"))))))
+         (text (encode-snapshot snapshot)))
+    (with-input-from-string (stream text)
+      (is (= 13 (nth-value 0 (read-restart-header stream)))))
+    (is (every (lambda (form) (member :attributes form))
+               (getf (body-from-text text) :contexts))
+        "a context was written without :attributes")
+    (is (equal (list *context-attributes* nil '(("a" . "1")))
+               (mapcar #'saved-context-attributes
+                       (saved-state-contexts (round-trip snapshot)))))))
+
+(test omitted-context-attributes-default-empty
+  (let ((body (body-literal :contexts (list (context-literal)
+                                            (other-context)))))
+    (dolist (format '(8 9 12 13))
+      (is (equal '(nil nil)
+                 (decoded-context-attributes (without-context-attributes body)
+                                             format))
+          "format ~D: an omitted record is not empty" format))
+    (is (equal '(nil nil) (decoded-context-attributes body))
+        "an explicit empty record is not empty")))
+
+(test invalid-context-attributes-refuse-restart-state
+  (let ((too-many (loop for index below 33
+                        collect (cons (format nil "k~D" index) "v")))
+        (too-big (loop for index below 3
+                       collect (cons (format nil "k~D" index)
+                                     (make-list 16 :initial-element
+                                                (make-string 256
+                                                             :initial-element #\x))))))
+    (are-problems
+      ("an attribute key outside the grammar"
+       (in-context :attributes '(("bad key" . "x"))))
+      ("a deletion marker in a stored record"
+       (in-context :attributes '(("a" . nil))))
+      ("an empty list value" (in-context :attributes '(("a"))))
+      ("a duplicate key" (in-context :attributes '(("a" . "1") ("a" . "2"))))
+      ("more keys than a record may hold" (in-context :attributes too-many))
+      ("more bytes than a record may hold" (in-context :attributes too-big))
+      ("a record that is not a list" (in-context :attributes "a"))
+      ("a record of non-entries" (in-context :attributes '(5)))
+      ("a repeated :attributes field"
+       (body-literal :contexts (list (append (context-literal)
+                                             '(:attributes (("a" . "1"))))))))))
+
+(test decoded-context-attributes-are-canonical
+  (is (equal '((("a" . "1") ("b" "2" "3") ("c" . "4")))
+             (decoded-context-attributes
+              (in-context :attributes
+                          '(("c" . "4") ("a" . "1") ("b" "2" "3"))))))
+  (is (equal (list *context-attributes*)
+             (decoded-context-attributes
+              (in-context :attributes (reverse *context-attributes*))))))
