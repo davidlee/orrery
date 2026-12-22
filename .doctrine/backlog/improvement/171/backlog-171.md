@@ -1,5 +1,18 @@
 # IMP-171: Enable float title bars by default and fix their missing initial display
 
+## Closed (2026-12-23): obsolete
+
+The user reports no current fault with title bars: the toggle now acts on the
+focused layer (changed earlier on 2026-12-23) and does what they intend. Their
+config already sets `:title-bars t`, so a default-on constructor would change
+nothing for them.
+
+Evidence at closure, from the saved session state: the pinned context holds a
+saved `:title-bars nil`, and postal and emacs hold `:title-bars t`, all left by
+toggles. No code defect was found or reproduced. The 2026-12-16 symptom most
+likely came from a saved override or from a build older than IMP-158's
+float titles; not confirmed.
+
 ## Where it stands (2026-12-23)
 
 From the scope:v1 status sweep: read-only pi workers checked the item
