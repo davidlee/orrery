@@ -5,10 +5,10 @@ id = 151
 slug = "minimise-in-place"
 title = "Minimise a float in place: double-click its bar to shade it to bar height where it stands"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "done"
 created = "2026-12-13"
-updated = "2026-12-21"
+updated = "2026-12-22"
 tags = ["area:chrome", "area:input", "next", "scope:post-v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
@@ -44,3 +44,7 @@ target = "IMP-068"
 [[relation]]
 label = "related"
 target = "CHR-036"
+
+[[relation]]
+label = "related"
+target = "SL-036"

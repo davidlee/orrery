@@ -5,11 +5,11 @@ id = 186
 slug = "show-the-seats-active-keymap-in-the-bar-so-passthrough-is-never-silent"
 title = "Show the seat's active keymap in the bar, so passthrough is never silent"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "started"
+resolution = ""
 created = "2026-12-18"
-updated = "2026-12-21"
-tags = ["area:chrome", "area:control", "area:keys", "next", "scope:v1"]
+updated = "2026-12-22"
+tags = ["area:chrome", "area:control", "area:keys", "next", "scope:post-v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
 # — `originates_from` for backlog→slice provenance — governed_by, related, drift) are

@@ -4,6 +4,17 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Landed:** `pick-command` shipped and bound to Super+x [read] (src/commands/commands.lisp:1629-1645, keymaps.lisp:241; commit cce85983412f, cf06af69). It calls `leave-keymap`, filters kind=command and excludes `exit-session` in the jq pipeline [read]. Second-stage parameter prompting is explicitly deferred in its docstring [read]. The MRU/recency note is not implemented in contrib/noctalia/picker (no command kind or recent-commands state) [read].
+- **Left:** Parameter-prompting stage for commands with arguments; optionally the MRU ordering in the picker plugin.
+- **Out of date in the text below:** Accurate in substance; the shipped palette is the dmenu pipeline, not the IMP-139 picker plugin the MRU note describes.
+
+
 Raised from a user aside on 2026-12-07: "M-x <command> mode — a noctalia fzf popup
 for all the commands."
 

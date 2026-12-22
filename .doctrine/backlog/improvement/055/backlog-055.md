@@ -4,6 +4,17 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Landed:** item status started; SL-039 in design, takes only the defaults half (slice-039.md:15, 71) [read]; no `declare-params` in src [read]; `tree-set-param` accepts any key (src/model/tree.lisp:1124-1135) [read]; params remain plists (tree.lisp:538-550) [read]; `master-ratio` (src/model/builtin-rules.lisp:82) and `tab-reserve` (426) still use `getf` fallbacks [read]; IMP-023 and IMP-035 done [read].
+- **Left:** declare per-rule param schemas (name/type/default/range), validate in `tree-set-param`, expose enumerating reader via facade.
+- **Out of date in the text below:** accurate; IMP-023 and IMP-035 cited as related/prerequisite are now done.
+
+
 From `docs/GLIVER-VS-ARGEN.md` §5.5 and §5.8, re-read against the tree as built.
 
 A container's params are a bare plist. `tree-set-param` accepts any key;

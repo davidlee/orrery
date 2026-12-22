@@ -123,21 +123,29 @@ sequence, then the overlays."
   "WINDOW as a plist for a window query: its id, app id and raw title, its
 identifier and reported size (width and height), whether the current seat
 focuses it, the ids of the contexts holding it and of those where it is
-minimised, both in display order, and its attributes."
-  (multiple-value-bind (width height) (window-size window)
-    (list :id (window-id window)
-          :app-id (window-app-id window)
-          :title (window-title window)
-          :identifier (window-identifier window)
-          :width width
-          :height height
-          :focused (eq window (focused-window))
-          :contexts (context-ids-where
-                     (lambda (cell) (cell-holds-window-p cell window)))
-          :minimised (context-ids-where
-                      (lambda (cell)
-                        (member window (cell-suppressed-windows cell) :test #'eq)))
-          :attributes (window-attributes window))))
+minimised, fullscreen or maximised (HELD-ZOOM), all in display order, and its
+attributes."
+  (flet ((zoomed (zoom)
+           (context-ids-where
+            (lambda (cell)
+              (eq zoom (held-zoom (cell-tree cell) (cell-floating cell) window
+                                  #'window-zoom-requested-p))))))
+    (multiple-value-bind (width height) (window-size window)
+      (list :id (window-id window)
+            :app-id (window-app-id window)
+            :title (window-title window)
+            :identifier (window-identifier window)
+            :width width
+            :height height
+            :focused (eq window (focused-window))
+            :contexts (context-ids-where
+                       (lambda (cell) (cell-holds-window-p cell window)))
+            :minimised (context-ids-where
+                        (lambda (cell)
+                          (member window (cell-suppressed-windows cell) :test #'eq)))
+            :fullscreen (zoomed :fullscreen)
+            :maximised (zoomed :maximized)
+            :attributes (window-attributes window)))))
 
 (defmacro define-window-query (name doc windows)
   "Define NAME as a query, documented by DOC, serving a WINDOW-ITEM for each
@@ -146,7 +154,8 @@ window of the list the form WINDOWS returns."
      ,doc
      (:fields (id :id) (app-id :string) (title :string) (identifier :string)
               (width :integer) (height :integer) (focused :boolean)
-              (contexts :ids) (minimised :ids) (attributes :attributes))
+              (contexts :ids) (minimised :ids) (fullscreen :ids) (maximised :ids)
+              (attributes :attributes))
      (:line title app-id id)             ; the designator last (DEC-178)
      (mapcar #'window-item ,windows)))
 
@@ -155,7 +164,9 @@ window of the list the form WINDOWS returns."
 has none), its identifier (null when river gave none) and reported width and
 height (0 until the client reports one), whether the current seat focuses it,
 the ids of the contexts holding it (empty for an orphan), the ids of those where
-it is minimised, itself or by a container around it, and its attributes: a JSON
+it is minimised, itself or by a container around it, the ids of those where it
+shows fullscreen and of those where it shows maximised (its marks there over its
+client's requests), and its attributes: a JSON
 object of key to a string or an array of strings, {} when the window has none."
   (remove-if-not (lambda (window) (attachable-p *wm* window))
                  (wm-windows *wm*)))

@@ -4,6 +4,15 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Out of date in the text below:** dead lines: `edited-tree` is cell.lisp:140 not :115; `evaluate-cell` is :287-295 not :244-253; `set-param` is not a command.
+
+
 Raised 2026-12-09 from RFC-004 T5 (when a plan is evaluated, and what happens
 when it fails). Agreed by the user as the ideal: when a rule or param change
 makes the layout fail to evaluate, the change is refused and the tree stays as

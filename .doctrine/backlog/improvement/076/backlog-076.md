@@ -4,6 +4,17 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Landed:** SL-014 delivered selection move/swap: `edit-selected-item` (`src/commands/commands.lisp:558`), `travel-selection` (`src/model/direction.lisp:483`), `tree-swap-items` exists (`src/model/tree.lisp:1024`). `plan-neighbour` remains window-addressed (`src/model/neighbour.lisp:192`); no directional selection-with-container swap exists. [read]
+- **Left:** Container-level neighbour over the published plan and directional swap of the selection with a container elsewhere.
+- **Out of date in the text below:** Earlier paragraphs are stale: SL-012 is `done` (not "ready, 0/9"), and `tree-swap-items` exists; the 2026-12-07 narrowing note is correct. [read]
+
+
 Found in the navigation survey (2026-12-06). `select-parent` / `select-child`
 raise a selection and the selection outline is already drawn by chrome
 (`outlined-container`, DEC-081), but the only verbs that act on a selection

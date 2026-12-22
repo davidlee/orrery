@@ -4,6 +4,16 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Groundwork in place (not this item):** Mechanical pieces exist: `split-weighted` (`src/model/geometry.lisp:52`), `share-h`/`share-v` via `shared-extents`/`split-weighted` (`src/model/builtin-rules.lisp:45-80`), `run-h` and camera (`builtin-rules.lisp:360`, `plan.lisp:1080`). `master-stack` still splits rects by hand (`builtin-rules.lisp:239-252`); no `place-axis` fold or rule-as-data presets; tests only unit-check `split-weighted`. [read]
+- **Left:** Build the unified per-axis share/run/place fold, named layout presets, and per-rule property tests.
+
+
 From `docs/GLIVER-VS-ARGEN.md` §5.14, re-read against the tree as built.
 
 The geometry core is one algebra. `split-weighted` (`src/model/geometry.lisp`)

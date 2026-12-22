@@ -4,6 +4,15 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Out of date in the text below:** "once IMP-058 has landed" is stale—IMP-058 resolved and SL-031 landed identity naming; DEC-069/083/CPT-005 references remain current.
+
+
 Split from IMP-058 on 2026-12-09 (RFC-004 T4's enumeration). Not scheduled.
 
 A seat selection is transient by decision. DEC-069 voids it when the cell's

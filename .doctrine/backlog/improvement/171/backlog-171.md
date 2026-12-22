@@ -1,5 +1,26 @@
 # IMP-171: Enable float title bars by default and fix their missing initial display
 
+## Closed (2026-12-23): obsolete
+
+The user reports no current fault with title bars: the toggle now acts on the
+focused layer (changed earlier on 2026-12-23) and does what they intend. Their
+config already sets `:title-bars t`, so a default-on constructor would change
+nothing for them.
+
+Evidence at closure, from the saved session state: the pinned context holds a
+saved `:title-bars nil`, and postal and emacs hold `:title-bars t`, all left by
+toggles. No code defect was found or reproduced. The 2026-12-16 symptom most
+likely came from a saved override or from a build older than IMP-158's
+float titles; not confirmed.
+
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Out of date in the text below:** Stale: `config/commands.lisp` gone; `config/init.lisp` is not tracked; toggle no longer calls `SET-STYLE` on the global setting; two toggles now write a context override, not merely fresh style objects.
+
 ## User intent and report
 
 During SL-036 inquiry (2026-12-16), the user asked for float title bars to be on by default: they were absent in the live session, leading the user to believe the feature was not implemented. Toggling bars with Super+Shift+b twice makes them appear. This is a user-observed symptom, not yet reproduced or diagnosed by the agent.

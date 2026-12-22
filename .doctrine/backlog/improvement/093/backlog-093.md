@@ -4,6 +4,17 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Landed:** Container-as-float model, box on entry (`child-box`, `floating-entry` [read] tree.lisp:661,1161-1192), R7 handling and restart format 9 landed in SL-038/040/045 [read] (card table; commits 9ea6e697, 73f4ecd7). ADR-004/005 revised to a forest [read] (.doctrine/adr/005/adr-005.md:32-34, adr-004.md:177-196). SL-046 (`done`) added join but only moves a whole float's box [read] (slice/046/design.md:456).
+- **Left:** `group-*` between two floats (R1) and its Q5 key twin; R2's pad/pin group case (RV-276 F-8); nested containers, accordions, zoomed window in a float; refit still returns `(master-stack (master-stack a b))`.
+- **Out of date in the text below:** Mostly accurate. The 2026-12-08 note's `add-floating` at `src/wm/cell.lisp:194` is stale: `add-floating` now lives with membership code (src/wm/membership.lisp:135,252) and accepts a container [read].
+
+
 Raised by the user in SL-016 design inquiry (inq-13), 2026-12-07: nothing
 should stop a floating window containing containers. Not needed early. SL-016
 keeps it affordable (DEC-189): a floating entry is a tree `child`, and

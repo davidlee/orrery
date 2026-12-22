@@ -105,7 +105,7 @@ caller-owned memory, shared memory, and statx."))
    #:container-rotated #:container-mirrored #:rule-mirrored #:container-equalised
    #:tree-group #:tree-joined
    #:tree-set-rule #:tree-set-param #:container-with-rule #:edit-container
-   #:tree-cycle-column-width
+   #:tree-cycle-column-width #:tree-cycle-share
    #:rule-params-key #:rule-params #:container-with-rule-params
    #:tree-equal-p
    ;; seat selection
@@ -136,7 +136,7 @@ caller-owned memory, shared memory, and statx."))
    #:reach-pool #:reach-step
    #:master-stack-mirror
    ;; zoom decisions
-   #:requested-zoom #:marked-p #:occurrence-zoom
+   #:requested-zoom #:marked-p #:occurrence-zoom #:held-zoom
    ;; evaluator and plan
    #:evaluate #:evaluate-shown #:plan-placement #:placement-tile-box #:arrange-operations #:render-operations
    #:border-box #:plan-layer #:plan-box #:plan-holding-tree
@@ -630,7 +630,7 @@ mailbox and gate locks."))
    ;; resizing
    #:*resize-step* #:move-edge #:grow-left #:grow-right #:grow-up #:grow-down
    #:shrink-left #:shrink-right #:shrink-up #:shrink-down
-   #:*column-width-presets* #:cycle-column-width
+   #:*column-width-presets* #:cycle-column-width #:*share-presets* #:cycle-share
    #:drag-resize #:drag-under-pointer #:swap-last
    ;; contexts
    #:switch-context #:rename-context #:close-context

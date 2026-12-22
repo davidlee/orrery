@@ -209,3 +209,14 @@ Kept per `quotient help leash`. Tune later briefs from these.
   `final: false`. Give each lane fewer files, or "answer by 200k". Structure and correctness
   each led to a real defect, confirmed by probe. Duplication was accurate but small.
   Rejected: a claim that a helper had one caller (it had two), and generated key tables.
+
+- **Backlog status sweep (scope:v1, 103 items, 2026-12-23).** Ten parallel
+  `judgement` runs, `requests: 50`, about 10 items each, one shared brief
+  with a fixed per-item block (STATUS / EVIDENCE / REMAINING / TEXT). 8-16
+  requests each, all final. Wait on the result.json files with a background
+  shell loop, not repeated `pi_agent_wait` calls; merge with python and
+  triage by STATUS with awk, so only the claims that matter enter context.
+  Four of five "done" claims checked out on reading. The superseded claim
+  (ISS-046) gave a reason that was half wrong (":swap no longer exists"; it
+  does) but reached the right conclusion (a release below the threshold is
+  only a click).

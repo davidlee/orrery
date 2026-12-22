@@ -4,6 +4,15 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Out of date in the text below:** reproduction workspace `shadow-proto` is absent from `.worktrees` and SL-023 is done, so "before its changes are merged" is stale; property path/name still valid.
+
+
 ## Problem
 
 `the-camera-shows-the-recent-tile-and-keeps-still-when-it-is-in-view`

@@ -1,5 +1,13 @@
 # IMP-038: Autostart: launch background services once per river session
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Out of date in the text below:** stale: "no config file and no standalone entry point: it starts from a REPL (orrery:start)" — config file and `orrery:main`/scripts/session now exist.
+
 Daily use needs background services (bar, launcher daemon, password
 manager, messenger) started with the session. Example intent:
 

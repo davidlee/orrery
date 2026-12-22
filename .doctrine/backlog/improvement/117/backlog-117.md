@@ -3,6 +3,15 @@
 <!-- Backlog item body — context, detail, links. This prose is free-form and is
      never structurally parsed (the storage rule). -->
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+Resolved as done. Evidence: SL-036 done; client request honoured (src/wm/membership.lisp:52-65, src/river/river.lisp:127-131) [read]; `:minimize` advertised (src/wm/wm.lisp:543-548; test t/cell.lisp:1402) [read]; default keys bind minimise/restore-last (src/commands/keymaps.lisp:167-171) [read]; bar clicks restore and double-click minimises (SL-036 commits 00b2d751f, 5600db59b) [read].
+
+
 ## What it is
 
 A minimised window is hidden and represented by its bar; restoring it puts it

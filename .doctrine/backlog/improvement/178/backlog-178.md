@@ -3,6 +3,15 @@
 <!-- Backlog item body — context, detail, links. The structured, queried fields
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
+
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+Resolved as done. Evidence: `master-stack-beside` now uses `nothing-open-without-p`, which returns true when nothing is left or only a bar remains, and falls through to `(list :after master)` when the master's group vanishes (`src/model/direction.lisp:191-215`) [read]. Test `the-last-open-window-to-leave-the-masters-group-becomes-the-master` covers leaving a vanishing master group (`t/direction.lisp:1496-1497,1532`) [read].
+
 Found in the review of SL-036 PHASE-04. The cause is older than that slice, and needs no minimised window.
 
 In a `master-stack`, when a window leaves the master's group sideways and the group then holds nothing, the group goes too, and the

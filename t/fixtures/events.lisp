@@ -91,6 +91,8 @@ contexts: a sequence one, a pinned one and a pad."
            :height 0
            :contexts contexts
            :minimised (when (eq window 'p) contexts)
+           :fullscreen '()
+           :maximised '()
            :attributes (when (eq window 'a) '(("role" . "scratch"))))
      overrides)))
 
@@ -219,6 +221,17 @@ container id, in the context of ID: in its tree, or on its float."
             :tree (tree-set-marks tree (or (and (stringp item) (find-container tree item)) item)
                                   #'marked))))))
 
+;;; Zoom marks
+
+(defun with-zoom-mark (snapshot id window zoom mark)
+  "SNAPSHOT with MARK, :on, :off or NIL, as the ZOOM mark (:fullscreen or
+:maximized) of WINDOW's occurrence in the context of ID."
+  (let ((context (event-context snapshot id)))
+    (multiple-value-bind (tree floating)
+        (with-occurrence-marks (live-context-tree context) (live-context-floating context)
+                               window (lambda (marks) (with-mark marks zoom mark)))
+      (with-event-context snapshot id :tree tree :floating floating))))
+
 ;;; An event's line
 
 (defun decoded-line (line)
@@ -334,6 +347,26 @@ event table, each snapshot differing from BASE in that one fact."
            (list :window-restored
                  :window (window-said 'p :minimised '())
                  :context (context-said "k3m9q2x")))
+     (list "window-zoomed: a tile marked"
+           (with-zoom-mark base "ctxa" 'a :maximized :on)
+           (list :window-zoomed
+                 :window (window-said 'a :maximised '("ctxa"))
+                 :context (context-said "ctxa") :zoom :maximised))
+     (list "window-zoomed: a float marked"
+           (with-zoom-mark base "ctxa" 'f :fullscreen :on)
+           (list :window-zoomed
+                 :window (window-said 'f :fullscreen '("ctxa"))
+                 :context (context-said "ctxa") :zoom :fullscreen))
+     (list "window-zoomed: a fullscreen request"
+           (with-event-window base 'a :fullscreen-requested-p t)
+           (list :window-zoomed
+                 :window (window-said 'a :fullscreen '("ctxa"))
+                 :context (context-said "ctxa") :zoom :fullscreen))
+     (list "window-zoomed: a maximise request"
+           (with-event-window base 'a :maximize-requested-p t)
+           (list :window-zoomed
+                 :window (window-said 'a :maximised '("ctxa"))
+                 :context (context-said "ctxa") :zoom :maximised))
      (list "layout-changed"
            (with-event-context
             base "ctxb"
@@ -344,6 +377,18 @@ event table, each snapshot differing from BASE in that one fact."
      (list "context-switched"
            (snapshot-with base :contexts (list b a c d e))
            (list :context-switched :context (context-said "ctxb")))
+     (list "tier-changed: floats"
+           (with-event-context base "ctxa" :floats-shown-p nil)
+           (list :tier-changed :tier :floats :shown nil))
+     (list "tier-changed: pinned"
+           (with-event-context base "ctxd" :floats-shown-p nil)
+           (list :tier-changed :tier :pinned :shown nil))
+     (list "tier-changed: pad hidden"
+           (snapshot-with base :pad (pad-literal :shown nil))
+           (list :tier-changed :tier :pad :shown nil))
+     (list "tier-changed: no pad"
+           (snapshot-with base :pad nil)
+           (list :tier-changed :tier :pad :shown nil))
      (list "keymap: another mode"
            (snapshot-with base :keymap (keymap-literal :name 'other-mode))
            (list :keymap :name 'other-mode :exit :sticky :cancel '("F12")
@@ -409,28 +454,14 @@ no event."
                                 floating))))
       (append
        (list
-        (list "a tile marked"
-              (with-tree (lambda (tree)
-                           (tree-set-marks tree 'a
-                                           (lambda (marks)
-                                             (with-mark marks :maximized :on))))))
-        (list "a float marked"
-              (with-floating-entry
-               'f
-               (lambda (entry)
-                 (child-with entry
-                             :marks (with-mark (child-marks entry)
-                                               :fullscreen :on)))))
-        (list "a fullscreen request"
-              (with-event-window base 'a :fullscreen-requested-p t))
-        (list "a maximise request"
-              (with-event-window base 'a :maximize-requested-p t))
         (list "a context's new-window policy"
               (with-event-context base "ctxa" :policy :last))
         (list "a context's visited flag"
               (with-event-context base "ctxa" :visited-p nil))
-        (list "a context's floats hidden"
-              (with-event-context base "ctxa" :floats-shown-p nil))
+        (list "a context's floats hidden, not the current one's"
+              (with-event-context base "ctxb" :floats-shown-p nil))
+        (list "a zoom mark on a window's other occurrence"
+              (with-zoom-mark base "ctxb" 'f :maximized :off))
         (list "a context's own style"
               (with-event-context base "ctxa" :style-changes '(:title-bars t)))
         (list "a float moved"
@@ -457,5 +488,8 @@ no event."
                           :tree (deep-copied-tree
                                  (live-context-tree context))))
                        (snapshot-contexts copied)))))
-       (pad-changes base)))))
+       (list (list "another pad, shown"
+                   (snapshot-with base :pad (pad-literal :id "b8r5y3z")))
+             (list "the pad's keyboard flag"
+                   (snapshot-with base :pad (pad-literal :keyboard nil))))))))
 

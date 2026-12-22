@@ -11,6 +11,7 @@
          (window '(:item (:id :id) (:app-id :string) (:title :string)
                          (:identifier :string) (:width :integer)
                          (:height :integer) (:contexts :ids) (:minimised :ids)
+                         (:fullscreen :ids) (:maximised :ids)
                          (:attributes :attributes)))
          (keymap '((:name :symbol) (:exit :symbol) (:cancel :strings) (:doc :string)))
          (container '((:id :id) (:rule :symbol)))
@@ -26,7 +27,8 @@
        (:windows (:items ,@(rest window)))
        (:current ,context)
        (:keymap (:item ,@keymap))
-       (:focus (:item ,@focus)))
+       (:focus (:item ,@focus))
+       (:tiers (:items (:tier :symbol) (:shown :boolean))))
       (:config-loaded (:config-loaded :time))
       (:context-opened (:context ,context))
       (:context-closed (:context ,context))
@@ -41,9 +43,11 @@
       (:window-detached (:window ,window) (:context ,context))
       (:window-minimised (:window ,window) (:context ,context))
       (:window-restored (:window ,window) (:context ,context))
+      (:window-zoomed (:window ,window) (:context ,context) (:zoom :symbol))
       (:layout-changed (:context ,context)
                        (:containers (:items ,@container)))
       (:context-switched (:context ,context))
+      (:tier-changed (:tier :symbol) (:shown :boolean))
       (:keymap ,@keymap)
       (:focus ,@focus)
       (:stopping)))
@@ -111,6 +115,47 @@ context."
   "The windows minimised in CONTEXT (see SUPPRESSED-WINDOWS)."
   (suppressed-windows (live-context-tree context) (live-context-floating context)))
 
+(defun snapshot-requested-p (snapshot)
+  "A function of a window and a zoom, :fullscreen or :maximized: whether
+SNAPSHOT's facts say the window's client asked for that zoom."
+  (lambda (window zoom)
+    (let ((facts (snapshot-window-facts snapshot window)))
+      (and facts
+           (ecase zoom
+             (:fullscreen (window-facts-fullscreen-requested-p facts))
+             (:maximized (window-facts-maximize-requested-p facts)))))))
+
+(defun context-zoom (snapshot context window)
+  "The zoom WINDOW shows in CONTEXT of SNAPSHOT (HELD-ZOOM), by its name on the
+wire: :fullscreen, :maximised or :none; NIL when CONTEXT does not hold WINDOW."
+  (let ((zoom (held-zoom (live-context-tree context) (live-context-floating context)
+                         window (snapshot-requested-p snapshot))))
+    (if (eq zoom :maximized) :maximised zoom)))
+
+(defun zoom-context-ids (snapshot window zoom)
+  "The ids of the contexts of SNAPSHOT where WINDOW shows ZOOM, as CONTEXT-ZOOM
+names it, in display order."
+  (loop for context in (context-order snapshot)
+        when (eq zoom (context-zoom snapshot context window))
+          collect (live-context-id context)))
+
+(defun snapshot-tier-shown-p (snapshot tier)
+  "True when SNAPSHOT shows TIER, a member of *TIER-NAMES*, as TIER-SHOWN-P
+answers for a running WM: the current context's floats, the pinned context's,
+or the current pad."
+  (flet ((floats-shown-p (context)
+           (and context (live-context-floats-shown-p context) t)))
+    (ecase tier
+      (:floats (floats-shown-p (current-context snapshot)))
+      (:pinned (floats-shown-p (find :pinned (snapshot-contexts snapshot)
+                                     :key #'live-context-role)))
+      (:pad (and (getf (snapshot-pad snapshot) :shown) t)))))
+
+(defun tiers-fact (snapshot)
+  "The TIERS items of SNAPSHOT: each of *TIER-NAMES* and whether it is shown."
+  (loop for tier in *tier-names*
+        collect (list :tier tier :shown (snapshot-tier-shown-p snapshot tier))))
+
 (defun context-ids-with (snapshot window windows-of)
   "The ids of the contexts of SNAPSHOT for which WINDOWS-OF, a function of a
 context, answers a list with WINDOW in it, in display order."
@@ -134,6 +179,8 @@ SNAPSHOT has no facts for."
             :contexts (context-ids-with snapshot window #'context-windows)
             :minimised (context-ids-with snapshot window
                                          #'context-suppressed-windows)
+            :fullscreen (zoom-context-ids snapshot window :fullscreen)
+            :maximised (zoom-context-ids snapshot window :maximised)
             :attributes (window-facts-attributes facts)))))
 
 (defun current-context (snapshot)
@@ -166,7 +213,8 @@ items, or NIL, and the layer and locked flags."
                            (snapshot-windows snapshot))
           :current (context-fact snapshot current)
           :keymap (snapshot-keymap snapshot)
-          :focus (focus-fact snapshot))))
+          :focus (focus-fact snapshot)
+          :tiers (tiers-fact snapshot))))
 
 ;;; Comparing snapshots
 
@@ -321,6 +369,22 @@ arrives minimised, or leaves where it was minimised, has none."
   (append (window-context-events :window-minimised old new (suppression-gains new old))
           (window-context-events :window-restored old new (suppression-gains old new))))
 
+(defun window-zoom-events (old new)
+  "The window_zoomed events: one for each window both snapshots hold and each
+context holding it in both where its zoom differs, the window's order outer. A
+window that arrives zoomed, or leaves where it was zoomed, has none."
+  (loop for window in (windows-in-both old new)
+        append (loop for context in (contexts-in-both old new)
+                     for zoom = (context-zoom new context window)
+                     for before = (context-zoom old (snapshot-context
+                                                     old (live-context-id context))
+                                                window)
+                     when (and zoom before (not (eq zoom before)))
+                       collect (list :window-zoomed
+                                     :window (window-fact new window)
+                                     :context (context-fact new context)
+                                     :zoom zoom))))
+
 (defun layout-changed-events (old new)
   "The layout_changed events for contexts both snapshots hold whose trees have
 changed containers, in NEW's display order."
@@ -345,6 +409,14 @@ changed containers, in NEW's display order."
                    (and after (live-context-id after)))
       (list (list :context-switched
                   :context (context-fact new after))))))
+
+(defun tier-changed-events (old new)
+  "The tier_changed events, for each tier shown in one snapshot and not the
+other, in *TIER-NAMES* order."
+  (loop for tier in *tier-names*
+        for shown = (snapshot-tier-shown-p new tier)
+        unless (eq shown (snapshot-tier-shown-p old tier))
+          collect (list :tier-changed :tier tier :shown shown)))
 
 (defun keymap-events (old new)
   "The keymap event when the keymap facts of OLD and NEW differ."
@@ -380,10 +452,12 @@ name and a plist of facts; with NIL OLD, one snapshot event."
                                          #'window-facts-attributes))
        (window-attachment-events old new)
        (window-suppression-events old new)
+       (window-zoom-events old new)
        (layout-changed-events old new)
        (window-events :window-closed old (windows-only-in old new))
        (context-events :context-closed old (contexts-only-in old new))
        (context-switched-events old new)
+       (tier-changed-events old new)
        (keymap-events old new)
        (focus-events old new))))
 

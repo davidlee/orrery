@@ -5,10 +5,10 @@ id = 178
 slug = "an-arrival-at-an-emptied-masters-place-becomes-the-master"
 title = "An arrival at an emptied master's place becomes the master"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "done"
 created = "2026-12-17"
-updated = "2026-12-21"
+updated = "2026-12-22"
 tags = ["area:plan", "area:tree", "next", "quick", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

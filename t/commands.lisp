@@ -532,6 +532,101 @@ skipped the check would change a column 1/4 wide.")
                    (lambda () (run-command wm #'cycle-column-width)))
         (is (every #'eq trees (mapcar #'cell-tree cells)))))))
 
+;;; cycle-share: stepping an item's share of its container through presets
+
+(defun is-share-step (what form item presets expected status)
+  "Check that a share step of ITEM in the tree of FORM, under PRESETS, gives
+the literal EXPECTED and STATUS, or the tree itself for an EXPECTED of :same."
+  (let ((tree (tree-of form)))
+    (multiple-value-bind (after actual) (tree-cycle-share tree item presets)
+      (is (eq status actual) "~A: the status is ~S" what actual)
+      (if (eq expected :same)
+          (is (eq tree after) "~A: the tree changed to ~S" what (tree-form after))
+          (is (equal expected (tree-form after)) "~A: ~S" what (tree-form after))))))
+
+(test an-item-steps-through-the-shares-in-order
+  ;; b's siblings weigh 3 in all: a share s takes a weight of 3s/(1-s)
+  (loop for (what before after) in
+        '(("not listed" 1 3/2) ("the next one" 3/2 3) ("by value" 3 6)
+          ("the last wraps" 6 3/2))
+        do (is-share-step what `(share-h () a (b ,before) (c 2)) 'b '(1/3 1/2 2/3)
+                          `(share-h () a (b ,after) (c 2)) :changed)))
+
+(test a-share-step-keeps-the-item-and-its-siblings
+  (let* ((tree (tree-set-marks (tree-of '(share-v () a b (c 2))) 'b
+                               (constantly '(:maximized :on))))
+         (after (tree-cycle-share tree 'b '(1/2))))
+    (is (= 3 (child-weight (tree-child after 'b))))
+    (is (equal '(:maximized :on) (child-marks (tree-child after 'b))))
+    (dolist (other '(a c))
+      (is (eq (tree-child tree other) (tree-child after other)) "~A is rebuilt" other))))
+
+(test a-share-is-of-the-items-own-container
+  (is-share-step "a nested window" '(share-h () a (share-v () b c)) 'b '(2/3)
+                 '(share-h () a (share-v () (b 2) c)) :changed)
+  (let* ((tree (tree-of '(share-h () a (share-v () b c))))
+         (column (second (lineage tree 'b)))
+         (after (tree-cycle-share tree column '(2/3))))
+    (is (equal '(share-h () a ((share-v () b c) 2)) (tree-form after)) "a container")))
+
+(test a-share-counts-the-open-siblings
+  (is-share-step "a minimised sibling" '(share-h () a b ((:minimised c) 3)) 'b '(1/2 2/3)
+                 '(share-h () a (b 2) ((:minimised c) 3)) :changed)
+  (is-share-step "a minimised item" '(share-h () a b (:minimised c)) 'c '(1/2 2/3)
+                 :same :unchanged)
+  (is-share-step "alone among open siblings" '(share-h () a (:minimised b)) 'a '(1/2)
+                 :same :unchanged))
+
+(test a-share-step-changes-nothing-where-weights-do-not-divide
+  (dolist (presets '((1/2) (1/2 0)))
+    (loop for (what form) in
+          '(("a strip" (run-h (:width 1/4) a b c))
+            ("tabs" (tabbed () a b c))
+            ("an overlay" (overlay () a b c))
+            ("an accordion" (accordion () a b c))
+            ("master-stack" (master-stack () a b c)))
+          do (is-share-step what form 'b presets :same :unchanged))
+    (let ((tree (tree-of '(share-h () a b))))
+      (is (eq tree (tree-cycle-share tree tree presets)) "the root"))
+    (is-share-step "absent" '(share-h () a c) 'b presets :same :unchanged)))
+
+(test a-share-step-without-a-change-is-the-tree
+  (is-share-step "at the one preset" '(share-h () a b) 'b '(1/2) :same :unchanged)
+  (is-share-step "no presets" '(share-h () a b) 'b nil :same :unchanged))
+
+(test a-malformed-list-of-shares-changes-nothing
+  (loop for (what presets) in (list* '("a whole" (1/3 1)) '("above a whole" (1/3 3/2))
+                                     *malformed-presets*)
+        do (is-share-step what '(share-h () a (b 1/3) (c 2/3)) 'b presets
+                          :same :invalid-presets)))
+
+(test cycle-share-steps-the-selection
+  (let ((*share-presets* '(1/2 2/3)))
+    (is (equal '(share-h () a (share-v () (b 2) c))
+               (form-after '(share-h () a (share-v () b c)) 'b #'cycle-share)))
+    (let ((wm (select-up (history-wm '(share-h () a (share-v () b c)) 'b) 1)))
+      (run-command wm #'cycle-share)
+      (is (equal '(share-h () a ((share-v () b c) 2)) (cell-form wm)) "the column"))))
+
+(test cycle-share-refuses-a-malformed-list-once
+  (loop for (what presets) in *malformed-presets*
+        do (let* ((*share-presets* presets)
+                  (refusals (command-refusals '(share-h () a b) 'b #'cycle-share)))
+             (is (= 1 (length refusals)) "~A: ~D refusals" what (length refusals))
+             (is (search "*share-presets*" (format nil "~{~A~}" refusals))
+                 "~A: the refusal does not name the variable" what)
+             (is-command-noop '(share-h () a b) 'b #'cycle-share))))
+
+(test cycle-share-is-silent-where-it-does-not-apply
+  (dolist (presets '((1/2 2/3) (1/2 0)))
+    (let ((*share-presets* presets))
+      (loop for (what form focus) in
+            '(("tabs" (tabbed () a b) b) ("no focus" (share-h () a b) nil))
+            do (is (null (warnings-from (lambda () (is-command-noop form focus #'cycle-share))))
+                   "~A" what))
+      (is (null (warnings-from (lambda () (is-inert-with-a-float-focused #'cycle-share))))
+          "a float"))))
+
 ;;; No focus: nothing to act on
 
 (test commands-without-a-focused-window-leave-the-tree-alone

@@ -4,6 +4,16 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Landed:** Per-tier toggles removed and `toggle-show-tier` takes a tier (`src/commands/tiers.lisp:24`; keymaps `:183-185`), commit 6c7bd14 [read]. Per-direction families still exist and are published commands via `define-side-commands focus/grow` (`src/commands/commands.lisp:200-232`, `:926-972`) [read]; `focus-left`/`grow-left` remain in keymaps/tests [read]. RFC-008 records per-direction families undecided [read].
+- **Left:** Decide and, if accepted, retire `focus-*`, `grow-*` etc. in favour of argument-taking commands, updating command table, socket and pickers.
+
+
 A key can now bind a command with its arguments (IMP-019), so commands that
 only fix an argument are no longer needed.
 

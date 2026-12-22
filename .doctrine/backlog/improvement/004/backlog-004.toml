@@ -5,11 +5,11 @@ id = 4
 slug = "multiple-outputs"
 title = "Multiple outputs"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "started"
+resolution = ""
 created = "2026-12-03"
-updated = "2026-12-21"
-tags = ["area:outputs", "next", "scope:v1"]
+updated = "2026-12-22"
+tags = ["area:outputs", "next", "scope:post-v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
 # — `originates_from` for backlog→slice provenance — governed_by, related, drift) are

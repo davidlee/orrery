@@ -1,5 +1,15 @@
 # IMP-004: Multiple outputs
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Landed:** outputs tracked with add/remove (`src/river/river.lisp:52,157`) [read] and published to workspace groups (`src/wm/workspaces.lisp:53`) [read]; layout still one `laid-out-output` (`src/wm/wm.lisp:311-326`) [read]; context still one cell (`src/wm/context.lisp:44`) [read]. SL-030 done, pad is an overlay context [inferred].
+- **Left:** Per-output cells/areas/layouts, moving windows and focus across outputs, crossing output edges in directional focus.
+- **Out of date in the text below:** stale: "Where the pad slot lives" candidates (a)-(c) superseded — pads are overlay contexts (DEC-252), not seat slots.
+
 The spike lays out on the first output river has sized (`wm-area`). Support
 several outputs: per-output areas and layouts, output add/remove, moving
 windows and focus between outputs. Interacts with contexts (IMP-003): argen's

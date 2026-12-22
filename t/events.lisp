@@ -67,7 +67,10 @@
                  :keymap (keymap-literal)
                  :focus (list :window (window-said 'a)
                               :context (context-said "ctxa")
-                              :layer nil :locked nil)))
+                              :layer nil :locked nil)
+                 :tiers (list (list :tier :floats :shown t)
+                              (list :tier :pinned :shown t)
+                              (list :tier :pad :shown t))))
          (actual (change-events nil base)))
     (is (equal (list event) actual)
         "the base snapshot event: expected ~S, got ~S" (list event) actual)
@@ -485,6 +488,78 @@ context that holds it open is in neither."
                (suppression-told one two)))
     (is (equal '((:window-restored "wf" ("ctxa") "ctxb")) (suppression-told two one)))))
 
+;;; Zoom (IMP-159): what an occurrence shows, its marks over its client's
+;;; requests; an event is written as (WINDOW CONTEXT ZOOM).
+
+(defun zoom-told (old new)
+  "The window_zoomed events from OLD to NEW, each as (window-id context-id zoom)."
+  (loop for (name . facts) in (change-events old new)
+        when (eq name :window-zoomed)
+          collect (list (getf (getf facts :window) :id)
+                        (getf (getf facts :context) :id)
+                        (getf facts :zoom))))
+
+(test a-zoom-ended-is-told-as-none
+  (let ((zoomed (with-zoom-mark (event-snapshot) "ctxa" 'a :maximized :on)))
+    (is (equal '(("wa" "ctxa" :none)) (zoom-told zoomed (event-snapshot))))
+    (is (equal '(("wa" "ctxa" :none))
+               (zoom-told zoomed (with-zoom-mark zoomed "ctxa" 'a :maximized :off)))
+        "a mark turned off")))
+
+(test a-mark-overrides-the-request-and-fullscreen-overrides-maximised
+  (let* ((requested (with-event-window (event-snapshot) 'a :maximize-requested-p t))
+         (both (with-event-window requested 'a :fullscreen-requested-p t)))
+    (is (equal '(("wa" "ctxa" :fullscreen)) (zoom-told requested both)))
+    (is (equal '(("wa" "ctxa" :none))
+               (zoom-told requested
+                          (with-zoom-mark requested "ctxa" 'a :maximized :off))))
+    (is (null (zoom-told requested
+                         (with-zoom-mark requested "ctxa" 'a :maximized :on)))
+        "a mark that agrees with the request changes nothing")))
+
+(test a-request-is-told-for-each-context-that-holds-the-window
+  (let ((base (event-snapshot)))
+    (is (equal '(("wf" "ctxb" :fullscreen) ("wf" "ctxa" :fullscreen)
+                 ("wf" "ctxd" :fullscreen))
+               (zoom-told base (with-event-window base 'f :fullscreen-requested-p t))))
+    (let ((windows (event-fact (first (change-events
+                                       nil (with-event-window base 'f :fullscreen-requested-p t)))
+                               :windows)))
+      (is (equal '("ctxb" "ctxa" "ctxd")
+                 (getf (find "wf" windows :key (lambda (window) (getf window :id))
+                                          :test #'string=)
+                       :fullscreen))
+          "the window's fact lists the contexts"))))
+
+(test a-window-that-arrives-zoomed-gives-no-zoom-event
+  (let* ((base (event-snapshot))
+         (requested (with-event-window base 'g :fullscreen-requested-p t)))
+    (is (null (zoom-told requested (with-floating requested "ctxc" 'g)))
+        "attached already zoomed")
+    (is (null (zoom-told base (with-new-window base 'q))) "opened")))
+
+;;; Tiers (IMP-159): the current context's floats, the pinned layer and the pad.
+
+(test switching-to-a-context-with-its-floats-hidden-tells-the-floats-tier
+  (let* ((base (with-event-context (event-snapshot) "ctxb" :floats-shown-p nil))
+         (contexts (snapshot-contexts base))
+         (switched (snapshot-with base :contexts
+                                  (cons (event-context base "ctxb")
+                                        (remove (event-context base "ctxb") contexts)))))
+    (is (equal '((:context-switched :context-said)
+                 (:tier-changed :tier :floats :shown nil))
+               (mapcar (lambda (event)
+                         (if (eq (first event) :context-switched)
+                             '(:context-switched :context-said)
+                             event))
+                       (change-events base switched))))))
+
+(test a-tiny-snapshot-shows-no-tier
+  (is (equal '((:tier :floats :shown nil) (:tier :pinned :shown nil)
+               (:tier :pad :shown nil))
+             (getf (rest (first (change-events nil (snapshot-of :contexts nil :pad nil))))
+                   :tiers))))
+
 (test a-tree-copied-with-equal-widths-sends-no-event
   "Widths are compared by value: an equal tree of other objects sends nothing."
   (flet ((with-widths (tree window-width container-width)
@@ -733,11 +808,19 @@ ATTRIBUTES."
           id name position role attributes))
 
 (defun window-json (id app-id title identifier width height contexts attributes
-                    &optional (minimised "[]"))
+                    &optional (minimised "[]") (fullscreen "[]") (maximised "[]"))
   "The JSON text of a window whose literal parts are APP-ID, TITLE, IDENTIFIER,
-WIDTH, HEIGHT, CONTEXTS, ATTRIBUTES and MINIMISED."
-  (format nil "{\"id\":\"~A\",\"app_id\":~A,\"title\":~A,\"identifier\":~A,\"width\":~A,\"height\":~A,\"contexts\":~A,\"minimised\":~A,\"attributes\":~A}"
-          id app-id title identifier width height contexts minimised attributes))
+WIDTH, HEIGHT, CONTEXTS, ATTRIBUTES, MINIMISED, FULLSCREEN and MAXIMISED."
+  (format nil "{\"id\":\"~A\",\"app_id\":~A,\"title\":~A,\"identifier\":~A,\"width\":~A,\"height\":~A,\"contexts\":~A,\"minimised\":~A,\"fullscreen\":~A,\"maximised\":~A,\"attributes\":~A}"
+          id app-id title identifier width height contexts minimised fullscreen
+          maximised attributes))
+
+(defun tiers-json (floats pinned pad)
+  "The JSON text of the tiers field, each tier shown when its argument is true."
+  (json-array-of
+   (json-object-of (field-json "tier" "\"floats\"") (field-json "shown" (if floats "true" "false")))
+   (json-object-of (field-json "tier" "\"pinned\"") (field-json "shown" (if pinned "true" "false")))
+   (json-object-of (field-json "tier" "\"pad\"") (field-json "shown" (if pad "true" "false")))))
 
 (defun snapshot-line (snapshot &key (instant 1796629000000)
                                  (offset-at (constantly 0)))
@@ -852,6 +935,42 @@ WIDTH, HEIGHT, CONTEXTS, ATTRIBUTES and MINIMISED."
                                                        "[\"k3m9q2x\"]" "{}"))
                               (field-json "context"
                                           (context-json "k3m9q2x" "\"term\"" "null" "pad"))))
+            (cons "window-zoomed: a tile marked"
+                  (event-json "window_zoomed"
+                              (field-json "window"
+                                          (window-json "wa" "\"a app\"" "\"a title\""
+                                                       "\"a\"" "0" "0" "[\"ctxa\"]"
+                                                       "{\"role\":\"scratch\"}" "[]" "[]"
+                                                       "[\"ctxa\"]"))
+                              (field-json "context" ctxa-json)
+                              (field-json "zoom" "\"maximised\"")))
+            (cons "window-zoomed: a float marked"
+                  (event-json "window_zoomed"
+                              (field-json "window"
+                                          (window-json "wf" "\"f app\"" "\"f title\""
+                                                       "\"f\"" "0" "0"
+                                                       "[\"ctxb\",\"ctxa\",\"ctxd\"]" "{}"
+                                                       "[]" "[\"ctxa\"]"))
+                              (field-json "context" ctxa-json)
+                              (field-json "zoom" "\"fullscreen\"")))
+            (cons "window-zoomed: a fullscreen request"
+                  (event-json "window_zoomed"
+                              (field-json "window"
+                                          (window-json "wa" "\"a app\"" "\"a title\""
+                                                       "\"a\"" "0" "0" "[\"ctxa\"]"
+                                                       "{\"role\":\"scratch\"}" "[]"
+                                                       "[\"ctxa\"]"))
+                              (field-json "context" ctxa-json)
+                              (field-json "zoom" "\"fullscreen\"")))
+            (cons "window-zoomed: a maximise request"
+                  (event-json "window_zoomed"
+                              (field-json "window"
+                                          (window-json "wa" "\"a app\"" "\"a title\""
+                                                       "\"a\"" "0" "0" "[\"ctxa\"]"
+                                                       "{\"role\":\"scratch\"}" "[]" "[]"
+                                                       "[\"ctxa\"]"))
+                              (field-json "context" ctxa-json)
+                              (field-json "zoom" "\"maximised\"")))
             (cons "layout-changed"
                   (event-json "layout_changed"
                               (field-json "context" ctxb-json)
@@ -859,6 +978,18 @@ WIDTH, HEIGHT, CONTEXTS, ATTRIBUTES and MINIMISED."
                                           "[{\"id\":\"225\",\"rule\":\"share-h\"}]")))
             (cons "context-switched"
                   (event-json "context_switched" (field-json "context" ctxb-json)))
+            (cons "tier-changed: floats"
+                  (event-json "tier_changed" (field-json "tier" "\"floats\"")
+                              (field-json "shown" "false")))
+            (cons "tier-changed: pinned"
+                  (event-json "tier_changed" (field-json "tier" "\"pinned\"")
+                              (field-json "shown" "false")))
+            (cons "tier-changed: pad hidden"
+                  (event-json "tier_changed" (field-json "tier" "\"pad\"")
+                              (field-json "shown" "false")))
+            (cons "tier-changed: no pad"
+                  (event-json "tier_changed" (field-json "tier" "\"pad\"")
+                              (field-json "shown" "false")))
             (cons "keymap: another mode"
                   (event-json "keymap"
                               (field-json "name" "\"other-mode\"")
@@ -978,7 +1109,8 @@ a window with no title or app id; a snapshot of nothing is exact too."
                          (field-json "window" a-json)
                          (field-json "context" ctxa-json)
                          (field-json "layer" "false")
-                         (field-json "locked" "false"))))))
+                         (field-json "locked" "false")))
+            (field-json "tiers" (tiers-json t t t)))))
     (is (string= expected line)
         "the cut-down snapshot: expected ~S, got ~S" expected line))
   (let* ((snapshot (snapshot-of :contexts nil :windows nil :focus nil
@@ -1001,7 +1133,8 @@ a window with no title or app id; a snapshot of nothing is exact too."
                          (field-json "window" "null")
                          (field-json "context" "null")
                          (field-json "layer" "false")
-                         (field-json "locked" "false"))))))
+                         (field-json "locked" "false")))
+            (field-json "tiers" (tiers-json nil nil nil)))))
     (is (string= expected line)
         "the snapshot of nothing: expected ~S, got ~S" expected line)))
 
@@ -1036,6 +1169,9 @@ a window with no title or app id; a snapshot of nothing is exact too."
     (let ((wm (query-world)))
       (mark-in-cell (context-cell (current-context wm)) (window-by-id wm "x")
                     :minimised :on)
+      (mark-in-cell (context-cell (current-context wm)) (window-by-id wm "a")
+                    :maximized :on)
+      (setf (window-fullscreen-requested-p (window-by-id wm "x")) t)
       (dolist (window (wm-windows wm))
         (setf (window-identifier window)
               (format nil "river-~A" (window-id window))))
@@ -1160,7 +1296,8 @@ a window with no title or app id; a snapshot of nothing is exact too."
                          (field-json "window" "null")
                          (field-json "context" "null")
                          (field-json "layer" "false")
-                         (field-json "locked" "false"))))))
+                         (field-json "locked" "false")))
+            (field-json "tiers" (tiers-json nil nil nil)))))
     (is (string= expected line)
         "expected ~S, got ~S" expected line)))
 
@@ -1171,8 +1308,9 @@ a window with no title or app id; a snapshot of nothing is exact too."
                  "contexts_reordered"
                  "window_opened" "window_closed" "window_title"
                  "window_changed" "window_attached" "window_detached"
-                 "window_minimised" "window_restored"
-                 "layout_changed" "context_switched" "keymap" "focus" "stopping")))
+                 "window_minimised" "window_restored" "window_zoomed"
+                 "layout_changed" "context_switched" "tier_changed" "keymap" "focus"
+                 "stopping")))
     (is (= (length *event-table*) (length names)))
     (is (null (unknown-event nil)))
     (dolist (name names)

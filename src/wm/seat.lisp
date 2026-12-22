@@ -666,8 +666,9 @@ signal, wait or recurse."
 
 (defun forget-sent-focus (seat)
   "Make the next SEND-FOCUS send SEAT's focus, whatever was last sent: river
-reported that no layer surface holds the keyboard, so orrery's window takes it
-back. KEYBOARD-WINDOW stays: forgetting moves no keyboard."
+reported that no layer surface holds the keyboard, or an unlock cleared it, so
+orrery's window takes it back. KEYBOARD-WINDOW stays: forgetting
+moves no keyboard."
   (setf (seat-sent-focus seat) nil))
 
 ;;; The chrome pointer: one wl_pointer per seat while the seat has the pointer

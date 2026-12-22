@@ -1,0 +1,56 @@
+schema = "doctrine.rfc"
+version = 1
+
+id = 9
+slug = "v1-programme"
+title = "v1 programme: themes and current state of the scope:v1 backlog"
+status = "open"
+created = "2026-12-22"
+updated = "2026-12-22"
+tags = []
+
+[relationships]
+# RFCs participate in the tier-1 `related` relation (AnyNumbered — links to any entity).
+# Author with `doctrine link RFC-NNN related <target>`. `doctrine inspect RFC-NNN` renders them.
+superseded_by = []   # reverse link is derived (REV→RFC originates_from)
+
+[[relation]]
+label = "related"
+target = "PRD-001"
+
+[[relation]]
+label = "related"
+target = "RFC-006"
+
+[[relation]]
+label = "related"
+target = "RFC-008"
+
+[[relation]]
+label = "related"
+target = "SL-039"
+
+[[relation]]
+label = "related"
+target = "SL-043"
+
+[[relation]]
+label = "related"
+target = "SL-048"
+
+[[relation]]
+label = "related"
+target = "ISS-039"
+
+[[relation]]
+label = "related"
+target = "IMP-091"
+
+[[relation]]
+label = "related"
+target = "IDE-024"
+
+[[relation]]
+label = "related"
+target = "IMP-051"
+

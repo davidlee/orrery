@@ -4,6 +4,15 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Out of date in the text below:** stale: "No command takes a numeric parameter yet, so the first such command is the trigger" — `adjust-left-max` takes `delta`, so the trigger has arrived.
+
+
 Split from IMP-056 at SL-011 reconcile (2026-12-06). The rest of IMP-056 was
 delivered by SL-011; this part was not.
 

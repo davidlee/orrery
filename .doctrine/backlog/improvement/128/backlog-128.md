@@ -4,6 +4,23 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
+## Resolved 2026-12-23
+
+Resolved as done. Evidence, from the code on 2026-12-23:
+
+- Maximised: SL-029 (DEC-271 to DEC-273). A maximised window hides only the
+  other windows of its own tier.
+- Fullscreen: `drawn-tiers` (`src/model/display.lisp`) draws no chrome above
+  the first fullscreen tier; tested in `t/chrome.lisp`
+  (`under-a-shown-fullscreen-zoom-there-is-no-bar-outline-or-ring-for-it`).
+- Pads: SL-030 treats a pad as a tier, so the same rules hold (SL-030
+  notes.md, IMP-128 row). A window shown in two tiers is owned by the topmost
+  tier that holds it (DEC-267).
+
+The one remaining gap, RV-147 F-7 (selection outlines raised above a
+fullscreen pin), moved to ISS-071.
+
+
 Raised 2026-12-10 from the RFC-003 review's zoom findings. The user's
 provisional ruling: a **maximised** window keeps the floating, pad and pinned
 layers above it; a **fullscreen** window hides them.
