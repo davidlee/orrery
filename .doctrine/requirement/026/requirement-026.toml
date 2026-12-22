@@ -18,4 +18,5 @@ acceptance_criteria = [
   "A bar (noctalia or waybar) can show the current context name from the feed.",
   "A script can record a timestamped history of events sufficient to compute time per context and event counts.",
   "A slow or stalled subscriber does not delay window management.",
+  "A subscriber is told when a retained context's attributes change (context_changed); every context item in the feed carries its attributes.",
 ]

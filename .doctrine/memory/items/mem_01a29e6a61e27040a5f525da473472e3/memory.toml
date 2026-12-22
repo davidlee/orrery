@@ -1,0 +1,46 @@
+memory_uid = "mem_01a29e6a61e27040a5f525da473472e3"
+memory_key = "mem.fact.doctrine.delta-registry-after-rebase"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "Phase delta registry goes stale after a rebase"
+summary = "A rebase under a slice leaves .doctrine/state/slice/NNN/boundaries.toml on old oids; an open-ended last range swallows other sessions' commits. Re-record with slice record-delta."
+created = "2026-12-22"
+updated = "2026-12-22"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["doctrine", "conformance"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "09430ee39adf15e751fd6fe0eb06060cbb31710a"
+ref_name = ""
+checkout_state_id = "fb60715ff7dc764159076ddb7b8d71375a5422a53b154e333a6149ed1159ca77"
+base_commit = "afc97ed8d03d8536ab83f40b71c2a7ccf4b74458"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "review"
+ref = "RV-283"
+

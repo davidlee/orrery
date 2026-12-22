@@ -64,12 +64,30 @@ element is the current context and its second the previous one (DEC-091).
 `context-sequence` answers it in ordinal order. These rules hold after
 every context write (DEC-099, DEC-104, DEC-108):
 
-- The last context in ordinal order is blank: no name and no window. When
-  it gains a window or a name, a new blank context is appended.
+- The last context in ordinal order is blank: no name, no extension
+  attributes, no window and no embed (`context-blank-p`). When it gains a
+  window, an embed, a name or an attribute, a new blank context is appended.
 - A blank context that is neither last nor current is removed.
 - Exactly one context is current.
 
 These rules, and the overlay rules below, are NF-001 (REQ-053).
+
+Every context, in any role, owns one extension record: the bounded
+attribute record of SPEC-001 § Attribute writes, a string-keyed alist
+sorted by key, held in the `extension-record` slot and written only by
+`merge-context-attributes`. It belongs to the context, independent of its
+name, order, cell and windows, and is saved with it (SPEC-004). A write that
+changes the record tidies the sequence; a refused or equal write does not
+(DEC-414, DEC-415). Deleting the last key:
+
+| Before the write | Result |
+|---|---|
+| Sequence, named or holding windows or embeds | Retained, with no attributes |
+| Sequence, otherwise empty and current or last | Retained as a blank; collected once neither |
+| Sequence, otherwise empty, neither last nor current | Removed |
+| Pinned or pad | Retained under the overlay rules |
+
+Explicit close (`remove-context`) removes an attributed sequence context.
 
 A pure function in L1, `tidy-sequence`, decides what the rules require.
 `tidy-contexts` applies the result. Every context operation ends by

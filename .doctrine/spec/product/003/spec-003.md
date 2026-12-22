@@ -179,7 +179,11 @@ gap: a missing extension point, or a prototype ready for promotion.
 
 **Promoting a prototype.** A feature that lives in the user's config is moved
 into orrery with tests and governance. The config copy is deleted, and the
-user-visible names stay the same.
+user-visible names stay the same. A promotion may move only the mechanism and
+leave the user's policy in config. SL-048 moved context attributes, the merge
+preview and two readers into orrery. The project registry, root resolution and
+launchers stayed in config. The config's private state (a weak table) and its
+reaches into layer packages were deleted.
 
 ## 7. Verification
 

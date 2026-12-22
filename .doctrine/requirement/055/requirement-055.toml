@@ -14,7 +14,7 @@ kind = "functional"
 description = "Decoding refuses a malformed file whole and repairs nothing. A file that decodes is restored with each unhonourable item repaired: roles partitioned, unmatched windows dropped, unresolvable rules replaced by the default, focus entries naming nothing dropped, a current pad that was not restored dropped; role demotions, rule fallbacks and a dropped pad are noted, and unmatched windows counted (DEC-194, DEC-262, DEC-285, DEC-291)."
 tags = []
 acceptance_criteria = [
-  "A file with any one malformed item (a key missing or unknown, a value outside its type, an id repeated, a tree past the depth bound, a leaf without window facts, a pad with its floats hidden) decodes to a problem, not a state.",
+  "A file with any one malformed item (a key missing or unknown, a value outside its type, an id repeated, a tree past the depth bound, a leaf without window facts, a pad with its floats hidden, a context's :attributes outside the attribute grammar or bounds) decodes to a problem, not a state. A valid context record in any key order decodes sorted by key.",
   "partitioned-contexts keeps the first :pinned as the pin and every named :pad as a pad, in file order; a second :pinned, a nameless :pad or an unknown role joins the sequence with a fresh ordinal, its floats shown whatever was saved, and a note naming its id.",
   "A file with no sequence context restores a blank visited one; with no pinned context, an empty one; saved windows that did not come back are counted in one report line.",
   "A rule that does not resolve to a function restores as the default rule, with a report naming the container's id.",

@@ -11,7 +11,7 @@ kind = "functional"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "The restore rebuilds every saved context (id, role, ordinal, name, policy, visited, whether its floats are shown, MRU place) and, for each window river still has, takes back its orrery id, box, attributes, zoom requests, tree and floating positions and the primary seat's focus history (DEC-193, DEC-195, DEC-201)."
+description = "The restore rebuilds every saved context (id, role, ordinal, name, policy, visited, whether its floats are shown, extension attributes, MRU place) and, for each window river still has, takes back its orrery id, box, attributes, zoom requests, tree and floating positions and the primary seat's focus history (DEC-193, DEC-195, DEC-201)."
 tags = []
 acceptance_criteria = [
   "Encoding a snapshot and decoding the text gives a saved state with the same contexts, trees, floating lists, window facts and focus; an intact tree keeps every container id.",

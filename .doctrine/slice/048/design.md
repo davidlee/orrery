@@ -133,10 +133,11 @@ The design-target paths are the existing implementation files and test/doc surfa
 | `t/attributes.lisp`, `t/fixtures/attributes.lisp` | Shared record boundary, validation, copy and preview witnesses. |
 | `t/context.lisp`, `t/commands.lisp`, `t/control.lisp`, `t/control-headless.lisp` | Context lifecycle, native command/facade, wire validation and targeted/default query witnesses. |
 | `t/events.lisp`, `t/events-headless.lisp`, `t/fixtures/events.lisp` | Shared context expected facts, change derivation and event delivery/ordering. |
-| `t/restart-state.lisp`, `t/restore.lisp`, `t/restart-headless.lisp`, `t/fixtures/restart-state.lisp`, `t/fixtures/restore.lisp` | Codec, compatible fixtures, snapshot/equality and live rebuild/demotion. |
+| `t/restart-state.lisp`, `t/restore.lisp`, `t/restart-headless.lisp`, `t/fixtures/restart-state.lisp`, `t/saver.lisp`, `t/fixtures/saver.lisp` | Codec, compatible fixtures (format 8/9 files without `:attributes`), snapshot/equality and live rebuild/demotion. |
+| `t/fixtures/wm.lisp`, `t/cell.lisp`, `t/fixtures/queries.lisp` | Shared WM-thread guard helpers moved from `t/cell.lisp` to fixtures (STD-003); the `contexts` item expectation gains `attributes`. |
 | `t/layers.lisp` | Curated facade and command exports. |
 | `t/session-script.lisp`, `t/headless.lisp`, `t/fixtures/config-homes/project-attributes/orrery/init.lisp` | Fresh-process restart integration with shared session launch support and explicit fixture config. |
-| `docs/control-socket.md`, `docs/contexts.md`, `docs/configuration.md`, `docs/session.md` | Wire query/write/event data and examples, new blank rule, public Lisp API and version 13 compatibility. |
+| `docs/control-socket.md`, `docs/contexts.md`, `docs/configuration.md`, `docs/session.md`, `docs/architecture.md` | Wire query/write/event data and examples, new blank rule, public Lisp API, version 13 compatibility, and the architecture table's attributes row (reconciled per RV-283 F-2). |
 
 External config deliverables (outside repository selectors): `~/.config/orrery/projects.lisp` and `~/.config/orrery/PROJECTS.md`. Core deployment precedes the config switch; any live-session reload needs the user's direction.
 

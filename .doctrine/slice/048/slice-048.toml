@@ -1,7 +1,7 @@
 id = 48
 slug = "context-extension-attributes"
 title = "Persistent context extension attributes and project association promotion"
-status = "reconcile"
+status = "done"
 created = "2026-12-22"
 updated = "2026-12-22"
 tags = []
@@ -115,10 +115,6 @@ selector = "t/fixtures/restart-state.lisp"
 intent = "design-target"
 
 [[selector]]
-selector = "t/fixtures/restore.lisp"
-intent = "design-target"
-
-[[selector]]
 selector = "t/layers.lisp"
 intent = "design-target"
 
@@ -149,6 +145,36 @@ intent = "design-target"
 [[selector]]
 selector = "docs/session.md"
 intent = "design-target"
+
+[[selector]]
+selector = "docs/architecture.md"
+intent = "design-target"
+note = "RV-283 F-2: touched during implementation"
+
+[[selector]]
+selector = "t/cell.lisp"
+intent = "design-target"
+note = "RV-283 F-2: touched during implementation"
+
+[[selector]]
+selector = "t/fixtures/queries.lisp"
+intent = "design-target"
+note = "RV-283 F-2: touched during implementation"
+
+[[selector]]
+selector = "t/fixtures/saver.lisp"
+intent = "design-target"
+note = "RV-283 F-2: touched during implementation"
+
+[[selector]]
+selector = "t/fixtures/wm.lisp"
+intent = "design-target"
+note = "RV-283 F-2: touched during implementation"
+
+[[selector]]
+selector = "t/saver.lisp"
+intent = "design-target"
+note = "RV-283 F-2: touched during implementation"
 
 [[relation]]
 label = "fulfils"

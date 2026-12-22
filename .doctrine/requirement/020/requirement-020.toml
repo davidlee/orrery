@@ -18,4 +18,5 @@ acceptance_criteria = [
   "orrery windows and orrery commands list windows and the command table the same way, one line per item, or as JSON with --json.",
   "The interface has the form QUE-002 settled: JSON lines on a Unix socket that serves only the command table (DEC-109, DEC-119, DEC-121).",
   "A script sets project=acme on a window by id, orrery --json windows reports it, and the record survives a tree edit and a context move.",
+  "A script sets and deletes keys of a context's attributes with set-context-attributes, and orrery --json contexts reports them ({} when empty); orrery --json contexts <designator> reads one context of any role, a pinned context or a pad by @id and a pad by its name.",
 ]

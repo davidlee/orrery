@@ -18,4 +18,5 @@ acceptance_criteria = [
   "Sequence operations (enter, switch, swap, remove) refuse an overlay.",
   "Naming a context with a name another context holds is refused; a pad cannot be unnamed.",
   "Closing a context closes no client; windows held only there become orphans; closing the last sequence context is refused.",
+  "A context with extension attributes is not blank: attributing the trailing blank appends a new blank, and deleting the last key of an otherwise empty context makes it blank again, kept while current or last (DEC-414, DEC-415).",
 ]

@@ -57,7 +57,7 @@ any implementation work. The execution handover starts with PHASE-01.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-23 · audited (RV-283 done), → reconcile
+fresh-as-of: 2026-12-23 · done (RV-283, REV-053)
 
 Shas after the IMP-218 rebase. Pre-rebase ids in the phase sheets and the
 Autonomy log are stale; map them by commit subject.
@@ -88,11 +88,11 @@ Autonomy log are stale; map them by commit subject.
 
 ### Open
 
-- /reconcile SL-048 from RV-283's brief: re-record post-rebase deltas (F-1),
-  fix the selector registry (F-2), REVs for SPEC-001/003/004/005, REQ-039,
-  PRD-003 and the DEC lineage note (F-9..F-15).
-- Standing risks (RV-283 Synthesis): launcher retry branch unexercised (F-7);
-  the personal config migration is uncommitted in the user's checkout.
+- None in the slice. Backlog: CHR-052, CHR-027, ISS-070, CHR-051, IMP-221.
+- The personal config migration (`~/.config/orrery/projects.lisp`,
+  `PROJECTS.md`) is still uncommitted in the user's checkout.
+- REV-053 reconciled the specs. The delta registry was re-recorded after the
+  rebase (memory `mem.fact.doctrine.delta-registry-after-rebase`).
 
 ## Implementation run
 

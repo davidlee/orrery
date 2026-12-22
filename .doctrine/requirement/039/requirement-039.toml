@@ -14,7 +14,7 @@ kind = "functional"
 description = "When orrery restarts while river keeps running, the new orrery resumes the arrangement the old one left."
 tags = []
 acceptance_criteria = [
-  "The contexts are as before: their names, sequence order, new-window settings, and which one is current.",
+  "The contexts are as before: their names, sequence order, new-window settings, extension attributes, and which one is current.",
   "Each context's layout is as before: containers, their layouts and parameters, window order, and floating windows with their boxes. Every window river still has is where it was, in every context that held it.",
   "Focus is as before: the focused window, and the active child of each container.",
   "A window that closed while no orrery ran leaves no gap. A window that opened while no orrery ran joins as a new window.",

@@ -331,9 +331,15 @@ events: no eval, and no text run as code or passed to a shell.
 - **Queries.** `tiers` (`tier`, `shown`), an item for each of `floats`,
   `pinned` and `pad`, bottom to top (SPEC-003 § Hidden tiers), whose line is
   those two fields and carries no `@id`,
-  `contexts` (`id`, `position`, `recency`, `name`, `current`, `windows`;
+  `contexts` (`id`, `position`, `recency`, `name`, `current`, `windows`,
+  `embeds`, `attributes`;
   `recency` is the 1-based rank by use, 1 for the current context, never-visited
-  contexts after the visited ones in the order they were made, DEC-373),
+  contexts after the visited ones in the order they were made, DEC-373), which
+  takes an optional context designator: without one it lists the sequence in
+  order; with one it gives the one context it names, of any role (a pinned
+  context or a pad by `@id`, a pad also by its name), whose `position` and
+  `recency` are null and `current` false for an overlay; a designator naming no
+  context is refused (DEC-416). The line stays `name position id`,
   `windows` and `orphans` (`id`, `app_id`, `title`, `identifier`, the
   foreign-toplevel identifier, `width` and `height`, the size the client last
   reported, 0 until it reports one, `focused`, `contexts`, `minimised`,
@@ -376,20 +382,26 @@ events: no eval, and no text run as code or passed to a shell.
   name, list an array), nil as `[]`, distinct from an absent key; a `:symbol`
   field is null for nil.
   `attributes` is an object of caller-chosen keys to
-  a string or an array of strings; a window with none carries `{}`, never
-  `null`. Lines carry ids as `@id`; a designator argument accepts the same
+  a string or an array of strings; a window or context with none carries `{}`,
+  never `null`. Lines carry ids as `@id`; a designator argument accepts the same
   form.
 - **Attribute writes.** `set-window-attributes` takes a window designator and
+  `set-context-attributes` a context designator (any role); each takes
   one `attributes` argument: JSON text holding an object of key to a string or
   an array of strings. A key is 1–64 characters from `A-Za-z0-9._-/`; a value
-  is a string of 1–256 characters or an array of 1–16 of them; `null` deletes
+  is a string of 1–256 Unicode scalar values or an array of 1–16 of them; `null` deletes
   the named key. A write merges — named keys keep their value, null-named keys
   are removed — and the record is kept sorted by key. One payload and one
   window's record each hold at most 32 keys and 8,192 UTF-8 bytes of compact
-  JSON. A payload violation answers `bad-arguments` on the socket thread; a
+  JSON (the "window's record" bound holds for a context's record too). A payload
+  violation answers `bad-arguments` on the socket thread; a
   merge that would exceed the record's bound answers `refused` on the WM
-  thread and changes nothing. An id naming no window is `refused`. No command
-  clears a whole record.
+  thread and changes nothing. A designator naming no window or context is
+  `refused`. No command clears a whole record. A write that leaves a record
+  equal changes nothing and emits no event. From Lisp, `set-context-attributes`
+  also takes a native alist (NIL deletes a key) and validates it with the pure
+  `checked-merge-attributes` before any write (DEC-417); `set-window-attributes`
+  still takes only the parsed payload, until IMP-221.
 - **Event stream.** `subscribe` is a reserved wire name: no command or query
   may take it. Its request may name the `events` it wants. An accepted one has
   no `ok` reply: the first line is a `snapshot`, then comes a line for each
@@ -401,7 +413,12 @@ events: no eval, and no text run as code or passed to a shell.
   provisional: events and fields may be added at any time (DEC-304). An
   event's window carries the `windows` query's fields, `identifier`, `width`
   and `height` included; the size is the one at the last event, since a resize
-  alone sends no event. The `keymap` event tells the primary seat's active keymap
+  alone sends no event. An event's context carries `id`, `name`, `position`,
+  `role` and `attributes`. `context_changed` reports a context present in both
+  snapshots whose attributes differ; it follows `context_renamed` and precedes
+  `contexts_reordered`. A context that opens or closes gets only
+  `context_opened` (new facts) or `context_closed` (its last facts) (DEC-415).
+  The `keymap` event tells the primary seat's active keymap
   when a mode is entered or left; the saved state does not keep it.
 - **Subscribers.** Each has a thread and a bounded change queue (1024 changes),
   and there are at most 16. The WM thread only adds `(instant old new)` to each

@@ -91,16 +91,23 @@ The curated list, by group, as `src/packages.lisp` has it.
 | The cell | `presented-cell` `showing-cell` `cell-tree` `cell-plan` `edit-tree` `*rules*` `*new-window-policy*` `*double-click-interval*` |
 | Tree edits | `container` `child` `tree-windows` `tree-set-rule` `tree-set-param` |
 | WM state, read-only | `wm-windows` `wm-area` `window-width` `window-height` `window-app-id` `window-title` |
-| Contexts, pads, claims | `current-context` `find-context` `context-new-window-policy` `pinned-context` `ensure-pad` `summon-pad` `pad-shown-p` `shown-pad` `tier-shown-p` `reveal-float` `add-window-claim` `window-claim-pending-p` `remove-window-claim` |
+| Contexts, pads, claims | `current-context` `find-context` `context-new-window-policy` `pinned-context` `ensure-pad` `summon-pad` `pad-shown-p` `shown-pad` `tier-shown-p` `reveal-float` `add-window-claim` `window-claim-pending-p` `remove-window-claim` `trailing-context` `sequence-context-p` |
+| Attributes | `checked-merge-attributes` (pure preview of a merge, never signals); from the commands layer `set-context-attributes`, `context-attributes` and `contexts` |
 
 The commands layer's exports join the facade whole. Beside its commands they
 include the defining forms and defaults `define-pad`, `pad-definition`,
 `define-shell-commands`, `*pads*`, `*default-pad-box*`, `*entry-policy*`,
 `*resize-step*`, `*column-width-presets*`, `*switcher-keymap*`,
 `*passthrough-keymap*` and the mode
-keymaps, and the functions `move`, `join`, `set-rule`, `group-span`, `apply-rule`, `set-style`, `pin-window`,
+keymaps, the context readers `context-attributes` and `contexts`, and the functions `move`, `join`, `set-rule`, `group-span`, `apply-rule`, `set-style`, `pin-window`,
 `transfer-window` and `toggle-selection-floating`. The commands
 themselves are listed by the command table, not here.
+
+The context readers and setter, `trailing-context` and `sequence-context-p`
+signal unless called on the WM thread (`call-in-wm`). Readers return records
+that share nothing with live state; the context's raw `extension-record`
+accessor stays in the WM layer (DEC-417, DEC-421). Context attributes are data
+on a context, not an extension kind (§ Extension kinds).
 
 **Changing this list.** A name not marked stable may be added, renamed or
 removed, and this section updated in the same change, without a revision
@@ -323,7 +330,7 @@ User documentation: `docs/session.md` (the init file), `docs/layout.md`
 - **No REPL listing of commands.** The command table is listed only through
   the socket's `commands` query. A user at the REPL has to call the socket's
   handler or read the table.
-- **The facade is wide.** About 265 names, half of them commands. Every one
+- **The facade is wide.** About 270 names, half of them commands. Every one
   needs a mark (REQ-046), so the default of provisional matters.
 
 ## Open questions

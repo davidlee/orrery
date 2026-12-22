@@ -121,3 +121,29 @@ deferred as backlog.
 - F-15 DEC-172/193/195/196/304: no edit. In the REV note, record that
   DEC-414..418 extend them. DEC-172's grammar gains "Unicode scalar values"
   through SPEC-001's prose.
+
+## Reconciliation Outcome
+
+### Direct edits applied
+- F-1: phase deltas re-recorded with post-rebase ranges, ending at each phase's
+  last code commit rather than at its doctrine record: PHASE-01
+  7a20120c..a962ee03, PHASE-02 c10a7677..412fe96a, PHASE-03 bbe4d362..9f9dbc94,
+  PHASE-04 1f1f9ecf..70127db3. PHASE-05 was also stale (e80e6ac2..2996f5b0 held
+  other sessions' backlog commits). It is now recorded empty (e80e6ac2..e80e6ac2),
+  since its delta is out of repo.
+- F-2: `slice selector add` for six paths, `selector rm` for
+  t/fixtures/restore.lisp. design.md sec-7 table mirrored. `slice conformance 48`
+  now shows 0 undeclared, 0 undelivered, 35 conformant.
+
+### REVs completed
+- REV-053 (`reconcile-sl-048`): done. It covers F-9..F-15: SPEC-001, REQ-020,
+  REQ-026, SPEC-003, REQ-053, SPEC-004, REQ-054, REQ-055, SPEC-005, REQ-039 and
+  PRD-003, all landed by hand. The DEC lineage (F-15) is recorded in the REV
+  narrative, with no decision edited.
+- One departure from the brief: F-12 asked for an extension-kinds row. DEC-223
+  fixes six kinds, and a seventh needs a new decision. Context attributes are
+  data on a context, not a kind. SPEC-005 now says so and lists the names in the
+  facade table instead.
+
+### Follow-up / tolerated
+- F-3 → CHR-052; F-5 → CHR-027; F-4, F-7, F-8 tolerated; F-6 aligned.
