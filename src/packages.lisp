@@ -300,6 +300,7 @@ caller-owned memory, shared memory, and statx."))
    #:snake-case #:encode-item #:item-line #:clean-line-text
    ;; attributes
    #:attribute-payload #:attribute-payload-map #:merge-attributes
+   #:checked-merge-attributes
    #:attribute-value-p #:attribute-record-p #:within-record-bounds-p
    #:parse-attributes
    #:+max-attribute-key-length+ #:+max-attribute-value-length+

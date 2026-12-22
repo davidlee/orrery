@@ -1,9 +1,10 @@
 (in-package #:orrery.model)
 
 ;;;; A window's attribute record: its bounds, the grammar and parser of a
-;;;; write's payload, the merge a write applies, and the record's JSON. See
-;;;; SL-015 design § The record on the window. Pure, no WM state. Loads after
-;;;; control.lisp, whose JSON helpers it uses.
+;;;; write's payload, the merge a write applies, the checked merge of a native
+;;;; patch, and the record's JSON. See SL-015 design § The record on the window
+;;;; and SL-048 design § Record grammar, preview and mutation. Pure, no WM
+;;;; state. Loads after control.lisp, whose JSON helpers it uses.
 
 (defconstant +max-attribute-key-length+ 64
   "The most characters in an attribute key.")
@@ -49,9 +50,11 @@ comes back unchanged."
                append (list key (encode-attribute-value value)))))
 
 (defun encode-attribute-value (value)
-  "VALUE as JSON: a string, or an array of strings. The record holds no
-deletion marker, so the else branch sees only a list of strings."
-  (if (stringp value) value (coerce value 'vector)))
+  "VALUE as JSON: a string, an array of strings, or null for the deletion
+marker a patch holds and a record does not."
+  (cond ((null value) 'null)
+        ((stringp value) value)
+        (t (coerce value 'vector))))
 
 (defun attribute-key-p (key)
   "True when KEY is 1 to +MAX-ATTRIBUTE-KEY-LENGTH+ characters from
@@ -67,10 +70,13 @@ ranges, because ALPHANUMERICP admits every Unicode letter."
               key)))
 
 (defun attribute-string-p (string)
-  "True when STRING is an attribute string: 1 to
-+MAX-ATTRIBUTE-VALUE-LENGTH+ characters."
+  "True when STRING is an attribute string: 1 to +MAX-ATTRIBUTE-VALUE-LENGTH+
+Unicode scalar values. SBCL can hold a surrogate code point that no encoder
+accepts, so it is refused here, before any encoding."
   (and (stringp string)
-       (<= 1 (length string) +max-attribute-value-length+)))
+       (<= 1 (length string) +max-attribute-value-length+)
+       (notany (lambda (character) (<= #xD800 (char-code character) #xDFFF))
+               string)))
 
 (defun attribute-string-list-p (strings)
   "True when STRINGS is a sequence of 1 to +MAX-ATTRIBUTE-ARRAY-LENGTH+
@@ -92,6 +98,11 @@ string, or a non-empty list of them within the array bound."
   (or (attribute-string-p value)
       (and (alexandria:proper-list-p value)
            (attribute-string-list-p value))))
+
+(defun attribute-patch-value-p (value)
+  "True when VALUE is what a native patch holds for one key: NIL, which
+deletes the key, or what a record holds."
+  (or (null value) (attribute-record-value-p value)))
 
 (defun within-attribute-bounds-p (key-count object)
   "True when KEY-COUNT is at most +MAX-ATTRIBUTE-KEYS+ and OBJECT, a jzon
@@ -129,20 +140,61 @@ normalizes to an empty array. Never signals."
       (com.inuoe.jzon:json-error () nil))))
 
 (defun within-record-bounds-p (map)
-  "True when MAP, a window's record, is within the attribute bounds."
+  "True when MAP, a window's record or a native patch, is within the attribute
+bounds. A deletion counts as the JSON null it is on the wire."
   (within-attribute-bounds-p (length map) (encode-attributes map)))
+
+(defun attribute-alist-p (alist value-p)
+  "True when ALIST is a proper list of conses whose keys pass ATTRIBUTE-KEY-P
+and are distinct, and whose values pass VALUE-P. Checks the list's shape before
+it iterates, and judges every key and value before anything is encoded."
+  (and (alexandria:proper-list-p alist)
+       (every (lambda (entry)
+                (and (consp entry)
+                     (attribute-key-p (car entry))
+                     (funcall value-p (cdr entry))))
+              alist)
+       (= (length alist)
+          (length (remove-duplicates alist :key #'car :test #'equal)))))
 
 (defun attribute-record-p (record)
   "True when RECORD is a window's attribute record as the window holds it: an
 alist whose keys pass ATTRIBUTE-KEY-P and are distinct, whose values are
 strings or non-empty lists of strings within the length bounds, and which
 passes WITHIN-RECORD-BOUNDS-P. The empty record a window starts with passes."
-  (and (alexandria:proper-list-p record)
-       (every (lambda (entry)
-                (and (consp entry)
-                     (attribute-key-p (car entry))
-                     (attribute-record-value-p (cdr entry))))
-              record)
-       (= (length record)
-          (length (remove-duplicates record :key #'car :test #'equal)))
+  (and (attribute-alist-p record #'attribute-record-value-p)
        (within-record-bounds-p record)))
+
+(defun copy-attribute-record (record)
+  "A copy of RECORD, sorted by key, sharing no cons, key string, value string
+or value list with it."
+  (sort (loop for (key . value) in record
+              collect (cons (copy-seq key)
+                            (if (stringp value)
+                                (copy-seq value)
+                                (mapcar #'copy-seq value))))
+        #'string< :key #'car))
+
+(defun bounds-problem (subject)
+  "The problem of SUBJECT over the attribute bounds."
+  (format nil "~A exceed ~D keys or ~D UTF-8 bytes"
+          subject +max-attribute-keys+ +max-attribute-bytes+))
+
+(defun checked-merge-attributes (record patch)
+  "RECORD, a window's attribute record, merged with PATCH, a native alist of
+key to a string, a list of strings, or NIL to delete the key. Returns
+\(values MERGED NIL) when accepted, MERGED being a new sorted record that is
+NIL when the last key was deleted, and (values NIL PROBLEM), PROBLEM a string,
+when RECORD is not a record, PATCH is outside the grammar or either bound, or
+the merged record is over a bound. Pure; never signals; modifies neither
+argument; MERGED shares no data with either."
+  (cond ((not (attribute-record-p record))
+         (values nil "the stored attribute record is not a valid record"))
+        ((not (attribute-alist-p patch #'attribute-patch-value-p))
+         (values nil "attributes must be an alist of valid keys to strings, lists of strings or NIL"))
+        ((not (within-record-bounds-p patch))
+         (values nil (bounds-problem "the attributes")))
+        (t (let ((merged (merge-attributes record patch)))
+             (if (within-record-bounds-p merged)
+                 (values (copy-attribute-record merged) nil)
+                 (values nil (bounds-problem "the merged attributes")))))))

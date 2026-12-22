@@ -61,6 +61,36 @@ counts, measured without the predicate under test."
 characters and UTF-8 bytes disagree."
   (length (com.inuoe.jzon:stringify (com.inuoe.jzon:parse text))))
 
+;;; A native patch of a measured size
+
+(defun patch-octets (patch)
+  "The compact UTF-8 size of PATCH, an alist whose NIL values are deletions
+counted as JSON null, measured without the predicate under test."
+  (compact-json-octets
+   (attribute-payload-text
+    (loop for (key . value) in patch
+          collect (cons key (or value :null))))))
+
+(defun attribute-pairs-of-octets (prefix count octets &optional fixed)
+  "A fresh alist of FIXED, then COUNT keys named PREFIX and a two-digit number,
+whose compact JSON is exactly OCTETS bytes. The values mix two-byte and
+one-byte characters, so characters and bytes differ."
+  (let* ((pairs (loop for n below count
+                      collect (cons (format nil "~A~2,'0D" prefix n) "x")))
+         (size (patch-octets (append fixed pairs))))
+    (loop for pair in pairs
+          do (loop while (and (< size octets)
+                              (< (length (cdr pair)) +max-attribute-value-length+))
+                   do (let ((wide-p (<= (+ size 2) octets)))
+                        (incf size (if wide-p 2 1))
+                        (setf (cdr pair)
+                              (concatenate 'string (cdr pair)
+                                           (string (if wide-p
+                                                       (code-char #xE9)
+                                                       #\a)))))))
+    (assert (= octets (patch-octets (append fixed pairs))))
+    (append fixed pairs)))
+
 ;;; The table
 
 (defun attribute-table ()
