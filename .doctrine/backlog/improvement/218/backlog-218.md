@@ -78,6 +78,36 @@ paint-icon: scale grid -> cell, fill each shape (even-odd), one colour
    (IMP-219); snapping goes through one function so scale is a later
    argument.
 
+## Outcome (2026-12-23)
+
+Landed in jj workspace `imp-218` (`feat(IMP-218): drawn layout icons`).
+
+- `src/model/icon.lisp`: `icon-p`, `shape-rings`, `icon-steps`,
+  `*layout-icons*` (the 7 rules, grid 16). Exported from `orrery.model` and
+  `*layout-icons*` from the facade, so a config can write
+  `:layout-icons orrery:*layout-icons*` or mix entries.
+- Refinement of decision 1: the step is `(:shape rings colour)`, rings
+  already scaled to whole pixels, not `(:icon <icon> x y w h colour)`. The
+  scaling and snapping are then pure and tested in the model (ADR-003); the
+  painter only fills a path. One step per shape, so overlapping shapes both
+  fill and even-odd cuts holes within a shape only.
+- The icon sits in the largest square of the cell (`:icon-size` wide, bar
+  high), centred.
+- `src/wm/paint.lisp`: `paint-shape`; cairo `set_fill_rule`, `line_to`,
+  `close_path`.
+- Renamed `:layout-glyphs` -> `:layout-icons`, `:glyph-size` -> `:icon-size`
+  (the cell sizes both forms); `bar-glyph` -> `bar-icon`.
+- Rendered the 7 icons at 16, 21 and 32 px with the real painter: edges
+  sharp at all three.
+
+Evidence: `just test` 29382/29382; `just lint` 0 warnings. Not yet run:
+`just integration`, `just perturb` (another session's river suite was
+running). The default style still has no icons.
+
+Pending: the user's config (`~/.config/orrery/init.lisp`) still says
+`:layout-glyphs`/`:glyph-size`. It must change at promote, not before
+(the live build rejects the new keys).
+
 ## Related
 
 - IMP-217: layout glyphs, the string form this replaces.

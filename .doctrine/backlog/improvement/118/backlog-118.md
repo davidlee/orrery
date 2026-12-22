@@ -64,7 +64,7 @@ rects, states and actions) stay here.
 ## Note, 2026-12-22
 
 - Point 1 (name the rule in force) is done by IMP-217: every bar and tab ends
-  in its innermost container's layout glyph (`:layout-glyphs`, `:glyph-size`),
+  in its innermost container's layout icon (`:layout-icons`, `:icon-size`; renamed by IMP-218),
   in the fill shaded.
 - The user wants drawn icons and custom buttons (close, minimise, maximise,
   float). Buttons and the state mark draw IMP-218 icons; this item now needs
