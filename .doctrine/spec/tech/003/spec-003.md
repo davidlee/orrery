@@ -44,11 +44,17 @@ only by `swap-contexts` (DEC-099).
 
 **Style changes** are a context's own values for any of `:inner-gap`,
 `:nested-gap` and `:title-bars` (`+context-style-keys+`). `context-style`
-answers `*style*` with them over it, or `*style*` itself when there are none. It
-answers the same object until either is replaced, because plans and drags compare
-styles by `eq`. `plan-inputs` reads it through `cell-style`, so a pin or a pad,
-which has no changes, follows `*style*`. `toggle-gaps` and `toggle-title-bars`
-edit the current context's. Opening the gaps drops the context's values, so the
+answers the style the context's tier draws with (`context-tier-style`), with
+them over it. That style is `*style*`, but for the pinned context, whose look
+is `*style*` with the style's `:pinned` changes over it (`pinned-style`,
+IMP-150). `:pinned` may not change a context's own settings, so the two never
+meet. `context-style` answers `*style*` itself when nothing changes it, and the
+same object until either is replaced, because plans and drags compare styles by
+`eq`. `plan-inputs` reads it through `cell-style`, so a pad follows `*style*`
+and the pin its look. Restart state keeps only a context's own changes; the
+pin's look comes from the style. `toggle-gaps` and `toggle-title-bars` edit the
+changes of the pinned context or the pad when the keyboard is in it, else the
+current context's (IMP-216). Opening the gaps drops the context's values, so the
 style's own return; a title choice stays whatever `*style*` becomes (IMP-192).
 
 ### The sequence

@@ -429,7 +429,8 @@ A tile's title is cut from its tile. A float's is added above its box, so it mov
 and resizes no float, and it can lie off the screen.
 An explicit rule request takes precedence. The shared tab bar supplies the
 immediate active pane title. Bar height, border and focused, active and
-inactive title and strip colours come from the style. A window rect with no area is hidden. Hidden windows
+inactive title and strip colours come from the style. A label that is not
+empty follows the style's `:title-badge`, when it has one (IMP-150). A window rect with no area is hidden. Hidden windows
 keep their rects.
 
 A minimised tile is a strip request in its slot. A minimised container is one bar

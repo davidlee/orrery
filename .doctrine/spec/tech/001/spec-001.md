@@ -275,7 +275,11 @@ read and its degraded cases, the hold and the restore.
 ### Shutdown
 
 `stop` calls `end-session` through `call-in-wm`. `end-session` records the
-request once. The normal shutdown takes two manage sequences (DEC-062).
+request once. The normal shutdown takes two manage sequences (DEC-062). The
+`quit` command posts `end-session` to the mailbox and asks for a sequence
+(IMP-215), so a key press, which runs after its sequence has read the request,
+still reaches the stop. Under a session script that loops, the exit that
+follows is a restart.
 
 1. After the mailbox batch, leave every mode, try to cancel outstanding key
    eating, and ask river for another manage sequence. The ordinary manage
@@ -299,7 +303,9 @@ interface). A second SIGTERM during this cleanup can cut it short (ISS-043).
 
 When called from another thread, `stop` also waits for the WM thread, up
 to a separate join timeout. A stop called on the WM thread returns without
-joining. On the join-timeout path, `stop` can clear `*wm*` while the old WM
+joining and asks for no sequence, so from a key press the stop waits for the
+next one; `quit` does not. On the join-timeout path, `stop` can clear `*wm*`
+while the old WM
 thread is still active (RSK-009).
 
 ## Control interface
