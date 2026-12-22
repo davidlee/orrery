@@ -392,6 +392,7 @@ mailbox and gate locks."))
    #:context #:context-id #:context-name #:context-cell #:context-policy
    #:context-new-window-policy #:context-blank-p #:context-role
    #:context-floats-shown-p #:context-style-changes #:context-style
+   #:context-extension-record #:merge-context-attributes
    #:current-context #:context-sequence #:recent-contexts #:trailing-context
    #:context-cells
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context

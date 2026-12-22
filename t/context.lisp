@@ -3665,3 +3665,115 @@ order: a window as its proxy, a container built of its windows' proxies."
     (minimise-in wm :base :a :b)
     (attach-to-context wm seat (list (called wm :n)) (current-context wm))
     (is (equal '(share-h () (:minimised :a) (:minimised :b) :n) (proxy-form wm)))))
+
+;;; Extension attributes: a context holding any is occupied (DEC-414)
+
+(defun attribute-patch-of-keys (count)
+  "A patch setting COUNT distinct keys, each to a short value."
+  (loop for index below count
+        collect (cons (format nil "key~D" index) "v")))
+
+(defun wm-with-uncollected-blank ()
+  "A WM whose sequence is a blank current trailing context and, before it, a
+noncurrent blank that no tidy has collected yet; return the WM, the stale one and
+the current one. Built by attributing the first context, leaving it, and
+clearing the record directly, so only a tidy run later would collect it."
+  (let* ((wm (make-test-wm))
+         (stale (current-context wm)))
+    (merge-context-attributes wm stale '(("k" . "v")))
+    (switch-to-context wm (trailing-context wm))
+    (setf (context-extension-record stale) nil)
+    (values wm stale (current-context wm))))
+
+(test attributes-make-a-trailing-context-occupied
+  (let* ((wm (make-test-wm))
+         (attributed (trailing-context wm))
+         (id (context-id attributed)))
+    (is (eq t (merge-context-attributes wm attributed '(("k" . "v")))))
+    (is (equal '(("k" . "v")) (context-extension-record attributed)))
+    (is (not (context-blank-p attributed)))
+    (is (= id (context-id attributed)) "the attributed context kept its id")
+    (is (= 2 (length (context-sequence wm))))
+    (let ((fresh (trailing-context wm)))
+      (is (not (eq attributed fresh)))
+      (is (context-blank-p fresh) "a fresh blank trails the sequence")
+      (is (not (equal id (context-id fresh))) "the new trailing context has a fresh id"))
+    (switch-to-context wm (trailing-context wm))
+    (is (member attributed (context-sequence wm)) "attributed context survives a switch away")
+    (swap-contexts wm attributed (trailing-context wm))
+    (is (member attributed (context-sequence wm)) "attributed context survives a reorder")
+    (is (context-blank-p (trailing-context wm)) "the sequence still ends blank")))
+
+(test clearing-context-attributes-applies-blank-rules
+  (let* ((wm (make-test-wm))
+         (attributed (current-context wm)))
+    (merge-context-attributes wm attributed '(("k" . "v")))
+    (is (eq t (merge-context-attributes wm attributed '(("k" . nil)))))
+    (is (null (context-extension-record attributed)))
+    (is (member attributed (context-sequence wm)) "the current context stays when blank")
+    (is (eq attributed (current-context wm)))
+    (switch-to-context wm (trailing-context wm))
+    (is (null (member attributed (context-sequence wm)))
+        "once blank and noncurrent it is collected"))
+  (let* ((wm (make-test-wm))
+         (attributed (current-context wm)))
+    (merge-context-attributes wm attributed '(("k" . "v")))
+    (switch-to-context wm (trailing-context wm))
+    (is (member attributed (context-sequence wm)))
+    (merge-context-attributes wm attributed '(("k" . nil)))
+    (is (null (member attributed (context-sequence wm)))
+        "clearing a noncurrent, non-last context collects it"))
+  ;; contexts with other content keep their lifetime
+  (let* ((wm (make-pinned-wm :tree '(share-h () a b)
+                             :contexts '((:name "web") (:tree (share-v () c d)))))
+         (windowed (current-context wm))
+         (named (find-context wm "web"))
+         (pad (ensure-pad "notes" wm))
+         (pinned (pinned-context wm)))
+    (dolist (context (list windowed named pad pinned))
+      (merge-context-attributes wm context '(("k" . "v")))
+      (is (equal '(("k" . "v")) (context-extension-record context)))
+      (merge-context-attributes wm context '(("k" . nil)))
+      (is (null (context-extension-record context))))
+    (switch-to-context wm (trailing-context wm))
+    (is (member windowed (context-sequence wm)) "window-holding context kept")
+    (is (member named (context-sequence wm)) "named context kept")
+    (is (member pad (wm-overlays wm)) "pad kept")
+    (is (member pinned (wm-overlays wm)) "pinned context kept")))
+
+(test attributed-contexts-can-be-explicitly-closed
+  (let* ((wm (make-test-wm))
+         (attributed (current-context wm)))
+    (merge-context-attributes wm attributed '(("k" . "v")))
+    (switch-to-context wm (trailing-context wm))
+    (multiple-value-bind (warnings result)
+        (warnings-from (lambda () (remove-context wm attributed)))
+      (declare (ignore result))
+      (is (null warnings) "closing an attributed context was refused"))
+    (is (null (member attributed (context-sequence wm))))
+    (is (= 1 (length (context-sequence wm))))))
+
+(test context-attribute-writes-refuse-without-tidy
+  (multiple-value-bind (wm stale current) (wm-with-uncollected-blank)
+    (is (= 2 (length (context-sequence wm))) "fixture: an uncollected blank")
+    ;; a refused write leaves the record and the sequence alone
+    (dolist (patch (list '((1 . "x")) (attribute-patch-of-keys 33) '(("k" . 1))))
+      (multiple-value-bind (warnings result)
+          (warnings-from (lambda () (merge-context-attributes wm current patch)))
+        (is (= 1 (length warnings)) "patch ~S" patch)
+        (is (null result)))
+      (is (null (context-extension-record current)))
+      (is (= 2 (length (context-sequence wm))) "no tidy ran")
+      (is (member stale (context-sequence wm))))
+    ;; an unchanged record is accepted, writes nothing and runs no tidy
+    (is (eq t (merge-context-attributes wm current '())))
+    (is (eq t (merge-context-attributes wm current '(("k" . nil)))))
+    (is (null (context-extension-record current)))
+    (is (member stale (context-sequence wm)))
+    ;; a changing write does tidy
+    (merge-context-attributes wm current '(("k" . "v")))
+    (is (null (member stale (context-sequence wm))))
+    ;; and an equal write then keeps the very record
+    (let ((record (context-extension-record current)))
+      (is (eq t (merge-context-attributes wm current '(("k" . "v")))))
+      (is (eq record (context-extension-record current)) "equal write kept the record"))))

@@ -39,6 +39,7 @@
   (visited-p nil)               ; true once it has been current; never reset
   (floats-shown-p t)            ; whether its floats are drawn; a pad's is always true
   (style-changes nil)           ; its own style settings (+CONTEXT-STYLE-KEYS+)
+  (extension-record nil)        ; its attribute record (MERGE-CONTEXT-ATTRIBUTES), nil when empty
   (derived-style nil)           ; CONTEXT-STYLE's last answer: (global changes style)
   (cell nil :read-only t)       ; its one cell (DEC-093)
   (role :sequence :read-only t)) ; :SEQUENCE, or :PINNED or :PAD outside it
@@ -73,10 +74,12 @@ drags compare styles with EQ. On the WM thread only."
             style)))))
 
 (defun context-blank-p (context)
-  "True when CONTEXT has no name and nothing in its cell: no window, tiled or
-floating, and no embed. The only test the sequence rules need."
+  "True when CONTEXT has no name, no attribute record and nothing in its cell:
+no window, tiled or floating, and no embed. The only test the sequence rules
+need."
   (let ((cell (context-cell context)))
     (and (null (context-name context))
+         (null (context-extension-record context))
          (null (cell-windows cell))
          (null (tree-embeds (cell-tree cell))))))
 
@@ -392,6 +395,25 @@ refused; CONTEXT's own name changes nothing."
                (tidy-contexts wm))))
         (t
          (refuse "orrery: a context name is a non-empty string or NIL, not ~S." name))))
+
+(defun merge-context-attributes (wm context patch)
+  "Merge PATCH, a native alist of key to a string, a list of strings or NIL to
+delete the key, into CONTEXT's attribute record (CHECKED-MERGE-ATTRIBUTES). A
+patch the merge rejects is refused, returning NIL and changing nothing. A merge
+that leaves the record EQUAL to the current one returns T and writes nothing.
+Otherwise store the merged record, then tidy, and return T: a context with a
+record is not blank, and one whose last key is deleted may be collected."
+  (check-context-member wm context)
+  (multiple-value-bind (merged problem)
+      (checked-merge-attributes (context-extension-record context) patch)
+    (cond (problem
+           (refuse "orrery: ~A" problem))
+          ((equal merged (context-extension-record context))
+           t)
+          (t
+           (setf (context-extension-record context) merged)
+           (tidy-contexts wm)
+           t))))
 
 (defun swap-contexts (wm a b)
   "Exchange the places of contexts A and B in WM's sequence, then tidy."
