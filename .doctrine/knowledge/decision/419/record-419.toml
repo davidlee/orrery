@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 419
+slug = "project-association-promotion-preserves-other-attributes-and-preflights-setup"
+title = "Project association promotion preserves other attributes and preflights setup"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-22"
+updated = "2026-12-22"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The personal config stores project IDs in a weak hash keyed by live context, with on-demand declarative setup that already validates names and active projects before mutation. Native attributes admit string lists as well as strings and merged records can refuse at their bound."
+choice = "Interpret the project attribute as a string project ID; missing, non-string or unknown IDs yield no resolved project. Use the facade to set or delete only the project key. Prevalidate all prospective project association payloads and resultant records for declarative setup before any context creation or association mutation, including planned new contexts with empty records; prevalidate a new project context association before creating it. Reuse the shared attribute validation and merge mechanism. Keep on-demand setup, the local registry, project root resolution and existing launcher fallbacks in config."
+alternatives = ["Apply each setup row independently and permit a partially applied batch when a later attribute write refuses."]
+rationale = "The current setup command preflights its work. With bounded record merges, preserving that behaviour requires preflighting the newly fallible step too. Project identity is a string in the existing registry."
+consequences = ["A refused batch changes neither existing associations nor context creation.", "No project-specific semantic validation in Orrery core; only the config interprets the project key.", "Retire the weak hash and migrate association readers/writers after core deployment; old prototype associations may be recreated manually or declaratively.", "Preserve other attribute keys and the launcher defaults for unresolved project roots."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-048"

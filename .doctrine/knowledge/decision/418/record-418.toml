@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 418
+slug = "persist-context-attributes-in-restart-format-13-with-the-optional-field-compatibility-path"
+title = "Persist context attributes in restart format 13 with the optional-field compatibility path"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-22"
+updated = "2026-12-22"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SPEC-004 and DEC-194 require a format bump for saved-shape changes. Format 12 is current; the decoder admits formats 8 through 12 using shared body decoding with optional context fields."
+choice = "The encoder writes format 13 and an attributes field for every context regardless of role. Extend readable formats to 8 through 13 using the existing optional-field body decoder: an omitted attributes field means the empty record in any readable format, including 13. A present but malformed or oversized record rejects the whole restart file. Carry context attributes through immutable snapshot facts, both equality checks, encoding, decode, overlay demotion, and live context rebuild."
+alternatives = ["Require the attribute field in format 13 while permitting omission only in earlier formats, adding a version-dependent decoder path."]
+rationale = "The established additive format compatibility mechanism already handles optional context fields. A shared decoder and empty default preserve prior compatibility without migration machinery."
+consequences = ["Update SPEC-004 file schema, supported-format table, validation and restore descriptions.", "The stored representation remains the bounded context extension record, including the empty record.", "Verify prior format 12 and existing 8–11 fixtures, invalid records, metadata-only save and demotion retention."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-048"

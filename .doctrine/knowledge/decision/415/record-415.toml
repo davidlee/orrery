@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 415
+slug = "attribute-changes-follow-settled-context-lifecycle-and-snapshot-events"
+title = "Attribute changes follow settled context lifecycle and snapshot events"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-22"
+updated = "2026-12-22"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-414 makes a non-empty attribute record content for automatic collection. Removing the final key may make a sequence context blank, and attributing the trailing blank may create a replacement trailing context in the same manage sequence."
+choice = "After a successful attribute change, apply existing sequence tidy rules. An otherwise empty context is blank after deleting its final attribute. Keep it while current or last; collect it otherwise. The event stream reports settled snapshot differences: context_changed with the new record for retained contexts whose attribute record differs; context_closed for collected contexts; context_opened for newly created contexts. Existing lifecycle ordering applies. No context_changed is emitted for a context absent from either snapshot."
+alternatives = ["Report both a transient changed-to-empty event and a close event for a collected context."]
+rationale = "The existing publication and event model compares settled old and new snapshots; lifecycle and metadata events should follow that model."
+consequences = ["A retained empty record is encoded as {}.", "Opening a replacement trailing blank is reported before changes by existing event order.", "No-op and refused attribute writes emit no attribute-change event."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-048"

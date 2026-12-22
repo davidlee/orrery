@@ -29,21 +29,34 @@ record belongs to the context, independent of its cell, windows, name and order.
 
 - Extend the existing extension-attribute representation, bounds, parsing,
   merge, deletion and refusal semantics to contexts. Use the existing command
-  table and WM-thread mutation boundary. Provide one supported facade read and
-  write path for config, alongside the socket command `set-context-attributes`.
+  table and WM-thread mutation boundary. Provide `context-attributes` and
+  `set-context-attributes` in the Lisp facade using native association lists and
+  shared validation, alongside the socket command `set-context-attributes`.
+  Own mutable inputs and return detached read results (DEC-417).
+  Expose the shared pure validated merge for preflight and the existing
+  `trailing-context` and `sequence-context-p` readers; use `contexts` for
+  project context enumeration (DEC-421).
 - Expose attributes in `orrery --json contexts` (empty record is `{}`), keep the
-  existing context picker line and designator syntax, and publish context
-  attributes in the event stream including a `context_changed` event for a
-  changed record. Keep unrelated attributes and window behavior intact.
+  existing context picker line and designator syntax, and allow a targeted
+  `contexts <designator>` read across sequence, pinned and pad roles (DEC-416).
+  A retained context whose attributes change emits `context_changed`; a
+  collected context emits `context_closed` using settled snapshot semantics
+  (DEC-415). Keep unrelated attributes and window behavior intact.
+- Treat a non-empty record as content for automatic sequence retention and
+  trailing-blank creation. Explicit close can remove an attributed context.
+  Clearing its last attribute restores ordinary blankness rules (DEC-414/415).
 - Carry context attributes in snapshots, equality, saved state encoding,
   validation, restore and any rebuild/demotion paths. Follow SPEC-004's format
-  bump rule (currently format 12); use an empty context record when the old
-  state omits it, extending existing compatibility without new migration tooling.
+  bump rule (format 13); use an empty context record when any readable state
+  (formats 8–13) omits it. Reject a malformed record before installing any state
+  (DEC-418).
 - Migrate the user's project association commands to read/write the `project`
   attribute once the new core is available. Keep the local project registry,
   project-root resolution, declarative setup and launchers in config. Retire the
   weak-map implementation. Preserve other context attributes on
-  association/clear and setup. The user accepted recreating old interactive
+  association/clear and setup. Interpret the project key as a string ID;
+  prevalidate proposed setup associations, including new contexts, before
+  applying the batch (DEC-419). The user accepted recreating old interactive
   associations manually or using declarative setup; no weak-table transfer.
 - Document the extension API, state schema and event delta, including the
   project config migration and any limits on old prototype associations.
@@ -74,32 +87,18 @@ record belongs to the context, independent of its cell, windows, name and order.
   `PROJECTS.md`; confirm any additional changes at design time. The config is
   part of this project's managed setup per AGENTS.md. Live reload needs separate
   user direction. The actual local registry remains private and ignored.
-- Governance: SPEC-001, SPEC-003, SPEC-004 and SPEC-005; REQ-020, REQ-054,
+- Governance: SPEC-001, SPEC-003, SPEC-004 and SPEC-005; REQ-020, REQ-053, REQ-054,
   REQ-055, REQ-059, REQ-060. Assess DEC-193/194/195/196, DEC-304 and SL-015's
-  DEC-169–173 for the exact deltas. Do not silently change REQ-053.
+  DEC-169–173 for the exact deltas. Reflect the explicitly accepted blankness
+  change (DEC-414) in SPEC-003 and REQ-053 coverage.
 
-## Open for design and risks
+## Settled inquiry and deployment constraint
 
-1. **Blank-context lifetime.** A context with no name, windows or embeds is
-   currently blank and may be collected. Should a non-empty attribute record
-   count as content, so assigning a project keeps such a context alive, or is
-   naming it still the retention mechanism? Settle before changing tidy or
-   restore; clearing the final attribute must have defined behavior if it keeps
-   contexts alive. This affects SPEC-003 / REQ-053.
-2. **Role coverage.** Context storage and saved facts cover sequence, pads and
-   pinned contexts; `contexts` currently lists the sequence. Settle accepted
-   designators and matching read surfaces for any writable role.
-3. **Compatibility.** Every saved-shape change bumps format; ensure format-12
-   state reads with empty attributes through the existing optional-field path,
-   keeping the currently readable format range when straightforward. Reject
-   invalid records before installing state. No separate migration framework.
-4. **REPL contract.** Expose an idiomatic facade read/write with the same
-   validation and bounds as the wire command; avoid exporting a raw unchecked
-   mutation. Determine how to pass the existing parsed payload from Lisp.
-5. **Config promotion.** New core must be deployed before config uses its API.
-   The user is the sole operator and explicitly prefers a hand edit or loss of
-   previous prototype associations over elaborate migration (2026-12-22).
-   Retire the weak table; declarative setup and manual re-association suffice.
+DEC-414–421 settle context lifetime and events, writable roles and targeted
+queries, the facade contract and preflight readers, saved format, project
+configuration and verification. The new core must be deployed before config
+uses its API.
+Declarative setup and manual re-association suffice for old prototype mappings.
 
 ## Verification intent
 
@@ -112,10 +111,11 @@ record belongs to the context, independent of its cell, windows, name and order.
 - Round-trip the new format, including any writable roles; load a prior format-12
   fixture and retain existing compatibility tests; validate corrupted attributes and prove the
   chosen blank-context rule (including last/current/clearing behavior).
-- Observe an interactive or fixture-backed project association, restart Orrery,
-  switch to the restored context, and demonstrate that launch-directory
-  resolution uses the stored project. Unassociated contexts and invalid roots
-  use their existing launcher defaults. Avoid reading personal config in tests.
+- Use a headless same-river-session restart witness with fixture config to
+  associate a project, switch to the restored context and demonstrate that
+  launch-directory resolution uses the stored project. Unassociated contexts
+  and invalid roots use existing launcher defaults (DEC-420). Tests supply
+  their own config and registry data.
 - `just gate` and the required default-perturbation run green (POL-001, POL-002).
 
 ## Summary
@@ -127,4 +127,7 @@ personal project prototype.
 ## Follow-Ups
 
 Future project integrations, contextual metadata queries and rule predicates can
-build on the extension independently of this slice.
+build on the extension independently of this slice. The user expects to promote
+more of the validated project prototype into Orrery over time; its registry and
+launcher policy remain in personal config for this slice. IMP-221 tracks native
+Lisp window-setter parity after the context facility is available.

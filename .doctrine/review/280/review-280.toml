@@ -1,0 +1,213 @@
+id    = 280
+slug  = "design-review-of-sl-048"
+title = "design review of SL-048"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+The independent review examined SL-048's materialised design, verified the process-restart socket lifecycle fix, native Unicode scalar validation, distinct context accessor/reader, canonical decoded record order, WM-thread guards and the deferred window setter parity item against the revised design and incumbent source. All six findings are independently verified in RV-280; no finding remains outstanding. The user replied "all accepted" to the reported dispositions.
+"""
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Adversarial pass over SL-048 design.md sec-1 to sec-7, against src/model/attributes.lisp, src/wm/context.lisp, src/wm/wm.lisp, src/model/events.lisp, src/model/restart-state.lisp, src/session/command-table.lisp, src/session/main.lisp, src/session/control.lisp and src/packages.lisp, with SBCL/jzon surrogate probes. Probed without findings: setup batch atomicity (only named contexts are cleared), event ordering, non-creating designator resolution, socket refusal semantics. F-1 to F-6 all verified."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-048"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Fresh-process restart witness must release the first socket and WM binding"
+detail = """
+sec-6 allows SIGKILL after a successful save, then launches a second process on the same session without specifying the socket lifecycle. src/session/control.lisp:505-534 refuses to bind an existing path and leaves it untouched; SIGKILL can leave that socket behind. t/session-script.lisp:122-150 avoids this by restoring in-image without restarting the control server and retries while river releases the binding. A two-process witness needs a clean quit with observed socket release, or a distinct socket for the second process and a binding retry. Use existing quit (src/commands/commands.lisp:301-309) after observing the metadata-only state file so river remains alive and no shutdown save can be mistaken for publication evidence.
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+The verification section now requires observing the metadata-only state file before issuing ordinary quit, waiting for both the first PID and its control-socket path to disappear, and launching a fresh process with the same river and runtime/session identity. It explicitly permits bounded retry while river releases the first WM binding. This removes the stale socket collision without introducing a protocol or control-server change. The test still witnesses saving before shutdown, so shutdown cannot supply the saved fact that proves metadata-only publication.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+The verification section now requires observing the metadata-only state file before issuing ordinary quit, waiting for both the first PID and its control-socket path to disappear, and launching a fresh process with the same river and runtime/session identity. It explicitly permits bounded retry while river releases the first WM binding. This removes the stale socket collision without introducing a protocol or control-server change. The test still witnesses saving before shutdown, so shutdown cannot supply the saved fact that proves metadata-only publication.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sec-6 now observes the state file, then sends quit and waits for PID exit and socket removal. Checked: quit posts end-session (src/commands/commands.lisp:301); main.lisp:98-109 stops the saver, then the control socket, and unlink-if-ours removes the path (src/session/control.lisp:409). River stays up. Bounded retry for the WM binding follows the existing fixture."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "Native attribute strings can hold characters UTF-8 cannot encode; preview signals instead of refusing"
+detail = 'Evidence: sec-2 says checked-merge-attributes never signals and returns (values nil problem) for invalid input. The grammar checks string length only (attribute-string-p, src/model/attributes.lisp). The byte bound calls sb-ext:string-to-octets :utf-8 (within-attribute-bounds-p). In SBCL, (string (code-char #xD800)) is a legal Lisp string, and string-to-octets on it signals SB-IMPL::OCTETS-ENCODING-ERROR (probed). On the wire, jzon rejects a \ud800 escape with JSON-PARSE-ERROR (probed), so only the new native path is exposed. Consequence: a config or REPL patch containing a lone surrogate signals out of the preview and the setter, breaking the refusal contract. If any later path computes bounds differently, the record can reach the saver, and every save would then fail on the UTF-8 write. Fix: the shared value grammar rejects strings containing surrogate code points (#xD800-#xDFFF), or the byte measure treats an encoding error as a problem. Add the case to the pure-preview witness row in sec-6.'
+disposition = "fix-now"
+route = "review"
+response = """
+Verified locally: SBCL constructs a one-character string with code point D800 and UTF-8 conversion signals OCTETS-ENCODING-ERROR; JZON rejects the equivalent unpaired escaped surrogate with JSON-PARSE-ERROR. Section 2 now defines the shared value grammar as Unicode scalar strings and requires checking the strings of native payloads and stored records before encoding/byte measurement, including list members. Section 6 requires a native surrogate patch, list-member surrogate and old preview record to yield a validation problem rather than an encoding condition. The wire parser already rejects this input, so valid window wire behavior is preserved.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Verified locally: SBCL constructs a one-character string with code point D800 and UTF-8 conversion signals OCTETS-ENCODING-ERROR; JZON rejects the equivalent unpaired escaped surrogate with JSON-PARSE-ERROR. Section 2 now defines the shared value grammar as Unicode scalar strings and requires checking the strings of native payloads and stored records before encoding/byte measurement, including list members. Section 6 requires a native surrogate patch, list-member surrogate and old preview record to yield a validation problem rather than an encoding condition. The wire parser already rejects this input, so valid window wire behavior is preserved.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sec-2 restricts attribute strings to Unicode scalar values and checks native patches, list members and supplied records before encoding or byte measurement. sec-6 tests a native surrogate, a list-member surrogate and a surrogate in the old record as problem results. SBCL char-code-limit is #x110000, so the stated range covers every character."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Facade reader context-attributes collides with the context struct's slot accessor"
+detail = "Evidence: the context struct is defined in orrery.wm with conc-name context- (src/wm/context.lisp:33). A slot named attributes generates orrery.wm::context-attributes. orrery.commands :uses orrery.wm (src/packages.lisp:580), and the layers already export such accessors to commands (window-attributes at packages.lisp:434; context-role and others at :389). sec-2 defines a public reader context-attributes (designator) in the command layer and keeps the slot accessor 'internal to implementation layers' without naming it. If the slot accessor is exported to commands, as precedent suggests, defining the reader redefines the struct accessor. If it is not exported, two functions share one print name with different contracts (a live mutable record vs a detached copy), across packages that tests and config both reach. The orphans collision already needed :shadow (packages.lisp:586). sec-2 also does not say whether the reader is a defquery (on the wire) or a plain function; sec-3 implies the wire read is only the targeted contexts query. Fix: name the slot distinctly (e.g. extension-record), state which package defines the reader, and state that it is not a command-table entry."
+disposition = "fix-now"
+route = "review"
+response = """
+Section 2 names the WM context slot extension-record and its distinct layer accessor context-extension-record, which is available only to implementation layers. The public reader orrery.commands:context-attributes is a plain Lisp function in src/commands/queries.lisp, exported through the facade, with no command-table entry; the optional targeted contexts query is the supported wire read. The packages/code impact entry identifies the distinct layer accessor. This avoids the inherited-symbol collision without a shadow or a second reader contract.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Section 2 names the WM context slot extension-record and its distinct layer accessor context-extension-record, which is available only to implementation layers. The public reader orrery.commands:context-attributes is a plain Lisp function in src/commands/queries.lisp, exported through the facade, with no command-table entry; the optional targeted contexts query is the supported wire read. The packages/code impact entry identifies the distinct layer accessor. This avoids the inherited-symbol collision without a shadow or a second reader contract.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sec-2 names the slot extension-record (accessor context-extension-record, distinct symbol). It places orrery.commands:context-attributes in queries.lisp as a plain function with no command-table entry; the targeted contexts query is the wire read."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "An unsorted saved record makes a no-op write replace the slot and emit context_changed"
+detail = "Evidence: sec-4 validates a stored record with attribute-record-p. That predicate checks grammar, distinct keys and bounds, but not key order (src/model/attributes.lisp). The window decoder keeps file order as given (src/model/restart-state.lisp:456-476). sec-2 has checked-merge-attributes return a canonical (sorted) record, and the writer replaces the slot for any unequal result. After restoring a hand-edited or foreign-ordered file, an empty patch therefore returns a sorted record that is not EQUAL to the stored one. The slot gets replaced, context_changed fires and a save is triggered, contradicting sec-2/sec-3 ('No-op writes succeed without slot replacement or change events'). sec-4's phrase 'preserves validated facts and canonical key order' does not say whether the decoder sorts or rejects. Fix: canonicalise (sort) the record at decode, or refuse unsorted records, or have the preview return the record unchanged for an empty patch. Witness: restore an unsorted record, apply an empty patch, expect no event or save."
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed attribute-record-p checks distinct keys and bounds without requiring order, and window decode preserves input order. Section 4 explicitly accepts valid unsorted context records and canonicalises after validation with merge-attributes on NIL and the validated record, before constructing saved facts. Thus live context records are key-sorted before snapshot publication, and empty patches remain value-equal. Section 6 specifies restoring a deliberately unsorted record, asserting sorted facts/readback, then after initial save settles applying an empty patch and checking unchanged slot, publication/saver comparison and no context_changed. The existing window decoder is unaffected.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed attribute-record-p checks distinct keys and bounds without requiring order, and window decode preserves input order. Section 4 explicitly accepts valid unsorted context records and canonicalises after validation with merge-attributes on NIL and the validated record, before constructing saved facts. Thus live context records are key-sorted before snapshot publication, and empty patches remain value-equal. Section 6 specifies restoring a deliberately unsorted record, asserting sorted facts/readback, then after initial save settles applying an empty patch and checking unchanged slot, publication/saver comparison and no context_changed. The existing window decoder is unaffected.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sec-4 canonicalises at decode with (merge-attributes nil record). With map = the validated record (no NIL values), this returns a fresh key-sorted alist, or NIL for an empty record. sec-6 restores an unsorted record and applies an empty patch after the save settles, asserting no replacement, save or context_changed."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "Newly exported trailing-context has no WM-thread check"
+detail = "Evidence: sec-5 exports trailing-context and sequence-context-p to the facade (DEC-421). current-context calls check-wm-thread (src/wm/context.lisp:93-96); trailing-context does not (src/wm/context.lisp:116-119). Once public, a config call outside call-in-wm reads the WM's live sequence from another thread with no error, against ADR-002. Fix: add check-wm-thread to the exported readers, matching current-context, and pin the off-thread error in the facade witness."
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed the two existing readers have no guard while current-context checks the WM thread. Section 5 requires adding the check-wm-thread guard to both trailing-context and sequence-context-p using the existing assertion. Sections 2 and 3 also guard the newly public attribute operations and extended contexts query before resolution or sequence access; section 7 exposes the assertion to the command implementation layer. Section 6 requires a running-WM witness that off-thread direct calls fail and the same calls through call-in-wm succeed.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed the two existing readers have no guard while current-context checks the WM thread. Section 5 requires adding the check-wm-thread guard to both trailing-context and sequence-context-p using the existing assertion. Sections 2 and 3 also guard the newly public attribute operations and extended contexts query before resolution or sequence access; section 7 exposes the assertion to the command implementation layer. Section 6 requires a running-WM witness that off-thread direct calls fail and the same calls through call-in-wm succeed.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sec-5 adds check-wm-thread to trailing-context and sequence-context-p; sec-2 and sec-3 guard the new reader, setter and targeted query. check-wm-thread passes when the WM has no thread (src/wm/wm.lisp:303), so the existing threadless unit callers in t/ keep working."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "Native alists work for the context setter but not the window setter; record parity as follow-up"
+detail = "Evidence: sec-2 makes set-context-attributes accept a native alist on a direct call, and leaves set-window-attributes unchanged. A direct call to set-window-attributes needs an attribute-payload struct; write-window-attributes calls attribute-payload-map on it (src/wm/wm.lisp:83-91). A config author who passes the same alist shape to both setters gets a type error from the window one. Keeping windows unchanged fits the scope's non-goal. Fix: say so in docs/configuration.md and open a backlog item for window-setter parity reusing checked-merge-attributes."
+disposition = "follow-up"
+route = "review"
+response = """
+Section 2 explicitly documents that a direct set-window-attributes invocation retains the parsed attribute-payload contract and the design commits the difference to docs/configuration.md. Open IMP-221 Native Lisp window attribute setter parity captures the matching alist contract, shared validator and ownership work, existing caller compatibility and tests, sequenced after IMP-220; the slice follow-ups link it. The present slice keeps the agreed exclusion of window attribute behavior changes.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+route = "review"
+response = """
+Section 2 explicitly documents that a direct set-window-attributes invocation retains the parsed attribute-payload contract and the design commits the difference to docs/configuration.md. Open IMP-221 Native Lisp window attribute setter parity captures the matching alist contract, shared validator and ownership work, existing caller compatibility and tests, sequenced after IMP-220; the slice follow-ups link it. The present slice keeps the agreed exclusion of window attribute behavior changes.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sec-2 documents the window setter's parsed-payload contract and commits the docs/configuration.md note. IMP-221 (open, area:control) holds parity as follow-up, consistent with the scope's non-goal."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

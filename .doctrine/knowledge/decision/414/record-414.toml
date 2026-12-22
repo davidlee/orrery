@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 414
+slug = "context-attributes-count-as-content-for-automatic-sequence-retention"
+title = "Context attributes count as content for automatic sequence retention"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-22"
+updated = "2026-12-22"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "An unnamed sequence context with no windows or embeds is currently blank and may be automatically collected. A persistent external attribute record can express an intentional identity such as a project association."
+choice = "A sequence context with a non-empty attribute record counts as occupied for blankness, trailing-blank creation and automatic collection. Explicit close-context may remove it and its attributes under the existing close operation."
+alternatives = ["Keep the existing blankness predicate; attributes alone do not retain a context."]
+rationale = "An intentional record is content and should survive automatic collection, while an explicit user action to close a context remains authoritative."
+consequences = ["Update context-blank-p and SPEC-003's sequence definition and cover REQ-053.", "Writing attributes to the last blank makes it occupied and requires a new trailing blank.", "When the record becomes empty, existing name, window and embed facts determine blankness; the dependent inquiry settles deletion and event behaviour."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-048"

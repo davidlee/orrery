@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 421
+slug = "expose-validated-attribute-merge-preview-and-minimal-context-readers-for-promoted-config"
+title = "Expose validated attribute merge preview and minimal context readers for promoted config"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-22"
+updated = "2026-12-22"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-419 requires preflighting existing and prospective project associations before modifying any context. REQ-060 requires supported facade names; the prototype currently uses layer-specific context readers for enumeration, trailing-blank access and role checks."
+choice = "Expose a pure validated attribute-merge helper through the facade, shared by the setter and setup preflight. Expose the existing trailing-context and sequence-context-p readers, and use the contexts query for project-context enumeration. Keep the existing project registry and launch policy in personal config for this slice."
+alternatives = ["Export all five context readers currently used by the project prototype, including context-sequence, context-name and context-id."]
+rationale = "A supported pure merge preview makes full-batch preflight possible with the same grammar and bounds as the setter. Reusing the existing contexts query and minimal remaining readers closes the promoted config's facade gaps with a small public surface."
+consequences = ["Update SPEC-005 and facade export tests for the public helper/readers.", "Config setup validates existing records and empty prospective records with the shared helper before changing state.", "Use supported facade names for project associations and enumeration; maintain project policy in config.", "The user expects further project prototype promotion over time, a possible follow-up separate from the scoped context-attribute work."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-048"

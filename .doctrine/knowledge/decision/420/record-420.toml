@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 420
+slug = "verify-context-attributes-through-a-same-river-restart-with-fixture-config"
+title = "Verify context attributes through a same-river restart with fixture config"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-22"
+updated = "2026-12-22"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-048 spans pure attribute records, role/lifetime, socket and Lisp entry points, events, restart persistence and a project-aware config. The real publication and same-river restart chain crosses unit boundaries."
+choice = "Use unit tests for merge, refusal, record bounds, lifetime, restart codec, compatibility and demotion; socket tests for JSON queries, existing picker lines and change events; and a headless same-river-session process restart witness using test-supplied config to associate a context with a project and verify restored project directory resolution. Run just gate and the required default-perturbation run."
+alternatives = ["Use only simulated restart/unit tests and rely on manual integration verification."]
+rationale = "The pure fixtures can exercise edge cases cheaply, while a real process restart and externally observed metadata-only edit exercise the publication, saver and restore path. This follows STD-001–005 and POL-001/002."
+consequences = ["Use fixture-owned configuration and registry data and event-based synchronization; tests do not read personal config.", "Verify metadata-only change reaches the event feed and saved state, no-op/refusal semantics, stable context identity and resolved working directory after restart.", "Retain existing format compatibility and role/lifetime witnesses."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-048"

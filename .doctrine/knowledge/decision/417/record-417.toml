@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 417
+slug = "native-lisp-attribute-operations-share-the-wire-contract-and-wm-ownership"
+title = "Native Lisp attribute operations share the wire contract and WM ownership"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-22"
+updated = "2026-12-22"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Socket commands parse a JSON attribute payload before calling the WM; defcommand functions can also be called directly from Lisp and therefore need a supported native payload contract that preserves bounds and immutable snapshot data."
+choice = "Expose context-attributes and set-context-attributes through the facade. Within the existing call-in-wm convention, the reader returns a detached attribute alist and the setter accepts a native alist of string keys to string or list-of-string values; NIL as a value deletes the named key. The socket command continues to accept one JSON object argument; both entry paths share payload grammar, byte/key bounds, merge and resultant record checks through one WM-owned write path. Copy public mutable data at the boundary so caller changes cannot mutate internal records or snapshots."
+alternatives = ["Require Lisp callers to supply JSON strings for the same parsing path."]
+rationale = "The native representation is already the model's representation and makes Lisp config expressive, while one shared validator prevents native callers from bypassing the wire contract."
+consequences = ["Direct Lisp calls cannot bypass payload validation or live context membership resolution.", "Read returns independent conses and strings, including contained string lists; writes retain owned data only.", "An empty payload is a no-op, NIL deletes an individual named key, and bad inputs/refused merges leave the record unchanged.", "Expose validated facade operations with existing WM-thread call discipline."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-048"
