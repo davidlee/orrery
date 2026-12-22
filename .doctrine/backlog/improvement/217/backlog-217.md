@@ -109,4 +109,5 @@ arrow_left_right_bold (U+F0E74).
 
 User, after: the root "wasn't actually a scrolling layout. See that's why i
 need the icons" — the original icons did their job. Restored share-h
-view_parallel and run-h view_carousel; share-v stays view_split_horizontal.
+view_parallel and run-h view_carousel; share-v back to view_sequential too: the
+original set stands.
