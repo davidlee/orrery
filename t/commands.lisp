@@ -4816,3 +4816,146 @@ the new step in the pinned cell, the step's own, not the keyboard's."
             (is (eq pins (pending-step-cell step))
                 "the new step is in ~S, not the pinned cell"
                 (pending-step-cell step))))))))
+
+;;; Context attributes (SL-048 PHASE-03): the native setter and reader
+
+(defun context-attribute-write (wm designator patch)
+  "(values RETURNED WARNINGS) of calling SET-CONTEXT-ATTRIBUTES natively on
+DESIGNATOR with PATCH: what it returned and the text of each refusal it warned."
+  (multiple-value-bind (warnings returned)
+      (command-warnings wm #'set-context-attributes designator patch)
+    (values returned warnings)))
+
+(test native-context-attributes-merge-and-refuse
+  ;; rejects: a write that replaces the record, a deletion that keeps the key, a
+  ;; no-op that stores a copy or answers NIL, and a refusal that stores
+  (let* ((wm (attribute-wm))
+         (web (find-context wm "web")))
+    (flet ((put (patch) (context-attribute-write wm web patch))
+           (record () (context-extension-record web)))
+      (is (eq t (put (list (cons "role" "a") (list "tags" "x" "y")))))
+      (is (equal '(("role" . "a") ("tags" "x" "y")) (record)))
+      (is (eq t (put (list (cons "role" "b") (cons "zone" "left")))))
+      (is (equal '(("role" . "b") ("tags" "x" "y") ("zone" . "left")) (record)))
+      (is (eq t (put (list (cons "tags" nil)))))
+      (is (equal '(("role" . "b") ("zone" . "left")) (record)) "the key was not deleted")
+      (let ((before (record)))
+        (is (eq t (put nil)) "an empty patch is not a success")
+        (is (eq t (put (list (cons "role" "b") (cons "gone" nil)))))
+        (is (eq before (record)) "a no-op patch stored a new record"))
+      (multiple-value-bind (returned warnings)
+          (context-attribute-write
+           wm web (parse-attributes "{\"role\":\"wire\",\"zone\":null}"))
+        (is (eq t returned) "the wire payload was refused: ~S" warnings)
+        (is (equal '(("role" . "wire")) (record)))))
+    (let ((before (context-extension-record web))
+          (too-many (loop for n below 33 collect (cons (format nil "k~2,'0D" n) "v"))))
+      (dolist (bad (list (list* (cons "a" "1") "tail")
+                         (list (cons "bad key" "1"))
+                         (list (cons "" "1"))
+                         (list (cons "a" "1") (cons "a" "2"))
+                         too-many))
+        (multiple-value-bind (returned warnings)
+            (context-attribute-write wm web bad)
+          (is (null returned) "~S was accepted" bad)
+          (is (= 1 (length warnings)) "~S: ~S" bad warnings)
+          (is (eq before (context-extension-record web))
+              "~S changed the record" bad))))
+    (let ((pinned (pinned-context wm)))
+      (is (eq t (context-attribute-write
+                 wm pinned (attribute-pairs-of-octets "a" 16 5000))))
+      (let ((before (context-extension-record pinned)))
+        (multiple-value-bind (returned warnings)
+            (context-attribute-write wm pinned (attribute-pairs-of-octets "b" 16 5000))
+          (is (null returned) "a merged record over 8192 bytes was accepted")
+          (is (= 1 (length warnings)) "~S" warnings)
+          (is (eq before (context-extension-record pinned))
+              "the oversized merge changed the record"))))))
+
+(test context-attribute-reader-and-setter-own-data
+  ;; rejects: a setter that stores the caller's conses or strings, and a reader
+  ;; that hands out the slot itself; every designator and every role
+  (let* ((wm (attribute-wm))
+         (pad (let ((*wm* wm)) (ensure-pad "term")))
+         (designators (list (cons "an object" (current-context wm))
+                            (cons "a name" "web")
+                            (cons "a position" 1)
+                            (cons "the pinned context" (pinned-context wm))
+                            (cons "a pad" pad))))
+    (is-true pad)
+    (loop for (description . designator) in designators
+          for context = (find-context wm designator)
+          for key = (copy-seq "role")
+          for value = (copy-seq "editor")
+          for list-value = (list (copy-seq "x") (copy-seq "y"))
+          for patch = (list (cons key value) (cons (copy-seq "tags") list-value))
+          do (is (eq t (context-attribute-write wm designator patch))
+                 "~A: the write failed" description)
+             (let* ((snapshot (state-snapshot wm))
+                    (facts (find (context-id context) (snapshot-contexts snapshot)
+                                 :key #'live-context-id :test #'equal))
+                    (expected '(("role" . "editor") ("tags" "x" "y"))))
+               (setf (char key 0) #\Z
+                     (char value 0) #\Z
+                     (char (first list-value) 0) #\Z
+                     (car patch) (cons "other" "thing")
+                     (second list-value) "changed")
+               (is (equal expected (context-extension-record context))
+                   "~A: the caller's patch reached the slot" description)
+               (let ((read (run-command wm #'context-attributes designator)))
+                 (is (equal expected read) "~A: the reader answered ~S" description read)
+                 (is (not (eq read (context-extension-record context)))
+                     "~A: the reader answered the slot" description)
+                 (setf (char (car (first read)) 0) #\Z
+                       (char (cdr (first read)) 0) #\Z
+                       (char (second (second read)) 0) #\Z
+                       (car (first read)) "other")
+                 (setf (rest read) nil))
+               (is (equal expected (context-extension-record context))
+                   "~A: the reader's result reached the slot" description)
+               (is (equal expected (live-context-attributes facts))
+                   "~A: a snapshot taken before shared the caller's data" description)))))
+
+(test stale-context-attribute-designator-refuses
+  ;; rejects: a setter that creates the context a name or position names, and a
+  ;; stale object that is written to or read as if live
+  (let* ((wm (attribute-wm))
+         (web (find-context wm "web"))
+         (patch (list (cons "role" "a"))))
+    (run-command wm #'close-context web)
+    (is (not (member web (context-sequence wm))) "fixture: the context is still there")
+    (let ((count (length (context-sequence wm))))
+      (dolist (designator (list web "nowhere" 99))
+        (multiple-value-bind (returned warnings)
+            (context-attribute-write wm designator patch)
+          (is (null returned) "~S was written" designator)
+          (is (= 1 (length warnings)) "~S: ~S" designator warnings))
+        (multiple-value-bind (warnings read)
+            (warnings-from (lambda () (run-command wm #'context-attributes designator)))
+          (is (null read) "~S was read: ~S" designator read)
+          (is (= 1 (length warnings)) "~S: ~S" designator warnings))
+        (is (= count (length (context-sequence wm)))
+            "~S created a context" designator))
+      (is (null (context-extension-record web)) "the stale context was written"))))
+
+(test context-operations-off-thread-name-call-in-wm
+  ;; rejects: a context reader or writer that touches WM state from another
+  ;; thread, and a refusal that does not say how to reach the WM
+  (let* ((wm (attribute-wm))
+         (context (current-context wm)))
+    (wm-on-another-thread wm)
+    (let ((*wm* wm))
+      (loop for (name . call)
+              in (list (cons "trailing-context" (lambda () (trailing-context wm)))
+                       (cons "sequence-context-p"
+                             (lambda () (sequence-context-p wm context)))
+                       (cons "contexts" #'contexts)
+                       (cons "context-attributes"
+                             (lambda () (context-attributes context)))
+                       (cons "set-context-attributes"
+                             (lambda ()
+                               (set-context-attributes context '(("a" . "1"))))))
+            for text = (error-text call)
+            do (is (and text (search "call-in-wm" text))
+                   "~A off the WM thread signalled ~S" name text)))
+    (is (null (context-extension-record context)) "the setter wrote off the thread")))

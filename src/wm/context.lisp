@@ -118,7 +118,8 @@ TIDY-CONTEXTS nor SWAP-CONTEXTS reorders the list."
 
 (defun trailing-context (wm)
   "The last context of WM's sequence: the blank one the sequence rules keep at
-the end."
+the end. On the WM thread only."
+  (check-wm-thread wm)
   (car (last (context-sequence wm))))
 
 (defun last-visited-context (wm)
@@ -221,7 +222,8 @@ workspace and another WM's pad name no pad of WM."
 
 (defun sequence-context-p (wm context)
   "True when CONTEXT is one of WM's sequence, the list the user steps along:
-false for an overlay, which no sequence operation takes."
+false for an overlay, which no sequence operation takes. On the WM thread only."
+  (check-wm-thread wm)
   (and (member context (wm-contexts wm) :test #'eq) t))
 
 (defun overlay-context-p (context)

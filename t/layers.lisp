@@ -198,7 +198,8 @@ reference in a higher layer's file, and files directly under src/, are not."
     skipped-error-backtrace skipped-error-time defcommand defquery refuse bind
     bind-keys unbind defkeymap *root-keymap* parse-key invalid-key enter-keymap
     leave-keymap *cancel-keys* entered-keymap current-context find-context
-    pinned-context context-new-window-policy ensure-pad summon-pad pad-shown-p
+    pinned-context checked-merge-attributes trailing-context sequence-context-p
+    context-new-window-policy ensure-pad summon-pad pad-shown-p
     tier-shown-p reveal-float
     shown-pad add-window-claim window-claim-pending-p remove-window-claim
     share-h run-h share-v master-stack overlay
@@ -247,6 +248,24 @@ layer exports."
     (is (null (set-difference actual expected :test #'string=))
         "unexpected ORRERY exports: ~S"
         (set-difference actual expected :test #'string=))))
+
+;;; SL-048: the context attribute record is reachable from the facade, its slot
+;;; accessor is not.
+
+(defun external-in-orrery-p (name)
+  "True when the symbol called NAME is an external symbol of ORRERY."
+  (eq :external (nth-value 1 (find-symbol (string-upcase name) "ORRERY"))))
+
+(test context-attribute-facade-exports
+  "The facade exports the context attribute operations and not the raw slot."
+  (dolist (name '("checked-merge-attributes" "context-attributes"
+                  "set-context-attributes" "trailing-context"
+                  "sequence-context-p" "contexts"))
+    (is (external-in-orrery-p name) "ORRERY does not export ~A" name))
+  (is (not (external-in-orrery-p "context-extension-record"))
+      "ORRERY exports the raw record accessor")
+  (is (not (external-in-orrery-p "check-wm-thread"))
+      "ORRERY exports the thread guard"))
 
 ;;; DEC-293: every slot SET-STYLE can set has a reader in the facade.
 

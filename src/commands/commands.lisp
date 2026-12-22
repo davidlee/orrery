@@ -1657,3 +1657,23 @@ strings. A key sets its value and a null value deletes the key. Keys are
 contain 1-16 strings. Each payload and resulting record has at most
 32 keys and 8192 UTF-8 bytes of compact serialized JSON."
   (write-window-attributes window attributes))
+
+(defcommand set-context-attributes ((context context) (attributes attributes))
+  "Merge ATTRIBUTES into CONTEXT's record. CONTEXT is a context, its name or
+its position in the sequence; a pinned context or a pad is named by its object
+or, for a pad, its name. Return T when the merge succeeds, also when it changes
+nothing, and NIL after a refusal.
+Over the socket ATTRIBUTES is JSON text: an object of key to a string, or to an
+array of strings. Natively it is also an alist of key to a string, a list of
+strings, or NIL to delete the key. A key sets its value and a null value
+deletes the key. Keys are 1-64 characters from A-Za-z0-9._-/; strings are
+1-256 characters, arrays contain 1-16 strings. Each payload and resulting
+record has at most 32 keys and 8192 UTF-8 bytes of compact serialized JSON.
+On the WM thread only."
+  (check-wm-thread *wm*)
+  (with-contexts ((target context))
+    (merge-context-attributes
+     *wm* target
+     (if (attribute-payload-p attributes)
+         (attribute-payload-map attributes)
+         attributes))))

@@ -28,11 +28,22 @@ tree's, then the floats, and the ids of the contexts it embeds."
   (:fields (id :id) (position :integer) (recency :integer) (name :string)
            (current :boolean) (windows :ids) (embeds :ids))
   (:line name position id)               ; the designator last (DEC-178)
+  (check-wm-thread *wm*)
   (let ((recent (recent-contexts *wm*)))
     (loop for context in (context-sequence *wm*)
           for position from 1
           collect (context-item context position
                                 (1+ (position context recent))))))
+
+(defun context-attributes (designator)
+  "A copy of the attribute record of the context DESIGNATOR names, a context, its
+name or its position in the sequence: an alist of key to a string or a list of
+strings, sorted by key, that shares nothing with the record. NIL for a context
+with no record, and after a refusal when DESIGNATOR names no context. On the WM
+thread only."
+  (check-wm-thread *wm*)
+  (with-contexts ((target designator))
+    (copy-attribute-record (context-extension-record target))))
 
 (defquery tiers ()
   "Each tier of the display that can be hidden, bottom to top: its name, floats,

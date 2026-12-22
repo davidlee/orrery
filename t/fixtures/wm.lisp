@@ -721,6 +721,19 @@ focus history there and the cell's hint."
 order, their names and MEMBERSHIP-STATE. Compare with EQUAL."
   (list (context-sequence wm) (context-names wm) (membership-state wm)))
 
+(defun error-text (function &rest arguments)
+  "The text of the error calling FUNCTION on ARGUMENTS signals, or NIL."
+  (handler-case (progn (apply function arguments) nil)
+    (error (condition) (princ-to-string condition))))
+
+(defun wm-on-another-thread (&optional (wm (make-test-wm)))
+  "WM, a test WM unless given one, made to have another thread as its thread,
+already finished."
+  (let ((thread (sb-thread:make-thread (lambda ()))))
+    (sb-thread:join-thread thread)
+    (setf (wm-thread wm) thread)
+    wm))
+
 (defun identified-window (id &key (adopted-p t) identifier)
   "A window with the id ID, adopted unless ADOPTED-P is NIL (as river announced
 it, not yet adopted), and river's IDENTIFIER, a string, when one is given. No

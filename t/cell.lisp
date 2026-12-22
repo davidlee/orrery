@@ -247,19 +247,6 @@ compiler does not warn about the missing argument at this call."
 
 ;;; The WM thread guard: PRESENTED-CELL and CURRENT-SEAT
 
-(defun error-text (function &rest arguments)
-  "The text of the error calling FUNCTION on ARGUMENTS signals, or NIL."
-  (handler-case (progn (apply function arguments) nil)
-    (error (condition) (princ-to-string condition))))
-
-(defun wm-on-another-thread ()
-  "A test WM whose thread is another thread, already finished."
-  (let ((wm (make-test-wm))
-        (thread (sb-thread:make-thread (lambda ()))))
-    (sb-thread:join-thread thread)
-    (setf (wm-thread wm) thread)
-    wm))
-
 (test presented-cell-and-current-seat-off-thread-name-call-in-wm
   (let ((wm (wm-on-another-thread)))
     (dolist (reader (list #'presented-cell #'current-seat))

@@ -300,7 +300,7 @@ caller-owned memory, shared memory, and statx."))
    #:snake-case #:encode-item #:item-line #:clean-line-text
    ;; attributes
    #:attribute-payload #:attribute-payload-map #:merge-attributes
-   #:checked-merge-attributes
+   #:checked-merge-attributes #:copy-attribute-record #:attribute-payload-p
    #:attribute-value-p #:attribute-record-p #:within-record-bounds-p
    #:parse-attributes
    #:+max-attribute-key-length+ #:+max-attribute-value-length+
@@ -393,7 +393,7 @@ mailbox and gate locks."))
    #:context #:context-id #:context-name #:context-cell #:context-policy
    #:context-new-window-policy #:context-blank-p #:context-role
    #:context-floats-shown-p #:context-style-changes #:context-style
-   #:context-extension-record #:merge-context-attributes
+   #:context-extension-record #:merge-context-attributes #:check-wm-thread
    #:current-context #:context-sequence #:recent-contexts #:trailing-context
    #:context-cells
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
@@ -648,7 +648,9 @@ mailbox and gate locks."))
    #:toggle-launcher #:open-session-panel
    #:swap-context-next #:swap-context-previous #:prompt-rename-context
    #:pick-command
-   #:set-window-attributes
+   #:set-window-attributes #:set-context-attributes
+   ;; the context queries
+   #:contexts #:context-attributes
    ;; tiers
    #:show-tier #:hide-tier #:toggle-show-tier
    #:pin #:unpin #:pin-window
@@ -730,6 +732,7 @@ mailbox and gate locks."))
    #:window-app-id #:window-title
    ;; contexts
    #:current-context #:find-context #:context-new-window-policy #:pinned-context
+   #:checked-merge-attributes #:trailing-context #:sequence-context-p
    #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad
    #:tier-shown-p #:reveal-float
    #:add-window-claim #:window-claim-pending-p #:remove-window-claim

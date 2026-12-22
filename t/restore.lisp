@@ -3353,3 +3353,36 @@ then the overlays."
                (saved-context-attributes
                 (second (first (multiple-value-list (partitioned-contexts (saved-state-contexts saved)))))))
         "the demotion dropped the record")))
+
+(test empty-public-context-attribute-patch-after-canonical-restore
+  ;; rejects: a restore that keeps a file's unsorted record, and an empty
+  ;; public patch that stores a copy, changes the saved state or publishes a
+  ;; context_changed
+  (let* ((unsorted '(("c" . "4") ("a" . "1") ("b" "2" "3")))
+         (canonical '(("a" . "1") ("b" "2" "3") ("c" . "4")))
+         (saved (decode-body
+                 (body-literal
+                  :contexts (list (context-literal
+                                   :id "cxa" :ordinal 1 :attributes unsorted
+                                   :tree (container-literal "ka2" '())))
+                  :windows '() :focus '())))
+         (wm (restored-wm saved '()))
+         (context (context-by-id wm "cxa"))
+         (slot (context-extension-record context))
+         (before (state-snapshot wm)))
+    (is (equal canonical slot) "the restored record is not canonical: ~S" slot)
+    (is (equal canonical
+               (live-context-attributes
+                (find "cxa" (snapshot-contexts before) :key #'live-context-id
+                                                       :test #'equal)))
+        "the facts are not canonical")
+    (is (equal canonical (run-command wm #'context-attributes context)))
+    (is (eq t (run-command wm #'set-context-attributes context nil))
+        "an empty patch was not a success")
+    (let ((after (state-snapshot wm)))
+      (is (eq slot (context-extension-record context)) "the no-op stored a record")
+      (is-true (snapshot-equal before after))
+      (is-true (same-saved-state-p before after))
+      (is (notany (lambda (event) (eq :context-changed (first event)))
+                  (change-events before after))
+          "the no-op published a context change"))))
