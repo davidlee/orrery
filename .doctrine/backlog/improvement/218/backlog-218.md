@@ -104,7 +104,12 @@ Evidence: `just test` 29382/29382; `just lint` 0 warnings. Not yet run:
 `just integration`, `just perturb` (another session's river suite was
 running). The default style still has no icons.
 
-Pending: the user's config (`~/.config/orrery/init.lisp`) still says
+Resolved 2026-12-23: the user eyeballed it live ("a step up in legibility")
+and promoted it to main and stable, `just promote` running the gate and
+integration. The config was moved to `:layout-icons orrery:*layout-icons*`
+and `:icon-size 16` at deploy.
+
+Was pending: the user's config (`~/.config/orrery/init.lisp`) still says
 `:layout-glyphs`/`:glyph-size`. It must change at promote, not before
 (the live build rejects the new keys).
 
