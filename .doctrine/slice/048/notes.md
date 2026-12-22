@@ -54,3 +54,30 @@ the reviewed five-phase implementation plan. Design lock revision 46 and
 RV-280/281/282 are recorded. The approved plan is the revision committed at
 `dd3618ec`; its five runtime phase sheets were materialised, without beginning
 any implementation work. The execution handover starts with PHASE-01.
+
+## Harvest
+<!-- single-copy: updated in place each harvest; ids only, never restated content -->
+fresh-as-of: 2026-12-23 · ready · 6af0dc09
+
+### Produced
+
+- SL-048 — locked design, reviewed plan and execution assent (`3b6cca27`,
+  `dd3618ec`, `6af0dc09`); topic-scoped Doctrine commits.
+- RV-280/281/282 — design and plan review evidence, including all dispositions.
+- IMP-221 — separate window setter parity follow-up.
+- Five phase tracking sheets materialised. Implementation gates and executable
+  witnesses are owed by their respective phases; planning was static.
+
+### Learned
+
+- DEC-417 / RV-280 — supported native attribute validation and ownership
+  boundary, including scalar-string validation and distinct accessor names.
+- DEC-420 / RV-280 — process restart witness observes saved attributes before
+  clean quit and starts a fresh WM on the same river after socket release.
+- RV-281/282 — commitment/proof links, native query export, fixture shape
+  cutovers and raw VT keyword floor captured in the reviewed plan.
+
+### Open
+
+- No unsettled design questions. Deployment sequencing and operator-directed
+  live config verification are captured by DEC-419/420 and PHASE-05.
