@@ -99,3 +99,10 @@ at least 0.2, else lighter; saturation × 6/5 as before. On the user's
 palette: focused #d58600 → #6f4600, active #303540 → #59647d, inactive
 #282828 → #5b5b5b, minimised #4a2f2a → #915449, pinned focused #af3a03 →
 #ff6319 (the brightest; it lightens because its lightness is 0.35).
+
+## Revision: distinct share-h and scrolling glyphs (2026-12-22)
+
+User: "can't tell scrolling from share-h" (view_parallel and view_carousel
+are both vertical bars side by side). User config now: share-h
+view_split_vertical (U+F0BCC), share-v view_split_horizontal (U+F0BCB), run-h
+arrow_left_right_bold (U+F0E74).
