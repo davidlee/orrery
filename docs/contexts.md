@@ -9,10 +9,21 @@ are as many as you need, and that a window can be in several at once.
 Contexts sit in a sequence, which Super+Page Down and Super+Page Up step
 along. The sequence always ends in one blank context, so there's always
 somewhere new to go: step into it, open something, and another blank one
-appears behind it. orrery also remembers the order you used them in, which is
-what Super+grave (back to the last one) relies on.
+appears behind it. A context with attributes is never blank, however empty it
+looks. orrery also remembers the order you used them in, which is what Super+grave (back to the last one) relies on.
 
 The keys are listed under [Contexts](keys.md#contexts) in the key reference.
+
+## Attributes and the blank context
+
+A context can carry attributes: keys with a string or a list of strings as the
+value, like a window's. They make the context occupied, so a trailing context given
+attributes stays, and orrery appends a fresh blank one after it. Deleting its last
+key lets the ordinary rules apply again: a context left blank stays while it is
+current or last, and is collected otherwise. Closing a context explicitly (`close-context`) works whatever its
+attributes. The pinned context and the pads, which are outside the sequence, keep
+theirs. They are saved and restored with the context, and reported in the
+[event stream](control-socket.md#the-event-stream).
 
 ## Orphans
 

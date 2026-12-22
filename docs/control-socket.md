@@ -269,18 +269,19 @@ is one JSON object. The snapshot is broken up here to fit the page:
 {"event":"snapshot","ts":"2026-12-17T16:30:25.583+11:00",
  "started":"2026-12-17T16:30:25.366+11:00","restored":false,
  "config_loaded":"2026-12-17T16:30:25.369+11:00",
- "contexts":[{"id":"sprry58","name":"web","position":1,"role":"sequence"},
-             {"id":"ds9gf9e","name":null,"position":2,"role":"sequence"},
-             {"id":"5rk7b3c","name":null,"position":null,"role":"pinned"}],
+ "contexts":[{"id":"sprry58","name":"web","position":1,"role":"sequence","attributes":{}},
+             {"id":"ds9gf9e","name":null,"position":2,"role":"sequence","attributes":{}},
+             {"id":"5rk7b3c","name":null,"position":null,"role":"pinned","attributes":{}}],
  "windows":[{"id":"zeq54ms","app_id":"foot","title":"~","contexts":["sprry58"],"minimised":[],"attributes":{}}],
- "current":{"id":"sprry58","name":"web","position":1,"role":"sequence"},
+ "current":{"id":"sprry58","name":"web","position":1,"role":"sequence","attributes":{}},
  "keymap":{"name":"*root-keymap*","exit":null,"cancel":[],"doc":"The keymap a seat uses at root (DEC-005). defkeymap fills it."},
  "focus":{"window":{"id":"zeq54ms","app_id":"foot","title":"~","contexts":["sprry58"],"minimised":[],"attributes":{}},
-          "context":{"id":"sprry58","name":"web","position":1,"role":"sequence"},
+          "context":{"id":"sprry58","name":"web","position":1,"role":"sequence","attributes":{}},
           "layer":false,"locked":false}}
+{"event":"context_changed","ts":"2026-12-17T16:30:27.912+11:00","context":{"id":"sprry58","name":"web","position":1,"role":"sequence","attributes":{"role":"notes","tags":["a","b"]}}}
 {"event":"window_title","ts":"2026-12-17T16:30:29.484+11:00","window":{"id":"zeq54ms","app_id":"foot","title":"notes.txt","contexts":["sprry58"],"minimised":[],"attributes":{}}}
-{"event":"window_minimised","ts":"2026-12-17T16:30:29.525+11:00","window":{"id":"zeq54ms","app_id":"foot","title":"notes.txt","contexts":["sprry58"],"minimised":["sprry58"],"attributes":{}},"context":{"id":"sprry58","name":"web","position":1,"role":"sequence"}}
-{"event":"focus","ts":"2026-12-17T16:30:29.525+11:00","window":null,"context":{"id":"sprry58","name":"web","position":1,"role":"sequence"},"layer":false,"locked":false}
+{"event":"window_minimised","ts":"2026-12-17T16:30:29.525+11:00","window":{"id":"zeq54ms","app_id":"foot","title":"notes.txt","contexts":["sprry58"],"minimised":["sprry58"],"attributes":{}},"context":{"id":"sprry58","name":"web","position":1,"role":"sequence","attributes":{}}}
+{"event":"focus","ts":"2026-12-17T16:30:29.525+11:00","window":null,"context":{"id":"sprry58","name":"web","position":1,"role":"sequence","attributes":{}},"layer":false,"locked":false}
 ```
 
 To print the name of the context you are in, each time you switch:
@@ -292,6 +293,9 @@ printf '{"cmd":"subscribe","events":["context_switched"]}\n' |
 ```
 
 A bar would also follow `context_renamed`, and compare its context's `id`.
+`context_changed` is the same for a context's attributes. A context that opens
+or closes gets no `context_changed`: its `context_opened` or `context_closed`
+item already carries them.
 
 The vocabulary is provisional. Events and fields may be added at any time, so
 ignore any you don't know.
@@ -332,6 +336,7 @@ slightly different times for the same change.
 | `context_opened` | a context appears | `context` |
 | `context_closed` | a context goes | `context` |
 | `context_renamed` | a context's name changes | `context` |
+| `context_changed` | the attributes of a context that stays open change | `context` |
 | `contexts_reordered` | the contexts of the sequence change places | `contexts`: the ids of every context of the sequence, in order |
 | `window_opened` | a window appears | `window` |
 | `window_closed` | a window goes | `window` |
@@ -376,6 +381,7 @@ current, and a pad is shown over it when you ask:
 | `name` | null if it has none |
 | `position` | its place in the sequence, from 1; null for the pinned context and the pads, which are outside it |
 | `role` | `sequence`, `pinned` or `pad` |
+| `attributes` | an object with the context's attributes, each a string or an array of strings; `{}` when it has none |
 
 A **window**:
 
@@ -416,7 +422,7 @@ A context or window that has closed is described as it last was.
 ### The order
 
 The events of one change come in this order: `config_loaded`, `context_opened`,
-`window_opened`, `context_renamed`, `contexts_reordered`, `window_title`,
+`window_opened`, `context_renamed`, `context_changed`, `contexts_reordered`, `window_title`,
 `window_changed`, `window_attached`, `window_detached`, `window_minimised`,
 `window_restored`, `layout_changed`, `window_closed`, `context_closed`,
 `context_switched`, `keymap`, `focus`. So whatever `focus` names has been described by the

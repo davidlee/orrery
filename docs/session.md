@@ -69,7 +69,7 @@ If the state file can't be read, or the restore fails, orrery starts fresh and
 moves the file aside to `.bad` at its next save. If a restore succeeds but
 leaves things in a mess, delete the state file and restart.
 
-The state file has a format number. orrery reads its own, 12, and the four before it.
+The state file has a format number. orrery reads its own, 13, and the five before it.
 A file of any other format is reported and refused, and orrery starts fresh: your windows are
 there, but not their arrangement. Its next save writes the file in its own format.
 Format 6, which added whether a context's floating windows are shown, refuses a
@@ -81,7 +81,14 @@ Format 10, which keeps a context's own gaps and title bars, reads formats 8 and 
 an older orrery refuses a file of format 10. Format 11, which keeps embeds, reads
 formats 8 to 10, and an older orrery refuses it in the same way. Format 12, in which a
 container's param may be a rule, as a strip's `:column-rule` is, reads formats 8 to 11,
-and an older orrery refuses it too.
+and an older orrery refuses it too. Format 13, which keeps a context's attributes as an
+`:attributes` entry in each context, reads formats 8 to 12, and an older orrery refuses
+it as well. A file of format 8 to 12 has no such entry, and its contexts have no
+attributes. The entry is optional when reading, so a context without one has none, but
+a save always writes it, as an empty list when there are none. A context's attributes
+that are not valid, by the same rules as a window's, make orrery refuse the whole file
+and start fresh, not drop that one context's attributes. They are read back in the order
+of their keys, whatever order the file held them in.
 
 A bare `(orrery:start)` from a REPL, as in a nested development session,
 neither restores nor saves.

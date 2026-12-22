@@ -357,3 +357,67 @@ in the directory RUNTIME."
                   (is (equal tile (clicked-after (constantly nil))) "the restart showed the pin")
                   (is (equal pin (clicked-after #'toggle-pins))
                       "the pin did not come back with its tier"))))))))))
+
+;;; A context's attributes (SL-048): a change to them alone is a change the
+;;; saver must see, and a restart must give them back with the context.
+
+(defun file-context-attributes (path id)
+  "The attribute record the file at PATH holds for the context with ID, as the
+reader decodes it; NIL when the file has no such context or the context has none."
+  (getf (find id (getf (file-state-form path) :contexts)
+              :key (lambda (context) (getf context :id)) :test #'equal)
+        :attributes))
+
+(defun attribute-patch-of-the-current-context (patch)
+  "Merge PATCH into the attributes of the current context through the WM's own
+writer, on the WM thread, and answer the context's id."
+  (multiple-value-bind (id merged)
+      (in-wm (let ((context (current-context)))
+               (values (context-id context)
+                       (orrery.wm:merge-context-attributes *wm* context patch))))
+    (is-true merged "the writer refused the patch")
+    id))
+
+(test metadata-only-context-attributes-reach-the-saver
+  ;; nothing but the attribute merge changes: no window, rename or switch
+  (with-state-path (path)
+    (with-headless-river (display)
+      (with-observer
+        (with-restored-orrery ((wm saver) display path)
+          (release-restore-hold wm)
+          (is-eventually (not (wm-held-p wm)) "the hold was never released")
+          (is-true (await-idle-after 0) "the WM never went idle")
+          (let ((id (attribute-patch-of-the-current-context
+                     '(("role" . "notes") ("tags" "a" "b")))))
+            (is-eventually (equal '(("role" . "notes") ("tags" "a" "b"))
+                                  (file-context-attributes path id))
+                           "the attributes never reached the file: ~S"
+                           (file-state-form path))
+            (is-true (await-file-state path (in-wm (state-snapshot wm)))
+                     "the file never came to hold the snapshot")))))))
+
+(test restart-restores-context-attributes
+  (with-session-directory
+    (with-headless-river (display)
+      (with-state-path (path)
+        (let (id saved-octets)
+          (with-restored-orrery ((wm saver) display path)
+            (release-restore-hold wm)
+            (is-eventually (not (wm-held-p wm)) "the hold was never released")
+            (setf id (attribute-patch-of-the-current-context
+                      '(("role" . "notes") ("tags" "a" "b"))))
+            (is-eventually (file-context-attributes path id)
+                           "the attributes never reached the file")
+            (is-true (await-file-state path (in-wm (state-snapshot wm)))
+                     "the file never came to hold the snapshot")
+            (setf saved-octets (file-octets path)))
+          (put-octets path saved-octets)
+          (with-restored-orrery ((wm saver) display path)
+            (is-true (wm-held-p wm) "publication is not held before the release")
+            (release-restore-hold wm)
+            (is-eventually (not (wm-held-p wm)) "the hold was never released")
+            (let ((restored (in-wm (context-by-id wm id))))
+              (is-true restored "the context did not come back with its id")
+              (is (equal '(("role" . "notes") ("tags" "a" "b"))
+                         (in-wm (context-extension-record restored)))
+                  "the restored context has other attributes"))))))))
