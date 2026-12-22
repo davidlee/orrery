@@ -122,3 +122,10 @@ Seat: /super-orchestrator, 2026-12-23. Charters PHASE-01–04 to fresh
 - PHASE-03: docs/architecture.md attributes row generalised to windows and contexts (one line, outside the design target list). Decided.
 - PHASE-03: `context_closed` for a collected context carries its pre-clear attributes (old facts, per design sec-3); tests assert id and object shape only. Noted for audit, no change. Decided.
 - PHASE-03: docs/control-socket.md still lists the built-in parameter types as context/window/string (pre-existing staleness; attributes and keymap exist). Deferred to CHR-051.
+- PHASE-04: two serial Sonnet `capsule-worker` spawns (W1 fixture + launcher + VT-1 tests; W2 two-process witness). Decided.
+- PHASE-04: fixture takes context arguments as `string` designators (no `@id`): the `context` parameter type is an unexported `orrery.commands` symbol, unreachable from CL-USER. Deferred to ISS-070.
+- PHASE-04: no feature red possible (fixture written before its tests); negative controls instead — W1: setup without preflight (4 fails), resolver ignoring root existence (2), existing context preflighted against NIL (2); W2: association skipped (7 fails), SIGKILL before the save (4). Decided (process note for audit).
+- PHASE-04: `file-context-attributes` moved from t/restart-headless.lisp to t/fixtures/saver.lisp (now shared; STD-003); both files outside the phase's design target list. Decided.
+- PHASE-04: second process's teardown changed from SIGKILL to SIGTERM so its socket goes and `end-launched-session` does not wait out 10 s. Decided.
+- PHASE-04: `launch-managing-session-process` treats a successful `contexts` reply as WM acquired; a refusal arriving after that reply would show as a failed restore check (flake, not a false pass). Retry path not yet exercised in practice. Noted for audit. Decided.
+- PHASE-04: release evidence at 4855cb7c: gate exit 0 (unit 29810/29810, 10.3 s over its 5 s budget as before the slice; Luau all pass; lint 0 warnings); integration exit 0 (206 tests, 1551 checks, 0 failed, 13.0 s within 25 s); perturb exit 0 ("all: pass"). No src/ or shipped default changed in this phase. Decided.
