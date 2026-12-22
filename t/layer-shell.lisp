@@ -122,6 +122,15 @@ layer-shell seat, in WM, a WM of that seat alone whose focus is already sent."
     (is (equal '((:focus :seat :w1)) (focus-sent wm))
         "orrery's window did not get the keyboard back")))
 
+(test an-unlock-sends-the-unchanged-focus-again
+  ;; river's unlock clears every seat's keyboard focus (ISS-039)
+  (with-layer-seat (seat layer wm)
+    (session-event-work wm #'rwm:river-window-manager-v1-session-locked)
+    (is (null (focus-sent wm)) "the lock sent the unchanged focus again")
+    (session-event-work wm #'rwm:river-window-manager-v1-session-unlocked)
+    (is (equal '((:focus :seat :w1)) (focus-sent wm))
+        "the unlock left the window without the keyboard")))
+
 (test changed-focus-takes-the-keyboard-from-a-layer-surface
   (with-layer-seat (seat layer wm)
     (let ((*wm* wm))

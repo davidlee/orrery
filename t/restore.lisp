@@ -798,12 +798,12 @@ is cleared, with the surface still up."
          :prelude (in-scene (focus-under-surface wm a :exclusive)
                             (layer-events wm :none))
          :complete '(:a :1) :early '(nil :1))
-   ;; the design's known limit: river cleared the keyboard at the unlock (ISS-039)
-   (list :what "a lock and an unlock, no focus sent"
+   ;; river cleared the keyboard at the unlock: the focus is sent again (ISS-039)
+   (list :what "a lock and an unlock"
          :prelude (in-scene (send-session-lock wm t)
                             (manage-without-focus wm)
                             (send-session-lock wm nil))
-         :sends-nothing t :complete '(:b :1) :early '(:b :1))
+         :complete '(:b :1) :early '(:b :1))
    (list :what "F-7 contested: taken back in a sequence that ended early"
          :prelude (in-scene (focus-under-surface wm a :non-exclusive)
                             (manage-ended-early wm)

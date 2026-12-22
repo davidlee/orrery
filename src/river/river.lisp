@@ -34,12 +34,15 @@
     (announce-window *wm* proxy node)))
 
 (defun record-session-lock (locked-p)
-  "Record that river said the session is locked, when LOCKED-P, or unlocked."
+  "Record that river said the session is locked, when LOCKED-P, or unlocked. An
+unlock forgets every seat's sent focus: river cleared each seat's keyboard."
   ;; Posts, unlike river_window_v1.closed: the drag session reads locked-p, and
   ;; the work belongs to the sequence the lock arrives in. What river does to the
   ;; keyboard does not wait for the mailbox.
   (let ((wm *wm*))
     (setf (wm-river-locked-p wm) locked-p)
+    (unless locked-p
+      (mapc #'forget-sent-focus (wm-seats wm)))
     (post (wm-mailbox wm) (lambda () (setf (wm-locked-p wm) locked-p)))))
 
 (defmethod river-window-manager-v1-session-locked ((manager river-window-manager-v1))
