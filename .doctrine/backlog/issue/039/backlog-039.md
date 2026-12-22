@@ -1,5 +1,18 @@
 # ISS-039: After a session unlock, orrery does not send focus again, so no window may have the keyboard
 
+## Done (2026-12-23)
+
+`record-session-lock` (`src/river/river.lisp`) now calls `forget-sent-focus`
+for every seat on an unlock, so the manage sequence that carries
+`session_unlocked` sends each seat's focus again. Docstrings of both updated.
+
+Tests: `an-unlock-sends-the-unchanged-focus-again` (`t/layer-shell.lisp`, new,
+red before the fix). `t/restore.lisp`'s keyboard row "a lock and an unlock" had
+pinned the known limit (`:sends-nothing t`); it now expects the send. Unit suite
+green, lint 0 warnings. Not checked live: headless river cannot lock, so the
+user's next real unlock is the first live check. SL-033's design still names
+the gap as a known limit; it is historical and was left as is.
+
 ## Agreed repair (sketch agreed with the user 2026-12-23)
 
 Checked against the code and river's source on 2026-12-23:
