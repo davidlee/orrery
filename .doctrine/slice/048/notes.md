@@ -104,3 +104,7 @@ Seat: /super-orchestrator, 2026-12-23. Charters PHASE-01–04 to fresh
 
 ## Autonomy log
 
+- PHASE-01: checked-merge problem value is a human-readable string (design names it only "problem"); smallest form, feeds a later WM refuse. Decided.
+- PHASE-01: problem text derives bounds from the constants via `bounds-problem` rather than literal 32/8192. Decided (in-phase refactor).
+- PHASE-01: a delete-only patch cannot reach 8192 bytes within 32 keys, so deletion byte-counting is shown by two deletions inside an exact-8192/8193 patch, and delete-only by the 32/33 key bound. Decided (test design; EX-3 intent held).
+- PHASE-01: VA-1 window regression ran as the full `just integration` (196 tests, 0 failed), which includes control-headless. Decided.
