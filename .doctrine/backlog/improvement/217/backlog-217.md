@@ -106,3 +106,7 @@ User: "can't tell scrolling from share-h" (view_parallel and view_carousel
 are both vertical bars side by side). User config now: share-h
 view_split_vertical (U+F0BCC), share-v view_split_horizontal (U+F0BCB), run-h
 arrow_left_right_bold (U+F0E74).
+
+User, after: the root "wasn't actually a scrolling layout. See that's why i
+need the icons" — the original icons did their job. Restored share-h
+view_parallel and run-h view_carousel; share-v stays view_split_horizontal.
