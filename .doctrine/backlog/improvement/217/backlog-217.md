@@ -89,3 +89,13 @@ Open: on the user's dark fills the shade is near-invisible (#282828 →
 #202020, #303540 → #252A34); on the focused orange it reads (#d58600 →
 #aa6b00). If that is too subtle, a fix is a shade toward the text colour
 for dark fills, or making the factors style settings.
+
+## Revision: subtle but visible (2026-12-22)
+
+After promoting, the user found the icons invisible on dark bars (as the
+note above predicted) and asked for "subtle but visible". `shaded` now moves
+HSL lightness a fixed STEP (0.2) away from the fill: darker where that leaves
+at least 0.2, else lighter; saturation × 6/5 as before. On the user's
+palette: focused #d58600 → #6f4600, active #303540 → #59647d, inactive
+#282828 → #5b5b5b, minimised #4a2f2a → #915449, pinned focused #af3a03 →
+#ff6319 (the brightest; it lightens because its lightness is 0.35).
