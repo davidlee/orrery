@@ -41,12 +41,12 @@ container's layout on its own bar.
 ## Implementation (2026-12-22)
 
 - `:layout-glyphs` style key (`src/model/style.lisp`), nil by default;
-  `ORRERY.WM:DEFAULT-STYLE` leaves it out. Shipped `config/init.lisp` sets
-  Nerd Font Material glyphs: share-h view_parallel, share-v view_sequential,
-  master-stack view_quilt, overlay layers, tabbed tab, accordion
-  unfold_more_horizontal, run-h view_carousel. The live user config is not
-  changed (a new key breaks the live session until promote): copy the block
-  after promoting.
+  `ORRERY.WM:DEFAULT-STYLE` leaves it out. The user's config
+  (`~/.config/orrery/init.lisp`; the repo's `config` is a gitignored symlink
+  to it) sets Nerd Font Material glyphs: share-h view_parallel, share-v
+  view_sequential, master-stack view_quilt, overlay layers, tabbed tab,
+  accordion unfold_more_horizontal, run-h view_carousel. Nothing in the repo
+  ships them; the feature commit's message says it does, wrongly.
 - `named-layout` / `bar-glyph` (`src/model/chrome.lisp`): the parent of a
   window comes from `lineage` over `plan-holding-tree`, so floats work too.
 - `tab-face-steps` takes the glyph: titles, folded strips and tabs share it.
