@@ -36,6 +36,14 @@ too".
   surfaces of the WM client), or must orrery work it out from the output?
 - Ring strips 1px wide at scale 1.5: one device pixel or two?
 
+## Note from IMP-218 (2026-12-23)
+
+IMP-218 rounds drawn icons' grid points to whole pixels in the model
+(`icon-steps`, `src/model/icon.lisp`). At scale 2 that rounds to logical
+pixels and halves the resolution; for curves no snapping is right. With
+this item: the model emits exact geometry, and the painter snaps
+axis-aligned edges in device space, a small pure function there.
+
 ## Related
 
 - IMP-218: drawn icons scale with a cairo scale once the painter has one.

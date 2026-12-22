@@ -46,6 +46,15 @@ decision.
 - Does the rule token belong in the bar, or in a separate container-level strip
   (which is IDE-021's question in another form)?
 
+## Note from IMP-218 (2026-12-23)
+
+A drawn icon has one colour. Buttons change with state (normal, hover,
+pressed, focused): give shapes a role (`:fg`, `:accent`, `:bg`) and resolve
+it in the model from state, so the painter still sees colours. Hover needs
+pointer motion over chrome: press regions (SL-024) give the regions, river
+reports pointer position; nothing uses it for chrome yet. Rounded buttons
+need IMP-218's path step (see its "Toward richer chrome").
+
 ## Related
 
 - IMP-116 — bars for non-tabbed rules (hard prerequisite).

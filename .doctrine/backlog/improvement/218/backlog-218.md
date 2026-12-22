@@ -108,6 +108,26 @@ Pending: the user's config (`~/.config/orrery/init.lisp`) still says
 `:layout-glyphs`/`:glyph-size`. It must change at promote, not before
 (the live build rejects the new keys).
 
+## Toward richer chrome (2026-12-23)
+
+The user asked whether this is the base for richer chrome (rounded buttons
+and so on). Yes, by its picture model: chrome is data, one painter interprets
+it. Three changes, recorded on the items that force them:
+
+1. `:shape` rings are straight-edged only. Rounded corners, pills and
+   circles need a general path step: `(:path segments colour)`, segments
+   `(:move x y)` `(:line x y)` `(:arc ...)` / `(:curve ...)`, filled (later
+   stroked). Round-rect and the like are model helpers that emit paths; the
+   painter gains one primitive. `:shape` is the straight-line case.
+2. Snapping moves to the painter (IMP-219): the model rounds to logical
+   pixels, which loses resolution at scale 2 and is wrong for curves.
+3. Colour by role and state (IMP-118): shapes carry a role (`:fg`, `:accent`,
+   `:bg`); the model resolves it from state; the painter still sees colours.
+
+Out of chrome's reach (river, not this design): rounding the client's own
+corners, and blurred shadows. Order: paths; snapping with IMP-219; roles
+with IMP-118.
+
 ## Related
 
 - IMP-217: layout glyphs, the string form this replaces.
