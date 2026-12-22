@@ -108,3 +108,9 @@ Seat: /super-orchestrator, 2026-12-23. Charters PHASE-01–04 to fresh
 - PHASE-01: problem text derives bounds from the constants via `bounds-problem` rather than literal 32/8192. Decided (in-phase refactor).
 - PHASE-01: a delete-only patch cannot reach 8192 bytes within 32 keys, so deletion byte-counting is shown by two deletions inside an exact-8192/8193 patch, and delete-only by the 32/33 key bound. Decided (test design; EX-3 intent held).
 - PHASE-01: VA-1 window regression ran as the full `just integration` (196 tests, 0 failed), which includes control-headless. Decided.
+- PHASE-02: L2 writer named `merge-context-attributes (wm context patch)` (design names none; distinct from PHASE-03 facade `set-context-attributes`); refuses via `refuse`, equal => T without write or tidy. Decided.
+- PHASE-02: W2 worker wrote format-13 tests after the implementation (not red-first); tests reviewed against VT-2/VT-3 and kept. Decided (process miss logged as friction).
+- PHASE-02: `t/saver.lisp` format 8/9 fixture now removes `:attributes` as well as `:style` (EX-4 "remove, not NIL"); file outside the design-target list but an existing old-format fixture. Decided.
+- PHASE-02: docs/contexts.md blank-rule sentence from W4 was wrong (said a cleared trailing blank is collected); corrected to "stays while current or last". Decided.
+- PHASE-02: test-local helpers kept in their suites (`context-records` in t/restore.lisp, `file-context-attributes` in t/restart-headless.lisp, two in t/context.lisp) rather than t/fixtures/; single-suite use. Decided (STD-003 audit note).
+- PHASE-02: "publication held before release" (VT-4) witnessed as `wm-held-p` true after restart and before `release-restore-hold`, the existing tests' observation. Decided.
