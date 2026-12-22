@@ -1,0 +1,93 @@
+id = 49
+slug = "stop-and-restart-cleanly"
+title = "Stop cleanly, restart cleanly: the session ends whatever river does, and a restart leaves nothing broken"
+status = "design"
+created = "2026-12-22"
+updated = "2026-12-22"
+tags = ["area:process", "scope:v1"]
+
+[relationships]
+needs = []                      # slice→work hard prerequisite
+after = []                      # slice→work soft sequence: { to, rank }
+
+[[selector]]
+selector = "src/session/session.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/session/main.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/session/control.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/wm/wm.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "scripts/session"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "scripts/session.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "t/**"
+intent = "scope-relevant"
+
+[[relation]]
+label = "governed_by"
+target = "ADR-002"
+
+[[relation]]
+label = "governed_by"
+target = "ADR-003"
+
+[[relation]]
+label = "references"
+role = "originates_from"
+target = "ISS-020"
+
+[[relation]]
+label = "references"
+role = "originates_from"
+target = "ISS-021"
+
+[[relation]]
+label = "references"
+role = "originates_from"
+target = "ISS-043"
+
+[[relation]]
+label = "references"
+role = "originates_from"
+target = "IMP-082"
+
+[[relation]]
+label = "references"
+role = "originates_from"
+target = "ISS-059"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "theme A1: start, stop and restart"
+target = "RFC-009"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "v1 gate 4: no session-ending failure"
+target = "PRD-001"
+
+# STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
+# `[relationships]` axis. Slices carry no typed STRUCTURAL
+# relation axes — the `[relationships]` table above holds only the dep/seq payload
+# (`needs`/`after`). Author a structural edge with the `doctrine link` verb
+# — it validates the (source, label) pair and resolves the target:
+#   doctrine link SL-NNN specs SPEC-NNN
+#   doctrine link SL-NNN governed_by ADR-NNN
+# `doctrine inspect SL-NNN` renders the inbound + outbound edges.
