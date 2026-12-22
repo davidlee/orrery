@@ -111,6 +111,45 @@ included, is repeated across its 32-bit channel."
                (spread (premultiply (ldb (byte 8 offset) colour) alpha))))
         (values (channel 24) (channel 16) (channel 8) (spread alpha))))))
 
+(defun hsl (r g b)
+  "The hue in degrees, saturation and lightness, each in [0, 1], of the
+channels R G B, each in [0, 1]."
+  (let* ((high (max r g b)) (low (min r g b))
+         (chroma (- high low)) (lightness (/ (+ high low) 2)))
+    (values (if (zerop chroma)
+                0
+                (* 60 (mod (cond ((= high r) (/ (- g b) chroma))
+                                 ((= high g) (+ 2 (/ (- b r) chroma)))
+                                 (t (+ 4 (/ (- r g) chroma))))
+                           6)))
+            (if (zerop chroma) 0 (/ chroma (- 1 (abs (- (* 2 lightness) 1)))))
+            lightness)))
+
+(defun rgb (hue saturation lightness)
+  "The channels r g b, each in [0, 1], of HUE in degrees, SATURATION and
+LIGHTNESS."
+  (let* ((chroma (* saturation (- 1 (abs (- (* 2 lightness) 1)))))
+         (sector (/ hue 60))
+         (middle (* chroma (- 1 (abs (- (mod sector 2) 1)))))
+         (low (- lightness (/ chroma 2))))
+    (destructuring-bind (r g b)
+        (case (floor sector)
+          (0 (list chroma middle 0)) (1 (list middle chroma 0))
+          (2 (list 0 chroma middle)) (3 (list 0 middle chroma))
+          (4 (list middle 0 chroma)) (t (list chroma 0 middle)))
+      (values (+ r low) (+ g low) (+ b low)))))
+
+(defun shaded (colour &key (lightness 4/5) (saturation 6/5))
+  "COLOUR, #xRRGGBBAA, with its HSL lightness scaled by LIGHTNESS and its
+saturation by SATURATION, no higher than full: by default 20% darker and more
+saturated. Alpha is kept."
+  (flet ((channel (offset) (/ (ldb (byte 8 offset) colour) 255)))
+    (multiple-value-bind (h s l) (hsl (channel 24) (channel 16) (channel 8))
+      (multiple-value-bind (r g b) (rgb h (min 1 (* s saturation)) (* l lightness))
+        (flet ((byte-of (value) (round (* value 255))))
+          (logior (ash (byte-of r) 24) (ash (byte-of g) 16) (ash (byte-of b) 8)
+                  (ldb (byte 8 0) colour)))))))
+
 (defun checked-count (slot value)
   "VALUE, which must be a non-negative integer, given for SLOT."
   (if (typep value '(integer 0))

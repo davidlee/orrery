@@ -817,7 +817,8 @@ transparent or the font has no family or no size."
 pair, or nothing when COLOURS is nil. The text is inset by half the font
 size on the left and right. GLYPH, when given and there is room, is a :glyph
 in a cell one font size wide at the right end of the text, and the label
-stops an inset short of it."
+stops an inset short of it. The glyph is in the fill SHADED, or the text
+colour on a clear fill."
   (when colours
     (destructuring-bind (fill text) colours
       (destructuring-bind (x y width height) box
@@ -830,7 +831,8 @@ stops an inset short of it."
                   (text-steps label (list (+ x inset) y label-width height)
                               text style)
                   (text-steps glyph (list (- (+ x width) inset cell) y cell height)
-                              text style :glyph)))))))
+                              (if (opaque-p fill) (shaded fill) text)
+                              style :glyph)))))))
 
 (defun tab-colours (child active style focused-p)
   "The (fill text) colours of the tab of CHILD in a shared tab bar, ACTIVE being
@@ -1206,22 +1208,20 @@ PLAN's style, if it has one."
                 (funcall label-of labelled) (and (plusp others) others))
         "")))
 
-(defun named-layout (item plan)
-  "The container whose layout a bar or tab whose subject is ITEM names, where
-that layout cannot be seen (a fold, a tab, a title that sums a container up)
-or does not yet show (one child): ITEM, a container, or the container of PLAN
-that ITEM, a window, is alone in; nil for a window with siblings (IMP-217)."
+(defun innermost-container (item plan)
+  "ITEM, a container, or the container of PLAN that holds ITEM, a window,
+directly; nil for a window no container holds."
   (if (container-p item)
       item
-      (let ((parent (second (lineage (plan-holding-tree plan item) item))))
-        (and parent (null (rest (container-children parent))) parent))))
+      (second (lineage (plan-holding-tree plan item) item))))
 
 (defun bar-glyph (item plan)
   "The glyph a bar or tab whose subject is ITEM ends in: the :layout-glyphs
-entry of PLAN's style for the rule of its NAMED-LAYOUT, or nil."
+entry of PLAN's style for the rule of its INNERMOST-CONTAINER, or nil
+(IMP-217)."
   (let ((glyphs (style-layout-glyphs (plan-style plan))))
     (when glyphs
-      (let ((container (named-layout item plan)))
+      (let ((container (innermost-container item plan)))
         (and container (getf glyphs (container-rule container)))))))
 
 (defun tab-label (child plan label-of)

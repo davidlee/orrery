@@ -1049,8 +1049,8 @@ CONTAINERS."
                                      :style (barred-style :title-badge "p "))
                         0))))
 
-;;; Layout glyphs (IMP-217): a bar or tab whose subject is a container, or a
-;;; window alone in its container, ends in the glyph of that container's rule.
+;;; Layout glyphs (IMP-217): a bar or tab ends in the glyph of the innermost
+;;; container's rule: its subject's own for a container, else its parent's.
 
 (defparameter *glyphs* '(share-h "H" share-v "V" tabbed "T")
   "A :layout-glyphs plist: one letter per rule, so a glyph names its rule.")
@@ -1059,28 +1059,37 @@ CONTAINERS."
   "The strings of the :glyph steps of STEPS."
   (loop for step in steps when (eq :glyph (first step)) collect (second step)))
 
-(test a-tab-of-a-container-ends-in-its-rules-glyph
-  ;; a has siblings, so its tab has none; the empty share-v still has a rule
+(test a-tab-ends-in-the-glyph-of-the-innermost-container
+  ;; a window's tab names the tabbed it is in; a container's tab names its own
+  ;; rule, the empty share-v's too
   (let ((plan (barred-plan '(tabbed () a (share-h () b c) (share-v ()))
                            :style (barred-style :layout-glyphs *glyphs*))))
-    (is (equal '("H" "V") (glyphs-of (bar-picture plan 0))))))
+    (is (equal '("T" "H" "V") (glyphs-of (bar-picture plan 0))))))
 
-(test a-lone-window-ends-in-its-containers-glyph
+(test a-windows-title-ends-in-its-containers-glyph
+  ;; with siblings or alone, at the root or nested
   (let ((plan (barred-plan '(share-h () a (share-v () b))
                            :style (barred-style :title-bars t
                                                 :layout-glyphs *glyphs*))))
-    (is (null (glyphs-of (personal-steps-of plan 'a nil))))
+    (is (equal '("H") (glyphs-of (personal-steps-of plan 'a nil))))
     (is (equal '("V") (glyphs-of (personal-steps-of plan 'b nil))))))
+
+(test a-rule-without-a-glyph-shows-none
+  (let ((plan (barred-plan '(master-stack () a b)
+                           :style (barred-style :title-bars t
+                                                :layout-glyphs *glyphs*))))
+    (is (null (glyphs-of (personal-steps-of plan 'a nil))))))
 
 (test a-glyph-takes-a-cell-of-one-font-size-at-the-right-of-its-label
   ;; the worked example's tab 0, (share-h a b), spans [0 492): its text is
   ;; inset 5 each side, so the glyph cell is 10 wide at 492 - 5 - 10 = 477 and
-  ;; the label, which stops 5 short of it, is 482 - 10 - 5 = 467 wide
+  ;; the label, which stops 5 short of it, is 482 - 10 - 5 = 467 wide. The
+  ;; glyph is in the fill #fa0000 shaded: #c80000
   (let ((plan (barred-plan *worked-tree*
                            :style (barred-style :layout-glyphs *glyphs*))))
     (is (equal '((:fill 0 0 492 20 #xfa0000ff)
                  (:text "title of a +1" 5 0 467 20 #xfb0000ff "Sans" 10)
-                 (:glyph "H" 477 0 10 20 #xfb0000ff "Sans" 10))
+                 (:glyph "H" 477 0 10 20 #xc80000ff "Sans" 10))
                (subseq (tab-steps plan :focused 'a) 0 3)))))
 
 (test without-layout-glyphs-no-bar-has-one
