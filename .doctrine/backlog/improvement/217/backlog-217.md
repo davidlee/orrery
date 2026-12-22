@@ -114,3 +114,10 @@ original set stands.
 
 User found the carousel too small to make out; run-h now view_array
 (U+F056B), on trial.
+
+## Revision: glyph size (2026-12-22)
+
+User: "can we bump the size on all of them a wee bit". New style key
+`:glyph-size`, nil for the font size: the glyph's font size and its cell's
+width. The user's config gets `:glyph-size 21` (font 18, bar 22) after
+promote, not before (a new key breaks the live config until then).
