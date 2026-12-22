@@ -361,13 +361,6 @@ in the directory RUNTIME."
 ;;; A context's attributes (SL-048): a change to them alone is a change the
 ;;; saver must see, and a restart must give them back with the context.
 
-(defun file-context-attributes (path id)
-  "The attribute record the file at PATH holds for the context with ID, as the
-reader decodes it; NIL when the file has no such context or the context has none."
-  (getf (find id (getf (file-state-form path) :contexts)
-              :key (lambda (context) (getf context :id)) :test #'equal)
-        :attributes))
-
 (defun attribute-patch-of-the-current-context (patch)
   "Merge PATCH into the attributes of the current context through the WM's own
 writer, on the WM thread, and answer the context's id."

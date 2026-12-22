@@ -93,6 +93,13 @@ the file does not read."
   (mapcar (lambda (context) (getf context :name))
           (getf (file-state-form path) :contexts)))
 
+(defun file-context-attributes (path id)
+  "The attribute record the file at PATH holds for the context with ID, as the
+reader decodes it; NIL when the file has no such context or the context has none."
+  (getf (find id (getf (file-state-form path) :contexts)
+              :key (lambda (context) (getf context :id)) :test #'equal)
+        :attributes))
+
 (defun snapshot-state-form (snapshot)
   "What the file for SNAPSHOT decodes to, as a body literal."
   (saved-state-form (round-trip snapshot)))

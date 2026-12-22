@@ -94,23 +94,73 @@ temporary directory, deleted afterwards."
 WITH-ORRERY runs to keep recording windows' files across a restart."
   `(call-with-session-directory (lambda () ,@body)))
 
-(defun launch-session (config-home marker socket)
-  "Launch a headless river whose init command runs scripts/session, logging to
-river.log in *SESSION-DIRECTORY*. The session's init file is the fixture
-t/fixtures/config-homes/CONFIG-HOME/orrery/init.lisp, which writes to the
-file MARKER. orrery's control socket goes at SOCKET, never in the user's
-runtime directory (ISS-015); river's socket and orrery's state file go in
-*SESSION-DIRECTORY*'s runtime directory (ISS-022)."
+(defun session-command (config-home marker socket)
+  "The shell command that runs scripts/session with the fixture
+t/fixtures/config-homes/CONFIG-HOME/orrery/init.lisp as its init file, which
+writes to the file MARKER. orrery's control socket goes at SOCKET, never in the
+user's runtime directory (ISS-015)."
   (flet ((path (relative)
            (uiop:native-namestring (asdf:system-relative-pathname "orrery" relative))))
-    (launch-headless-river
-     (format nil "XDG_CONFIG_HOME='~A' ORRERY_TEST_MARKER='~A' ORRERY_SOCKET='~A' exec '~A'"
-             (path (format nil "t/fixtures/config-homes/~A/" config-home))
-             (uiop:native-namestring marker)
-             socket
-             (path "scripts/session"))
-     (merge-pathnames "river.log" *session-directory*)
-     :xdg-runtime-dir (runtime-directory-in *session-directory*))))
+    (format nil "XDG_CONFIG_HOME='~A' ORRERY_TEST_MARKER='~A' ORRERY_SOCKET='~A' exec '~A'"
+            (path (format nil "t/fixtures/config-homes/~A/" config-home))
+            (uiop:native-namestring marker)
+            socket
+            (path "scripts/session"))))
+
+(defun launch-session (config-home marker socket)
+  "Launch a headless river whose init command runs scripts/session
+(SESSION-COMMAND), logging to river.log in *SESSION-DIRECTORY*. River's socket
+and orrery's state file go in *SESSION-DIRECTORY*'s runtime directory (ISS-022)."
+  (launch-headless-river (session-command config-home marker socket)
+                         (merge-pathnames "river.log" *session-directory*)
+                         :xdg-runtime-dir (runtime-directory-in *session-directory*)))
+
+(defun launch-session-process (config-home marker socket display)
+  "Launch a fresh scripts/session process, as river's init command would
+(SESSION-COMMAND), against the river LAUNCH-SESSION launched, whose display name
+is DISPLAY: same runtime directory, so the same session identity and state file.
+It logs to session-process.log in *SESSION-DIRECTORY*, overwriting the last."
+  (uiop:launch-program
+   (list "env"
+         (format nil "XDG_RUNTIME_DIR=~A"
+                 (string-right-trim "/" (uiop:native-namestring
+                                         (runtime-directory-in *session-directory*))))
+         (format nil "WAYLAND_DISPLAY=~A" display)
+         "sh" "-c" (session-command config-home marker socket))
+   :output (merge-pathnames "session-process.log" *session-directory*)
+   :error-output :output :if-output-exists :supersede))
+
+(defun session-wm-answering-p (socket)
+  "True when the control socket at SOCKET answers a query: an orrery manages
+windows there. A process river refused the window manager binding has the socket
+for a moment, but answers not-running."
+  (let ((text (ignore-errors
+               (socket-exchange socket (request-line "contexts") :timeout 2))))
+    (and text (succeeded-p (com.inuoe.jzon:parse text)))))
+
+(defun launch-managing-session-process (config-home marker socket display &key (timeout 60))
+  "LAUNCH-SESSION-PROCESS, until the process manages windows, for up to TIMEOUT
+seconds: return it, or NIL after ending it. River frees the binding of a window
+manager that quit only once it has handled the client's hang-up; until then it
+answers a new binding with unavailable, and the process loads its init file and
+exits with code 1. Each refused process is replaced, after MARKER is deleted so
+that what the init file writes there is the answer's."
+  (let ((deadline (+ (get-internal-real-time) (* timeout internal-time-units-per-second))))
+    (loop
+      (ignore-errors (delete-file marker))
+      (let* ((process (launch-session-process config-home marker socket display))
+             (state (wait-for (lambda ()
+                                (cond ((not (uiop:process-alive-p process)) :refused)
+                                      ((session-wm-answering-p socket) :managing)))
+                              :timeout (/ (- deadline (get-internal-real-time))
+                                          internal-time-units-per-second))))
+        (when (eq state :managing)
+          (return process))
+        (when (uiop:process-alive-p process)    ; out of time, not refused
+          (uiop:terminate-process process :urgent t))
+        (uiop:wait-process process)
+        (when (> (get-internal-real-time) deadline)
+          (return nil))))))
 
 (defun end-launched-session (river socket)
   "End RIVER, which LAUNCH-SESSION launched with SOCKET, then wait for its orrery,

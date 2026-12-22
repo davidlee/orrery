@@ -145,3 +145,288 @@ image restores from the same path, and its current context has the new name."
                                          "the restored current context lacks the new name")))))))
             (uiop:terminate-process river)
             (uiop:wait-process river)))))))
+
+;;; A project-aware config as an integration example (SL-048 PHASE-04). The
+;;; fixture t/fixtures/config-homes/project-attributes/orrery/init.lisp keeps a
+;;; registry and declarations of its own and defines, over the facade alone,
+;;; commands to associate, clear and set up projects, and a query for a
+;;; context's project directory. The session runs it; these tests drive it over
+;;; the control socket.
+
+(defun call-with-project-session (function)
+  "Call FUNCTION with the control socket path of a fresh session that runs the
+project-attributes fixture, after its init file has run; end the session after."
+  (with-session-directory
+    (with-socket-path (socket)
+      (let* ((marker (merge-pathnames "orrery-pid" *session-directory*))
+             (river (launch-session "project-attributes" marker socket)))
+        (unwind-protect
+             (if (wait-for-pid-and-display marker)
+                 (funcall function socket)
+                 (is-true nil "the init file never ran; see river.log"))
+          (end-launched-session river socket))))))
+
+(defmacro with-project-session ((socket) &body body)
+  "Run BODY with SOCKET bound as CALL-WITH-PROJECT-SESSION gives it."
+  `(call-with-project-session (lambda (,socket) ,@body)))
+
+(defun session-call (socket name &rest arguments)
+  "The reply, parsed, of the session at SOCKET to the request for NAME with ARGUMENTS."
+  (decoded-line (socket-exchange socket (apply #'request-line name arguments))))
+
+(defun session-items (socket name &rest arguments)
+  "The items, a list of hash tables, of the query NAME over SOCKET."
+  (let ((reply (apply #'session-call socket name arguments)))
+    (is-true (succeeded-p reply) "~A ~S failed: ~S" name arguments reply)
+    (and (succeeded-p reply) (coerce (gethash "ok" reply) 'list))))
+
+(defun session-contexts (socket)
+  "The contexts query's items over SOCKET, as compact JSON text: whatever differs
+between two reads, a name, an id, an attribute, shows."
+  (com.inuoe.jzon:stringify (coerce (session-items socket "contexts") 'vector)))
+
+(defun session-context (socket name)
+  "The contexts item named NAME over SOCKET, or NIL."
+  (find name (session-items socket "contexts")
+        :key (lambda (item) (gethash "name" item)) :test #'equal))
+
+(defun attributes-text (alist)
+  "ALIST of key to string as the JSON text of an object."
+  (let ((object (make-hash-table :test 'equal)))
+    (loop for (key . value) in alist do (setf (gethash key object) value))
+    (com.inuoe.jzon:stringify object)))
+
+(defun project-of (socket name)
+  "The value of the \"project\" attribute of the context NAME over SOCKET."
+  (gethash "project" (gethash "attributes" (session-context socket name))))
+
+(defun refusal-mentioning-p (reply &optional mention)
+  "True when REPLY is a refusal whose message contains MENTION, when given."
+  (and (equal "refused" (err-of reply))
+       (or (null mention) (search mention (gethash "message" reply)))
+       t))
+
+(test fixture-project-setup-preflights-all-contexts
+  ;; rejects: a setup that creates, names or writes before it has checked every
+  ;; declaration, or checks a new context against anything but an empty record
+  (with-project-session (socket)
+    (progn
+      (is (null (session-context socket "work"))
+          "the init file created a declared context")
+      (is (every (lambda (item) (zerop (hash-table-count (gethash "attributes" item))))
+                 (session-items socket "contexts"))
+          "the init file associated a project")
+      ;; A full record: 32 keys leave no room for the project key.
+      (is (succeeded-p (session-call socket "rename-context" "full")))
+      (is (succeeded-p
+           (session-call socket "set-context-attributes" "full"
+                         (attributes-text (loop for n below 32
+                                                collect (cons (format nil "k~2,'0D" n) "v"))))))
+      (is (succeeded-p (session-call socket "project-declare" "full" "alpha")))
+      (let ((full (session-contexts socket)))
+        (is (refusal-mentioning-p (session-call socket "project-setup") "full"))
+        (is (equal full (session-contexts socket))
+            "a refused setup changed a context, or made one"))
+      ;; An invalid id for a context that does not exist: checked against NIL.
+      (is (succeeded-p (session-call socket "set-context-attributes" "full"
+                                     "{\"k00\":null}")))
+      (is (succeeded-p (session-call socket "project-declare" "bad" "")))
+      (let ((room (session-contexts socket)))
+        (is (refusal-mentioning-p (session-call socket "project-setup") "bad"))
+        (is (equal room (session-contexts socket))
+            "a refused setup changed a context, or made one")))))
+
+(test fixture-project-setup-accepts-empty-result-and-reruns
+  ;; rejects: a rerun that makes a second context or loses an unrelated key, an
+  ;; association or clear that replaces the whole record, and a refusal of the
+  ;; empty record that clearing a sole key leaves
+  (with-project-session (socket)
+    (is (succeeded-p (session-call socket "rename-context" "work")))
+    (is (succeeded-p (session-call socket "set-context-attributes" "work"
+                                   "{\"note\":\"keep\"}")))
+    (let ((id (gethash "id" (session-context socket "work"))))
+      (flet ((work-attributes ()
+               (gethash "attributes" (session-context socket "work"))))
+        ;; Association and clear touch only the project key.
+        (is (succeeded-p (session-call socket "project-associate" "alpha" "work")))
+        (is (equal "keep" (gethash "note" (work-attributes))))
+        (is (equal "alpha" (project-of socket "work")))
+        (is (succeeded-p (session-call socket "project-clear" "work")))
+        (is (equal "keep" (gethash "note" (work-attributes))))
+        (is (null (project-of socket "work")))
+        ;; Setup associates the named context it finds and creates the rest.
+        (let ((reply (session-call socket "project-setup")))
+          (is (succeeded-p reply) "setup was refused: ~A" (com.inuoe.jzon:stringify reply)))
+        (is (equal id (gethash "id" (session-context socket "work"))))
+        (is (equal "alpha" (project-of socket "work")))
+        (is (equal "ghost" (project-of socket "play")))
+        ;; A rerun with a changed declaration changes only the project value.
+        (let ((contexts (length (session-items socket "contexts"))))
+          (is (succeeded-p (session-call socket "project-declare" "work" "ghost")))
+          (is (succeeded-p (session-call socket "project-setup")))
+          (is (equal id (gethash "id" (session-context socket "work"))))
+          (is (equal "keep" (gethash "note" (work-attributes))))
+          (is (equal "ghost" (project-of socket "work")))
+          (is (= contexts (length (session-items socket "contexts")))
+              "a rerun made a context"))))
+    ;; The sole key of "play" goes: the empty record is a success, not a refusal.
+    (let ((reply (session-call socket "project-clear" "play")))
+      (is (succeeded-p reply) "clearing the only key was refused: ~S" reply))
+    (is (zerop (hash-table-count (gethash "attributes" (session-context socket "play")))))
+    (is (succeeded-p (session-call socket "project-clear" "play"))
+        "clearing an absent project was refused")))
+
+(defun project-resolution (socket)
+  "The project-directory item, a hash table, of the current context over SOCKET."
+  (first (session-items socket "project-directory")))
+
+(defun fixture-project-root ()
+  "The directory the fixture's registry gives the project alpha."
+  (uiop:native-namestring
+   (truename (asdf:system-relative-pathname
+              "orrery" "t/fixtures/config-homes/project-attributes/orrery/"))))
+
+(test fixture-project-directory-resolution-fallbacks
+  ;; rejects: a resolver that finds a directory the registry has not, one that
+  ;; takes a non-string value or a nonexistent root for a project, and a fallback
+  ;; reported as a project
+  (with-project-session (socket)
+    (flet ((resolves-to (project directory)
+             (let ((item (project-resolution socket)))
+               (is (equal project (let ((value (gethash "project" item)))
+                                    (and (stringp value) value))))
+               (is (equal directory (let ((value (gethash "directory" item)))
+                                      (and (stringp value) value))))
+               (is (eq (null directory) (gethash "fallback" item))))))
+      (resolves-to nil nil)                                   ; absent
+      (session-call socket "project-associate" "alpha")
+      (resolves-to "alpha" (fixture-project-root))            ; a registered root
+      (session-call socket "project-associate" "ghost")
+      (resolves-to "ghost" nil)                               ; the root does not exist
+      (session-call socket "project-associate" "nowhere")
+      (resolves-to "nowhere" nil)                             ; not in the registry
+      (session-call socket "set-context-attributes" 1 "{\"project\":[\"alpha\"]}")
+      (resolves-to nil nil)                                   ; not a string
+      (session-call socket "project-clear")
+      (resolves-to nil nil))))
+
+;;; The association across two real processes (SL-048 PHASE-04, VT-2)
+
+(defun session-state-path (display-name)
+  "The path of the state file of the session LAUNCH-SESSION launched, on the
+display DISPLAY-NAME its orrery's marker gives, as that orrery finds it."
+  (values (restart-store
+           :xdg-runtime-dir (string-right-trim
+                             "/" (uiop:native-namestring
+                                  (runtime-directory-in *session-directory*)))
+           :wayland-display display-name
+           :wayland-socket nil)))
+
+(defun project-of-record (attributes)
+  "The \"project\" value in ATTRIBUTES, a decoded record (an alist), or NIL."
+  (cdr (assoc "project" attributes :test #'equal)))
+
+(defun await-event-changing (stream id)
+  "Read STREAM until a context_changed event for the context ID, for up to 20
+events; that event, or NIL."
+  (loop repeat 20
+        for event = (ignore-errors (next-event stream :timeout 10)) ; timed out: none
+        while event
+        when (and (equal "context_changed" (event-name event))
+                  (equal id (fact event "context" "id")))
+          return event))
+
+(defun quit-and-await-release (socket pid)
+  "Send the ordinary quit command over SOCKET, then wait for the process PID to
+be gone and the socket file with it; true when both are."
+  (ignore-errors (socket-exchange socket (request-line "quit")))
+  (and (wait-for (lambda () (not (process-alive-p pid))) :timeout 20)
+       (wait-for (lambda () (not (path-identity socket))) :timeout 20)))
+
+(test project-association-survives-a-fresh-orrery-process
+  "VT-2 of PHASE-04 (SL-048): a project association made by one orrery process
+reaches the state file as metadata alone, and a fresh process in the same river
+restores it, by the context's stable id, and resolves its directory. (1) The
+first orrery, river's init process, names a context: its state file holds it.
+(2) A subscriber has the initial snapshot; project-associate alone, no other
+state-changing command, sets the project of that context; the event stream
+carries it and the state file gains it. (3) quit, not exit-session: the first
+process and its socket go, river stays. (4) A fresh process, another pid, same
+display, runtime directory and socket path, restores: the contexts query shows
+the id with the attribute. (5) The restored context, switched to, resolves to
+the fixture's directory without a fallback; an unassociated one falls back; the
+declared contexts were never set up."
+  (with-session-directory
+    (with-socket-path (socket)
+      (let* ((marker (merge-pathnames "orrery-pid" *session-directory*))
+             (second-marker (merge-pathnames "orrery-pid-2" *session-directory*))
+             (river (launch-session "project-attributes" marker socket))
+             (second nil))
+        (unwind-protect
+             (destructuring-bind (&optional pid display-name) (wait-for-pid-and-display marker)
+               (is-true pid "the init file never ran; see river.log")
+               (when pid
+                 (let* ((path (session-state-path display-name))
+                        (id nil))
+                   ;; (1) a named context, saved
+                   (is (succeeded-p (session-call socket "rename-context" "scratch")))
+                   (is-true (wait-for (lambda () (member "scratch" (file-context-names path)
+                                                         :test #'equal))
+                                      :timeout 10)
+                            "the state file never held the named context")
+                   (setf id (gethash "id" (session-context socket "scratch")))
+                   (is (stringp id))
+                   ;; (2) the association alone, seen on the stream, then in the file
+                   (with-socket-client (stream socket)
+                     (ask-for-events stream '())
+                     (let ((first-line (next-event stream :timeout 10)))
+                       (is (equal "snapshot" (and first-line (event-name first-line)))))
+                     (is (succeeded-p (session-call socket "project-associate" "alpha" "scratch")))
+                     (let ((event (await-event-changing stream id)))
+                       (is-true event "no context_changed event for the association")
+                       (is (equal "alpha" (and event (fact event "context" "attributes" "project"))))))
+                   (is-true (wait-for (lambda ()
+                                        (equal "alpha"
+                                               (project-of-record
+                                                (file-context-attributes path id))))
+                                      :timeout 10)
+                            "the state file never gave the context its project")
+                   ;; (3) an ordinary quit: river stays, the socket goes
+                   (is-true (quit-and-await-release socket pid)
+                            "the first process, or its socket, outlived quit")
+                   (is-true (uiop:process-alive-p river) "river ended with the first orrery")
+                   ;; (4) a fresh process restores
+                   (setf second (launch-managing-session-process
+                                 "project-attributes" second-marker socket display-name))
+                   (is-true second "no fresh process came to manage windows in 60 s")
+                   (when second
+                     (destructuring-bind (&optional pid2 display2) (wait-for-pid-and-display second-marker)
+                       (is (and pid2 (/= pid pid2)) "the second process has the first's pid")
+                       (is (equal display-name display2)))
+                     (is-true (wait-for (lambda () (session-context socket "scratch"))
+                                        :timeout 20)
+                              "the restored process never showed the context")
+                     (is (equal id (gethash "id" (session-context socket "scratch")))
+                         "the restored context has another id")
+                     (is (equal "alpha" (project-of socket "scratch")))
+                     ;; (5) resolution, fallbacks, nothing auto-associated
+                     (is (succeeded-p (session-call socket "switch-context" "scratch")))
+                     (let ((item (project-resolution socket)))
+                       (is (equal "alpha" (gethash "project" item)))
+                       (is (equal (fixture-project-root) (gethash "directory" item)))
+                       (is (eq nil (gethash "fallback" item))))
+                     (is (succeeded-p (session-call socket "switch-context" "unassociated")))
+                     (let ((item (project-resolution socket)))
+                       (is (eq t (gethash "fallback" item)))
+                       (is (member (gethash "directory" item) '(nil null))))
+                     (is (null (session-context socket "work")))
+                     (is (null (session-context socket "play")))
+                     (is (every (lambda (item)
+                                  (or (equal id (gethash "id" item))
+                                      (zerop (hash-table-count (gethash "attributes" item)))))
+                                (session-items socket "contexts"))
+                         "a context other than the associated one has attributes")))))
+          (when second                  ; SIGTERM: main unwinds, the socket goes
+            (uiop:terminate-process second)
+            (uiop:wait-process second))
+          (end-launched-session river socket))))))
