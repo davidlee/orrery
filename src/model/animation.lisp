@@ -24,7 +24,13 @@ It only ever falls, so an offset that has rounded to 0 stays 0."
       (:cubic-out (expt left 3))
       (:cubic-in-out (if (< progress 1/2)
                          (- 1 (* 4 (expt progress 3)))
-                         (/ (expt (* 2 left) 3) 2))))))
+                         (/ (expt (* 2 left) 3) 2)))
+      ;; exact at both ends, where the curve alone stops 1/2048 short
+      (:expo-in-out (cond ((<= progress 0) 1)
+                          ((>= progress 1) 0)
+                          ((< progress 1/2)
+                           (- 1 (/ (expt 2 (- (* 20 progress) 10)) 2)))
+                          (t (/ (expt 2 (- 10 (* 20 progress))) 2)))))))
 
 (defun motion-offset (motion instant)
   "The whole pixels MOTION is from rest at INSTANT: 0 once its duration is over."
@@ -150,12 +156,13 @@ is off its target."
   "The drawn fold that follows FOLD, the last one drawn or nil, when PLACEMENTS
 are the accordion's target at INSTANT and PARAMS its params. Nil when PLACEMENTS
 are no concertina (PLACEMENT-EDGES). A changed target starts a fold from the edges
-FOLD draws now, over :duration along :easing, :cubic-in-out by default; an
-unchanged one lets the live motions go on. At rest with nothing before, when the
-child count changed, and at a duration of 0. The second value is true when a fold
-was due and its settings are invalid (INVALID-MOTION-PARAMS), which puts it at
-rest too."
-  (let ((edges (placement-edges placements)))
+FOLD draws now, over :duration along :easing, 220 ms and :expo-in-out by default;
+an unchanged one lets the live motions go on. At rest with nothing before, when
+the child count changed, and at a duration of 0. The second value is true when a
+fold was due and its settings are invalid (INVALID-MOTION-PARAMS), which puts it
+at rest too."
+  (let ((edges (placement-edges placements))
+        (duration (run-duration params 220)))
     (flet ((after (motions) (fold-at edges motions instant)))
       (cond ((null edges) nil)
             ((or (null fold)
@@ -164,13 +171,13 @@ rest too."
             ((equal edges (drawn-fold-edges fold))
              (after (drawn-fold-motions fold)))
             ((invalid-motion-params params) (values (after nil) t))
-            ((zerop (run-duration params)) (after nil))
-            (t (after (loop with easing = (run-easing params :cubic-in-out)
+            ((zerop duration) (after nil))
+            (t (after (loop with easing = (run-easing params :expo-in-out)
                             for edge in edges
                             for drawn in (fold-edges-at fold instant)
                             collect (make-motion :from (- drawn edge)
                                                  :start instant
-                                                 :duration (run-duration params)
+                                                 :duration duration
                                                  :easing easing))))))))
 
 (defun fold-placements (fold placements instant)

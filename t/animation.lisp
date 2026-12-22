@@ -275,8 +275,25 @@ child's (y height kind), KIND that of its bar request."
         do (is (= remaining (easing-remaining :cubic-in-out progress))
                "at ~S" progress)))
 
-(test cubic-in-out-is-a-valid-easing
-  (is (null (invalid-motion-params '(:easing :cubic-in-out)))))
+(test easing-remaining-of-expo-in-out-is-symmetric-and-exact-at-its-ends
+  (loop for (progress remaining) in '((0 1) (1/4 63/64) (1/2 1/2) (3/4 1/64) (1 0))
+        do (is (= remaining (easing-remaining :expo-in-out progress))
+               "at ~S" progress)))
+
+(test the-in-out-easings-are-valid
+  (is (null (invalid-motion-params '(:easing :cubic-in-out))))
+  (is (null (invalid-motion-params '(:easing :expo-in-out)))))
+
+(test an-accordion-folds-for-220-milliseconds-along-expo-in-out-by-default
+  ;; halfway, at 110, an in-out easing has gone half the way: b's edges are 7.5 from
+  ;; rest, rounded to 8, as linear's are at its own halfway. Only a 220 ms fold
+  ;; is halfway at 110.
+  (let ((fold (folded 0 2 0 '())))
+    (is (equal '((20 23 :title) (43 15 :strip) (58 22 :title))
+               (frame-forms fold 2 110)))
+    (is (equal (target-forms 2) (frame-forms fold 2 220)))
+    ;; expo starts slowly: at a tenth of the time, b has moved under half a pixel
+    (is (equal (target-forms 0) (frame-forms fold 2 22)))))
 
 (test a-fold-with-none-before-it-is-drawn-at-rest
   (let ((fold (fold-after nil (concertina-placements 1) (fold-params) 0)))

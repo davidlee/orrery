@@ -295,12 +295,12 @@ camera step, not by the rule."
          :centre-fitting (style-strip-centre-fitting style)
          (bar-params style)))
 
-(defun run-duration (params)
-  "How long a run's strip slides when its camera moves, in milliseconds,
-:duration in PARAMS; 180 when unset. 0 turns the slide off."
-  (getf params :duration 180))
+(defun run-duration (params &optional (default 180))
+  "How long a run's strip slides when its camera moves, or an accordion folds, in
+milliseconds: :duration in PARAMS; DEFAULT when unset. 0 turns the motion off."
+  (getf params :duration default))
 
-(defparameter *easings* '(:linear :cubic-out :cubic-in-out)
+(defparameter *easings* '(:linear :cubic-out :cubic-in-out :expo-in-out)
   "The easings a motion may take: those EASING-REMAINING knows.")
 
 (defun run-easing (params &optional (default :cubic-out))
