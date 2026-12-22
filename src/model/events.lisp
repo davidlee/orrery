@@ -6,7 +6,8 @@
 (in-package #:orrery.model)
 
 (defparameter *event-table*
-  (let* ((context '(:item (:id :id) (:name :string) (:position :integer) (:role :symbol)))
+  (let* ((context '(:item (:id :id) (:name :string) (:position :integer) (:role :symbol)
+                         (:attributes :attributes)))
          (window '(:item (:id :id) (:app-id :string) (:title :string)
                          (:identifier :string) (:width :integer)
                          (:height :integer) (:contexts :ids) (:minimised :ids)
@@ -30,6 +31,7 @@
       (:context-opened (:context ,context))
       (:context-closed (:context ,context))
       (:context-renamed (:context ,context))
+      (:context-changed (:context ,context))
       (:contexts-reordered (:contexts :ids))
       (:window-opened (:window ,window))
       (:window-closed (:window ,window))
@@ -79,13 +81,15 @@ then the others in the snapshot's order."
 
 (defun context-fact (snapshot context)
   "The CONTEXT plist of CONTEXT in SNAPSHOT: id, name, its 1-based place in
-sequence order (NIL for an overlay), and role; NIL for a NIL context."
+sequence order (NIL for an overlay), role and attributes; NIL for a NIL
+context."
   (when context
     (let ((position (position context (sequence-contexts snapshot) :test #'eq)))
       (list :id (live-context-id context)
             :name (live-context-name context)
             :position (and position (1+ position))
-            :role (live-context-role context)))))
+            :role (live-context-role context)
+            :attributes (live-context-attributes context)))))
 
 (defun context-fact-in (new old id)
   "The CONTEXT plist for context ID from NEW when NEW has it, else from OLD."
@@ -365,6 +369,8 @@ name and a plist of facts; with NIL OLD, one snapshot event."
        (window-events :window-opened new (windows-only-in new old))
        (context-events :context-renamed new
                        (contexts-differing old new #'live-context-name))
+       (context-events :context-changed new
+                       (contexts-differing old new #'live-context-attributes))
        (contexts-reordered-events old new)
        (window-events :window-title new
                       (windows-differing old new #'live-window-facts-title))

@@ -726,10 +726,11 @@ context that holds it open is in neither."
   "The JSON text of event NAME with FIELDS at the shared test instant."
   (apply #'json-line name "2026-12-15T16:41:07.312+11:00" fields))
 
-(defun context-json (id name position role)
-  "The JSON text of a context whose literal parts are NAME, POSITION and ROLE."
-  (format nil "{\"id\":\"~A\",\"name\":~A,\"position\":~A,\"role\":\"~A\"}"
-          id name position role))
+(defun context-json (id name position role &optional (attributes "{}"))
+  "The JSON text of a context whose literal parts are NAME, POSITION, ROLE and
+ATTRIBUTES."
+  (format nil "{\"id\":\"~A\",\"name\":~A,\"position\":~A,\"role\":\"~A\",\"attributes\":~A}"
+          id name position role attributes))
 
 (defun window-json (id app-id title identifier width height contexts attributes
                     &optional (minimised "[]"))
@@ -783,6 +784,11 @@ WIDTH, HEIGHT, CONTEXTS, ATTRIBUTES and MINIMISED."
                   (event-json "context_renamed"
                               (field-json "context"
                                           (context-json "ctxa" "\"Mail\"" "2" "sequence"))))
+            (cons "context-changed"
+                  (event-json "context_changed"
+                              (field-json "context"
+                                          (context-json "ctxa" "\"mail\"" "2" "sequence"
+                                                        "{\"role\":\"work\"}"))))
             (cons "contexts-reordered"
                   (event-json "contexts_reordered"
                               (field-json "contexts" "[\"ctxa\",\"ctxb\",\"ctxc\"]")))
@@ -1161,7 +1167,8 @@ a window with no title or app id; a snapshot of nothing is exact too."
 (test the-first-unknown-event-name
   "Unknown names are checked against the table's wire names."
   (let ((names '("snapshot" "config_loaded" "context_opened"
-                 "context_closed" "context_renamed" "contexts_reordered"
+                 "context_closed" "context_renamed" "context_changed"
+                 "contexts_reordered"
                  "window_opened" "window_closed" "window_title"
                  "window_changed" "window_attached" "window_detached"
                  "window_minimised" "window_restored"
@@ -1190,3 +1197,118 @@ a window with no title or app id; a snapshot of nothing is exact too."
   (is (wanted-event-p '(:stopping) '("focus")))
   (is (wanted-event-p '(:snapshot :started 0) nil))
   (is (wanted-event-p '(:stopping) nil)))
+
+;;; Context attributes in the events
+
+(defparameter *context-attributes*
+  '(("role" . "work") ("tags" "x" "y"))
+  "A context attribute record with a string and a list value.")
+
+(defun context-references (event)
+  "Every context plist EVENT holds: its context fact, or a snapshot's contexts,
+current and focus contexts."
+  (if (eq (first event) :snapshot)
+      (remove nil (append (event-fact event :contexts)
+                          (list (event-fact event :current)
+                                (getf (event-fact event :focus) :context))))
+      (remove nil (list (event-fact event :context)
+                        (getf (event-fact event :focus) :context)))))
+
+(test context-attributes-are-part-of-event-facts
+  "Every context reference of every event carries the context's attributes, and
+they are a JSON object: verbatim keys and list values, {} when empty."
+  (let* ((base (event-snapshot-with-attributes))
+         (stated (event-attributes-of base))
+         (events (append (change-events nil base)
+                         (loop for (description snapshot) in (event-changes base)
+                               ;; this change replaces ctxa's own record
+                               unless (equal description "context-changed")
+                                 append (change-events base snapshot))))
+         (references (loop for event in events
+                           append (context-references event))))
+    (dolist (name '(:context-opened :context-closed :context-renamed
+                    :layout-changed :window-attached :context-switched))
+      (is (find name events :key #'first)
+          "no ~S event to check" name))
+    (is (< 20 (length references)))
+    (dolist (reference references)
+      (let ((id (getf reference :id)))
+        (is (member :attributes reference) "no attributes in ~S" reference)
+        (is (equal (cdr (assoc id stated :test #'equal))
+                   (getf reference :attributes))
+            "~S carries the wrong attributes" reference)))
+    (let ((line (snapshot-line base)))
+      (is (search (context-json "ctxa" "\"mail\"" "2" "sequence"
+                                "{\"role\":\"work\",\"tags\":[\"x\",\"y\"]}")
+                  line))
+      (is (search (context-json "ctxb" "null" "1" "sequence") line)))))
+
+(test context-changed-has-event-order
+  "A metadata-only change gives one context_changed for the retained context;
+with a rename and a reorder the order is renamed, changed, reordered; a rename
+alone gives no change event."
+  (let ((base (event-snapshot)))
+    (is (equal (list (list :context-changed
+                           :context (context-said
+                                     "ctxa" :attributes *context-attributes*)))
+               (change-events
+                base (with-event-context base "ctxa"
+                       :attributes *context-attributes*))))
+    (is (equal '(:context-renamed)
+               (mapcar #'first
+                       (change-events base (with-event-context base "ctxa"
+                                             :name "Mail")))))
+    (is (equal '(:context-renamed :context-changed :contexts-reordered)
+               (mapcar #'first
+                       (change-events
+                        base (with-event-context base "ctxa"
+                               :name "Mail" :ordinal 1
+                               :attributes *context-attributes*)))))
+    (is (null (change-events
+               base (with-event-context base "ctxa"
+                      :attributes nil))))
+    (is (null (change-events
+               (with-event-context base "ctxa" :attributes *context-attributes*)
+               (with-event-context base "ctxa"
+                 :attributes (copy-tree *context-attributes*))))
+        "equal records give no event")))
+
+(defun attribute-write-events (wm context patch)
+  "The events from merging PATCH into CONTEXT of WM: those between the snapshots
+before and after, and whether the write answered true."
+  (let* ((before (state-snapshot wm))
+         (done (nth-value 1 (warnings-from
+                             (lambda () (merge-context-attributes wm context patch))))))
+    (values (change-events before (state-snapshot wm)) done)))
+
+(test context-attribute-lifetime-events
+  "Internal writes tell their lifetime effects: the new trailing blank opens
+before the attributed context changes, a collected context closes with its old
+facts, and equal or refused writes tell nothing."
+  (let* ((wm (make-test-wm :minter (string-minter)))
+         (first-context (trailing-context wm))
+         (first-id (context-id first-context)))
+    (multiple-value-bind (events done)
+        (attribute-write-events wm first-context '(("k" . "v")))
+      (is (eq t done))
+      (is (equal '(:context-opened :context-changed) (mapcar #'first events)))
+      (is (not (equal first-id (getf (event-fact (first events) :context) :id)))
+          "the opened context is the new trailing blank")
+      (is (equal '() (getf (event-fact (first events) :context) :attributes)))
+      (is (equal first-id (getf (event-fact (second events) :context) :id)))
+      (is (equal '(("k" . "v"))
+                 (getf (event-fact (second events) :context) :attributes))))
+    (is (null (attribute-write-events wm first-context '(("k" . "v"))))
+        "an equal write tells nothing")
+    (is (null (attribute-write-events wm first-context '(("k" . 1))))
+        "a refused write tells nothing")
+    (switch-to-context wm (trailing-context wm))
+    (multiple-value-bind (events done)
+        (attribute-write-events wm first-context '(("k" . nil)))
+      (is (eq t done))
+      (is (equal (list (list :context-closed
+                             :context (list :id first-id :name nil :position 1
+                                            :role :sequence
+                                            :attributes '(("k" . "v")))))
+                 events)
+          "the collected context closes with its old facts, no change first"))))

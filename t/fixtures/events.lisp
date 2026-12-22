@@ -32,24 +32,47 @@ and a run."
    :keymap (keymap-literal)
    :run (run-literal)))
 
+;;; The base snapshot with attributes
+
+(defparameter *event-context-attributes*
+  '(("ctxa" ("role" . "work") ("tags" "x" "y"))
+    ("ctxd" ("role" . "pin"))
+    ("k3m9q2x" ("role" . "term")))
+  "The attribute records the contexts of EVENT-SNAPSHOT-WITH-ATTRIBUTES hold,
+by id; ctxb and ctxc have none.")
+
+(defun event-attributes-of (snapshot)
+  "The (id . attributes) of each context of SNAPSHOT."
+  (mapcar (lambda (context)
+            (cons (live-context-id context) (live-context-attributes context)))
+          (snapshot-contexts snapshot)))
+
+(defun event-snapshot-with-attributes ()
+  "The base snapshot with the records of *EVENT-CONTEXT-ATTRIBUTES* on its
+contexts: a sequence one, a pinned one and a pad."
+  (let ((snapshot (event-snapshot)))
+    (dolist (entry *event-context-attributes* snapshot)
+      (setf snapshot (with-event-context snapshot (first entry)
+                       :attributes (rest entry))))))
+
 ;;; The written context and window plists
 
 (defun context-said (id &rest overrides)
   "The CONTEXT plist the base snapshot gives context ID, with OVERRIDES."
   (literal-with
    (or (find id
-             '((:id "ctxa" :name "mail" :position 2 :role :sequence)
-               (:id "ctxb" :name nil :position 1 :role :sequence)
-               (:id "ctxc" :name "web" :position 3 :role :sequence)
-               (:id "ctxd" :name nil :position nil :role :pinned)
-               (:id "k3m9q2x" :name "term" :position nil :role :pad))
+             '((:id "ctxa" :name "mail" :position 2 :role :sequence :attributes nil)
+               (:id "ctxb" :name nil :position 1 :role :sequence :attributes nil)
+               (:id "ctxc" :name "web" :position 3 :role :sequence :attributes nil)
+               (:id "ctxd" :name nil :position nil :role :pinned :attributes nil)
+               (:id "k3m9q2x" :name "term" :position nil :role :pad :attributes nil))
              :key (lambda (context) (getf context :id)) :test #'equal)
        (error "No context-said literal for ~S." id))
    overrides))
 
 (defun new-context-said (id position)
   "The CONTEXT plist of a new, unnamed :SEQUENCE context ID at POSITION."
-  (list :id id :name nil :position position :role :sequence))
+  (list :id id :name nil :position position :role :sequence :attributes nil))
 
 (defun window-said (window &rest overrides)
   "The WINDOW plist the base snapshot gives WINDOW, a symbol, with OVERRIDES."
@@ -268,6 +291,10 @@ event table, each snapshot differing from BASE in that one fact."
      (list "context-renamed: case"
            (with-event-context base "ctxa" :name "Mail")
            (list :context-renamed :context (context-said "ctxa" :name "Mail")))
+     (list "context-changed"
+           (with-event-context base "ctxa" :attributes '(("role" . "work")))
+           (list :context-changed
+                 :context (context-said "ctxa" :attributes '(("role" . "work")))))
      (list "contexts-reordered"
            (with-event-context base "ctxa" :ordinal 1)
            (list :contexts-reordered :contexts '("ctxa" "ctxb" "ctxc")))
