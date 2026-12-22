@@ -9,7 +9,7 @@ status = "started"
 resolution = ""
 created = "2026-12-08"
 updated = "2026-12-22"
-tags = ["area:api", "area:config", "area:rules", "next", "scope:v1"]
+tags = ["area:api", "area:config", "area:rules", "next", "scope:post-v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
 # — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
