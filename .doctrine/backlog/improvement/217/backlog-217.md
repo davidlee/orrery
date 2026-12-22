@@ -63,3 +63,29 @@ container's layout on its own bar.
 - The root container has no bar: IDE-026.
 - Ambiguous rules with several children and a visible layout (share-h vs
   master-stack at two children) get no glyph, as agreed.
+
+## Revision: always the innermost rule (2026-12-22)
+
+After promoting, the user saw no icon: the live tree (share-h root, windows
+with siblings, an accordion of two) had no bar the "in doubt" rule covered.
+User: "monocle layouts should always have an icon. So should single-child
+tabs. I'd say just always show whatever the 'innermost' container rule is."
+
+Now every bar and tab ends in the glyph of its innermost container: a
+container subject's own rule, else the rule of the window's direct parent.
+`named-layout` became `innermost-container`; the lone-window condition is
+gone. A rule missing from `:layout-glyphs` shows none, which is how to quiet
+one. The "Where the layout is in doubt" section above is superseded.
+
+## Revision: icon colour from the fill (2026-12-22)
+
+User: "show it in a different colour than the title. more subtle like -
+ideally calculate a 20% darker & more saturated colour from the titlebar
+colour". `shaded` (`src/model/style.lisp`, pure, HSL): lightness × 4/5,
+saturation × 6/5 capped at 1, alpha kept. The glyph takes the bar's fill
+shaded, or the text colour when the fill is clear.
+
+Open: on the user's dark fills the shade is near-invisible (#282828 →
+#202020, #303540 → #252A34); on the focused orange it reads (#d58600 →
+#aa6b00). If that is too subtle, a fix is a shade toward the text colour
+for dark fills, or making the factors style settings.
