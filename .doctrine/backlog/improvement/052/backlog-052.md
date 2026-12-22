@@ -4,6 +4,17 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Landed:** plan records area (src/model/plan.lisp:56; `plan-area` used at 1096, 1184) [read]; camera exists (`show-camera` plan.lisp:1129; SL-020, SL-037 done) [read]; placement still boolean `visible-p` (src/model/rule.lisp:44-60) [read]; `plan-neighbour` pools picture items filtered by `placement-visible-p` (src/model/neighbour.lisp:192; src/model/chrome.lisp:491, 585) [read]; DEC-192 note confirms no classes built [read].
+- **Left:** add clipped/off-screen classification, filter direction queries on on-screen, amend DEC-018's wording.
+- **Out of date in the text below:** stale: evaluator no longer discards the area; "no handler able to answer the camera must move" is superseded by the camera layer.
+
+
 From `docs/GLIVER-VS-ARGEN.md` §5.11 (detail 2) and §5.14, re-read against the
 tree as built.
 

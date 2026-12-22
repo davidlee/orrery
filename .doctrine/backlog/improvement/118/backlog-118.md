@@ -3,6 +3,17 @@
 <!-- Backlog item body — context, detail, links. This prose is free-form and is
      never structurally parsed (the storage rule). -->
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Landed:** Point 1 done by IMP-217/IMP-218: `bar-icon` (`src/model/chrome.lisp:1231-1238`) [read]; `tab-face-steps` icon cell (`:823-847`) [read]. Point 2 partial: `item-label` still counts all other windows `(1- (length (item-windows item)))` (`:1210-1221`), no separate hidden/bar count [read]. Point 3: state colours only (`tab-colours :849`, `child-bar-state :902`), no glyph [read]. Point 4: press regions carry window/cell only (`press-region :33-44`), no action/buttons [read]. IMP-218 started [read].
+- **Left:** Add separate hidden/folded counts, a state glyph, and action-bearing button regions on IMP-218 drawings.
+- **Out of date in the text below:** stale location: `bar-tab-steps` is `src/model/chrome.lisp:867`, not :428.
+
+
 ## What it is
 
 Four refinements to a bar, once a bar exists per window (IMP-116) and can carry

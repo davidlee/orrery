@@ -4,6 +4,17 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Landed:** `master-stack` uses `split-weighted` (`src/model/builtin-rules.lisp:254`) [read]; `share` still repeats an axis `ecase` (`:59-68`, also `placed-along:26`) [read]; `src/model/geometry.lisp` has no `rect-span`/`rect-with-span` [read]; `clamp-transfer` still reads `*minimum-share*` (`src/model/resize.lisp:8,14-21`) [read].
+- **Left:** Axis rect accessors (`rect-span`/`rect-with-span`) and `:minimum` parameter on `clamp-transfer`.
+- **Out of date in the text below:** stale path: `src/model/rules.lisp` no longer exists; now `src/model/builtin-rules.lisp`.
+
+
 From the SL-003 audit, RV-010 F-21 and F-22.
 
 - F-21: `SHARE` (src/model/rules.lisp) has two `ecase` branches that differ

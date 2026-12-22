@@ -1,5 +1,13 @@
 # IMP-161: Scrolling affordance: make it obvious the layout is a horizontal strip
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Out of date in the text below:** "camera teleports" is stale (SL-037 eased it); "whether a centring camera (IMP-163) settles it" is answerable now. Config stopgap unverifiable (`~/.config/orrery` absent in jail).
+
 RFC-006 priority 2. Nothing in the current strip says there is more content
 off-screen: the camera teleports the focused column a margin inside the
 viewport edge and `camera-within` keeps a fitting strip flush left, so a

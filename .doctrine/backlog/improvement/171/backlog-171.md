@@ -1,5 +1,13 @@
 # IMP-171: Enable float title bars by default and fix their missing initial display
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Out of date in the text below:** Stale: `config/commands.lisp` gone; `config/init.lisp` is not tracked; toggle no longer calls `SET-STYLE` on the global setting; two toggles now write a context override, not merely fresh style objects.
+
 ## User intent and report
 
 During SL-036 inquiry (2026-12-16), the user asked for float title bars to be on by default: they were absent in the live session, leading the user to believe the feature was not implemented. Toggling bars with Super+Shift+b twice makes them appear. This is a user-observed symptom, not yet reproduced or diagnosed by the agent.

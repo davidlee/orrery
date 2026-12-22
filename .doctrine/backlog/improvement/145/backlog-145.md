@@ -4,6 +4,15 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Out of date in the text below:** `drag-swap` is dead/renamed to `drag-under-pointer` (Alt swaps under pointer, commands.lisp:1045-1052); RFC-002 resolved.
+
+
 Filed 2026-12-12 from the RFC review. RFC-002 (§ What is left) named this as
 ready work on 2026-12-07 and no item held it.
 

@@ -4,6 +4,17 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Landed:** SL-035 done: query/setter `tier-shown-p` (src/wm/tier-visibility.lisp:6-32; src/packages.lisp:403) and show-tier/hide-tier/toggle-show-tier (src/commands/tiers.lisp:10-29) [read]. Floating remains toggle-only: `toggle-floating-in-context` (src/wm/membership.lisp:195), no `set-floating-in-context` found [read].
+- **Left:** add floating-in-context query and setter (and remaining DEC-223 extension points); retire config copies.
+- **Out of date in the text below:** `set-layer-visible` was not the shipped shape—SL-035 used `(setf (tier-shown-p tier) flag)` with tiers, not layers.
+
+
 Raised 2026-12-10 in the RFC-003 review. `IMP-114` ships state and resolvers, not
 commands: pin, send-to-pad and the layer toggles are config commands over
 exported primitives (`PRD-003`). That order is deliberate — state, then a

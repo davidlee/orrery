@@ -4,6 +4,17 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Groundwork in place (not this item):** PRD-003 (draft), DEC-223, SPEC-005 (`.doctrine/spec/tech/005-extension-api`) exist [read]. CHR-029 and CHR-030 resolved/done [read]; the kinds' items (IMP-104/105/106/107/108) remain open [read]. IDE-023 itself still `triaged` [read]. No stability marks/rule form in src [read].
+- **Left:** Implement the extension kinds and stability marks (IMP-104/105/107, then 106/108).
+- **Out of date in the text below:** to-do checkboxes for CHR-029/CHR-030 are stale (both done); the 2026-12-08 "Where it stands" claims (config inside `in-package orrery`, no boundary) are historical but CHR-030 resolved now.
+
+
 ## The idea (user, 2026-12-08)
 
 Make it a design goal for orrery to be as extensible as possible through the

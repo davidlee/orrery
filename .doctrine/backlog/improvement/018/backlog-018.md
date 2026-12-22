@@ -1,5 +1,15 @@
 # IMP-018: tree-cycle-weight: step a child's weight through a preset list
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Landed:** no `tree-cycle-weight` in `src` [read]; `tree-set-weight` exists (`src/model/tree.lisp:1135`) [read]. SL-034 done adds `tree-cycle-column-width` (`src/model/builtin-rules.lisp:379`), `*column-width-presets*` and `cycle-column-width` (`src/commands/commands.lisp:21,969`), tests (`t/commands.lisp:475`) [read].
+- **Left:** Generic per-child weight/share cycling for any container; SL-034 only covers `run-h` widths.
+- **Out of date in the text below:** last section stale: the config prototype was promoted as `cycle-column-width` with per-column `:widths`; the per-child preset case is now proven for strips (width param, not share/weight).
+
 Raised by the user during the SL-003 design (2026-12-04).
 
 A pure edit `tree-cycle-weight` that sets a child's weight to the value

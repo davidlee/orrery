@@ -4,6 +4,17 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Landed:** Embeds exist: `embed` struct, occurrence helpers, `occurrence-child`/`occurrence-marks` — src/model/tree.lisp:70-74, 1292-1301 [read]; src/wm/embeds.lisp, picker embed, drags out/into/within, paste; t/embeds.lisp (404 hits) [read]. SL-043 is `started` prototype [read]; DEC-409 calls embeds "still a prototype" [read]; IMP-210 open for join-into-embed [read]. `show-camera` still reads the plan's root — src/model/plan.lisp:1129-1136 [read].
+- **Left:** Finish the SL-043 trial, promote what remains, settle occurrence identity across realisations, and build IMP-210.
+- **Out of date in the text below:** "not scheduled" is stale (SL-043 running); cost 4's cite `src/model/plan.lisp:443` is now `rect-edges` (show-camera at 1129); cost 5's 49-site count likely stale; header already carries the 2026-12-17 ruling.
+
+
 **Ruled 2026-12-17 (user): the leaf may name a container, by id, as well as a
 whole context, by name; a window moved across the boundary is attached, not
 moved.** `RFC-003` §2.7 holds the current rulings, proposals and open questions,

@@ -5,10 +5,10 @@ id = 76
 slug = "selection-takes-move-and-swap"
 title = "Move and swap the raised selection: the container, not only the focused window, takes the verb"
 kind = "improvement"
-status = "triaged"
+status = "started"
 resolution = ""
 created = "2026-12-06"
-updated = "2026-12-21"
+updated = "2026-12-22"
 tags = ["area:focus", "area:tree", "next", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

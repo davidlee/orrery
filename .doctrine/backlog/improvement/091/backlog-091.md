@@ -1,5 +1,15 @@
 # IMP-091: Floating interaction: modifier-drag move and resize, dialogs and parented windows float by default
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Landed:** Min-extent hint landed: adapter writes `window-min-width/height` [read] (src/river/river.lisp:76-81), `float-min-tile`/`resized-box` take LEAST [read] (src/model/plan.lisp:1272-1345), `window-least` reaches both call sites [read] (src/wm/wm.lisp:698-719); commits a9dda465, 2fe67f93, c643d464, plus tests listed in the card [read]. Not present: a `parent` event method in river.lisp [read]; `max_width/max_height` ignored [read] (river.lisp:77-78); initial placement uses remembered/entry box, not size hint [read] (src/wm/membership.lisp:131-143, plan.lisp:1453-1459).
+- **Left:** Criterion 3 (dialogs/parented float by default), parent-relative hint-based initial placement, max hint, real-client acceptance test, tiled-state tell (DEC-191).
+- **Out of date in the text below:** Opening line "what stays here is criterion 3, the initial placement and the dimension hints" understates: the min-extent hint plumbing and its tests have landed (documented in the card's own "Landed" section).
+
 Criterion 2 landed in two halves: the pointer move in IMP-109, the pointer
 resize and the keyboard move/grow commands in IMP-111. What stays here is
 criterion 3, the initial placement and the dimension hints below.

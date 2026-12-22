@@ -1,5 +1,15 @@
 # RSK-005: A seat stuck in a key-eating mode leaves the keyboard unusable
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Landed:** mitigations present: cancel keys in `src/wm/mode.lisp:8,23` [read]; early watch `src/wm/bindings.lisp:164` [read]; two-phase stop `src/wm/wm.lisp:389-395` [read]; SL-006 close commit 2acb1b3c172e [inferred]. Residual (watch starting with modifier held) still open: `src/wm/mode.lisp:87-95` [read]. Default cancel keys now include `space` [read].
+- **Left:** Detect a watch/on-release mode that starts while its modifier is already down (startup, live edit); cancel keys remain the only exit.
+- **Out of date in the text below:** mostly accurate; "default Escape, Ctrl+g" omits `space`.
+
 Raised in SL-006 design (inq-governance, 2026-12-04).
 
 While a seat's active keymap eats unbound keys (DEC-056), river discards

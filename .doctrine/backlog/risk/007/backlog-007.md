@@ -1,5 +1,14 @@
 # RSK-007: Key bindings stay live while the session is locked
 
+## Where it stands (2026-12-23)
+
+From the scope:v1 status sweep: read-only pi workers checked the item
+against slices, commits and code. [read] marks a claim seen in the code;
+[inferred] marks one deduced.
+
+- **Landed:** lock recorded from `session_locked`/`session_unlocked` (`src/river/river.lisp:36-48`, `src/wm/wm.lisp:244`) [read]; drags consult it (`src/wm/drag.lisp:109`) [read]; `press-binding`/`run-target` (`src/wm/bindings.lisp:112,137`) do not [read]; `src/session/control.lisp` has no lock check [read]. Note commit 4318e3f316c9 [inferred].
+- **Left:** Lock check plus allow-list (media/volume/brightness from IMP-070) on the press path; same check on the control socket; verify under a nested locker.
+
 Found 2026-12-05 by comparing river 0.5.2's protocol XML (share/river-protocols/stable) with the generated names orrery's src/ refers to. orrery handles neither `session_locked` nor `session_unlocked`. The
 protocol says the WM "may wish to restrict which key bindings are available
 while locked", which implies river still delivers bindings under a lock
