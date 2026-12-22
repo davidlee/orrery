@@ -563,6 +563,12 @@ nothing of bars gave a minimised child, shown or not: as high as PARAMS ask
                      (bar-extent params (rect-height slot) 1))
                t (folded-request))))
 
+(defvar *frame-placements* nil
+  "Nil, or a function of a container and the placements its rule gave its
+children, in the rule's own space, that answers the placements a frame draws:
+what CALL-WITH-FOLDS binds while a fold moves. A prototype's reach into
+evaluation (SL-047): the fold belongs in the plan inputs.")
+
 (defun rule-placements (container rect active style)
   "The rule of CONTAINER applied to its children in RECT with ACTIVE as the
 active child, checked as a whole: one sendable placement per child, else
@@ -587,6 +593,8 @@ nil is the first child to it, and each minimised child's slot then holds a bar
                                   (and (not collapses) (first children))))))
     (unless (valid-placements-p placements children)
       (error 'invalid-placements :rule rule))
+    (when *frame-placements*
+      (setf placements (funcall *frame-placements* container placements)))
     (when insets
       (setf placements
             (loop with outsets = (mapcar #'- insets)

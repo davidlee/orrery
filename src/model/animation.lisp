@@ -186,6 +186,37 @@ each child between its frame edges, open or a strip by its height
                                         (- bottom top))
                                   strip))))
 
+(defun foldable-p (container)
+  "True when CONTAINER's children may fold by mask: it is an accordion with an
+id, and every child is a window. A container child would be squeezed, not
+masked."
+  (and (eq 'accordion (container-rule container))
+       (container-id container)
+       (notany #'container-p (container-children container))))
+
+(defun call-with-folds (folds instant thunk)
+  "Call THUNK, an evaluation, with each foldable accordion placed as it folds
+from FOLDS, the folds last drawn, an alist of container id to drawn fold, at
+INSTANT. Return THUNK's value and the folds drawn, an alist of the same kind. A
+fold due with invalid settings warns and snaps."
+  (let ((drawn '()))
+    (let ((*frame-placements*
+            (lambda (container placements)
+              (if (foldable-p container)
+                  (let ((id (container-id container))
+                        (params (rule-params container)))
+                    (multiple-value-bind (fold invalid-p)
+                        (fold-after (cdr (assoc id folds)) placements params instant)
+                      (when invalid-p
+                        (warn "orrery: an accordion did not fold, for its ~
+                               invalid~{ ~(~S~) ~S~^,~}."
+                              (invalid-motion-params params)))
+                      (cond (fold (push (cons id fold) drawn)
+                                  (fold-placements fold placements instant))
+                            (t placements))))
+                  placements))))
+      (values (funcall thunk) drawn))))
+
 ;;; The ticks
 
 (defconstant +tick-period+ 50/3

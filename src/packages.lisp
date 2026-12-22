@@ -154,7 +154,7 @@ caller-owned memory, shared memory, and statx."))
    ;; the motion layer
    #:make-motion #:motion-offset #:easing-strip-p #:next-tick
    #:easing-remaining #:drawn-fold-edges #:drawn-fold-motions #:fold-after
-   #:fold-placements
+   #:fold-placements #:call-with-folds #:*frame-placements*
    #:strip-after #:drawn-strip-plan #:drawn-strip-motion #:drawn-strip-offset
    #:plan-tiles #:padded-area #:item-entries #:leaf-insets #:leaf-outset
    #:lifted-box #:lifted-run-box #:floated-box #:lift-placement #:floating-tile #:moved-box

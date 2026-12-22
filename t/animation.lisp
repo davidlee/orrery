@@ -349,3 +349,72 @@ child's (y height kind), KIND that of its bar request."
   (multiple-value-bind (fold invalid-p) (folded 0 2 0 (fold-params :easing :bounce))
     (is (null (drawn-fold-motions fold)))
     (is-true invalid-p)))
+
+;;; A fold in the plan: evaluation with the folds drawn (CALL-WITH-FOLDS), which
+;;; places each accordion's children by its fold, so bars and clients come from one
+;;; placement.
+
+(defparameter *fold-area* (rect 0 0 400 300)
+  "An area an accordion of three has room to fold in.")
+
+(defun fold-frames (instants &optional (params (fold-params)))
+  "The plans of the accordion of a, b and c under PARAMS drawn at each of INSTANTS
+once the open child has moved from a to c at 0."
+  (let ((tree (stamped `(accordion ,params a b c))))
+    (flet ((evaluated (history folds instant)
+             (call-with-folds folds instant
+                              (lambda ()
+                                (evaluate tree *fold-area* history (barred-style))))))
+      (let ((folds (nth-value 1 (evaluated '(c) (nth-value 1 (evaluated '(a) '() 0))
+                                           0))))
+        (loop for instant in instants
+              collect (evaluated '(c) folds instant))))))
+
+(defun window-bar (plan window)
+  "The bar PLAN publishes for WINDOW."
+  (find window (plan-bars plan) :key #'bar-subject))
+
+(defun client-margins (plan window)
+  "How far WINDOW's client in PLAN sits inside the space its bar leaves: (rows
+between the bar and the client's top, rows between the client's bottom and its
+tile's bottom); nil for a hidden client."
+  (let ((placed (plan-placement plan window))
+        (bar (window-bar plan window)))
+    (when (placement-visible-p placed)
+      (let ((client (placement-rect placed))
+            (reserve (bar-reserve bar))
+            (bounds (bar-bounds bar)))
+        (list (- (rect-y client) (+ (rect-y reserve) (rect-height reserve)))
+              (- (+ (rect-y bounds) (rect-height bounds))
+                 (+ (rect-y client) (rect-height client))))))))
+
+(test a-plan-drawn-at-rest-is-the-target-plan
+  (let ((tree (stamped '(accordion () a b c))))
+    (flet ((forms (plan) (mapcar (lambda (w) (window-form plan w)) '(a b c))))
+      (is (equal (forms (evaluate tree *fold-area* '(b) (barred-style)))
+                 (forms (call-with-folds '() 0
+                                         (lambda ()
+                                           (evaluate tree *fold-area* '(b)
+                                                     (barred-style))))))))))
+
+(test every-frame-of-a-fold-draws-each-client-just-under-its-bar
+  ;; the target's open child c gives the margins a client keeps inside its tile;
+  ;; every open child of every frame keeps them, and the tiles abut
+  (destructuring-bind (settled &rest frames)
+      (fold-frames (list* 100 (loop for i from 0 below 100 by 5 collect i)))
+    (let ((margins (client-margins settled 'c))
+          (open-seen nil))
+      (is (null (client-margins settled 'a)) "fixture: a is folded at rest")
+      (dolist (plan frames)
+        (loop for (one other) on '(a b c)
+              for bounds = (bar-bounds (window-bar plan one))
+              while other
+              do (is (= (+ (rect-y bounds) (rect-height bounds))
+                        (rect-y (bar-bounds (window-bar plan other))))
+                     "~S and ~S do not abut" one other))
+        (dolist (window '(a b c))
+          (let ((found (client-margins plan window)))
+            (when found
+              (push window open-seen)
+              (is (equal margins found) "~S: ~S" window found)))))
+      (is (subsetp '(a c) open-seen) "a frame showed a and c open"))))
