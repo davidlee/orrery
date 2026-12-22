@@ -51,3 +51,6 @@ the gap above (a key bound to `(stop)` waits for the next sequence). Candidate
 fix: have `stop` post on the WM thread as `quit` does, and `quit` call it.
 
 Not tried live: needs a promote.
+
+Live, 2026-12-22: user reports it works after promote; session.log shows two
+clean exits (status 0) at 12:08 each followed by a restart.

@@ -158,3 +158,7 @@ Not done:
 - The unit suite reports "10.4 s, over its 5 s budget" on this machine; not
   checked whether that predates this change.
 - Not tried live: the badge shows only where a title bar shows (IMP-171).
+
+Live, 2026-12-22: user promoted; the init file loads with `:pinned` (no failure
+in session.log since 12:08). Pins done; floats, the other half of this item's
+title, remain open.
