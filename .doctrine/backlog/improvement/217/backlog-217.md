@@ -121,3 +121,11 @@ User: "can we bump the size on all of them a wee bit". New style key
 `:glyph-size`, nil for the font size: the glyph's font size and its cell's
 width. The user's config gets `:glyph-size 21` (font 18, bar 22) after
 promote, not before (a new key breaks the live config until then).
+
+## Outcome (2026-12-22)
+
+Promoted at rqrslwxr; the user's config sets `:glyph-size 21`. Resolved
+done. Shipped behaviour: every bar and tab ends in its innermost container's
+glyph, in the fill shaded 0.2 lightness away and 20% more saturated, at
+`:glyph-size`. Glyphs live in the user's config only (no repo default);
+run-h's view_array is on trial.
