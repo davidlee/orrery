@@ -21,7 +21,10 @@ It only ever falls, so an offset that has rounded to 0 stays 0."
   (let ((left (- 1 progress)))
     (ecase easing
       (:linear left)
-      (:cubic-out (expt left 3)))))
+      (:cubic-out (expt left 3))
+      (:cubic-in-out (if (< progress 1/2)
+                         (- 1 (* 4 (expt progress 3)))
+                         (/ (expt (* 2 left) 3) 2))))))
 
 (defun motion-offset (motion instant)
   "The whole pixels MOTION is from rest at INSTANT: 0 once its duration is over."
@@ -99,6 +102,89 @@ are invalid (INVALID-MOTION-PARAMS), which puts the strip at rest too."
                        (t (after (make-motion :from from :start instant
                                               :duration (run-duration params)
                                               :easing (run-easing params)))))))))))
+
+;;; The folds. An accordion's concertina is its children's edges: the y of each
+;;; child's top, then the bottom of the last. A fold eases each edge from where it
+;;; was drawn to its target, one MOTION per edge, so two edges that move alike round
+;;; alike and a strip between them stays a strip. A child is then placed by its
+;;; frame height (FOLD-PLACEMENT): the mask is its placement, which render clips
+;;; its client to, and its chrome is drawn from the same placement.
+
+(defstruct (drawn-fold (:copier nil))
+  "An accordion as a render drew it: the EDGES of its target concertina, and the
+MOTIONS, one per edge, that ease each from where it was drawn; nil at rest.
+FOLD-AFTER makes every one."
+  (edges nil :read-only t)
+  (motions nil :read-only t))
+
+(defun placement-edges (placements)
+  "The edges of PLACEMENTS when they stack as a concertina, two or more of them,
+each from where the one before it ends; nil otherwise."
+  (when (rest placements)
+    (let ((rects (mapcar #'placement-rect placements)))
+      (when (loop for (one other) on rects
+                  while other
+                  always (= (+ (rect-y one) (rect-height one)) (rect-y other)))
+        (let ((last (first (last rects))))
+          (append (mapcar #'rect-y rects)
+                  (list (+ (rect-y last) (rect-height last)))))))))
+
+(defun fold-edges-at (fold instant)
+  "The edges FOLD draws at INSTANT: each target edge offset by its motion."
+  (let ((motions (drawn-fold-motions fold)))
+    (if motions
+        (mapcar (lambda (edge motion) (+ edge (motion-offset motion instant)))
+                (drawn-fold-edges fold) motions)
+        (drawn-fold-edges fold))))
+
+(defun fold-at (edges motions instant)
+  "The drawn fold of target EDGES under MOTIONS at INSTANT: at rest once no edge
+is off its target."
+  (make-drawn-fold :edges edges
+                   :motions (when (some (lambda (motion)
+                                          (/= 0 (motion-offset motion instant)))
+                                        motions)
+                              motions)))
+
+(defun fold-after (fold placements params instant)
+  "The drawn fold that follows FOLD, the last one drawn or nil, when PLACEMENTS
+are the accordion's target at INSTANT and PARAMS its params. Nil when PLACEMENTS
+are no concertina (PLACEMENT-EDGES). A changed target starts a fold from the edges
+FOLD draws now, over :duration along :easing, :cubic-in-out by default; an
+unchanged one lets the live motions go on. At rest with nothing before, when the
+child count changed, and at a duration of 0. The second value is true when a fold
+was due and its settings are invalid (INVALID-MOTION-PARAMS), which puts it at
+rest too."
+  (let ((edges (placement-edges placements)))
+    (flet ((after (motions) (fold-at edges motions instant)))
+      (cond ((null edges) nil)
+            ((or (null fold)
+                 (/= (length edges) (length (drawn-fold-edges fold))))
+             (after nil))
+            ((equal edges (drawn-fold-edges fold))
+             (after (drawn-fold-motions fold)))
+            ((invalid-motion-params params) (values (after nil) t))
+            ((zerop (run-duration params)) (after nil))
+            (t (after (loop with easing = (run-easing params :cubic-in-out)
+                            for edge in edges
+                            for drawn in (fold-edges-at fold instant)
+                            collect (make-motion :from (- drawn edge)
+                                                 :start instant
+                                                 :duration (run-duration params)
+                                                 :easing easing))))))))
+
+(defun fold-placements (fold placements instant)
+  "PLACEMENTS, an accordion's target concertina, as FOLD draws them at INSTANT:
+each child between its frame edges, open or a strip by its height
+\(FOLD-PLACEMENT), the strip as high as the target's shortest child."
+  (let ((strip (reduce #'min placements
+                       :key (lambda (placed) (rect-height (placement-rect placed))))))
+    (loop for placed in placements
+          for (top bottom) on (fold-edges-at fold instant)
+          for rect = (placement-rect placed)
+          collect (fold-placement (rect (rect-x rect) top (rect-width rect)
+                                        (- bottom top))
+                                  strip))))
 
 ;;; The ticks
 

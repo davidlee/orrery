@@ -236,3 +236,116 @@ follows BEFORE, the plan its camera starts from; the origin camera for nil."
   (let ((due 100))
     (loop repeat 10 do (setf due (next-tick due (+ due 3))))
     (is (= 800/3 due) "ten wakes, each 3 ms late, moved the ticks to ~S" due)))
+
+;;; The folds: an accordion's children easing from one concertina to the next.
+;;; The rows use RULES's accordion of a, b and c in *tile*, 120 by 60 at y 20, under
+;;; the barred style: strips 15 high, the open child 30. Its edges are (20 50 65 80)
+;;; with a open, (20 35 65 80) with b and (20 35 50 80) with c.
+
+(defun concertina-placements (active &optional (children '(a b c)))
+  "The accordion's placements of CHILDREN, the open one at ACTIVE."
+  (placements-of 'accordion children :active active
+                                     :params (accordion-params (barred-style))))
+
+(defun fold-params (&key (duration 100) (easing :linear))
+  "An accordion's params: a fold of DURATION and EASING."
+  (list :duration duration :easing easing))
+
+(defun folded (from to &optional (instant 0) (params (fold-params)))
+  "FOLD-AFTER's values when the open child moves from FROM to TO at INSTANT, both
+indexes, the accordion drawn at rest before."
+  (fold-after (fold-after nil (concertina-placements from) params 0)
+              (concertina-placements to) params instant))
+
+(defun frame-forms (fold active instant)
+  "The frame FOLD draws at INSTANT, of the accordion open at ACTIVE, as data: each
+child's (y height kind), KIND that of its bar request."
+  (loop for placed in (fold-placements fold (concertina-placements active) instant)
+        for rect = (placement-rect placed)
+        collect (list (rect-y rect) (rect-height rect)
+                      (bar-request-kind (placement-request placed)))))
+
+(defun target-forms (active)
+  "The (y height kind) of each child of the accordion at rest, open at ACTIVE."
+  (frame-forms (fold-after nil (concertina-placements active) (fold-params) 0)
+               active 0))
+
+(test easing-remaining-of-cubic-in-out-is-symmetric-about-the-middle
+  (loop for (progress remaining) in '((0 1) (1/4 15/16) (1/2 1/2) (3/4 1/16) (1 0))
+        do (is (= remaining (easing-remaining :cubic-in-out progress))
+               "at ~S" progress)))
+
+(test cubic-in-out-is-a-valid-easing
+  (is (null (invalid-motion-params '(:easing :cubic-in-out)))))
+
+(test a-fold-with-none-before-it-is-drawn-at-rest
+  (let ((fold (fold-after nil (concertina-placements 1) (fold-params) 0)))
+    (is (null (drawn-fold-motions fold)))
+    (is (equal '((20 15 :strip) (35 30 :title) (65 15 :strip))
+               (frame-forms fold 1 0)))))
+
+(test a-focus-change-folds-from-the-drawn-concertina-to-the-target
+  ;; from a open to c open: the first frame is a open, the last c open, exactly
+  (let ((fold (folded 0 2 100)))
+    (is (equal (target-forms 0) (frame-forms fold 2 100)) "the first frame")
+    (is (equal (target-forms 2) (frame-forms fold 2 200)) "the last frame")
+    (is (equal (target-forms 2) (frame-forms fold 2 9000)) "long after")))
+
+(test a-folding-concertina-keeps-its-children-abutting-in-its-rect
+  ;; every frame partitions 20..80; b, a strip at both ends, stays one, as it rises
+  (let ((fold (folded 0 2 0)))
+    (loop for instant from 0 to 100 by 5
+          for forms = (frame-forms fold 2 instant)
+          do (is (= 20 (first (first forms))) "at ~S" instant)
+             (is (= 80 (reduce #'+ (mapcar #'second forms)
+                               :initial-value 20))
+                 "at ~S: ~S" instant forms)
+             (loop for (one other) on forms
+                   while other
+                   do (is (= (+ (first one) (second one)) (first other))
+                          "at ~S: ~S" instant forms))
+             (is (equal '(15 :strip) (rest (second forms)))
+                 "at ~S: ~S" instant forms))))
+
+(test a-child-taller-than-a-strip-is-open-and-no-shorter
+  ;; halfway, linear: b's edges are each 7.5 from rest, rounded to 8; a and c
+  ;; take the rest with titles
+  (is (equal '((20 23 :title) (43 15 :strip) (58 22 :title))
+             (frame-forms (folded 0 2 0) 2 50)))
+  ;; a strip-high child, even one that is opening, is a strip
+  (dolist (forms (loop for instant from 0 to 100
+                       collect (frame-forms (folded 0 2 0) 2 instant)))
+    (loop for (nil height kind) in forms
+          do (is (eq (if (> height 15) :title :strip) kind) "~S" forms))))
+
+(test a-focus-change-mid-fold-turns-from-where-the-children-are-drawn
+  ;; a to c, then at 50 on to b: the new fold starts at the halfway frame
+  (let* ((params (fold-params))
+         (halfway (folded 0 2 0))
+         (turned (fold-after halfway (concertina-placements 1) params 50)))
+    (is (equal (frame-forms halfway 2 50) (frame-forms turned 1 50)))
+    (is (equal (target-forms 1) (frame-forms turned 1 150)))))
+
+(test an-unchanged-target-lets-the-fold-go-on
+  (let* ((fold (folded 0 2 0))
+         (next (fold-after fold (concertina-placements 2) (fold-params) 50)))
+    (is (equal (frame-forms fold 2 50) (frame-forms next 2 50)))))
+
+(test a-fold-comes-to-rest-when-its-motion-is-over
+  (is (null (drawn-fold-motions
+             (fold-after (folded 0 2 0) (concertina-placements 2) (fold-params)
+                         100)))))
+
+(test a-fold-snaps-when-it-cannot-move
+  ;; a child arrived; a duration of 0; and no concertina, a single child
+  (let ((fold (fold-after nil (concertina-placements 0) (fold-params) 0)))
+    (is (null (drawn-fold-motions
+               (fold-after fold (concertina-placements 3 '(a b c d)) (fold-params)
+                           10)))))
+  (is (null (drawn-fold-motions (folded 0 2 0 (fold-params :duration 0)))))
+  (is (null (fold-after nil (concertina-placements 0 '(a)) (fold-params) 0))))
+
+(test a-fold-with-invalid-settings-snaps-and-says-so
+  (multiple-value-bind (fold invalid-p) (folded 0 2 0 (fold-params :easing :bounce))
+    (is (null (drawn-fold-motions fold)))
+    (is-true invalid-p)))

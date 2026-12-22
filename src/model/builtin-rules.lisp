@@ -300,10 +300,13 @@ camera step, not by the rule."
 :duration in PARAMS; 180 when unset. 0 turns the slide off."
   (getf params :duration 180))
 
-(defun run-easing (params)
-  "How a run's strip slows down as it slides, :easing in PARAMS, :cubic-out or
-:linear; :cubic-out when unset."
-  (getf params :easing :cubic-out))
+(defparameter *easings* '(:linear :cubic-out :cubic-in-out)
+  "The easings a motion may take: those EASING-REMAINING knows.")
+
+(defun run-easing (params &optional (default :cubic-out))
+  "How a run's strip slows down as it slides, or an accordion folds: :easing in
+PARAMS, one of +EASINGS+; DEFAULT when unset."
+  (getf params :easing default))
 
 (defun invalid-motion-params (params)
   "The settings of PARAMS a slide cannot use, as a plist of :duration and
@@ -311,7 +314,7 @@ camera step, not by the rule."
   (let ((duration (run-duration params))
         (easing (run-easing params)))
     (append (unless (typep duration '(real 0)) (list :duration duration))
-            (unless (member easing '(:cubic-out :linear)) (list :easing easing)))))
+            (unless (member easing *easings*) (list :easing easing)))))
 
 (defvar *column-rule* 'share-v
   "The rule of a column made in a strip whose root's :column-rule param is nil or
@@ -475,6 +478,14 @@ for its folded siblings."
   (and (plusp strip)
        (<= (getf params :open-min 1) (accordion-open-height rect count strip))))
 
+(defun fold-placement (rect strip)
+  "An accordion child's placement in RECT, whose strips are STRIP high: open, a
+title STRIP high over its client, when RECT is taller than a strip, else a
+folded strip. Both a concertina at rest and one in mid-fold place by this."
+  (placement rect t (if (> (rect-height rect) strip)
+                        (title-request strip)
+                        (folded-along (rule-axis 'accordion)))))
+
 (defun concertina (children index strip rect)
   "CHILDREN in RECT around the open child at INDEX, or from the top with no open
 child and INDEX nil: STRIP-high folded tiles above and below it, the open child
@@ -483,7 +494,6 @@ open child hang from RECT's top edge and those after it from its bottom, so
 neither end drifts."
   (let* ((count (length children))
          (index (or index count))
-         (folded (folded-along (rule-axis 'accordion)))
          (x (rect-x rect))
          (top (rect-y rect))
          (across (rect-width rect))
@@ -492,14 +502,14 @@ neither end drifts."
     (loop for child in children
           for i from 0
           collect (cond ((= i index)
-                         (placement (rect x (+ top (* i strip)) across open)
-                                    t (title-request strip)))
+                         (fold-placement (rect x (+ top (* i strip)) across open)
+                                         strip))
                         ((< i index)
-                         (placement (rect x (+ top (* i strip)) across strip)
-                                    t folded))
-                        (t (placement (rect x (- bottom (* (- count i) strip))
-                                            across strip)
-                                      t folded))))))
+                         (fold-placement (rect x (+ top (* i strip)) across strip)
+                                         strip))
+                        (t (fold-placement (rect x (- bottom (* (- count i) strip))
+                                                 across strip)
+                                           strip))))))
 
 (defun accordion-single (params rect)
   "The placement of an accordion's only child in RECT: RECT with a title when
