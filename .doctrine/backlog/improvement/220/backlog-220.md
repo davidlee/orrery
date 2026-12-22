@@ -13,5 +13,7 @@ The config can then use the `project` string attribute and retire its side table
 Projects, roots, activity flags and launch policy stay in personal config.
 
 Design must settle whether an attribute-bearing unnamed empty context is still
-blank, which context roles may be written and read, and how to migrate the live
-prototype when possible. Keep existing restart layouts readable.
+blank and which context roles may be written and read. Use the existing
+optional-field restart compatibility path. The user accepts recreating old
+interactive associations by hand or with declarative setup; omit bespoke
+prototype migration tooling.

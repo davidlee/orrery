@@ -37,13 +37,14 @@ record belongs to the context, independent of its cell, windows, name and order.
   changed record. Keep unrelated attributes and window behavior intact.
 - Carry context attributes in snapshots, equality, saved state encoding,
   validation, restore and any rebuild/demotion paths. Follow SPEC-004's format
-  bump rule (currently format 12); keep previously readable states readable,
-  supplying an empty context record when older formats omit it.
+  bump rule (currently format 12); use an empty context record when the old
+  state omits it, extending existing compatibility without new migration tooling.
 - Migrate the user's project association commands to read/write the `project`
   attribute once the new core is available. Keep the local project registry,
   project-root resolution, declarative setup and launchers in config. Retire the
-  weak-map implementation; consider transfer from a still-live prototype during
-  migration. Preserve other context attributes on association/clear and setup.
+  weak-map implementation. Preserve other context attributes on
+  association/clear and setup. The user accepted recreating old interactive
+  associations manually or using declarative setup; no weak-table transfer.
 - Document the extension API, state schema and event delta, including the
   project config migration and any limits on old prototype associations.
 
@@ -51,7 +52,8 @@ record belongs to the context, independent of its cell, windows, name and order.
 
 - Project registry or project-specific semantics in Orrery core, automatic
   project inference, metadata-based layout or placement rules, new keymaps or
-  picker UI features, or a separate persistence database.
+  picker UI features, a separate persistence database, or migration tooling for
+  old weak-table associations.
 - Attribute facilities for the occurrence or container, tag membership history,
   window-attribute behavior changes, or expanding the attribute value grammar.
 - New River protocol requests, arrangement or context membership changes beyond
@@ -88,15 +90,16 @@ record belongs to the context, independent of its cell, windows, name and order.
    pinned contexts; `contexts` currently lists the sequence. Settle accepted
    designators and matching read surfaces for any writable role.
 3. **Compatibility.** Every saved-shape change bumps format; ensure format-12
-   state (and presently supported formats 8–11) reads with empty attributes and
-   existing restore guarantees. Reject invalid records before installing state.
+   state reads with empty attributes through the existing optional-field path,
+   keeping the currently readable format range when straightforward. Reject
+   invalid records before installing state. No separate migration framework.
 4. **REPL contract.** Expose an idiomatic facade read/write with the same
    validation and bounds as the wire command; avoid exporting a raw unchecked
    mutation. Determine how to pass the existing parsed payload from Lisp.
-5. **Config migration.** New core must be deployed before new config uses its API.
-   The old weak table is in-memory only; it may be available on a hot reload but
-   cannot be recovered from an older restart file. Preserve declarative setup
-   and explain the transition for manual associations.
+5. **Config promotion.** New core must be deployed before config uses its API.
+   The user is the sole operator and explicitly prefers a hand edit or loss of
+   previous prototype associations over elaborate migration (2026-12-22).
+   Retire the weak table; declarative setup and manual re-association suffice.
 
 ## Verification intent
 
@@ -106,8 +109,8 @@ record belongs to the context, independent of its cell, windows, name and order.
 - A context's record survives rename, reorder, window edits and a save/restore
   under the same river session. A metadata-only write triggers snapshot/save
   publication and the appropriate event; no-op or refused writes do not.
-- Round-trip the new format, including any writable roles; load prior format-12
-  and earlier supported fixtures; validate corrupted attributes and prove the
+- Round-trip the new format, including any writable roles; load a prior format-12
+  fixture and retain existing compatibility tests; validate corrupted attributes and prove the
   chosen blank-context rule (including last/current/clearing behavior).
 - Observe an interactive or fixture-backed project association, restart Orrery,
   switch to the restored context, and demonstrate that launch-directory
