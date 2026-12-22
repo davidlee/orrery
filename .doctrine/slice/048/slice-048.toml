@@ -1,7 +1,7 @@
 id = 48
 slug = "context-extension-attributes"
 title = "Persistent context extension attributes and project association promotion"
-status = "plan"
+status = "ready"
 created = "2026-12-22"
 updated = "2026-12-22"
 tags = []

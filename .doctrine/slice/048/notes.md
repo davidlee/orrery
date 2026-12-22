@@ -46,3 +46,11 @@ All findings are verified in their review ledgers. Parsed cross-check after
 repair: seven section quote/fingerprint sources, 55 commitments, 23 exits and
 23 verification criteria, complete links; every VT file exists in the current
 tree. No implementation tests or gates were executed during planning.
+
+## Execution approval
+
+2026-12-23 — the user replied "yes. approve and handover for execution" to
+the reviewed five-phase implementation plan. Design lock revision 46 and
+RV-280/281/282 are recorded. The approved plan is the revision committed at
+`dd3618ec`; its five runtime phase sheets were materialised, without beginning
+any implementation work. The execution handover starts with PHASE-01.
