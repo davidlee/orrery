@@ -60,3 +60,16 @@ Needs `CHR-036` (press regions, done 2026-12-15): a chrome item carries regions,
 each with the window a press there focuses. A button is another region, and needs
 a region to name an action as well as a window. The buttons themselves (their
 rects, states and actions) stay here.
+
+## Note, 2026-12-22
+
+- Point 1 (name the rule in force) is done by IMP-217: every bar and tab ends
+  in its innermost container's layout glyph (`:layout-glyphs`, `:glyph-size`),
+  in the fill shaded.
+- The user wants drawn icons and custom buttons (close, minimise, maximise,
+  float). Buttons and the state mark draw IMP-218 icons; this item now needs
+  IMP-218. Commands exist: `close-window`, `minimise`, `toggle-maximized`,
+  `toggle-floating`. A button is a cell at the bar's right end with a press
+  region naming an action (the CHR-036 note above); `tab-face-steps` already
+  reserves a right-hand cell for the layout glyph, which generalises to a row.
+- No chrome takes pointer motion yet, so a first cut has no hover state.
