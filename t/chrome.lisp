@@ -1049,11 +1049,12 @@ CONTAINERS."
                                      :style (barred-style :title-badge "p "))
                         0))))
 
-;;; Layout glyphs (IMP-217): a bar or tab ends in the glyph of the innermost
-;;; container's rule: its subject's own for a container, else its parent's.
+;;; Layout icons (IMP-217, IMP-218): a bar or tab ends in the icon of the
+;;; innermost container's rule: its subject's own for a container, else its
+;;; parent's. An icon is a glyph, a string, or drawn.
 
 (defparameter *glyphs* '(share-h "H" share-v "V" tabbed "T")
-  "A :layout-glyphs plist: one letter per rule, so a glyph names its rule.")
+  "A :layout-icons plist: one letter per rule, so a glyph names its rule.")
 
 (defun glyphs-of (steps)
   "The strings of the :glyph steps of STEPS."
@@ -1063,21 +1064,21 @@ CONTAINERS."
   ;; a window's tab names the tabbed it is in; a container's tab names its own
   ;; rule, the empty share-v's too
   (let ((plan (barred-plan '(tabbed () a (share-h () b c) (share-v ()))
-                           :style (barred-style :layout-glyphs *glyphs*))))
+                           :style (barred-style :layout-icons *glyphs*))))
     (is (equal '("T" "H" "V") (glyphs-of (bar-picture plan 0))))))
 
 (test a-windows-title-ends-in-its-containers-glyph
   ;; with siblings or alone, at the root or nested
   (let ((plan (barred-plan '(share-h () a (share-v () b))
                            :style (barred-style :title-bars t
-                                                :layout-glyphs *glyphs*))))
+                                                :layout-icons *glyphs*))))
     (is (equal '("H") (glyphs-of (personal-steps-of plan 'a nil))))
     (is (equal '("V") (glyphs-of (personal-steps-of plan 'b nil))))))
 
 (test a-rule-without-a-glyph-shows-none
   (let ((plan (barred-plan '(master-stack () a b)
                            :style (barred-style :title-bars t
-                                                :layout-glyphs *glyphs*))))
+                                                :layout-icons *glyphs*))))
     (is (null (glyphs-of (personal-steps-of plan 'a nil))))))
 
 (test a-glyph-takes-a-cell-of-one-font-size-at-the-right-of-its-label
@@ -1086,23 +1087,32 @@ CONTAINERS."
   ;; the label, which stops 5 short of it, is 482 - 10 - 5 = 467 wide. The
   ;; glyph is in the fill #fa0000 shaded: #940000
   (let ((plan (barred-plan *worked-tree*
-                           :style (barred-style :layout-glyphs *glyphs*))))
+                           :style (barred-style :layout-icons *glyphs*))))
     (is (equal '((:fill 0 0 492 20 #xfa0000ff)
                  (:text "title of a +1" 5 0 467 20 #xfb0000ff "Sans" 10)
                  (:glyph "H" 477 0 10 20 #x940000ff "Sans" 10))
                (subseq (tab-steps plan :focused 'a) 0 3)))))
 
-(test a-glyph-size-sizes-the-glyph-and-its-cell
-  ;; glyph size 14 in the same tab: the cell is 14 wide at 492 - 5 - 14 = 473,
+(test an-icon-size-sizes-the-glyph-and-its-cell
+  ;; icon size 14 in the same tab: the cell is 14 wide at 492 - 5 - 14 = 473,
   ;; the label 482 - 14 - 5 = 463
   (let ((plan (barred-plan *worked-tree*
-                           :style (barred-style :layout-glyphs *glyphs*
-                                                :glyph-size 14))))
+                           :style (barred-style :layout-icons *glyphs*
+                                                :icon-size 14))))
     (is (equal '((:text "title of a +1" 5 0 463 20 #xfb0000ff "Sans" 10)
                  (:glyph "H" 473 0 14 20 #x940000ff "Sans" 14))
                (subseq (tab-steps plan :focused 'a) 1 3)))))
 
-(test without-layout-glyphs-no-bar-has-one
+(test a-drawn-icon-takes-the-glyphs-cell
+  ;; the same tab, share-h drawn as a full square: the cell is 10 wide at 477
+  ;; in a bar 20 high, so the square is 10 from y 5, in the fill shaded
+  (let ((plan (barred-plan *worked-tree*
+                           :style (barred-style
+                                   :layout-icons '(share-h (:grid 2 (:rect 0 0 2 2)))))))
+    (is (equal '((:shape ((477 5 487 5 487 15 477 15)) #x940000ff))
+               (subseq (tab-steps plan :focused 'a) 2 3)))))
+
+(test without-layout-icons-no-bar-has-one
   (let ((plan (barred-plan '(tabbed () (share-h () a b) (share-v () c)))))
     (is (null (glyphs-of (bar-picture plan 0))))))
 

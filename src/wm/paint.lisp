@@ -27,6 +27,20 @@
   (cairo-rectangle context x y width height)
   (cairo-fill context))
 
+(defun paint-shape (context rings colour)
+  "Fill RINGS, flat x y lists, as one path in COLOUR, even-odd: a ring inside
+another cuts a hole in it."
+  (cairo-save context)
+  (dolist (ring rings)
+    (cairo-move-to context (first ring) (second ring))
+    (loop for (x y) on (cddr ring) by #'cddr
+          do (cairo-line-to context x y))
+    (cairo-close-path context))
+  (cairo-set-fill-rule context +cairo-fill-rule-even-odd+)
+  (set-source-colour context colour)
+  (cairo-fill context)
+  (cairo-restore context))
+
 (defun text-baseline (y height ascent descent)
   "The baseline that centres ASCENT and DESCENT vertically in HEIGHT from Y."
   (+ y (/ (- height (+ ascent descent)) 2) ascent))
@@ -56,10 +70,11 @@ centred across it when CENTRED-P, centred vertically and clipped to it."
   (cairo-restore context))
 
 (defun paint-step (context step)
-  "Paint one picture STEP: :fill, :text, or :glyph, text centred; signal for
-any other."
+  "Paint one picture STEP: :fill, :text, :glyph, text centred, or :shape;
+signal for any other."
   (case (first step)
     (:fill (apply #'paint-fill context (rest step)))
+    (:shape (apply #'paint-shape context (rest step)))
     (:text (apply #'paint-text context (rest step)))
     (:glyph (apply #'paint-text context (append (rest step) '(t))))
     (t (error "unknown picture step ~S" step))))

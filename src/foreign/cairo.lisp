@@ -33,6 +33,7 @@
 (defconstant +cairo-status-success+ 0)
 (defconstant +cairo-font-slant-normal+ 0)
 (defconstant +cairo-font-weight-normal+ 0)
+(defconstant +cairo-fill-rule-even-odd+ 1)
 
 (defcstruct font-extents
   (ascent :double)
@@ -108,6 +109,18 @@
   (height real-double))
 
 (defcfun "cairo_fill" :void
+  (context :pointer))
+
+(defcfun "cairo_set_fill_rule" :void
+  (context :pointer)
+  (rule :int))
+
+(defcfun "cairo_line_to" :void
+  (context :pointer)
+  (x real-double)
+  (y real-double))
+
+(defcfun "cairo_close_path" :void
   (context :pointer))
 
 (defcfun "cairo_clip" :void

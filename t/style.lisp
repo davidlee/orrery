@@ -647,19 +647,22 @@ differs from the defaults in the shadow only."
   ;; a dark fill, lightness 0.157, has no room below: 0.2 lighter
   (is (= #x5b5b5bff (orrery.model::shaded #x282828ff))))
 
-(test glyph-size-is-nil-or-a-count
-  (is (null (style-glyph-size (make-style))))
-  (is (= 22 (style-glyph-size (style-with (make-style) :glyph-size 22))))
-  (signals error (make-style :glyph-size -1)))
+(test icon-size-is-nil-or-a-count
+  (is (null (style-icon-size (make-style))))
+  (is (= 22 (style-icon-size (style-with (make-style) :icon-size 22))))
+  (signals error (make-style :icon-size -1)))
 
-(test layout-glyphs-are-a-plist-of-rule-and-string
-  (is (null (style-layout-glyphs (make-style))))
-  (is (equal '(tabbed "T")
-             (style-layout-glyphs (style-with (make-style)
-                                              :layout-glyphs '(tabbed "T")))))
-  (signals error (make-style :layout-glyphs '(tabbed)))
-  (signals error (make-style :layout-glyphs '(tabbed t)))
-  (signals error (make-style :layout-glyphs '("T" tabbed))))
+(test layout-icons-are-a-plist-of-rule-and-string-or-icon
+  (is (null (style-layout-icons (make-style))))
+  (is (equal '(tabbed "T" share-h (:grid 2 (:rect 0 0 1 1)))
+             (style-layout-icons
+              (style-with (make-style)
+                          :layout-icons '(tabbed "T"
+                                          share-h (:grid 2 (:rect 0 0 1 1)))))))
+  (signals error (make-style :layout-icons '(tabbed)))
+  (signals error (make-style :layout-icons '(tabbed t)))
+  (signals error (make-style :layout-icons '(tabbed (:grid 2 (:rect 0 0 3 3)))))
+  (signals error (make-style :layout-icons '("T" tabbed))))
 
 (test title-badge-is-nil-or-a-string
   (is (null (style-title-badge (make-style))))

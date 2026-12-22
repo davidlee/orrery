@@ -126,6 +126,16 @@ the offending pixels."
             1)
         "ink columns ~D..~D" (reduce #'min columns) (reduce #'max columns))))
 
+(test a-shape-fills-its-rings-even-odd
+  ;; a frame: the 10 x 10 ring at (5 5) less the 6 x 6 hole inside it
+  (let* ((pixel (painted '((:shape ((5 5 15 5 15 15 5 15) (7 7 13 7 13 13 7 13))
+                             #xFF0000FF))
+                         20 20))
+         (edges '((5 5 10 2) (5 13 10 2) (5 5 2 10) (13 5 2 10))))
+    (dolist (edge edges)
+      (is (null (wrong-inside pixel 20 20 edge #xFF0000FF))))
+    (is (null (not-transparent-outside pixel 20 20 edges)))))
+
 ;;; The turn. A vertical bar's picture is composed lying down and read from bottom
 ;;; to top: its left end is at the bottom, its top edge on the left.
 

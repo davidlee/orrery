@@ -18,7 +18,8 @@ its drawing steps, painted in order, in item coordinates or, when ORIENTATION is
 painter turns: (:fill x y width height colour), and (:text string x y width height
 colour family size), STRING on one line from the left of its rect, centred
 vertically and clipped to it; :glyph is as :text, but its ink is centred
-across its rect too. Colours are integers #xRRGGBBAA. PRESS-REGIONS are
+across its rect too; (:shape rings colour) fills RINGS, flat x y lists of
+whole pixels, as one path, even-odd (ICON-STEPS). Colours are integers #xRRGGBBAA. PRESS-REGIONS are
 the parts of it that take a press, PRESS-REGIONs that do not overlap, left to
 right; nil for chrome that takes none."
   (key nil :read-only t)
@@ -812,29 +813,38 @@ area, COLOUR is transparent or the font has no family or no size."
                family (plusp size))
       (list (append (list kind label) box (list colour family size))))))
 
-(defun tab-face-steps (label box colours style &optional glyph)
+(defun layout-icon-steps (icon box colour style size)
+  "The steps of ICON in BOX in COLOUR: a string as a :glyph of STYLE's font at
+SIZE, a drawn icon as its :shape steps (IMP-218); empty when COLOUR is clear."
+  (cond ((stringp icon)
+         (text-steps icon box colour style :kind :glyph :size size))
+        ((opaque-p colour) (icon-steps icon box colour))))
+
+(defun tab-face-steps (label box colours style &optional icon)
   "The :fill of BOX and the :text of LABEL in it, in COLOURS, a (fill text)
 pair, or nothing when COLOURS is nil. The text is inset by half the font
-size on the left and right. GLYPH, when given and there is room, is a :glyph
-at STYLE's glyph size, in a cell that wide at the right end of the text, and
-the label stops an inset short of it. The glyph is in the fill SHADED, or the
-text colour on a clear fill."
+size on the left and right. ICON, when given and there is room, is drawn by
+LAYOUT-ICON-STEPS in a cell STYLE's icon size wide at the right end of the
+text, and the label stops an inset short of it. The icon is in the fill
+SHADED, or the text colour on a clear fill."
   (when colours
     (destructuring-bind (fill text) colours
       (destructuring-bind (x y width height) box
         (let* ((inset (floor (style-font-size style) 2))
-               (glyph-size (or (style-glyph-size style) (style-font-size style)))
+               (icon-size (or (style-icon-size style) (style-font-size style)))
                (text-width (- width (* 2 inset)))
-               (cell (if (and glyph (<= (+ glyph-size inset) text-width))
-                         glyph-size
+               (cell (if (and icon (<= (+ icon-size inset) text-width))
+                         icon-size
                          0))
                (label-width (- text-width (if (plusp cell) (+ cell inset) 0))))
           (append (fill-steps box fill)
                   (text-steps label (list (+ x inset) y label-width height)
                               text style)
-                  (text-steps glyph (list (- (+ x width) inset cell) y cell height)
-                              (if (opaque-p fill) (shaded fill) text)
-                              style :kind :glyph :size glyph-size)))))))
+                  (when (plusp cell)
+                    (layout-icon-steps icon
+                                       (list (- (+ x width) inset cell) y cell height)
+                                       (if (opaque-p fill) (shaded fill) text)
+                                       style icon-size))))))))
 
 (defun tab-colours (child active style focused-p)
   "The (fill text) colours of the tab of CHILD in a shared tab bar, ACTIVE being
@@ -886,7 +896,7 @@ drawn over them."
                                             (- end start gap) height)
                                       (tab-colours child active style focused-p)
                                       style
-                                      (bar-glyph (child-item child) plan))))))))
+                                      (bar-icon (child-item child) plan))))))))
 
 (defun child-bar-state (bar focused-p active-p)
   "The state BAR's face takes: :minimised when its subject is, :inactive for any
@@ -947,7 +957,7 @@ inset as a tab's is, in STATE's pair, or a framed embed's (FRAME-COLOURS)."
                       (or (frame-colours subject state style)
                           (state-colours state style))
                       style
-                      (bar-glyph subject plan)))))
+                      (bar-icon subject plan)))))
 
 (defun bar-personal-steps (placed plan label-of focused-p)
   "The face steps of PLACED inside its rings: the tabs of a shared tab bar, whose
@@ -1217,14 +1227,14 @@ directly; nil for a window no container holds."
       item
       (second (lineage (plan-holding-tree plan item) item))))
 
-(defun bar-glyph (item plan)
-  "The glyph a bar or tab whose subject is ITEM ends in: the :layout-glyphs
+(defun bar-icon (item plan)
+  "The icon a bar or tab whose subject is ITEM ends in: the :layout-icons
 entry of PLAN's style for the rule of its INNERMOST-CONTAINER, or nil
-(IMP-217)."
-  (let ((glyphs (style-layout-glyphs (plan-style plan))))
-    (when glyphs
+(IMP-217, IMP-218)."
+  (let ((icons (style-layout-icons (plan-style plan))))
+    (when icons
       (let ((container (innermost-container item plan)))
-        (and container (getf glyphs (container-rule container)))))))
+        (and container (getf icons (container-rule container)))))))
 
 (defun tab-label (child plan label-of)
   "The label of the tab of CHILD, a child of a container of PLAN."

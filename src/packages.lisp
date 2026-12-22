@@ -11,13 +11,15 @@
    ;; libxkbcommon
    #:keysym-from-name #:keysym-name #:keysym-to-lower
    ;; cairo: an ARGB32 image surface over caller-owned memory, a context,
-   ;; fills, clips and toy text
+   ;; fills, paths, clips and toy text
    #:+cairo-format-argb32+ #:+cairo-status-success+
    #:+cairo-font-slant-normal+ #:+cairo-font-weight-normal+
+   #:+cairo-fill-rule-even-odd+
    #:cairo-format-stride-for-width #:cairo-image-surface-create-for-data
    #:cairo-surface-status #:cairo-surface-flush #:cairo-surface-destroy
    #:cairo-create #:cairo-status #:cairo-destroy #:cairo-save #:cairo-restore
    #:cairo-set-source-rgba #:cairo-rectangle #:cairo-fill #:cairo-clip
+   #:cairo-set-fill-rule #:cairo-line-to #:cairo-close-path
    #:cairo-translate #:cairo-rotate
    #:cairo-select-font-face #:cairo-set-font-size
    #:cairo-font-ascent-descent #:cairo-ink-left-width
@@ -54,7 +56,8 @@ caller-owned memory, shared memory, and statx."))
    #:style-inner-border #:style-outer-border #:style-container-border
    #:style-embed-border
    #:style-nested-gap #:style-strip-centre #:style-strip-centre-fitting
-   #:style-title-badge #:style-layout-glyphs #:style-glyph-size #:style-pinned #:pinned-style
+   #:style-title-badge #:style-layout-icons #:style-icon-size #:style-pinned #:pinned-style
+   #:icon-p #:icon-steps #:*layout-icons*
    #:gaps-shown-p #:+context-style-keys+ #:toggled-gaps #:toggled-title-bars
    ;; rule form
    #:placement #:placement-rect #:placement-visible-p #:placement-request
@@ -707,7 +710,8 @@ mailbox and gate locks."))
    #:style-inner-border #:style-outer-border #:style-container-border
    #:style-embed-border
    #:style-nested-gap #:style-strip-centre #:style-strip-centre-fitting #:style-with
-   #:style-title-badge #:style-layout-glyphs #:style-glyph-size #:style-pinned #:pinned-style
+   #:style-title-badge #:style-layout-icons #:style-icon-size #:style-pinned #:pinned-style
+   #:*layout-icons*
    ;; reading a rule's children and a plan, and moving edges
    #:child-item #:child-weight #:container-rule #:container-children
    #:container-params #:placement-rect #:placement-visible-p #:plan-placement

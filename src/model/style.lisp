@@ -27,7 +27,7 @@
                        float-shadow inner-border outer-border
                        container-border embed-border nested-gap
                        strip-centre strip-centre-fitting
-                       title-badge layout-glyphs glyph-size pinned))
+                       title-badge layout-icons icon-size pinned))
                   (:copier nil))
   "Chrome sizes, colours and fonts. Immutable: make one with `make-style`
 or `style-with`. Readers return the stored values, which are shared with
@@ -63,8 +63,8 @@ the style and must not be modified."
   (strip-centre :never :read-only t)
   (strip-centre-fitting nil :read-only t)
   (title-badge nil :read-only t)
-  (layout-glyphs '() :read-only t)
-  (glyph-size nil :read-only t)
+  (layout-icons '() :read-only t)
+  (icon-size nil :read-only t)
   (pinned '() :read-only t))
 
 ;;; A context's own settings: its style changes, a plist STYLE-WITH takes, over
@@ -208,12 +208,14 @@ its saturation scaled by SATURATION, no higher than full. Alpha is kept."
         ((stringp value) (copy-seq value))
         (t (bad-value :title-badge value "nil or a string"))))
 
-(defun checked-layout-glyphs (value)
-  "VALUE, given for :layout-glyphs, as a fresh plist of rule and string."
+(defun checked-layout-icons (value)
+  "VALUE, given for :layout-icons, as a fresh plist of rule and icon: a glyph,
+a string, or a drawn icon (IMP-218)."
   (unless (and (alexandria:proper-list-p value) (evenp (length value))
-               (loop for (rule glyph) on value by #'cddr
-                     always (and rule (symbolp rule) (stringp glyph))))
-    (bad-value :layout-glyphs value "a plist of rule and string"))
+               (loop for (rule icon) on value by #'cddr
+                     always (and rule (symbolp rule)
+                                 (or (stringp icon) (icon-p icon)))))
+    (bad-value :layout-icons value "a plist of rule and string or icon"))
   (copy-list value))
 
 (defun checked-pinned (value)
@@ -295,7 +297,7 @@ window. Signals an error on an invalid value."
                      (float-margin 32) (float-shadow '((3 6) "#00000014"))
                      inner-border outer-border container-border embed-border nested-gap
                      (strip-centre :never) strip-centre-fitting
-                     title-badge layout-glyphs glyph-size pinned)
+                     title-badge layout-icons icon-size pinned)
   "A style; with no arguments, the zero style: no gap, padding, rings or
 chrome, and the float values and the pad dim at their defaults. PADDING is (top right bottom
 left); RINGS are `ring`s, innermost first, reserved before unreserved; each
@@ -365,8 +367,8 @@ value."
                    (bad-value :strip-centre strip-centre ":never, :always or :on-overflow"))
                (checked-boolean :strip-centre-fitting strip-centre-fitting)
                (checked-title-badge title-badge)
-               (checked-layout-glyphs layout-glyphs)
-               (and glyph-size (checked-count :glyph-size glyph-size))
+               (checked-layout-icons layout-icons)
+               (and icon-size (checked-count :icon-size icon-size))
                (checked-pinned pinned)))
 
 (defun style-with (style &rest changes)
@@ -405,8 +407,8 @@ replaced. Checked as by `make-style`; an unknown keyword signals an error."
                        :strip-centre (style-strip-centre style)
                        :strip-centre-fitting (style-strip-centre-fitting style)
                        :title-badge (style-title-badge style)
-                       :layout-glyphs (style-layout-glyphs style)
-                       :glyph-size (style-glyph-size style)
+                       :layout-icons (style-layout-icons style)
+                       :icon-size (style-icon-size style)
                        :pinned (style-pinned style)))))
 
 (defun pinned-style (style)
