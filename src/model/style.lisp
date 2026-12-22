@@ -139,13 +139,14 @@ LIGHTNESS."
           (4 (list middle 0 chroma)) (t (list chroma 0 middle)))
       (values (+ r low) (+ g low) (+ b low)))))
 
-(defun shaded (colour &key (lightness 4/5) (saturation 6/5))
-  "COLOUR, #xRRGGBBAA, with its HSL lightness scaled by LIGHTNESS and its
-saturation by SATURATION, no higher than full: by default 20% darker and more
-saturated. Alpha is kept."
+(defun shaded (colour &key (step 1/5) (saturation 6/5))
+  "COLOUR, #xRRGGBBAA, set apart from itself and still of its hue: its HSL
+lightness STEP darker where that leaves at least STEP, else STEP lighter, and
+its saturation scaled by SATURATION, no higher than full. Alpha is kept."
   (flet ((channel (offset) (/ (ldb (byte 8 offset) colour) 255)))
     (multiple-value-bind (h s l) (hsl (channel 24) (channel 16) (channel 8))
-      (multiple-value-bind (r g b) (rgb h (min 1 (* s saturation)) (* l lightness))
+      (multiple-value-bind (r g b) (rgb h (min 1 (* s saturation))
+                                        (if (>= l (* 2 step)) (- l step) (+ l step)))
         (flet ((byte-of (value) (round (* value 255))))
           (logior (ash (byte-of r) 24) (ash (byte-of g) 16) (ash (byte-of b) 8)
                   (ldb (byte 8 0) colour)))))))

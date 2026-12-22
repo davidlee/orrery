@@ -1084,12 +1084,12 @@ CONTAINERS."
   ;; the worked example's tab 0, (share-h a b), spans [0 492): its text is
   ;; inset 5 each side, so the glyph cell is 10 wide at 492 - 5 - 10 = 477 and
   ;; the label, which stops 5 short of it, is 482 - 10 - 5 = 467 wide. The
-  ;; glyph is in the fill #fa0000 shaded: #c80000
+  ;; glyph is in the fill #fa0000 shaded: #940000
   (let ((plan (barred-plan *worked-tree*
                            :style (barred-style :layout-glyphs *glyphs*))))
     (is (equal '((:fill 0 0 492 20 #xfa0000ff)
                  (:text "title of a +1" 5 0 467 20 #xfb0000ff "Sans" 10)
-                 (:glyph "H" 477 0 10 20 #xc80000ff "Sans" 10))
+                 (:glyph "H" 477 0 10 20 #x940000ff "Sans" 10))
                (subseq (tab-steps plan :focused 'a) 0 3)))))
 
 (test without-layout-glyphs-no-bar-has-one

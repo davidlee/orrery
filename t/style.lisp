@@ -636,13 +636,16 @@ differs from the defaults in the shadow only."
                (style-pinned (style-with (make-style :pinned changes) :inner-gap 7)))
         "an unrelated style-with lost the pinned changes")))
 
-(test a-shaded-colour-is-darker-and-more-saturated
-  ;; #996633 is hsl(30, 0.5, 0.4); shaded, hsl(30, 0.6, 0.32): #835221
-  (is (= #x835221ff (orrery.model::shaded #x996633ff)))
+(test a-shaded-colour-steps-its-lightness-away-and-is-more-saturated
+  ;; #996633 is hsl(30, 0.5, 0.4): room to go 0.2 darker, so hsl(30, 0.6,
+  ;; 0.2): #523314
+  (is (= #x523314ff (orrery.model::shaded #x996633ff)))
   ;; a grey has no saturation to raise; alpha is kept
-  (is (= #x66666680 (orrery.model::shaded #x80808080)))
+  (is (= #x4d4d4d80 (orrery.model::shaded #x80808080)))
   ;; saturation stops at full
-  (is (= #xc80000ff (orrery.model::shaded #xfa0000ff))))
+  (is (= #x940000ff (orrery.model::shaded #xfa0000ff)))
+  ;; a dark fill, lightness 0.157, has no room below: 0.2 lighter
+  (is (= #x5b5b5bff (orrery.model::shaded #x282828ff))))
 
 (test layout-glyphs-are-a-plist-of-rule-and-string
   (is (null (style-layout-glyphs (make-style))))
