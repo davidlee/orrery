@@ -802,12 +802,12 @@ among them. Read by tabbed's step and entry handlers (DEC-392) and by a reach
 step from a tab along its bar (DEC-391); nothing else. RULE-AXIS, nil for
 tabbed, stays what placement, beside, move-edge and the wrap read.")
 
-(defun text-steps (label box colour style &optional (kind :text))
-  "A list of the KIND step of LABEL in BOX in COLOUR and STYLE's font: :text,
-drawn from the left, or :glyph, centred; empty when BOX has no area, COLOUR is
-transparent or the font has no family or no size."
-  (let ((family (style-font-family style))
-        (size (style-font-size style)))
+(defun text-steps (label box colour style
+                   &key (kind :text) (size (style-font-size style)))
+  "A list of the KIND step of LABEL in BOX in COLOUR, STYLE's font family and
+SIZE: :text, drawn from the left, or :glyph, centred; empty when BOX has no
+area, COLOUR is transparent or the font has no family or no size."
+  (let ((family (style-font-family style)))
     (when (and (plusp (third box)) (plusp (fourth box)) (opaque-p colour)
                family (plusp size))
       (list (append (list kind label) box (list colour family size))))))
@@ -816,23 +816,25 @@ transparent or the font has no family or no size."
   "The :fill of BOX and the :text of LABEL in it, in COLOURS, a (fill text)
 pair, or nothing when COLOURS is nil. The text is inset by half the font
 size on the left and right. GLYPH, when given and there is room, is a :glyph
-in a cell one font size wide at the right end of the text, and the label
-stops an inset short of it. The glyph is in the fill SHADED, or the text
-colour on a clear fill."
+at STYLE's glyph size, in a cell that wide at the right end of the text, and
+the label stops an inset short of it. The glyph is in the fill SHADED, or the
+text colour on a clear fill."
   (when colours
     (destructuring-bind (fill text) colours
       (destructuring-bind (x y width height) box
-        (let* ((size (style-font-size style))
-               (inset (floor size 2))
+        (let* ((inset (floor (style-font-size style) 2))
+               (glyph-size (or (style-glyph-size style) (style-font-size style)))
                (text-width (- width (* 2 inset)))
-               (cell (if (and glyph (<= (+ size inset) text-width)) size 0))
+               (cell (if (and glyph (<= (+ glyph-size inset) text-width))
+                         glyph-size
+                         0))
                (label-width (- text-width (if (plusp cell) (+ cell inset) 0))))
           (append (fill-steps box fill)
                   (text-steps label (list (+ x inset) y label-width height)
                               text style)
                   (text-steps glyph (list (- (+ x width) inset cell) y cell height)
                               (if (opaque-p fill) (shaded fill) text)
-                              style :glyph)))))))
+                              style :kind :glyph :size glyph-size)))))))
 
 (defun tab-colours (child active style focused-p)
   "The (fill text) colours of the tab of CHILD in a shared tab bar, ACTIVE being

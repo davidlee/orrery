@@ -1092,6 +1092,16 @@ CONTAINERS."
                  (:glyph "H" 477 0 10 20 #x940000ff "Sans" 10))
                (subseq (tab-steps plan :focused 'a) 0 3)))))
 
+(test a-glyph-size-sizes-the-glyph-and-its-cell
+  ;; glyph size 14 in the same tab: the cell is 14 wide at 492 - 5 - 14 = 473,
+  ;; the label 482 - 14 - 5 = 463
+  (let ((plan (barred-plan *worked-tree*
+                           :style (barred-style :layout-glyphs *glyphs*
+                                                :glyph-size 14))))
+    (is (equal '((:text "title of a +1" 5 0 463 20 #xfb0000ff "Sans" 10)
+                 (:glyph "H" 473 0 14 20 #x940000ff "Sans" 14))
+               (subseq (tab-steps plan :focused 'a) 1 3)))))
+
 (test without-layout-glyphs-no-bar-has-one
   (let ((plan (barred-plan '(tabbed () (share-h () a b) (share-v () c)))))
     (is (null (glyphs-of (bar-picture plan 0))))))

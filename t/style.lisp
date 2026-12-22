@@ -647,6 +647,11 @@ differs from the defaults in the shadow only."
   ;; a dark fill, lightness 0.157, has no room below: 0.2 lighter
   (is (= #x5b5b5bff (orrery.model::shaded #x282828ff))))
 
+(test glyph-size-is-nil-or-a-count
+  (is (null (style-glyph-size (make-style))))
+  (is (= 22 (style-glyph-size (style-with (make-style) :glyph-size 22))))
+  (signals error (make-style :glyph-size -1)))
+
 (test layout-glyphs-are-a-plist-of-rule-and-string
   (is (null (style-layout-glyphs (make-style))))
   (is (equal '(tabbed "T")

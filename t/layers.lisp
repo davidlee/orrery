@@ -224,7 +224,7 @@ reference in a higher layer's file, and files directly under src/, are not."
     style-split-width style-split-colour style-pad-dim
     style-float-offset style-float-margin style-float-shadow style-inner-border
     style-outer-border style-container-border style-embed-border style-nested-gap style-strip-centre
-    style-strip-centre-fitting style-with style-title-badge style-layout-glyphs
+    style-strip-centre-fitting style-with style-title-badge style-layout-glyphs style-glyph-size
     style-pinned pinned-style)
   "The facade's names from below the commands: every one is curated.")
 

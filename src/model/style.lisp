@@ -27,7 +27,7 @@
                        float-shadow inner-border outer-border
                        container-border embed-border nested-gap
                        strip-centre strip-centre-fitting
-                       title-badge layout-glyphs pinned))
+                       title-badge layout-glyphs glyph-size pinned))
                   (:copier nil))
   "Chrome sizes, colours and fonts. Immutable: make one with `make-style`
 or `style-with`. Readers return the stored values, which are shared with
@@ -64,6 +64,7 @@ the style and must not be modified."
   (strip-centre-fitting nil :read-only t)
   (title-badge nil :read-only t)
   (layout-glyphs '() :read-only t)
+  (glyph-size nil :read-only t)
   (pinned '() :read-only t))
 
 ;;; A context's own settings: its style changes, a plist STYLE-WITH takes, over
@@ -294,7 +295,7 @@ window. Signals an error on an invalid value."
                      (float-margin 32) (float-shadow '((3 6) "#00000014"))
                      inner-border outer-border container-border embed-border nested-gap
                      (strip-centre :never) strip-centre-fitting
-                     title-badge layout-glyphs pinned)
+                     title-badge layout-glyphs glyph-size pinned)
   "A style; with no arguments, the zero style: no gap, padding, rings or
 chrome, and the float values and the pad dim at their defaults. PADDING is (top right bottom
 left); RINGS are `ring`s, innermost first, reserved before unreserved; each
@@ -326,7 +327,8 @@ STRIP-CENTRE and STRIP-CENTRE-FITTING are a scrolling strip's :centre and
 :centre-fitting where its root gives none (RUN-CENTRE, RUN-CENTRE-FITTING): :never,
 :always or :on-overflow, and t or nil. TITLE-BADGE is nil or a string put before
 the label of every bar and tab. LAYOUT-GLYPHS is a plist of a rule and the
-string a bar shows at its right end for a container of that rule (BAR-GLYPH).
+string a bar shows at its right end for a container of that rule (BAR-GLYPH);
+GLYPH-SIZE is the font size it is drawn at, or nil for FONT-SIZE.
 PINNED is a plist of style changes laid over the style of the pinned context (PINNED-STYLE): any setting but PINNED itself and those
 a context has its own value for. Lists and strings are copied. Signals an error on an invalid
 value."
@@ -364,6 +366,7 @@ value."
                (checked-boolean :strip-centre-fitting strip-centre-fitting)
                (checked-title-badge title-badge)
                (checked-layout-glyphs layout-glyphs)
+               (and glyph-size (checked-count :glyph-size glyph-size))
                (checked-pinned pinned)))
 
 (defun style-with (style &rest changes)
@@ -403,6 +406,7 @@ replaced. Checked as by `make-style`; an unknown keyword signals an error."
                        :strip-centre-fitting (style-strip-centre-fitting style)
                        :title-badge (style-title-badge style)
                        :layout-glyphs (style-layout-glyphs style)
+                       :glyph-size (style-glyph-size style)
                        :pinned (style-pinned style)))))
 
 (defun pinned-style (style)
