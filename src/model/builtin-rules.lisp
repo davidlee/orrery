@@ -368,13 +368,9 @@ new-window policy is :last."
                 (column-extents children params (rect-width rect))))
 
 (defun column-width-presets-p (widths)
-  "True when WIDTHS can be a run's presets: a proper list, nil included, of
-distinct positive rationals, none above +WIDEST-COLUMN+."
-  (and (alexandria:proper-list-p widths)
-       (every (lambda (width)
-                (and (positive-rational-p width) (<= width +widest-column+)))
-              widths)
-       (alexandria:setp widths)))
+  "True when WIDTHS can be a run's presets (PRESET-LIST-P), none above
++WIDEST-COLUMN+."
+  (preset-list-p widths (lambda (width) (<= width +widest-column+))))
 
 (defun tree-cycle-column-width (tree window fallback)
   "Step the column over WINDOW in TREE, whose root is run-h, to its next preset

@@ -31,6 +31,24 @@ To set a rule directly:
 That sets the rule of the focused window's container, or of the root when
 nothing is focused.
 
+**Preset shares.** `cycle-share` steps the selection's share of its `share-h` or
+`share-v` container to the next value in `orrery:*share-presets*`, and from the
+last back to the first. A share that isn't in the list goes to the first. Only
+the selection's weight changes, so its siblings keep their proportions to each
+other. Minimised siblings don't count: a share is of the space the open children
+divide. A selected run counts as one item. In other rules, and for an item with
+no open sibling, the command does nothing. No key is bound to it by default.
+
+The list is `(1/3 1/2 2/3)` unless you set another; `nil` turns the command off:
+
+```lisp
+(setf orrery:*share-presets* '(1/4 1/2 3/4))
+```
+
+The numbers must all differ, and each is a fraction above 0 and below 1: write
+`1/2`, not `0.5`. If the list breaks these rules, the command changes nothing
+and says so.
+
 ### Tabs
 
 A tabbed container's bar is `:bar-height` pixels high. That's the container's

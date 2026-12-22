@@ -24,6 +24,11 @@ of the viewport: distinct rationals above 0 and at most 2, or nil to turn the
 command off. A strip whose root has a :widths param uses that list instead, nil
 included. Read when the command runs.")
 
+(defvar *share-presets* '(1/3 1/2 2/3)
+  "The shares CYCLE-SHARE steps the selection through, in order, as fractions of
+its container's extent along the container's axis: distinct rationals above 0
+and below 1, or nil to turn the command off. Read when the command runs.")
+
 (defvar *entry-policy* :last
   "Where a window that JOIN carries into a container across its axis lands
 among the container's open children: :last, after the last one, or :after-recent,
@@ -984,6 +989,18 @@ malformed list; does nothing outside a strip or without presets."
     (if-let ((embed (focused-embed)))
       (edit-with-embed embed #'cycled)
       (edit-focused-window #'cycled))))
+
+(defcommand cycle-share ()
+  "Step the selection's share of its container to the next of *SHARE-PRESETS*,
+in order and round again; from a share not listed, to the first. Only the
+selection's weight changes, so its open siblings keep their proportions. A run is
+one item. Refuses a malformed list; does nothing in a container whose weights do
+not divide it (a strip, tabs, an accordion, master-stack), for an item with no open
+sibling, or without presets."
+  (when (eq :invalid-presets (edit-selected-item #'tree-cycle-share *share-presets*))
+    ;; the list is not shown: it may be circular
+    (refuse "orrery: *share-presets* is not a list of distinct rationals above 0 ~
+             and below 1; nothing changed.")))
 
 ;;; The selection's run: its siblings, extended and grouped under a rule.
 

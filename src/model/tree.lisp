@@ -106,6 +106,14 @@ most once. '() is no marks."
   "True when VALUE is a positive rational: an integer or a ratio, not a float."
   (and (rationalp value) (plusp value)))
 
+(defun preset-list-p (list fits-p)
+  "True when LIST can be a list of presets: a proper list, nil included, of
+distinct positive rationals that FITS-P accepts."
+  (and (alexandria:proper-list-p list)
+       (every (lambda (preset) (and (positive-rational-p preset) (funcall fits-p preset)))
+              list)
+       (alexandria:setp list)))
+
 (defstruct (child (:copier nil)
                   (:constructor child (item &optional (weight 1) marks width box)))
   "A membership: ITEM (a container, a window or an embed) with a positive rational WEIGHT,

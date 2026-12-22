@@ -49,6 +49,11 @@ every other child is the same object. CHILDREN itself when nothing moves."
                                        delta))
               #'child-plus-weight)))
 
+(defun weight-sharers-of (rule children)
+  "The members of CHILDREN, laid out by RULE, whose weights divide the space:
+the open ones where RULE places minimised children itself, else all."
+  (if (rule-collapses-p rule) (remove-if #'minimised-p children) children))
+
 (defun trade-edge (rule children child axis edge delta)
   "CHILDREN, which RULE lays out along AXIS, with CHILD's EDGE moved by DELTA:
 weight traded with the nearest open sibling on that side. Nil when the edge has
@@ -60,7 +65,7 @@ children count in the shares only where RULE gives them space by weight."
          (giver (and direction (neighbour open child direction))))
     (cond ((and direction (minimised-p child)) children)
           (giver (trade-weight children child giver delta
-                               (if (rule-collapses-p rule) open children))))))
+                               (weight-sharers-of rule children))))))
 
 ;;; Handlers
 
@@ -184,6 +189,55 @@ width, lies across the rule's axis, or is another handler's than these."
                 (master-stack-columns children (rule-params container))
               (declare (ignore master))
               (find child (list left right) :test #'member)))))))
+
+;;; Presets: a share of the container
+
+(defun shares-by-weight-p (rule)
+  "True when RULE divides its axis among its children by weight, as share-h and
+share-v do: an edge trades weight (DEFAULT-MOVE-EDGE)."
+  (and (rule-axis rule)
+       (not (rule-weightless-p rule))
+       (eq 'default-move-edge (rule-handler rule :move-edge))))
+
+(defun share-presets-p (shares)
+  "True when SHARES can be share presets (PRESET-LIST-P), each below 1."
+  (preset-list-p shares (lambda (share) (< share 1))))
+
+(defun weight-for-share (share others)
+  "The weight that takes SHARE of a space whose other sharers weigh OTHERS."
+  (/ (* share others) (- 1 share)))
+
+(defun tree-cycle-share (tree item presets)
+  "Step ITEM's share of its container in TREE to the next of PRESETS. Returns
+\(values tree status): the new tree and :changed; or TREE itself, with
+:invalid-presets or :unchanged.
+
+The share is ITEM's weight over that of the siblings that divide the space with
+it (WEIGHT-SHARERS-OF), the step goes in PRESETS' order, from the last to the
+first and to the first from a share not listed, and only ITEM's weight changes.
+PRESETS must be distinct rationals above 0 and below 1, else they are invalid.
+:unchanged means that ITEM is not in TREE, is the root or minimised, has no
+sibling to share with, its container does not share by weight
+\(SHARES-BY-WEIGHT-P), PRESETS is nil, or ITEM has that share already."
+  (let* ((container (second (lineage tree item)))
+         (rule (and container (container-rule container)))
+         (child (and container (find-child (container-children container) item)))
+         (sharers (and child (shares-by-weight-p rule)
+                       (weight-sharers-of rule (container-children container))))
+         (others (reduce #'+ (remove child sharers) :key #'child-weight)))
+    (cond ((not (and (member child sharers) (plusp others)))
+           (values tree :unchanged))
+          ((not (share-presets-p presets)) (values tree :invalid-presets))
+          ((null presets) (values tree :unchanged))
+          (t (let* ((weight (child-weight child))
+                    (share (/ weight (+ weight others)))
+                    (new (weight-for-share
+                          ;; CYCLE-AFTER compares with EQ: hand it the list's own number
+                          (cycle-after presets (find share presets))
+                          others)))
+               (if (= new weight)
+                   (values tree :unchanged)
+                   (values (tree-set-weight tree item new) :changed)))))))
 
 ;;; The edit
 
