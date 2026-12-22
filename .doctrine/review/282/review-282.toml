@@ -1,0 +1,120 @@
+id    = 282
+slug  = "sl-048-plan-phase-sequencing-and-reachable-verification"
+title = "SL-048 plan phase sequencing and reachable verification"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "planner"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Fresh Pi sequencing review checked phase order, code/fixture reachability, subprocess and deployment boundaries. Rechecked all three repaired findings against the updated plan; all verified. The remaining large coherent core phase explicitly orders fixture shape cutovers."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-048"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Public contexts query export is missing before config and process fixture"
+detail = """
+PHASE-03/EX-4 enumerates five new facade names but omits contexts. src/commands/queries.lisp:23 defines contexts in ORRERY.COMMANDS and the export block in src/packages.lisp:580-654 does not export that symbol. PHASE-04/EX-1 and PHASE-05/EX-1 rely on direct contexts plists using only the public facade. Explicitly require contexts to be exported from the command layer and facade and verify its external status before those phases.
+"""
+disposition = "fix-now"
+response = """
+Confirmed contexts is a defquery but absent from the ORRERY.COMMANDS export block. PHASE-03/EX-4 now explicitly exports contexts from that package and the facade and requires the dedicated context-attribute-facade-exports test. PHASE-03/VT-6 checks it. PHASE-04/EX-1 and PHASE-05/EX-1 explicitly use public contexts for enumeration; both follow PHASE-03.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Confirmed contexts is a defquery but absent from the ORRERY.COMMANDS export block. PHASE-03/EX-4 now explicitly exports contexts from that package and the facade and requires the dedicated context-attribute-facade-exports test. PHASE-03/VT-6 checks it. PHASE-04/EX-1 and PHASE-05/EX-1 explicitly use public contexts for enumeration; both follow PHASE-03.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Fresh Pi re-read confirmed PHASE-03/EX-4 exports contexts from command package and facade, VT-6 pins the dedicated witness, PHASE-04/EX-1 and PHASE-05/EX-1 consume the public query only. Original missing-export falsifier no longer holds.
+"""
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Two VT mandates do not pin a named behavioural test"
+detail = """
+PHASE-03/VT-6 names only exported symbols, and PHASE-04/VT-2 adds context_changed and quit without a stronger test anchor for the event/save and process witness. verify-vt does raw substring checks, not FiveAM selection, so the keyword mandate is legal but can be satisfied by generic mentions instead of the intended witnesses. Name the actual/well-defined new tests in the mandates; keep meaningful API/event/command substrings where they strengthen the shape floor.
+"""
+disposition = "fix-now"
+response = """
+The CLI verify-vt checks raw substrings and optional line patterns rather than selecting FiveAM tests; the earlier mandates were legal, but stronger behavioural anchors are warranted. PHASE-03/EX-4 adds a named external-status/raw-accessor test and VT-6 includes it alongside the existing facade/command tests and all public names. PHASE-04/EX-2 names the existing prospective project-association-survives-a-fresh-orrery-process test and VT-2 keeps that concrete test name, plus event and command substrings as stronger raw shape floors. Actual execution remains required by gate/integration criteria.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+The CLI verify-vt checks raw substrings and optional line patterns rather than selecting FiveAM tests; the earlier mandates were legal, but stronger behavioural anchors are warranted. PHASE-03/EX-4 adds a named external-status/raw-accessor test and VT-6 includes it alongside the existing facade/command tests and all public names. PHASE-04/EX-2 names the existing prospective project-association-survives-a-fresh-orrery-process test and VT-2 keeps that concrete test name, plus event and command substrings as stronger raw shape floors. Actual execution remains required by gate/integration criteria.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Pi corrected its original test-selection premise after verifying verify-vt is a substring shape check. Re-read confirmed named existing/dedicated facade tests in VT-6 and named real-process test in EX-2/VT-2, with event and quit substrings as additional shape floor. Actual gates remain required.
+"""
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Make the PHASE-02 shared fixture shape cutovers explicit"
+detail = """
+PHASE-02/EX-4–6 modify saved-context field list and common event context schema, but the exit criteria name shared fixture updates only generically. t/fixtures/restart-state.lisp:34,147,183,228,367,409 constructs and compares saved/live context shapes; t/fixtures/events.lisp:37,50 and t/events.lisp:729 build exact expected context items. Update matching builders and expected shape fixtures with each codec/event change before its associated tests; otherwise a partial implementation may produce false red or drop the new field in the fixture. The phase should remain coherent as one gate.
+"""
+disposition = "fix-now"
+response = """
+PHASE-02/EX-3 now names live-context-of, context-with, context-scalars and context-scalar-changes as part of the context facts/equality cutover. EX-4 names context-literal, saved-context-from-literal and saved-context-form, requires actual omission of the new field for backward-format/optional-field fixtures, and puts their updates with codec changes. EX-6 names context-said, new-context-said and context-json with exact expected event/snapshot fixtures as part of the event-shape cutover. Phase 2 remains a coherent persistent-core phase; associated suites run after each shape-cutover rather than relying on a separate incomplete public phase.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+PHASE-02/EX-3 now names live-context-of, context-with, context-scalars and context-scalar-changes as part of the context facts/equality cutover. EX-4 names context-literal, saved-context-from-literal and saved-context-form, requires actual omission of the new field for backward-format/optional-field fixtures, and puts their updates with codec changes. EX-6 names context-said, new-context-said and context-json with exact expected event/snapshot fixtures as part of the event-shape cutover. Phase 2 remains a coherent persistent-core phase; associated suites run after each shape-cutover rather than relying on a separate incomplete public phase.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Pi re-read PHASE-02/EX-3, EX-4 and EX-6 and confirmed exact snapshot/restart/event fixtures are named with their shape changes, including actual field omission for compatibility tests. Phase remains deliberately cohesive with green codec/event/restart gates; no missing fixture or earlier API dependency remains.
+"""
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -27,3 +27,22 @@ review covered the shared validation boundary, context-reader ownership and
 thread discipline, canonical restore/no-op behaviour, fresh-process restart
 test feasibility and the separate window-facade follow-up. The implementation
 plan must retain the corresponding executable witnesses (DEC-420).
+
+## Plan review passes
+
+2026-12-22 — two independent read-only Pi `review` runs with continuation
+and repair re-checks. RV-281 (commitments, session
+`6c182dbac5ad62a7eeaf51d9b69a25d1`) stopped at 117k context after 15
+requests ($0.08998), then answered in one request ($0.00808). Two-request
+verification ($0.00556) accepted all eight repairs. RV-282 (sequencing,
+session `71cdf2ee3dc44bfa858d2e96500c9d0d`) stopped at 131k context in six
+requests ($0.04654), then answered in three requests ($0.03363). Four-request
+verification ($0.00972) accepted all three repairs. The review correctly
+identified an omitted public `contexts` export and fixture shape obligations.
+Pi initially mistook VT keyword checks for FiveAM test selection; the actual
+gate checks raw substrings. We retained the keyword floor and named the
+behavioural tests, with the runtime guard proof bound to the running-WM test.
+All findings are verified in their review ledgers. Parsed cross-check after
+repair: seven section quote/fingerprint sources, 55 commitments, 23 exits and
+23 verification criteria, complete links; every VT file exists in the current
+tree. No implementation tests or gates were executed during planning.

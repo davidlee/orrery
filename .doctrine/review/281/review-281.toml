@@ -1,0 +1,280 @@
+id    = 281
+slug  = "sl-048-plan-commitments-and-proof-coverage"
+title = "SL-048 plan commitments and proof coverage"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "planner"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Fresh Pi commitments review checked all seven section fingerprints, literal quotes, coverage and proof links against the plan. Eight findings corrected and independently rechecked; all verified."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-048"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Commitment links omit actual facade export criterion"
+detail = """
+C-05, C-24 and C-29 quote public preview, minimal readers and export tests but originally omitted PHASE-03/EX-4, the criterion responsible for facade exports and t/layers.lisp. The satisfaction link must point at the actual export and test obligation, not just defined command or guards.
+"""
+disposition = "fix-now"
+response = """
+Added PHASE-03/EX-4 to C-05, C-24 and C-29 satisfaction lists. That exit now explicitly requires all six supported facade names, including contexts, and dedicated export witness; existing proof VT-6 and VA-1 cover it.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Added PHASE-03/EX-4 to C-05, C-24 and C-29 satisfaction lists. That exit now explicitly requires all six supported facade names, including contexts, and dedicated export witness; existing proof VT-6 and VA-1 cover it.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Fresh Pi recheck: C-05, C-24 and C-29 all cite PHASE-03/EX-4, explicitly exporting six public names and naming the dedicated facade witness proved by VT-6.
+"""
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Setup must distinguish an empty merged record from refusal"
+detail = """
+C-25 requires a successful deletion whose merged record is NIL; PHASE-05/EX-2 checks the second return value but PHASE-04/EX-1 and VT-1 only say preserve other keys. A fixture could pass while setup incorrectly refuses clearing the sole project key. Explicitly require/test NIL/NIL success on declarative clear.
+"""
+disposition = "fix-now"
+response = """
+PHASE-04/EX-1 and VT-1 now explicitly require the sole-project-key clear with valid (values nil nil) and fixture test name fixture-project-setup-accepts-empty-result-and-reruns. PHASE-05/EX-2 explicitly identifies NIL/NIL as success and preflights before mutation. This catches testing the first value as truthiness.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+PHASE-04/EX-1 and VT-1 now explicitly require the sole-project-key clear with valid (values nil nil) and fixture test name fixture-project-setup-accepts-empty-result-and-reruns. PHASE-05/EX-2 explicitly identifies NIL/NIL as success and preflights before mutation. This catches testing the first value as truthiness.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Recheck confirmed PHASE-05/EX-2 and PHASE-04/EX-1/VT-1 explicitly require NIL/NIL success for the last project key deletion.
+"""
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Declarative setup rerun is missing from criteria and fixture witness"
+detail = """
+C-25 explicitly says declaration command may be rerun. PHASE-04/EX-1/VT-1 and PHASE-05/EX-2 do not expressly require reuse of already named contexts. A subsequent setup could recreate the context or remove unrelated attrs and escape the current fixture. Add repeated setup with stable context id and other-key preservation, and an updated project value where appropriate.
+"""
+disposition = "fix-now"
+response = """
+PHASE-04/EX-1 and VT-1 now require rerunning setup on an already associated named context, preserving id and unrelated keys while updating only the project key; PHASE-05/EX-2 commits the actual config rerun behavior. The named fixture test covers empty deletion and rerun.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+PHASE-04/EX-1 and VT-1 now require rerunning setup on an already associated named context, preserving id and unrelated keys while updating only the project key; PHASE-05/EX-2 commits the actual config rerun behavior. The named fixture test covers empty deletion and rerun.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Recheck confirmed the plan requires rerun over existing named/associated context, stable id and unrelated-key retention in the fixture and personal config.
+"""
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Fresh-process witness not linked to its commitment"
+detail = """
+C-27 requires a real fresh-process save/restart witness but maps PHASE-04/EX-3 (release gate) rather than PHASE-04/EX-2 (actual process verification, proved by VT-2). Link EX-2 as well.
+"""
+disposition = "fix-now"
+response = """
+Added PHASE-04/EX-2 to C-27 satisfaction links; PHASE-04/VT-2 proves the actual fresh-process witness, while EX-3 remains release evidence.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Added PHASE-04/EX-2 to C-27 satisfaction links; PHASE-04/VT-2 proves the actual fresh-process witness, while EX-3 remains release evidence.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Recheck confirmed C-27 links PHASE-04/EX-2 and VT-2 proves the named fresh-process test.
+"""
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Pure preview independence omitted from its satisfaction link"
+detail = """
+C-08 includes the pure preview needs no WM but cites only PHASE-02/EX-1 and PHASE-03/EX-1/2/5. Link PHASE-01/EX-2, with its pure-unit proof, to the commitment.
+"""
+disposition = "fix-now"
+response = """
+Added PHASE-01/EX-2 to C-08 and clarified its how: the model preview is pure and independent of WM, with VT-2 unit test proof, while later phases cover live public operations.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Added PHASE-01/EX-2 to C-08 and clarified its how: the model preview is pure and independent of WM, with VT-2 unit test proof, while later phases cover live public operations.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Recheck confirmed C-08 links the independent pure PHASE-01/EX-2 preview with VT-2 proof.
+"""
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Facade export proof links incorrectly to runtime off-thread guard"
+detail = """
+PHASE-03/VT-6 proves EX-4 exports through t/layers.lisp, but its proof also claims EX-5 runtime guard behaviour. That test file does not exercise a running WM off-thread call. PHASE-03/VT-3 is the actual guard witness, with VA-1. Remove the mistaken VT-6 proof link. The plan's strengthened named test keyword mandates are separately handled by RV-282 F-2; verify-vt itself checks raw substrings, not test selection.
+"""
+disposition = "fix-now"
+response = """
+Added existing/dedicated facade export test names to PHASE-03/VT-6 and explicit real-process test name to PHASE-04/EX-2 with VT-2 named witness. verify-vt is a substring shape check, so the event/quit tokens are legal extra constraints, not test selection. Removed PHASE-03/EX-5 from VT-6 proves; the running-WM thread-guard proof remains PHASE-03/VT-3 and VA-1.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Added existing/dedicated facade export test names to PHASE-03/VT-6 and explicit real-process test name to PHASE-04/EX-2 with VT-2 named witness. verify-vt is a substring shape check, so the event/quit tokens are legal extra constraints, not test selection. Removed PHASE-03/EX-5 from VT-6 proves; the running-WM thread-guard proof remains PHASE-03/VT-3 and VA-1.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Recheck confirmed named export witness and VT-6 only proves EX-4. EX-5 runtime guard remains VT-3/VA-1. Raw substring tokens remain valid shape floors; actual suite gates required.
+"""
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "New trailing blank must have a distinct fresh id"
+detail = """
+C-11 explicitly states the replacement trailing blank is assigned a fresh id. PHASE-02/EX-2 and VT-1 say fresh blank, without requiring distinct new id. Add an explicit stable old id and distinct new blank identity witness.
+"""
+disposition = "fix-now"
+response = """
+PHASE-02/EX-2 and VT-1 now require preserving the attributed context's original id and appending a blank with a fresh distinct id. That makes identity reuse a direct failing witness.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+PHASE-02/EX-2 and VT-1 now require preserving the attributed context's original id and appending a blank with a fresh distinct id. That makes identity reuse a direct failing witness.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Recheck confirmed PHASE-02/EX-2 and VT-1 explicitly preserve attributed id and append a fresh distinct id.
+"""
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "Existing context event comparison mechanism not pinned"
+detail = """
+C-17 requires reuse of contexts-differing and context-events following window_changed. PHASE-02/EX-6 specifies observable semantics and EX-6 proof VA-1 checks no new protocol/saver, not the event reuse. Require existing comparison/diff route in EX-6 and its source-review VA-1.
+"""
+disposition = "fix-now"
+response = """
+PHASE-02/EX-6 now requires reuse of contexts-differing and context-events following window_changed; PHASE-02/VA-1 explicitly reads and verifies that comparison reuse. No parallel event diff is authorized.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+PHASE-02/EX-6 now requires reuse of contexts-differing and context-events following window_changed; PHASE-02/VA-1 explicitly reads and verifies that comparison reuse. No parallel event diff is authorized.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Recheck confirmed PHASE-02/EX-6 requires existing contexts-differing/context-events and VA-1 source review pins reuse.
+"""
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

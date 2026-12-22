@@ -73,8 +73,8 @@ id = "C-05"
 kind = "explicit"
 source = { section = "sec-2", heading = "Record grammar, preview and mutation" }
 quote = "Provide a pure public `checked-merge-attributes (record patch)` returning `(values merged nil)` when accepted or `(values nil problem)` otherwise. Empty NIL is a valid merged record; inspect the second value for refusal. It validates the supplied record and native patch structure, distinct keys, grammar and both size bounds before returning a canonical record. The native patch uses exactly the JSON key/value/null encoding for its byte bound. Check proper lists before iteration, validate keys and values before encoding, and reject repeated native keys. Factor the existing type and bound predicates, wire parser and encoders rather than introducing another grammar or another byte-limit calculation. Keep the window command and its existing wire semantics intact."
-satisfied_by = ["PHASE-01/EX-1","PHASE-01/EX-2","PHASE-03/EX-1"]
-how = "The pure checked helper validates and communicates empty success versus refusal; facade exports it."
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-03/EX-1", "PHASE-03/EX-4"]
+how = "The pure checked helper validates and communicates empty success versus refusal; PHASE-03/EX-4 exposes it through the facade."
 verdict = "proportionate"
 note = ""
 
@@ -103,9 +103,8 @@ id = "C-08"
 kind = "explicit"
 source = { section = "sec-2", heading = "Record grammar, preview and mutation" }
 quote = "Name the live context slot `extension-record`; its layer accessor `context-extension-record` has a distinct symbol from the facade reader. Keep the raw accessor available only to implementation layers, and one L2 write operation in `src/wm/context.lisp`. The public command `set-context-attributes (designator patch)` uses that operation. The command returns success (T, including no-op) or NIL on refusal, and the wire returns its ordinary command acknowledgement. The reader `orrery.commands:context-attributes (designator)` is a plain Lisp function defined in `src/commands/queries.lisp`. It resolves the same live context and returns the detached record (or a refusal for an unresolved context). It has no command-table entry; the `contexts` query is the wire reader. Access live state through `call-in-wm` as with existing context operations; the new reader and setter guard the WM thread before resolving the designator, using the existing `check-wm-thread` available to implementation layers. The pure preview needs no WM. Example for config:"
-satisfied_by = ["PHASE-02/EX-1","PHASE-03/EX-1","PHASE-03/EX-2","PHASE-03/EX-5"]
-how = "Distinct owned accessor, ordinary reader and command return/guard contract are specified."
-needs = ["C-05"]
+satisfied_by = ["PHASE-02/EX-1", "PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-5", "PHASE-01/EX-2"]
+how = "PHASE-01/EX-2 supplies the pure preview independent of WM; the distinct owned accessor, ordinary reader and command return/guard contract follow."
 gated_by = ["PHASE-03/EN-1"]
 verdict = "proportionate"
 note = ""
@@ -185,7 +184,7 @@ id = "C-16"
 kind = "explicit"
 source = { section = "sec-3", heading = "Context lifetime, query and events" }
 quote = "Add `attributes :attributes` to `context-item` and the `contexts` field declaration in `src/commands/queries.lisp`. The default query gathers the ordinal sequence exactly as today, including its last blank. The picker line remains `name position id`; attributes are encoded as a JSON object with verbatim keys, and an empty object is `{}`. `contexts` also accepts an optional `context` designator, resolving to a single live member of any role. It returns one item of the same shape; an overlay has null position and recency, false current, and its own windows and embeds. An unresolved designator refuses. The wire `@id` still uses existing identity resolution; numbers select sequence positions only. Native `contexts` calls return a list of plists, with independently owned attribute records, so config can enumerate without layer-package exports. Guard native query calls with `check-wm-thread` before accessing the live sequence or resolving a target."
-satisfied_by = ["PHASE-03/EX-2","PHASE-03/EX-3","PHASE-03/EX-5"]
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-5", "PHASE-03/EX-4"]
 how = "Existing query/line plus targeted all-role query, typed attrs and thread guard."
 verdict = "proportionate"
 note = ""
@@ -265,7 +264,7 @@ id = "C-24"
 kind = "explicit"
 source = { section = "sec-5", heading = "Project association promotion" }
 quote = "Use `context-attributes`, `set-context-attributes` and the native alist contract for `current-project-id`, `associate-project` and `clear-project`. Association replaces only the project key; clear deletes only it. Use `contexts` plists to enumerate project contexts (read each `:attributes`, name and id), preserving the project's picker line. Export the already existing `trailing-context` and `sequence-context-p` readers and add their `check-wm-thread` guards, as `current-context` does; they serve on-demand setup's context creation and overlay refusal without exposing layer-package names. Export `checked-merge-attributes` for pure preflight (DEC-421). Continue wrapping compound operations in `call-in-wm`."
-satisfied_by = ["PHASE-03/EX-1","PHASE-03/EX-5","PHASE-05/EX-1","PHASE-05/EX-2"]
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-5", "PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-03/EX-4"]
 how = "Export and use supported APIs and query listings; keep compound WM ownership."
 verdict = "proportionate"
 note = ""
@@ -297,7 +296,7 @@ id = "C-27"
 kind = "explicit"
 source = { section = "sec-6", heading = "Verification and evidence" }
 quote = "Apply DEC-420 and STD-001–005. Use the existing unit suites and fixture builders for the record, lifecycle, socket, event and restart shapes, and a fresh-process test for the real save/restart composition. Tests own their config, registry data and state/socket paths; no test reads personal config."
-satisfied_by = ["PHASE-01/EX-3","PHASE-02/EX-7","PHASE-03/EX-4","PHASE-04/EX-3","PHASE-05/EX-4"]
+satisfied_by = ["PHASE-01/EX-3", "PHASE-02/EX-7", "PHASE-03/EX-4", "PHASE-04/EX-3", "PHASE-05/EX-4", "PHASE-04/EX-2"]
 how = "Each verification layer uses owned fixtures, final runtime witness and user verification."
 verdict = "proportionate"
 note = ""
@@ -317,7 +316,7 @@ id = "C-29"
 kind = "explicit"
 source = { section = "sec-6", heading = "Verification and evidence" }
 quote = "| Facade and command | Use real `set-context-attributes`, `context-attributes` and public preview. Assert true success including empty/no-op, native malformed input/refused merge leaves the record intact, stale contexts refuse, and mutating the original caller patch or returned alist (including strings and list entries) cannot alter the owner or previously taken snapshots. Pin new facade exports in both directions. With a running WM, direct off-thread `trailing-context`, `sequence-context-p`, `contexts`, and the native context attribute reader and setter must signal the thread guard before reading/changing state; the same operations through `call-in-wm` succeed. |"
-satisfied_by = ["PHASE-03/EX-1","PHASE-03/EX-3","PHASE-03/EX-5"]
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-3", "PHASE-03/EX-5", "PHASE-03/EX-4"]
 how = "Public operations, refusal, stale membership, owned copies, export and guard witnesses."
 verdict = "proportionate"
 note = ""
@@ -642,7 +641,7 @@ proves = ["PHASE-03/EX-3"]
 
 [[proof]]
 criterion = "PHASE-03/VT-6"
-proves = ["PHASE-03/EX-4","PHASE-03/EX-5"]
+proves = ["PHASE-03/EX-4"]
 
 [[proof]]
 criterion = "PHASE-03/VA-1"
