@@ -811,3 +811,49 @@ the other is at rest."
                (let ((state (float-state wm)))
                  (is (equal (cons (if (eq :open (first expected)) 'f 'd) expected) state)
                      "~S: ~S" step state))))))
+
+;;; A fold: an accordion of a, b and c, a open, whose focus moves to c at 1000 and
+;;; folds over a linear 100 ms (SL-047).
+
+(defmacro with-fold ((wm now) &body body)
+  "Run BODY with WM, which has drawn the accordion a, b, c at rest with a open,
+and then c took the focus at NOW, 1000, and a render drew the fold's first frame."
+  `(with-drag-session
+     (let ((*style* (barred-style)))
+       (with-clock (motion-instant ,now 1000)
+         (let ((,wm (pinned-grab-wm :form '(accordion (:duration 100 :easing :linear)
+                                            a b c)
+                                    :pinned '())))
+           (frame-after ,wm (focusing ,wm 'c))
+           ,@body)))))
+
+(defun clip-height (requests window)
+  "The height of the content clip REQUESTS, a render's, give WINDOW; nil for none."
+  (sixth (first (calls-named :set-content-clip-box (window-requests window requests)))))
+
+(test a-fold-draws-the-opening-client-taller-each-frame-and-ends-on-the-target
+  (with-fold (wm now)
+    (let ((heights (loop for instant in '(1025 1050 1075)
+                         do (setf now instant)
+                         collect (clip-height (next-frame wm) (window-in wm 'c)))))
+      (is (every #'numberp heights) "c was not shown: ~S" heights)
+      (is (apply #'< heights) "c did not open frame by frame: ~S" heights)
+      (is-true (handoff-value (wm-motion-handoff wm)) "the handoff was emptied mid-fold"))
+    (setf now 1100)
+    (let ((target (rect-height (placement-rect (plan-placement (on-screen-plan wm)
+                                                               (window-in wm 'c))))))
+      (is (= target (clip-height (next-frame wm) (window-in wm 'c)))))
+    (is-false (handoff-value (wm-motion-handoff wm)) "the handoff is full at rest")))
+
+(test a-manage-in-mid-fold-proposes-only-the-target-sizes
+  ;; a folding client keeps its size: the mask, not the client, folds
+  (with-fold (wm now)
+    (setf now 1050)
+    (let ((target (loop for (nil window width height)
+                          in (arrange-operations (on-screen-plan wm))
+                        collect (list (window-proxy window) width height))))
+      (is-true (handoff-value (wm-motion-handoff wm)) "fixture: not in mid-fold")
+      (dolist (call (calls-named :propose-dimensions
+                                 (manage-after-posting wm (constantly nil))))
+        (is (member (rest call) target :test #'equal)
+            "~S is not a target size of ~S" call target)))))

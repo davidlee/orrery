@@ -27,10 +27,18 @@ without a drawn strip."
   (let ((strip (cell-drawn-strip wm cell)))
     (if strip (drawn-strip-offset strip) 0)))
 
+(defun cell-folded-plan (wm cell)
+  "CELL's plan as its folds were last drawn: the frame plan while one moves, else
+its target plan."
+  (let ((folded (cdr (assoc cell (wm-drawn-folds wm) :test #'eq))))
+    (if (and folded (folded-cell-moving-p folded))
+        (folded-cell-plan folded)
+        (cell-plan cell))))
+
 (defun cell-frame-plan (wm cell)
-  "CELL's target plan shifted by the offset its strip was last drawn at: what is on
-screen. Worked out when read, never stored."
-  (frame-plan (cell-plan cell) (cell-offset wm cell)))
+  "CELL's plan as its folds were last drawn, shifted by the offset its strip was
+last drawn at: what is on screen. Worked out when read, never stored."
+  (frame-plan (cell-folded-plan wm cell) (cell-offset wm cell)))
 
 (defun cell-target-plan (wm cell)
   "CELL's target plan, where its strip rests: the stored plan, in the form

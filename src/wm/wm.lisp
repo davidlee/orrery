@@ -234,6 +234,9 @@ pointer target).")
                  :documentation "The strips RENDER last drew, an alist from cell to
 DRAWN-STRIP: none for a strip that could not slide, so that the next render draws
 it at rest. Replaced whole by each render, in ADVANCE-STRIPS alone.")
+   (drawn-folds :initform '() :accessor wm-drawn-folds
+                :documentation "The folds RENDER last drew, an alist from shown cell
+to FOLDED-CELL. Replaced whole by each render, in ADVANCE-FOLDS alone (SL-047).")
    (tile-drag-since-render-p :initform nil :accessor wm-tile-drag-since-render-p
                              :documentation "True when a tile drag (TILE-DRAG-P)
 runs, or has run since the last render and is over: GRAB-SITE sets it, and
@@ -749,18 +752,22 @@ DROP-HINT."
 SHOWN-PLAN-INPUTS. On the WM thread only."
   (evaluate-cell (shown-plan-inputs wm cell)))
 
+;; The display at rest is defined in tiers.lisp, after this file.
+(declaim (ftype (function (t) t) target-tiers))
+
 (defun arrange (wm)
   "Replan each shown cell in WM's area, showing the zoom its active window's
 marks and client requests resolve to for the windows its tiers own; then, for
-each tier of the display, propose each of its plan's windows' size and tell its
-client of the zoom it is now in, when that changed, recording it once sent. Last,
-propose 0 x 0 to each adopted window never sent a size, as one minimised or
-hidden since it arrived: river neither starts nor closes a window before.
+each tier of the display at rest (TARGET-TIERS), propose each of its plan's
+windows' size and tell its client of the zoom it is now in, when that changed,
+recording it once sent. Last, propose 0 x 0 to each adopted window never sent a
+size, as one minimised or hidden since it arrived: river neither starts nor closes a window before.
 Every shown cell is replanned, an empty one too, so no stale plan is drawn."
   (let ((output (laid-out-output wm)))
     (dolist (cell (shown-cells wm))
       (replan cell (shown-plan-inputs wm cell)))
-    (dolist (tier (wm-tiers wm))
+    ;; the target tiers: a client's size is its place at rest, never a frame's
+    (dolist (tier (target-tiers wm))
       (let ((plan (tier-plan tier)))
         (send-operations wm (arrange-operations plan))
         (send-operations wm (zoom-operations plan #'window-informed-zoom
@@ -942,9 +949,7 @@ river announced since the last manage sequence is not adopted and is left out."
 ;;; layout holds only where a strip rests. See SL-037 design § Render moves the
 ;;; strip.
 
-;; The display's tiers at rest, and the strip a cell was last drawn with, are
-;; defined in tiers.lisp, after this file.
-(declaim (ftype (function (t) t) target-tiers))
+;; The strip a cell was last drawn with is defined in tiers.lisp, after this file.
 (declaim (ftype (function (t t) t) cell-drawn-strip))
 
 ;; Whether a tile drag runs is drag.lisp's to say, also after this file.
@@ -963,24 +968,69 @@ is left to finish a slide."
         (invalid-motion-params (rule-params (plan-tree plan)))))
 
 (defun signal-motion (wm)
-  "Keep WM's motion handoff full while a drawn strip is off its rest, and empty
-otherwise. It is written only on a change: every write wakes the threads that
-wait on it. The value is read without the lock, since only this writes it."
+  "Keep WM's motion handoff full while a drawn strip is off its rest or a fold
+moves, and empty otherwise. It is written only on a change: every write wakes the
+threads that wait on it. The value is read without the lock, since only this
+writes it."
   (let ((handoff (wm-motion-handoff wm))
-        (moving-p (notevery (lambda (entry) (zerop (drawn-strip-offset (cdr entry))))
-                            (wm-drawn-strips wm))))
+        (moving-p (or (notevery (lambda (entry)
+                                  (zerop (drawn-strip-offset (cdr entry))))
+                                (wm-drawn-strips wm))
+                      (some (lambda (entry) (folded-cell-moving-p (cdr entry)))
+                            (wm-drawn-folds wm)))))
     (unless (eq moving-p (handoff-value handoff))
       (handoff-put handoff moving-p))))
 
-(defun advance-strips (wm)
+;;; The folds. A prototype (SL-047): a cell whose accordion folds is drawn from a
+;;; second evaluation, its frame plan, while the fold moves; at rest, from its
+;;; target plan.
+
+(defstruct (folded-cell (:copier nil))
+  "A cell as a render drew its folds: the TARGET plan they were worked out
+against, the FOLDS drawn, an alist of container id to DRAWN-FOLD, and the PLAN
+they drew."
+  (target nil :read-only t)
+  (folds nil :read-only t)
+  (plan nil :read-only t))
+
+(defun folded-cell-moving-p (folded)
+  "True when a fold of FOLDED, a folded cell, moves."
+  (some (lambda (entry) (drawn-fold-motions (cdr entry)))
+        (folded-cell-folds folded)))
+
+(defun advance-folds (wm instant)
+  "Replace WM's drawn folds with those of the render under way, each shown cell's
+following the folds last drawn in it, at INSTANT of the motion clock: the one
+writer of WM-DRAWN-FOLDS. A cell whose target plan is the one last drawn against,
+with no fold moving, keeps its entry; any other is evaluated again under its folds
+\(CALL-WITH-FOLDS). With the motion handoff closed nothing folds."
+  (let ((possible-p (not (handoff-wait-closed (wm-motion-handoff wm) 0)))
+        (last-drawn (wm-drawn-folds wm)))
+    (setf (wm-drawn-folds wm)
+          (loop for cell in (shown-cells wm)
+                for target = (cell-plan cell)
+                for last = (cdr (assoc cell last-drawn :test #'eq))
+                collect (cons cell
+                              (if (and last (eq target (folded-cell-target last))
+                                       (not (folded-cell-moving-p last)))
+                                  last
+                                  (multiple-value-bind (plan folds)
+                                      (call-with-folds
+                                       (and last possible-p (folded-cell-folds last))
+                                       instant
+                                       (lambda ()
+                                         (evaluate-cell (shown-plan-inputs wm cell))))
+                                    (make-folded-cell :target target :folds folds
+                                                      :plan plan))))))))
+
+(defun advance-strips (wm instant)
   "Replace WM's drawn strips with those of the render under way, each following the
-one last drawn in its cell (STRIP-AFTER) at one reading of the motion clock: the
+one last drawn in its cell (STRIP-AFTER) at INSTANT of the motion clock: the
 one writer of WM-DRAWN-STRIPS. Only a strip that can slide is recorded, so any
 other is at rest, and so is the render after it. When a tile drag has run since the
 last render (WM-TILE-DRAG-SINCE-RENDER-P) each strip is at rest too, but recorded, so
 that the next scroll slides."
-  (let ((instant (motion-instant))
-        (tiers (target-tiers wm)))
+  (let ((tiers (target-tiers wm)))
     (flet ((advanced (tier)
              (let ((cell (tier-cell tier))
                    (plan (tier-plan tier)))
@@ -996,18 +1046,25 @@ that the next scroll slides."
                     when (and (eq :tiled (tier-layer tier))
                               (easing-strip-p (tier-plan tier)))
                       collect (advanced tier)))
-            (wm-tile-drag-since-render-p wm) (tile-drag-running-p wm))))
+            (wm-tile-drag-since-render-p wm) (tile-drag-running-p wm)))))
+
+(defun advance-motion (wm)
+  "Advance WM's folds and then its strips for the render under way, at one
+reading of the motion clock, and signal whether anything still moves."
+  (let ((instant (motion-instant)))
+    (advance-folds wm instant)
+    (advance-strips wm instant))
   (signal-motion wm))
 
 (defun render (wm)
-  "Put the display on screen: first each strip that slides is advanced
-\(ADVANCE-STRIPS), then the window operations of WM's tiers, hiding each
+  "Put the display on screen: first each fold and strip that moves is advanced
+\(ADVANCE-MOTION), then the window operations of WM's tiers, hiding each
 live window no tier places; then each tier's chrome, first destroying what the
 last render unmapped; then the raise list, which raises each tier's stack bottom
 to top and the interaction outlines once above them all. The tiers and the
 primary seat's shown focus (SHOWN-FOCUS) are read once a pass. The chrome functions are in chrome.lisp.
 Records the layers drawn in RENDERED-LAYERS."
-  (advance-strips wm)
+  (advance-motion wm)
   (let* ((seat (primary-seat wm))
          (tiers (wm-tiers wm)))
     (multiple-value-bind (window cell) (shown-focus seat wm)
