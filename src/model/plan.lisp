@@ -1442,15 +1442,14 @@ right while it is WITHIN-P, then up and left. NIL when there are none."
                       while (funcall within-p moved)
                       unless (funcall taken-p moved) return moved)))
 
-(defun opened-float-box (entry floating area style &optional (size (child-box entry)))
+(defun opened-float-box (entry floating area style gap &optional (size (child-box entry)))
   "The box of a window that opens as a float from ENTRY, one of FLOATING, a floating
 list, in AREA under STYLE, the context's own: as large as SIZE, a box, and at the first of
-RECTS-BESIDE ENTRY that is in the padded area and STYLE's gap clear of every float. With
+RECTS-BESIDE ENTRY that is in the padded area and GAP clear of every float. With
 none, a STEPPED-RECT from ENTRY by STYLE's bar height, titles or not, to a corner no float
 has: in the padded area, else wherever CLAMPED-TILE would not move it. A title counts as
 part of its float. SIZE itself when there is no area to measure in."
-  (let* ((gap (style-inner-gap style))
-         (style (floating-style style))
+  (let* ((style (floating-style style))
          (padded (and area (padded-area area style))))
     (if (and padded (has-area-p padded))
         (let* ((shown (mapcar (lambda (child) (shown-float child area style)) floating))

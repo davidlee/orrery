@@ -2965,8 +2965,9 @@ first of TILES, forms of the floats there, at SIZE, (width height), or that one'
         (rect-form (floating-tile
                     (if size
                         (opened-float-box (first floating) floating area style
-                                          (box (list* 0 0 size)))
-                        (opened-float-box (first floating) floating area style))
+                                          (style-inner-gap style) (box (list* 0 0 size)))
+                        (opened-float-box (first floating) floating area style
+                                          (style-inner-gap style)))
                     area (floating-style style)))))))
 
 (test a-float-opened-from-a-float-takes-the-first-free-side
@@ -3010,7 +3011,7 @@ first of TILES, forms of the floats there, at SIZE, (width height), or that one'
 (test a-float-opened-where-nothing-can-be-measured-takes-the-box-it-is-given
   (let ((entry (child 'f 1 '() nil (apply #'rect *float-box*))))
     (is (eq (child-box entry)
-            (opened-float-box entry (list entry) nil (test-style))))))
+            (opened-float-box entry (list entry) nil (test-style) 0)))))
 
 ;;; A float's title (IMP-158): added above the box the float has without one, so
 ;;; switching titles on or off moves and resizes no client.

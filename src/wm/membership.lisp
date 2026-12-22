@@ -129,13 +129,15 @@ is remembered, and last when each takes the focus, FOCUSED-P."
 
 (defun open-float (wm cell window from marks)
   "Float WINDOW, new to CELL, with MARKS by FROM, which floats alone there, where
-OPENED-FLOAT-BOX puts it: as large as its last float, or as FROM when it remembers none."
+OPENED-FLOAT-BOX puts it: as large as its last float, or as FROM when it remembers none,
+and the global style's inner gap apart, which the context's toggle does not close (ISS-069)."
   (let* ((floating (cell-floating cell))
          (entry (floating-entry floating from)))
     (add-floating cell
                   (child window 1 marks nil
                          (opened-float-box entry floating (wm-area wm)
                                            (cell-style wm cell)
+                                           (style-inner-gap *style*)
                                            (or (window-remembered-box window)
                                                (child-box entry)))))))
 

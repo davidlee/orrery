@@ -152,10 +152,18 @@ OTHER, named \"other\", tiles X, each with ARGUMENTS' share of the float F:
                                         (floating-style *style*))))
             (cell-floating cell))))
 
-(test a-window-opened-from-a-float-has-its-size-and-the-contexts-gap-beside-it
+(test a-window-opened-from-a-float-has-its-size-and-the-styles-gap-beside-it
   (with-gap-style (10)
     (let ((wm (float-tree-wm 'p '(p))))
       (move-float wm (current-context wm) 'p '(1/8 1/4 1/4 1/4))
+      (adopted-into wm)
+      (is (equal '((100 150 200 150) (310 150 200 150)) (float-tiles wm))))))
+
+(test a-window-opened-from-a-float-keeps-the-styles-gap-with-the-contexts-gaps-closed
+  (with-gap-style (10)
+    (let ((wm (float-tree-wm 'p '(p))))
+      (move-float wm (current-context wm) 'p '(1/8 1/4 1/4 1/4))
+      (setf (context-style-changes (current-context wm)) (toggled-gaps '() *style*))
       (adopted-into wm)
       (is (equal '((100 150 200 150) (310 150 200 150)) (float-tiles wm))))))
 
